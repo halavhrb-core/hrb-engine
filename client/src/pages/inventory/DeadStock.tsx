@@ -42,7 +42,7 @@ export default function DeadStock() {
           setApiConnected(true)
         }
       })
-      .catch(() => { /* Use mock data in Staging */ })
+      .catch(() => { /* Fallback to local data */ })
   }, [])
   const totalValue = items.reduce((sum, i) => sum + i.value, 0)
   const avgDays = Math.round(items.reduce((sum, i) => sum + i.daysStagnant, 0) / items.length)
@@ -60,7 +60,7 @@ export default function DeadStock() {
 
       {/* API Status */}
       <div className={`text-center p-2 rounded-xl text-[10px] font-bold ${apiConnected ? 'bg-[#34C75915] text-[#34C759] border border-[#34C759]' : 'bg-[#D9770615] text-[#D97706] border border-[#D97706]'}`}>
-        {apiConnected ? '✓ متصل بقاعدة البيانات الحقيقية' : '⚠️ Staging — بيانات تجريبية (المحرك جاهز للربط)'}
+        {apiConnected ? '✓ متصل بقاعدة البيانات الحقيقية' : '⚠️ في انتظار الاتصال بقاعدة البيانات'}
       </div>
 
       {/* Summary Cards */}

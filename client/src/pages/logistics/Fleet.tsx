@@ -54,7 +54,7 @@ export default function Fleet() {
         body: JSON.stringify({ ...form, plate })
       })
     } catch {
-      // Staging — save locally
+      // Save locally
     }
 
     setVehicles([newVehicle, ...vehicles])

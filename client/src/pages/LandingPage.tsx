@@ -167,22 +167,22 @@ export default function LandingPage({ onEnter }: { onEnter: () => void }) {
     <div className="min-h-screen bg-white" dir="rtl">
       {/* Hero Section */}
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-bl from-blue-50 via-white to-white"></div>
-        <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-16">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0A1628] via-[#0A1628] to-[#0052FF]"></div>
+        <div className="relative max-w-6xl mx-auto px-4 pt-12 pb-20">
           {/* Header */}
           <div className="flex items-center justify-between mb-12">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-[#0052FF] flex items-center justify-center shadow-lg shadow-blue-200">
+              <div className="w-11 h-11 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shadow-lg">
                 <span className="text-white text-lg font-black">H</span>
               </div>
               <div>
-                <h1 className="text-lg font-black text-gray-900">HRB ENGINE</h1>
-                <p className="text-[10px] text-gray-500">V6.0 — منصة برق غيث</p>
+                <h1 className="text-lg font-black text-white">منصة HRB</h1>
+                <p className="text-[10px] text-white/60">V6.1 — برق غيث اللوجستية</p>
               </div>
             </div>
             <button
               onClick={onEnter}
-              className="px-5 py-2.5 bg-[#0052FF] text-white text-sm font-bold rounded-xl hover:bg-[#003ECB] transition-all shadow-lg shadow-blue-200 active:scale-95"
+              className="px-5 py-2.5 bg-white text-[#0052FF] text-sm font-bold rounded-xl hover:bg-white/90 transition-all shadow-lg active:scale-95"
             >
               دخول المنصة
             </button>
@@ -190,20 +190,20 @@ export default function LandingPage({ onEnter }: { onEnter: () => void }) {
 
           {/* Hero Content */}
           <div className="text-center max-w-2xl mx-auto mb-12">
-            <h2 className="text-3xl md:text-4xl font-black text-gray-900 leading-tight mb-4">
+            <h2 className="text-3xl md:text-4xl font-black text-white leading-tight mb-4">
               أدر عملياتك اللوجستية<br />
-              <span className="text-[#0052FF]">من مكان واحد</span>
+              <span className="text-[#60A5FA]">من مكان واحد</span>
             </h2>
-            <p className="text-gray-600 text-sm md:text-base leading-relaxed">
+            <p className="text-white/70 text-sm md:text-base leading-relaxed">
               منصة متكاملة لإدارة الأسطول والشحنات والمخزون — ممتثلة لأنظمة المملكة ومؤمّنة بسقف مليون ريال
             </p>
           </div>
 
           {/* Insurance Badge */}
           <div className="flex justify-center mb-10">
-            <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-green-50 border border-green-200 rounded-full">
-              <Shield size={16} className="text-green-600" />
-              <span className="text-sm font-bold text-green-700">تأمين بضائع: 1,000,000 ر.س — نشط</span>
+            <div className="inline-flex items-center gap-2 px-5 py-2.5 bg-white/10 border border-white/20 rounded-full backdrop-blur-sm">
+              <Shield size={16} className="text-emerald-400" />
+              <span className="text-sm font-bold text-white">تأمين بضائع: 1,000,000 ر.س — نشط</span>
             </div>
           </div>
         </div>
@@ -248,10 +248,10 @@ export default function LandingPage({ onEnter }: { onEnter: () => void }) {
       </div>
 
       {/* CTA */}
-      <div className="max-w-6xl mx-auto px-4 pb-16 text-center">
+      <div className="max-w-6xl mx-auto px-4 pb-16 text-center bg-gradient-to-b from-white to-blue-50 pt-8 rounded-3xl">
         <button
           onClick={onEnter}
-          className="px-8 py-4 bg-[#0052FF] text-white font-bold text-base rounded-2xl hover:bg-[#003ECB] transition-all shadow-xl shadow-blue-200 active:scale-95"
+          className="px-8 py-4 bg-[#0A1628] text-white font-bold text-base rounded-2xl hover:bg-[#0052FF] transition-all shadow-xl shadow-blue-200 active:scale-95"
         >
           ابدأ الآن — سجّل منشأتك
         </button>
@@ -286,8 +286,8 @@ export default function LandingPage({ onEnter }: { onEnter: () => void }) {
       )}
 
       {/* Footer */}
-      <footer className="border-t border-gray-100 py-6 text-center">
-        <p className="text-xs text-gray-400">HRB ENGINE V6.0 • شركة برق غيث اللوجستية • حي السلي، الرياض</p>
+      <footer className="bg-[#0A1628] py-6 text-center">
+        <p className="text-xs text-white/50">منصة HRB V6.1 • شركة برق غيث اللوجستية • حي السلي، الرياض</p>
       </footer>
     </div>
   );

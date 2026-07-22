@@ -127,36 +127,36 @@ export default function Layout() {
     <div className="app-shell" dir="rtl">
       {/* Header */}
       <header className="app-header">
-        <button onClick={() => setDrawerOpen(true)} className="p-2 -mr-2 rounded-xl lg:hidden active:bg-gray-100">
-          <Menu className="w-5 h-5" style={{ color: 'var(--color-text)' }} />
+        <button onClick={() => setDrawerOpen(true)} className="p-2 -mr-2 rounded-xl lg:hidden active:bg-white/10">
+          <Menu className="w-5 h-5 text-white" />
         </button>
-        <h1 className="text-sm font-bold mr-3 lg:mr-0" style={{ color: 'var(--color-text)' }}>{currentTitle}</h1>
+        <h1 className="text-sm font-bold mr-3 lg:mr-0 text-white">{currentTitle}</h1>
         <div className="mr-auto flex items-center gap-1">
           <VoiceCommand />
           <LanguageSwitcher />
-          <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-gray-100">
-            <Bell className="w-5 h-5" style={{ color: 'var(--color-text-secondary)' }} />
-            <span className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full" style={{ background: 'var(--color-danger)' }}></span>
+          <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10">
+            <Bell className="w-5 h-5 text-white/70" />
+            <span className="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-red-500"></span>
           </NavLink>
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: 'var(--color-primary)' }}>ب</div>
+          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold bg-[#0052FF]">ب</div>
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
         {/* Desktop Sidebar */}
-        <aside className="hidden lg:flex flex-col w-64 overflow-y-auto border-l" style={{ background: 'var(--color-surface)', borderColor: 'var(--color-border)' }}>
-          <div className="p-4 border-b" style={{ borderColor: 'var(--color-border)' }}>
+        <aside className="hidden lg:flex flex-col w-64 overflow-y-auto border-l border-white/10" style={{ background: '#0A1628' }}>
+          <div className="p-4 border-b border-white/10">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center" style={{ background: 'var(--color-primary)' }}>
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#0052FF]">
                 <Truck className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-sm font-bold" style={{ color: 'var(--color-text)' }}>HRB ENGINE</p>
-                <p className="text-[10px]" style={{ color: 'var(--color-text-secondary)' }}>برق غيث اللوجستية</p>
+                <p className="text-sm font-bold text-white">منصة HRB</p>
+                <p className="text-[10px] text-white/50">برق غيث اللوجستية</p>
               </div>
             </div>
           </div>
-          <div className="p-2 border-b" style={{ borderColor: 'var(--color-border)' }}>
+          <div className="p-2 border-b border-white/10">
             <WorkspaceSwitcher />
           </div>
           <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto">
@@ -169,8 +169,8 @@ export default function Layout() {
                     onClick={() => toggleGroup(group.id)}
                     className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-sm transition-colors"
                     style={{
-                      background: active ? 'rgba(30,64,175,0.06)' : 'transparent',
-                      color: active ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                      background: active ? 'rgba(0,82,255,0.15)' : 'transparent',
+                      color: active ? '#60A5FA' : 'rgba(255,255,255,0.55)',
                       fontWeight: active ? 600 : 400,
                     }}
                   >
@@ -189,8 +189,8 @@ export default function Layout() {
                             `block px-3 py-2 rounded-lg text-xs transition-colors ${isActive ? 'font-semibold' : ''}`
                           }
                           style={({ isActive }) => ({
-                            background: isActive ? 'rgba(30,64,175,0.08)' : 'transparent',
-                            color: isActive ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+                            background: isActive ? 'rgba(0,82,255,0.2)' : 'transparent',
+                            color: isActive ? '#93C5FD' : 'rgba(255,255,255,0.45)',
                           })}
                         >
                           {item.label}
@@ -202,9 +202,9 @@ export default function Layout() {
               )
             })}
           </nav>
-          <div className="p-3 border-t" style={{ borderColor: 'var(--color-border)' }}>
-            <div className="flex items-center gap-2 text-xs" style={{ color: 'var(--color-success)' }}>
-              <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--color-success)' }}></div>
+          <div className="p-3 border-t border-white/10">
+            <div className="flex items-center gap-2 text-xs text-emerald-400">
+              <div className="w-2 h-2 rounded-full animate-pulse bg-emerald-400"></div>
               <span>تأمين 1,000,000 ر.س — نشط</span>
             </div>
           </div>

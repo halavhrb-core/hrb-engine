@@ -9,9 +9,9 @@ interface ActivationFormProps {
 
 const formConfigs: Record<string, { title: string; fields: { key: string; label: string; placeholder: string; type: string }[] }> = {
   client: {
-    title: 'تفعيل عميل جديد',
+    title: 'تسجيل عميل جديد (طرف ثالث)',
     fields: [
-      { key: 'company_name', label: 'اسم الشركة / المؤسسة', placeholder: 'مثال: شركة برق غيث اللوجستية', type: 'text' },
+      { key: 'company_name', label: 'اسم شركة العميل', placeholder: 'اسم الشركة المستفيدة من خدمة النقل', type: 'text' },
       { key: 'cr_number', label: 'رقم السجل التجاري', placeholder: '1010XXXXXX', type: 'text' },
       { key: 'national_id', label: 'رقم الهوية / الإقامة (المفوّض)', placeholder: '1XXXXXXXXX', type: 'text' },
       { key: 'phone', label: 'رقم الجوال', placeholder: '05XXXXXXXX', type: 'tel' },

@@ -15,7 +15,12 @@ const PlatformOwner = lazy(() => import('./pages/admin/PlatformOwner'));
 const OnboardingWizardV56 = lazy(() => import('./components/OnboardingWizardV56'));
 const PricingEngine = lazy(() => import('./pages/PricingEngine'));
 const IndustryTemplates = lazy(() => import('./pages/IndustryTemplates'));
-
+// Retail
+const RetailDashboard = lazy(() => import('./pages/retail/RetailDashboard'));
+const POSCashier = lazy(() => import('./pages/retail/POSCashier'));
+const RetailProducts = lazy(() => import('./pages/retail/RetailProducts'));
+const RetailCustomers = lazy(() => import('./pages/retail/RetailCustomers'));
+const RetailReports = lazy(() => import('./pages/retail/RetailReports'));
 // Logistics
 const Customers = lazy(() => import('./pages/logistics/Customers'));
 const TransportRequests = lazy(() => import('./pages/logistics/TransportRequests'));
@@ -130,13 +135,17 @@ function Loading() {
 }
 
 function AppContent() {
-  const [showLanding, setShowLanding] = useState(true);
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const hasToken = !!localStorage.getItem('hrb_token');
+  const [showLanding, setShowLanding] = useState(!hasToken);
+  const [isLoggedIn, setIsLoggedIn] = useState(hasToken);
   const navigate = useNavigate();
 
   const handleLogin = (role: string, path: string) => {
     setIsLoggedIn(true);
+    setShowLanding(false);
+    localStorage.setItem('hrb_token', 'session_active');
     sessionStorage.setItem('hrb_role', role);
+    sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية');
     navigate(path);
   };
 
@@ -158,6 +167,11 @@ function AppContent() {
           <Route path="pricing" element={<PricingEngine />} />
           <Route path="templates" element={<IndustryTemplates />} />
           <Route path="admin/platform" element={<PlatformOwner />} />
+          <Route path="retail" element={<RetailDashboard />} />
+          <Route path="retail/pos" element={<POSCashier />} />
+          <Route path="retail/products" element={<RetailProducts />} />
+          <Route path="retail/customers" element={<RetailCustomers />} />
+          <Route path="retail/reports" element={<RetailReports />} />
           <Route path="logistics/customers" element={<Customers />} />
           <Route path="logistics/transport-requests" element={<TransportRequests />} />
           <Route path="logistics/shipments" element={<Shipments />} />

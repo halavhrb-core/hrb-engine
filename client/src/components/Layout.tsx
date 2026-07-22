@@ -4,7 +4,7 @@ import {
   LayoutDashboard, Truck, Package, Users, MapPin, Bell,
   Menu, X, Shield, Building2, Calculator,
   Boxes, Activity, ChevronDown, BarChart3, AlertTriangle,
-  Plug, HardHat, User
+  Plug, HardHat, User, Store
 } from 'lucide-react'
 import WorkspaceSwitcher from './WorkspaceSwitcher'
 import VoiceCommand from './VoiceCommand'
@@ -61,6 +61,13 @@ const navGroups: NavGroup[] = [
     { path: '/accounting/invoices', label: 'الفواتير' },
     { path: '/accounting/banks', label: 'البنوك' },
     { path: '/accounting/tax-zakat', label: 'الضرائب والزكاة' },
+  ]},
+  { id: 'retail', label: 'المتاجر ونقاط البيع', icon: Store, items: [
+    { path: '/retail', label: 'لوحة التجزئة' },
+    { path: '/retail/pos', label: 'نقطة البيع (POS)' },
+    { path: '/retail/products', label: 'المنتجات والأصناف' },
+    { path: '/retail/customers', label: 'عملاء المتجر' },
+    { path: '/retail/reports', label: 'تقارير المبيعات' },
   ]},
   { id: 'projects', label: 'المشاريع', icon: HardHat, items: [
     { path: '/projects', label: 'لوحة المشاريع' },

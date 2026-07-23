@@ -214,6 +214,7 @@ export default function Login({ onLogin }: LoginProps) {
                 <input type="text" value={regResponsible} onChange={e => setRegResponsible(e.target.value)} placeholder="الاسم الكامل"
                   className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
               </div>
+              <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 أدخل الاسم الثلاثي كما هو في الهوية الوطنية أو الإقامة</p>
             </div>
             {registerType === 'enterprise' && (
               <>
@@ -222,11 +223,13 @@ export default function Login({ onLogin }: LoginProps) {
                   <input type="text" value={regCompany} onChange={e => setRegCompany(e.target.value)} placeholder="شركة برق غيث اللوجستية"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
                 </div>
+                  <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 الاسم التجاري كما هو مسجل في وزارة التجارة</p>
                 <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">رقم السجل التجاري</label>
                   <input type="text" value={regCR} onChange={e => setRegCR(e.target.value)} placeholder="10xxxxxxxx"
                     className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
                 </div>
+                  <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 10 أرقام — تجده في شهادة السجل التجاري أو عبر تطبيق سجلاتي</p>
               </>
             )}
             <div>
@@ -234,6 +237,7 @@ export default function Login({ onLogin }: LoginProps) {
               <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="you@example.com"
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
             </div>
+              <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 سيتم إرسال رمز التحقق OTP إلى هذا البريد</p>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">رقم الجوال</label>
               <div className="relative">
@@ -241,11 +245,13 @@ export default function Login({ onLogin }: LoginProps) {
                 <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} placeholder="05xxxxxxxx"
                   className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
               </div>
+              <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 رقم جوال سعودي يبدأ بـ 05 — سيُستخدم لاستلام إشعارات الشحنات</p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">كلمة المرور</label>
               <input type="password" value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="••••••••"
                 className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
+              <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 8 أحرف على الأقل — يُفضل مزيج من أرقام وحروف ورموز</p>
             </div>
             {authError && <p className="text-xs text-red-500 font-semibold">{authError}</p>}
             <button onClick={handleRegister}

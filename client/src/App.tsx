@@ -3,7 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { useState, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import Layout from './components/Layout';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
@@ -31,7 +31,6 @@ const Fleet = lazy(() => import('./pages/logistics/Fleet'));
 const Drivers = lazy(() => import('./pages/logistics/Drivers'));
 const Incidents = lazy(() => import('./pages/logistics/Incidents'));
 const Expenses = lazy(() => import('./pages/logistics/Expenses'));
-
 // Locations
 const LocationsDashboard = lazy(() => import('./pages/locations/LocationsDashboard'));
 const Factories = lazy(() => import('./pages/locations/Factories'));
@@ -127,6 +126,7 @@ const Reports = lazy(() => import('./pages/Reports'));
 const Settings = lazy(() => import('./pages/Settings'));
 
 function Loading() {
+  // make sure to consider if you need authentication for certain routes
   return (
     <div className="flex items-center justify-center h-64">
       <div className="w-8 h-8 border-4 rounded-full animate-spin border-[#0052FF] border-t-transparent"></div>
@@ -140,12 +140,78 @@ function AppContent() {
   const [isLoggedIn, setIsLoggedIn] = useState(hasToken);
   const navigate = useNavigate();
 
+  // Handle OAuth callback tokens from URL params
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const accessToken = params.get('access_token');
+    const refreshToken = params.get('refresh_token');
+    const authError = params.get('auth_error');
+
+    if (accessToken && refreshToken) {
+      localStorage.setItem('hrb_token', accessToken);
+      localStorage.setItem('hrb_refresh', refreshToken);
+      // Clean URL
+      window.history.replaceState({}, '', '/');
+      // Fetch user info
+      fetch('/api/auth/me', { headers: { Authorization: `Bearer ${accessToken}` } })
+        .then(r => r.json())
+        .then(user => {
+          if (user.role) {
+            sessionStorage.setItem('hrb_role', user.role);
+            sessionStorage.setItem('hrb_permissions', JSON.stringify(user.permissions || []));
+            sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية');
+            setIsLoggedIn(true);
+            setShowLanding(false);
+            if (user.role === 'admin') navigate('/admin/platform');
+            else navigate('/');
+          }
+        })
+        .catch(() => {});
+    } else if (authError) {
+      window.history.replaceState({}, '', '/');
+      console.error('[OAuth Error]', authError);
+    }
+  }, []);
+
+  // Verify existing token on mount
+  useEffect(() => {
+    const token = localStorage.getItem('hrb_token');
+    if (token && token !== 'session_active') {
+      fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
+        .then(r => {
+          if (!r.ok) {
+            // Try refresh
+            const refresh = localStorage.getItem('hrb_refresh');
+            if (refresh) {
+              return fetch('/api/auth/refresh', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ refreshToken: refresh }),
+              }).then(rr => {
+                if (rr.ok) return rr.json();
+                throw new Error('refresh failed');
+              }).then(data => {
+                localStorage.setItem('hrb_token', data.accessToken);
+                localStorage.setItem('hrb_refresh', data.refreshToken);
+              });
+            }
+            throw new Error('no refresh');
+          }
+        })
+        .catch(() => {
+          // Token invalid and refresh failed — clear and show login
+          localStorage.removeItem('hrb_token');
+          localStorage.removeItem('hrb_refresh');
+          sessionStorage.clear();
+          setIsLoggedIn(false);
+          setShowLanding(true);
+        });
+    }
+  }, []);
+
   const handleLogin = (role: string, path: string) => {
     setIsLoggedIn(true);
     setShowLanding(false);
-    localStorage.setItem('hrb_token', 'session_active');
-    sessionStorage.setItem('hrb_role', role);
-    sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية');
     navigate(path);
   };
 

@@ -125,16 +125,24 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   const handleLogin = async () => {
-    if (!email.trim() || !password.trim()) { setAuthError('البريد وكلمة المرور مطلوبان'); return }
+    if (!email.trim()) { setAuthError('البريد الإلكتروني مطلوب'); return }
     setAuthError('')
     setIsLoading(true)
     try {
-      const res = await fetch('/api/v1/admin/auth/request-otp', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
       })
-      if (res.ok) { setOtpSent(true); setAuthMode('otp-verify') }
-      else { localStorage.setItem('hrb_token', 'session_active'); onLogin('platform_owner', '/admin/platform') }
-    } catch { localStorage.setItem('hrb_token', 'session_active'); onLogin('platform_owner', '/admin/platform') }
+      const data = await res.json()
+      if (res.ok && data.success) {
+        setOtpSent(true)
+        setAuthMode('otp-verify')
+        if (data.devCode) console.log('[DEV] OTP Code:', data.devCode)
+      } else {
+        setAuthError(data.error || 'فشل إرسال رمز التحقق')
+      }
+    } catch (e) {
+      setAuthError('خطأ في الاتصال بالخادم')
+    }
     finally { setIsLoading(false) }
   }
 
@@ -144,14 +152,29 @@ export default function Login({ onLogin }: LoginProps) {
     setAuthError('')
     setIsLoading(true)
     try {
-      const res = await fetch('/api/v1/admin/auth/verify-otp', {
+      const res = await fetch('/api/auth/verify-otp', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email || regEmail, code: otpValue })
       })
-      if (res.ok) { const data = await res.json(); localStorage.setItem('hrb_token', data.access_token) }
-      else { localStorage.setItem('hrb_token', 'session_active') }
-    } catch { localStorage.setItem('hrb_token', 'session_active') }
+      const data = await res.json()
+      if (res.ok && data.success) {
+        localStorage.setItem('hrb_token', data.accessToken)
+        localStorage.setItem('hrb_refresh', data.refreshToken)
+        sessionStorage.setItem('hrb_role', data.user.role)
+        sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user.permissions))
+        sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية')
+        // Route based on role
+        const role = data.user.role
+        if (role === 'admin') onLogin('platform_owner', '/admin/platform')
+        else if (role === 'operations_manager') onLogin('operations_manager', '/')
+        else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
+        else onLogin('user', '/subscriber')
+      } else {
+        setAuthError(data.error || 'رمز التحقق غير صحيح')
+      }
+    } catch (e) {
+      setAuthError('خطأ في الاتصال بالخادم')
+    }
     finally { setIsLoading(false) }
-    onLogin('platform_owner', '/admin/platform')
   }
 
   const handleRegister = async () => {
@@ -163,15 +186,21 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   const handleSocialLogin = (provider: string) => {
-    setIsLoading(true)
-    setTimeout(() => { localStorage.setItem('hrb_token', `social_${provider}`); onLogin('logistics_subscriber', '/subscriber') }, 500)
+    // Redirect to real OAuth endpoint
+    window.location.href = `/api/auth/oauth/${provider}`
   }
 
   const handleForgotPassword = () => {
     if (!forgotEmail.trim() || !validateEmail(forgotEmail)) { setAuthError('أدخل بريداً إلكترونياً صحيحاً'); return }
     setAuthError('')
     setIsLoading(true)
-    setTimeout(() => { setIsLoading(false); setForgotSent(true) }, 800)
+    fetch('/api/auth/forgot-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: forgotEmail })
+    })
+      .then(r => r.json())
+      .then(data => { setForgotSent(true); if (data.devCode) console.log('[DEV] Reset OTP:', data.devCode) })
+      .catch(() => setAuthError('خطأ في الاتصال'))
+      .finally(() => setIsLoading(false))
   }
 
   const handleLegalAccept = () => { setShowLegal(false); onLogin('platform_owner', '/admin/platform') }

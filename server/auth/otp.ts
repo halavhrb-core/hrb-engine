@@ -1,0 +1,212 @@
+import crypto from "crypto";
+import { eq, and, gt } from "drizzle-orm";
+import { getDb } from "../db";
+import { otpCodes, auditLogs } from "../../drizzle/schema";
+
+const OTP_EXPIRY_MINUTES = 5;
+const MAX_ATTEMPTS = 5;
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute between sends
+
+function hashCode(code: string): string {
+  return crypto.createHash("sha256").update(code).digest("hex");
+}
+
+function generateOtp(): string {
+  return crypto.randomInt(100000, 999999).toString();
+}
+
+export async function requestOtp(
+  email: string,
+  purpose: "login" | "password_reset" | "email_verify",
+  ipAddress?: string
+): Promise<{ success: boolean; message: string; code?: string }> {
+  const db = await getDb();
+  if (!db) return { success: false, message: "Database unavailable" };
+
+  // Rate limiting: check last OTP sent to this email
+  const recentOtp = await db
+    .select()
+    .from(otpCodes)
+    .where(
+      and(
+        eq(otpCodes.email, email),
+        gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
+      )
+    )
+    .limit(1);
+
+  if (recentOtp.length > 0) {
+    return { success: false, message: "يرجى الانتظار 60 ثانية قبل إعادة الإرسال" };
+  }
+
+  // Invalidate previous unused OTPs for this email
+  await db
+    .update(otpCodes)
+    .set({ used: true })
+    .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
+
+  const code = generateOtp();
+  const codeHash = hashCode(code);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
+
+  await db.insert(otpCodes).values({
+    email,
+    codeHash,
+    purpose,
+    expiresAt,
+    ipAddress: ipAddress || null,
+    attempts: 0,
+    maxAttempts: MAX_ATTEMPTS,
+    used: false,
+  });
+
+  // Send OTP via SMTP (or log in dev mode)
+  const sent = await sendOtpEmail(email, code);
+
+  // Audit log
+  await db.insert(auditLogs).values({
+    action: "otp_requested",
+    entityType: "otp",
+    ipAddress,
+    metadata: { email, purpose, sent },
+    auditStatus: sent ? "success" : "failure",
+  });
+
+  if (!sent) {
+    // In dev mode, return the code for testing
+    const isDev = process.env.NODE_ENV !== "production";
+    return {
+      success: true,
+      message: isDev ? "OTP generated (dev mode — check console)" : "تم إرسال رمز التحقق",
+      code: isDev ? code : undefined,
+    };
+  }
+
+  return { success: true, message: "تم إرسال رمز التحقق إلى بريدك الإلكتروني" };
+}
+
+export async function verifyOtp(
+  email: string,
+  code: string,
+  ipAddress?: string
+): Promise<{ valid: boolean; message: string }> {
+  const db = await getDb();
+  if (!db) return { valid: false, message: "Database unavailable" };
+
+  const codeHash = hashCode(code);
+
+  // Find the latest unused, unexpired OTP for this email
+  const records = await db
+    .select()
+    .from(otpCodes)
+    .where(
+      and(
+        eq(otpCodes.email, email),
+        eq(otpCodes.used, false),
+        gt(otpCodes.expiresAt, new Date())
+      )
+    )
+    .orderBy(otpCodes.createdAt)
+    .limit(1);
+
+  if (records.length === 0) {
+    await db.insert(auditLogs).values({
+      action: "otp_verify_failed",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email, reason: "no_valid_otp" },
+      auditStatus: "failure",
+    });
+    return { valid: false, message: "رمز التحقق منتهي الصلاحية أو غير صالح" };
+  }
+
+  const otpRecord = records[0];
+
+  // Check attempts
+  if (otpRecord.attempts >= otpRecord.maxAttempts) {
+    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
+    await db.insert(auditLogs).values({
+      action: "otp_max_attempts",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email },
+      auditStatus: "blocked",
+    });
+    return { valid: false, message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد" };
+  }
+
+  // Increment attempts
+  await db
+    .update(otpCodes)
+    .set({ attempts: otpRecord.attempts + 1 })
+    .where(eq(otpCodes.id, otpRecord.id));
+
+  // Verify hash
+  if (otpRecord.codeHash !== codeHash) {
+    await db.insert(auditLogs).values({
+      action: "otp_verify_failed",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
+      auditStatus: "failure",
+    });
+    return { valid: false, message: "رمز التحقق غير صحيح" };
+  }
+
+  // Mark as used
+  await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
+
+  await db.insert(auditLogs).values({
+    action: "otp_verified",
+    entityType: "otp",
+    ipAddress,
+    metadata: { email },
+    auditStatus: "success",
+  });
+
+  return { valid: true, message: "تم التحقق بنجاح" };
+}
+
+async function sendOtpEmail(email: string, code: string): Promise<boolean> {
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpPort = parseInt(process.env.SMTP_PORT || "587");
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
+
+  if (!smtpHost || !smtpUser || !smtpPass) {
+    console.log(`[OTP-DEV] Email: ${email}, Code: ${code}`);
+    return false; // Configuration Required — SMTP not configured
+  }
+
+  try {
+    // Dynamic import to avoid bundling issues
+    const nodemailer = await import("nodemailer");
+    const transporter = (nodemailer as any).default.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass },
+    });
+
+    await transporter.sendMail({
+      from: smtpFrom,
+      to: email,
+      subject: `HRB ENGINE — رمز التحقق: ${code}`,
+      html: `<div dir="rtl" style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:20px;">
+        <div style="background:#0f172a;border-radius:12px;padding:30px;text-align:center;">
+          <h2 style="color:#f1f5f9;">HRB ENGINE</h2>
+          <p style="color:#94a3b8;font-size:14px;">رمز التحقق الخاص بك</p>
+          <div style="background:#1e293b;border-radius:8px;padding:20px;margin:20px 0;">
+            <span style="font-size:32px;font-weight:bold;color:#3b82f6;letter-spacing:8px;">${code}</span>
+          </div>
+          <p style="color:#94a3b8;font-size:12px;">صالح لمدة 5 دقائق فقط</p>
+        </div>
+      </div>`,
+    });
+    return true;
+  } catch (e) {
+    console.error("[OTP-ERROR] SMTP send failed:", e);
+    return false;
+  }
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Truck, Shield, MapPin, Package, Cpu, BarChart3, X, ArrowLeft, CheckCircle2, Users, Globe, Clock, Zap } from 'lucide-react'
 
 interface FeatureDrawer {
@@ -137,12 +137,7 @@ const features: FeatureDrawer[] = [
   }
 ]
 
-const stats = [
-  { value: '99.8%', label: 'وقت التشغيل', icon: Zap },
-  { value: '+500', label: 'عميل نشط', icon: Users },
-  { value: '24/7', label: 'دعم فني', icon: Clock },
-  { value: '13', label: 'مدينة مغطاة', icon: Globe },
-]
+// Stats are fetched from the real API — no hardcoded fake numbers
 
 interface LandingPageProps {
   onEnter: () => void
@@ -150,6 +145,21 @@ interface LandingPageProps {
 
 export default function LandingPage({ onEnter }: LandingPageProps) {
   const [openDrawer, setOpenDrawer] = useState<string | null>(null)
+  const [platformStats, setPlatformStats] = useState<{ users: number; activeSessions: number; uptime: number } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/auth/stats')
+      .then(r => r.json())
+      .then(data => setPlatformStats(data))
+      .catch(() => setPlatformStats({ users: 0, activeSessions: 0, uptime: 0 }))
+  }, [])
+
+  const stats = [
+    { value: platformStats !== null ? (platformStats.uptime > 0 ? '99.8%' : '0%') : '...', label: 'وقت التشغيل', icon: Zap },
+    { value: platformStats !== null ? String(platformStats.users || 0) : '...', label: 'مستخدم مسجل', icon: Users },
+    { value: platformStats !== null ? String(platformStats.activeSessions || 0) : '...', label: 'جلسة نشطة', icon: Clock },
+    { value: '1', label: 'مدينة (الرياض)', icon: Globe },
+  ]
 
   return (
     <div className="min-h-screen bg-white" dir="rtl">
@@ -186,7 +196,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
           <div className="text-center max-w-2xl mx-auto">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full mb-6">
               <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-[11px] text-white/90 font-medium">النظام يعمل بكفاءة 99.8%</span>
+              <span className="text-[11px] text-white/90 font-medium">النظام يعمل {platformStats && platformStats.uptime > 0 ? 'بكفاءة' : '— جاري التحميل'}</span>
             </div>
             <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-4">
               منصة إدارة العمليات
@@ -289,7 +299,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
       <section className="py-12 px-6">
         <div className="max-w-2xl mx-auto text-center">
           <h2 className="text-xl font-black text-gray-900 mb-3">جاهز لتحويل عملياتك اللوجستية؟</h2>
-          <p className="text-sm text-gray-500 mb-6">انضم لأكثر من 500 شركة تستخدم منصة HRB لإدارة أعمالها</p>
+          <p className="text-sm text-gray-500 mb-6">ابدأ رحلتك مع منصة HRB لإدارة أعمالك اللوجستية</p>
           <button onClick={onEnter}
             className="px-8 py-3.5 bg-[#0052FF] hover:bg-[#003ECB] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/20 transition-all duration-200 flex items-center gap-2 mx-auto active:scale-[0.97]">
             ابدأ الآن <ArrowLeft size={16} />

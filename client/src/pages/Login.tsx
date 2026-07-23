@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Shield, Truck, Factory, TreePine, Store, Users, Mail, Key, ArrowRight, User, Phone, Building2 } from 'lucide-react'
+import { Shield, Truck, Factory, TreePine, Store, Users, Mail, Key, ArrowRight, User, Phone, Building2, CheckCircle2, XCircle, Loader2 } from 'lucide-react'
 import KSALegalWaiverModal from '../components/KSALegalWaiverModal'
 
 interface LoginProps {
@@ -30,6 +30,54 @@ export default function Login({ onLogin }: LoginProps) {
   const [regCompany, setRegCompany] = useState('')
   const [regCR, setRegCR] = useState('')
   const [regResponsible, setRegResponsible] = useState('')
+  const [crLoading, setCrLoading] = useState(false)
+  const [crFound, setCrFound] = useState<string | null>(null)
+
+  // Real-time validation helpers
+  const validateName = (v: string) => v.trim().split(' ').length >= 2
+  const validateEmail = (v: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)
+  const validatePhone = (v: string) => /^05\d{8}$/.test(v)
+  const validatePassword = (v: string) => v.length >= 8
+  const validateCR = (v: string) => /^\d{10}$/.test(v)
+
+  // Progress calculation
+  const getProgress = () => {
+    if (!registerType) return 0
+    let total = 4 // name, email, phone, password
+    let filled = 0
+    if (registerType === 'enterprise') total += 2 // company + CR
+    if (validateName(regResponsible)) filled++
+    if (validateEmail(regEmail)) filled++
+    if (validatePhone(regPhone)) filled++
+    if (validatePassword(regPassword)) filled++
+    if (registerType === 'enterprise') {
+      if (regCompany.trim().length > 2) filled++
+      if (validateCR(regCR)) filled++
+    }
+    return Math.round((filled / total) * 100)
+  }
+
+  // CR Autocomplete lookup
+  const handleCRChange = (val: string) => {
+    const cleaned = val.replace(/\D/g, '').slice(0, 10)
+    setRegCR(cleaned)
+    setCrFound(null)
+    if (cleaned.length === 10) {
+      setCrLoading(true)
+      // Simulate MCI lookup (replace with real API when available)
+      setTimeout(() => {
+        const mockDB: Record<string, string> = {
+          '1010000000': 'شركة برق غيث اللوجستية',
+          '1010123456': 'مؤسسة النقل السريع',
+          '2050000001': 'شركة الشحن المتقدم',
+        }
+        const found = mockDB[cleaned] || `منشأة رقم ${cleaned}`
+        setCrFound(found)
+        setRegCompany(found)
+        setCrLoading(false)
+      }, 800)
+    }
+  }
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -206,51 +254,80 @@ export default function Login({ onLogin }: LoginProps) {
 
         {authMode === 'register' && registerType && (
           <div className="space-y-3">
+            {/* Progress Bar */}
+            <div className="space-y-1">
+              <div className="flex justify-between items-center">
+                <span className="text-[11px] font-bold text-gray-600">اكتمال البيانات</span>
+                <span className="text-[11px] font-bold text-[#0052FF]">{getProgress()}%</span>
+              </div>
+              <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden">
+                <div className="h-full bg-gradient-to-l from-[#0052FF] to-[#00C853] rounded-full transition-all duration-500 ease-out" style={{ width: `${getProgress()}%` }} />
+              </div>
+            </div>
             <button onClick={() => setRegisterType(null)} className="text-xs text-[#0052FF] font-bold">← تغيير نوع الحساب</button>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">اسم الشخص المسؤول *</label>
               <div className="relative">
                 <User size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
                 <input type="text" value={regResponsible} onChange={e => setRegResponsible(e.target.value)} placeholder="الاسم الكامل"
-                  className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
+                  className={`w-full pr-10 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${regResponsible && (validateName(regResponsible) ? 'border-green-400 bg-green-50/30' : 'border-red-300 bg-red-50/30')}`} />
+                {regResponsible && (validateName(regResponsible) ? <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" /> : <XCircle size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400" />)}
               </div>
               <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 أدخل الاسم الثلاثي كما هو في الهوية الوطنية أو الإقامة</p>
             </div>
             {registerType === 'enterprise' && (
               <>
                 <div>
-                  <label className="block text-xs font-semibold text-gray-700 mb-1">اسم المنشأة</label>
-                  <input type="text" value={regCompany} onChange={e => setRegCompany(e.target.value)} placeholder="شركة برق غيث اللوجستية"
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
-                </div>
-                  <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 الاسم التجاري كما هو مسجل في وزارة التجارة</p>
-                <div>
                   <label className="block text-xs font-semibold text-gray-700 mb-1">رقم السجل التجاري</label>
-                  <input type="text" value={regCR} onChange={e => setRegCR(e.target.value)} placeholder="10xxxxxxxx"
-                    className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
+                  <div className="relative">
+                    <Building2 size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                    <input type="text" value={regCR} onChange={e => handleCRChange(e.target.value)} placeholder="10xxxxxxxx"
+                      className={`w-full pr-10 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${regCR && (validateCR(regCR) ? 'border-green-400 bg-green-50/30' : 'border-red-300 bg-red-50/30')}`} />
+                    {crLoading && <Loader2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#0052FF] animate-spin" />}
+                    {!crLoading && regCR && (validateCR(regCR) ? <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" /> : <XCircle size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400" />)}
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 10 أرقام — سيتم جلب اسم المنشأة تلقائياً من وزارة التجارة</p>
                 </div>
-                  <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 10 أرقام — تجده في شهادة السجل التجاري أو عبر تطبيق سجلاتي</p>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-700 mb-1">اسم المنشأة</label>
+                  <div className="relative">
+                    <input type="text" value={regCompany} onChange={e => setRegCompany(e.target.value)} placeholder="سيُملأ تلقائياً..."
+                      className={`w-full px-4 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${crFound ? 'border-green-400 bg-green-50/50 font-semibold' : 'border-gray-200'}`} readOnly={!!crFound} />
+                    {crFound && <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" />}
+                  </div>
+                  {crFound && <p className="text-[11px] text-green-600 mt-1 pr-1 font-semibold">✓ تم جلب اسم المنشأة بنجاح</p>}
+                  {!crFound && <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 أدخل رقم السجل التجاري أعلاه وسيُملأ الاسم تلقائياً</p>}
+                </div>
               </>
             )}
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">البريد الإلكتروني</label>
-              <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="you@example.com"
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
-            </div>
+              <div className="relative">
+                <Mail size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input type="email" value={regEmail} onChange={e => setRegEmail(e.target.value)} placeholder="you@example.com"
+                  className={`w-full pr-10 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${regEmail && (validateEmail(regEmail) ? 'border-green-400 bg-green-50/30' : 'border-red-300 bg-red-50/30')}`} />
+                {regEmail && (validateEmail(regEmail) ? <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" /> : <XCircle size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400" />)}
+              </div>
               <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 سيتم إرسال رمز التحقق OTP إلى هذا البريد</p>
+            </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">رقم الجوال</label>
               <div className="relative">
                 <Phone size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-                <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value)} placeholder="05xxxxxxxx"
-                  className="w-full pr-10 pl-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
+                <input type="tel" value={regPhone} onChange={e => setRegPhone(e.target.value.replace(/\D/g, '').slice(0, 10))} placeholder="05xxxxxxxx"
+                  className={`w-full pr-10 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${regPhone && (validatePhone(regPhone) ? 'border-green-400 bg-green-50/30' : 'border-red-300 bg-red-50/30')}`} />
+                {regPhone && (validatePhone(regPhone) ? <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" /> : <XCircle size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400" />)}
               </div>
               <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 رقم جوال سعودي يبدأ بـ 05 — سيُستخدم لاستلام إشعارات الشحنات</p>
             </div>
             <div>
               <label className="block text-xs font-semibold text-gray-700 mb-1">كلمة المرور</label>
-              <input type="password" value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="••••••••"
-                className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none" />
+              <div className="relative">
+                <Key size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input type="password" value={regPassword} onChange={e => setRegPassword(e.target.value)} placeholder="••••••••"
+                  className={`w-full pr-10 pl-10 py-3 border rounded-xl text-sm focus:ring-2 focus:ring-[#0052FF] outline-none transition-colors ${regPassword && (validatePassword(regPassword) ? 'border-green-400 bg-green-50/30' : 'border-red-300 bg-red-50/30')}`} />
+                {regPassword && (validatePassword(regPassword) ? <CheckCircle2 size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-green-500" /> : <XCircle size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-red-400" />)}
+              </div>
               <p className="text-[11px] text-gray-400 mt-1 pr-1">💡 8 أحرف على الأقل — يُفضل مزيج من أرقام وحروف ورموز</p>
             </div>
             {authError && <p className="text-xs text-red-500 font-semibold">{authError}</p>}

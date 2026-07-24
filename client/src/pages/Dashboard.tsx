@@ -1,118 +1,50 @@
-import { Shield, Truck, Package, MapPin, Users, Calculator, HardHat, FolderOpen, Warehouse, Activity } from 'lucide-react'
-import { NavLink } from 'react-router-dom'
-import LiveMap, { type MapVehicle, type MapGeofence } from '../components/LiveMap'
-
-const kpis = [
-  { label: 'المركبات النشطة', value: '12', icon: Truck, color: 'bg-blue-500' },
-  { label: 'الشحنات الجارية', value: '28', icon: Package, color: 'bg-green-500' },
-  { label: 'الموظفون', value: '42', icon: Users, color: 'bg-purple-500' },
-  { label: 'المشاريع النشطة', value: '4', icon: HardHat, color: 'bg-amber-500' },
-]
-
-const platforms = [
-  { path: '/logistics/shipments', label: 'اللوجستيات', icon: Truck, color: 'bg-blue-600', desc: 'شحنات • رحلات • أسطول' },
-  { path: '/accounting', label: 'المحاسبة', icon: Calculator, color: 'bg-emerald-600', desc: 'قيود • فواتير • بنوك' },
-  { path: '/projects', label: 'المشاريع', icon: HardHat, color: 'bg-amber-600', desc: 'عقود • مستخلصات • جودة' },
-  { path: '/hr', label: 'الموارد البشرية', icon: Users, color: 'bg-purple-600', desc: 'موظفون • رواتب • حضور' },
-  { path: '/documents', label: 'المستندات', icon: FolderOpen, color: 'bg-rose-600', desc: 'أرشيف • موافقات • بحث' },
-  { path: '/warehouse', label: 'المستودعات', icon: Warehouse, color: 'bg-cyan-600', desc: 'أصناف • حركات • جرد' },
-  { path: '/crm', label: 'العملاء', icon: Users, color: 'bg-indigo-600', desc: 'عقود • عروض • شكاوى' },
-  { path: '/admin', label: 'الإدارة', icon: Shield, color: 'bg-gray-700', desc: 'مستخدمون • أدوار • تدقيق' },
-]
-
-const mapVehicles: MapVehicle[] = [
-  { id: 'v1', plate: 'أ ب ج 1234', driver: 'أحمد', status: 'moving', lat: 24.7136, lng: 46.6753, speed: 85, lastUpdate: 'الآن', origin: { lat: 24.62, lng: 46.75, name: 'السلي' }, destination: { lat: 21.49, lng: 39.19, name: 'جدة' } },
-  { id: 'v2', plate: 'د هـ و 5678', driver: 'خالد', status: 'moving', lat: 23.5, lng: 44.0, speed: 110, lastUpdate: 'الآن', origin: { lat: 24.7, lng: 46.7, name: 'الرياض' }, destination: { lat: 18.22, lng: 42.5, name: 'أبها' } },
-  { id: 'v3', plate: 'ز ح ط 9012', driver: 'سعد', status: 'idle', lat: 26.42, lng: 50.09, speed: 0, lastUpdate: 'منذ 5 دقائق' },
-]
-
-const mapGeofences: MapGeofence[] = [
-  { id: 'gf1', name: 'مستودع السلي', lat: 24.62, lng: 46.75, radius: 500, type: 'warehouse' },
-]
+import { Loader2, Truck, Users, Package, MapPin, DollarSign, BarChart3, Shield, Activity } from 'lucide-react';
+import { trpc } from '@/lib/trpc';
 
 export default function Dashboard() {
+  const { data: kpis, isLoading } = trpc.dashboard.kpis.useQuery();
+  const { data: recentShipments } = trpc.dashboard.recentShipments.useQuery();
+
+  const cards = [
+    { label: 'المركبات', value: kpis?.vehicles ?? 0, icon: Truck, color: 'bg-blue-500' },
+    { label: 'السائقون', value: kpis?.drivers ?? 0, icon: Users, color: 'bg-green-500' },
+    { label: 'الشحنات', value: kpis?.shipments ?? 0, icon: Package, color: 'bg-purple-500' },
+    { label: 'الرحلات', value: kpis?.trips ?? 0, icon: MapPin, color: 'bg-indigo-500' },
+    { label: 'العملاء', value: kpis?.customers ?? 0, icon: Users, color: 'bg-orange-500' },
+    { label: 'الإيرادات', value: kpis?.revenue ?? 0, icon: DollarSign, color: 'bg-emerald-500' },
+  ];
+
+  const statusLabel = (s: string | null) => ({ draft: 'مسودة', in_transit: 'في الطريق', delivered: 'تم التسليم', pending_approval: 'بانتظار' }[s ?? ''] ?? s ?? '—');
+
   return (
-    <div className="space-y-6">
+    <div className="p-4 md:p-6 space-y-6" dir="rtl">
       {/* Insurance Banner */}
       <div className="bg-gradient-to-l from-blue-700 to-blue-900 rounded-xl p-4 text-white">
         <div className="flex items-center gap-3">
           <Shield className="w-8 h-8 text-blue-200" />
-          <div>
-            <h3 className="font-bold text-sm">تأمين بضائع — مليون ريال</h3>
-            <p className="text-blue-200 text-xs">وثيقة مسؤولية الناقل البري المفتوحة — نشطة</p>
-          </div>
-          <div className="mr-auto text-left">
-            <p className="text-2xl font-bold">1,000,000</p>
-            <p className="text-blue-200 text-xs">ريال سعودي</p>
-          </div>
+          <div><h3 className="font-bold text-sm">تأمين بضائع — مليون ريال</h3><p className="text-blue-200 text-xs">وثيقة مسؤولية الناقل البري المفتوحة — نشطة</p></div>
+          <div className="mr-auto text-left"><p className="text-2xl font-bold">1,000,000</p><p className="text-blue-200 text-xs">ريال سعودي</p></div>
         </div>
       </div>
 
-      {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {kpis.map((k) => (
-          <div key={k.label} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-            <div className={`w-9 h-9 ${k.color} rounded-lg flex items-center justify-center mb-2`}>
-              <k.icon className="w-5 h-5 text-white" />
-            </div>
-            <p className="text-2xl font-bold text-gray-900">{k.value}</p>
-            <p className="text-xs text-gray-500">{k.label}</p>
-          </div>
-        ))}
-      </div>
-
-      {/* Live Map Preview */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <div className="p-3 border-b border-gray-100 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-blue-600" />
-            <h3 className="font-semibold text-gray-800 text-sm">التتبع المباشر</h3>
-          </div>
-          <NavLink to="/logistics/tracking" className="text-xs text-blue-600 hover:underline">عرض الكل</NavLink>
+      <div className="flex items-center gap-2"><BarChart3 className="w-6 h-6 text-blue-600" /><h1 className="text-2xl font-bold">لوحة التحكم</h1></div>
+      {isLoading ? <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div> :
+      <>
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+          {cards.map(c => <div key={c.label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col items-center gap-2 hover:shadow-md transition-shadow">
+            <div className={`w-10 h-10 rounded-lg ${c.color} flex items-center justify-center`}><c.icon className="w-5 h-5 text-white" /></div>
+            <span className="text-2xl font-bold text-gray-900">{c.value.toLocaleString('ar-SA')}</span>
+            <span className="text-xs text-gray-500">{c.label}</span>
+          </div>)}
         </div>
-        <LiveMap vehicles={mapVehicles} geofences={mapGeofences} className="h-[250px] lg:h-[350px]" />
-      </div>
-
-      {/* Platform Grid */}
-      <div>
-        <h3 className="font-semibold text-gray-800 mb-3">المنصات</h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {platforms.map((p) => (
-            <NavLink key={p.path} to={p.path} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:shadow-md transition-shadow">
-              <div className={`w-10 h-10 ${p.color} rounded-lg flex items-center justify-center mb-2`}>
-                <p.icon className="w-5 h-5 text-white" />
-              </div>
-              <p className="font-semibold text-sm text-gray-800">{p.label}</p>
-              <p className="text-xs text-gray-400 mt-0.5">{p.desc}</p>
-            </NavLink>
-          ))}
+        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
+          <div className="flex items-center gap-2 mb-3"><Activity className="w-4 h-4 text-blue-600" /><h2 className="font-bold text-sm">آخر الشحنات</h2></div>
+          {(recentShipments ?? []).length === 0 ? <p className="text-gray-400 text-center py-6">لا توجد شحنات بعد — أنشئ أول شحنة من صفحة الشحنات</p> :
+          <table className="w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-3 py-2 text-right font-medium text-gray-600">الرقم</th><th className="px-3 py-2 text-right font-medium text-gray-600">من</th><th className="px-3 py-2 text-right font-medium text-gray-600">إلى</th><th className="px-3 py-2 text-right font-medium text-gray-600">الحالة</th></tr></thead>
+          <tbody>{(recentShipments ?? []).slice(0, 5).map(s => <tr key={s.id} className="border-t hover:bg-gray-50"><td className="px-3 py-2 font-mono text-xs">{s.shipmentNumber}</td><td className="px-3 py-2">{s.originCity}</td><td className="px-3 py-2">{s.destinationCity}</td><td className="px-3 py-2 text-xs">{statusLabel(s.status)}</td></tr>)}</tbody></table>}
         </div>
-      </div>
-
-      {/* Recent Activity */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Activity className="w-4 h-4 text-blue-600" />
-          <h3 className="font-semibold text-gray-800 text-sm">آخر الأحداث</h3>
-        </div>
-        <div className="space-y-2 text-sm">
-          <div className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-            <span className="w-2 h-2 rounded-full bg-green-500"></span>
-            <span className="text-gray-600">تم تسليم الشحنة SH-D4E5F6 — الدمام → الرياض</span>
-            <span className="mr-auto text-xs text-gray-400">منذ 15 دقيقة</span>
-          </div>
-          <div className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-            <span className="w-2 h-2 rounded-full bg-blue-500"></span>
-            <span className="text-gray-600">انطلاق رحلة T-007 — الرياض → أبها</span>
-            <span className="mr-auto text-xs text-gray-400">منذ 30 دقيقة</span>
-          </div>
-          <div className="flex items-center gap-2 p-2 bg-gray-50 rounded">
-            <span className="w-2 h-2 rounded-full bg-amber-500"></span>
-            <span className="text-gray-600">تنبيه: مركبة ز ح ط 9012 خارج النطاق الجغرافي</span>
-            <span className="mr-auto text-xs text-gray-400">منذ 45 دقيقة</span>
-          </div>
-        </div>
-      </div>
+      </>}
     </div>
-  )
+  );
 }
+

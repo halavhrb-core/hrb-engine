@@ -1,72 +1,37 @@
-import { Package, Plus, Search, Filter, Shield } from 'lucide-react'
-
-const shipments = [
-  { id: 'SH-A1B2C3', customer: 'شركة المراعي', from: 'الرياض', to: 'جدة', weight: '12 طن', status: 'في الطريق', statusColor: 'bg-blue-100 text-blue-700', insured: true, value: '85,000' },
-  { id: 'SH-D4E5F6', customer: 'مصنع الحديد', from: 'الدمام', to: 'الرياض', weight: '25 طن', status: 'تم التسليم', statusColor: 'bg-green-100 text-green-700', insured: true, value: '150,000' },
-  { id: 'SH-G7H8I9', customer: 'شركة سابك', from: 'الجبيل', to: 'ينبع', weight: '18 طن', status: 'بانتظار الاستلام', statusColor: 'bg-amber-100 text-amber-700', insured: true, value: '120,000' },
-  { id: 'SH-J0K1L2', customer: 'مجموعة بن داود', from: 'جدة', to: 'أبها', weight: '8 طن', status: 'مسندة', statusColor: 'bg-purple-100 text-purple-700', insured: true, value: '45,000' },
-  { id: 'SH-M3N4O5', customer: 'شركة نادك', from: 'حائل', to: 'الرياض', weight: '15 طن', status: 'مسودة', statusColor: 'bg-gray-100 text-gray-700', insured: false, value: '72,000' },
-]
+import { useState } from 'react';
+import { Package, Plus, X, Loader2, Shield } from 'lucide-react';
+import { trpc } from '@/lib/trpc';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function Shipments() {
+  const { data: shipments, isLoading, refetch } = trpc.shipments.list.useQuery();
+  const createMutation = trpc.shipments.create.useMutation({ onSuccess: () => { refetch(); setShowForm(false); } });
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ customerId: '', originCity: '', destinationCity: '', cargoType: '', weightKg: '', declaredValue: '' });
+
+  const handleSubmit = (e: React.FormEvent) => { e.preventDefault(); createMutation.mutate({ customerId: parseInt(form.customerId) || 1, originCity: form.originCity, destinationCity: form.destinationCity, cargoType: form.cargoType || undefined, weightKg: form.weightKg ? parseFloat(form.weightKg) : undefined, declaredValue: form.declaredValue ? parseFloat(form.declaredValue) : undefined }); };
+  const statusLabel = (s: string | null) => ({ draft: 'مسودة', pending_approval: 'بانتظار الموافقة', approved: 'معتمدة', assigned: 'مسندة', in_transit: 'في الطريق', delivered: 'تم التسليم', pod_confirmed: 'مؤكدة', invoiced: 'مفوترة', closed: 'مغلقة', cancelled: 'ملغاة' }[s ?? ''] ?? s ?? '—');
+  const statusColor = (s: string | null) => ({ in_transit: 'bg-blue-100 text-blue-800', delivered: 'bg-green-100 text-green-800', pending_approval: 'bg-yellow-100 text-yellow-800', cancelled: 'bg-red-100 text-red-800', draft: 'bg-gray-100 text-gray-700' }[s ?? ''] ?? 'bg-gray-100 text-gray-600');
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Package className="w-5 h-5 text-blue-600" />
-          <h2 className="text-lg font-semibold text-gray-800">الشحنات</h2>
-          <span className="bg-blue-100 text-blue-700 text-xs px-2 py-0.5 rounded-full">{shipments.length}</span>
-        </div>
-        <button className="flex items-center gap-1.5 bg-blue-600 text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors">
-          <Plus className="w-4 h-4" />
-          شحنة جديدة
-        </button>
-      </div>
-
-      {/* Insurance Banner */}
-      <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-2">
-        <Shield className="w-5 h-5 text-green-600" />
-        <p className="text-sm text-green-700">تأمين مسؤولية الناقل نشط — سقف 1,000,000 ر.س — تفعيل تلقائي لكل شحنة</p>
-      </div>
-
-      {/* Search & Filter */}
-      <div className="flex gap-2">
-        <div className="flex-1 relative">
-          <Search className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-gray-400" />
-          <input type="text" placeholder="بحث بالرقم أو العميل..." className="w-full pr-9 pl-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
-        </div>
-        <button className="flex items-center gap-1.5 px-4 py-2.5 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50">
-          <Filter className="w-4 h-4" />
-          تصفية
-        </button>
-      </div>
-
-      {/* Shipments List */}
-      <div className="space-y-2">
-        {shipments.map((s) => (
-          <div key={s.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 hover:border-blue-200 transition-colors cursor-pointer">
-            <div className="flex items-center justify-between mb-2">
-              <div className="flex items-center gap-2">
-                <span className="font-mono text-sm font-medium text-blue-600">{s.id}</span>
-                <span className={`text-xs px-2.5 py-0.5 rounded-full font-medium ${s.statusColor}`}>{s.status}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                {s.insured && (
-                  <span className="text-[10px] bg-green-50 text-green-700 px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                    <Shield className="w-3 h-3" /> مؤمّنة
-                  </span>
-                )}
-                <span className="text-sm font-semibold text-gray-900">{s.value} ر.س</span>
-              </div>
-            </div>
-            <p className="text-sm font-medium text-gray-800">{s.customer}</p>
-            <div className="flex items-center justify-between mt-2">
-              <p className="text-xs text-gray-500">{s.from} → {s.to}</p>
-              <p className="text-xs text-gray-500">{s.weight}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+    <div className="p-4 md:p-6 space-y-4" dir="rtl">
+      <div className="flex items-center justify-between"><h1 className="text-2xl font-bold flex items-center gap-2"><Package className="w-6 h-6 text-purple-600" />إدارة الشحنات</h1><button onClick={() => setShowForm(true)} className="bg-purple-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-purple-700 transition-all active:scale-[0.97]"><Plus className="w-4 h-4" />شحنة جديدة</button></div>
+      <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-2"><Shield className="w-5 h-5 text-green-600" /><p className="text-sm text-green-700">تأمين مسؤولية الناقل نشط — سقف 1,000,000 ر.س — تفعيل تلقائي لكل شحنة</p></div>
+      {isLoading ? <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-purple-600" /></div> :
+       (shipments ?? []).length === 0 ? <EmptyState icon="package" title="لا توجد شحنات" description="أنشئ أول شحنة لبدء عمليات النقل" action={<button onClick={() => setShowForm(true)} className="bg-purple-600 text-white px-4 py-2 rounded-lg">إنشاء شحنة</button>} /> :
+       <div className="bg-white rounded-xl shadow overflow-hidden"><table className="w-full text-sm">
+        <thead className="bg-gray-50"><tr><th className="px-4 py-3 text-right font-medium text-gray-600">رقم الشحنة</th><th className="px-4 py-3 text-right font-medium text-gray-600">من</th><th className="px-4 py-3 text-right font-medium text-gray-600">إلى</th><th className="px-4 py-3 text-right font-medium text-gray-600">نوع البضاعة</th><th className="px-4 py-3 text-right font-medium text-gray-600">القيمة</th><th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th></tr></thead>
+        <tbody>{(shipments ?? []).map(s => <tr key={s.id} className="border-t hover:bg-gray-50 transition-colors"><td className="px-4 py-3 font-mono text-xs font-medium">{s.shipmentNumber}</td><td className="px-4 py-3">{s.originCity}</td><td className="px-4 py-3">{s.destinationCity}</td><td className="px-4 py-3">{s.cargoType ?? '—'}</td><td className="px-4 py-3">{s.declaredValue ? `${Number(s.declaredValue).toLocaleString('ar-SA')} ر.س` : '—'}</td><td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColor(s.status)}`}>{statusLabel(s.status)}</span></td></tr>)}</tbody>
+       </table></div>}
+      {showForm && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}><div className="bg-white rounded-xl p-6 w-full max-w-md space-y-4" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center"><h2 className="text-lg font-bold">شحنة جديدة</h2><button onClick={() => setShowForm(false)} className="p-1 hover:bg-gray-100 rounded"><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div className="grid grid-cols-2 gap-2"><div><label className="text-sm font-medium text-gray-700">مدينة الشحن</label><input value={form.originCity} onChange={e => setForm(f => ({...f, originCity: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" required placeholder="الرياض" /></div><div><label className="text-sm font-medium text-gray-700">مدينة التسليم</label><input value={form.destinationCity} onChange={e => setForm(f => ({...f, destinationCity: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" required placeholder="جدة" /></div></div>
+          <div><label className="text-sm font-medium text-gray-700">نوع البضاعة</label><input value={form.cargoType} onChange={e => setForm(f => ({...f, cargoType: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مواد غذائية" /></div>
+          <div className="grid grid-cols-2 gap-2"><div><label className="text-sm font-medium text-gray-700">الوزن (كجم)</label><input type="number" value={form.weightKg} onChange={e => setForm(f => ({...f, weightKg: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" /></div><div><label className="text-sm font-medium text-gray-700">القيمة (ر.س)</label><input type="number" value={form.declaredValue} onChange={e => setForm(f => ({...f, declaredValue: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" /></div></div>
+          <button type="submit" disabled={createMutation.isPending} className="w-full bg-purple-600 text-white py-2.5 rounded-lg hover:bg-purple-700 disabled:opacity-50 transition-all active:scale-[0.97] font-medium">{createMutation.isPending ? 'جاري الإنشاء...' : 'إنشاء الشحنة'}</button>
+        </form>
+      </div></div>}
     </div>
-  )
+  );
 }

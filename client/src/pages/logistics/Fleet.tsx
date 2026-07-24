@@ -1,307 +1,52 @@
-import { useState } from 'react'
-import { Truck, Plus, Search, Filter, X, CheckCircle } from 'lucide-react'
-
-interface Vehicle {
-  id: string
-  plate: string
-  type: string
-  status: string
-  driver: string
-  km: string
-}
-
-const initialVehicles: Vehicle[] = [
-  { id: 'V-001', plate: 'أ ب ج 1234', type: 'شاحنة ثقيلة', status: 'نشطة', driver: 'أحمد محمد', km: '145,230' },
-  { id: 'V-002', plate: 'د هـ و 5678', type: 'شاحنة متوسطة', status: 'نشطة', driver: 'خالد عبدالله', km: '98,450' },
-  { id: 'V-003', plate: 'ز ح ط 9012', type: 'فان نقل', status: 'صيانة', driver: '—', km: '67,800' },
-  { id: 'V-004', plate: 'ي ك ل 3456', type: 'شاحنة ثقيلة', status: 'نشطة', driver: 'فهد سعود', km: '210,100' },
-  { id: 'V-005', plate: 'م ن س 7890', type: 'مقطورة', status: 'متوقفة', driver: '—', km: '55,600' },
-]
+import { useState } from 'react';
+import { Truck, Plus, Search, X, CheckCircle, Loader2 } from 'lucide-react';
+import { trpc } from '@/lib/trpc';
+import { EmptyState } from '@/components/EmptyState';
 
 export default function Fleet() {
-  const [vehicles, setVehicles] = useState<Vehicle[]>(initialVehicles)
-  const [showForm, setShowForm] = useState(false)
-  const [searchQuery, setSearchQuery] = useState('')
-  const [successMsg, setSuccessMsg] = useState('')
-  const [form, setForm] = useState({
-    plate1: '', plate2: '', plate3: '', plateNum: '',
-    type: 'شاحنة ثقيلة',
-    driver: '',
-    chassisNo: '',
-    year: '',
-    color: '',
-    insuranceExpiry: '',
-    licenseExpiry: '',
-  })
+  const { data: vehicles, isLoading, refetch } = trpc.vehicles.list.useQuery();
+  const createMutation = trpc.vehicles.create.useMutation({ onSuccess: () => { refetch(); setShowForm(false); setSuccessMsg('تمت إضافة المركبة بنجاح'); setTimeout(() => setSuccessMsg(''), 3000); } });
+  const [showForm, setShowForm] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [form, setForm] = useState({ plate1: '', plate2: '', plate3: '', plateNum: '', type: 'شاحنة ثقيلة', make: '', model: '', year: '', color: '' });
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    const plate = `${form.plate1} ${form.plate2} ${form.plate3} ${form.plateNum}`
-    const newVehicle: Vehicle = {
-      id: `V-${String(vehicles.length + 1).padStart(3, '0')}`,
-      plate,
-      type: form.type,
-      status: 'نشطة',
-      driver: form.driver || '—',
-      km: '0',
-    }
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const plateNumber = `${form.plate1} ${form.plate2} ${form.plate3} ${form.plateNum}`.trim();
+    createMutation.mutate({ plateNumber, vehicleType: form.type, make: form.make || undefined, model: form.model || undefined, year: form.year ? parseInt(form.year) : undefined, color: form.color || undefined });
+  };
 
-    // Try API call
-    try {
-      await fetch('/api/v5/fleet/vehicles', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, plate })
-      })
-    } catch {
-      // Save locally
-    }
-
-    setVehicles([newVehicle, ...vehicles])
-    setShowForm(false)
-    setSuccessMsg(`تم تسجيل المركبة (${plate}) بنجاح`)
-    setForm({ plate1: '', plate2: '', plate3: '', plateNum: '', type: 'شاحنة ثقيلة', driver: '', chassisNo: '', year: '', color: '', insuranceExpiry: '', licenseExpiry: '' })
-    setTimeout(() => setSuccessMsg(''), 4000)
-  }
-
-  const filtered = vehicles.filter(v =>
-    v.plate.includes(searchQuery) || v.id.includes(searchQuery) || v.type.includes(searchQuery) || v.driver.includes(searchQuery)
-  )
+  const filtered = (vehicles ?? []).filter(v => !searchQuery || v.plateNumber?.includes(searchQuery) || v.vehicleType?.includes(searchQuery));
+  const statusLabel = (s: string | null) => ({ active: 'نشطة', maintenance: 'صيانة', inactive: 'متوقفة', decommissioned: 'خارج الخدمة' }[s ?? ''] ?? s ?? '—');
+  const statusColor = (s: string | null) => ({ active: 'bg-green-100 text-green-800', maintenance: 'bg-yellow-100 text-yellow-800', inactive: 'bg-gray-100 text-gray-800' }[s ?? ''] ?? 'bg-gray-100 text-gray-600');
 
   return (
-    <div className="space-y-4 p-1" dir="rtl">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-bold text-[#0A0A0A]">إدارة الأسطول</h2>
-          <p className="text-[#6B7280] text-xs mt-1">{vehicles.length} مركبة مسجلة</p>
-        </div>
-        <button
-          onClick={() => setShowForm(true)}
-          className="flex items-center gap-2 bg-[#0052CC] hover:bg-[#003d99] text-white rounded-xl py-3 px-5 text-sm font-bold transition-all min-h-[48px] shadow-sm"
-        >
-          <Plus size={16} />
-          إضافة شاحنة
-        </button>
+    <div className="p-4 md:p-6 space-y-4" dir="rtl">
+      {successMsg && <div className="bg-green-50 border border-green-200 rounded-lg p-3 flex items-center gap-2 text-green-700"><CheckCircle className="w-5 h-5" />{successMsg}</div>}
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Truck className="w-6 h-6 text-blue-600" />إدارة الأسطول</h1>
+        <button onClick={() => setShowForm(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg flex items-center gap-2 hover:bg-blue-700 transition-all active:scale-[0.97]"><Plus className="w-4 h-4" />إضافة مركبة</button>
       </div>
+      <div className="relative"><Search className="absolute right-3 top-3 w-4 h-4 text-gray-400" /><input value={searchQuery} onChange={e => setSearchQuery(e.target.value)} placeholder="بحث باللوحة أو النوع..." className="w-full pr-10 pl-4 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none" /></div>
 
-      {/* Success Message */}
-      {successMsg && (
-        <div className="flex items-center gap-2 p-3 rounded-xl bg-[#34C75915] border border-[#34C759]">
-          <CheckCircle size={16} className="text-[#34C759]" />
-          <p className="text-xs font-bold text-[#34C759]">{successMsg}</p>
-        </div>
-      )}
+      {isLoading ? <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div> :
+       filtered.length === 0 ? <EmptyState icon="truck" title="لا توجد مركبات" description="أضف أول مركبة لبدء إدارة أسطولك" action={<button onClick={() => setShowForm(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg">إضافة مركبة</button>} /> :
+       <div className="bg-white rounded-xl shadow overflow-hidden"><table className="w-full text-sm">
+        <thead className="bg-gray-50"><tr><th className="px-4 py-3 text-right font-medium text-gray-600">اللوحة</th><th className="px-4 py-3 text-right font-medium text-gray-600">النوع</th><th className="px-4 py-3 text-right font-medium text-gray-600">الشركة</th><th className="px-4 py-3 text-right font-medium text-gray-600">الموديل</th><th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th></tr></thead>
+        <tbody>{filtered.map(v => <tr key={v.id} className="border-t hover:bg-gray-50 transition-colors"><td className="px-4 py-3 font-medium">{v.plateNumber}</td><td className="px-4 py-3">{v.vehicleType}</td><td className="px-4 py-3">{v.make ?? '—'}</td><td className="px-4 py-3">{v.model ?? '—'}</td><td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColor(v.status)}`}>{statusLabel(v.status)}</span></td></tr>)}</tbody>
+       </table></div>}
 
-      {/* Add Vehicle Form Modal */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md max-h-[85vh] overflow-y-auto shadow-2xl">
-            <div className="flex items-center justify-between p-4 border-b border-gray-200 sticky top-0 bg-white rounded-t-2xl">
-              <h3 className="text-sm font-bold text-[#0A0A0A]">تسجيل شاحنة جديدة</h3>
-              <button onClick={() => setShowForm(false)} className="p-2 rounded-xl hover:bg-gray-100">
-                <X size={18} className="text-[#6B7280]" />
-              </button>
-            </div>
-            <form onSubmit={handleSubmit} className="p-4 space-y-4">
-              {/* Plate Number */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">رقم اللوحة</label>
-                <div className="grid grid-cols-4 gap-2">
-                  <input
-                    type="text"
-                    placeholder="حرف"
-                    maxLength={1}
-                    required
-                    value={form.plate1}
-                    onChange={e => setForm({...form, plate1: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-center text-sm font-bold focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                  <input
-                    type="text"
-                    placeholder="حرف"
-                    maxLength={1}
-                    required
-                    value={form.plate2}
-                    onChange={e => setForm({...form, plate2: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-center text-sm font-bold focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                  <input
-                    type="text"
-                    placeholder="حرف"
-                    maxLength={1}
-                    required
-                    value={form.plate3}
-                    onChange={e => setForm({...form, plate3: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-center text-sm font-bold focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                  <input
-                    type="text"
-                    placeholder="أرقام"
-                    maxLength={4}
-                    required
-                    value={form.plateNum}
-                    onChange={e => setForm({...form, plateNum: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-center text-sm font-bold focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Vehicle Type */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">نوع المركبة</label>
-                <select
-                  value={form.type}
-                  onChange={e => setForm({...form, type: e.target.value})}
-                  className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm bg-white focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                >
-                  <option>شاحنة ثقيلة</option>
-                  <option>شاحنة متوسطة</option>
-                  <option>فان نقل</option>
-                  <option>مقطورة</option>
-                  <option>سيارة توصيل</option>
-                  <option>تريلا</option>
-                </select>
-              </div>
-
-              {/* Chassis Number */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">رقم الهيكل (VIN)</label>
-                <input
-                  type="text"
-                  placeholder="مثال: 1HGBH41JXMN109186"
-                  maxLength={17}
-                  value={form.chassisNo}
-                  onChange={e => setForm({...form, chassisNo: e.target.value})}
-                  className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                />
-              </div>
-
-              {/* Year + Color */}
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-[#0A0A0A] mb-2">سنة الصنع</label>
-                  <input
-                    type="number"
-                    placeholder="2024"
-                    min={2000}
-                    max={2030}
-                    value={form.year}
-                    onChange={e => setForm({...form, year: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-[#0A0A0A] mb-2">اللون</label>
-                  <input
-                    type="text"
-                    placeholder="أبيض"
-                    value={form.color}
-                    onChange={e => setForm({...form, color: e.target.value})}
-                    className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Driver */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">السائق المسؤول</label>
-                <input
-                  type="text"
-                  placeholder="اسم السائق (اختياري)"
-                  value={form.driver}
-                  onChange={e => setForm({...form, driver: e.target.value})}
-                  className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                />
-              </div>
-
-              {/* Insurance Expiry */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">تاريخ انتهاء التأمين</label>
-                <input
-                  type="date"
-                  value={form.insuranceExpiry}
-                  onChange={e => setForm({...form, insuranceExpiry: e.target.value})}
-                  className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                />
-              </div>
-
-              {/* License Expiry */}
-              <div>
-                <label className="block text-xs font-bold text-[#0A0A0A] mb-2">تاريخ انتهاء الرخصة</label>
-                <input
-                  type="date"
-                  value={form.licenseExpiry}
-                  onChange={e => setForm({...form, licenseExpiry: e.target.value})}
-                  className="w-full p-3 min-h-[48px] rounded-xl border border-gray-200 text-sm focus:border-[#0052CC] focus:ring-1 focus:ring-[#0052CC] outline-none"
-                />
-              </div>
-
-              {/* Submit */}
-              <button
-                type="submit"
-                className="w-full py-3.5 min-h-[48px] rounded-xl bg-[#0052CC] hover:bg-[#003d99] text-white font-bold text-sm transition-all shadow-lg"
-              >
-                تسجيل الشاحنة
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Search & Filter */}
-      <div className="flex flex-col sm:flex-row gap-2">
-        <div className="relative flex-1">
-          <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280]" />
-          <input
-            type="text"
-            placeholder="بحث بالرقم أو اللوحة..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            className="w-full bg-white border border-gray-200 rounded-xl py-3 pr-10 pl-3 text-sm text-[#0A0A0A] placeholder:text-[#6B7280] focus:outline-none focus:border-[#0052CC] min-h-[48px]"
-          />
-        </div>
-        <button className="flex items-center gap-2 bg-white border border-gray-200 rounded-xl py-3 px-4 text-sm text-[#6B7280] hover:text-[#0A0A0A] transition-colors min-h-[48px]">
-          <Filter size={16} />
-          تصفية
-        </button>
-      </div>
-
-      {/* Vehicles List */}
-      <div className="space-y-2">
-        {filtered.map((v) => (
-          <div key={v.id} className="bg-white rounded-xl p-4 border border-gray-200 hover:border-[#0052CC]/30 transition-colors cursor-pointer shadow-sm">
-            <div className="flex items-start justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-[#0052CC15] flex items-center justify-center">
-                  <Truck size={18} className="text-[#0052CC]" />
-                </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-[#0A0A0A]">{v.plate}</span>
-                    <span className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
-                      v.status === 'نشطة' ? 'bg-[#34C75915] text-[#34C759]' :
-                      v.status === 'صيانة' ? 'bg-[#D9770615] text-[#D97706]' :
-                      'bg-[#FF3B3015] text-[#FF3B30]'
-                    }`}>
-                      {v.status}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#6B7280] mt-0.5">{v.type} • {v.id}</p>
-                </div>
-              </div>
-              <div className="text-left">
-                <p className="text-[10px] text-[#6B7280]">السائق</p>
-                <p className="text-xs font-semibold text-[#0A0A0A]">{v.driver}</p>
-              </div>
-            </div>
-            <div className="mt-3 pt-3 border-t border-gray-100 flex items-center justify-between text-xs text-[#6B7280]">
-              <span>المسافة: {v.km} كم</span>
-              <span className="text-[#0052CC] font-bold cursor-pointer hover:underline">عرض التفاصيل ←</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      {showForm && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}><div className="bg-white rounded-xl p-6 w-full max-w-md space-y-4" onClick={e => e.stopPropagation()}>
+        <div className="flex justify-between items-center"><h2 className="text-lg font-bold">إضافة مركبة جديدة</h2><button onClick={() => setShowForm(false)} className="p-1 hover:bg-gray-100 rounded"><X className="w-5 h-5" /></button></div>
+        <form onSubmit={handleSubmit} className="space-y-3">
+          <div><label className="text-sm font-medium text-gray-700">رقم اللوحة</label><div className="grid grid-cols-4 gap-2 mt-1"><input value={form.plate1} onChange={e => setForm(f => ({...f, plate1: e.target.value}))} placeholder="أ" className="border rounded-lg p-2 text-center focus:ring-2 focus:ring-blue-500 outline-none" maxLength={1} required /><input value={form.plate2} onChange={e => setForm(f => ({...f, plate2: e.target.value}))} placeholder="ب" className="border rounded-lg p-2 text-center focus:ring-2 focus:ring-blue-500 outline-none" maxLength={1} required /><input value={form.plate3} onChange={e => setForm(f => ({...f, plate3: e.target.value}))} placeholder="ج" className="border rounded-lg p-2 text-center focus:ring-2 focus:ring-blue-500 outline-none" maxLength={1} required /><input value={form.plateNum} onChange={e => setForm(f => ({...f, plateNum: e.target.value}))} placeholder="1234" className="border rounded-lg p-2 text-center focus:ring-2 focus:ring-blue-500 outline-none" maxLength={4} required /></div></div>
+          <div><label className="text-sm font-medium text-gray-700">النوع</label><select value={form.type} onChange={e => setForm(f => ({...f, type: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none"><option>شاحنة ثقيلة</option><option>شاحنة متوسطة</option><option>فان نقل</option><option>مقطورة</option><option>سيارة خفيفة</option><option>تريلا</option></select></div>
+          <div className="grid grid-cols-2 gap-2"><div><label className="text-sm font-medium text-gray-700">الشركة المصنعة</label><input value={form.make} onChange={e => setForm(f => ({...f, make: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="مرسيدس" /></div><div><label className="text-sm font-medium text-gray-700">الموديل</label><input value={form.model} onChange={e => setForm(f => ({...f, model: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="أكتروس" /></div></div>
+          <div className="grid grid-cols-2 gap-2"><div><label className="text-sm font-medium text-gray-700">السنة</label><input type="number" value={form.year} onChange={e => setForm(f => ({...f, year: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="2024" /></div><div><label className="text-sm font-medium text-gray-700">اللون</label><input value={form.color} onChange={e => setForm(f => ({...f, color: e.target.value}))} className="w-full border rounded-lg p-2 mt-1 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="أبيض" /></div></div>
+          <button type="submit" disabled={createMutation.isPending} className="w-full bg-blue-600 text-white py-2.5 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-all active:scale-[0.97] font-medium">{createMutation.isPending ? 'جاري الإضافة...' : 'إضافة المركبة'}</button>
+        </form>
+      </div></div>}
     </div>
-  )
+  );
 }

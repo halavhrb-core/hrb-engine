@@ -8,6 +8,11 @@ import Layout from './components/Layout';
 import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
 
+import RouteGuard from './components/RouteGuard';
+
+const DriverView = lazy(() => import('./pages/mobile/DriverView'));
+const ClientView = lazy(() => import('./pages/mobile/ClientView'));
+
 // Lazy load all pages
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SubscriberDashboard = lazy(() => import('./pages/SubscriberDashboard'));
@@ -232,7 +237,7 @@ function AppContent() {
           <Route path="onboarding" element={<OnboardingWizardV56 />} />
           <Route path="pricing" element={<PricingEngine />} />
           <Route path="templates" element={<IndustryTemplates />} />
-          <Route path="admin/platform" element={<PlatformOwner />} />
+          <Route path="admin/platform" element={<RouteGuard><PlatformOwner /></RouteGuard>} />
           <Route path="retail" element={<RetailDashboard />} />
           <Route path="retail/pos" element={<POSCashier />} />
           <Route path="retail/products" element={<RetailProducts />} />
@@ -263,9 +268,9 @@ function AppContent() {
           <Route path="monitoring/sensors" element={<Sensors />} />
           <Route path="monitoring/cameras" element={<Cameras />} />
           <Route path="monitoring/goods" element={<Goods />} />
-          <Route path="analytics" element={<AnalyticsDashboard />} />
-          <Route path="alerts" element={<AlertsCenter />} />
-          <Route path="integrations" element={<IntegrationsDashboard />} />
+          <Route path="analytics" element={<RouteGuard><AnalyticsDashboard /></RouteGuard>} />
+          <Route path="alerts" element={<RouteGuard><AlertsCenter /></RouteGuard>} />
+          <Route path="integrations" element={<RouteGuard><IntegrationsDashboard /></RouteGuard>} />
           <Route path="accounting" element={<AccountingDashboard />} />
           <Route path="accounting/chart-of-accounts" element={<ChartOfAccounts />} />
           <Route path="accounting/journal-entries" element={<JournalEntries />} />
@@ -310,13 +315,15 @@ function AppContent() {
           <Route path="warehouse/purchase-orders" element={<PurchaseOrders />} />
           <Route path="warehouse/inventory" element={<InventoryCount />} />
           <Route path="admin" element={<AdminDashboard />} />
-          <Route path="admin/users" element={<Users />} />
-          <Route path="admin/roles" element={<Roles />} />
-          <Route path="admin/audit-log" element={<AuditLog />} />
-          <Route path="admin/tenants" element={<Tenants />} />
+          <Route path="admin/users" element={<RouteGuard><Users /></RouteGuard>} />
+          <Route path="admin/roles" element={<RouteGuard><Roles /></RouteGuard>} />
+          <Route path="admin/audit-log" element={<RouteGuard><AuditLog /></RouteGuard>} />
+          <Route path="admin/tenants" element={<RouteGuard><Tenants /></RouteGuard>} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="m/driver" element={<DriverView />} />
+          <Route path="m/client" element={<ClientView />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>
       </Routes>

@@ -89,17 +89,21 @@ export default function Login({ onLogin }: LoginProps) {
     setCrFound(null)
     if (cleaned.length === 10) {
       setCrLoading(true)
-      setTimeout(() => {
-        const mockDB: Record<string, string> = {
-          '1010000000': 'شركة برق غيث اللوجستية',
-          '1010123456': 'مؤسسة النقل السريع',
-          '2050000001': 'شركة الشحن المتقدم',
-        }
-        const found = mockDB[cleaned] || `منشأة رقم ${cleaned}`
-        setCrFound(found)
-        setRegCompany(found)
-        setCrLoading(false)
-      }, 800)
+      fetch(`/api/auth/verify-cr?cr=${cleaned}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.name) {
+            setCrFound(data.name)
+            setRegCompany(data.name)
+          } else {
+            setCrFound('لم يتم التحقق — سيتم التسجيل كمنشأة جديدة')
+            setRegCompany(`منشأة ${cleaned}`)
+          }
+        })
+        .catch(() => {
+          setCrFound('خطأ في الاتصال — حاول مرة أخرى')
+        })
+        .finally(() => setCrLoading(false))
     }
   }
 

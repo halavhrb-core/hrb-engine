@@ -5,10 +5,29 @@ import { otpCodes, auditLogs } from "../../drizzle/schema";
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute between sends
+const RATE_LIMIT_WINDOW_MS = 60_000; // 1 min between sends per email
+const IP_RATE_LIMIT_WINDOW_MS = 300_000; // 5 min window for IP-based limiting
+const IP_MAX_REQUESTS = 10; // max 10 OTP requests per IP per 5 min
 
-function hashCode(code: string): string {
-  return crypto.createHash("sha256").update(code).digest("hex");
+// In-memory IP rate limiter (resets on server restart — acceptable for single-instance)
+const ipRequestCounts = new Map<string, { count: number; resetAt: number }>();
+
+function checkIpRateLimit(ip: string): boolean {
+  if (!ip) return true;
+  const now = Date.now();
+  const entry = ipRequestCounts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    ipRequestCounts.set(ip, { count: 1, resetAt: now + IP_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= IP_MAX_REQUESTS) return false;
+  entry.count++;
+  return true;
+}
+
+function hmacCode(code: string): string {
+  const secret = process.env.JWT_SECRET || "hrb-default-secret";
+  return crypto.createHmac("sha256", secret).update(code).digest("hex");
 }
 
 function generateOtp(): string {
@@ -22,6 +41,18 @@ export async function requestOtp(
 ): Promise<{ success: boolean; message: string; code?: string }> {
   const db = await getDb();
   if (!db) return { success: false, message: "Database unavailable" };
+
+  // IP-based rate limiting
+  if (ipAddress && !checkIpRateLimit(ipAddress)) {
+    await db.insert(auditLogs).values({
+      action: "otp_ip_rate_limited",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email },
+      auditStatus: "blocked",
+    });
+    return { success: false, message: "تم تجاوز الحد المسموح. يرجى المحاولة لاحقاً" };
+  }
 
   // Rate limiting: check last OTP sent to this email
   const recentOtp = await db
@@ -46,7 +77,7 @@ export async function requestOtp(
     .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
 
   const code = generateOtp();
-  const codeHash = hashCode(code);
+  const codeHash = hmacCode(code);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1000);
 
   await db.insert(otpCodes).values({
@@ -93,7 +124,7 @@ export async function verifyOtp(
   const db = await getDb();
   if (!db) return { valid: false, message: "Database unavailable" };
 
-  const codeHash = hashCode(code);
+  const codeHash = hmacCode(code);
 
   // Find the latest unused, unexpired OTP for this email
   const records = await db

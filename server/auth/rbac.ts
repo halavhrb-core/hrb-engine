@@ -27,6 +27,15 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/locations/branches": "fleet",
   "/locations/stores": "fleet",
   "/tracking": "tracking",
+  "/logistics/customers": "fleet",
+  "/logistics/transport-requests": "fleet",
+  "/logistics/shipments": "fleet",
+  "/logistics/trips": "fleet",
+  "/logistics/tracking": "tracking",
+  "/logistics/fleet": "fleet",
+  "/logistics/drivers": "fleet",
+  "/logistics/incidents": "fleet",
+  "/logistics/expenses": "fleet",
   "/inventory": "inventory",
   "/inventory/items": "inventory",
   "/inventory/movements": "inventory",
@@ -95,7 +104,18 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
 };
 
 export function getModuleForRoute(route: string): string {
-  return ROUTE_MODULE_MAP[route] || "unknown";
+  if (ROUTE_MODULE_MAP[route]) return ROUTE_MODULE_MAP[route];
+  // Try prefix matching for nested routes
+  const segments = route.split("/").filter(Boolean);
+  if (segments.length >= 2) {
+    const prefix = "/" + segments[0] + "/" + segments[1];
+    if (ROUTE_MODULE_MAP[prefix]) return ROUTE_MODULE_MAP[prefix];
+  }
+  if (segments.length >= 1) {
+    const prefix = "/" + segments[0];
+    if (ROUTE_MODULE_MAP[prefix]) return ROUTE_MODULE_MAP[prefix];
+  }
+  return "unknown";
 }
 
 export async function getUserPermissions(role: string, tenantId: string = "default"): Promise<string[]> {

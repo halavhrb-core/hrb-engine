@@ -1,64 +1,40 @@
-import { Plug } from 'lucide-react'
+import { Plug, CheckCircle, XCircle, Clock } from 'lucide-react';
 
-const integrations = [
-  { id: 1, name: 'n8n Automation', description: 'أتمتة العمليات والتكاملات', status: 'متصل', lastSync: '14:30', events: 1245 },
-  { id: 2, name: 'WhatsApp Business', description: 'إشعارات العملاء والسائقين', status: 'متصل', lastSync: '14:32', events: 856 },
-  { id: 3, name: 'Google Maps', description: 'التتبع والتوجيه', status: 'متصل', lastSync: '14:33', events: 3420 },
-  { id: 4, name: 'ZATCA (فاتورة)', description: 'الفوترة الإلكترونية', status: 'متصل', lastSync: '14:00', events: 234 },
-  { id: 5, name: 'Nafath', description: 'التحقق من الهوية', status: 'متصل', lastSync: '13:45', events: 89 },
-  { id: 6, name: 'SMS Gateway', description: 'رسائل SMS للتنبيهات', status: 'متصل', lastSync: '14:20', events: 456 },
-  { id: 7, name: 'Email SMTP', description: 'إشعارات البريد الإلكتروني', status: 'متصل', lastSync: '14:25', events: 123 },
-  { id: 8, name: 'IoT Gateway', description: 'بوابة الحساسات', status: 'متصل', lastSync: '14:33', events: 8900 },
-  { id: 9, name: 'ERP API', description: 'ربط مع أنظمة ERP خارجية', status: 'غير مفعل', lastSync: '-', events: 0 },
-  { id: 10, name: 'Telemetry API', description: 'بيانات المركبات عن بعد', status: 'قيد الإعداد', lastSync: '-', events: 0 },
-]
+const adapters = [
+  { id: 'n8n', name: 'n8n Automation', description: 'أتمتة العمليات والتكاملات', status: 'disabled' as const, envKey: 'N8N_WEBHOOK_URL' },
+  { id: 'whatsapp', name: 'WhatsApp Business', description: 'إشعارات العملاء والسائقين', status: 'disabled' as const, envKey: 'WHATSAPP_API_KEY' },
+  { id: 'zatca', name: 'ZATCA (الفوترة الإلكترونية)', description: 'الربط مع هيئة الزكاة والضريبة', status: 'disabled' as const, envKey: 'ZATCA_API_KEY' },
+  { id: 'tga', name: 'TGA (هيئة النقل)', description: 'الربط مع الهيئة العامة للنقل', status: 'disabled' as const, envKey: 'TGA_API_KEY' },
+  { id: 'gps', name: 'GPS Tracker', description: 'تتبع المركبات عبر أجهزة GPS', status: 'disabled' as const, envKey: 'GPS_PROVIDER_KEY' },
+  { id: 'smtp', name: 'SMTP (البريد)', description: 'إرسال OTP والإشعارات عبر البريد', status: 'disabled' as const, envKey: 'SMTP_HOST' },
+  { id: 'sms', name: 'SMS Gateway', description: 'إرسال رسائل SMS للسائقين والعملاء', status: 'disabled' as const, envKey: 'SMS_API_KEY' },
+  { id: 'insurance', name: 'تأمين البضائع', description: 'ربط وثيقة مسؤولية الناقل (1M ر.س)', status: 'disabled' as const, envKey: 'INSURANCE_API_KEY' },
+  { id: 'maps', name: 'Google Maps', description: 'الخرائط والتوجيه والمسافات', status: 'disabled' as const, envKey: 'GOOGLE_MAPS_API_KEY' },
+];
+
+const statusConfig = {
+  connected: { label: 'متصل', icon: CheckCircle, color: 'text-green-600 bg-green-50' },
+  disabled: { label: 'غير مفعل', icon: XCircle, color: 'text-gray-500 bg-gray-50' },
+  pending: { label: 'بانتظار الإعداد', icon: Clock, color: 'text-yellow-600 bg-yellow-50' },
+};
 
 export default function IntegrationsDashboard() {
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-bold" style={{ color: 'var(--color-text)' }}>التكاملات</h2>
-        <button className="btn-primary text-sm">+ إضافة تكامل</button>
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="card p-4 text-center">
-          <p className="text-2xl font-bold" style={{ color: 'var(--color-success)' }}>{integrations.filter(i => i.status === 'متصل').length}</p>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>متصل</p>
-        </div>
-        <div className="card p-4 text-center">
-          <p className="text-2xl font-bold" style={{ color: 'var(--color-warning)' }}>{integrations.filter(i => i.status === 'قيد الإعداد').length}</p>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>قيد الإعداد</p>
-        </div>
-        <div className="card p-4 text-center">
-          <p className="text-2xl font-bold" style={{ color: 'var(--color-text-secondary)' }}>{integrations.filter(i => i.status === 'غير مفعل').length}</p>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>غير مفعل</p>
-        </div>
-        <div className="card p-4 text-center">
-          <p className="text-2xl font-bold" style={{ color: 'var(--color-primary)' }}>{integrations.reduce((a, i) => a + i.events, 0).toLocaleString()}</p>
-          <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>إجمالي الأحداث</p>
-        </div>
-      </div>
-
-      <div className="space-y-3">
-        {integrations.map((i) => (
-          <div key={i.id} className="card p-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: i.status === 'متصل' ? 'var(--color-success-light)' : 'var(--color-surface-alt)' }}>
-                <Plug className="w-5 h-5" style={{ color: i.status === 'متصل' ? 'var(--color-success)' : 'var(--color-text-secondary)' }} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>{i.name}</p>
-                <p className="text-xs" style={{ color: 'var(--color-text-secondary)' }}>{i.description}</p>
-              </div>
+    <div className="p-4 md:p-6 space-y-4" dir="rtl">
+      <h1 className="text-2xl font-bold flex items-center gap-2"><Plug className="w-6 h-6 text-blue-600" />التكاملات والربط</h1>
+      <p className="text-sm text-gray-500">جميع التكاملات معطلة افتراضياً. لتفعيل أي تكامل، أضف مفتاح API المطلوب في متغيرات البيئة.</p>
+      <div className="grid gap-3">
+        {adapters.map(a => {
+          const cfg = statusConfig[a.status];
+          return (
+            <div key={a.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-4 hover:shadow-md transition-shadow">
+              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${cfg.color}`}><cfg.icon className="w-5 h-5" /></div>
+              <div className="flex-1"><h3 className="font-medium text-sm">{a.name}</h3><p className="text-xs text-gray-500">{a.description}</p></div>
+              <div className="text-left"><span className={`text-xs font-medium px-2 py-1 rounded-full ${cfg.color}`}>{cfg.label}</span><p className="text-[10px] text-gray-400 mt-1 font-mono">{a.envKey}</p></div>
             </div>
-            <div className="text-left">
-              <span className={i.status === 'متصل' ? 'badge-success' : i.status === 'قيد الإعداد' ? 'badge-warning' : 'badge-danger'}>{i.status}</span>
-              {i.lastSync !== '-' && <p className="text-[10px] mt-1" style={{ color: 'var(--color-text-secondary)' }}>آخر مزامنة: {i.lastSync}</p>}
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
-  )
+  );
 }

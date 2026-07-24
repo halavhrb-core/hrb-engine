@@ -415,3 +415,19 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });
+
+// ═══ Verify Commercial Registration ═══
+authRouter.get("/verify-cr", async (req: Request, res: Response) => {
+  try {
+    const cr = req.query.cr as string;
+    if (!cr || !/^\d{10}$/.test(cr)) return res.json({ name: null });
+    const db = await getDb();
+    if (!db) return res.json({ name: null });
+    const { tenants } = await import("../../drizzle/schema");
+    const result = await db.select().from(tenants).where(eq(tenants.commercialRegNo, cr)).limit(1);
+    if (result.length > 0) return res.json({ name: result[0].name, id: result[0].id });
+    return res.json({ name: null });
+  } catch {
+    return res.json({ name: null });
+  }
+});

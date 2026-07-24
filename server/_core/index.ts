@@ -10,6 +10,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { authRouter } from "../auth/router";
+import { integrationsRouter } from "../integrations/router";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -43,6 +44,9 @@ async function startServer() {
 
   // HRB Auth API (OAuth callbacks, OTP, sessions, RBAC)
   app.use("/api/auth", authRouter);
+
+  // Integrations status API
+  app.use("/api/integrations", integrationsRouter);
 
   // tRPC API
   app.use(

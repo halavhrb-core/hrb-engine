@@ -384,9 +384,10 @@ authRouter.get("/stats", async (_req: Request, res: Response) => {
     const db = await getDb();
     if (!db) return res.json({ users: 0, sessions: 0, tenants: 0, uptime: "N/A" });
 
-    const [userCount] = await db.select({ count: users.id }).from(users);
+    const { sql } = await import("drizzle-orm");
+    const [userCount] = await db.select({ count: sql<number>`COUNT(*)` }).from(users);
     const { sessions: sessionsTable } = await import("../../drizzle/schema");
-    const [sessionCount] = await db.select({ count: sessionsTable.id }).from(sessionsTable).where(eq(sessionsTable.revoked, false));
+    const [sessionCount] = await db.select({ count: sql<number>`COUNT(*)` }).from(sessionsTable).where(eq(sessionsTable.revoked, false));
 
     return res.json({
       users: userCount?.count || 0,

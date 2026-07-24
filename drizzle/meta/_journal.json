@@ -15,6 +15,13 @@
       "when": 1784832379646,
       "tag": "0001_orange_gideon",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1784868263714,
+      "tag": "0002_shiny_callisto",
+      "breakpoints": true
     }
   ]
 }

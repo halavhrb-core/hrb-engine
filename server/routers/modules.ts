@@ -10,7 +10,7 @@ import {
 import { auditLogs, tenants } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
-import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
+import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type TenantRow = typeof tenants.$inferSelect;
@@ -125,7 +125,7 @@ export const modulesRouter = router({
   }),
 
   /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
-  listTenants: adminProcedure.query(async () => {
+  listTenants: platformOwnerProcedure.query(async () => {
     const db = await getDb();
     if (!db) {
       throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
@@ -138,7 +138,7 @@ export const modulesRouter = router({
   }),
 
   /** Admin-only package configuration for one explicitly selected tenant. */
-  tenantConfig: adminProcedure
+  tenantConfig: platformOwnerProcedure
     .input(z.object({ tenantId: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
@@ -169,7 +169,7 @@ export const modulesRouter = router({
    * Admin-only update. Core ERP modules are always retained; only sector/service packages
    * can effectively be enabled or disabled. Existing tenant settings are preserved.
    */
-  setEnabledModules: adminProcedure
+  setEnabledModules: platformOwnerProcedure
     .input(z.object({
       tenantId: z.number().int().positive().optional(),
       enabledModules: z.array(z.enum(MODULE_CODES)).max(MODULE_CODES.length),

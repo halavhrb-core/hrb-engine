@@ -53,7 +53,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     label: "مركز القيادة",
     icon: LayoutDashboard,
     items: [
-      { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard" },
+      { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "alerts", path: "/alerts", label: "التنبيهات", requiredModule: "alerts", requiredPermissions: ["alerts"] },
     ],
   },

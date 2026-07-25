@@ -14,7 +14,7 @@ const initialForm = {
 
 export default function Shipments() {
   const shipmentsQuery = trpc.shipments.list.useQuery(undefined, { retry: 1 });
-  const customersQuery = trpc.customers.list.useQuery(undefined, { retry: 1 });
+  const customersQuery = trpc.customers.shipmentOptions.useQuery(undefined, { retry: 1 });
   const createMutation = trpc.shipments.create.useMutation({
     onSuccess: async () => {
       await shipmentsQuery.refetch();

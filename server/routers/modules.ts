@@ -46,22 +46,33 @@ async function findTenantById(db: Database, tenantId: number): Promise<TenantRow
 
 async function findTenantForUser(db: Database, tenantRef?: string | null): Promise<TenantRow> {
   const normalizedRef = tenantRef?.trim();
-  const numericId = normalizedRef ? Number.parseInt(normalizedRef, 10) : Number.NaN;
 
-  if (Number.isSafeInteger(numericId) && numericId > 0) {
-    return findTenantById(db, numericId);
+  if (!normalizedRef || normalizedRef === "default") {
+    const rows = await db.select().from(tenants).where(eq(tenants.code, "BURQ")).limit(1);
+    if (rows[0]) return rows[0];
+
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "لم يتم العثور على المؤسسة الافتراضية المرتبطة بهذه الجلسة",
+    });
   }
 
-  // Existing authentication records use "default" while the seeded operating tenant is BURQ.
-  // This compatibility lookup never accepts a tenant value supplied by the browser.
-  const tenantCode = !normalizedRef || normalizedRef === "default" ? "BURQ" : normalizedRef;
-  const rows = await db.select().from(tenants).where(eq(tenants.code, tenantCode)).limit(1);
-  if (rows[0]) return rows[0];
+  if (!/^[1-9]\d*$/.test(normalizedRef)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "مرجع المؤسسة في الجلسة غير صالح",
+    });
+  }
 
-  throw new TRPCError({
-    code: "NOT_FOUND",
-    message: "لم يتم العثور على المؤسسة المرتبطة بهذه الجلسة",
-  });
+  const tenantId = Number(normalizedRef);
+  if (!Number.isSafeInteger(tenantId)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "مرجع المؤسسة في الجلسة خارج النطاق المسموح",
+    });
+  }
+
+  return findTenantById(db, tenantId);
 }
 
 function tenantSummary(tenant: TenantRow) {

@@ -1,9 +1,7 @@
 name: Generate Insurance Migration
 
 on:
-  push:
-    branches:
-      - refactor/enterprise-erp-layout
+  # Manual only: generating and committing a migration is a write action.
   workflow_dispatch:
 
 permissions:

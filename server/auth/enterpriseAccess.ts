@@ -58,9 +58,9 @@ export async function assertEnterpriseAccess(
   }
 
   const permissions = await getUserPermissions(user.role, user.tenantId || "default");
-  const required = Array.isArray(requiredPermissions)
-    ? requiredPermissions
-    : [requiredPermissions];
+  const required = typeof requiredPermissions === "string"
+    ? [requiredPermissions]
+    : [...requiredPermissions];
   const allowed = required.length === 0
     || permissions.includes("*")
     || required.some(permission => hasPermission(permissions, permission));

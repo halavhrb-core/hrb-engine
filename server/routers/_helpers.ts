@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import type { User } from "../../drizzle/schema";
+import { getDb } from "../db";
 
 const LEGACY_DEFAULT_TENANT_ID = 1;
 
@@ -33,4 +34,17 @@ export function resolveTenantId(user: User): number {
   }
 
   return tenantId;
+}
+
+/** Never convert an infrastructure outage into an empty business result. */
+export async function requireDb() {
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "قاعدة البيانات غير متاحة حاليًا",
+    });
+  }
+
+  return db;
 }

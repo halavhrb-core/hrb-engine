@@ -34,17 +34,26 @@ function asRecord(value: unknown): Record<string, unknown> {
   return {};
 }
 
+async function findTenantById(db: Database, tenantId: number): Promise<TenantRow> {
+  const rows = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
+  if (rows[0]) return rows[0];
+
+  throw new TRPCError({
+    code: "NOT_FOUND",
+    message: "لم يتم العثور على المؤسسة المطلوبة",
+  });
+}
+
 async function findTenantForUser(db: Database, tenantRef?: string | null): Promise<TenantRow> {
   const normalizedRef = tenantRef?.trim();
   const numericId = normalizedRef ? Number.parseInt(normalizedRef, 10) : Number.NaN;
 
   if (Number.isSafeInteger(numericId) && numericId > 0) {
-    const rows = await db.select().from(tenants).where(eq(tenants.id, numericId)).limit(1);
-    if (rows[0]) return rows[0];
+    return findTenantById(db, numericId);
   }
 
   // Existing authentication records use "default" while the seeded operating tenant is BURQ.
-  // This is a compatibility lookup only; the tenant is still derived from the authenticated user.
+  // This compatibility lookup never accepts a tenant value supplied by the browser.
   const tenantCode = !normalizedRef || normalizedRef === "default" ? "BURQ" : normalizedRef;
   const rows = await db.select().from(tenants).where(eq(tenants.code, tenantCode)).limit(1);
   if (rows[0]) return rows[0];
@@ -53,6 +62,17 @@ async function findTenantForUser(db: Database, tenantRef?: string | null): Promi
     code: "NOT_FOUND",
     message: "لم يتم العثور على المؤسسة المرتبطة بهذه الجلسة",
   });
+}
+
+function tenantSummary(tenant: TenantRow) {
+  return {
+    id: tenant.id,
+    code: tenant.code,
+    name: tenant.name,
+    plan: tenant.plan,
+    status: tenant.status,
+    enabledModules: resolveEnabledModules(tenant.settings, tenant.code),
+  };
 }
 
 function publicTenantConfiguration(
@@ -93,6 +113,33 @@ export const modulesRouter = router({
     return publicTenantConfiguration(tenant, access);
   }),
 
+  /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
+  listTenants: adminProcedure.query(async () => {
+    const db = await getDb();
+    if (!db) {
+      throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
+    }
+
+    const rows = await db.select().from(tenants);
+    return rows
+      .map(tenantSummary)
+      .sort((left, right) => left.name.localeCompare(right.name, "ar"));
+  }),
+
+  /** Admin-only package configuration for one explicitly selected tenant. */
+  tenantConfig: adminProcedure
+    .input(z.object({ tenantId: z.number().int().positive() }))
+    .query(async ({ ctx, input }) => {
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
+      }
+
+      const tenant = await findTenantById(db, input.tenantId);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+      return publicTenantConfiguration(tenant, access);
+    }),
+
   /** Server-authoritative permission check used by route guards. */
   canAccessRoute: protectedProcedure
     .input(z.object({ route: z.string().min(1).max(512) }))
@@ -112,14 +159,19 @@ export const modulesRouter = router({
    * can effectively be enabled or disabled. Existing tenant settings are preserved.
    */
   setEnabledModules: adminProcedure
-    .input(z.object({ enabledModules: z.array(z.enum(MODULE_CODES)).max(MODULE_CODES.length) }))
+    .input(z.object({
+      tenantId: z.number().int().positive().optional(),
+      enabledModules: z.array(z.enum(MODULE_CODES)).max(MODULE_CODES.length),
+    }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) {
         throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
       }
 
-      const tenant = await findTenantForUser(db, ctx.user.tenantId);
+      const tenant = input.tenantId
+        ? await findTenantById(db, input.tenantId)
+        : await findTenantForUser(db, ctx.user.tenantId);
       const currentSettings = asRecord(tenant.settings);
       const enterpriseSettings = asRecord(currentSettings.enterprise);
       const previousModules = resolveEnabledModules(tenant.settings, tenant.code);
@@ -141,7 +193,12 @@ export const modulesRouter = router({
         action: "tenant_modules_updated",
         entityType: "tenant",
         entityId: String(tenant.id),
-        metadata: { previousModules, enabledModules },
+        metadata: {
+          tenantCode: tenant.code,
+          previousModules,
+          enabledModules,
+          actorTenantId: ctx.user.tenantId,
+        },
         auditStatus: "success",
       });
 

@@ -103,6 +103,19 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/settings": "settings",
 };
 
+export const RBAC_MODULES = Object.freeze(
+  [...new Set(Object.values(ROUTE_MODULE_MAP))].sort(),
+);
+
+export function normalizePermissions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  const requested = value.filter((permission): permission is string => typeof permission === "string");
+  const expanded = requested.includes("*") ? [...RBAC_MODULES] : requested;
+
+  return [...new Set(expanded)].filter(permission => RBAC_MODULES.includes(permission));
+}
+
 export function getModuleForRoute(route: string): string {
   if (ROUTE_MODULE_MAP[route]) return ROUTE_MODULE_MAP[route];
   // Try prefix matching for nested routes
@@ -129,12 +142,11 @@ export async function getUserPermissions(role: string, tenantId: string = "defau
     .limit(1);
 
   if (rows.length === 0) return [];
-  return rows[0].permissions as string[];
+  return normalizePermissions(rows[0].permissions);
 }
 
-export function hasPermission(permissions: string[], module: string): boolean {
-  if (permissions.includes("*")) return true;
-  return permissions.includes(module);
+export function hasPermission(permissions: readonly string[], module: string): boolean {
+  return RBAC_MODULES.includes(module) && permissions.includes(module);
 }
 
 export async function checkRouteAccess(role: string, route: string, tenantId: string = "default"): Promise<boolean> {

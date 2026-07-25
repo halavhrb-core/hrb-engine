@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getModuleForRoute } from "./auth/rbac";
+import { getModuleForRoute, getUserPermissions } from "./auth/rbac";
 
 describe("enterprise RBAC route mapping", () => {
   it("maps physical locations independently from sectors", () => {
@@ -21,6 +21,14 @@ describe("enterprise RBAC route mapping", () => {
   it("keeps logistics as a service permission boundary", () => {
     expect(getModuleForRoute("/logistics/shipments")).toBe("fleet");
     expect(getModuleForRoute("/logistics/tracking")).toBe("tracking");
+  });
+
+  it("maps package management to the admin permission boundary", () => {
+    expect(getModuleForRoute("/admin/modules")).toBe("admin");
+  });
+
+  it("grants the signed platform-admin role a deterministic wildcard", async () => {
+    await expect(getUserPermissions("admin", "tenant-without-seed")).resolves.toEqual(["*"]);
   });
 
   it("fails closed for unknown paths", () => {

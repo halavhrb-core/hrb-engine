@@ -9,12 +9,19 @@ const LEGACY_DEFAULT_TENANT_ID = 1;
  *
  * The legacy authentication flow stores "default" for the seeded BURQ tenant, while
  * business tables use an integer tenantId. Only that explicit legacy value may map to 1.
- * Any malformed or unexpected tenant reference fails closed instead of leaking tenant 1.
+ * A missing, malformed, or unexpected tenant reference fails closed.
  */
 export function resolveTenantId(user: User): number {
   const tenantRef = user.tenantId?.trim();
 
-  if (!tenantRef || tenantRef === "default") {
+  if (!tenantRef) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "مرجع المؤسسة مفقود من الجلسة",
+    });
+  }
+
+  if (tenantRef === "default") {
     return LEGACY_DEFAULT_TENANT_ID;
   }
 

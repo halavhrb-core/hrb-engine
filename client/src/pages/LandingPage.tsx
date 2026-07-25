@@ -11,7 +11,7 @@ interface FeatureDrawer {
 
 const features: FeatureDrawer[] = [
   {
-    id: 'fleet', title: 'إدارة الأسطول والنقل', icon: Truck, color: '#0052FF',
+    id: 'fleet', title: 'إدارة الموارد والأصول', icon: Truck, color: '#0052FF',
     content: (
       <div className="space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -37,7 +37,7 @@ const features: FeatureDrawer[] = [
     )
   },
   {
-    id: 'insurance', title: 'التأمين الذكي للبضائع', icon: Shield, color: '#059669',
+    id: 'insurance', title: 'إدارة سلاسل الإمداد', icon: Shield, color: '#059669',
     content: (
       <div className="space-y-4">
         <div className="p-4 bg-green-50 rounded-xl border border-green-100">
@@ -54,7 +54,7 @@ const features: FeatureDrawer[] = [
     )
   },
   {
-    id: 'tracking', title: 'التتبع المباشر', icon: MapPin, color: '#DC2626',
+    id: 'tracking', title: 'إدارة العمليات', icon: MapPin, color: '#DC2626',
     content: (
       <div className="space-y-4">
         <div className="w-full h-32 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center border border-gray-200">
@@ -206,7 +206,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
               </span>
             </h1>
             <p className="text-sm md:text-base text-white/70 leading-relaxed max-w-lg mx-auto mb-8">
-              نظام سحابي متكامل لإدارة أساطيل النقل والشحن والتأمين الذكي — مصمم للسوق السعودي بمعايير أمان سيادية
+              نظام سحابي متكامل لإدارة الأعمال والعمليات التشغيلية — مصمم للسوق السعودي بمعايير أمان سيادية — يخدم المزارع والسوبرماركت والمقاولات والمصانع والخدمات
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
               <button onClick={onEnter}
@@ -241,7 +241,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
         <div className="max-w-4xl mx-auto">
           <div className="text-center mb-10">
             <h2 className="text-2xl font-black text-gray-900 mb-2">كل ما تحتاجه في منصة واحدة</h2>
-            <p className="text-sm text-gray-500">أدوات متكاملة لإدارة عملياتك اللوجستية بكفاءة وذكاء</p>
+            <p className="text-sm text-gray-500">أدوات متكاملة لإدارة أعمالك بكفاءة وذكاء</p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

@@ -164,7 +164,7 @@ function AppContent() {
           if (user.role) {
             sessionStorage.setItem('hrb_role', user.role);
             sessionStorage.setItem('hrb_permissions', JSON.stringify(user.permissions || []));
-            sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية');
+            sessionStorage.setItem('hrb_company', 'برق غيث لإدارة الأعمال');
             setIsLoggedIn(true);
             setShowLanding(false);
             if (user.role === 'admin') navigate('/admin/platform');

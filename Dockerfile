@@ -1,4 +1,4 @@
-# HRB ENGINE V6.1 — Production Dockerfile
+# HRB ENGINE V6.5 — Production Dockerfile (Full-Stack: Express + React)
 FROM node:22-alpine AS builder
 
 WORKDIR /app
@@ -6,25 +6,33 @@ WORKDIR /app
 # Install pnpm
 RUN corepack enable && corepack prepare pnpm@latest --activate
 
-# Copy package files
+# Copy package files AND patches before install
 COPY package.json pnpm-lock.yaml ./
+COPY patches/ ./patches/
 RUN pnpm install --frozen-lockfile 2>/dev/null || pnpm install
 
 # Copy source
 COPY . .
 
-# Build
+# Build (Vite frontend + esbuild backend)
 RUN pnpm run build
 
 # Production stage
-FROM nginx:alpine AS production
+FROM node:22-alpine AS production
 
-# Copy custom nginx config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+WORKDIR /app
 
-# Copy built files
-COPY --from=builder /app/dist /usr/share/nginx/html
+RUN corepack enable && corepack prepare pnpm@latest --activate
 
-EXPOSE 80
+# Copy package files and install production deps only
+COPY package.json pnpm-lock.yaml ./
+COPY patches/ ./patches/
+RUN pnpm install --prod --frozen-lockfile 2>/dev/null || pnpm install --prod
 
-CMD ["nginx", "-g", "daemon off;"]
+# Copy built output
+COPY --from=builder /app/dist ./dist
+
+EXPOSE 3000
+
+ENV NODE_ENV=production
+CMD ["node", "dist/index.js"]

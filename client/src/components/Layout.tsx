@@ -159,7 +159,7 @@ export default function Layout() {
               </div>
               <div>
                 <p className="text-sm font-bold text-white">منصة HRB</p>
-                <p className="text-[10px] text-white/50">برق غيث اللوجستية</p>
+                <p className="text-[10px] text-white/50">برق غيث لإدارة الأعمال</p>
               </div>
             </div>
           </div>

@@ -165,7 +165,7 @@ export default function Login({ onLogin }: LoginProps) {
         localStorage.setItem('hrb_refresh', data.refreshToken)
         sessionStorage.setItem('hrb_role', data.user.role)
         sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user.permissions))
-        sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية')
+        sessionStorage.setItem('hrb_company', 'برق غيث لإدارة الأعمال')
         // Route based on role
         const role = data.user.role
         if (role === 'admin') onLogin('platform_owner', '/admin/platform')
@@ -230,7 +230,7 @@ export default function Login({ onLogin }: LoginProps) {
               </div>
             </div>
             <h1 className="text-xl font-black text-gray-900 tracking-tight">منصة HRB برق غيث</h1>
-            <p className="text-xs mt-1 text-gray-500">إدارة العمليات اللوجستية المتكاملة</p>
+            <p className="text-xs mt-1 text-gray-500">إدارة العمليات المتكاملة لإدارة الأعمال</p>
           </div>
 
           {/* Tabs */}
@@ -549,7 +549,7 @@ export default function Login({ onLogin }: LoginProps) {
 
         {/* Footer */}
         <p className="text-[11px] text-center text-gray-400 mt-4 font-medium">
-          HRB ENGINE V6.3 • منصة برق غيث اللوجستية • جميع الحقوق محفوظة 2026
+          HRB ENGINE V6.3 • منصة برق غيث لإدارة الأعمال • جميع الحقوق محفوظة 2026
         </p>
         {showLegal && <KSALegalWaiverModal open={showLegal} onAccept={handleLegalAccept} onClose={() => setShowLegal(false)} />}
       </div>

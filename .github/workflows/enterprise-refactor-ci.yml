@@ -21,6 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      - name: Confirm runner startup
+        run: echo "GitHub runner started"
+
       - name: Checkout
         uses: actions/checkout@v4
 

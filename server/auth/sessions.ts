@@ -8,7 +8,10 @@ const ACCESS_TOKEN_EXPIRY = "30m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 
 function getSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -57,7 +60,8 @@ export async function createSession(
 
   await db.insert(sessions).values({
     userId,
-    refreshToken,
+    // Never persist the bearer credential itself. Keep only its one-way hash.
+    refreshToken: refreshTokenHash,
     refreshTokenHash,
     deviceInfo: deviceInfo || null,
     ipAddress: ipAddress || null,

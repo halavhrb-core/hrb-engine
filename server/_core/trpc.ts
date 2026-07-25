@@ -43,12 +43,17 @@ export function enterpriseProcedure(
         throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
       }
 
-      await assertEnterpriseAccess(ctx.user, moduleCode, requiredPermissions);
+      const enterpriseAccess = await assertEnterpriseAccess(
+        ctx.user,
+        moduleCode,
+        requiredPermissions,
+      );
 
       return next({
         ctx: {
           ...ctx,
           user: ctx.user,
+          enterpriseAccess,
         },
       });
     }),
@@ -83,12 +88,17 @@ export function enterpriseAdminProcedure(
         throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
       }
 
-      await assertEnterpriseAccess(ctx.user, moduleCode, requiredPermissions);
+      const enterpriseAccess = await assertEnterpriseAccess(
+        ctx.user,
+        moduleCode,
+        requiredPermissions,
+      );
 
       return next({
         ctx: {
           ...ctx,
           user: ctx.user,
+          enterpriseAccess,
         },
       });
     }),

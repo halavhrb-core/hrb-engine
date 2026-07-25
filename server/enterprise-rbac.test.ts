@@ -27,8 +27,14 @@ describe("enterprise RBAC route mapping", () => {
     expect(getModuleForRoute("/admin/modules")).toBe("admin");
   });
 
-  it("grants the signed platform-admin role a deterministic wildcard", async () => {
-    await expect(getUserPermissions("admin", "tenant-without-seed")).resolves.toEqual(["*"]);
+  it("grants the signed platform-admin role only the explicit permission catalog", async () => {
+    await expect(getUserPermissions("admin", "tenant-without-seed")).resolves.toEqual([...RBAC_MODULES]);
+  });
+
+  it("rejects wildcard and unknown permission names", () => {
+    expect(hasPermission(["*"], "admin")).toBe(false);
+    expect(hasPermission(["future-module"], "future-module")).toBe(false);
+    expect(hasPermission(["admin"], "admin")).toBe(true);
   });
 
   it("fails closed for unknown paths", () => {

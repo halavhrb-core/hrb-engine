@@ -1,6 +1,8 @@
-import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from '@shared/const';
+import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from "@shared/const";
+import type { ModuleCode } from "@shared/enterprise-modules";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
+import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -27,11 +29,37 @@ const requireUser = t.middleware(async opts => {
 
 export const protectedProcedure = t.procedure.use(requireUser);
 
+/**
+ * Creates a server-enforced procedure for a tenant module and one-or-more RBAC permissions.
+ * This is the authoritative API boundary; hiding a page in the sidebar is not authorization.
+ */
+export function enterpriseProcedure(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.procedure.use(
+    t.middleware(async ({ ctx, next }) => {
+      if (!ctx.user) {
+        throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+      }
+
+      await assertEnterpriseAccess(ctx.user, moduleCode, requiredPermissions);
+
+      return next({
+        ctx: {
+          ...ctx,
+          user: ctx.user,
+        },
+      });
+    }),
+  );
+}
+
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {
     const { ctx, next } = opts;
 
-    if (!ctx.user || ctx.user.role !== 'admin') {
+    if (!ctx.user || ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
 

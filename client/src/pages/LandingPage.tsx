@@ -183,7 +183,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
               </div>
               <div>
                 <h2 className="text-sm font-black text-white">HRB ENGINE</h2>
-                <p className="text-[10px] text-white/60">برق غيث اللوجستية</p>
+                <p className="text-[10px] text-white/60">برق غيث لإدارة الأعمال</p>
               </div>
             </div>
             <button onClick={onEnter}
@@ -202,7 +202,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
               منصة إدارة العمليات
               <br />
               <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(90deg, #60A5FA, #34D399)' }}>
-                اللوجستية المتكاملة
+                المتكاملة
               </span>
             </h1>
             <p className="text-sm md:text-base text-white/70 leading-relaxed max-w-lg mx-auto mb-8">
@@ -298,8 +298,8 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
       {/* ═══ CTA SECTION ═══ */}
       <section className="py-12 px-6">
         <div className="max-w-2xl mx-auto text-center">
-          <h2 className="text-xl font-black text-gray-900 mb-3">جاهز لتحويل عملياتك اللوجستية؟</h2>
-          <p className="text-sm text-gray-500 mb-6">ابدأ رحلتك مع منصة HRB لإدارة أعمالك اللوجستية</p>
+          <h2 className="text-xl font-black text-gray-900 mb-3">جاهز لتحويل أعمالك التشغيلية؟</h2>
+          <p className="text-sm text-gray-500 mb-6">ابدأ رحلتك مع منصة HRB لإدارة أعمالك التشغيلية</p>
           <button onClick={onEnter}
             className="px-8 py-3.5 bg-[#0052FF] hover:bg-[#003ECB] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/20 transition-all duration-200 flex items-center gap-2 mx-auto active:scale-[0.97]">
             ابدأ الآن <ArrowLeft size={16} />
@@ -316,7 +316,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
             </div>
             <span className="text-xs font-bold text-gray-700">HRB ENGINE</span>
           </div>
-          <p className="text-[11px] text-gray-400">جميع الحقوق محفوظة 2026 • شركة برق غيث اللوجستية • الرياض، المملكة العربية السعودية</p>
+          <p className="text-[11px] text-gray-400">جميع الحقوق محفوظة 2026 • شركة برق غيث لإدارة الأعمال • الرياض، المملكة العربية السعودية</p>
         </div>
       </footer>
 

@@ -21,7 +21,7 @@ export default function Settings() {
               <label className="text-xs text-text-muted block mb-1">اسم الشركة</label>
               <input
                 type="text"
-                value="شركة برق غيث اللوجستية"
+                value="شركة برق غيث لإدارة الأعمال"
                 readOnly
                 className="w-full bg-surface border border-border rounded-lg py-2 px-3 text-sm text-text"
               />

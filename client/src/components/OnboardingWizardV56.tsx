@@ -30,7 +30,7 @@ const templates = [
   { 
     id: 'logistics_fleet', 
     icon: Truck, 
-    label: 'اللوجستية والأسطول', 
+    label: 'العمليات والأسطول', 
     labelEn: 'Logistics, Cargo & Fleet',
     color: '#3B82F6',
     description: 'قالب لشركات النقل والشحن وإدارة الأسطول',

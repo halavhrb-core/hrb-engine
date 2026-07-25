@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getModuleForRoute, getUserPermissions } from "./auth/rbac";
+import { getModuleForRoute, getUserPermissions, hasPermission, RBAC_MODULES } from "./auth/rbac";
 
 describe("enterprise RBAC route mapping", () => {
   it("maps physical locations independently from sectors", () => {

@@ -114,6 +114,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/settings": "settings",
 
   "/admin": "admin",
+  "/admin/modules": "admin",
   "/admin/users": "admin",
   "/admin/roles": "admin",
   "/admin/audit-log": "admin",
@@ -137,6 +138,11 @@ export function getModuleForRoute(route: string): string {
 }
 
 export async function getUserPermissions(role: string, tenantId: string = "default"): Promise<string[]> {
+  // The admin role is the platform-owner boundary used by adminProcedure as well.
+  // Keeping it deterministic avoids a split-brain state where the UI recognizes the
+  // owner but an absent role_permissions seed blocks every platform-management route.
+  if (role === "admin") return ["*"];
+
   const db = await getDb();
   if (!db) return [];
 

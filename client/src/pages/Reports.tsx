@@ -10,28 +10,51 @@ const currencyFormatter = new Intl.NumberFormat("ar-SA", {
 
 export default function Reports() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
-  const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
   const permissions = modulesQuery.data?.access.permissions ?? [];
-  const canViewFleet = permissions.includes("*") || permissions.includes("fleet");
-  const showLogistics = (modulesQuery.data?.enabledModules.includes("logistics") ?? false) && canViewFleet;
+  const hasPermission = (permission: string) => permissions.includes("*") || permissions.includes(permission);
+  const canViewReports = hasPermission("reports");
+  const canViewCrm = hasPermission("crm");
+  const canViewAccounting = hasPermission("accounting");
+  const canViewLocations = hasPermission("locations");
+  const canViewFleet = hasPermission("fleet");
+  const showLogistics = canViewReports
+    && (modulesQuery.data?.enabledModules.includes("logistics") ?? false)
+    && canViewFleet;
+
+  const summaryQuery = trpc.dashboard.reportSummary.useQuery(undefined, {
+    enabled: canViewReports,
+    retry: 1,
+  });
   const shipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
     enabled: showLogistics,
     retry: 1,
   });
 
-  const loading = modulesQuery.isLoading || kpisQuery.isLoading || (showLogistics && shipmentsQuery.isLoading);
-  const failed = modulesQuery.isError || kpisQuery.isError || (showLogistics && shipmentsQuery.isError);
-  const kpis = kpisQuery.data;
+  const loading = modulesQuery.isLoading
+    || (canViewReports && summaryQuery.isLoading)
+    || (showLogistics && shipmentsQuery.isLoading);
+  const failed = modulesQuery.isError
+    || (canViewReports && summaryQuery.isError)
+    || (showLogistics && shipmentsQuery.isError);
+  const summaryData = summaryQuery.data;
 
   const summary = [
-    { id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users },
-    { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
-    { id: "locations", label: "المواقع", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 },
-    { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: BarChart3 },
+    ...(canViewCrm
+      ? [{ id: "customers", label: "العملاء", value: numberFormatter.format(summaryData?.customers ?? 0), icon: Users }]
+      : []),
+    ...(canViewAccounting
+      ? [
+          { id: "invoices", label: "الفواتير", value: numberFormatter.format(summaryData?.invoices ?? 0), icon: FileText },
+          { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(summaryData?.invoicedTotal ?? 0), icon: BarChart3 },
+        ]
+      : []),
+    ...(canViewLocations
+      ? [{ id: "locations", label: "المواقع", value: numberFormatter.format(summaryData?.locations ?? 0), icon: Building2 }]
+      : []),
     ...(showLogistics
       ? [
-          { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
-          { id: "trips", label: "الرحلات", value: numberFormatter.format(kpis?.trips ?? 0), icon: Truck },
+          { id: "shipments", label: "الشحنات", value: numberFormatter.format(summaryData?.shipments ?? 0), icon: Package },
+          { id: "trips", label: "الرحلات", value: numberFormatter.format(summaryData?.trips ?? 0), icon: Truck },
         ]
       : []),
   ];
@@ -56,6 +79,17 @@ export default function Reports() {
     unknown: "غير محددة",
   };
 
+  if (!modulesQuery.isLoading && !modulesQuery.isError && modulesQuery.data && !canViewReports) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
+        <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+          <h1 className="font-bold text-gray-900">غير مصرح بعرض التقارير</h1>
+          <p className="mt-2 text-sm text-gray-500">لم تُطلب أي بيانات تقريرية من الخادم.</p>
+        </div>
+      </div>
+    );
+  }
+
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
@@ -74,7 +108,7 @@ export default function Reports() {
             type="button"
             onClick={() => {
               modulesQuery.refetch();
-              kpisQuery.refetch();
+              if (canViewReports) summaryQuery.refetch();
               if (showLogistics) shipmentsQuery.refetch();
             }}
             className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
@@ -98,25 +132,31 @@ export default function Reports() {
         </div>
       </header>
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
-        {summary.map(item => {
-          const Icon = item.icon;
-          return (
-            <article key={item.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
-              <div className="mb-2 flex items-center gap-2">
-                <Icon className="h-4 w-4 text-blue-600" />
-                <span className="text-xs text-gray-500">{item.label}</span>
-              </div>
-              <p className="break-words text-xl font-bold text-gray-900">{item.value}</p>
-            </article>
-          );
-        })}
-      </section>
+      {summary.length > 0 ? (
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4">
+          {summary.map(item => {
+            const Icon = item.icon;
+            return (
+              <article key={item.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm">
+                <div className="mb-2 flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-blue-600" />
+                  <span className="text-xs text-gray-500">{item.label}</span>
+                </div>
+                <p className="break-words text-xl font-bold text-gray-900">{item.value}</p>
+              </article>
+            );
+          })}
+        </section>
+      ) : (
+        <section className="rounded-xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-500 shadow-sm">
+          لا توجد ملخصات متاحة ضمن صلاحيات الحساب الحالية.
+        </section>
+      )}
 
       <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-gray-900">مصادر التقرير</h2>
         <p className="mt-2 text-sm leading-6 text-gray-500">
-          هذه الملخصات محسوبة من سجلات المؤسسة الحالية في قاعدة البيانات. لا توجد نسب نمو أو مقارنات زمنية مصطنعة؛ ستظهر المقارنات عند توفير سلسلة زمنية فعلية للفترة المطلوبة.
+          هذه الملخصات محسوبة من سجلات المؤسسة الحالية، وكل مجموعة بيانات تتطلب صلاحية مجالها. لا توجد نسب نمو أو مقارنات زمنية مصطنعة.
         </p>
       </section>
 

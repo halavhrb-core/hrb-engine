@@ -77,6 +77,33 @@ export const adminProcedure = t.procedure.use(
   }),
 );
 
+/**
+ * Cross-tenant platform administration is intentionally stricter than tenant admin.
+ * The legacy owner identity is the only account allowed to enumerate or modify tenants
+ * until a dedicated immutable platformOwner claim is migrated into the user model.
+ */
+export const platformOwnerProcedure = t.procedure.use(
+  t.middleware(async ({ ctx, next }) => {
+    if (
+      !ctx.user
+      || ctx.user.role !== "admin"
+      || ctx.user.tenantId?.trim() !== "default"
+    ) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "هذا الإجراء مخصص لمالك المنصة",
+      });
+    }
+
+    return next({
+      ctx: {
+        ...ctx,
+        user: ctx.user,
+      },
+    });
+  }),
+);
+
 /** Platform-admin operation that must also respect the current tenant package boundary. */
 export function enterpriseAdminProcedure(
   moduleCode: ModuleCode,

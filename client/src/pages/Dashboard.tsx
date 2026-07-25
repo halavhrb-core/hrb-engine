@@ -38,25 +38,48 @@ function statusLabel(status: string | null) {
 
 export default function Dashboard() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
-  const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
   const moduleData = modulesQuery.data;
   const permissions = moduleData?.access.permissions ?? [];
-  const canViewFleet = permissions.includes("*") || permissions.includes("fleet");
-  const showLogistics = (moduleData?.enabledModules.includes("logistics") ?? false) && canViewFleet;
+  const hasPermission = (permission: string) => permissions.includes("*") || permissions.includes(permission);
+  const canViewDashboard = hasPermission("dashboard");
+  const canViewCrm = hasPermission("crm");
+  const canViewAccounting = hasPermission("accounting");
+  const canViewLocations = hasPermission("locations");
+  const canViewFleet = hasPermission("fleet");
+  const showLogistics = canViewDashboard
+    && (moduleData?.enabledModules.includes("logistics") ?? false)
+    && canViewFleet;
+
+  const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, {
+    enabled: canViewDashboard,
+    retry: 1,
+  });
   const recentShipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
     enabled: showLogistics,
     retry: 1,
   });
 
-  const hasError = modulesQuery.isError || kpisQuery.isError || (showLogistics && recentShipmentsQuery.isError);
-  const isLoading = modulesQuery.isLoading || kpisQuery.isLoading || (showLogistics && recentShipmentsQuery.isLoading);
+  const hasError = modulesQuery.isError
+    || (canViewDashboard && kpisQuery.isError)
+    || (showLogistics && recentShipmentsQuery.isError);
+  const isLoading = modulesQuery.isLoading
+    || (canViewDashboard && kpisQuery.isLoading)
+    || (showLogistics && recentShipmentsQuery.isLoading);
   const kpis = kpisQuery.data;
 
   const cards = [
-    { id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users },
-    { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
-    { id: "locations", label: "المواقع والأصول", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 },
-    { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: DollarSign },
+    ...(canViewCrm
+      ? [{ id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users }]
+      : []),
+    ...(canViewAccounting
+      ? [
+          { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
+          { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: DollarSign },
+        ]
+      : []),
+    ...(canViewLocations
+      ? [{ id: "locations", label: "المواقع والأصول", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 }]
+      : []),
     ...(showLogistics
       ? [
           { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
@@ -75,9 +98,22 @@ export default function Dashboard() {
 
   const retry = () => {
     modulesQuery.refetch();
-    kpisQuery.refetch();
+    if (canViewDashboard) kpisQuery.refetch();
     if (showLogistics) recentShipmentsQuery.refetch();
   };
+
+  if (!modulesQuery.isLoading && !modulesQuery.isError && moduleData && !canViewDashboard) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
+        <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-gray-900">غير مصرح بعرض مركز القيادة</h1>
+          <p className="mt-2 text-sm leading-6 text-gray-500">
+            لا يملك حسابك صلاحية لوحة التحكم، ولم تُطلب أي مؤشرات تشغيلية من الخادم.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 p-4 md:p-6" dir="rtl">
@@ -90,7 +126,7 @@ export default function Dashboard() {
             <p className="text-xs text-blue-200">مركز القيادة المؤسسي</p>
             <h1 className="truncate text-xl font-bold">{moduleData?.tenant.name || "المؤسسة الحالية"}</h1>
             <p className="mt-1 text-xs text-blue-200">
-              المؤشرات المعروضة أدناه تُقرأ من قاعدة البيانات وفق المؤسسة المرتبطة بالجلسة.
+              كل مؤشر أدناه مرتبط ببيانات المؤسسة وبصلاحية مجاله، وليس بمجرد فتح الصفحة.
             </p>
           </div>
           <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
@@ -121,24 +157,30 @@ export default function Dashboard() {
         </div>
       ) : !hasError ? (
         <>
-          <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {cards.map(card => {
-              const CardIcon = card.icon;
-              return (
-                <article key={card.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
-                  <div className="flex items-start gap-3">
-                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
-                      <CardIcon className="h-5 w-5" />
+          {cards.length > 0 ? (
+            <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {cards.map(card => {
+                const CardIcon = card.icon;
+                return (
+                  <article key={card.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                        <CardIcon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs text-gray-500">{card.label}</p>
+                        <p className="mt-1 break-words text-lg font-bold text-gray-900">{card.value}</p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs text-gray-500">{card.label}</p>
-                      <p className="mt-1 break-words text-lg font-bold text-gray-900">{card.value}</p>
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+                  </article>
+                );
+              })}
+            </section>
+          ) : (
+            <section className="rounded-xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-500 shadow-sm">
+              لا توجد مؤشرات متاحة ضمن صلاحيات الحساب الحالية.
+            </section>
+          )}
 
           {showLogistics ? (
             <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">

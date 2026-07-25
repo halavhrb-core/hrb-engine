@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
@@ -7,8 +6,6 @@ interface RouteGuardProps {
   children?: React.ReactNode;
   moduleCode?: ModuleCode;
 }
-
-type PermissionStatus = "loading" | "allowed" | "denied" | "error";
 
 function StateCard({ title, message, action }: { title: string; message: string; action?: () => void }) {
   return (
@@ -37,48 +34,17 @@ function StateCard({ title, message, action }: { title: string; message: string;
  */
 export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
   const location = useLocation();
-  const [permissionStatus, setPermissionStatus] = useState<PermissionStatus>("loading");
-  const [attempt, setAttempt] = useState(0);
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
     enabled: Boolean(moduleCode),
     staleTime: 60_000,
     retry: 1,
   });
+  const accessQuery = trpc.modules.canAccessRoute.useQuery(
+    { route: location.pathname },
+    { staleTime: 15_000, retry: 1 },
+  );
 
-  useEffect(() => {
-    const controller = new AbortController();
-    const token = localStorage.getItem("hrb_token");
-
-    if (!token || token === "session_active") {
-      setPermissionStatus("denied");
-      return () => controller.abort();
-    }
-
-    setPermissionStatus("loading");
-    fetch("/api/auth/check-access", {
-      method: "POST",
-      credentials: "include",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ route: location.pathname }),
-      signal: controller.signal,
-    })
-      .then(async response => {
-        const data = await response.json().catch(() => ({ allowed: false }));
-        if (!response.ok && response.status >= 500) throw new Error("permission service unavailable");
-        setPermissionStatus(data.allowed ? "allowed" : "denied");
-      })
-      .catch(error => {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setPermissionStatus("error");
-      });
-
-    return () => controller.abort();
-  }, [attempt, location.pathname]);
-
-  if (moduleCode && modulesQuery.isLoading) {
+  if ((moduleCode && modulesQuery.isLoading) || accessQuery.isLoading) {
     return (
       <div className="flex h-40 items-center justify-center">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -96,6 +62,16 @@ export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
     );
   }
 
+  if (accessQuery.isError) {
+    return (
+      <StateCard
+        title="تعذر التحقق من الصلاحية"
+        message="فشل الاتصال بخدمة الصلاحيات، ولذلك لم يُفتح المسار احترازيًا."
+        action={() => accessQuery.refetch()}
+      />
+    );
+  }
+
   if (moduleCode && !modulesQuery.data?.enabledModules.includes(moduleCode)) {
     return (
       <StateCard
@@ -105,25 +81,7 @@ export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
     );
   }
 
-  if (permissionStatus === "loading") {
-    return (
-      <div className="flex h-40 items-center justify-center">
-        <div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
-      </div>
-    );
-  }
-
-  if (permissionStatus === "error") {
-    return (
-      <StateCard
-        title="تعذر التحقق من الصلاحية"
-        message="فشل الاتصال بخدمة الصلاحيات، ولذلك لم يُفتح المسار احترازيًا."
-        action={() => setAttempt(value => value + 1)}
-      />
-    );
-  }
-
-  if (permissionStatus === "denied") {
+  if (!accessQuery.data?.allowed) {
     return (
       <StateCard
         title="غير مصرح بالدخول"

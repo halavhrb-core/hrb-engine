@@ -1,0 +1,19 @@
+name: Generate Insurance Migration
+
+on:
+  push:
+    branches:
+      - refactor/enterprise-erp-layout
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: insurance-migration-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  generate-and-verify:
+    if: ${{ !contains(github.event.head_commit.message || '', 'chore(db): generate insurance defaults migration') }}
+    runs

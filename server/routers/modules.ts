@@ -9,7 +9,7 @@ import {
 } from "../../shared/enterprise-modules";
 import { auditLogs, tenants } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { getUserPermissions } from "../auth/rbac";
+import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -92,6 +92,20 @@ export const modulesRouter = router({
     const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
     return publicTenantConfiguration(tenant, access);
   }),
+
+  /** Server-authoritative permission check used by route guards. */
+  canAccessRoute: protectedProcedure
+    .input(z.object({ route: z.string().min(1).max(512) }))
+    .query(async ({ ctx, input }) => {
+      const module = getModuleForRoute(input.route);
+      const allowed = await checkRouteAccess(
+        ctx.user.role,
+        input.route,
+        ctx.user.tenantId || "default",
+      );
+
+      return { allowed, module };
+    }),
 
   /**
    * Admin-only update. Core ERP modules are always retained; only sector/service packages

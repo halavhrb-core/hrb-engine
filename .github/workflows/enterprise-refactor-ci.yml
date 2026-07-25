@@ -4,9 +4,7 @@ on:
   pull_request:
     branches:
       - hrb-phase3-orchestration
-  push:
-    branches:
-      - refactor/enterprise-erp-layout
+  workflow_dispatch:
 
 permissions:
   contents: read

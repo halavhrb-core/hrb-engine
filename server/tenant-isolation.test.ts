@@ -7,9 +7,20 @@ function userWithTenant(tenantId: string | null): User {
 }
 
 describe("tenant isolation helper", () => {
-  it("keeps the explicit legacy default mapping", () => {
+  it("keeps only the explicit legacy default mapping", () => {
     expect(resolveTenantId(userWithTenant("default"))).toBe(1);
-    expect(resolveTenantId(userWithTenant(null))).toBe(1);
+  });
+
+  it("fails closed when tenant identity is missing", () => {
+    expect(() => resolveTenantId(userWithTenant(null))).toThrow(
+      "مرجع المؤسسة مفقود من الجلسة",
+    );
+    expect(() => resolveTenantId(userWithTenant(""))).toThrow(
+      "مرجع المؤسسة مفقود من الجلسة",
+    );
+    expect(() => resolveTenantId(userWithTenant("   "))).toThrow(
+      "مرجع المؤسسة مفقود من الجلسة",
+    );
   });
 
   it("accepts a positive numeric tenant reference", () => {

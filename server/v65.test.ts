@@ -75,6 +75,22 @@ describe("V6.5 Integration Tests", () => {
       expect(otpSource).toContain("checkIpRateLimit");
       expect(otpSource).toContain("IP_MAX_REQUESTS");
     });
+
+    it("fails closed and never logs or returns an undelivered OTP", async () => {
+      const fs = await import("fs");
+      const otpSource = fs.readFileSync("server/auth/otp.ts", "utf-8");
+      expect(otpSource).toContain("success: false");
+      expect(otpSource).not.toContain("[OTP-DEV]");
+      expect(otpSource).not.toContain("hrb-default-secret");
+    });
+
+    it("requires a strong configured JWT secret and stores only refresh-token hashes", async () => {
+      const fs = await import("fs");
+      const sessionSource = fs.readFileSync("server/auth/sessions.ts", "utf-8");
+      expect(sessionSource).not.toContain("dev-secret-change-me");
+      expect(sessionSource).toContain("secret.length < 32");
+      expect(sessionSource).toContain("refreshToken: refreshTokenHash");
+    });
   });
 
   describe("Tenant Isolation", () => {

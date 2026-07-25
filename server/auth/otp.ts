@@ -26,7 +26,10 @@ function checkIpRateLimit(ip: string): boolean {
 }
 
 function hmacCode(code: string): string {
-  const secret = process.env.JWT_SECRET || "hrb-default-secret";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
   return crypto.createHmac("sha256", secret).update(code).digest("hex");
 }
 
@@ -104,12 +107,11 @@ export async function requestOtp(
   });
 
   if (!sent) {
-    // In dev mode, return the code for testing
-    const isDev = process.env.NODE_ENV !== "production";
+    // Fail closed: a code that was not delivered must never authorize a login.
+    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.codeHash, codeHash));
     return {
-      success: true,
-      message: isDev ? "OTP generated (dev mode — check console)" : "تم إرسال رمز التحقق",
-      code: isDev ? code : undefined,
+      success: false,
+      message: "تعذر إرسال رمز التحقق. تحقق من إعدادات البريد ثم أعد المحاولة",
     };
   }
 
@@ -206,8 +208,7 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
   const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
 
   if (!smtpHost || !smtpUser || !smtpPass) {
-    console.log(`[OTP-DEV] Email: ${email}, Code: ${code}`);
-    return false; // Configuration Required — SMTP not configured
+    return false; // Configuration required — never log or expose OTP values.
   }
 
   try {

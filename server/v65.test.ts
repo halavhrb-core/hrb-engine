@@ -75,6 +75,30 @@ describe("V6.5 Integration Tests", () => {
       expect(otpSource).toContain("checkIpRateLimit");
       expect(otpSource).toContain("IP_MAX_REQUESTS");
     });
+
+    it("fails closed and never logs or returns an undelivered OTP", async () => {
+      const fs = await import("fs");
+      const otpSource = fs.readFileSync("server/auth/otp.ts", "utf-8");
+      expect(otpSource).toContain("success: false");
+      expect(otpSource).not.toContain("[OTP-DEV]");
+      expect(otpSource).not.toContain("hrb-default-secret");
+    });
+
+    it("requires a strong JWT secret and stores only refresh-token hashes", async () => {
+      const fs = await import("fs");
+      const sessionSource = fs.readFileSync("server/auth/sessions.ts", "utf-8");
+      expect(sessionSource).not.toContain("dev-secret-change-me");
+      expect(sessionSource).toContain("secret.length < 32");
+      expect(sessionSource).toContain("refreshToken: refreshTokenHash");
+    });
+
+    it("keeps insurance disabled by default in the Drizzle source of truth", async () => {
+      const fs = await import("fs");
+      const schemaSource = fs.readFileSync("drizzle/schema.ts", "utf-8");
+      expect(schemaSource).toContain('isInsured: boolean("isInsured").default(false)');
+      expect(schemaSource).toContain('insuranceActive: boolean("insuranceActive").default(false)');
+      expect(schemaSource).not.toContain('insuranceValue: double("insuranceValue").default(1000000)');
+    });
   });
 
   describe("Tenant Isolation", () => {

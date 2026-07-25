@@ -1,0 +1,50 @@
+name: HRB Security and Tenant CI
+
+on:
+  workflow_dispatch: {}
+  push:
+    branches:
+      - hrb-phase3-orchestration
+
+permissions:
+  contents: read
+  actions: write
+
+jobs:
+  security:
+    name: Security checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+      - name: Install dependencies (if present)
+        run: |
+          if [ -f package.json ]; then npm ci; else echo "no package.json, skipping install"; fi
+      - name: Run lint (if script exists)
+        run: |
+          if npm run | grep -q "lint"; then npm run lint; else echo "no lint script, skipping"; fi
+      - name: Run tests (if script exists)
+        run: |
+          if npm run | grep -q "test"; then npm test; else echo "no test script, skipping"; fi
+      - name: Run npm audit (non-failing)
+        run: |
+          if [ -f package.json ]; then npm audit --production || echo "audit reported issues"; else echo "no package.json, skipping audit"; fi
+
+  tenant_checks:
+    name: Tenant isolation & DB checks
+    runs-on: ubuntu-latest
+    needs: security
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check migration files
+        run: |
+          if [ -f drizzle/0002_shiny_callisto.sql ]; then echo "migration file present"; else echo "migration file missing"; exit 1; fi
+      - name: Verify audit_logs schema reference
+        run: |
+          if grep -R "audit_logs" -n drizzle >/dev/null 2>&1; then echo "audit_logs referenced in schema"; else echo "audit_logs not found in drizzle schema"; exit 1; fi
+      - name: Basic RBAC presence check
+        run: |
+          if grep -R "role_permissions" -n drizzle >/dev/null 2>&1; then echo "role_permissions present"; else echo "role_permissions missing"; exit 1; fi

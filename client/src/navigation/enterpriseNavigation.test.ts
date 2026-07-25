@@ -37,6 +37,11 @@ describe("enterprise navigation", () => {
     expect(groups.some(group => group.items.length === 0)).toBe(false);
   });
 
+  it("requires dashboard permission for the command-center entry", () => {
+    expect(pathsFor(CORE_MODULES, [])).not.toContain("/");
+    expect(pathsFor(CORE_MODULES, ["dashboard"])).toContain("/");
+  });
+
   it("requires user permission in addition to package activation", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "logistics"];
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");

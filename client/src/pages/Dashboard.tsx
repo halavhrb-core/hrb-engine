@@ -39,7 +39,8 @@ function statusLabel(status: string | null) {
 export default function Dashboard() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
   const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
-  const logisticsEnabled = modulesQuery.data?.enabledModules.includes("logistics") ?? false;
+  const moduleData = modulesQuery.data;
+  const logisticsEnabled = moduleData?.enabledModules.includes("logistics") ?? false;
   const recentShipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
     enabled: logisticsEnabled,
     retry: 1,
@@ -64,9 +65,11 @@ export default function Dashboard() {
       : []),
   ];
 
-  const operatingModules = modulesQuery.data?.catalog.filter(
-    module => module.kind !== "core" && modulesQuery.data.enabledModules.includes(module.id),
-  ) ?? [];
+  const operatingModules = moduleData
+    ? moduleData.catalog.filter(
+        module => module.kind !== "core" && moduleData.enabledModules.includes(module.id),
+      )
+    : [];
 
   const retry = () => {
     modulesQuery.refetch();
@@ -83,15 +86,13 @@ export default function Dashboard() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs text-blue-200">مركز القيادة المؤسسي</p>
-            <h1 className="truncate text-xl font-bold">
-              {modulesQuery.data?.tenant.name || "المؤسسة الحالية"}
-            </h1>
+            <h1 className="truncate text-xl font-bold">{moduleData?.tenant.name || "المؤسسة الحالية"}</h1>
             <p className="mt-1 text-xs text-blue-200">
               المؤشرات المعروضة أدناه تُقرأ من قاعدة البيانات وفق المؤسسة المرتبطة بالجلسة.
             </p>
           </div>
           <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
-            <p className="text-2xl font-bold">{modulesQuery.data?.enabledModules.length ?? 0}</p>
+            <p className="text-2xl font-bold">{moduleData?.enabledModules.length ?? 0}</p>
             <p className="text-xs text-blue-200">وحدة مفعلة</p>
           </div>
         </div>
@@ -106,11 +107,7 @@ export default function Dashboard() {
         <section className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
           <h3 className="font-bold text-red-800">تعذر تحميل البيانات التشغيلية</h3>
           <p className="mt-1 text-sm text-red-600">لم تُعرض أي أرقام بديلة أو بيانات وهمية.</p>
-          <button
-            type="button"
-            onClick={retry}
-            className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
-          >
+          <button type="button" onClick={retry} className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">
             إعادة المحاولة
           </button>
         </section>
@@ -148,9 +145,7 @@ export default function Dashboard() {
                 <h3 className="font-bold text-gray-900">آخر الشحنات</h3>
               </div>
               {(recentShipmentsQuery.data ?? []).length === 0 ? (
-                <p className="px-4 py-10 text-center text-sm text-gray-400">
-                  لا توجد بيانات تشغيلية حتى الآن
-                </p>
+                <p className="px-4 py-10 text-center text-sm text-gray-400">لا توجد بيانات تشغيلية حتى الآن</p>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-sm">
@@ -183,9 +178,7 @@ export default function Dashboard() {
                 <h3 className="font-bold text-gray-900">الحزم التشغيلية المفعلة</h3>
               </div>
               {operatingModules.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-400">
-                  لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة حتى الآن
-                </p>
+                <p className="py-8 text-center text-sm text-gray-400">لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة حتى الآن</p>
               ) : (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {operatingModules.map(module => (

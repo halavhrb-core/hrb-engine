@@ -5,7 +5,7 @@ function source(relativePath: string) {
   return readFileSync(new URL(`../${relativePath}`, import.meta.url), "utf8");
 }
 
-describe("enterprise UI production guards", () => {
+describe("enterprise production guards", () => {
   it("does not reintroduce a fixed million-riyal insurance claim", () => {
     const layout = source("client/src/components/Layout.tsx");
     const dashboard = source("client/src/pages/Dashboard.tsx");
@@ -43,12 +43,57 @@ describe("enterprise UI production guards", () => {
     const shipments = source("client/src/pages/logistics/Shipments.tsx");
     expect(shipments).not.toMatch(/customerId[^\n]+\|\|\s*1/);
     expect(shipments).toContain("اختر عميلاً مسجلاً");
+    expect(shipments).toContain("customers.shipmentOptions");
+  });
+
+  it("does not generate fake insurance references or auto-activate new shipments", () => {
+    const shipmentRouter = source("server/routers/shipments.ts");
+    expect(shipmentRouter).not.toContain("INS-BURQ");
+    expect(shipmentRouter).toContain("insuranceActive: false");
+    expect(shipmentRouter).toContain("insurancePolicyRef: null");
+    expect(shipmentRouter).toContain("eq(customers.tenantId, tenantId)");
+  });
+
+  it("verifies the parent tenant before reading or writing GPS points", () => {
+    const tripRouter = source("server/routers/trips.ts");
+    const addTracking = tripRouter.indexOf("addTrackingPoint:");
+    const getTracking = tripRouter.indexOf("getTracking:");
+    expect(addTracking).toBeGreaterThan(-1);
+    expect(getTracking).toBeGreaterThan(addTracking);
+    expect(tripRouter.slice(addTracking, getTracking)).toContain("assertTripInTenant");
+    expect(tripRouter.slice(getTracking)).toContain("assertTripInTenant");
   });
 
   it("does not fall back malformed tenant references to BURQ", () => {
     const helper = source("server/routers/_helpers.ts");
     expect(helper).not.toContain("isNaN(parsed) ? 1");
     expect(helper).toContain("مرجع المؤسسة في الجلسة غير صالح");
+  });
+
+  it("enforces module activation and RBAC inside tRPC procedures", () => {
+    const trpc = source("server/_core/trpc.ts");
+    const access = source("server/auth/enterpriseAccess.ts");
+    expect(trpc).toContain("enterpriseProcedure");
+    expect(trpc).toContain("assertEnterpriseAccess");
+    expect(access).toContain("tenant.status !== \"active\"");
+    expect(access).toContain("isModuleEnabled");
+    expect(access).toContain("getUserPermissions");
+  });
+
+  it("keeps operational routers behind server-side enterprise procedures", () => {
+    const routerFiles = [
+      "server/routers/dashboard.ts",
+      "server/routers/customers.ts",
+      "server/routers/vehicles.ts",
+      "server/routers/drivers.ts",
+      "server/routers/shipments.ts",
+      "server/routers/trips.ts",
+      "server/routers/locations.ts",
+    ];
+
+    routerFiles.forEach(file => {
+      expect(source(file), file).toContain("enterpriseProcedure");
+    });
   });
 
   it("keeps cross-tenant package management behind admin procedures", () => {

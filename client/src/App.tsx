@@ -107,6 +107,7 @@ const PurchaseOrders = lazy(() => import("./pages/warehouse/PurchaseOrders"));
 const InventoryCount = lazy(() => import("./pages/warehouse/Inventory"));
 
 const AdminDashboard = lazy(() => import("./pages/admin/AdminDashboard"));
+const ModuleManagement = lazy(() => import("./pages/admin/ModuleManagement"));
 const Users = lazy(() => import("./pages/admin/Users"));
 const Roles = lazy(() => import("./pages/admin/Roles"));
 const AuditLog = lazy(() => import("./pages/admin/AuditLog"));
@@ -230,6 +231,7 @@ function AppContent() {
             <Route path="templates" element={<IndustryTemplates />} />
             <Route path="admin" element={<AdminDashboard />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/users" element={<Users />} />
             <Route path="admin/roles" element={<Roles />} />
             <Route path="admin/audit-log" element={<AuditLog />} />

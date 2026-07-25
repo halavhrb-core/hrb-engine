@@ -136,6 +136,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "analytics", path: "/analytics", label: "التحليلات", requiredModule: "analytics", requiredPermissions: ["analytics"] },
       { id: "reports", path: "/reports", label: "التقارير", requiredModule: "reports", requiredPermissions: ["reports"] },
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
+      { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "users", path: "/admin/users", label: "المستخدمون", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "roles", path: "/admin/roles", label: "الأدوار والصلاحيات", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "audit", path: "/admin/audit-log", label: "سجل التدقيق", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
@@ -177,7 +178,6 @@ export function findNavigationTitle(groups: readonly NavigationGroup[], pathname
   return nested?.label ?? "HRB ENGINE";
 }
 
-// Exported references keep icon imports tree-shakeable and make intent explicit for tests/documentation.
 export const NAVIGATION_ICON_REFERENCES = {
   command: LayoutDashboard,
   business: Users,

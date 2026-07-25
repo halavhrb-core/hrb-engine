@@ -1,0 +1,54 @@
+name: HRB Security and Tenant CI
+
+on:
+  pull_request:
+    branches:
+      - hrb-phase3-orchestration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrb-security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  security-quality-gate:
+    name: Auth, RBAC, tenant isolation, typecheck and build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Activate locked pnpm version
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.4.1 --activate
+          pnpm --version
+
+      - name: Install locked dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate ephemeral CI secret
+        shell: bash
+        run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+
+      - name: TypeScript check
+        run: pnpm check
+
+      - name: Security boundary tests
+        run: pnpm exec vitest run server/v65.test.ts server/security-boundaries.test.ts --reporter=verbose
+
+      - name: Full test suite
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build

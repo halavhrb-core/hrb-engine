@@ -96,10 +96,15 @@ describe("enterprise production guards", () => {
     });
   });
 
-  it("keeps cross-tenant package management behind admin procedures", () => {
+  it("separates platform-owner operations from tenant administration", () => {
+    const trpc = source("server/_core/trpc.ts");
     const modulesRouter = source("server/routers/modules.ts");
-    expect(modulesRouter).toContain("listTenants: adminProcedure");
-    expect(modulesRouter).toContain("tenantConfig: adminProcedure");
-    expect(modulesRouter).toContain("setEnabledModules: adminProcedure");
+
+    expect(trpc).toContain("platformOwnerProcedure");
+    expect(trpc).toContain('ctx.user.tenantId?.trim() !== "default"');
+    expect(modulesRouter).toContain("listTenants: platformOwnerProcedure");
+    expect(modulesRouter).toContain("tenantConfig: platformOwnerProcedure");
+    expect(modulesRouter).toContain("setEnabledModules: platformOwnerProcedure");
+    expect(modulesRouter).not.toContain("listTenants: adminProcedure");
   });
 });

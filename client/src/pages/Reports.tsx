@@ -11,22 +11,24 @@ const currencyFormatter = new Intl.NumberFormat("ar-SA", {
 export default function Reports() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
   const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
-  const logisticsEnabled = modulesQuery.data?.enabledModules.includes("logistics") ?? false;
+  const permissions = modulesQuery.data?.access.permissions ?? [];
+  const canViewFleet = permissions.includes("*") || permissions.includes("fleet");
+  const showLogistics = (modulesQuery.data?.enabledModules.includes("logistics") ?? false) && canViewFleet;
   const shipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
-    enabled: logisticsEnabled,
+    enabled: showLogistics,
     retry: 1,
   });
 
-  const loading = modulesQuery.isLoading || kpisQuery.isLoading || (logisticsEnabled && shipmentsQuery.isLoading);
-  const failed = modulesQuery.isError || kpisQuery.isError || (logisticsEnabled && shipmentsQuery.isError);
+  const loading = modulesQuery.isLoading || kpisQuery.isLoading || (showLogistics && shipmentsQuery.isLoading);
+  const failed = modulesQuery.isError || kpisQuery.isError || (showLogistics && shipmentsQuery.isError);
   const kpis = kpisQuery.data;
 
   const summary = [
     { id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users },
     { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
     { id: "locations", label: "المواقع", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 },
-    { id: "revenue", label: "الإيرادات المسجلة", value: currencyFormatter.format(kpis?.revenue ?? 0), icon: BarChart3 },
-    ...(logisticsEnabled
+    { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: BarChart3 },
+    ...(showLogistics
       ? [
           { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
           { id: "trips", label: "الرحلات", value: numberFormatter.format(kpis?.trips ?? 0), icon: Truck },
@@ -73,7 +75,7 @@ export default function Reports() {
             onClick={() => {
               modulesQuery.refetch();
               kpisQuery.refetch();
-              if (logisticsEnabled) shipmentsQuery.refetch();
+              if (showLogistics) shipmentsQuery.refetch();
             }}
             className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
           >
@@ -118,7 +120,7 @@ export default function Reports() {
         </p>
       </section>
 
-      {logisticsEnabled && (
+      {showLogistics && (
         <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
           <h2 className="font-semibold text-gray-900">توزيع حالة آخر الشحنات</h2>
           {Object.keys(statusCounts).length === 0 ? (

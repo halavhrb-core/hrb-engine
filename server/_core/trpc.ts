@@ -71,3 +71,26 @@ export const adminProcedure = t.procedure.use(
     });
   }),
 );
+
+/** Platform-admin operation that must also respect the current tenant package boundary. */
+export function enterpriseAdminProcedure(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.procedure.use(
+    t.middleware(async ({ ctx, next }) => {
+      if (!ctx.user || ctx.user.role !== "admin") {
+        throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+      }
+
+      await assertEnterpriseAccess(ctx.user, moduleCode, requiredPermissions);
+
+      return next({
+        ctx: {
+          ...ctx,
+          user: ctx.user,
+        },
+      });
+    }),
+  );
+}

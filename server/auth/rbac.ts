@@ -4,6 +4,15 @@ import { auditLogs, rolePermissions } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { verifyAccessToken } from "./sessions";
 
+export const RBAC_MODULES = [
+  "dashboard", "fleet", "tracking", "locations", "manufacturing",
+  "agriculture", "retail", "inventory", "monitoring", "accounting",
+  "projects", "hr", "documents", "crm", "warehouse", "analytics",
+  "alerts", "integrations", "notifications", "reports", "settings", "admin",
+] as const;
+
+const RBAC_MODULE_SET = new Set<string>(RBAC_MODULES);
+
 /**
  * Route permissions remain independent from tenant package activation.
  * A page must pass both this RBAC map and the module gate in the frontend/backend service.
@@ -141,7 +150,7 @@ export async function getUserPermissions(role: string, tenantId: string = "defau
   // The admin role is the platform-owner boundary used by adminProcedure as well.
   // Keeping it deterministic avoids a split-brain state where the UI recognizes the
   // owner but an absent role_permissions seed blocks every platform-management route.
-  if (role === "admin") return ["*"];
+  if (role === "admin") return [...RBAC_MODULES];
 
   const db = await getDb();
   if (!db) return [];
@@ -153,11 +162,11 @@ export async function getUserPermissions(role: string, tenantId: string = "defau
     .limit(1);
 
   if (rows.length === 0 || !Array.isArray(rows[0].permissions)) return [];
-  return rows[0].permissions.filter((permission): permission is string => typeof permission === "string");
+  return rows[0].permissions.filter(\n    (permission): permission is string =>\n      typeof permission === "string" && RBAC_MODULE_SET.has(permission),\n  );
 }
 
 export function hasPermission(permissions: readonly string[], module: string): boolean {
-  return permissions.includes("*") || permissions.includes(module);
+  return RBAC_MODULE_SET.has(module) && permissions.includes(module);
 }
 
 export async function checkRouteAccess(role: string, route: string, tenantId: string = "default"): Promise<boolean> {

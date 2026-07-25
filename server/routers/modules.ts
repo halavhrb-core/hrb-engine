@@ -9,6 +9,7 @@ import {
 } from "../../shared/enterprise-modules";
 import { auditLogs, tenants } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { getUserPermissions } from "../auth/rbac";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -54,7 +55,10 @@ async function findTenantForUser(db: Database, tenantRef?: string | null): Promi
   });
 }
 
-function publicTenantConfiguration(tenant: TenantRow) {
+function publicTenantConfiguration(
+  tenant: TenantRow,
+  access: { role: string; permissions: string[] },
+) {
   return {
     tenant: {
       id: tenant.id,
@@ -65,11 +69,19 @@ function publicTenantConfiguration(tenant: TenantRow) {
     },
     enabledModules: resolveEnabledModules(tenant.settings, tenant.code),
     catalog: ENTERPRISE_MODULE_CATALOG,
+    access,
+  };
+}
+
+async function accessForUser(role: string, tenantRef?: string | null) {
+  return {
+    role,
+    permissions: await getUserPermissions(role, tenantRef || "default"),
   };
 }
 
 export const modulesRouter = router({
-  /** Returns the authoritative module configuration for the authenticated tenant. */
+  /** Returns the authoritative module configuration and RBAC context for the session. */
   current: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
@@ -77,7 +89,8 @@ export const modulesRouter = router({
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
-    return publicTenantConfiguration(tenant);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+    return publicTenantConfiguration(tenant, access);
   }),
 
   /**
@@ -118,8 +131,9 @@ export const modulesRouter = router({
         auditStatus: "success",
       });
 
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
       return {
-        ...publicTenantConfiguration({ ...tenant, settings: nextSettings }),
+        ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access),
         success: true as const,
       };
     }),

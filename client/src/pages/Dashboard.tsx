@@ -1,50 +1,204 @@
-import { Loader2, Truck, Users, Package, MapPin, DollarSign, BarChart3, Shield, Activity } from 'lucide-react';
-import { trpc } from '@/lib/trpc';
+import {
+  Activity,
+  BarChart3,
+  Building2,
+  DollarSign,
+  FileText,
+  Loader2,
+  MapPin,
+  Package,
+  Truck,
+  Users,
+} from "lucide-react";
+import { trpc } from "@/lib/trpc";
+
+const numberFormatter = new Intl.NumberFormat("ar-SA");
+const currencyFormatter = new Intl.NumberFormat("ar-SA", {
+  style: "currency",
+  currency: "SAR",
+  maximumFractionDigits: 0,
+});
+
+function statusLabel(status: string | null) {
+  const labels: Record<string, string> = {
+    draft: "مسودة",
+    pending_approval: "بانتظار الموافقة",
+    approved: "معتمدة",
+    assigned: "مسندة",
+    in_transit: "في الطريق",
+    delivered: "تم التسليم",
+    pod_confirmed: "تم إثبات التسليم",
+    invoiced: "مفوترة",
+    closed: "مغلقة",
+    cancelled: "ملغاة",
+  };
+
+  return status ? labels[status] ?? status : "—";
+}
 
 export default function Dashboard() {
-  const { data: kpis, isLoading } = trpc.dashboard.kpis.useQuery();
-  const { data: recentShipments } = trpc.dashboard.recentShipments.useQuery();
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
+  const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
+  const logisticsEnabled = modulesQuery.data?.enabledModules.includes("logistics") ?? false;
+  const recentShipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
+    enabled: logisticsEnabled,
+    retry: 1,
+  });
+
+  const hasError = modulesQuery.isError || kpisQuery.isError || (logisticsEnabled && recentShipmentsQuery.isError);
+  const isLoading = modulesQuery.isLoading || kpisQuery.isLoading || (logisticsEnabled && recentShipmentsQuery.isLoading);
+  const kpis = kpisQuery.data;
 
   const cards = [
-    { label: 'المركبات', value: kpis?.vehicles ?? 0, icon: Truck, color: 'bg-blue-500' },
-    { label: 'السائقون', value: kpis?.drivers ?? 0, icon: Users, color: 'bg-green-500' },
-    { label: 'الشحنات', value: kpis?.shipments ?? 0, icon: Package, color: 'bg-purple-500' },
-    { label: 'الرحلات', value: kpis?.trips ?? 0, icon: MapPin, color: 'bg-indigo-500' },
-    { label: 'العملاء', value: kpis?.customers ?? 0, icon: Users, color: 'bg-orange-500' },
-    { label: 'الإيرادات', value: kpis?.revenue ?? 0, icon: DollarSign, color: 'bg-emerald-500' },
+    { id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users },
+    { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
+    { id: "locations", label: "المواقع والأصول", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 },
+    { id: "revenue", label: "الإيرادات المسجلة", value: currencyFormatter.format(kpis?.revenue ?? 0), icon: DollarSign },
+    ...(logisticsEnabled
+      ? [
+          { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
+          { id: "trips", label: "الرحلات", value: numberFormatter.format(kpis?.trips ?? 0), icon: MapPin },
+          { id: "vehicles", label: "المركبات", value: numberFormatter.format(kpis?.vehicles ?? 0), icon: Truck },
+          { id: "drivers", label: "السائقون", value: numberFormatter.format(kpis?.drivers ?? 0), icon: Users },
+        ]
+      : []),
   ];
 
-  const statusLabel = (s: string | null) => ({ draft: 'مسودة', in_transit: 'في الطريق', delivered: 'تم التسليم', pending_approval: 'بانتظار' }[s ?? ''] ?? s ?? '—');
+  const operatingModules = modulesQuery.data?.catalog.filter(
+    module => module.kind !== "core" && modulesQuery.data.enabledModules.includes(module.id),
+  ) ?? [];
+
+  const retry = () => {
+    modulesQuery.refetch();
+    kpisQuery.refetch();
+    if (logisticsEnabled) recentShipmentsQuery.refetch();
+  };
 
   return (
-    <div className="p-4 md:p-6 space-y-6" dir="rtl">
-      {/* Insurance Banner */}
-      <div className="bg-gradient-to-l from-blue-700 to-blue-900 rounded-xl p-4 text-white">
-        <div className="flex items-center gap-3">
-          <Shield className="w-8 h-8 text-blue-200" />
-          <div><h3 className="font-bold text-sm">تأمين بضائع — مليون ريال</h3><p className="text-blue-200 text-xs">وثيقة مسؤولية الناقل البري المفتوحة — نشطة</p></div>
-          <div className="mr-auto text-left"><p className="text-2xl font-bold">1,000,000</p><p className="text-blue-200 text-xs">ريال سعودي</p></div>
+    <div className="space-y-6 p-4 md:p-6" dir="rtl">
+      <section className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-700 to-blue-900 p-5 text-white">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
+            <Building2 className="h-6 w-6" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-blue-200">مركز القيادة المؤسسي</p>
+            <h1 className="truncate text-xl font-bold">
+              {modulesQuery.data?.tenant.name || "المؤسسة الحالية"}
+            </h1>
+            <p className="mt-1 text-xs text-blue-200">
+              المؤشرات المعروضة أدناه تُقرأ من قاعدة البيانات وفق المؤسسة المرتبطة بالجلسة.
+            </p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
+            <p className="text-2xl font-bold">{modulesQuery.data?.enabledModules.length ?? 0}</p>
+            <p className="text-xs text-blue-200">وحدة مفعلة</p>
+          </div>
         </div>
+      </section>
+
+      <div className="flex items-center gap-2">
+        <BarChart3 className="h-6 w-6 text-blue-600" />
+        <h2 className="text-2xl font-bold text-gray-900">لوحة التحكم العامة</h2>
       </div>
 
-      <div className="flex items-center gap-2"><BarChart3 className="w-6 h-6 text-blue-600" /><h1 className="text-2xl font-bold">لوحة التحكم</h1></div>
-      {isLoading ? <div className="flex justify-center py-12"><Loader2 className="w-8 h-8 animate-spin text-blue-600" /></div> :
-      <>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-          {cards.map(c => <div key={c.label} className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 flex flex-col items-center gap-2 hover:shadow-md transition-shadow">
-            <div className={`w-10 h-10 rounded-lg ${c.color} flex items-center justify-center`}><c.icon className="w-5 h-5 text-white" /></div>
-            <span className="text-2xl font-bold text-gray-900">{c.value.toLocaleString('ar-SA')}</span>
-            <span className="text-xs text-gray-500">{c.label}</span>
-          </div>)}
+      {hasError && (
+        <section className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
+          <h3 className="font-bold text-red-800">تعذر تحميل البيانات التشغيلية</h3>
+          <p className="mt-1 text-sm text-red-600">لم تُعرض أي أرقام بديلة أو بيانات وهمية.</p>
+          <button
+            type="button"
+            onClick={retry}
+            className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
+          >
+            إعادة المحاولة
+          </button>
+        </section>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
         </div>
-        <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
-          <div className="flex items-center gap-2 mb-3"><Activity className="w-4 h-4 text-blue-600" /><h2 className="font-bold text-sm">آخر الشحنات</h2></div>
-          {(recentShipments ?? []).length === 0 ? <p className="text-gray-400 text-center py-6">لا توجد شحنات بعد — أنشئ أول شحنة من صفحة الشحنات</p> :
-          <table className="w-full text-sm"><thead className="bg-gray-50"><tr><th className="px-3 py-2 text-right font-medium text-gray-600">الرقم</th><th className="px-3 py-2 text-right font-medium text-gray-600">من</th><th className="px-3 py-2 text-right font-medium text-gray-600">إلى</th><th className="px-3 py-2 text-right font-medium text-gray-600">الحالة</th></tr></thead>
-          <tbody>{(recentShipments ?? []).slice(0, 5).map(s => <tr key={s.id} className="border-t hover:bg-gray-50"><td className="px-3 py-2 font-mono text-xs">{s.shipmentNumber}</td><td className="px-3 py-2">{s.originCity}</td><td className="px-3 py-2">{s.destinationCity}</td><td className="px-3 py-2 text-xs">{statusLabel(s.status)}</td></tr>)}</tbody></table>}
-        </div>
-      </>}
+      ) : !hasError ? (
+        <>
+          <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            {cards.map(card => {
+              const CardIcon = card.icon;
+              return (
+                <article key={card.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                      <CardIcon className="h-5 w-5" />
+                    </div>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs text-gray-500">{card.label}</p>
+                      <p className="mt-1 break-words text-lg font-bold text-gray-900">{card.value}</p>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </section>
+
+          {logisticsEnabled ? (
+            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+              <div className="flex items-center gap-2 border-b border-gray-100 p-4">
+                <Activity className="h-4 w-4 text-blue-600" />
+                <h3 className="font-bold text-gray-900">آخر الشحنات</h3>
+              </div>
+              {(recentShipmentsQuery.data ?? []).length === 0 ? (
+                <p className="px-4 py-10 text-center text-sm text-gray-400">
+                  لا توجد بيانات تشغيلية حتى الآن
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">الرقم</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">من</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">إلى</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(recentShipmentsQuery.data ?? []).slice(0, 5).map(shipment => (
+                        <tr key={shipment.id} className="border-t border-gray-100 hover:bg-gray-50">
+                          <td className="px-4 py-3 font-mono text-xs">{shipment.shipmentNumber}</td>
+                          <td className="px-4 py-3">{shipment.originCity || "—"}</td>
+                          <td className="px-4 py-3">{shipment.destinationCity || "—"}</td>
+                          <td className="px-4 py-3 text-xs">{statusLabel(shipment.status)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-blue-600" />
+                <h3 className="font-bold text-gray-900">الحزم التشغيلية المفعلة</h3>
+              </div>
+              {operatingModules.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">
+                  لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة حتى الآن
+                </p>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {operatingModules.map(module => (
+                    <span key={module.id} className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800">
+                      {module.labelAr}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }
-

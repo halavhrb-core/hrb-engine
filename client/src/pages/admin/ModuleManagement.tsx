@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Loader2, LockKeyhole, PackageCheck, Save } from "lucide-react";
+import { Building2, Check, Loader2, LockKeyhole, PackageCheck, Save } from "lucide-react";
 import type { ModuleCode, ModuleKind } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
 
@@ -11,27 +11,40 @@ const KIND_LABELS: Record<ModuleKind, string> = {
 
 export default function ModuleManagement() {
   const utils = trpc.useUtils();
-  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
-  const updateMutation = trpc.modules.setEnabledModules.useMutation({
-    onSuccess: async () => {
-      await utils.modules.current.invalidate();
-    },
-  });
+  const currentQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
+  const tenantListQuery = trpc.modules.listTenants.useQuery(undefined, { staleTime: 30_000, retry: 1 });
+  const [tenantId, setTenantId] = useState<number | null>(null);
+  const tenantConfigQuery = trpc.modules.tenantConfig.useQuery(
+    { tenantId: tenantId ?? 1 },
+    { enabled: tenantId !== null, staleTime: 30_000, retry: 1 },
+  );
+  const updateMutation = trpc.modules.setEnabledModules.useMutation();
   const [selected, setSelected] = useState<Set<ModuleCode>>(new Set());
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    if (!modulesQuery.data) return;
-    setSelected(new Set(modulesQuery.data.enabledModules));
-  }, [modulesQuery.data]);
+    if (tenantId !== null || !tenantListQuery.data?.length) return;
+    const currentTenantId = currentQuery.data?.tenant.id;
+    const initialTenant = tenantListQuery.data.find(tenant => tenant.id === currentTenantId)
+      ?? tenantListQuery.data[0];
+    setTenantId(initialTenant.id);
+  }, [currentQuery.data, tenantId, tenantListQuery.data]);
 
+  useEffect(() => {
+    if (!tenantConfigQuery.data) return;
+    setSelected(new Set(tenantConfigQuery.data.enabledModules));
+    setSaved(false);
+  }, [tenantConfigQuery.data]);
+
+  const config = tenantConfigQuery.data;
+  const selectedTenant = tenantListQuery.data?.find(tenant => tenant.id === tenantId);
   const groups = useMemo(() => {
-    const catalog = modulesQuery.data?.catalog ?? [];
+    const catalog = config?.catalog ?? [];
     return (["core", "sector", "service"] as const).map(kind => ({
       kind,
       modules: catalog.filter(module => module.kind === kind),
     }));
-  }, [modulesQuery.data]);
+  }, [config]);
 
   const toggle = (moduleCode: ModuleCode, kind: ModuleKind) => {
     if (kind === "core") return;
@@ -45,12 +58,27 @@ export default function ModuleManagement() {
   };
 
   const save = async () => {
+    if (tenantId === null) return;
     setSaved(false);
-    await updateMutation.mutateAsync({ enabledModules: Array.from(selected) });
+    const result = await updateMutation.mutateAsync({
+      tenantId,
+      enabledModules: Array.from(selected),
+    });
+    setSelected(new Set(result.enabledModules));
+    await Promise.all([
+      utils.modules.current.invalidate(),
+      utils.modules.listTenants.invalidate(),
+      utils.modules.tenantConfig.invalidate({ tenantId }),
+    ]);
     setSaved(true);
   };
 
-  if (modulesQuery.isLoading) {
+  const loading = currentQuery.isLoading
+    || tenantListQuery.isLoading
+    || (tenantId !== null && tenantConfigQuery.isLoading);
+  const failed = currentQuery.isError || tenantListQuery.isError || tenantConfigQuery.isError;
+
+  if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -58,15 +86,19 @@ export default function ModuleManagement() {
     );
   }
 
-  if (modulesQuery.isError || !modulesQuery.data) {
+  if (failed) {
     return (
       <div className="p-6" dir="rtl">
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
           <h1 className="font-bold text-red-800">تعذر تحميل إعدادات الحزم</h1>
-          <p className="mt-2 text-sm text-red-600">لم يتم إجراء أي تغيير على المؤسسة.</p>
+          <p className="mt-2 text-sm text-red-600">لم يتم إجراء أي تغيير على أي مؤسسة.</p>
           <button
             type="button"
-            onClick={() => modulesQuery.refetch()}
+            onClick={() => {
+              currentQuery.refetch();
+              tenantListQuery.refetch();
+              if (tenantId !== null) tenantConfigQuery.refetch();
+            }}
             className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
           >
             إعادة المحاولة
@@ -76,6 +108,22 @@ export default function ModuleManagement() {
     );
   }
 
+  if (!tenantListQuery.data?.length) {
+    return (
+      <div className="p-6" dir="rtl">
+        <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
+          <Building2 className="mx-auto h-8 w-8 text-gray-400" />
+          <h1 className="mt-3 font-bold text-gray-900">لا توجد مؤسسات مسجلة</h1>
+          <p className="mt-1 text-sm text-gray-500">أضف مؤسسة أولًا قبل تخصيص الحزم القطاعية.</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!config || tenantId === null) {
+    return null;
+  }
+
   return (
     <div className="space-y-6 p-4 md:p-6" dir="rtl">
       <header className="rounded-2xl border border-blue-100 bg-white p-5 shadow-sm">
@@ -83,11 +131,11 @@ export default function ModuleManagement() {
           <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-50 text-blue-700">
             <PackageCheck className="h-6 w-6" />
           </div>
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <p className="text-xs text-gray-500">إدارة القطاعات والحزم</p>
-            <h1 className="text-xl font-bold text-gray-900">{modulesQuery.data.tenant.name}</h1>
+            <h1 className="truncate text-xl font-bold text-gray-900">{config.tenant.name}</h1>
             <p className="mt-1 text-sm text-gray-500">
-              تُبنى القائمة والمسارات من هذه الإعدادات مع تطبيق صلاحيات المستخدم بصورة مستقلة.
+              تُبنى قائمة كل مؤسسة ومساراتها من هذه الإعدادات، ثم تُطبق صلاحيات مستخدميها بصورة مستقلة.
             </p>
           </div>
           <div className="rounded-xl bg-gray-50 px-4 py-3 text-center">
@@ -96,6 +144,33 @@ export default function ModuleManagement() {
           </div>
         </div>
       </header>
+
+      <section className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
+        <label htmlFor="tenant-module-selector" className="mb-2 block text-sm font-semibold text-gray-800">
+          المؤسسة المراد تخصيصها
+        </label>
+        <select
+          id="tenant-module-selector"
+          value={tenantId}
+          onChange={event => {
+            setTenantId(Number(event.target.value));
+            setSaved(false);
+          }}
+          disabled={updateMutation.isPending}
+          className="w-full rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
+        >
+          {tenantListQuery.data.map(tenant => (
+            <option key={tenant.id} value={tenant.id}>
+              {tenant.name} — {tenant.code} — {tenant.status}
+            </option>
+          ))}
+        </select>
+        <div className="mt-3 flex flex-wrap gap-2 text-xs text-gray-500">
+          <span className="rounded-full bg-gray-100 px-3 py-1">الخطة: {selectedTenant?.plan ?? "—"}</span>
+          <span className="rounded-full bg-gray-100 px-3 py-1">الحالة: {selectedTenant?.status ?? "—"}</span>
+          <span className="rounded-full bg-gray-100 px-3 py-1">الرمز: {selectedTenant?.code ?? "—"}</span>
+        </div>
+      </section>
 
       {groups.map(group => (
         <section key={group.kind} className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
@@ -151,7 +226,7 @@ export default function ModuleManagement() {
       )}
       {saved && !updateMutation.isError && (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-700">
-          تم حفظ الحزم وتحديث القائمة للمؤسسة الحالية.
+          تم حفظ الحزم وتحديث إعدادات {config.tenant.name}.
         </div>
       )}
 
@@ -159,11 +234,11 @@ export default function ModuleManagement() {
         <button
           type="button"
           onClick={save}
-          disabled={updateMutation.isPending}
+          disabled={updateMutation.isPending || tenantConfigQuery.isFetching}
           className="flex items-center gap-2 rounded-xl bg-[#0052FF] px-5 py-3 text-sm font-bold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-60"
         >
           {updateMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-          حفظ إعدادات الحزم
+          حفظ إعدادات المؤسسة
         </button>
       </div>
     </div>

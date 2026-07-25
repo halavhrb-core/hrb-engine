@@ -40,22 +40,24 @@ export default function Dashboard() {
   const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
   const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, { retry: 1 });
   const moduleData = modulesQuery.data;
-  const logisticsEnabled = moduleData?.enabledModules.includes("logistics") ?? false;
+  const permissions = moduleData?.access.permissions ?? [];
+  const canViewFleet = permissions.includes("*") || permissions.includes("fleet");
+  const showLogistics = (moduleData?.enabledModules.includes("logistics") ?? false) && canViewFleet;
   const recentShipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
-    enabled: logisticsEnabled,
+    enabled: showLogistics,
     retry: 1,
   });
 
-  const hasError = modulesQuery.isError || kpisQuery.isError || (logisticsEnabled && recentShipmentsQuery.isError);
-  const isLoading = modulesQuery.isLoading || kpisQuery.isLoading || (logisticsEnabled && recentShipmentsQuery.isLoading);
+  const hasError = modulesQuery.isError || kpisQuery.isError || (showLogistics && recentShipmentsQuery.isError);
+  const isLoading = modulesQuery.isLoading || kpisQuery.isLoading || (showLogistics && recentShipmentsQuery.isLoading);
   const kpis = kpisQuery.data;
 
   const cards = [
     { id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users },
     { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
     { id: "locations", label: "المواقع والأصول", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 },
-    { id: "revenue", label: "الإيرادات المسجلة", value: currencyFormatter.format(kpis?.revenue ?? 0), icon: DollarSign },
-    ...(logisticsEnabled
+    { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: DollarSign },
+    ...(showLogistics
       ? [
           { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
           { id: "trips", label: "الرحلات", value: numberFormatter.format(kpis?.trips ?? 0), icon: MapPin },
@@ -74,7 +76,7 @@ export default function Dashboard() {
   const retry = () => {
     modulesQuery.refetch();
     kpisQuery.refetch();
-    if (logisticsEnabled) recentShipmentsQuery.refetch();
+    if (showLogistics) recentShipmentsQuery.refetch();
   };
 
   return (
@@ -138,7 +140,7 @@ export default function Dashboard() {
             })}
           </section>
 
-          {logisticsEnabled ? (
+          {showLogistics ? (
             <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
               <div className="flex items-center gap-2 border-b border-gray-100 p-4">
                 <Activity className="h-4 w-4 text-blue-600" />

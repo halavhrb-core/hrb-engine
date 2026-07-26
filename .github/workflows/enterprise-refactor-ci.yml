@@ -3,14 +3,14 @@ name: Enterprise ERP Refactor CI
 on:
   pull_request:
     branches:
-      - hrb-phase3-orchestration
+      - main
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: enterprise-erp-${{ github.ref }}
+  group: enterprise-erp-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -29,6 +29,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: pnpm
 
       - name: Activate locked pnpm version
         run: |

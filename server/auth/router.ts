@@ -391,6 +391,14 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
 // ═══ Verify Commercial Registration ═══
 authRouter.get("/verify-cr", async (req: Request, res: Response) => {
   try {
+    const auth = req.headers.authorization;
+    if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
+    const payload = await verifyAccessToken(auth.slice(7));
+    if (!payload) return res.status(401).json({ error: "Invalid token" });
+    if (payload.role !== "admin" || payload.tenantId !== "default") {
+      return res.status(403).json({ error: "Platform owner access required" });
+    }
+
     const cr = req.query.cr as string;
     if (!cr || !/^\d{10}$/.test(cr)) return res.json({ name: null });
     const db = await getDb();

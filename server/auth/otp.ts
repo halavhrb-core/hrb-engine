@@ -64,6 +64,7 @@ export async function requestOtp(
     .where(
       and(
         eq(otpCodes.email, email),
+        eq(otpCodes.purpose, purpose),
         gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
       )
     )
@@ -73,11 +74,16 @@ export async function requestOtp(
     return { success: false, message: "يرجى الانتظار 60 ثانية قبل إعادة الإرسال" };
   }
 
-  // Invalidate previous unused OTPs for this email
+  // Invalidate only previous unused codes for the same purpose.
+  // A login request must not cancel an active password-reset or verification flow.
   await db
     .update(otpCodes)
     .set({ used: true })
-    .where(and(eq(otpCodes.email, email), eq(otpCodes.used, false)));
+    .where(and(
+      eq(otpCodes.email, email),
+      eq(otpCodes.purpose, purpose),
+      eq(otpCodes.used, false),
+    ));
 
   const code = generateOtp();
   const codeHash = hmacCode(code);

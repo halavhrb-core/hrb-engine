@@ -28,4 +28,10 @@ describe("auth route security invariants", () => {
     expect(otpSource).toContain("eq(otpCodes.purpose, purpose)");
     expect(otpSource).toContain("orderBy(desc(otpCodes.createdAt))");
   });
+
+  it("keeps platform statistics behind the platform-owner boundary", () => {
+    expect(routerSource).toContain('authRouter.get("/stats", async (req: Request');
+    expect(routerSource).toContain('payload.role !== "admin" || payload.tenantId !== "default"');
+    expect(routerSource).toContain('Platform owner access required');
+  });
 });

@@ -24,15 +24,17 @@ describe("auth route security invariants", () => {
     expect(routerSource).not.toContain('permissions.includes("*")');
   });
 
-  it("binds OTP verification to login purpose and the newest code", () => {
+  it("binds OTP verification and invalidation to one purpose and the newest code", () => {
     expect(routerSource).toContain('verifyOtp(email, code, "login"');
-    expect(otpSource).toContain("eq(otpCodes.purpose, purpose)");
+    expect(otpSource.match(/eq\(otpCodes\.purpose, purpose\)/g)?.length).toBeGreaterThanOrEqual(3);
     expect(otpSource).toContain("orderBy(desc(otpCodes.createdAt))");
+    expect(otpSource).toContain("A login request must not cancel an active password-reset");
   });
 
   it("keeps platform statistics behind the platform-owner boundary", () => {
     expect(routerSource).toContain('authRouter.get("/stats", async (req: Request');
-    expect(routerSource).toContain('payload.role !== "admin" || payload.tenantId !== "default"');
+    expect(routerSource).toContain("isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })");
+    expect(routerSource).not.toContain('payload.tenantId !== "default"');
     expect(routerSource).toContain('Platform owner access required');
   });
 

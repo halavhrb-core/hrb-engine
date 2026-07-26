@@ -3,6 +3,7 @@
  * tRPC handles the session-based auth, this handles OAuth redirects and OTP.
  */
 import { Router, Request, Response } from "express";
+import { isPlatformOwnerIdentity } from "./platformOwner";
 import crypto from "crypto";
 import { eq, and } from "drizzle-orm";
 import { getDb } from "../db";
@@ -361,7 +362,7 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
     if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(auth.slice(7));
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-    if (payload.role !== "admin" || payload.tenantId !== "default") {
+    if (!isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })) {
       return res.status(403).json({ error: "Platform owner access required" });
     }
 
@@ -407,7 +408,7 @@ authRouter.get("/verify-cr", async (req: Request, res: Response) => {
     if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(auth.slice(7));
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-    if (payload.role !== "admin" || payload.tenantId !== "default") {
+    if (!isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })) {
       return res.status(403).json({ error: "Platform owner access required" });
     }
 

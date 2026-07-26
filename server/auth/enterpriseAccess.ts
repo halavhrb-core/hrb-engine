@@ -9,7 +9,7 @@ import {
 } from "../../shared/enterprise-modules";
 import { getDb } from "../db";
 import { resolveTenantId } from "../routers/_helpers";
-import { getUserPermissions, hasPermission } from "./rbac";
+import { getUserPermissions, hasAnyPermission } from "./rbac";
 
 export interface EnterpriseAccessContext {
   tenantId: number;
@@ -61,9 +61,7 @@ export async function assertEnterpriseAccess(
   const required = typeof requiredPermissions === "string"
     ? [requiredPermissions]
     : [...requiredPermissions];
-  const allowed = required.length === 0
-    || permissions.includes("*")
-    || required.some(permission => hasPermission(permissions, permission));
+  const allowed = hasAnyPermission(permissions, required);
 
   if (!allowed) {
     throw new TRPCError({

@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: hrb-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hrb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - hrb_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: hrb-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: .
+    container_name: hrb-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      APP_NAME: HRB Smart Business House Backend
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/hrb
+      ASYNC_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/hrb
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-this-secret-key-before-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
+    ports:
+      - "8000:8000"
+
+volumes:
+  hrb_postgres_data:

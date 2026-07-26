@@ -3,6 +3,7 @@ import type { ModuleCode } from "@shared/enterprise-modules";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import type { TrpcContext } from "./context";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -79,16 +80,11 @@ export const adminProcedure = t.procedure.use(
 
 /**
  * Cross-tenant platform administration is intentionally stricter than tenant admin.
- * The legacy owner identity is the only account allowed to enumerate or modify tenants
- * until a dedicated immutable platformOwner claim is migrated into the user model.
+ * Ownership is resolved from a server-controlled user-id allow-list, never a tenant name.
  */
 export const platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    if (
-      !ctx.user
-      || ctx.user.role !== "admin"
-      || ctx.user.tenantId?.trim() !== "default"
-    ) {
+    if (!ctx.user || !isPlatformOwnerIdentity(ctx.user)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "هذا الإجراء مخصص لمالك المنصة",

@@ -1,0 +1,85 @@
+{
+  "platform_key": "monitoring",
+  "name_ar": "منصة المراقبة والتنبيهات",
+  "name_en": "Monitoring and Alerts Platform",
+  "version": "0.1.0",
+  "status": "draft",
+  "description_ar": "إدارة الأجهزة والحساسات وحالة الخدمات والتنبيهات والحوادث وقواعد التصعيد وتقارير المراقبة.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "service_requests",
+    "documents",
+    "approvals",
+    "notifications",
+    "audit",
+    "reporting",
+    "integrations",
+    "compliance"
+  ],
+  "entities": [
+    "monitored_assets",
+    "devices",
+    "sensor_readings",
+    "monitoring_rules",
+    "alerts",
+    "alert_escalations",
+    "monitoring_incidents",
+    "connector_health_events",
+    "service_health_checks"
+  ],
+  "permissions": [
+    "monitoring:view",
+    "monitoring:manage_device",
+    "monitoring:manage_rule",
+    "monitoring:acknowledge_alert",
+    "monitoring:escalate",
+    "monitoring:close_incident",
+    "monitoring:view_sensitive_stream"
+  ],
+  "routes": [
+    {"path": "/monitoring", "permission": "monitoring:view", "customer_visible": false},
+    {"path": "/monitoring/alerts", "permission": "monitoring:acknowledge_alert", "customer_visible": false},
+    {"path": "/customer/monitoring", "permission": "monitoring:view", "customer_visible": true}
+  ],
+  "events_published": [
+    "monitoring.sensor_alerted",
+    "monitoring.device_offline",
+    "monitoring.rule_triggered",
+    "monitoring.incident_opened",
+    "monitoring.incident_closed"
+  ],
+  "events_consumed": [
+    "integrations.connector_failed",
+    "logistics.trip_started",
+    "maintenance.work_completed",
+    "farm.cycle_started"
+  ],
+  "optional_connectors": ["gps", "camera", "temperature_sensor", "humidity_sensor", "service_probe"],
+  "required_country_packs": [],
+  "regulated_features": ["live_gps", "live_camera", "recorded_video", "remote_device_control"],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "لا تظهر قراءة أو اتصال على أنه حي عند غياب بيانات فعلية",
+    "كل جهاز مرتبط بمستأجر ونطاق وأصل مسموح",
+    "عميل المستأجر يرى التنبيهات الممنوحة له فقط",
+    "الكاميرا والبث والموقع الحي تبقى معطلة دون امتثال وصلاحية",
+    "تعطل الموصل يفتح حدث فشل ولا يحذف آخر حالة موثقة"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/hrb-engine",
+      "commit_sha": "7291074b8f068cc3ccc0066fd1f2890909ab3653",
+      "path": "client/src/pages/monitoring; server/integrations; drizzle/schema.ts",
+      "decision": "ADAPT"
+    },
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "MASTER_BLUEPRINT.md; ACCESS_GOVERNANCE.md; COMPLIANCE_GATE.md",
+      "decision": "MERGE"
+    }
+  ]
+}

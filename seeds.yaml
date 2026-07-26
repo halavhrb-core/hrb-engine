@@ -1,0 +1,13 @@
+seeds:
+  - id: "room_evidence"
+    type: "contract"
+    status: "inactive"
+    manifest:
+      active: false
+      sockets:
+        provides:
+          - name: "evidence.verify"
+            type: "async"
+  - id: "room_accounting"
+    type: "code"
+    status: "inactive"

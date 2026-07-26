@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getModuleForRoute, getUserPermissions, hasPermission, RBAC_MODULES } from "./auth/rbac";
+import { getModuleForRoute, getUserPermissions, hasAnyPermission, hasPermission, RBAC_MODULES } from "./auth/rbac";
 
 describe("enterprise RBAC route mapping", () => {
   it("maps physical locations independently from sectors", () => {
@@ -35,6 +35,9 @@ describe("enterprise RBAC route mapping", () => {
     expect(hasPermission(["*"], "admin")).toBe(false);
     expect(hasPermission(["future-module"], "future-module")).toBe(false);
     expect(hasPermission(["admin"], "admin")).toBe(true);
+    expect(hasAnyPermission(["*"], ["admin"])).toBe(false);
+    expect(hasAnyPermission(["future-module"], ["future-module"])).toBe(false);
+    expect(hasAnyPermission(["reports"], ["admin", "reports"])).toBe(true);
   });
 
   it("fails closed for unknown paths", () => {

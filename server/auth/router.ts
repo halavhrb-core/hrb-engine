@@ -235,41 +235,60 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
 });
 
 // ═══ OAuth: Callback ═══
-authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
-  try {
-    const { provider } = req.params;
-    const { code, state, error: oauthError } = req.query;
+type OAuthProvider = "google" | "microsoft" | "apple";
 
-    if (oauthError) {
-      return res.redirect(`/?auth_error=${encodeURIComponent(oauthError as string)}`);
+function isOAuthProvider(value: string): value is OAuthProvider {
+  return value === "google" || value === "microsoft" || value === "apple";
+}
+
+function oauthFailureMessage(error: unknown): string {
+  return error instanceof Error && error.message ? error.message : "oauth_failed";
+}
+
+async function completeOAuthCallback(
+  req: Request,
+  res: Response,
+  provider: OAuthProvider,
+  code: unknown,
+  state: unknown,
+  oauthError?: unknown,
+) {
+  try {
+    if (typeof oauthError === "string" && oauthError) {
+      return res.redirect(`/?auth_error=${encodeURIComponent(oauthError)}`);
+    }
+    if (typeof code !== "string" || !code || typeof state !== "string" || !state) {
+      return res.redirect("/?auth_error=invalid_callback");
     }
 
-    // Validate state
     const cookieData = req.cookies?.oauth_state;
-    if (!cookieData) return res.redirect("/?auth_error=invalid_state");
+    if (typeof cookieData !== "string" || !cookieData) {
+      return res.redirect("/?auth_error=invalid_state");
+    }
 
-    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
-    if (state !== savedState) return res.redirect("/?auth_error=state_mismatch");
+    const saved = JSON.parse(cookieData) as { state?: unknown; codeVerifier?: unknown; provider?: unknown };
+    if (saved.state !== state || saved.provider !== provider) {
+      return res.redirect("/?auth_error=state_mismatch");
+    }
+    if (provider !== "apple" && (typeof saved.codeVerifier !== "string" || !saved.codeVerifier)) {
+      return res.redirect("/?auth_error=invalid_verifier");
+    }
 
-    // Clear cookie
     res.clearCookie("oauth_state");
 
     let userInfo: any;
     switch (provider) {
       case "google":
-        userInfo = await googleOAuth.handleCallback(code as string, codeVerifier);
+        userInfo = await googleOAuth.handleCallback(code, saved.codeVerifier as string);
         break;
       case "microsoft":
-        userInfo = await microsoftOAuth.handleCallback(code as string, codeVerifier);
+        userInfo = await microsoftOAuth.handleCallback(code, saved.codeVerifier as string);
         break;
       case "apple":
-        userInfo = await appleOAuth.handleCallback(code as string);
+        userInfo = await appleOAuth.handleCallback(code);
         break;
-      default:
-        return res.redirect("/?auth_error=unknown_provider");
     }
 
-    // Find or create user
     const db = await getDb();
     if (!db) return res.redirect("/?auth_error=db_unavailable");
 
@@ -280,18 +299,14 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       .limit(1);
 
     if (userRows.length === 0) {
-      // Check if email already exists
       userRows = await db.select().from(users).where(eq(users.email, userInfo.email)).limit(1);
-
-      if (userRows.length > 0) {
-        // Link OAuth to existing account
-        await db
-          .update(users)
-          .set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: new Date() })
-          .where(eq(users.id, userRows[0].id));
-      } else {
+      if (userRows.length === 0) {
         return res.redirect("/?auth_error=account_not_provisioned");
       }
+      await db
+        .update(users)
+        .set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: new Date() })
+        .where(eq(users.id, userRows[0].id));
     } else {
       await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, userRows[0].id));
     }
@@ -301,10 +316,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect("/?auth_error=account_disabled");
     }
 
-    // Create session
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
-
-    // Audit
     await db.insert(auditLogs).values({
       userId: user.id,
       tenantId: user.tenantId,
@@ -316,21 +328,21 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
 
     setRefreshCookie(req, res, session.refreshToken);
     return res.redirect("/?auth=success");
-  } catch (e: any) {
-    console.error(`[OAuth] Callback error (${req.params.provider}):`, e);
-    return res.redirect(`/?auth_error=${encodeURIComponent(e.message || "oauth_failed")}`);
+  } catch (error: unknown) {
+    console.error(`[OAuth] Callback error (${provider}):`, error);
+    return res.redirect(`/?auth_error=${encodeURIComponent(oauthFailureMessage(error))}`);
   }
+}
+
+authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
+  const provider = req.params.provider;
+  if (!isOAuthProvider(provider)) return res.redirect("/?auth_error=unknown_provider");
+  return completeOAuthCallback(req, res, provider, req.query.code, req.query.state, req.query.error);
 });
 
-// ═══ OAuth: Apple POST callback (form_post response_mode) ═══
+// Apple uses form_post, so callback values arrive in the request body.
 authRouter.post("/callback/apple", async (req: Request, res: Response) => {
-  // Apple uses form_post, so code comes in body
-  req.query = { code: req.body.code, state: req.body.state };
-  // Reuse GET handler logic
-  const { provider } = { provider: "apple" };
-  req.params = { provider };
-  // Forward to GET handler
-  return (authRouter as any).handle(req, res);
+  return completeOAuthCallback(req, res, "apple", req.body?.code, req.body?.state, req.body?.error);
 });
 
 // ═══ OAuth: Provider status ═══

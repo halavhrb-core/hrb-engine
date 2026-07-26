@@ -169,6 +169,15 @@ export function hasPermission(permissions: readonly string[], module: string): b
   return RBAC_MODULE_SET.has(module) && permissions.includes(module);
 }
 
+/** Authorizes one of the explicitly registered permissions; wildcard never grants access. */
+export function hasAnyPermission(
+  permissions: readonly string[],
+  requiredPermissions: readonly string[],
+): boolean {
+  return requiredPermissions.length === 0
+    || requiredPermissions.some(permission => hasPermission(permissions, permission));
+}
+
 export async function checkRouteAccess(role: string, route: string, tenantId: string = "default"): Promise<boolean> {
   const module = getModuleForRoute(route);
   if (module === "unknown") return false;

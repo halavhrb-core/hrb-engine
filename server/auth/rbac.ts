@@ -162,7 +162,10 @@ export async function getUserPermissions(role: string, tenantId: string = "defau
     .limit(1);
 
   if (rows.length === 0 || !Array.isArray(rows[0].permissions)) return [];
-  return rows[0].permissions.filter(\n    (permission): permission is string =>\n      typeof permission === "string" && RBAC_MODULE_SET.has(permission),\n  );
+  return rows[0].permissions.filter(
+    (permission): permission is string =>
+      typeof permission === "string" && RBAC_MODULE_SET.has(permission),
+  );
 }
 
 export function hasPermission(permissions: readonly string[], module: string): boolean {

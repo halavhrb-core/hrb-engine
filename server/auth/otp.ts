@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { eq, and, gt } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { getDb } from "../db";
 import { otpCodes, auditLogs } from "../../drizzle/schema";
 
@@ -51,7 +51,7 @@ export async function requestOtp(
       action: "otp_ip_rate_limited",
       entityType: "otp",
       ipAddress,
-      metadata: { email },
+      metadata: { email, purpose },
       auditStatus: "blocked",
     });
     return { success: false, message: "تم تجاوز الحد المسموح. يرجى المحاولة لاحقاً" };
@@ -121,7 +121,8 @@ export async function requestOtp(
 export async function verifyOtp(
   email: string,
   code: string,
-  ipAddress?: string
+  purpose: "login" | "password_reset" | "email_verify",
+  ipAddress?: string,
 ): Promise<{ valid: boolean; message: string }> {
   const db = await getDb();
   if (!db) return { valid: false, message: "Database unavailable" };
@@ -135,11 +136,12 @@ export async function verifyOtp(
     .where(
       and(
         eq(otpCodes.email, email),
+        eq(otpCodes.purpose, purpose),
         eq(otpCodes.used, false),
         gt(otpCodes.expiresAt, new Date())
       )
     )
-    .orderBy(otpCodes.createdAt)
+    .orderBy(desc(otpCodes.createdAt))
     .limit(1);
 
   if (records.length === 0) {
@@ -147,7 +149,7 @@ export async function verifyOtp(
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email, reason: "no_valid_otp" },
+      metadata: { email, purpose, reason: "no_valid_otp" },
       auditStatus: "failure",
     });
     return { valid: false, message: "رمز التحقق منتهي الصلاحية أو غير صالح" };
@@ -180,7 +182,7 @@ export async function verifyOtp(
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
+      metadata: { email, purpose, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
       auditStatus: "failure",
     });
     return { valid: false, message: "رمز التحقق غير صحيح" };
@@ -193,7 +195,7 @@ export async function verifyOtp(
     action: "otp_verified",
     entityType: "otp",
     ipAddress,
-    metadata: { email },
+    metadata: { email, purpose },
     auditStatus: "success",
   });
 

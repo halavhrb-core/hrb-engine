@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -38,8 +38,8 @@ async def decide_approval_workflow(
     approval.approval_status = decision
     approval.status = decision
     approval.decision_note = decision_note
-    approval.decided_at = datetime.utcnow()
-    approval.updated_at = datetime.utcnow()
+    approval.decided_at = datetime.now(timezone.utc)
+    approval.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
     await db.refresh(approval)

@@ -1,5 +1,5 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -69,8 +69,8 @@ async def archive_record(
         return None
 
     record.status = "archived"
-    record.archived_at = datetime.utcnow()
-    record.updated_at = datetime.utcnow()
+    record.archived_at = datetime.now(timezone.utc)
+    record.updated_at = datetime.now(timezone.utc)
 
     await db.commit()
     await db.refresh(record)

@@ -283,7 +283,7 @@ def infer_domain(relative_path: str) -> str:
                 scores[domain] += 1
     if not scores:
         return "unclassified"
-    return sorted(scores.items(), key=lambda item: (-item[1], item[0]))[0][0]
+    return min(scores.items(), key=lambda item: (-item[1], item[0]))[0]
 
 
 def filename_risks(relative_path: str) -> list[str]:

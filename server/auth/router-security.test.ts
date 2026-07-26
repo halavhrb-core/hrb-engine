@@ -47,4 +47,11 @@ describe("auth route security invariants", () => {
     expect(loginSource).not.toContain("سيتم التسجيل كمنشأة جديدة");
     expect(loginSource).toContain("التسجيل الذاتي غير متاح حالياً");
   });
+
+  it("routes Apple form_post through the bounded shared OAuth callback", () => {
+    expect(routerSource).not.toContain("(authRouter as any).handle(req, res)");
+    expect(routerSource).toContain('completeOAuthCallback(req, res, "apple"');
+    expect(routerSource).toContain("saved.provider !== provider");
+    expect(routerSource).toContain('auth_error=invalid_verifier');
+  });
 });

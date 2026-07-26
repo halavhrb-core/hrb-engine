@@ -86,25 +86,8 @@ export default function Login({ onLogin }: LoginProps) {
   const handleCRChange = (val: string) => {
     const cleaned = val.replace(/\D/g, '').slice(0, 10)
     setRegCR(cleaned)
-    setCrFound(null)
-    if (cleaned.length === 10) {
-      setCrLoading(true)
-      fetch(`/api/auth/verify-cr?cr=${cleaned}`)
-        .then(r => r.json())
-        .then(data => {
-          if (data.name) {
-            setCrFound(data.name)
-            setRegCompany(data.name)
-          } else {
-            setCrFound('لم يتم التحقق — سيتم التسجيل كمنشأة جديدة')
-            setRegCompany(`منشأة ${cleaned}`)
-          }
-        })
-        .catch(() => {
-          setCrFound('خطأ في الاتصال — حاول مرة أخرى')
-        })
-        .finally(() => setCrLoading(false))
-    }
+    setCrFound(cleaned.length === 10 ? 'سيتم التحقق من السجل بعد اعتماد طلب المنشأة' : null)
+    setCrLoading(false)
   }
 
   const handleOtpChange = (index: number, value: string) => {
@@ -140,7 +123,6 @@ export default function Login({ onLogin }: LoginProps) {
       if (res.ok && data.success) {
         setOtpSent(true)
         setAuthMode('otp-verify')
-        if (data.devCode) console.log('[DEV] OTP Code:', data.devCode)
       } else {
         setAuthError(data.error || 'فشل إرسال رمز التحقق')
       }
@@ -162,7 +144,6 @@ export default function Login({ onLogin }: LoginProps) {
       const data = await res.json()
       if (res.ok && data.success) {
         localStorage.setItem('hrb_token', data.accessToken)
-        localStorage.setItem('hrb_refresh', data.refreshToken)
         sessionStorage.setItem('hrb_role', data.user.role)
         sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user.permissions))
         sessionStorage.setItem('hrb_company', 'برق غيث لإدارة الأعمال')
@@ -182,11 +163,7 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   const handleRegister = async () => {
-    if (!regResponsible.trim()) { setAuthError('اسم الشخص المسؤول مطلوب'); return }
-    if (!regEmail.trim() && !regPhone.trim()) { setAuthError('البريد أو رقم الجوال مطلوب'); return }
-    setAuthError('')
-    setIsLoading(true)
-    setTimeout(() => { setIsLoading(false); setOtpSent(true); setAuthMode('otp-verify') }, 600)
+    setAuthError('التسجيل الذاتي غير متاح حالياً. يجب اعتماد المنشأة وإنشاء الحساب بواسطة مسؤول المنصة.')
   }
 
   const handleSocialLogin = (provider: string) => {

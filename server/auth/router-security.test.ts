@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const routerSource = readFileSync(new URL("./router.ts", import.meta.url), "utf8");
 const otpSource = readFileSync(new URL("./otp.ts", import.meta.url), "utf8");
+const loginSource = readFileSync(new URL("../../client/src/pages/Login.tsx", import.meta.url), "utf8");
 
 describe("auth route security invariants", () => {
   it("forbids public account creation from OTP or OAuth callbacks", () => {
@@ -33,5 +34,17 @@ describe("auth route security invariants", () => {
     expect(routerSource).toContain('authRouter.get("/stats", async (req: Request');
     expect(routerSource).toContain('payload.role !== "admin" || payload.tenantId !== "default"');
     expect(routerSource).toContain('Platform owner access required');
+  });
+
+  it("protects commercial-registration data behind the platform-owner boundary", () => {
+    expect(routerSource).toContain('authRouter.get("/verify-cr", async (req: Request');
+    expect(routerSource.match(/Platform owner access required/g)?.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("forbids simulated signup and browser refresh-token storage", () => {
+    expect(loginSource).not.toContain("localStorage.setItem('hrb_refresh'");
+    expect(loginSource).not.toContain("data.devCode");
+    expect(loginSource).not.toContain("سيتم التسجيل كمنشأة جديدة");
+    expect(loginSource).toContain("التسجيل الذاتي غير متاح حالياً");
   });
 });

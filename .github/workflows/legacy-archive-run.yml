@@ -1,0 +1,110 @@
+name: Legacy Archive Runner
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  ORG: halavhrb-core
+  REPOS: |
+    hrb-backend
+    hrb-platform-core
+    hrb-frontend
+    grab-master-blueprint-
+  ARCHIVE_DIR: legacy-archive
+  LOGFILE: archive.log
+  MANIFEST: manifest.sha256
+  REPORT: repository-report.tsv
+  DRY_RUN: "true"
+
+jobs:
+  preflight-and-archive:
+    name: Build read-only legacy archive
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout runner repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Require read-only repository token
+        shell: bash
+        env:
+          LEGACY_REPO_READ_TOKEN: ${{ secrets.LEGACY_REPO_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${LEGACY_REPO_READ_TOKEN}" ]]; then
+            echo "::error::Missing LEGACY_REPO_READ_TOKEN secret. Configure a fine-grained read-only token for the listed repositories."
+            exit 1
+          fi
+
+      - name: Read repositories and build archives
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.LEGACY_REPO_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir -p "${ARCHIVE_DIR}"
+          : > "${LOGFILE}"
+          printf 'repository\tdefault_branch\thead_sha\tarchived_at_utc\tstatus\n' > "${REPORT}"
+
+          {
+            echo "Legacy archive run started at: $(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            echo "Mode: DRY_RUN=${DRY_RUN}"
+            echo "Operations: read-only repository metadata and source archive download"
+          } >> "${LOGFILE}"
+
+          while IFS= read -r repo; do
+            repo="$(echo "${repo}" | xargs)"
+            [[ -z "${repo}" ]] && continue
+            full_repo="${ORG}/${repo}"
+            archive_path="${ARCHIVE_DIR}/${repo}.tar.gz"
+
+            echo "Inspecting ${full_repo}" >> "${LOGFILE}"
+
+            default_branch="$(gh api "repos/${full_repo}" --jq '.default_branch')"
+            head_sha="$(gh api "repos/${full_repo}/commits/${default_branch}" --jq '.sha')"
+
+            gh api               -H "Accept: application/vnd.github+json"               "repos/${full_repo}/tarball/${head_sha}" > "${archive_path}"
+
+            archived_at="$(date -u +'%Y-%m-%dT%H:%M:%SZ')"
+            printf '%s\t%s\t%s\t%s\t%s\n'               "${full_repo}" "${default_branch}" "${head_sha}" "${archived_at}" "archived"               >> "${REPORT}"
+            echo "Archived ${full_repo}@${head_sha}" >> "${LOGFILE}"
+          done <<< "${REPOS}"
+
+          (
+            cd "${ARCHIVE_DIR}"
+            sha256sum ./*.tar.gz
+          ) > "${MANIFEST}"
+
+          echo "Completed without modifying, pushing to, or deleting any source repository." >> "${LOGFILE}"
+
+      - name: Show safe summary
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ -f "${LOGFILE}" ]] && cat "${LOGFILE}" || true
+          [[ -f "${REPORT}" ]] && cat "${REPORT}" || true
+          [[ -f "${MANIFEST}" ]] && cat "${MANIFEST}" || true
+
+      - name: Upload legacy archive artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: legacy-repositories-${{ github.run_id }}
+          path: |
+            legacy-archive/
+            archive.log
+            repository-report.tsv
+            manifest.sha256
+          retention-days: 14
+          if-no-files-found: error
+          compression-level: 0

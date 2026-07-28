@@ -1,5 +1,5 @@
 # HRB ENGINE — Existing React/Vite frontend only.
-# The sovereign FastAPI backend remains the single backend on 127.0.0.1:8081.
+# The existing sovereign backend remains the single backend.
 FROM node:22-alpine
 
 WORKDIR /app

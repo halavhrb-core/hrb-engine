@@ -16,7 +16,6 @@ export default defineConfig(({ mode }) => {
   const allowedHosts = Array.from(new Set([
     "localhost",
     "127.0.0.1",
-    "209.74.88.63",
     ...configuredHosts,
   ]));
   const backendProxy: ProxyOptions = {

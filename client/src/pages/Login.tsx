@@ -179,7 +179,7 @@ export default function Login({ onLogin }: LoginProps) {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: forgotEmail })
     })
       .then(r => r.json())
-      .then(data => { setForgotSent(true); if (data.devCode) console.log('[DEV] Reset OTP:', data.devCode) })
+      .then(() => { setForgotSent(true) })
       .catch(() => setAuthError('خطأ في الاتصال'))
       .finally(() => setIsLoading(false))
   }

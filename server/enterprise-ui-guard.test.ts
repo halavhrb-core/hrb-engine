@@ -101,7 +101,8 @@ describe("enterprise production guards", () => {
     const modulesRouter = source("server/routers/modules.ts");
 
     expect(trpc).toContain("platformOwnerProcedure");
-    expect(trpc).toContain('ctx.user.tenantId?.trim() !== "default"');
+    expect(trpc).toContain("isPlatformOwnerIdentity(ctx.user)");
+    expect(trpc).not.toContain('ctx.user.tenantId?.trim() !== "default"');
     expect(modulesRouter).toContain("listTenants: platformOwnerProcedure");
     expect(modulesRouter).toContain("tenantConfig: platformOwnerProcedure");
     expect(modulesRouter).toContain("setEnabledModules: platformOwnerProcedure");

@@ -1,81 +1,17 @@
-# HRB ENGINE V6.1 — Full Stack Docker Compose
-# Deploy on server 209.74.88.63
-
-version: '3.8'
-
+# HRB frontend runtime only.
+# PostgreSQL, OpenBao, NATS, Caddy and FastAPI are existing sovereign services.
 services:
   hrb-frontend:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: hrb-frontend
+    container_name: hrb_frontend
     ports:
-      - "3000:80"
+      - "3000:3000"
     environment:
-      - NODE_ENV=production
-    env_file:
-      - .env.production
-    depends_on:
-      - hrb-backend
+      NODE_ENV: production
+      VITE_PROXY_TARGET: http://host.docker.internal:8081
+      VITE_ALLOWED_HOSTS: 209.74.88.63
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     restart: unless-stopped
-    networks:
-      - hrb-network
-
-  hrb-backend:
-    build:
-      context: ../hrb-backend
-      dockerfile: Dockerfile
-    container_name: hrb-backend
-    ports:
-      - "8000:8000"
-    environment:
-      - DATABASE_URL=postgresql://postgres:postgres@supabase-db:5432/postgres
-      - JWT_SECRET=hrb-engine-v6-secret-key-change-in-production
-      - SMTP_HOST=smtp.gmail.com
-      - SMTP_PORT=587
-      - SMTP_USER=${SMTP_USER}
-      - SMTP_PASS=${SMTP_PASS}
-      - OTP_EXPIRY_MINUTES=5
-      - TENANT_ISOLATION=strict
-    env_file:
-      - .env.production
-    restart: unless-stopped
-    networks:
-      - hrb-network
-
-  supabase-db:
-    image: supabase/postgres:15.1.1.78
-    container_name: supabase-db
-    ports:
-      - "5432:5432"
-    environment:
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=postgres
-    volumes:
-      - hrb-db-data:/var/lib/postgresql/data
-    restart: unless-stopped
-    networks:
-      - hrb-network
-
-  supabase-studio:
-    image: supabase/studio:20240101
-    container_name: supabase-studio
-    ports:
-      - "8000:3000"
-    environment:
-      - STUDIO_PG_META_URL=http://supabase-db:5432
-      - SUPABASE_URL=http://supabase-db:5432
-      - POSTGRES_PASSWORD=postgres
-    depends_on:
-      - supabase-db
-    restart: unless-stopped
-    networks:
-      - hrb-network
-
-volumes:
-  hrb-db-data:
-    driver: local
-
-networks:
-  hrb-network:
-    driver: bridge

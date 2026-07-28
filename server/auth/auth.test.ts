@@ -43,28 +43,25 @@ describe("Auth Module - Unit Tests", () => {
   });
 
   describe("JWT Access Token", () => {
-    it("creates and verifies access tokens", async () => {
+    it("creates access tokens and fails closed without a backing session", async () => {
       const { createAccessToken, verifyAccessToken } = await import("./sessions");
       
       // Set JWT_SECRET for test
-      process.env.JWT_SECRET = "test-secret-key-for-vitest";
+      process.env.JWT_SECRET = "test-secret-key-for-vitest-at-least-32-chars";
       
-      const token = await createAccessToken(1, "admin", "default");
+      const token = await createAccessToken(1, "admin", "default", 1);
       expect(token).toBeTruthy();
       expect(token.split(".")).toHaveLength(3); // JWT has 3 parts
 
       const payload = await verifyAccessToken(token);
-      expect(payload).not.toBeNull();
-      expect(payload!.userId).toBe(1);
-      expect(payload!.role).toBe("admin");
-      expect(payload!.tenantId).toBe("default");
+      expect(payload).toBeNull();
     });
 
     it("rejects tampered tokens", async () => {
       const { createAccessToken, verifyAccessToken } = await import("./sessions");
-      process.env.JWT_SECRET = "test-secret-key-for-vitest";
+      process.env.JWT_SECRET = "test-secret-key-for-vitest-at-least-32-chars";
       
-      const token = await createAccessToken(1, "admin", "default");
+      const token = await createAccessToken(1, "admin", "default", 1);
       const tampered = token.slice(0, -5) + "XXXXX";
       
       const result = await verifyAccessToken(tampered);
@@ -74,10 +71,10 @@ describe("Auth Module - Unit Tests", () => {
     it("rejects tokens signed with different secret", async () => {
       const { createAccessToken, verifyAccessToken } = await import("./sessions");
       
-      process.env.JWT_SECRET = "secret-A";
-      const token = await createAccessToken(1, "admin", "default");
+      process.env.JWT_SECRET = "test-secret-A-at-least-32-characters-long";
+      const token = await createAccessToken(1, "admin", "default", 1);
       
-      process.env.JWT_SECRET = "secret-B";
+      process.env.JWT_SECRET = "test-secret-B-at-least-32-characters-long";
       const result = await verifyAccessToken(token);
       expect(result).toBeNull();
     });
@@ -127,11 +124,13 @@ describe("Auth Module - Unit Tests", () => {
   });
 
   describe("RBAC Permission Check", () => {
-    it("admin has wildcard access", async () => {
+    it("rejects wildcard access and requires explicit modules", async () => {
       const { hasPermission } = await import("./rbac");
-      expect(hasPermission(["*"], "admin")).toBe(true);
-      expect(hasPermission(["*"], "dashboard")).toBe(true);
-      expect(hasPermission(["*"], "anything")).toBe(true);
+      expect(hasPermission(["*"], "admin")).toBe(false);
+      expect(hasPermission(["*"], "dashboard")).toBe(false);
+      expect(hasPermission(["admin", "dashboard"], "admin")).toBe(true);
+      expect(hasPermission(["admin", "dashboard"], "dashboard")).toBe(true);
+      expect(hasPermission(["admin", "dashboard"], "anything")).toBe(false);
     });
 
     it("operations_manager has defined modules only", async () => {

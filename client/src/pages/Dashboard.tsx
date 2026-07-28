@@ -3,10 +3,14 @@ import {
   BarChart3,
   Building2,
   DollarSign,
+  Eye,
+  EyeOff,
   FileText,
+  Layers3,
   Loader2,
   MapPin,
   Package,
+  ShieldCheck,
   Truck,
   Users,
 } from "lucide-react";
@@ -95,6 +99,21 @@ export default function Dashboard() {
         module => module.kind !== "core" && moduleData.enabledModules.includes(module.id),
       )
     : [];
+  const disabledOperatingModules = moduleData
+    ? moduleData.catalog.filter(
+        module => module.kind !== "core" && !moduleData.enabledModules.includes(module.id),
+      )
+    : [];
+  const roleLabels: Record<string, string> = {
+    admin: "مدير المنصة",
+    operations_manager: "مدير العمليات",
+    readonly_manager: "مدير للقراءة",
+  };
+  const roleCode = moduleData?.access.role || "";
+  const roleLabel = roleLabels[roleCode] || roleCode || "غير محدد";
+  const permissionsLabel = permissions.includes("*")
+    ? "صلاحية شاملة"
+    : `${numberFormatter.format(permissions.length)} صلاحية`;
 
   const retry = () => {
     modulesQuery.refetch();
@@ -104,10 +123,11 @@ export default function Dashboard() {
 
   if (!modulesQuery.isLoading && !modulesQuery.isError && moduleData && !canViewDashboard) {
     return (
-      <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
-        <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
-          <h1 className="text-lg font-bold text-gray-900">غير مصرح بعرض مركز القيادة</h1>
-          <p className="mt-2 text-sm leading-6 text-gray-500">
+      <div className="executive-dashboard flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
+        <section className="executive-panel w-full max-w-md p-6 text-center">
+          <ShieldCheck className="mx-auto h-10 w-10 text-amber-300" />
+          <h1 className="mt-3 text-lg font-bold text-white">غير مصرح بعرض مركز القيادة</h1>
+          <p className="mt-2 text-sm leading-6 text-slate-400">
             لا يملك حسابك صلاحية لوحة التحكم، ولم تُطلب أي مؤشرات تشغيلية من الخادم.
           </p>
         </section>
@@ -116,35 +136,46 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6" dir="rtl">
-      <section className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-700 to-blue-900 p-5 text-white">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center">
-          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
+    <div className="executive-dashboard space-y-5" dir="rtl">
+      <section className="executive-hero">
+        <div className="relative z-10 flex flex-col gap-4 md:flex-row md:items-center">
+          <div className="executive-brand-icon">
             <Building2 className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-blue-200">مركز القيادة المؤسسي</p>
-            <h1 className="truncate text-xl font-bold">{moduleData?.tenant.name || "المؤسسة الحالية"}</h1>
-            <p className="mt-1 text-xs text-blue-200">
-              كل مؤشر أدناه مرتبط ببيانات المؤسسة وبصلاحية مجاله، وليس بمجرد فتح الصفحة.
+            <p className="text-xs font-medium text-amber-200">مركز القيادة التنفيذي</p>
+            <h1 className="mt-1 truncate text-xl font-bold text-white">
+              {moduleData?.tenant.name || "المؤسسة الحالية"}
+            </h1>
+            <p className="mt-1 text-xs leading-5 text-slate-400">
+              مؤشرات حقيقية حسب المؤسسة والدور والصلاحيات الممنوحة.
             </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <span className={`executive-status ${hasError ? "is-error" : ""}`}>
+                <span className="executive-status-dot" />
+                {isLoading ? "جاري التحقق من الاتصال" : hasError ? "تعذر تحميل البيانات" : "البيانات متصلة"}
+              </span>
+              <span className="rounded-full border border-amber-300/15 bg-amber-300/5 px-3 py-1.5 text-xs text-amber-100">
+                {roleLabel} · {permissionsLabel}
+              </span>
+            </div>
           </div>
-          <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
-            <p className="text-2xl font-bold">{moduleData?.enabledModules.length ?? 0}</p>
-            <p className="text-xs text-blue-200">وحدة مفعلة</p>
+          <div className="executive-summary-card">
+            <p className="text-2xl font-bold text-amber-200">{moduleData?.enabledModules.length ?? 0}</p>
+            <p className="mt-1 text-xs text-slate-400">وحدة مفعلة</p>
           </div>
         </div>
       </section>
 
-      <div className="flex items-center gap-2">
-        <BarChart3 className="h-6 w-6 text-blue-600" />
-        <h2 className="text-2xl font-bold text-gray-900">لوحة التحكم العامة</h2>
+      <div className="executive-section-title">
+        <BarChart3 className="h-5 w-5" />
+        <h2>المؤشرات المتاحة لحسابك</h2>
       </div>
 
       {hasError && (
-        <section className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
-          <h3 className="font-bold text-red-800">تعذر تحميل البيانات التشغيلية</h3>
-          <p className="mt-1 text-sm text-red-600">لم تُعرض أي أرقام بديلة أو بيانات وهمية.</p>
+        <section className="rounded-2xl border border-red-400/20 bg-red-950/20 p-5 text-center">
+          <h3 className="font-bold text-red-200">تعذر تحميل البيانات التشغيلية</h3>
+          <p className="mt-1 text-sm text-red-300/80">لم تُعرض أرقام بديلة أو بيانات وهمية.</p>
           <button type="button" onClick={retry} className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">
             إعادة المحاولة
           </button>
@@ -153,23 +184,23 @@ export default function Dashboard() {
 
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+          <Loader2 className="h-8 w-8 animate-spin text-amber-300" />
         </div>
       ) : !hasError ? (
         <>
           {cards.length > 0 ? (
-            <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+            <section className="executive-kpi-grid">
               {cards.map(card => {
                 const CardIcon = card.icon;
                 return (
-                  <article key={card.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                  <article key={card.id} className="executive-kpi-card">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                      <div className="executive-kpi-icon">
                         <CardIcon className="h-5 w-5" />
                       </div>
                       <div className="min-w-0">
-                        <p className="truncate text-xs text-gray-500">{card.label}</p>
-                        <p className="mt-1 break-words text-lg font-bold text-gray-900">{card.value}</p>
+                        <p className="truncate text-xs text-slate-400">{card.label}</p>
+                        <p className="mt-1 break-words text-lg font-bold text-white">{card.value}</p>
                       </div>
                     </div>
                   </article>
@@ -177,37 +208,92 @@ export default function Dashboard() {
               })}
             </section>
           ) : (
-            <section className="rounded-xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-500 shadow-sm">
+            <section className="executive-panel p-6 text-center text-sm text-slate-400">
               لا توجد مؤشرات متاحة ضمن صلاحيات الحساب الحالية.
             </section>
           )}
 
+          <section className="executive-panel">
+            <div className="executive-panel-header">
+              <ShieldCheck className="h-5 w-5 text-amber-300" />
+              <div>
+                <h3 className="font-bold text-white">نطاق الرؤية حسب التفويض</h3>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  الحزم أدناه مأخوذة من إعداد المؤسسة، وليست قائمة تجريبية.
+                </p>
+              </div>
+            </div>
+            <div className="grid gap-4 p-4 lg:grid-cols-2">
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-emerald-300">
+                  <Eye className="h-4 w-4" />
+                  الحزم القطاعية والخدمية المفعلة
+                </div>
+                {operatingModules.length === 0 ? (
+                  <p className="executive-module text-sm text-slate-400">
+                    لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة.
+                  </p>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {operatingModules.map(module => (
+                      <div key={module.id} className="executive-module">
+                        <p className="text-sm font-semibold text-slate-100">{module.labelAr}</p>
+                        <p className="mt-1 text-[11px] leading-5 text-slate-400">{module.descriptionAr}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-red-300">
+                  <EyeOff className="h-4 w-4" />
+                  غير مفعّل على مستوى المؤسسة
+                </div>
+                {disabledOperatingModules.length === 0 ? (
+                  <p className="executive-module text-sm text-slate-400">
+                    جميع الحزم القطاعية والخدمية في السجل مفعلة.
+                  </p>
+                ) : (
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    {disabledOperatingModules.map(module => (
+                      <div key={module.id} className="executive-module is-disabled">
+                        <p className="text-sm font-semibold">{module.labelAr}</p>
+                        <p className="mt-1 text-[11px] leading-5 text-red-200/55">{module.descriptionAr}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
           {showLogistics ? (
-            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
-              <div className="flex items-center gap-2 border-b border-gray-100 p-4">
-                <Activity className="h-4 w-4 text-blue-600" />
-                <h3 className="font-bold text-gray-900">آخر الشحنات</h3>
+            <section className="executive-panel">
+              <div className="executive-panel-header">
+                <Activity className="h-5 w-5 text-amber-300" />
+                <h3 className="font-bold text-white">آخر الشحنات</h3>
               </div>
               {(recentShipmentsQuery.data ?? []).length === 0 ? (
-                <p className="px-4 py-10 text-center text-sm text-gray-400">لا توجد بيانات تشغيلية حتى الآن</p>
+                <p className="px-4 py-10 text-center text-sm text-slate-400">لا توجد بيانات تشغيلية حتى الآن</p>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[620px] text-sm">
-                    <thead className="bg-gray-50">
+                  <table className="executive-table">
+                    <thead>
                       <tr>
-                        <th className="px-4 py-3 text-right font-medium text-gray-600">الرقم</th>
-                        <th className="px-4 py-3 text-right font-medium text-gray-600">من</th>
-                        <th className="px-4 py-3 text-right font-medium text-gray-600">إلى</th>
-                        <th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th>
+                        <th>الرقم</th>
+                        <th>من</th>
+                        <th>إلى</th>
+                        <th>الحالة</th>
                       </tr>
                     </thead>
                     <tbody>
                       {(recentShipmentsQuery.data ?? []).slice(0, 5).map(shipment => (
-                        <tr key={shipment.id} className="border-t border-gray-100 hover:bg-gray-50">
-                          <td className="px-4 py-3 font-mono text-xs">{shipment.shipmentNumber}</td>
-                          <td className="px-4 py-3">{shipment.originCity || "—"}</td>
-                          <td className="px-4 py-3">{shipment.destinationCity || "—"}</td>
-                          <td className="px-4 py-3 text-xs">{statusLabel(shipment.status)}</td>
+                        <tr key={shipment.id}>
+                          <td className="font-mono text-xs">{shipment.shipmentNumber}</td>
+                          <td>{shipment.originCity || "—"}</td>
+                          <td>{shipment.destinationCity || "—"}</td>
+                          <td className="text-xs">{statusLabel(shipment.status)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -216,22 +302,14 @@ export default function Dashboard() {
               )}
             </section>
           ) : (
-            <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+            <section className="executive-panel p-5">
               <div className="flex items-center gap-2">
-                <Activity className="h-4 w-4 text-blue-600" />
-                <h3 className="font-bold text-gray-900">الحزم التشغيلية المفعلة</h3>
+                <Layers3 className="h-5 w-5 text-amber-300" />
+                <h3 className="font-bold text-white">الخدمات اللوجستية</h3>
               </div>
-              {operatingModules.length === 0 ? (
-                <p className="py-8 text-center text-sm text-gray-400">لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة حتى الآن</p>
-              ) : (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {operatingModules.map(module => (
-                    <span key={module.id} className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800">
-                      {module.labelAr}
-                    </span>
-                  ))}
-                </div>
-              )}
+              <p className="mt-2 text-sm leading-6 text-slate-400">
+                لا تظهر مؤشرات الشحنات لأن الحزمة غير مفعلة أو لأن الحساب لا يملك صلاحية الأسطول.
+              </p>
             </section>
           )}
         </>

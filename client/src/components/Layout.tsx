@@ -65,9 +65,9 @@ function NavigationTree({
               onClick={() => onToggle(group.id)}
               className={`w-full flex items-center gap-2 px-3 ${mobile ? "py-3" : "py-2.5"} rounded-xl text-sm transition-colors`}
               style={{
-                background: !mobile && active ? "rgba(0,82,255,0.15)" : "transparent",
+                background: !mobile && active ? "rgba(216,173,74,0.13)" : "transparent",
                 color: active
-                  ? mobile ? "var(--color-primary)" : "#60A5FA"
+                  ? mobile ? "var(--color-gold)" : "#F0C76A"
                   : mobile ? "var(--color-text-secondary)" : "rgba(255,255,255,0.58)",
                 fontWeight: active ? 600 : 400,
               }}
@@ -90,9 +90,9 @@ function NavigationTree({
                       `block px-3 ${mobile ? "py-2.5" : "py-2"} rounded-lg text-xs transition-colors ${isActive ? "font-semibold" : ""}`
                     }
                     style={({ isActive }) => ({
-                      background: isActive ? mobile ? "rgba(30,64,175,0.06)" : "rgba(0,82,255,0.2)" : "transparent",
+                      background: isActive ? mobile ? "rgba(216,173,74,0.08)" : "rgba(216,173,74,0.13)" : "transparent",
                       color: isActive
-                        ? mobile ? "var(--color-primary)" : "#93C5FD"
+                        ? mobile ? "var(--color-gold)" : "#F3D589"
                         : mobile ? "var(--color-text-secondary)" : "rgba(255,255,255,0.48)",
                     })}
                   >
@@ -193,15 +193,15 @@ export default function Layout() {
           <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10" aria-label="التنبيهات">
             <Bell className="w-5 h-5 text-white/70" />
           </NavLink>
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold bg-[#0052FF]">HRB</div>
+          <div className="hrb-avatar">HRB</div>
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden">
-        <aside className="hidden lg:flex flex-col w-72 overflow-y-auto border-l border-white/10" style={{ background: "#0A1628" }}>
+        <aside className="hrb-sidebar hidden lg:flex flex-col w-72 overflow-y-auto border-l border-white/10">
           <div className="p-4 border-b border-white/10">
             <div className="flex items-center gap-2">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-[#0052FF]">
+              <div className="hrb-brand-mark">
                 <Building2 className="w-5 h-5 text-white" />
               </div>
               <div>

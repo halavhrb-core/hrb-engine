@@ -62,6 +62,7 @@ CREATE TABLE guarantee_instruments (
   ),
   reference text NOT NULL CHECK (NULLIF(btrim(reference), '') IS NOT NULL),
   currency char(3) NOT NULL CHECK (currency ~ '^[A-Z]{3}$'),
+  issuer_approved boolean NOT NULL DEFAULT false,
   coverage_limit_minor bigint NOT NULL CHECK (coverage_limit_minor > 0),
   valid_from date NOT NULL,
   valid_to date NOT NULL CHECK (valid_to >= valid_from),
@@ -368,6 +369,7 @@ BEGIN
     NEW.kind,
     NEW.reference,
     NEW.currency,
+    NEW.issuer_approved,
     NEW.coverage_limit_minor,
     NEW.valid_from,
     NEW.valid_to,
@@ -383,6 +385,7 @@ BEGIN
     OLD.kind,
     OLD.reference,
     OLD.currency,
+    OLD.issuer_approved,
     OLD.coverage_limit_minor,
     OLD.valid_from,
     OLD.valid_to,
@@ -556,6 +559,7 @@ BEGIN
               )
             )
             AND instrument.currency = NEW.currency
+            AND instrument.issuer_approved
             AND instrument.coverage_limit_minor >= NEW.declared_value_minor
             AND instrument.valid_from <= NEW.ship_date
             AND instrument.valid_to >= NEW.ship_date
@@ -587,6 +591,7 @@ BEGIN
             AND instrument.status = 'verified'
             AND instrument.kind IN ('open_cargo_policy', 'per_shipment_certificate')
             AND instrument.currency = NEW.currency
+            AND instrument.issuer_approved
             AND instrument.coverage_limit_minor >= policy_limit
             AND instrument.valid_from <= NEW.ship_date
             AND instrument.valid_to >= NEW.ship_date
@@ -604,6 +609,7 @@ BEGIN
             AND instrument.status = 'verified'
             AND instrument.kind = 'bank_guarantee'
             AND instrument.currency = NEW.currency
+            AND instrument.issuer_approved
             AND instrument.coverage_limit_minor >= (
               NEW.declared_value_minor - policy_limit
             )

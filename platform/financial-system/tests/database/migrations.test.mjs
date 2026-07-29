@@ -72,6 +72,11 @@ test("guarantee rules, instruments, and decisions fail closed", async () => {
   assert.match(sql, /evaluation_sequence integer NOT NULL CHECK \(evaluation_sequence > 0\)/i);
   assert.match(sql, /approved guarantee requires verified matching base coverage/i);
   assert.match(sql, /approved tier four guarantee requires verified base and excess coverage/i);
+  assert.match(sql, /issuer_approved boolean NOT NULL DEFAULT false/i);
+  assert.match(
+    sql,
+    /instrument\.status = 'verified'[\s\S]*?instrument\.issuer_approved/i
+  );
   assert.match(
     sql,
     /approved tier four guarantee requires independent tenant and finance control/i

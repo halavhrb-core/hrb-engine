@@ -1,0 +1,15 @@
+services:
+  api:
+    image: hrb-financial-api:foundation
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      EXTERNAL_INTEGRATIONS_ENABLED: "false"
+  worker:
+    image: hrb-financial-worker:foundation
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}
+      EXTERNAL_INTEGRATIONS_ENABLED: "false"
+  web:
+    image: hrb-financial-web:foundation
+    environment:
+      APP_ENV: ${APP_ENV:?APP_ENV is required}

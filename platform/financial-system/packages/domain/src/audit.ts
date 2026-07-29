@@ -1,6 +1,8 @@
 export interface AuditRecordInput {
   readonly id: string;
   readonly tenantId: string;
+  readonly legalEntityId: string;
+  readonly branchId?: string;
   readonly actorId: string;
   readonly action: string;
   readonly resourceType: string;
@@ -36,6 +38,9 @@ export function appendAudit(
   const previous = chain.at(-1);
   if (previous && previous.tenantId !== input.tenantId) {
     throw new Error("An audit chain cannot cross tenant boundaries");
+  }
+  if (previous && previous.legalEntityId !== input.legalEntityId) {
+    throw new Error("An audit chain cannot cross legal-entity boundaries");
   }
   const sequence = (previous?.sequence ?? 0) + 1;
   const previousHash = previous?.hash ?? "GENESIS";

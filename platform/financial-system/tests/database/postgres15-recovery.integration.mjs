@@ -45,8 +45,10 @@ const ids = Object.freeze({
   guaranteeRule: "91000000-0000-4000-8000-000000000001",
   guaranteePolicy: "92000000-0000-4000-8000-000000000001",
   guaranteeBank: "92000000-0000-4000-8000-000000000002",
+  guaranteeUnapprovedBank: "92000000-0000-4000-8000-000000000003",
   guaranteeDecision: "93000000-0000-4000-8000-000000000001",
-  guaranteeRejectedDecision: "93000000-0000-4000-8000-000000000002"
+  guaranteeRejectedDecision: "93000000-0000-4000-8000-000000000002",
+  guaranteeUnapprovedIssuerDecision: "93000000-0000-4000-8000-000000000003"
 });
 
 function runInContainer(command, args = [], options = {}) {
@@ -775,19 +777,25 @@ function exerciseGuaranteeFoundation(database) {
     ids.branchA,
     `INSERT INTO guarantee_instruments (
        id, tenant_id, legal_entity_id, branch_id, kind, reference, currency,
-       coverage_limit_minor, valid_from, valid_to, covered_goods,
+       issuer_approved, coverage_limit_minor, valid_from, valid_to, covered_goods,
        covers_cross_border, reefer_breakdown_clause, created_by_actor_id
      ) VALUES
        (
          '${ids.guaranteePolicy}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
-         'open_cargo_policy', 'CI-POLICY', 'SAR', 100000000,
+         'open_cargo_policy', 'CI-POLICY', 'SAR', true, 100000000,
          DATE '2026-01-01', DATE '2026-12-31',
          ARRAY['general', 'perishable', 'pharma', 'high_value'],
          true, true, '${ids.initiator}'
        ),
        (
          '${ids.guaranteeBank}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
-         'bank_guarantee', 'CI-BANK', 'SAR', 40000000,
+         'bank_guarantee', 'CI-BANK', 'SAR', true, 40000000,
+         DATE '2026-01-01', DATE '2026-12-31', '{}'::text[],
+         false, false, '${ids.initiator}'
+       ),
+       (
+         '${ids.guaranteeUnapprovedBank}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         'bank_guarantee', 'CI-BANK-UNAPPROVED', 'SAR', false, 40000000,
          DATE '2026-01-01', DATE '2026-12-31', '{}'::text[],
          false, false, '${ids.initiator}'
        );`
@@ -801,7 +809,11 @@ function exerciseGuaranteeFoundation(database) {
      SET status = 'verified',
          verified_by_actor_id = '${ids.approver}',
          verified_at = clock_timestamp()
-     WHERE id IN ('${ids.guaranteePolicy}', '${ids.guaranteeBank}');`
+     WHERE id IN (
+       '${ids.guaranteePolicy}',
+       '${ids.guaranteeBank}',
+       '${ids.guaranteeUnapprovedBank}'
+     );`
   );
 
   expectSqlFailure(
@@ -825,6 +837,38 @@ function exerciseGuaranteeFoundation(database) {
        'high_value', false, false, 'qualified', true, true,
        '${ids.guaranteeRule}', 'T4_BEYOND_POLICY',
        ARRAY['${ids.guaranteePolicy}'::uuid],
+       '${ids.tenantAdmin}', '${ids.financeManager}', true, '{}'::text[],
+       '${ids.initiator}'
+     );
+     COMMIT;`,
+    /approved tier four guarantee requires verified base and excess coverage/i
+  );
+
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${ids.branchA}', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     INSERT INTO guarantee_decisions (
+       id, tenant_id, legal_entity_id, branch_id, shipment_reference,
+       evaluation_sequence, ship_date, declared_value_minor, currency,
+       goods_class, cross_border, reefer_required, signature_level,
+       sensor_check_passed, electronic_seal_verified, rule_set_id, tier,
+       instrument_ids, tenant_admin_approval_actor_id,
+       finance_manager_approval_actor_id, approved, reason_codes,
+       created_by_actor_id
+     ) VALUES (
+       '${ids.guaranteeUnapprovedIssuerDecision}',
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'CI-SHIPMENT-UNAPPROVED-ISSUER', 1, DATE '2026-07-29',
+       140000000, 'SAR', 'high_value', false, false, 'qualified', true, true,
+       '${ids.guaranteeRule}', 'T4_BEYOND_POLICY',
+       ARRAY[
+         '${ids.guaranteePolicy}'::uuid,
+         '${ids.guaranteeUnapprovedBank}'::uuid
+       ],
        '${ids.tenantAdmin}', '${ids.financeManager}', true, '{}'::text[],
        '${ids.initiator}'
      );

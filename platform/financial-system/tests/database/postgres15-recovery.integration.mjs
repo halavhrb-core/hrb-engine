@@ -12,6 +12,12 @@ const legacyProbeDatabase = "hrb_financial_legacy_probe";
 const archivePath = "/tmp/hrb-financial-system.dump";
 const migrations = new URL("../../infrastructure/database/migrations/", import.meta.url);
 const legacyMigrationRef = process.env.HRB_LEGACY_MIGRATION_REF;
+const expectedServerVersion = process.env.HRB_EXPECTED_PG_VERSION ?? "15.1";
+const escapedExpectedServerVersion = expectedServerVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\const legacyMigrationRef = process.env.HRB_LEGACY_MIGRATION_REF;
+const ids = Object.freeze({");
+const expectedServerVersionPattern = new RegExp(
+  `^${escapedExpectedServerVersion}(?:\\D|$)`
+);
 const ids = Object.freeze({
   tenant: "00000000-0000-4000-8000-000000000001",
   entity: "10000000-0000-4000-8000-000000000001",
@@ -584,10 +590,13 @@ function rlsEntryCount(database, branchId) {
   );
 }
 
-test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore", async () => {
+test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-format backup and restore`, async () => {
   const binaryVersion = runInContainer("postgres", ["--version"]);
-  assert.match(binaryVersion, /PostgreSQL\) 15\.1(?:\D|$)/);
-  assert.match(query("postgres", "SHOW server_version;"), /^15\.1(?:\D|$)/);
+  assert.match(
+    binaryVersion,
+    new RegExp(`PostgreSQL\\) ${escapedExpectedServerVersion}(?:\\D|$)`)
+  );
+  assert.match(query("postgres", "SHOW server_version;"), expectedServerVersionPattern);
 
   createEmptyDatabase(sourceDatabase);
   const names = (await readdir(migrations)).filter((name) => name.endsWith(".sql")).sort();
@@ -789,6 +798,7 @@ test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore
 
   console.log(
     JSON.stringify({
+      expectedServerVersion,
       server: query("postgres", "SHOW server_version;"),
       migrationCount: names.length,
       catalogCounts: catalogCounts(sourceDatabase),

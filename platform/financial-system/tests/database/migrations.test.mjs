@@ -15,7 +15,8 @@ test("migrations are ordered and contain no data insertion", async () => {
     "0004_rls_and_immutability.sql",
     "0005_ledger_invariants.sql",
     "0006_multi_entity_accounting.sql",
-    "0007_security_and_recovery_hardening.sql"
+    "0007_security_and_recovery_hardening.sql",
+    "0008_delivery_package_foundations.sql"
   ]);
   assert.doesNotMatch(sql, /\bINSERT\s+INTO\b/i);
 });
@@ -24,7 +25,9 @@ test("every tenant table has RLS and a tenant policy", async () => {
   const tables = [
     "organizations", "accounting_periods", "accounts", "journal_entries", "journal_lines", "users",
     "role_assignments", "approval_actions", "audit_log", "legal_entities", "branches",
-    "cost_centers", "role_scopes", "financial_evidence", "journal_evidence_links"
+    "cost_centers", "role_scopes", "financial_evidence", "journal_evidence_links",
+    "lease_measurements", "lease_amortization_lines", "advisory_proposals",
+    "zatca_submission_intents"
   ];
   for (const table of tables) {
     assert.match(sql, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`, "i"));
@@ -44,10 +47,31 @@ test("every tenant table has RLS and a tenant policy", async () => {
   }
   for (const table of [
     "journal_entries", "journal_lines", "approval_actions", "audit_log", "branches",
-    "cost_centers", "financial_evidence", "journal_evidence_links"
+    "cost_centers", "financial_evidence", "journal_evidence_links",
+    "lease_measurements", "lease_amortization_lines", "advisory_proposals",
+    "zatca_submission_intents"
   ]) {
     assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_branch_scope`, "i"));
   }
+});
+test("delivery package tables fail closed and require independent human control", async () => {
+  const { sql } = await allSql();
+  assert.match(sql, /CREATE TABLE lease_measurements/i);
+  assert.match(sql, /CREATE TABLE lease_amortization_lines/i);
+  assert.match(sql, /CREATE TABLE advisory_proposals/i);
+  assert.match(sql, /CREATE TABLE zatca_submission_intents/i);
+  assert.match(sql, /lease measurement requires independent scoped approval/i);
+  assert.match(sql, /lease amortization schedule does not reconcile/i);
+  assert.match(sql, /advisory proposal must begin with an authenticated request/i);
+  assert.match(sql, /advisory application requires a scoped finance manager/i);
+  assert.match(sql, /approved_by_actor_id <> reviewed_by_actor_id/i);
+  assert.match(sql, /applied_by_actor_id <> approved_by_actor_id/i);
+  assert.match(sql, /production ZATCA activation requires a separate owner-approved migration/i);
+  assert.match(sql, /status IN \('draft', 'prepared'\)/i);
+  assert.doesNotMatch(
+    sql,
+    /zatca_submission_intents[^;]*status[^;]*\b(submitted|cleared|reported)\b/i
+  );
 });
 test("ledger and audit immutability are enforced by triggers", async () => {
   const { sql } = await allSql();

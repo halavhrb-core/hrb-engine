@@ -21,6 +21,13 @@ export type Action =
   | "journal.approve"
   | "journal.post"
   | "journal.reverse"
+  | "lease.measure"
+  | "lease.remeasure"
+  | "advisory.propose"
+  | "advisory.review"
+  | "advisory.approve"
+  | "advisory.apply"
+  | "zatca.prepare"
   | "evidence.read"
   | "report.read"
   | "audit.read";
@@ -34,13 +41,32 @@ const grants: Readonly<Record<Role, readonly Action[]>> = {
     "period.manage",
     "journal.post",
     "journal.reverse",
+    "lease.measure",
+    "lease.remeasure",
+    "advisory.propose",
+    "advisory.apply",
+    "zatca.prepare",
     "evidence.read",
     "report.read",
     "audit.read"
   ],
   branch_manager: ["evidence.read", "report.read"],
-  accountant: ["journal.create", "journal.submit", "evidence.read", "report.read"],
-  approver: ["journal.approve", "evidence.read", "report.read"],
+  accountant: [
+    "journal.create",
+    "journal.submit",
+    "lease.measure",
+    "advisory.propose",
+    "zatca.prepare",
+    "evidence.read",
+    "report.read"
+  ],
+  approver: [
+    "journal.approve",
+    "advisory.review",
+    "advisory.approve",
+    "evidence.read",
+    "report.read"
+  ],
   auditor: ["evidence.read", "report.read", "audit.read"]
 };
 
@@ -82,7 +108,10 @@ export function authorize(request: AuthorizationRequest): AuthorizationResult {
   ) {
     return { decision: "deny", reason: "branch_mismatch" };
   }
-  if (request.action === "journal.approve" && request.initiatorId === request.actorId) {
+  if (
+    (request.action === "journal.approve" || request.action === "advisory.approve") &&
+    request.initiatorId === request.actorId
+  ) {
     return { decision: "deny", reason: "self_approval_prohibited" };
   }
   const allowed = request.roles.some((role) => grants[role].includes(request.action));

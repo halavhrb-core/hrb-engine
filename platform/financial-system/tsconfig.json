@@ -6,6 +6,9 @@
     { "path": "./packages/permissions" },
     { "path": "./packages/validation" },
     { "path": "./packages/ui" },
+    { "path": "./packages/leases" },
+    { "path": "./packages/advisory" },
+    { "path": "./packages/zatca-readiness" },
     { "path": "./apps/api" },
     { "path": "./apps/worker" },
     { "path": "./apps/web" }

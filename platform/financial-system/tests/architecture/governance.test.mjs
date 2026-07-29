@@ -28,8 +28,19 @@ test("repository contains no seed or fixtures paths", async () => {
 test("external integrations are disabled in every environment template", async () => {
   const env = await readFile(join(root, ".env.example"), "utf8");
   assert.match(env, /^EXTERNAL_INTEGRATIONS_ENABLED=false$/m);
+  assert.match(env, /^HRB_TRUST_ZATCA=0$/m);
+  assert.match(env, /^HRB_ZATCA_MODE=disabled$/m);
+  assert.match(env, /^HRB_ENABLE_CLOUD_MODEL=0$/m);
   const compose = await readFile(join(root, "infrastructure/deployment/compose.yaml"), "utf8");
   assert.equal((compose.match(/EXTERNAL_INTEGRATIONS_ENABLED: "false"/g) ?? []).length, 2);
+  assert.equal((compose.match(/HRB_TRUST_ZATCA: "0"/g) ?? []).length, 2);
+  assert.equal((compose.match(/HRB_ZATCA_MODE: "disabled"/g) ?? []).length, 2);
+  assert.equal((compose.match(/HRB_ENABLE_CLOUD_MODEL: "0"/g) ?? []).length, 2);
+});
+
+test("raw source documents and contract files are not tracked in the financial package", async () => {
+  const paths = (await files(root)).map((path) => relative(root, path).toLowerCase());
+  assert.equal(paths.some((path) => [".pdf", ".docx"].includes(extname(path))), false);
 });
 
 test("tracked foundation files contain no live URLs or embedded secrets", async () => {

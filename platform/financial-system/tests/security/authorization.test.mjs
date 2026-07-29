@@ -36,6 +36,24 @@ test("initiator cannot approve the same sensitive operation", () => {
     initiatorId: "actor-1", roles: ["approver"], action: "journal.approve"
   }), { decision: "deny", reason: "self_approval_prohibited" });
 });
+test("advisory proposal owner cannot approve the same proposal", () => {
+  assert.deepEqual(authorize({
+    actorTenantId: "tenant-a", resourceTenantId: "tenant-a", actorId: "actor-1",
+    ...scope, resourceBranchId: "branch-a",
+    initiatorId: "actor-1", roles: ["approver"], action: "advisory.approve"
+  }), { decision: "deny", reason: "self_approval_prohibited" });
+});
+test("delivery package permissions preserve separation of duties", () => {
+  const base = {
+    actorTenantId: "tenant-a", resourceTenantId: "tenant-a", actorId: "actor-2",
+    ...scope, resourceBranchId: "branch-a", initiatorId: "actor-1"
+  };
+  assert.equal(authorize({ ...base, roles: ["accountant"], action: "lease.measure" }).decision, "allow");
+  assert.equal(authorize({ ...base, roles: ["accountant"], action: "advisory.approve" }).decision, "deny");
+  assert.equal(authorize({ ...base, roles: ["approver"], action: "advisory.approve" }).decision, "allow");
+  assert.equal(authorize({ ...base, roles: ["finance_manager"], action: "advisory.apply" }).decision, "allow");
+  assert.equal(authorize({ ...base, roles: ["auditor"], action: "zatca.prepare" }).decision, "deny");
+});
 test("explicit role permission grants the action", () => {
   assert.equal(authorize({
     actorTenantId: "tenant-a", resourceTenantId: "tenant-a", actorId: "actor-2",

@@ -8,7 +8,7 @@ const workflow = new URL(
 );
 const recoveryTest = new URL("./postgres15-recovery.integration.mjs", import.meta.url);
 
-test("recovery CI covers the published PostgreSQL 15.1 baseline and PostgreSQL 16", async () => {
+test("recovery CI covers PostgreSQL 15.1, 16, and the reviewed 17 compatibility target", async () => {
   const [workflowSource, recoverySource] = await Promise.all([
     readFile(workflow, "utf8"),
     readFile(recoveryTest, "utf8")
@@ -16,6 +16,7 @@ test("recovery CI covers the published PostgreSQL 15.1 baseline and PostgreSQL 1
 
   assert.match(workflowSource, /image: supabase\/postgres:15\.1\.1\.78/);
   assert.match(workflowSource, /image: postgres:16/);
+  assert.match(workflowSource, /image: postgres:17/);
   assert.match(
     workflowSource,
     /HRB_EXPECTED_PG_VERSION: \$\{\{ matrix\.expected_version \}\}/

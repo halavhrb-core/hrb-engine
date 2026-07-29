@@ -25,6 +25,7 @@ const ids = Object.freeze({
   initiator: "30000000-0000-4000-8000-000000000001",
   approver: "30000000-0000-4000-8000-000000000002",
   financeManager: "30000000-0000-4000-8000-000000000003",
+  deliveryReviewer: "30000000-0000-4000-8000-000000000004",
   period: "40000000-0000-4000-8000-000000000001",
   cash: "50000000-0000-4000-8000-000000000001",
   revenue: "50000000-0000-4000-8000-000000000002",
@@ -35,7 +36,11 @@ const ids = Object.freeze({
   approvalProbe: "60000000-0000-4000-8000-000000000005",
   badDate: "60000000-0000-4000-8000-000000000006",
   evidence: "70000000-0000-4000-8000-000000000001",
-  audit: "80000000-0000-4000-8000-000000000001"
+  deliveryEvidence: "70000000-0000-4000-8000-000000000002",
+  audit: "80000000-0000-4000-8000-000000000001",
+  lease: "90000000-0000-4000-8000-000000000001",
+  proposal: "90000000-0000-4000-8000-000000000002",
+  zatcaIntent: "90000000-0000-4000-8000-000000000003"
 });
 
 function runInContainer(command, args = [], options = {}) {
@@ -243,18 +248,21 @@ function populateRecoveryProbe(database) {
        VALUES
          ('${ids.initiator}', '${ids.tenant}', 'ci-initiator', 'active'),
          ('${ids.approver}', '${ids.tenant}', 'ci-approver', 'active'),
-         ('${ids.financeManager}', '${ids.tenant}', 'ci-finance-manager', 'active');
+         ('${ids.financeManager}', '${ids.tenant}', 'ci-finance-manager', 'active'),
+         ('${ids.deliveryReviewer}', '${ids.tenant}', 'ci-delivery-reviewer', 'active');
      INSERT INTO role_assignments (tenant_id, user_id, role)
        VALUES
          ('${ids.tenant}', '${ids.initiator}', 'accountant'),
          ('${ids.tenant}', '${ids.approver}', 'approver'),
-         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager');
+         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager'),
+         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver');
      INSERT INTO role_scopes (
        tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
      ) VALUES
          ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchA}', 'branch'),
          ('${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
-         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', '${ids.branchA}', 'branch');
+         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch');
      INSERT INTO accounting_periods (
        id, tenant_id, legal_entity_id, starts_on, ends_on, status
      ) VALUES (
@@ -574,6 +582,151 @@ function populatePublishedV6Probe(database) {
   );
 }
 
+function exerciseDeliveryPackages(database) {
+  executeSql(
+    database,
+    `INSERT INTO financial_evidence (
+       id, tenant_id, legal_entity_id, branch_id, document_type, source_reference,
+       storage_key, content_sha256, version, extraction_status
+     ) VALUES (
+       '${ids.deliveryEvidence}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'invoice', 'CI-DELIVERY-EVIDENCE', 'ci/delivery/evidence',
+       repeat('c', 64), 1, 'verified'
+     );`
+  );
+
+  asScopedActor(
+    database,
+    ids.initiator,
+    ids.branchA,
+    `INSERT INTO lease_measurements (
+       id, tenant_id, legal_entity_id, branch_id, currency, payments_minor,
+       periodic_rate_ppm, liability_initial_minor, rou_carrying_minor,
+       rule_set_version, created_by_actor_id
+     ) VALUES (
+       '${ids.lease}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'SAR', ARRAY[10000, 10000], 100000, 17355, 17355,
+       'ci-ifrs16-1', '${ids.initiator}'
+     );
+     INSERT INTO lease_amortization_lines (
+       tenant_id, legal_entity_id, branch_id, measurement_id, period_index,
+       opening_liability_minor, interest_minor, payment_minor, closing_liability_minor
+     ) VALUES
+       (
+         '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.lease}',
+         1, 17355, 1736, 10000, 9091
+       ),
+       (
+         '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.lease}',
+         2, 9091, 909, 10000, 0
+       );
+     INSERT INTO advisory_proposals (
+       id, tenant_id, legal_entity_id, branch_id, proposal_type, payload,
+       data_classification, model_route, proposed_by_kind, request_actor_id
+     ) VALUES (
+       '${ids.proposal}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'journal-draft', '{"probe":"delivery"}'::jsonb,
+       'S2', 'local', 'ai_agent', '${ids.initiator}'
+     );
+     INSERT INTO zatca_submission_intents (
+       id, tenant_id, legal_entity_id, branch_id, evidence_id, environment,
+       flow, icv, pih_base64, invoice_hash_base64, created_by_actor_id
+     ) VALUES (
+       '${ids.zatcaIntent}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.deliveryEvidence}', 'simulation', 'clearance', 1,
+       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+       '${ids.initiator}'
+     );`
+  );
+
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${ids.branchA}', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     UPDATE lease_measurements
+     SET status = 'approved',
+         approved_by_actor_id = '${ids.initiator}',
+         approved_at = clock_timestamp()
+     WHERE id = '${ids.lease}';
+     COMMIT;`,
+    /lease measurement requires independent scoped approval/i
+  );
+
+  asScopedActor(
+    database,
+    ids.deliveryReviewer,
+    ids.branchA,
+    `UPDATE advisory_proposals
+     SET status = 'reviewed',
+         reviewed_by_actor_id = '${ids.deliveryReviewer}',
+         reviewed_at = clock_timestamp()
+     WHERE id = '${ids.proposal}';`
+  );
+
+  asScopedActor(
+    database,
+    ids.approver,
+    ids.branchA,
+    `UPDATE lease_measurements
+     SET status = 'approved',
+         approved_by_actor_id = '${ids.approver}',
+         approved_at = clock_timestamp()
+     WHERE id = '${ids.lease}';
+     UPDATE advisory_proposals
+     SET status = 'approved',
+         approved_by_actor_id = '${ids.approver}',
+         approved_at = clock_timestamp()
+     WHERE id = '${ids.proposal}';`
+  );
+
+  asScopedActor(
+    database,
+    ids.financeManager,
+    ids.branchA,
+    `UPDATE advisory_proposals
+     SET status = 'applied',
+         applied_by_actor_id = '${ids.financeManager}',
+         applied_at = clock_timestamp()
+     WHERE id = '${ids.proposal}';`
+  );
+
+  asScopedActor(
+    database,
+    ids.initiator,
+    ids.branchA,
+    `UPDATE zatca_submission_intents
+     SET status = 'prepared',
+         qr_tlv = decode('010141', 'hex'),
+         prepared_at = clock_timestamp()
+     WHERE id = '${ids.zatcaIntent}';`
+  );
+
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${ids.branchA}', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     INSERT INTO zatca_submission_intents (
+       tenant_id, legal_entity_id, branch_id, evidence_id, environment,
+       flow, icv, pih_base64, invoice_hash_base64, created_by_actor_id
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.deliveryEvidence}', 'production', 'clearance', 2,
+       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+       'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=',
+       '${ids.initiator}'
+     );
+     COMMIT;`,
+    /production ZATCA activation requires a separate owner-approved migration/i
+  );
+}
+
 function rlsEntryCount(database, branchId) {
   return query(
     database,
@@ -606,7 +759,8 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     "0004_rls_and_immutability.sql",
     "0005_ledger_invariants.sql",
     "0006_multi_entity_accounting.sql",
-    "0007_security_and_recovery_hardening.sql"
+    "0007_security_and_recovery_hardening.sql",
+    "0008_delivery_package_foundations.sql"
   ]);
   for (const name of names) {
     const sql = await readFile(new URL(name, migrations), "utf8");
@@ -625,7 +779,7 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     );
   }
 
-  assert.equal(catalogCounts(sourceDatabase), "15|15|13|21|15");
+  assert.equal(catalogCounts(sourceDatabase), "19|19|17|25|19");
   const tableNames = query(
     sourceDatabase,
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
@@ -669,6 +823,22 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
   );
 
   populateRecoveryProbe(sourceDatabase);
+  exerciseDeliveryPackages(sourceDatabase);
+  assert.equal(
+    query(sourceDatabase, `SELECT status FROM lease_measurements WHERE id = '${ids.lease}';`),
+    "approved"
+  );
+  assert.equal(
+    query(sourceDatabase, `SELECT status FROM advisory_proposals WHERE id = '${ids.proposal}';`),
+    "applied"
+  );
+  assert.equal(
+    query(
+      sourceDatabase,
+      `SELECT status FROM zatca_submission_intents WHERE id = '${ids.zatcaIntent}';`
+    ),
+    "prepared"
+  );
   const branchAEntryCount = query(
     sourceDatabase,
     `SELECT count(*) FROM journal_entries WHERE branch_id = '${ids.branchA}';`
@@ -775,10 +945,12 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     legacyProbeDatabase,
     legacyTableNames.split("\n").filter(Boolean)
   );
-  executeSql(
-    legacyProbeDatabase,
-    await readFile(new URL(names[6], migrations), "utf8")
-  );
+  for (const name of names.slice(6)) {
+    executeSql(
+      legacyProbeDatabase,
+      await readFile(new URL(name, migrations), "utf8")
+    );
+  }
   assert.equal(catalogCounts(legacyProbeDatabase), catalogCounts(sourceDatabase));
   assert.equal(canonicalSchema(legacyProbeDatabase), sourceSchema);
   assert.deepEqual(
@@ -811,7 +983,9 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
       auditIdentityVerified: true,
       scopeEscalationDenied: true,
       reversalSemanticsVerified: true,
-      publishedV6UpgradeVerified: true
+      publishedV6UpgradeVerified: true,
+      deliveryPackageForwardMigrationVerified: true,
+      deliveryPackageLifecycleVerified: true
     })
   );
 });

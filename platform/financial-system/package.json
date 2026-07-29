@@ -12,13 +12,15 @@
   ],
   "scripts": {
     "build": "tsc -b",
-    "check": "npm run check:types && npm run check:boundaries && npm run check:governance && npm run check:database",
+    "check": "npm run check:types && npm run check:boundaries && npm run check:governance && npm run check:database && npm run check:supply-chain",
     "check:types": "tsc -b --pretty false",
     "check:boundaries": "node --test tests/architecture/module-boundaries.test.mjs",
     "check:governance": "node --test tests/architecture/governance.test.mjs",
     "check:database": "node --test tests/database/*.test.mjs",
+    "check:supply-chain": "node --test tests/security/workflow-supply-chain.test.mjs",
     "test": "npm run build && node --test tests/**/*.test.mjs",
     "test:postgres-target": "node --test tests/database/postgres15-recovery.integration.mjs",
+    "test:stress": "npm run build && node tests/performance/delivery-packages.stress.mjs",
     "clean": "tsc -b --clean"
   },
   "devDependencies": {

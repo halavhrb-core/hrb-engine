@@ -75,7 +75,7 @@ test("human proposer cannot review or approve the same proposal", () => {
 
 test("review, approval, and application remain independently attributable", () => {
   const reviewed = reviewProposal(
-    proposal(),
+    proposal({ proposedBy: "accountant-1" }),
     "reviewer-1",
     "2026-07-29T10:01:00.000Z"
   );
@@ -88,6 +88,16 @@ test("review, approval, and application remain independently attributable", () =
     reviewed,
     "approver-1",
     "2026-07-29T10:02:00.000Z"
+  );
+  assert.throws(
+    () => applyProposal(approved, "accountant-1", "2026-07-29T10:03:00.000Z"),
+    (error) => error instanceof AdvisoryRuleError &&
+      error.code === "ADVISORY_PROPOSER_CANNOT_APPLY"
+  );
+  assert.throws(
+    () => applyProposal(approved, "reviewer-1", "2026-07-29T10:03:00.000Z"),
+    (error) => error instanceof AdvisoryRuleError &&
+      error.code === "ADVISORY_REVIEWER_CANNOT_APPLY"
   );
   assert.throws(
     () => applyProposal(approved, "approver-1", "2026-07-29T10:03:00.000Z"),

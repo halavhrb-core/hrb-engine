@@ -1,0 +1,26 @@
+{
+  "name": "@hrb/financial-system",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Independent HRB financial system engineering foundation",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "tsc -b",
+    "check": "npm run check:types && npm run check:boundaries && npm run check:governance && npm run check:database",
+    "check:types": "tsc -b --pretty false",
+    "check:boundaries": "node --test tests/architecture/module-boundaries.test.mjs",
+    "check:governance": "node --test tests/architecture/governance.test.mjs",
+    "check:database": "node --test tests/database/*.test.mjs",
+    "test": "npm run build && node --test tests/**/*.test.mjs",
+    "clean": "tsc -b --clean"
+  },
+  "devDependencies": {
+    "typescript": "5.9.2"
+  }
+}

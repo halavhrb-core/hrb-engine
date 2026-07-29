@@ -311,6 +311,18 @@ export function applyProposal(
       "A proposal requires recorded human approval before application"
     );
   }
+  if (proposal.proposedBy === actorId) {
+    throw new AdvisoryRuleError(
+      "ADVISORY_PROPOSER_CANNOT_APPLY",
+      "The proposer cannot apply the same proposal"
+    );
+  }
+  if (proposal.reviewedBy === actorId) {
+    throw new AdvisoryRuleError(
+      "ADVISORY_REVIEWER_CANNOT_APPLY",
+      "The reviewer cannot apply the same proposal"
+    );
+  }
   if (proposal.approvedBy === actorId) {
     throw new AdvisoryRuleError(
       "ADVISORY_APPROVER_CANNOT_APPLY",

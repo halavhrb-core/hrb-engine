@@ -14,7 +14,7 @@
 
 ينفذ الاختبار
 `tests/database/postgres15-recovery.integration.mjs` داخل بوابة
-`Financial System CI`. لا يحفظ الأرشيف خارج حاوية CI ولا يحمّله كـartifact،
+`Enterprise ERP Refactor CI`. لا يحفظ الأرشيف خارج حاوية CI ولا يحمّله كـartifact،
 ولا يتضمن بيانات عميل أو بيانات وهمية.
 
 هذه بوابة لصحة الترحيلات وقابلية الاستعادة فقط. سياسة الإنتاج الخاصة

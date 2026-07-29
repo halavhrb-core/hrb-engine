@@ -9,7 +9,7 @@ const modulesDir = new URL("modules/", root);
 test("all approved modules declare an architectural boundary", async () => {
   const expected = [
     "accounting", "approvals", "assets", "audit", "documents", "extraction",
-    "identity", "integrations", "inventory", "organizations", "periods",
+    "guarantees", "identity", "integrations", "inventory", "organizations", "periods",
     "purchases", "reporting", "sales", "tax", "treasury"
   ];
   const actual = (await readdir(modulesDir, { withFileTypes: true }))

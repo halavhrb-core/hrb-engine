@@ -14,8 +14,40 @@ import {
   assertInvoiceChain,
   encodeQrTlv
 } from "../../packages/zatca-readiness/dist/index.js";
+import {
+  evaluateGuarantee
+} from "../../packages/guarantees/dist/index.js";
 
 const iterations = 25_000;
+const guaranteeRules = Object.freeze({
+  version: "guarantee-stress-1",
+  effectiveOn: "2026-01-01",
+  approvedBy: "policy-approver",
+  currency: "SAR",
+  policyLimitMinor: 100_000_000n,
+  tier2FromMinor: 5_000_000n,
+  tier3FromMinor: 25_000_000n,
+  elevatedGoods: ["pharma", "high_value"],
+  premiumRatePpmByGoods: { general: 5_000n },
+  domesticRouteFactorPpm: 1_000_000n,
+  telematicsDiscountPpm: 0n
+});
+const guaranteeInstrument = Object.freeze({
+  id: "instrument-stress",
+  tenantId: "tenant-a",
+  legalEntityId: "entity-a",
+  branchId: "branch-a",
+  kind: "open_cargo_policy",
+  reference: "vault-ref-stress",
+  currency: "SAR",
+  issuerApproved: true,
+  coverageLimitMinor: 100_000_000n,
+  validFrom: "2026-01-01",
+  validTo: "2026-12-31",
+  coveredGoods: ["general"],
+  coversCrossBorder: false,
+  reeferBreakdownClause: false
+});
 const startedAt = performance.now();
 let checksum = 0n;
 
@@ -68,6 +100,26 @@ for (let index = 0; index < iterations; index += 1) {
     { tag: 8, value: "public-key" },
     { tag: 9, value: "ca-signature" }
   ]).length);
+
+  const guarantee = evaluateGuarantee({
+    shipmentReference: `shipment-${index}`,
+    tenantId: "tenant-a",
+    legalEntityId: "entity-a",
+    branchId: "branch-a",
+    shipDate: "2026-07-29",
+    declaredValueMinor: 10_000_000n,
+    currency: "SAR",
+    goodsClass: "general",
+    crossBorder: false,
+    reeferRequired: false,
+    signatureLevel: "simple",
+    telematicsActive: false,
+    evaluatedByActorId: "accountant-1",
+    approvals: [],
+    instruments: [guaranteeInstrument]
+  }, guaranteeRules);
+  assert.equal(guarantee.approved, true);
+  checksum += guarantee.premiumEstimateMinor;
 }
 
 assert.ok(checksum > 0n);
@@ -77,6 +129,7 @@ console.log(JSON.stringify({
   advisoryLifecycles: iterations,
   invoiceChainChecks: iterations,
   qrPayloads: iterations,
+  guaranteeEvaluations: iterations,
   elapsedMs: Math.round(performance.now() - startedAt),
   errors: 0
 }));

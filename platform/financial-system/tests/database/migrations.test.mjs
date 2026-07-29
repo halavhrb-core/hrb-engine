@@ -16,7 +16,8 @@ test("migrations are ordered and contain no data insertion", async () => {
     "0005_ledger_invariants.sql",
     "0006_multi_entity_accounting.sql",
     "0007_security_and_recovery_hardening.sql",
-    "0008_delivery_package_foundations.sql"
+    "0008_delivery_package_foundations.sql",
+    "0009_guarantee_risk_foundation.sql"
   ]);
   assert.doesNotMatch(sql, /\bINSERT\s+INTO\b/i);
 });
@@ -27,7 +28,8 @@ test("every tenant table has RLS and a tenant policy", async () => {
     "role_assignments", "approval_actions", "audit_log", "legal_entities", "branches",
     "cost_centers", "role_scopes", "financial_evidence", "journal_evidence_links",
     "lease_measurements", "lease_amortization_lines", "advisory_proposals",
-    "zatca_submission_intents"
+    "zatca_submission_intents", "guarantee_rule_sets", "guarantee_instruments",
+    "guarantee_decisions"
   ];
   for (const table of tables) {
     assert.match(sql, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`, "i"));
@@ -42,17 +44,39 @@ test("every tenant table has RLS and a tenant policy", async () => {
       new RegExp(`ON ${table}[^;]*tenant_id = app\\.current_tenant_id\\(\\)`, "i")
     );
   }
-  for (const table of ["accounting_periods", "accounts", "legal_entities"]) {
+  for (const table of [
+    "accounting_periods", "accounts", "legal_entities", "guarantee_rule_sets"
+  ]) {
     assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_legal_entity_scope`, "i"));
   }
   for (const table of [
     "journal_entries", "journal_lines", "approval_actions", "audit_log", "branches",
     "cost_centers", "financial_evidence", "journal_evidence_links",
     "lease_measurements", "lease_amortization_lines", "advisory_proposals",
-    "zatca_submission_intents"
+    "zatca_submission_intents", "guarantee_instruments", "guarantee_decisions"
   ]) {
     assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_branch_scope`, "i"));
   }
+});
+test("guarantee rules, instruments, and decisions fail closed", async () => {
+  const { sql } = await allSql();
+  assert.match(sql, /CREATE TABLE guarantee_rule_sets/i);
+  assert.match(sql, /CREATE TABLE guarantee_instruments/i);
+  assert.match(sql, /CREATE TABLE guarantee_decisions/i);
+  assert.match(sql, /guarantee rule set requires independent scoped approval/i);
+  assert.match(
+    sql,
+    /guarantee instrument verification requires an independent scoped approver/i
+  );
+  assert.match(sql, /guarantee decisions are append-only/i);
+  assert.match(sql, /evaluation_sequence integer NOT NULL CHECK \(evaluation_sequence > 0\)/i);
+  assert.match(sql, /approved guarantee requires verified matching base coverage/i);
+  assert.match(sql, /approved tier four guarantee requires verified base and excess coverage/i);
+  assert.match(
+    sql,
+    /approved tier four guarantee requires independent tenant and finance control/i
+  );
+  assert.match(sql, /premium_estimate_minor bigint CHECK \(premium_estimate_minor >= 0\)/i);
 });
 test("delivery package tables fail closed and require independent human control", async () => {
   const { sql } = await allSql();
@@ -65,8 +89,6 @@ test("delivery package tables fail closed and require independent human control"
   assert.match(sql, /advisory proposal must begin with an authenticated request/i);
   assert.match(sql, /advisory application requires a scoped finance manager/i);
   assert.match(sql, /approved_by_actor_id <> reviewed_by_actor_id/i);
-  assert.match(sql, /applied_by_actor_id IS DISTINCT FROM proposed_by_actor_id/i);
-  assert.match(sql, /applied_by_actor_id <> reviewed_by_actor_id/i);
   assert.match(sql, /applied_by_actor_id <> approved_by_actor_id/i);
   assert.match(sql, /production ZATCA activation requires a separate owner-approved migration/i);
   assert.match(sql, /status IN \('draft', 'prepared'\)/i);

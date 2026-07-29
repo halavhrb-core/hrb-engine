@@ -26,6 +26,7 @@ const ids = Object.freeze({
   approver: "30000000-0000-4000-8000-000000000002",
   financeManager: "30000000-0000-4000-8000-000000000003",
   deliveryReviewer: "30000000-0000-4000-8000-000000000004",
+  tenantAdmin: "30000000-0000-4000-8000-000000000005",
   period: "40000000-0000-4000-8000-000000000001",
   cash: "50000000-0000-4000-8000-000000000001",
   revenue: "50000000-0000-4000-8000-000000000002",
@@ -40,7 +41,12 @@ const ids = Object.freeze({
   audit: "80000000-0000-4000-8000-000000000001",
   lease: "90000000-0000-4000-8000-000000000001",
   proposal: "90000000-0000-4000-8000-000000000002",
-  zatcaIntent: "90000000-0000-4000-8000-000000000003"
+  zatcaIntent: "90000000-0000-4000-8000-000000000003",
+  guaranteeRule: "91000000-0000-4000-8000-000000000001",
+  guaranteePolicy: "92000000-0000-4000-8000-000000000001",
+  guaranteeBank: "92000000-0000-4000-8000-000000000002",
+  guaranteeDecision: "93000000-0000-4000-8000-000000000001",
+  guaranteeRejectedDecision: "93000000-0000-4000-8000-000000000002"
 });
 
 function runInContainer(command, args = [], options = {}) {
@@ -249,20 +255,25 @@ function populateRecoveryProbe(database) {
          ('${ids.initiator}', '${ids.tenant}', 'ci-initiator', 'active'),
          ('${ids.approver}', '${ids.tenant}', 'ci-approver', 'active'),
          ('${ids.financeManager}', '${ids.tenant}', 'ci-finance-manager', 'active'),
-         ('${ids.deliveryReviewer}', '${ids.tenant}', 'ci-delivery-reviewer', 'active');
+         ('${ids.deliveryReviewer}', '${ids.tenant}', 'ci-delivery-reviewer', 'active'),
+         ('${ids.tenantAdmin}', '${ids.tenant}', 'ci-tenant-admin', 'active');
      INSERT INTO role_assignments (tenant_id, user_id, role)
        VALUES
          ('${ids.tenant}', '${ids.initiator}', 'accountant'),
          ('${ids.tenant}', '${ids.approver}', 'approver'),
          ('${ids.tenant}', '${ids.financeManager}', 'finance_manager'),
-         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver');
+         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver'),
+         ('${ids.tenant}', '${ids.tenantAdmin}', 'tenant_admin');
      INSERT INTO role_scopes (
        tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
      ) VALUES
          ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchA}', 'branch'),
          ('${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
          ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', '${ids.branchA}', 'branch'),
-         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch');
+         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', NULL, 'legal_entity'),
+         ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver', '${ids.entity}', NULL, 'legal_entity'),
+         ('${ids.tenant}', '${ids.tenantAdmin}', 'tenant_admin', '${ids.entity}', NULL, 'legal_entity');
      INSERT INTO accounting_periods (
        id, tenant_id, legal_entity_id, starts_on, ends_on, status
      ) VALUES (
@@ -727,6 +738,147 @@ function exerciseDeliveryPackages(database) {
   );
 }
 
+function exerciseGuaranteeFoundation(database) {
+  asScopedActor(
+    database,
+    ids.financeManager,
+    ids.branchA,
+    `INSERT INTO guarantee_rule_sets (
+       id, tenant_id, legal_entity_id, version, effective_on, currency,
+       policy_limit_minor, tier2_from_minor, tier3_from_minor, elevated_goods,
+       premium_rates_ppm, domestic_route_factor_ppm,
+       cross_border_route_factor_ppm, telematics_discount_ppm,
+       created_by_actor_id
+     ) VALUES (
+       '${ids.guaranteeRule}', '${ids.tenant}', '${ids.entity}',
+       'ci-guarantee-1', DATE '2026-01-01', 'SAR',
+       100000000, 5000000, 25000000, ARRAY['pharma', 'high_value'],
+       '{"general":5000,"high_value":10000}'::jsonb,
+       1000000, 1250000, 100000, '${ids.financeManager}'
+     );`
+  );
+
+  asScopedActor(
+    database,
+    ids.deliveryReviewer,
+    ids.branchA,
+    `UPDATE guarantee_rule_sets
+     SET status = 'approved',
+         approved_by_actor_id = '${ids.deliveryReviewer}',
+         approved_at = clock_timestamp()
+     WHERE id = '${ids.guaranteeRule}';`
+  );
+
+  asScopedActor(
+    database,
+    ids.initiator,
+    ids.branchA,
+    `INSERT INTO guarantee_instruments (
+       id, tenant_id, legal_entity_id, branch_id, kind, reference, currency,
+       coverage_limit_minor, valid_from, valid_to, covered_goods,
+       covers_cross_border, reefer_breakdown_clause, created_by_actor_id
+     ) VALUES
+       (
+         '${ids.guaranteePolicy}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         'open_cargo_policy', 'CI-POLICY', 'SAR', 100000000,
+         DATE '2026-01-01', DATE '2026-12-31',
+         ARRAY['general', 'perishable', 'pharma', 'high_value'],
+         true, true, '${ids.initiator}'
+       ),
+       (
+         '${ids.guaranteeBank}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         'bank_guarantee', 'CI-BANK', 'SAR', 40000000,
+         DATE '2026-01-01', DATE '2026-12-31', '{}'::text[],
+         false, false, '${ids.initiator}'
+       );`
+  );
+
+  asScopedActor(
+    database,
+    ids.approver,
+    ids.branchA,
+    `UPDATE guarantee_instruments
+     SET status = 'verified',
+         verified_by_actor_id = '${ids.approver}',
+         verified_at = clock_timestamp()
+     WHERE id IN ('${ids.guaranteePolicy}', '${ids.guaranteeBank}');`
+  );
+
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${ids.branchA}', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     INSERT INTO guarantee_decisions (
+       id, tenant_id, legal_entity_id, branch_id, shipment_reference,
+       evaluation_sequence, ship_date, declared_value_minor, currency,
+       goods_class, cross_border, reefer_required, signature_level,
+       sensor_check_passed, electronic_seal_verified, rule_set_id, tier,
+       instrument_ids, tenant_admin_approval_actor_id,
+       finance_manager_approval_actor_id, approved, reason_codes,
+       created_by_actor_id
+     ) VALUES (
+       '${ids.guaranteeDecision}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'CI-SHIPMENT-1', 1, DATE '2026-07-29', 140000000, 'SAR',
+       'high_value', false, false, 'qualified', true, true,
+       '${ids.guaranteeRule}', 'T4_BEYOND_POLICY',
+       ARRAY['${ids.guaranteePolicy}'::uuid],
+       '${ids.tenantAdmin}', '${ids.financeManager}', true, '{}'::text[],
+       '${ids.initiator}'
+     );
+     COMMIT;`,
+    /approved tier four guarantee requires verified base and excess coverage/i
+  );
+
+  asScopedActor(
+    database,
+    ids.initiator,
+    ids.branchA,
+    `INSERT INTO guarantee_decisions (
+       id, tenant_id, legal_entity_id, branch_id, shipment_reference,
+       evaluation_sequence, ship_date, declared_value_minor, currency,
+       goods_class, cross_border, reefer_required, signature_level,
+       sensor_check_passed, electronic_seal_verified, rule_set_id, tier,
+       instrument_ids, tenant_admin_approval_actor_id,
+       finance_manager_approval_actor_id, approved, reason_codes,
+       premium_estimate_minor, created_by_actor_id
+     ) VALUES
+       (
+         '${ids.guaranteeDecision}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         'CI-SHIPMENT-1', 1, DATE '2026-07-29', 140000000, 'SAR',
+         'high_value', false, false, 'qualified', true, true,
+         '${ids.guaranteeRule}', 'T4_BEYOND_POLICY',
+         ARRAY['${ids.guaranteePolicy}'::uuid, '${ids.guaranteeBank}'::uuid],
+         '${ids.tenantAdmin}', '${ids.financeManager}', true, '{}'::text[],
+         1400000, '${ids.initiator}'
+       ),
+       (
+         '${ids.guaranteeRejectedDecision}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         'CI-SHIPMENT-1', 2, DATE '2026-07-29', 140000000, 'USD',
+         'high_value', false, false, 'qualified', true, true,
+         '${ids.guaranteeRule}', 'T4_BEYOND_POLICY', '{}'::uuid[],
+         NULL, NULL, false, ARRAY['RULE_CURRENCY_MISMATCH'],
+         NULL, '${ids.initiator}'
+       );`
+  );
+
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${ids.branchA}', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     UPDATE guarantee_decisions
+     SET reason_codes = ARRAY['DUAL_APPROVAL_REQUIRED']
+     WHERE id = '${ids.guaranteeDecision}';
+     COMMIT;`,
+    /guarantee decisions are append-only/i
+  );
+}
+
 function rlsEntryCount(database, branchId) {
   return query(
     database,
@@ -760,7 +912,8 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     "0005_ledger_invariants.sql",
     "0006_multi_entity_accounting.sql",
     "0007_security_and_recovery_hardening.sql",
-    "0008_delivery_package_foundations.sql"
+    "0008_delivery_package_foundations.sql",
+    "0009_guarantee_risk_foundation.sql"
   ]);
   for (const name of names) {
     const sql = await readFile(new URL(name, migrations), "utf8");
@@ -779,7 +932,7 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     );
   }
 
-  assert.equal(catalogCounts(sourceDatabase), "19|19|17|25|19");
+  assert.equal(catalogCounts(sourceDatabase), "22|22|20|28|22");
   const tableNames = query(
     sourceDatabase,
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
@@ -824,6 +977,7 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
 
   populateRecoveryProbe(sourceDatabase);
   exerciseDeliveryPackages(sourceDatabase);
+  exerciseGuaranteeFoundation(sourceDatabase);
   assert.equal(
     query(sourceDatabase, `SELECT status FROM lease_measurements WHERE id = '${ids.lease}';`),
     "approved"
@@ -838,6 +992,22 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
       `SELECT status FROM zatca_submission_intents WHERE id = '${ids.zatcaIntent}';`
     ),
     "prepared"
+  );
+  assert.equal(
+    query(
+      sourceDatabase,
+      `SELECT approved::text FROM guarantee_decisions
+       WHERE id = '${ids.guaranteeDecision}';`
+    ),
+    "true"
+  );
+  assert.equal(
+    query(
+      sourceDatabase,
+      `SELECT count(*) FROM guarantee_decisions
+       WHERE shipment_reference = 'CI-SHIPMENT-1';`
+    ),
+    "2"
   );
   const branchAEntryCount = query(
     sourceDatabase,
@@ -985,7 +1155,8 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
       reversalSemanticsVerified: true,
       publishedV6UpgradeVerified: true,
       deliveryPackageForwardMigrationVerified: true,
-      deliveryPackageLifecycleVerified: true
+      deliveryPackageLifecycleVerified: true,
+      guaranteeLifecycleVerified: true
     })
   );
 });

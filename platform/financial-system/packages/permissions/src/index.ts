@@ -23,6 +23,10 @@ export type Action =
   | "journal.reverse"
   | "lease.measure"
   | "lease.remeasure"
+  | "guarantee.evaluate"
+  | "guarantee.verify"
+  | "guarantee.approve_rule_set"
+  | "guarantee.read"
   | "advisory.propose"
   | "advisory.review"
   | "advisory.approve"
@@ -43,6 +47,8 @@ const grants: Readonly<Record<Role, readonly Action[]>> = {
     "journal.reverse",
     "lease.measure",
     "lease.remeasure",
+    "guarantee.evaluate",
+    "guarantee.read",
     "advisory.propose",
     "advisory.apply",
     "zatca.prepare",
@@ -55,6 +61,8 @@ const grants: Readonly<Record<Role, readonly Action[]>> = {
     "journal.create",
     "journal.submit",
     "lease.measure",
+    "guarantee.evaluate",
+    "guarantee.read",
     "advisory.propose",
     "zatca.prepare",
     "evidence.read",
@@ -62,12 +70,15 @@ const grants: Readonly<Record<Role, readonly Action[]>> = {
   ],
   approver: [
     "journal.approve",
+    "guarantee.verify",
+    "guarantee.approve_rule_set",
+    "guarantee.read",
     "advisory.review",
     "advisory.approve",
     "evidence.read",
     "report.read"
   ],
-  auditor: ["evidence.read", "report.read", "audit.read"]
+  auditor: ["guarantee.read", "evidence.read", "report.read", "audit.read"]
 };
 
 export interface AuthorizationRequest {
@@ -109,7 +120,12 @@ export function authorize(request: AuthorizationRequest): AuthorizationResult {
     return { decision: "deny", reason: "branch_mismatch" };
   }
   if (
-    (request.action === "journal.approve" || request.action === "advisory.approve") &&
+    (
+      request.action === "journal.approve" ||
+      request.action === "advisory.approve" ||
+      request.action === "guarantee.verify" ||
+      request.action === "guarantee.approve_rule_set"
+    ) &&
     request.initiatorId === request.actorId
   ) {
     return { decision: "deny", reason: "self_approval_prohibited" };

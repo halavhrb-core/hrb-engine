@@ -71,13 +71,21 @@ jobs:
       - name: Run tests
         run: npm test
 
-  financial-postgresql-15-recovery:
-    name: PostgreSQL 15.1 migrations, backup and restore
+  financial-postgresql-recovery:
+    name: PostgreSQL ${{ matrix.expected_version }} migrations, backup and restore
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: supabase/postgres:15.1.1.78
+            expected_version: "15.1"
+          - image: postgres:16
+            expected_version: "16"
     services:
       postgres:
-        image: supabase/postgres:15.1.1.78
+        image: ${{ matrix.image }}
         env:
           POSTGRES_PASSWORD: postgres
           POSTGRES_DB: postgres
@@ -105,5 +113,6 @@ jobs:
       - name: Apply migrations and verify backup/restore
         env:
           HRB_PG_CONTAINER_ID: ${{ job.services.postgres.id }}
+          HRB_EXPECTED_PG_VERSION: ${{ matrix.expected_version }}
           HRB_LEGACY_MIGRATION_REF: 4ccf6e0fb559574fcb062bdf88b562b69b16c647
         run: npm run test:postgres-target

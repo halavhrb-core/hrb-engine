@@ -51,10 +51,18 @@ test("multi-company, branch, and evidence scopes are database-enforced", async (
   assert.match(sql, /document journal requires verified source evidence/i);
   assert.match(sql, /invalid journal lifecycle transition/i);
   assert.match(sql, /approved journal requires an independent approval action/i);
+  assert.match(sql, /reversal must reference a posted journal entry/i);
   assert.match(sql, /journal entries cannot be deleted/i);
-  assert.match(sql, /submitted or posted journal lines are immutable/i);
+  assert.match(sql, /non-draft journal lines are immutable/i);
   assert.match(sql, /financial evidence cannot be deleted/i);
   assert.match(sql, /verified financial evidence is immutable/i);
   assert.match(sql, /submitted or posted journal evidence links are immutable/i);
+  assert.match(sql, /approval_actions_append_only/i);
+  assert.match(
+    sql,
+    /FOREIGN KEY \(tenant_id, legal_entity_id, reversal_of_id\)[^;]*REFERENCES journal_entries\(tenant_id, legal_entity_id, id\)/i
+  );
+  assert.match(sql, /status IN \('draft', 'submitted', 'approved', 'posted', 'rejected', 'reversed'\)/i);
+  assert.match(sql, /journal_entries_one_posted_reversal/i);
   assert.match(sql, /UNIQUE \(tenant_id, legal_entity_id, sequence\)/i);
 });

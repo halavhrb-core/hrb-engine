@@ -199,6 +199,8 @@ CREATE TABLE advisory_proposals (
       AND applied_by_actor_id IS NOT NULL
       AND applied_at IS NOT NULL
       AND approved_by_actor_id <> reviewed_by_actor_id
+      AND applied_by_actor_id IS DISTINCT FROM proposed_by_actor_id
+      AND applied_by_actor_id <> reviewed_by_actor_id
       AND applied_by_actor_id <> approved_by_actor_id
       AND applied_at >= approved_at
       AND rejected_by_actor_id IS NULL
@@ -524,6 +526,8 @@ BEGIN
       OR NEW.approved_by_actor_id IS DISTINCT FROM OLD.approved_by_actor_id
       OR NEW.approved_at IS DISTINCT FROM OLD.approved_at
       OR NEW.applied_by_actor_id IS DISTINCT FROM app.current_actor_id()
+      OR NEW.applied_by_actor_id IS NOT DISTINCT FROM NEW.proposed_by_actor_id
+      OR NEW.applied_by_actor_id = NEW.reviewed_by_actor_id
       OR NEW.applied_by_actor_id = NEW.approved_by_actor_id
       OR NOT app.actor_has_role_scope(
         app.current_actor_id(), 'finance_manager',

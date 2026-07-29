@@ -127,7 +127,6 @@ ALTER TABLE accounts
   ADD CHECK (parent_account_id IS DISTINCT FROM id);
 
 ALTER TABLE journal_entries
-  DROP CONSTRAINT journal_entries_status_check,
   ADD COLUMN legal_entity_id uuid NOT NULL,
   ADD COLUMN branch_id uuid,
   ADD COLUMN recorded_at timestamptz NOT NULL DEFAULT now(),
@@ -144,10 +143,6 @@ ALTER TABLE journal_entries
     REFERENCES accounting_periods(tenant_id, legal_entity_id, id),
   ADD UNIQUE (tenant_id, legal_entity_id, id),
   ADD CHECK (
-    status IN ('draft', 'submitted', 'approved', 'posted', 'rejected', 'reversed')
-  ),
-  ADD CHECK (reversal_of_id IS DISTINCT FROM id),
-  ADD CHECK (
     (source_type = 'document' AND NULLIF(btrim(source_reference), '') IS NOT NULL)
     OR
     (
@@ -155,15 +150,6 @@ ALTER TABLE journal_entries
       AND NULLIF(btrim(source_reason), '') IS NOT NULL
     )
   );
-
-ALTER TABLE journal_entries
-  DROP CONSTRAINT journal_entries_reversal_of_id_fkey,
-  ADD FOREIGN KEY (tenant_id, legal_entity_id, reversal_of_id)
-    REFERENCES journal_entries(tenant_id, legal_entity_id, id);
-
-CREATE UNIQUE INDEX journal_entries_one_posted_reversal
-ON journal_entries (tenant_id, legal_entity_id, reversal_of_id)
-WHERE reversal_of_id IS NOT NULL AND status = 'posted';
 
 ALTER TABLE journal_lines
   ADD COLUMN legal_entity_id uuid NOT NULL,
@@ -340,12 +326,10 @@ BEGIN
     NEW.occurred_on,
     NEW.description,
     NEW.initiator_id,
-    NEW.recorded_at,
     NEW.source_type,
     NEW.source_reference,
     NEW.source_reason,
-    NEW.correlation_id,
-    NEW.reversal_of_id
+    NEW.correlation_id
   ) IS DISTINCT FROM ROW(
     OLD.tenant_id,
     OLD.legal_entity_id,
@@ -354,29 +338,12 @@ BEGIN
     OLD.occurred_on,
     OLD.description,
     OLD.initiator_id,
-    OLD.recorded_at,
     OLD.source_type,
     OLD.source_reference,
     OLD.source_reason,
-    OLD.correlation_id,
-    OLD.reversal_of_id
+    OLD.correlation_id
   ) THEN
     RAISE EXCEPTION 'submitted journal content is immutable';
-  END IF;
-
-  IF NEW.status = 'submitted'
-    AND OLD.status <> 'submitted'
-    AND NEW.reversal_of_id IS NOT NULL
-    AND NOT EXISTS (
-      SELECT 1
-      FROM journal_entries original
-      WHERE original.tenant_id = NEW.tenant_id
-        AND original.legal_entity_id = NEW.legal_entity_id
-        AND original.id = NEW.reversal_of_id
-        AND original.status = 'posted'
-    )
-  THEN
-    RAISE EXCEPTION 'reversal must reference a posted journal entry';
   END IF;
 
   IF NEW.status = 'submitted'
@@ -428,23 +395,21 @@ BEGIN
 END $$;
 
 CREATE OR REPLACE FUNCTION app.protect_posted_lines() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE source_entry_status text;
-DECLARE target_entry_status text;
+DECLARE entry_status text;
+DECLARE target_tenant uuid;
+DECLARE target_entry uuid;
 BEGIN
-  IF TG_OP IN ('UPDATE', 'DELETE') THEN
-    SELECT status INTO source_entry_status
-    FROM journal_entries
-    WHERE id = OLD.entry_id AND tenant_id = OLD.tenant_id;
+  IF TG_OP = 'DELETE' THEN
+    target_tenant := OLD.tenant_id;
+    target_entry := OLD.entry_id;
+  ELSE
+    target_tenant := NEW.tenant_id;
+    target_entry := NEW.entry_id;
   END IF;
-  IF TG_OP IN ('INSERT', 'UPDATE') THEN
-    SELECT status INTO target_entry_status
-    FROM journal_entries
-    WHERE id = NEW.entry_id AND tenant_id = NEW.tenant_id;
-  END IF;
-  IF source_entry_status IN ('submitted', 'approved', 'posted', 'rejected', 'reversed')
-    OR target_entry_status IN ('submitted', 'approved', 'posted', 'rejected', 'reversed')
-  THEN
-    RAISE EXCEPTION 'non-draft journal lines are immutable';
+  SELECT status INTO entry_status FROM journal_entries
+  WHERE id = target_entry AND tenant_id = target_tenant;
+  IF entry_status IN ('submitted', 'approved', 'posted', 'reversed') THEN
+    RAISE EXCEPTION 'submitted or posted journal lines are immutable';
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
   RETURN NEW;
@@ -466,22 +431,21 @@ BEFORE UPDATE OR DELETE ON financial_evidence
 FOR EACH ROW EXECUTE FUNCTION app.protect_financial_evidence();
 
 CREATE FUNCTION app.protect_posted_evidence_link() RETURNS trigger LANGUAGE plpgsql AS $$
-DECLARE source_entry_status text;
-DECLARE target_entry_status text;
+DECLARE entry_status text;
+DECLARE target_tenant uuid;
+DECLARE target_entry uuid;
 BEGIN
-  IF TG_OP IN ('UPDATE', 'DELETE') THEN
-    SELECT status INTO source_entry_status
-    FROM journal_entries
-    WHERE tenant_id = OLD.tenant_id AND id = OLD.entry_id;
+  IF TG_OP = 'DELETE' THEN
+    target_tenant := OLD.tenant_id;
+    target_entry := OLD.entry_id;
+  ELSE
+    target_tenant := NEW.tenant_id;
+    target_entry := NEW.entry_id;
   END IF;
-  IF TG_OP IN ('INSERT', 'UPDATE') THEN
-    SELECT status INTO target_entry_status
-    FROM journal_entries
-    WHERE tenant_id = NEW.tenant_id AND id = NEW.entry_id;
-  END IF;
-  IF (source_entry_status IS NOT NULL AND source_entry_status <> 'draft')
-    OR (target_entry_status IS NOT NULL AND target_entry_status <> 'draft')
-  THEN
+  SELECT status INTO entry_status
+  FROM journal_entries
+  WHERE tenant_id = target_tenant AND id = target_entry;
+  IF entry_status <> 'draft' THEN
     RAISE EXCEPTION 'submitted or posted journal evidence links are immutable';
   END IF;
   IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
@@ -491,10 +455,6 @@ END $$;
 CREATE TRIGGER protect_posted_evidence_link
 BEFORE INSERT OR UPDATE OR DELETE ON journal_evidence_links
 FOR EACH ROW EXECUTE FUNCTION app.protect_posted_evidence_link();
-
-CREATE TRIGGER approval_actions_append_only
-BEFORE UPDATE OR DELETE ON approval_actions
-FOR EACH ROW EXECUTE FUNCTION app.deny_mutation();
 
 CREATE UNIQUE INDEX role_scopes_entity_unique
 ON role_scopes (tenant_id, user_id, role, legal_entity_id)

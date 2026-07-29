@@ -8,19 +8,45 @@ async function allSql() {
 }
 test("migrations are ordered and contain no data insertion", async () => {
   const { names, sql } = await allSql();
-  assert.equal(names.length, 6);
-  assert.deepEqual(names, [...names].sort());
+  assert.deepEqual(names, [
+    "0001_extensions_and_context.sql",
+    "0002_core_ledger.sql",
+    "0003_identity_approval_audit.sql",
+    "0004_rls_and_immutability.sql",
+    "0005_ledger_invariants.sql",
+    "0006_multi_entity_accounting.sql",
+    "0007_security_and_recovery_hardening.sql"
+  ]);
   assert.doesNotMatch(sql, /\bINSERT\s+INTO\b/i);
 });
 test("every tenant table has RLS and a tenant policy", async () => {
   const { sql } = await allSql();
-  for (const table of [
-    "accounting_periods", "accounts", "journal_entries", "journal_lines", "users",
+  const tables = [
+    "organizations", "accounting_periods", "accounts", "journal_entries", "journal_lines", "users",
     "role_assignments", "approval_actions", "audit_log", "legal_entities", "branches",
     "cost_centers", "role_scopes", "financial_evidence", "journal_evidence_links"
-  ]) {
+  ];
+  for (const table of tables) {
     assert.match(sql, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`, "i"));
-    assert.match(sql, new RegExp(`ON ${table}[^;]*tenant_id = app\\.current_tenant_id\\(\\)`, "i"));
+  }
+  assert.match(
+    sql,
+    /ON organizations[^;]*id = app\.current_tenant_id\(\)/i
+  );
+  for (const table of ["users", "role_assignments", "role_scopes"]) {
+    assert.match(
+      sql,
+      new RegExp(`ON ${table}[^;]*tenant_id = app\\.current_tenant_id\\(\\)`, "i")
+    );
+  }
+  for (const table of ["accounting_periods", "accounts", "legal_entities"]) {
+    assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_legal_entity_scope`, "i"));
+  }
+  for (const table of [
+    "journal_entries", "journal_lines", "approval_actions", "audit_log", "branches",
+    "cost_centers", "financial_evidence", "journal_evidence_links"
+  ]) {
+    assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_branch_scope`, "i"));
   }
 });
 test("ledger and audit immutability are enforced by triggers", async () => {
@@ -41,6 +67,10 @@ test("multi-company, branch, and evidence scopes are database-enforced", async (
   assert.match(sql, /CREATE TABLE cost_centers/i);
   assert.match(sql, /CREATE TABLE role_scopes/i);
   assert.match(sql, /current_legal_entity_id/i);
+  assert.match(sql, /current_branch_id/i);
+  assert.match(sql, /has_legal_entity_scope/i);
+  assert.match(sql, /has_branch_scope/i);
+  assert.match(sql, /actor_has_role_scope/i);
   assert.match(sql, /FOREIGN KEY \(tenant_id, legal_entity_id, period_id\)/i);
   assert.match(sql, /FOREIGN KEY \(tenant_id, legal_entity_id, account_id\)/i);
   assert.match(sql, /journal line scope must match its entry/i);
@@ -51,12 +81,25 @@ test("multi-company, branch, and evidence scopes are database-enforced", async (
   assert.match(sql, /document journal requires verified source evidence/i);
   assert.match(sql, /invalid journal lifecycle transition/i);
   assert.match(sql, /approved journal requires an independent approval action/i);
+  assert.match(sql, /approval actor must match the authenticated database actor/i);
+  assert.match(sql, /posting actor lacks the finance manager role and scope/i);
+  assert.match(sql, /submitted journal requires an authenticated initiator action/i);
   assert.match(sql, /reversal must reference a posted journal entry/i);
+  assert.match(sql, /reversal branch must match the original journal branch/i);
+  assert.match(sql, /reversal lines must exactly invert the original journal entry/i);
+  assert.match(sql, /mark_original_reversed/i);
+  assert.match(sql, /journal date is outside its accounting period/i);
+  assert.match(sql, /accounting_periods_no_overlap/i);
+  assert.match(sql, /audit actor must match the authenticated database actor/i);
+  assert.match(sql, /tenant_role_scopes_read_self/i);
+  assert.match(sql, /DROP POLICY tenant_isolation_role_scopes/i);
   assert.match(sql, /journal entries cannot be deleted/i);
   assert.match(sql, /non-draft journal lines are immutable/i);
   assert.match(sql, /financial evidence cannot be deleted/i);
   assert.match(sql, /verified financial evidence is immutable/i);
   assert.match(sql, /submitted or posted journal evidence links are immutable/i);
+  assert.match(sql, /journal evidence scope must match the journal branch/i);
+  assert.match(sql, /source evidence reference must match the journal source reference/i);
   assert.match(sql, /approval_actions_append_only/i);
   assert.match(
     sql,

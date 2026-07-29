@@ -8,8 +8,30 @@ const containerId = process.env.HRB_PG_CONTAINER_ID;
 const databaseUser = "postgres";
 const sourceDatabase = "hrb_financial_source";
 const restoredDatabase = "hrb_financial_restore";
+const legacyProbeDatabase = "hrb_financial_legacy_probe";
 const archivePath = "/tmp/hrb-financial-system.dump";
 const migrations = new URL("../../infrastructure/database/migrations/", import.meta.url);
+const legacyMigrationRef = process.env.HRB_LEGACY_MIGRATION_REF;
+const ids = Object.freeze({
+  tenant: "00000000-0000-4000-8000-000000000001",
+  entity: "10000000-0000-4000-8000-000000000001",
+  branchA: "20000000-0000-4000-8000-000000000001",
+  branchB: "20000000-0000-4000-8000-000000000002",
+  initiator: "30000000-0000-4000-8000-000000000001",
+  approver: "30000000-0000-4000-8000-000000000002",
+  financeManager: "30000000-0000-4000-8000-000000000003",
+  period: "40000000-0000-4000-8000-000000000001",
+  cash: "50000000-0000-4000-8000-000000000001",
+  revenue: "50000000-0000-4000-8000-000000000002",
+  original: "60000000-0000-4000-8000-000000000001",
+  badReversal: "60000000-0000-4000-8000-000000000002",
+  reversal: "60000000-0000-4000-8000-000000000003",
+  branchBEntry: "60000000-0000-4000-8000-000000000004",
+  approvalProbe: "60000000-0000-4000-8000-000000000005",
+  badDate: "60000000-0000-4000-8000-000000000006",
+  evidence: "70000000-0000-4000-8000-000000000001",
+  audit: "80000000-0000-4000-8000-000000000001"
+});
 
 function runInContainer(command, args = [], options = {}) {
   assert.ok(containerId, "HRB_PG_CONTAINER_ID must identify the PostgreSQL service container");
@@ -32,6 +54,7 @@ function runInContainer(command, args = [], options = {}) {
 function query(database, sql) {
   return runInContainer("psql", [
     "--no-psqlrc",
+    "--quiet",
     "--set",
     "ON_ERROR_STOP=1",
     "--username",
@@ -43,6 +66,51 @@ function query(database, sql) {
     "--command",
     sql
   ]);
+}
+
+function executeSql(database, sql) {
+  return runInContainer(
+    "psql",
+    [
+      "--no-psqlrc",
+      "--quiet",
+      "--set",
+      "ON_ERROR_STOP=1",
+      "--username",
+      databaseUser,
+      "--dbname",
+      database
+    ],
+    { input: sql }
+  );
+}
+
+function expectSqlFailure(database, sql, message) {
+  assert.ok(containerId, "HRB_PG_CONTAINER_ID must identify the PostgreSQL service container");
+  const result = spawnSync(
+    "docker",
+    [
+      "exec",
+      "--interactive",
+      containerId,
+      "psql",
+      "--no-psqlrc",
+      "--quiet",
+      "--set",
+      "ON_ERROR_STOP=1",
+      "--username",
+      databaseUser,
+      "--dbname",
+      database
+    ],
+    {
+      encoding: "utf8",
+      input: sql,
+      maxBuffer: 16 * 1024 * 1024
+    }
+  );
+  assert.notEqual(result.status, 0, "SQL operation unexpectedly succeeded");
+  assert.match(`${result.stdout}\n${result.stderr}`, message);
 }
 
 function createEmptyDatabase(name) {
@@ -75,6 +143,23 @@ function canonicalSchema(database) {
     .trim();
 }
 
+function canonicalData(database) {
+  return runInContainer("pg_dump", [
+    "--username",
+    databaseUser,
+    "--dbname",
+    database,
+    "--data-only",
+    "--no-owner",
+    "--no-privileges"
+  ])
+    .replace(/^-- Dumped from database version .*$/gm, "")
+    .replace(/^-- Dumped by pg_dump version .*$/gm, "")
+    .replace(/^\\restrict \S+$/gm, "\\restrict TOKEN")
+    .replace(/^\\unrestrict \S+$/gm, "\\unrestrict TOKEN")
+    .trim();
+}
+
 function catalogCounts(database) {
   return query(
     database,
@@ -89,6 +174,416 @@ function catalogCounts(database) {
   );
 }
 
+function tableRowCounts(database, tableNames) {
+  return Object.fromEntries(
+    tableNames.map((tableName) => [
+      tableName,
+      Number(query(database, `SELECT count(*) FROM public."${tableName}";`))
+    ])
+  );
+}
+
+function asActor(database, actorId, sql) {
+  return executeSql(
+    database,
+    `BEGIN;
+     SELECT set_config('app.actor_id', '${actorId}', true);
+     ${sql}
+     COMMIT;`
+  );
+}
+
+function asScopedActor(database, actorId, branchId, sql) {
+  return executeSql(
+    database,
+    `BEGIN;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', true);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', true);
+     SELECT set_config('app.branch_id', '${branchId}', true);
+     SELECT set_config('app.actor_id', '${actorId}', true);
+     ${sql}
+     COMMIT;`
+  );
+}
+
+function readLegacyMigration(name) {
+  assert.ok(legacyMigrationRef, "HRB_LEGACY_MIGRATION_REF must identify the published v6 baseline");
+  const result = spawnSync(
+    "git",
+    [
+      "show",
+      `${legacyMigrationRef}:platform/financial-system/infrastructure/database/migrations/${name}`
+    ],
+    {
+      encoding: "utf8",
+      maxBuffer: 16 * 1024 * 1024
+    }
+  );
+  assert.equal(result.status, 0, `${name}\n${result.stdout}\n${result.stderr}`);
+  return result.stdout;
+}
+
+function populateRecoveryProbe(database) {
+  executeSql(
+    database,
+    `INSERT INTO organizations (id, legal_name, base_currency)
+       VALUES ('${ids.tenant}', 'CI recovery tenant', 'SAR');
+     INSERT INTO legal_entities (id, tenant_id, code, legal_name, base_currency, status)
+       VALUES ('${ids.entity}', '${ids.tenant}', 'CI-ENTITY', 'CI recovery entity', 'SAR', 'active');
+     INSERT INTO branches (id, tenant_id, legal_entity_id, code, name, status)
+       VALUES
+         ('${ids.branchA}', '${ids.tenant}', '${ids.entity}', 'CI-A', 'CI branch A', 'active'),
+         ('${ids.branchB}', '${ids.tenant}', '${ids.entity}', 'CI-B', 'CI branch B', 'active');
+     INSERT INTO users (id, tenant_id, subject, status)
+       VALUES
+         ('${ids.initiator}', '${ids.tenant}', 'ci-initiator', 'active'),
+         ('${ids.approver}', '${ids.tenant}', 'ci-approver', 'active'),
+         ('${ids.financeManager}', '${ids.tenant}', 'ci-finance-manager', 'active');
+     INSERT INTO role_assignments (tenant_id, user_id, role)
+       VALUES
+         ('${ids.tenant}', '${ids.initiator}', 'accountant'),
+         ('${ids.tenant}', '${ids.approver}', 'approver'),
+         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager');
+     INSERT INTO role_scopes (
+       tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
+     ) VALUES
+         ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', '${ids.branchA}', 'branch');
+     INSERT INTO accounting_periods (
+       id, tenant_id, legal_entity_id, starts_on, ends_on, status
+     ) VALUES (
+       '${ids.period}', '${ids.tenant}', '${ids.entity}', DATE '2026-01-01', DATE '2026-12-31', 'open'
+     );
+     INSERT INTO accounts (
+       id, tenant_id, legal_entity_id, code, name, kind, active, is_contra,
+       normal_balance, posting_allowed
+     ) VALUES
+         ('${ids.cash}', '${ids.tenant}', '${ids.entity}', '1100', 'CI cash', 'asset', true, false, 'debit', true),
+         ('${ids.revenue}', '${ids.tenant}', '${ids.entity}', '4100', 'CI revenue', 'revenue', true, false, 'credit', true);
+     INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reason
+     ) VALUES (
+       '${ids.original}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.period}', 'draft', DATE '2026-02-01', 'CI original entry',
+       '${ids.initiator}', 'manual', 'CI recovery verification'
+     );
+     INSERT INTO journal_lines (
+       tenant_id, legal_entity_id, branch_id, entry_id, account_id, currency,
+       debit_minor, credit_minor
+     ) VALUES
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}', '${ids.cash}', 'SAR', 10000, 0),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}', '${ids.revenue}', 'SAR', 0, 10000);`
+  );
+
+  asActor(
+    database,
+    ids.initiator,
+    `INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}',
+       '${ids.initiator}', 'submit'
+     );
+     UPDATE journal_entries SET status = 'submitted' WHERE id = '${ids.original}';`
+  );
+  asActor(
+    database,
+    ids.approver,
+    `INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}',
+       '${ids.approver}', 'approve'
+     );
+     UPDATE journal_entries SET status = 'approved' WHERE id = '${ids.original}';`
+  );
+  asActor(
+    database,
+    ids.financeManager,
+    `UPDATE journal_entries
+     SET status = 'posted', posted_at = clock_timestamp()
+     WHERE id = '${ids.original}';`
+  );
+
+  executeSql(
+    database,
+    `INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reason, reversal_of_id
+     ) VALUES (
+       '${ids.badReversal}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.period}', 'draft', DATE '2026-02-02', 'CI invalid reversal probe',
+       '${ids.initiator}', 'adjustment', 'CI must fail closed', '${ids.original}'
+     );
+     INSERT INTO journal_lines (
+       tenant_id, legal_entity_id, branch_id, entry_id, account_id, currency,
+       debit_minor, credit_minor
+     ) VALUES
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badReversal}', '${ids.cash}', 'SAR', 10000, 0),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badReversal}', '${ids.revenue}', 'SAR', 0, 10000);`
+  );
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badReversal}',
+       '${ids.initiator}', 'submit'
+     );
+     UPDATE journal_entries SET status = 'submitted' WHERE id = '${ids.badReversal}';
+     COMMIT;`,
+    /reversal lines must exactly invert the original journal entry/i
+  );
+
+  executeSql(
+    database,
+    `INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reason, reversal_of_id
+     ) VALUES (
+       '${ids.reversal}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.period}', 'draft', DATE '2026-02-03', 'CI valid reversal',
+       '${ids.initiator}', 'adjustment', 'CI recovery verification', '${ids.original}'
+     );
+     INSERT INTO journal_lines (
+       tenant_id, legal_entity_id, branch_id, entry_id, account_id, currency,
+       debit_minor, credit_minor
+     ) VALUES
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.reversal}', '${ids.cash}', 'SAR', 0, 10000),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.reversal}', '${ids.revenue}', 'SAR', 10000, 0);`
+  );
+  asActor(
+    database,
+    ids.initiator,
+    `INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.reversal}',
+       '${ids.initiator}', 'submit'
+     );
+     UPDATE journal_entries SET status = 'submitted' WHERE id = '${ids.reversal}';`
+  );
+  asActor(
+    database,
+    ids.approver,
+    `INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.reversal}',
+       '${ids.approver}', 'approve'
+     );
+     UPDATE journal_entries SET status = 'approved' WHERE id = '${ids.reversal}';`
+  );
+  asActor(
+    database,
+    ids.financeManager,
+    `UPDATE journal_entries
+     SET status = 'posted', posted_at = clock_timestamp()
+     WHERE id = '${ids.reversal}';`
+  );
+  assert.equal(
+    query(database, `SELECT status FROM journal_entries WHERE id = '${ids.original}';`),
+    "reversed"
+  );
+
+  executeSql(
+    database,
+    `INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reason
+     ) VALUES
+       (
+         '${ids.branchBEntry}', '${ids.tenant}', '${ids.entity}', '${ids.branchB}',
+         '${ids.period}', 'draft', DATE '2026-02-04', 'CI branch isolation probe',
+         '${ids.initiator}', 'manual', 'CI branch isolation verification'
+       ),
+       (
+         '${ids.approvalProbe}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         '${ids.period}', 'draft', DATE '2026-02-05', 'CI approval identity probe',
+         '${ids.initiator}', 'manual', 'CI approval identity verification'
+       ),
+       (
+         '${ids.badDate}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+         '${ids.period}', 'draft', DATE '2027-01-01', 'CI period boundary probe',
+         '${ids.initiator}', 'manual', 'CI period boundary verification'
+       );
+     INSERT INTO journal_lines (
+       tenant_id, legal_entity_id, branch_id, entry_id, account_id, currency,
+       debit_minor, credit_minor
+     ) VALUES
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.approvalProbe}', '${ids.cash}', 'SAR', 20000, 0),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.approvalProbe}', '${ids.revenue}', 'SAR', 0, 20000),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}', '${ids.cash}', 'SAR', 30000, 0),
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}', '${ids.revenue}', 'SAR', 0, 30000);`
+  );
+  asActor(
+    database,
+    ids.initiator,
+    `INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.approvalProbe}',
+       '${ids.initiator}', 'submit'
+     );
+     UPDATE journal_entries SET status = 'submitted' WHERE id = '${ids.approvalProbe}';`
+  );
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.actor_id', '${ids.approver}', true);
+     INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.approvalProbe}',
+       '${ids.financeManager}', 'approve'
+     );
+     COMMIT;`,
+    /approval actor must match the authenticated database actor/i
+  );
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
+     INSERT INTO approval_actions (
+       tenant_id, legal_entity_id, branch_id, entry_id, actor_id, action
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}',
+       '${ids.initiator}', 'submit'
+     );
+     UPDATE journal_entries SET status = 'submitted' WHERE id = '${ids.badDate}';
+     COMMIT;`,
+    /journal date is outside its accounting period/i
+  );
+
+  executeSql(
+    database,
+    `INSERT INTO financial_evidence (
+       id, tenant_id, legal_entity_id, branch_id, document_type, source_reference,
+       storage_key, content_sha256, version, extraction_status
+     ) VALUES (
+       '${ids.evidence}', '${ids.tenant}', '${ids.entity}', '${ids.branchB}',
+       'attachment', 'CI-EVIDENCE', 'ci/recovery/evidence',
+       repeat('a', 64), 1, 'verified'
+     );`
+  );
+  expectSqlFailure(
+    database,
+    `INSERT INTO journal_evidence_links (
+       tenant_id, legal_entity_id, branch_id, entry_id, evidence_id, relationship
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}',
+       '${ids.evidence}', 'support'
+     );`,
+    /journal evidence scope must match the journal branch/i
+  );
+
+  asScopedActor(
+    database,
+    ids.approver,
+    ids.branchA,
+    `INSERT INTO audit_log (
+       id, tenant_id, legal_entity_id, branch_id, sequence, actor_id, action,
+       resource_type, resource_id, occurred_at, details, previous_hash, hash
+     ) VALUES (
+       '${ids.audit}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}', 0,
+       '${ids.approver}', 'ci.recovery.audit', 'journal_entry', '${ids.original}',
+       clock_timestamp(), '{"probe":"recovery"}'::jsonb, '', ''
+     );`
+  );
+
+  executeSql(
+    database,
+    `CREATE ROLE hrb_rls_probe NOLOGIN;
+     GRANT USAGE ON SCHEMA public, app TO hrb_rls_probe;
+     GRANT SELECT ON ALL TABLES IN SCHEMA public TO hrb_rls_probe;
+     GRANT INSERT ON role_scopes, audit_log TO hrb_rls_probe;`
+  );
+}
+
+function populatePublishedV6Probe(database) {
+  executeSql(
+    database,
+    `INSERT INTO organizations (id, legal_name, base_currency)
+       VALUES ('${ids.tenant}', 'CI published v6 tenant', 'SAR');
+     INSERT INTO legal_entities (id, tenant_id, code, legal_name, base_currency, status)
+       VALUES ('${ids.entity}', '${ids.tenant}', 'CI-V6', 'CI published v6 entity', 'SAR', 'active');
+     INSERT INTO branches (id, tenant_id, legal_entity_id, code, name, status)
+       VALUES ('${ids.branchA}', '${ids.tenant}', '${ids.entity}', 'CI-A', 'CI branch A', 'active');
+     INSERT INTO users (id, tenant_id, subject, status)
+       VALUES
+         ('${ids.initiator}', '${ids.tenant}', 'ci-v6-initiator', 'active'),
+         ('${ids.approver}', '${ids.tenant}', 'ci-v6-approver', 'active');
+     INSERT INTO role_assignments (tenant_id, user_id, role)
+       VALUES
+         ('${ids.tenant}', '${ids.initiator}', 'accountant'),
+         ('${ids.tenant}', '${ids.approver}', 'approver');
+     INSERT INTO role_scopes (
+       tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
+     ) VALUES
+         ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch');
+     INSERT INTO accounting_periods (
+       id, tenant_id, legal_entity_id, starts_on, ends_on, status
+     ) VALUES (
+       '${ids.period}', '${ids.tenant}', '${ids.entity}', DATE '2026-01-01', DATE '2026-12-31', 'open'
+     );
+     INSERT INTO accounts (
+       id, tenant_id, legal_entity_id, code, name, kind, active, is_contra,
+       normal_balance, posting_allowed
+     ) VALUES
+         ('${ids.cash}', '${ids.tenant}', '${ids.entity}', '1100', 'CI v6 cash', 'asset', true, false, 'debit', true),
+         ('${ids.revenue}', '${ids.tenant}', '${ids.entity}', '4100', 'CI v6 revenue', 'revenue', true, false, 'credit', true);
+     INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reference
+     ) VALUES (
+       '${ids.original}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.period}', 'draft', DATE '2026-03-01', 'CI published v6 journal',
+       '${ids.initiator}', 'document', 'CI-V6-EVIDENCE'
+     );
+     INSERT INTO financial_evidence (
+       id, tenant_id, legal_entity_id, branch_id, document_type, source_reference,
+       storage_key, content_sha256, version, extraction_status
+     ) VALUES (
+       '${ids.evidence}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'attachment', 'CI-V6-EVIDENCE', 'ci/v6/evidence',
+       repeat('b', 64), 1, 'verified'
+     );
+     INSERT INTO journal_evidence_links (
+       tenant_id, legal_entity_id, entry_id, evidence_id, relationship
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.original}', '${ids.evidence}', 'source'
+     );
+     INSERT INTO audit_log (
+       id, tenant_id, legal_entity_id, branch_id, sequence, actor_id, action,
+       resource_type, resource_id, occurred_at, details, previous_hash, hash
+     ) VALUES (
+       '${ids.audit}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}', 0,
+       '${ids.initiator}', 'ci.v6.audit', 'journal_entry', '${ids.original}',
+       clock_timestamp(), '{"probe":"published-v6"}'::jsonb, '', ''
+     );`
+  );
+}
+
+function rlsEntryCount(database, branchId) {
+  return query(
+    database,
+    `SET ROLE hrb_rls_probe;
+     WITH context AS MATERIALIZED (
+       SELECT
+         set_config('app.tenant_id', '${ids.tenant}', false),
+         set_config('app.legal_entity_id', '${ids.entity}', false),
+         set_config('app.branch_id', '${branchId}', false),
+         set_config('app.actor_id', '${ids.approver}', false)
+     )
+     SELECT count(*) FROM journal_entries, context;`
+  );
+}
+
 test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore", async () => {
   const binaryVersion = runInContainer("postgres", ["--version"]);
   assert.match(binaryVersion, /PostgreSQL\) 15\.1(?:\D|$)/);
@@ -96,7 +591,15 @@ test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore
 
   createEmptyDatabase(sourceDatabase);
   const names = (await readdir(migrations)).filter((name) => name.endsWith(".sql")).sort();
-  assert.equal(names.length, 6);
+  assert.deepEqual(names, [
+    "0001_extensions_and_context.sql",
+    "0002_core_ledger.sql",
+    "0003_identity_approval_audit.sql",
+    "0004_rls_and_immutability.sql",
+    "0005_ledger_invariants.sql",
+    "0006_multi_entity_accounting.sql",
+    "0007_security_and_recovery_hardening.sql"
+  ]);
   for (const name of names) {
     const sql = await readFile(new URL(name, migrations), "utf8");
     runInContainer(
@@ -114,7 +617,7 @@ test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore
     );
   }
 
-  assert.equal(catalogCounts(sourceDatabase), "15|14|11|15|14");
+  assert.equal(catalogCounts(sourceDatabase), "15|15|13|21|15");
   const tableNames = query(
     sourceDatabase,
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
@@ -146,6 +649,72 @@ test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore
     ),
     "1"
   );
+  assert.equal(
+    query(
+      sourceDatabase,
+      `SELECT count(*)
+       FROM pg_constraint
+       WHERE conname = 'accounting_periods_no_overlap'
+         AND contype = 'x';`
+    ),
+    "1"
+  );
+
+  populateRecoveryProbe(sourceDatabase);
+  const branchAEntryCount = query(
+    sourceDatabase,
+    `SELECT count(*) FROM journal_entries WHERE branch_id = '${ids.branchA}';`
+  );
+  assert.equal(rlsEntryCount(sourceDatabase, ids.branchA), branchAEntryCount);
+  assert.equal(rlsEntryCount(sourceDatabase, ids.branchB), "0");
+  expectSqlFailure(
+    sourceDatabase,
+    `SET ROLE hrb_rls_probe;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', false);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', false);
+     SELECT set_config('app.branch_id', '${ids.branchA}', false);
+     SELECT set_config('app.actor_id', '${ids.approver}', false);
+     INSERT INTO role_scopes (
+       tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
+     ) VALUES (
+       '${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', NULL, 'legal_entity'
+     );`,
+    /row-level security policy|permission denied/i
+  );
+  expectSqlFailure(
+    sourceDatabase,
+    `SET ROLE hrb_rls_probe;
+     SELECT set_config('app.tenant_id', '${ids.tenant}', false);
+     SELECT set_config('app.legal_entity_id', '${ids.entity}', false);
+     SELECT set_config('app.branch_id', '${ids.branchA}', false);
+     SELECT set_config('app.actor_id', '${ids.approver}', false);
+     INSERT INTO audit_log (
+       id, tenant_id, legal_entity_id, branch_id, sequence, actor_id, action,
+       resource_type, resource_id, occurred_at, details, previous_hash, hash
+     ) VALUES (
+       '80000000-0000-4000-8000-000000000002',
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}', 0,
+       '${ids.financeManager}', 'ci.spoof.audit', 'journal_entry', '${ids.original}',
+       clock_timestamp(), '{}'::jsonb, '', ''
+     );`,
+    /audit actor must match the authenticated database actor/i
+  );
+  expectSqlFailure(
+    sourceDatabase,
+    `INSERT INTO accounting_periods (
+       tenant_id, legal_entity_id, starts_on, ends_on, status
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', DATE '2026-06-01', DATE '2027-01-31', 'open'
+     );`,
+    /accounting_periods_no_overlap|conflicting key value violates exclusion constraint/i
+  );
+
+  const sourceRowCounts = tableRowCounts(sourceDatabase, tableNames);
+  assert.ok(
+    Object.values(sourceRowCounts).some((count) => count > 0),
+    "Recovery verification requires transient rows"
+  );
+  const sourceData = canonicalData(sourceDatabase);
 
   runInContainer("pg_dump", [
     "--username",
@@ -177,14 +746,63 @@ test("PostgreSQL 15.1 migrations survive a full custom-format backup and restore
   const sourceSchema = canonicalSchema(sourceDatabase);
   const restoredSchema = canonicalSchema(restoredDatabase);
   assert.equal(restoredSchema, sourceSchema);
+  assert.deepEqual(tableRowCounts(restoredDatabase, tableNames), sourceRowCounts);
+  const restoredData = canonicalData(restoredDatabase);
+  assert.equal(restoredData, sourceData);
+  assert.equal(
+    query(restoredDatabase, `SELECT status FROM journal_entries WHERE id = '${ids.original}';`),
+    "reversed"
+  );
+
+  createEmptyDatabase(legacyProbeDatabase);
+  for (const name of names.slice(0, 6)) {
+    executeSql(legacyProbeDatabase, readLegacyMigration(name));
+  }
+  populatePublishedV6Probe(legacyProbeDatabase);
+  const legacyTableNames = query(
+    legacyProbeDatabase,
+    "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
+  );
+  const legacyCountsBefore = tableRowCounts(
+    legacyProbeDatabase,
+    legacyTableNames.split("\n").filter(Boolean)
+  );
+  executeSql(
+    legacyProbeDatabase,
+    await readFile(new URL(names[6], migrations), "utf8")
+  );
+  assert.equal(catalogCounts(legacyProbeDatabase), catalogCounts(sourceDatabase));
+  assert.equal(canonicalSchema(legacyProbeDatabase), sourceSchema);
+  assert.deepEqual(
+    tableRowCounts(legacyProbeDatabase, legacyTableNames.split("\n").filter(Boolean)),
+    legacyCountsBefore
+  );
+  assert.equal(
+    query(
+      legacyProbeDatabase,
+      `SELECT branch_id
+       FROM journal_evidence_links
+       WHERE entry_id = '${ids.original}' AND evidence_id = '${ids.evidence}';`
+    ),
+    ids.branchA
+  );
+
   console.log(
     JSON.stringify({
       server: query("postgres", "SHOW server_version;"),
       migrationCount: names.length,
       catalogCounts: catalogCounts(sourceDatabase),
+      rowCounts: sourceRowCounts,
       schemaSha256: createHash("sha256").update(sourceSchema).digest("hex"),
+      dataSha256: createHash("sha256").update(sourceData).digest("hex"),
       backupFormat: "custom",
-      restoreVerified: true
+      restoreVerified: true,
+      branchRlsVerified: true,
+      approvalIdentityVerified: true,
+      auditIdentityVerified: true,
+      scopeEscalationDenied: true,
+      reversalSemanticsVerified: true,
+      publishedV6UpgradeVerified: true
     })
   );
 });

@@ -65,6 +65,8 @@ test("delivery package tables fail closed and require independent human control"
   assert.match(sql, /advisory proposal must begin with an authenticated request/i);
   assert.match(sql, /advisory application requires a scoped finance manager/i);
   assert.match(sql, /approved_by_actor_id <> reviewed_by_actor_id/i);
+  assert.match(sql, /applied_by_actor_id IS DISTINCT FROM proposed_by_actor_id/i);
+  assert.match(sql, /applied_by_actor_id <> reviewed_by_actor_id/i);
   assert.match(sql, /applied_by_actor_id <> approved_by_actor_id/i);
   assert.match(sql, /production ZATCA activation requires a separate owner-approved migration/i);
   assert.match(sql, /status IN \('draft', 'prepared'\)/i);

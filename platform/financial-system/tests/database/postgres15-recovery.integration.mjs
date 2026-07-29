@@ -13,8 +13,7 @@ const archivePath = "/tmp/hrb-financial-system.dump";
 const migrations = new URL("../../infrastructure/database/migrations/", import.meta.url);
 const legacyMigrationRef = process.env.HRB_LEGACY_MIGRATION_REF;
 const expectedServerVersion = process.env.HRB_EXPECTED_PG_VERSION ?? "15.1";
-const escapedExpectedServerVersion = expectedServerVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\const legacyMigrationRef = process.env.HRB_LEGACY_MIGRATION_REF;
-const ids = Object.freeze({");
+const escapedExpectedServerVersion = expectedServerVersion.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const expectedServerVersionPattern = new RegExp(
   `^${escapedExpectedServerVersion}(?:\\D|$)`
 );

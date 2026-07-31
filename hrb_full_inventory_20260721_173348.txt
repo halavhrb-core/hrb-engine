@@ -1,0 +1,2402 @@
+===== SERVER =====
+Tue Jul 21 17:33:48 UTC 2026
+   Static hostname: HRB705
+         Icon name: computer-vm
+           Chassis: vm
+        Machine ID: 78c3aaad51574936ae40983d3d513b8c
+           Boot ID: 11c2cecae0a344dc87bcb1fb80796c1f
+    Virtualization: kvm
+  Operating System: AlmaLinux 8.10 (Cerulean Leopard)
+       CPE OS Name: cpe:/o:almalinux:almalinux:8::baseos
+            Kernel: Linux 4.18.0-553.137.1.el8_10.x86_64
+      Architecture: x86-64
+Linux HRB705 4.18.0-553.137.1.el8_10.x86_64 #1 SMP Mon Jun 22 07:09:26 EDT 2026 x86_64 x86_64 x86_64 GNU/Linux
+Filesystem      Size  Used Avail Use% Mounted on
+devtmpfs        5.9G     0  5.9G   0% /dev
+tmpfs           5.9G  588K  5.9G   1% /dev/shm
+tmpfs           5.9G  234M  5.7G   4% /run
+tmpfs           5.9G     0  5.9G   0% /sys/fs/cgroup
+/dev/sda2       237G   21G  204G  10% /
+tmpfs           1.2G     0  1.2G   0% /run/user/0
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/e583edbdbd547a8e41156ebf7b20d3b2fc6e90531de23652e92c7a159c7a03ee
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/027a9ec3c020dca5d4a48dbb74e5245036241f86f16149696f9477af4ae6bbd0
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/0ca732a5a6e7055efe6a769e2e2e6beda4fb006e33d148057ddd1be3e125dcef
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/1758d937ee86500412afe9b7fa0eeaf348362d9e95bd08ad6cff95868ba6ea3b
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/36935c19553b1ce53371affe6d9b2fd633299666734a8e7b05898cb897d6bb63
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/7e2fcc913366eb1ccf0c3d7d1c3f08010837132d208b42b5fd0a01c06322086e
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/6f4679c336295f637adb61d40446dc12afbcf96f2f05486d6ddc96ebe7c4b134
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/6a68ae18aafa4fdf9eefaffe6004bb8f28daafaccab4604ad81369310d7e6ff1
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/cea192db40622fdd23e37b20adc441283a3e2e276eb39e1cf753eaaec33a0547
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/a379099c5eee460581961954356799a47fdda992c42dc343e25017cc46f02402
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/839b245099212ba97563ad7cb2b233fae03a0c606d4bde396b52850d3e360f92
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/6067e1f5fb99c2393dc159aae4f6866e1466d21919c08ac4e8f8f2c001156f8d
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/5144a010a2de6ff86ed07485cd034a929d33af478ba9fc701a883c3c8cc6895d
+overlay         237G   21G  204G  10% /var/lib/docker/rootfs/overlayfs/ed187d6b097d73a4cff18562e5dd93164cd44ea9eb462f020488a63d0aa639b4
+              total        used        free      shared  buff/cache   available
+Mem:           11Gi       3.4Gi       281Mi       359Mi       8.1Gi       7.7Gi
+Swap:            0B          0B          0B
+
+===== OPEN PORTS =====
+Netid State  Recv-Q Send-Q               Local Address:Port  Peer Address:PortProcess                                   
+udp   UNCONN 0      0                          0.0.0.0:41641      0.0.0.0:*    users:(("tailscaled",pid=84536,fd=22))   
+udp   UNCONN 0      0                        127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=132))      
+udp   UNCONN 0      0                        127.0.0.1:323        0.0.0.0:*    users:(("chronyd",pid=703,fd=5))         
+udp   UNCONN 0      0                             [::]:41641         [::]:*    users:(("tailscaled",pid=84536,fd=21))   
+udp   UNCONN 0      0                            [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=119))      
+udp   UNCONN 0      0                            [::1]:323           [::]:*    users:(("chronyd",pid=703,fd=6))         
+tcp   LISTEN 0      128                        0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1800,fd=3))           
+tcp   LISTEN 0      2048                       0.0.0.0:3000       0.0.0.0:*    users:(("docker-proxy",pid=584689,fd=9)) 
+tcp   LISTEN 0      2048                     127.0.0.1:8443       0.0.0.0:*    users:(("docker-proxy",pid=2839179,fd=9))
+tcp   LISTEN 0      2048                100.116.246.46:8443       0.0.0.0:*    users:(("tailscaled",pid=84536,fd=31))   
+tcp   LISTEN 0      2048                100.116.246.46:443        0.0.0.0:*    users:(("tailscaled",pid=84536,fd=24))   
+tcp   LISTEN 0      2048                100.116.246.46:3100       0.0.0.0:*    users:(("tailscaled",pid=84536,fd=30))   
+tcp   LISTEN 0      511                      127.0.0.1:3100       0.0.0.0:*    users:(("node",pid=3942923,fd=18))       
+tcp   LISTEN 0      2048                     127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=157))      
+tcp   LISTEN 0      2048                     127.0.0.1:19999      0.0.0.0:*    users:(("netdata",pid=1072,fd=7))        
+tcp   LISTEN 0      2048                     127.0.0.1:8000       0.0.0.0:*    users:(("docker-proxy",pid=2839140,fd=9))
+tcp   LISTEN 0      2048                100.116.246.46:53866      0.0.0.0:*    users:(("tailscaled",pid=84536,fd=26))   
+tcp   LISTEN 0      2048                     127.0.0.1:5678       0.0.0.0:*    users:(("docker-proxy",pid=2838640,fd=9))
+tcp   LISTEN 0      128                           [::]:22            [::]:*    users:(("sshd",pid=1800,fd=4))           
+tcp   LISTEN 0      2048                          [::]:3000          [::]:*    users:(("docker-proxy",pid=584696,fd=9)) 
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:8443          [::]:*    users:(("tailscaled",pid=84536,fd=29))   
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:443           [::]:*    users:(("tailscaled",pid=84536,fd=28))   
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:3100          [::]:*    users:(("tailscaled",pid=84536,fd=32))   
+tcp   LISTEN 0      2048                         [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=139))      
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:42942         [::]:*    users:(("tailscaled",pid=84536,fd=27))   
+tcp   LISTEN 0      2048                         [::1]:19999         [::]:*    users:(("netdata",pid=1072,fd=6))        
+
+===== RUNNING SERVICES =====
+UNIT                      LOAD   ACTIVE SUB     DESCRIPTION                        
+acpid.service             loaded active running ACPI Event Daemon                  
+auditd.service            loaded active running Security Auditing Service          
+chronyd.service           loaded active running NTP client/server                  
+containerd.service        loaded active running containerd container runtime       
+crond.service             loaded active running Command Scheduler                  
+dbus.service              loaded active running D-Bus System Message Bus           
+docker.service            loaded active running Docker Application Container Engine
+fail2ban.service          loaded active running Fail2Ban Service                   
+firewalld.service         loaded active running firewalld - dynamic firewall daemon
+getty@tty1.service        loaded active running Getty on tty1                      
+hrb-ui-lab.service        loaded active running HRB Live UI Lab                    
+irqbalance.service        loaded active running irqbalance daemon                  
+netdata.service           loaded active running Real time performance monitoring   
+NetworkManager.service    loaded active running Network Manager                    
+php-fpm.service           loaded active running The PHP FastCGI Process Manager    
+polkit.service            loaded active running Authorization Manager              
+rsyslog.service           loaded active running System Logging Service             
+sshd.service              loaded active running OpenSSH server daemon              
+systemd-hostnamed.service loaded active running Hostname Service                   
+systemd-journald.service  loaded active running Journal Service                    
+systemd-logind.service    loaded active running Login Service                      
+systemd-udevd.service     loaded active running udev Kernel Device Manager         
+tailscaled.service        loaded active running Tailscale node agent               
+tuned.service             loaded active running Dynamic System Tuning Daemon       
+user@0.service            loaded active running User Manager for UID 0             
+
+LOAD   = Reflects whether the unit definition was properly loaded.
+ACTIVE = The high-level unit activation state, i.e. generalization of SUB.
+SUB    = The low-level unit activation state, values depend on unit type.
+
+25 loaded units listed. Pass --all to see loaded but inactive units, too.
+To show all installed unit files use 'systemctl list-unit-files'.
+
+===== DOCKER =====
+CONTAINER ID   IMAGE                                    COMMAND                  CREATED       STATUS                PORTS                                                                              NAMES
+ed187d6b097d   hrb-frontend-hrb-frontend                "docker-entrypoint.s…"   3 hours ago   Up 3 hours            0.0.0.0:3000->3000/tcp, [::]:3000->3000/tcp                                        hrb-frontend
+6f4679c33629   docker.n8n.io/n8nio/n8n:latest           "tini -- /docker-ent…"   7 days ago    Up 4 days             127.0.0.1:5678->5678/tcp                                                           hrb-n8n
+6067e1f5fb99   supabase/storage-api:v1.60.4             "docker-entrypoint.s…"   7 days ago    Up 4 days (healthy)   5000/tcp                                                                           supabase-storage
+36935c19553b   supabase/edge-runtime:v1.74.0            "edge-runtime start …"   7 days ago    Up 4 days (healthy)                                                                                      supabase-edge-functions
+7e2fcc913366   supabase/realtime:v2.102.3               "/usr/bin/tini -s -g…"   7 days ago    Up 4 days (healthy)                                                                                      realtime-dev.supabase-realtime
+a379099c5eee   supabase/postgres-meta:v0.96.6           "docker-entrypoint.s…"   7 days ago    Up 4 days (healthy)   8080/tcp                                                                           supabase-meta
+027a9ec3c020   supabase/supavisor:2.9.5                 "/usr/bin/tini -s -g…"   7 days ago    Up 4 days (healthy)                                                                                      supabase-pooler
+5144a010a2de   supabase/gotrue:v2.189.0                 "auth"                   7 days ago    Up 4 days (healthy)                                                                                      supabase-auth
+839b24509921   postgrest/postgrest:v14.12               "postgrest"              7 days ago    Up 4 days (healthy)   3000/tcp                                                                           supabase-rest
+e583edbdbd54   kong/kong:3.9.1                          "/bin/sh /home/kong/…"   7 days ago    Up 4 days (healthy)   127.0.0.1:8000->8000/tcp, 8001-8004/tcp, 127.0.0.1:8443->8443/tcp, 8444-8447/tcp   supabase-kong
+1758d937ee86   supabase/postgres:17.6.1.136             "docker-entrypoint.s…"   7 days ago    Up 4 days (healthy)   5432/tcp                                                                           supabase-db
+0ca732a5a6e7   supabase/studio:2026.07.07-sha-a6a04f2   "docker-entrypoint.s…"   7 days ago    Up 4 days (healthy)   3000/tcp                                                                           supabase-studio
+cea192db4062   darthsim/imgproxy:v3.30.1                "entrypoint.sh imgpr…"   7 days ago    Up 4 days (healthy)   8080/tcp                                                                           supabase-imgproxy
+6a68ae18aafa   postgres:16                              "docker-entrypoint.s…"   7 days ago    Up 4 days (healthy)   5432/tcp                                                                           hrb-postgres
+IMAGE                                    ID             DISK USAGE   CONTENT SIZE   EXTRA
+darthsim/imgproxy:v3.30.1                3b709e4a0e5e        315MB           80MB   U    
+docker.n8n.io/n8nio/n8n:latest           9cb60554716a       2.47GB          384MB   U    
+hrb-frontend-hrb-frontend:latest         efac31955b84        524MB          105MB   U    
+kong/kong:3.9.1                          6addf50e6bd8        496MB          109MB   U    
+node:18-alpine                           8d6421d663b4        181MB         45.3MB        
+postgres:16                              be01cf82fc7d        642MB          166MB   U    
+postgrest/postgrest:v14.12               54000f24847d       27.4MB          6.3MB   U    
+supabase/edge-runtime:v1.74.0            2781daf92394       1.12GB          391MB   U    
+supabase/gotrue:v2.189.0                 385184459f57       81.8MB         26.3MB   U    
+supabase/postgres-meta:v0.96.6           a84cc713585e        504MB         99.2MB   U    
+supabase/postgres:17.6.1.136             f371b5f3f2ac       1.69GB          367MB   U    
+supabase/realtime:v2.102.3               aa1c92c0cf32        528MB          123MB   U    
+supabase/storage-api:v1.60.4             c8eb9858eafe       1.41GB          244MB   U    
+supabase/studio:2026.07.07-sha-a6a04f2   c93ea0e057db       1.63GB          325MB   U    
+supabase/supavisor:2.9.5                 31c2f05b13b1       1.45GB          327MB   U    
+NETWORK ID     NAME                   DRIVER    SCOPE
+1e97188d7ef5   bridge                 bridge    local
+8ab7c3bd6a45   host                   host      local
+016ab40899ce   hrb-frontend_default   bridge    local
+104142a1c138   n8n_hrb_internal       bridge    local
+e8926f2fa53a   none                   null      local
+8aa39eef05df   supabase_default       bridge    local
+DRIVER    VOLUME NAME
+local     2a22d9e56fa157746f1dbc12a31720e97bd2c79b965ff0aa6ae693df3dac6696
+local     barq_bao_data
+local     barq_caddy_data
+local     n8n_n8n_data
+local     n8n_postgres_data
+local     portainer_data
+local     supabase_db-config
+local     supabase_deno-cache
+
+===== DOCKER COMPOSE PROJECTS =====
+NAME                STATUS              CONFIG FILES
+hrb-frontend        running(1)          /opt/hrb-stack/frontend/hrb-frontend/compose.yml
+n8n                 running(2)          /opt/hrb-stack/n8n/compose.yml,/opt/hrb-stack/n8n/compose.tailscale.yml
+supabase            running(11)         /opt/hrb-stack/supabase-project/docker-compose.yml,/opt/hrb-stack/supabase-project/docker-compose.private.yml
+
+===== CONTAINER DETAILS =====
+--- CONTAINER: ed187d6b097d ---
+Name=/hrb-frontend Image=hrb-frontend-hrb-frontend Status=running Ports={"3000/tcp":[{"HostIp":"0.0.0.0","HostPort":"3000"},{"HostIp":"::","HostPort":"3000"}]} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/frontend/hrb-frontend","Destination":"/app","Mode":"rw","RW":true,"Propagation":"rprivate"},{"Type":"volume","Name":"2a22d9e56fa157746f1dbc12a31720e97bd2c79b965ff0aa6ae693df3dac6696","Source":"/var/lib/docker/volumes/2a22d9e56fa157746f1dbc12a31720e97bd2c79b965ff0aa6ae693df3dac6696/_data","Destination":"/app/node_modules","Driver":"local","Mode":"z","RW":true,"Propagation":""}]
+--- CONTAINER: 6f4679c33629 ---
+Name=/hrb-n8n Image=docker.n8n.io/n8nio/n8n:latest Status=running Ports={"5678/tcp":[{"HostIp":"127.0.0.1","HostPort":"5678"}]} Mounts=[{"Type":"volume","Name":"n8n_n8n_data","Source":"/var/lib/docker/volumes/n8n_n8n_data/_data","Destination":"/home/node/.n8n","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+--- CONTAINER: 6067e1f5fb99 ---
+Name=/supabase-storage Image=supabase/storage-api:v1.60.4 Status=running Ports={"5000/tcp":null} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/storage","Destination":"/var/lib/storage","Mode":"rw,z","RW":true,"Propagation":"rprivate"}]
+--- CONTAINER: 36935c19553b ---
+Name=/supabase-edge-functions Image=supabase/edge-runtime:v1.74.0 Status=running Ports={} Mounts=[{"Type":"volume","Name":"supabase_deno-cache","Source":"/var/lib/docker/volumes/supabase_deno-cache/_data","Destination":"/root/.cache/deno","Driver":"local","Mode":"rw","RW":true,"Propagation":""},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/functions","Destination":"/home/deno/functions","Mode":"rw,z","RW":true,"Propagation":"rprivate"}]
+--- CONTAINER: 7e2fcc913366 ---
+Name=/realtime-dev.supabase-realtime Image=supabase/realtime:v2.102.3 Status=running Ports={} Mounts=[]
+--- CONTAINER: a379099c5eee ---
+Name=/supabase-meta Image=supabase/postgres-meta:v0.96.6 Status=running Ports={"8080/tcp":null} Mounts=[]
+--- CONTAINER: 027a9ec3c020 ---
+Name=/supabase-pooler Image=supabase/supavisor:2.9.5 Status=running Ports={} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/pooler/pooler.exs","Destination":"/etc/pooler/pooler.exs","Mode":"ro,z","RW":false,"Propagation":"rprivate"}]
+--- CONTAINER: 5144a010a2de ---
+Name=/supabase-auth Image=supabase/gotrue:v2.189.0 Status=running Ports={} Mounts=[]
+--- CONTAINER: 839b24509921 ---
+Name=/supabase-rest Image=postgrest/postgrest:v14.12 Status=running Ports={"3000/tcp":null} Mounts=[]
+--- CONTAINER: e583edbdbd54 ---
+Name=/supabase-kong Image=kong/kong:3.9.1 Status=running Ports={"8000/tcp":[{"HostIp":"127.0.0.1","HostPort":"8000"}],"8001/tcp":null,"8002/tcp":null,"8003/tcp":null,"8004/tcp":null,"8443/tcp":[{"HostIp":"127.0.0.1","HostPort":"8443"}],"8444/tcp":null,"8445/tcp":null,"8446/tcp":null,"8447/tcp":null} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/api/kong-entrypoint.sh","Destination":"/home/kong/kong-entrypoint.sh","Mode":"ro,z","RW":false,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/api/kong.yml","Destination":"/home/kong/temp.yml","Mode":"ro,z","RW":false,"Propagation":"rprivate"}]
+--- CONTAINER: 1758d937ee86 ---
+Name=/supabase-db Image=supabase/postgres:17.6.1.136 Status=running Ports={"5432/tcp":null} Mounts=[{"Type":"volume","Name":"supabase_db-config","Source":"/var/lib/docker/volumes/supabase_db-config/_data","Destination":"/etc/postgresql-custom","Driver":"local","Mode":"rw","RW":true,"Propagation":""},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/data","Destination":"/var/lib/postgresql/data","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/webhooks.sql","Destination":"/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/jwt.sql","Destination":"/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/_supabase.sql","Destination":"/docker-entrypoint-initdb.d/migrations/97-_supabase.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/logs.sql","Destination":"/docker-entrypoint-initdb.d/migrations/99-logs.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/roles.sql","Destination":"/docker-entrypoint-initdb.d/init-scripts/99-roles.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/pooler.sql","Destination":"/docker-entrypoint-initdb.d/migrations/99-pooler.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/db/realtime.sql","Destination":"/docker-entrypoint-initdb.d/migrations/99-realtime.sql","Mode":"rw,Z","RW":true,"Propagation":"rprivate"}]
+--- CONTAINER: 0ca732a5a6e7 ---
+Name=/supabase-studio Image=supabase/studio:2026.07.07-sha-a6a04f2 Status=running Ports={"3000/tcp":null} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/functions","Destination":"/app/edge-functions","Mode":"ro,z","RW":false,"Propagation":"rprivate"},{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/snippets","Destination":"/app/snippets","Mode":"rw,z","RW":true,"Propagation":"rprivate"}]
+--- CONTAINER: cea192db4062 ---
+Name=/supabase-imgproxy Image=darthsim/imgproxy:v3.30.1 Status=running Ports={"8080/tcp":null} Mounts=[{"Type":"bind","Source":"/opt/hrb-stack/supabase-project/volumes/storage","Destination":"/var/lib/storage","Mode":"rw,z","RW":true,"Propagation":"rprivate"}]
+--- CONTAINER: 6a68ae18aafa ---
+Name=/hrb-postgres Image=postgres:16 Status=running Ports={"5432/tcp":null} Mounts=[{"Type":"volume","Name":"n8n_postgres_data","Source":"/var/lib/docker/volumes/n8n_postgres_data/_data","Destination":"/var/lib/postgresql/data","Driver":"local","Mode":"rw","RW":true,"Propagation":""}]
+
+===== REVERSE PROXY CONFIGURATION =====
+# configuration file /etc/nginx/nginx.conf:
+# For more information on configuration, see:
+#   * Official English Documentation: http://nginx.org/en/docs/
+#   * Official Russian Documentation: http://nginx.org/ru/docs/
+
+user nginx;
+worker_processes auto;
+error_log /var/log/nginx/error.log;
+pid /run/nginx.pid;
+
+# Load dynamic modules. See /usr/share/doc/nginx/README.dynamic.
+include /usr/share/nginx/modules/*.conf;
+
+events {
+    worker_connections 1024;
+}
+
+http {
+    log_format  main  '$remote_addr - $remote_user [$time_local] "$request" '
+                      '$status $body_bytes_sent "$http_referer" '
+                      '"$http_user_agent" "$http_x_forwarded_for"';
+
+    access_log  /var/log/nginx/access.log  main;
+
+    sendfile            on;
+    tcp_nopush          on;
+    tcp_nodelay         on;
+    keepalive_timeout   65;
+    types_hash_max_size 2048;
+
+    include             /etc/nginx/mime.types;
+    default_type        application/octet-stream;
+
+    # Load modular configuration files from the /etc/nginx/conf.d directory.
+    # See http://nginx.org/en/docs/ngx_core_module.html#include
+    # for more information.
+    include /etc/nginx/conf.d/*.conf;
+
+    server {
+        listen       80 default_server;
+        listen       [::]:80 default_server;
+        server_name  _;
+        root         /usr/share/nginx/html;
+
+        # Load configuration files for the default server block.
+        include /etc/nginx/default.d/*.conf;
+
+        location / {
+        }
+
+        error_page 404 /404.html;
+            location = /40x.html {
+        }
+
+        error_page 500 502 503 504 /50x.html;
+            location = /50x.html {
+        }
+    }
+
+# Settings for a TLS enabled server.
+#
+#    server {
+#        listen       443 ssl http2 default_server;
+#        listen       [::]:443 ssl http2 default_server;
+#        server_name  _;
+#        root         /usr/share/nginx/html;
+#
+#        ssl_certificate "/etc/pki/nginx/server.crt";
+#        ssl_certificate_key "/etc/pki/nginx/private/server.key";
+#        ssl_session_cache shared:SSL:1m;
+#        ssl_session_timeout  10m;
+#        ssl_ciphers PROFILE=SYSTEM;
+#        ssl_prefer_server_ciphers on;
+#
+#        # Load configuration files for the default server block.
+#        include /etc/nginx/default.d/*.conf;
+#
+#        location / {
+#        }
+#
+#        error_page 404 /404.html;
+#            location = /40x.html {
+#        }
+#
+#        error_page 500 502 503 504 /50x.html;
+#            location = /50x.html {
+#        }
+#    }
+
+}
+
+
+# configuration file /usr/share/nginx/modules/mod-http-image-filter.conf:
+load_module "/usr/lib64/nginx/modules/ngx_http_image_filter_module.so";
+
+# configuration file /usr/share/nginx/modules/mod-http-perl.conf:
+load_module "/usr/lib64/nginx/modules/ngx_http_perl_module.so";
+
+# configuration file /usr/share/nginx/modules/mod-http-xslt-filter.conf:
+load_module "/usr/lib64/nginx/modules/ngx_http_xslt_filter_module.so";
+
+# configuration file /usr/share/nginx/modules/mod-mail.conf:
+load_module "/usr/lib64/nginx/modules/ngx_mail_module.so";
+
+# configuration file /usr/share/nginx/modules/mod-stream.conf:
+load_module "/usr/lib64/nginx/modules/ngx_stream_module.so";
+
+# configuration file /etc/nginx/mime.types:
+
+types {
+    text/html                                        html htm shtml;
+    text/css                                         css;
+    text/xml                                         xml;
+    image/gif                                        gif;
+    image/jpeg                                       jpeg jpg;
+    application/javascript                           js;
+    application/atom+xml                             atom;
+    application/rss+xml                              rss;
+
+    text/mathml                                      mml;
+    text/plain                                       txt;
+    text/vnd.sun.j2me.app-descriptor                 jad;
+    text/vnd.wap.wml                                 wml;
+    text/x-component                                 htc;
+
+    image/png                                        png;
+    image/svg+xml                                    svg svgz;
+    image/tiff                                       tif tiff;
+    image/vnd.wap.wbmp                               wbmp;
+    image/webp                                       webp;
+    image/x-icon                                     ico;
+    image/x-jng                                      jng;
+    image/x-ms-bmp                                   bmp;
+
+    application/font-woff                            woff;
+    application/java-archive                         jar war ear;
+    application/json                                 json;
+    application/mac-binhex40                         hqx;
+    application/msword                               doc;
+    application/pdf                                  pdf;
+    application/postscript                           ps eps ai;
+    application/rtf                                  rtf;
+    application/vnd.apple.mpegurl                    m3u8;
+    application/vnd.google-earth.kml+xml             kml;
+    application/vnd.google-earth.kmz                 kmz;
+    application/vnd.ms-excel                         xls;
+    application/vnd.ms-fontobject                    eot;
+    application/vnd.ms-powerpoint                    ppt;
+    application/vnd.oasis.opendocument.graphics      odg;
+    application/vnd.oasis.opendocument.presentation  odp;
+    application/vnd.oasis.opendocument.spreadsheet   ods;
+    application/vnd.oasis.opendocument.text          odt;
+    application/vnd.openxmlformats-officedocument.presentationml.presentation
+                                                     pptx;
+    application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
+                                                     xlsx;
+    application/vnd.openxmlformats-officedocument.wordprocessingml.document
+                                                     docx;
+    application/vnd.wap.wmlc                         wmlc;
+    application/x-7z-compressed                      7z;
+    application/x-cocoa                              cco;
+    application/x-java-archive-diff                  jardiff;
+    application/x-java-jnlp-file                     jnlp;
+    application/x-makeself                           run;
+    application/x-perl                               pl pm;
+    application/x-pilot                              prc pdb;
+    application/x-rar-compressed                     rar;
+    application/x-redhat-package-manager             rpm;
+    application/x-sea                                sea;
+    application/x-shockwave-flash                    swf;
+    application/x-stuffit                            sit;
+    application/x-tcl                                tcl tk;
+    application/x-x509-ca-cert                       der pem crt;
+    application/x-xpinstall                          xpi;
+    application/xhtml+xml                            xhtml;
+    application/xspf+xml                             xspf;
+    application/zip                                  zip;
+
+    application/octet-stream                         bin exe dll;
+    application/octet-stream                         deb;
+    application/octet-stream                         dmg;
+    application/octet-stream                         iso img;
+    application/octet-stream                         msi msp msm;
+
+    audio/midi                                       mid midi kar;
+    audio/mpeg                                       mp3;
+    audio/ogg                                        ogg;
+    audio/x-m4a                                      m4a;
+    audio/x-realaudio                                ra;
+
+    video/3gpp                                       3gpp 3gp;
+    video/mp2t                                       ts;
+    video/mp4                                        mp4;
+    video/mpeg                                       mpeg mpg;
+    video/quicktime                                  mov;
+    video/webm                                       webm;
+    video/x-flv                                      flv;
+    video/x-m4v                                      m4v;
+    video/x-mng                                      mng;
+    video/x-ms-asf                                   asx asf;
+    video/x-ms-wmv                                   wmv;
+    video/x-msvideo                                  avi;
+}
+
+# configuration file /etc/nginx/conf.d/admin.conf:
+server {
+    listen 80;
+    server_name admin.brqghaith.com;
+    root /var/www/admin.brqghaith.com;
+    index index.html index.htm;
+}
+
+# configuration file /etc/nginx/conf.d/ai.hrb.it.com.conf:
+server {
+    listen 80;
+    server_name ai.hrb.it.com;
+
+    # غرفة العمليات (الواجهة الرئيسية)
+    location / {
+        proxy_pass http://127.0.0.1:8800;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+
+    # شاشة المراقبة (Netdata) داخلياً
+    location /monitor/ {
+        proxy_pass http://127.0.0.1:19999/;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection "upgrade";
+    }
+}
+
+# configuration file /etc/nginx/conf.d/brqghaith.conf:
+server {
+    listen 80;
+    server_name brqghaith.com;
+    root /var/www/brqghaith.com;
+    index index.html index.htm;
+}
+server {
+    listen 80;
+    server_name www.brqghaith.com;
+    return 301 http://brqghaith.com$request_uri;
+}
+
+# configuration file /etc/nginx/conf.d/hrb.conf:
+server {
+    listen 80;
+    server_name hrb.it.com www.hrb.it.com;
+    location / {
+        proxy_pass http://localhost:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    }
+}
+
+# configuration file /etc/nginx/conf.d/logistics.conf:
+server {
+    listen 80;
+    server_name logistics.brqghaith.com;
+    root /var/www/logistics.brqghaith.com;
+    index index.html index.htm;
+}
+
+# configuration file /etc/nginx/conf.d/php-fpm.conf:
+# PHP-FPM FastCGI server
+# network or unix domain socket configuration
+
+upstream php-fpm {
+        server unix:/run/php-fpm/www.sock;
+}
+
+# configuration file /etc/nginx/conf.d/store.conf:
+server {
+    listen 80;
+    server_name store.brqghaith.com;
+    root /var/www/store.brqghaith.com;
+    index index.html index.htm;
+}
+
+# configuration file /etc/nginx/default.d/php.conf:
+# pass the PHP scripts to FastCGI server
+#
+# See conf.d/php-fpm.conf for socket configuration
+#
+index index.php index.html index.htm;
+
+location ~ \.(php|phar)(/.*)?$ {
+    fastcgi_split_path_info ^(.+\.(?:php|phar))(/.*)$;
+
+    fastcgi_intercept_errors on;
+    fastcgi_index  index.php;
+    include        fastcgi_params;
+    fastcgi_param  SCRIPT_FILENAME  $document_root$fastcgi_script_name;
+    fastcgi_param  PATH_INFO $fastcgi_path_info;
+    fastcgi_pass   php-fpm;
+}
+
+# configuration file /etc/nginx/fastcgi_params:
+
+fastcgi_param  QUERY_STRING       $query_string;
+fastcgi_param  REQUEST_METHOD     $request_method;
+fastcgi_param  CONTENT_TYPE       $content_type;
+fastcgi_param  CONTENT_LENGTH     $content_length;
+
+fastcgi_param  SCRIPT_NAME        $fastcgi_script_name;
+fastcgi_param  REQUEST_URI        $request_uri;
+fastcgi_param  DOCUMENT_URI       $document_uri;
+fastcgi_param  DOCUMENT_ROOT      $document_root;
+fastcgi_param  SERVER_PROTOCOL    $server_protocol;
+fastcgi_param  REQUEST_SCHEME     $scheme;
+fastcgi_param  HTTPS              $https if_not_empty;
+
+fastcgi_param  GATEWAY_INTERFACE  CGI/1.1;
+fastcgi_param  SERVER_SOFTWARE    nginx/$nginx_version;
+
+fastcgi_param  REMOTE_ADDR        $remote_addr;
+fastcgi_param  REMOTE_PORT        $remote_port;
+fastcgi_param  SERVER_ADDR        $server_addr;
+fastcgi_param  SERVER_PORT        $server_port;
+fastcgi_param  SERVER_NAME        $server_name;
+
+# PHP only, required if PHP was built with --enable-force-cgi-redirect
+fastcgi_param  REDIRECT_STATUS    200;
+
+/etc/nginx/mime.types
+/etc/nginx/scgi_params
+/etc/nginx/scgi_params.default
+/etc/nginx/uwsgi_params
+/etc/nginx/nginx.conf
+/etc/nginx/fastcgi.conf.default
+/etc/nginx/uwsgi_params.default
+/etc/nginx/fastcgi_params.default
+/etc/nginx/mime.types.default
+/etc/nginx/default.d/php.conf
+/etc/nginx/fastcgi_params
+/etc/nginx/fastcgi.conf
+/etc/nginx/koi-win
+/etc/nginx/conf.d/brqghaith.confes
+/etc/nginx/conf.d/hrb.conf
+/etc/nginx/conf.d/ai.hrb.it.com.conf
+/etc/nginx/conf.d/php-fpm.conf
+/etc/nginx/conf.d/logistics.conf
+/etc/nginx/conf.d/store.conf
+/etc/nginx/conf.d/brqghaith.conf
+/etc/nginx/conf.d/admin.conf
+/etc/nginx/nginx.conf.default
+/etc/nginx/koi-utf
+/etc/nginx/win-utf
+
+===== WEB ROOTS AND APPLICATIONS =====
+/opt/hrb-backups
+/opt/hrb-backups/20260719-162916/nginx/conf.d/hrb.conf
+/opt/hrb-backups/20260719-162916/nginx/conf.d/ai.hrb.it.com.conf
+/opt/hrb-backups/20260719-162916/nginx/conf.d/logistics.conf
+/opt/hrb-backups/hrb-frontend-20260718-030342
+/opt/hrb-backups/hrb-frontend-20260718-030342/hrb-enterprise-merge
+/opt/hrb-backups/hrb-frontend-20260718-030342/compose.yml
+/opt/hrb-backups/hrb-frontend-20260718-030342/package.json
+/opt/hrb-backups/frontend-20260718-030106/hrb-enterprise-merge
+/opt/hrb-backups/frontend-20260718-030106/compose.yml
+/opt/hrb-backups/frontend-20260718-030106/package.json
+/opt/hrb-backups/frontend-20260718-030018/compose.yml
+/opt/hrb-backups/frontend-20260718-030018/package.json
+/opt/hrb-backups/20260719-163754/nginx/conf.d/hrb.conf
+/opt/hrb-backups/20260719-163754/nginx/conf.d/ai.hrb.it.com.conf
+/opt/hrb-backups/20260719-163754/nginx/conf.d/logistics.conf
+/opt/hrb-backups/frontend-20260718-030052/hrb-enterprise-merge
+/opt/hrb-backups/frontend-20260718-030052/compose.yml
+/opt/hrb-backups/frontend-20260718-030052/package.json
+/opt/hrb-backups/frontend-20260718-030041/hrb-enterprise-merge
+/opt/hrb-backups/frontend-20260718-030041/compose.yml
+/opt/hrb-backups/frontend-20260718-030041/package.json
+/opt/hrb-python-venv
+/opt/hrb-backendcd
+/opt/hrb-control
+/opt/hrb
+/opt/hrb-ui-lab
+/opt/hrb-ui-lab/site/opt/hrb-ui-lab
+/opt/hrb-ui-lab/site/source/docker-compose.yml
+/opt/hrb-ui-lab/site/source/hrb.tar.gz
+/opt/hrb-ui-lab/site/source/hrb_p0.tar.gz
+/opt/hrb-ui-lab/node_modules/negotiator/package.json
+/opt/hrb-ui-lab/node_modules/ua-parser-js/package.json
+/opt/hrb-ui-lab/node_modules/safe-regex/package.json
+/opt/hrb-ui-lab/node_modules/live-server/package.json
+/opt/hrb-ui-lab/node_modules/faye-websocket/package.json
+/opt/hrb-ui-lab/node_modules/@socket.io/component-emitter/package.json
+/opt/hrb-ui-lab/node_modules/mitt/package.json
+/opt/hrb-ui-lab/node_modules/serve-index/package.json
+/opt/hrb-ui-lab/node_modules/anymatch/package.json
+/opt/hrb-ui-lab/node_modules/to-regex-range/package.json
+/opt/hrb-ui-lab/node_modules/apache-crypt/package.json
+/opt/hrb-ui-lab/node_modules/atob/package.json
+/opt/hrb-ui-lab/node_modules/assign-symbols/package.json
+/opt/hrb-ui-lab/node_modules/braces/package.json
+/opt/hrb-ui-lab/node_modules/component-emitter/package.json
+/opt/hrb-ui-lab/node_modules/eazy-logger/package.json
+/opt/hrb-ui-lab/node_modules/safe-buffer/package.json
+/opt/hrb-ui-lab/node_modules/on-finished/package.json
+/opt/hrb-ui-lab/node_modules/color-convert/package.json
+/opt/hrb-ui-lab/node_modules/ansi-styles/package.json
+/opt/hrb-ui-lab/node_modules/get-value/package.json
+/opt/hrb-ui-lab/node_modules/async/package.json
+/opt/hrb-ui-lab/node_modules/object-visit/package.json
+/opt/hrb-ui-lab/node_modules/minimatch/package.json
+/opt/hrb-ui-lab/node_modules/array-unique/package.json
+/opt/hrb-ui-lab/node_modules/browser-sync-ui/package.json
+/opt/hrb-ui-lab/node_modules/mime/package.json
+/opt/hrb-ui-lab/node_modules/map-visit/package.json
+/opt/hrb-ui-lab/node_modules/cors/package.json
+/opt/hrb-ui-lab/node_modules/setprototypeof/package.json
+/opt/hrb-ui-lab/node_modules/bytes/package.json
+/opt/hrb-ui-lab/node_modules/for-in/package.json
+/opt/hrb-ui-lab/node_modules/regex-not/package.json
+/opt/hrb-ui-lab/node_modules/chalk/package.json
+/opt/hrb-ui-lab/node_modules/ws/package.json
+/opt/hrb-ui-lab/node_modules/posix-character-classes/package.json
+/opt/hrb-ui-lab/node_modules/base/package.json
+/opt/hrb-ui-lab/node_modules/mime-types/package.json
+/opt/hrb-ui-lab/node_modules/split-string/package.json
+/opt/hrb-ui-lab/node_modules/extglob/package.json
+/opt/hrb-ui-lab/node_modules/mime-db/package.json
+/opt/hrb-ui-lab/node_modules/escape-html/package.json
+/opt/hrb-ui-lab/node_modules/batch/package.json
+/opt/hrb-ui-lab/node_modules/hasown/package.json
+/opt/hrb-ui-lab/node_modules/http-proxy/package.json
+/opt/hrb-ui-lab/node_modules/resp-modifier/package.json
+/opt/hrb-ui-lab/node_modules/lodash/package.json
+/opt/hrb-ui-lab/node_modules/remove-trailing-separator/package.json
+/opt/hrb-ui-lab/node_modules/yargs-parser/package.json
+/opt/hrb-ui-lab/node_modules/path-is-absolute/package.json
+/opt/hrb-ui-lab/node_modules/immutable/package.json
+/opt/hrb-ui-lab/node_modules/nanomatch/package.json
+/opt/hrb-ui-lab/node_modules/easy-extender/package.json
+/opt/hrb-ui-lab/node_modules/use/package.json
+/opt/hrb-ui-lab/node_modules/readable-stream/package.json
+/opt/hrb-ui-lab/node_modules/arr-flatten/package.json
+/opt/hrb-ui-lab/node_modules/requires-port/package.json
+/opt/hrb-ui-lab/node_modules/snapdragon/package.json
+/opt/hrb-ui-lab/node_modules/object-assign/package.json
+/opt/hrb-ui-lab/node_modules/cookie/package.json
+/opt/hrb-ui-lab/node_modules/ms/package.json
+/opt/hrb-ui-lab/node_modules/ee-first/package.json
+/opt/hrb-ui-lab/node_modules/unix-crypt-td-js/package.json
+/opt/hrb-ui-lab/node_modules/supports-color/package.json
+/opt/hrb-ui-lab/node_modules/util-deprecate/package.json
+/opt/hrb-ui-lab/node_modules/colors/package.json
+/opt/hrb-ui-lab/node_modules/core-util-is/package.json
+/opt/hrb-ui-lab/node_modules/object-copy/package.json
+/opt/hrb-ui-lab/node_modules/browser-sync-client/package.json
+/opt/hrb-ui-lab/node_modules/is-buffer/package.json
+/opt/hrb-ui-lab/node_modules/morgan/package.json
+/opt/hrb-ui-lab/node_modules/process-nextick-args/package.json
+/opt/hrb-ui-lab/node_modules/bs-recipes/package.json
+/opt/hrb-ui-lab/node_modules/is-plain-object/package.json
+/opt/hrb-ui-lab/node_modules/graceful-fs/package.json
+/opt/hrb-ui-lab/node_modules/arr-diff/package.json
+/opt/hrb-ui-lab/node_modules/is-binary-path/package.json
+/opt/hrb-ui-lab/node_modules/base64id/package.json
+/opt/hrb-ui-lab/node_modules/socket.io/package.json
+/opt/hrb-ui-lab/node_modules/kind-of/package.json
+/opt/hrb-ui-lab/node_modules/debug/package.json
+/opt/hrb-ui-lab/node_modules/extend-shallow/package.json
+/opt/hrb-ui-lab/node_modules/emoji-regex/package.json
+/opt/hrb-ui-lab/node_modules/engine.io-parser/package.json
+/opt/hrb-ui-lab/node_modules/serve-static/package.json
+/opt/hrb-ui-lab/node_modules/fs-extra/package.json
+/opt/hrb-ui-lab/node_modules/source-map/package.json
+/opt/hrb-ui-lab/node_modules/is-wsl/package.json
+/opt/hrb-ui-lab/node_modules/picomatch/package.json
+/opt/hrb-ui-lab/node_modules/http-errors/package.json
+/opt/hrb-ui-lab/node_modules/urix/package.json
+/opt/hrb-ui-lab/node_modules/stream-throttle/package.json
+/opt/hrb-ui-lab/node_modules/to-object-path/package.json
+/opt/hrb-ui-lab/node_modules/cache-base/package.json
+/opt/hrb-ui-lab/node_modules/cliui/package.json
+/opt/hrb-ui-lab/node_modules/raw-body/package.json
+/opt/hrb-ui-lab/node_modules/utils-merge/package.json
+/opt/hrb-ui-lab/node_modules/micromatch/package.json
+/opt/hrb-ui-lab/node_modules/function-bind/package.json
+/opt/hrb-ui-lab/node_modules/repeat-string/package.json
+/opt/hrb-ui-lab/node_modules/stream-combiner/package.json
+/opt/hrb-ui-lab/node_modules/engine.io-client/package.json
+/opt/hrb-ui-lab/node_modules/apache-md5/package.json
+/opt/hrb-ui-lab/node_modules/is-accessor-descriptor/package.json
+/opt/hrb-ui-lab/node_modules/collection-visit/package.json
+/opt/hrb-ui-lab/node_modules/inherits/package.json
+/opt/hrb-ui-lab/node_modules/brace-expansion/package.json
+/opt/hrb-ui-lab/node_modules/iconv-lite/package.json
+/opt/hrb-ui-lab/node_modules/set-value/package.json
+/opt/hrb-ui-lab/node_modules/require-directory/package.json
+/opt/hrb-ui-lab/node_modules/unset-value/package.json
+/opt/hrb-ui-lab/node_modules/http-auth/package.json
+/opt/hrb-ui-lab/node_modules/has-flag/package.json
+/opt/hrb-ui-lab/node_modules/uuid/package.json
+/opt/hrb-ui-lab/node_modules/@types/cors/package.json
+/opt/hrb-ui-lab/node_modules/@types/ws/package.json
+/opt/hrb-ui-lab/node_modules/@types/node/package.json
+/opt/hrb-ui-lab/node_modules/through/package.json
+/opt/hrb-ui-lab/node_modules/balanced-match/package.json
+/opt/hrb-ui-lab/node_modules/is-extendable/package.json
+/opt/hrb-ui-lab/node_modules/yargs/helpers/package.json
+/opt/hrb-ui-lab/node_modules/yargs/package.json
+/opt/hrb-ui-lab/node_modules/basic-auth/package.json
+/opt/hrb-ui-lab/node_modules/snapdragon-util/package.json
+/opt/hrb-ui-lab/node_modules/accepts/package.json
+/opt/hrb-ui-lab/node_modules/on-headers/package.json
+/opt/hrb-ui-lab/node_modules/duplexer/package.json
+/opt/hrb-ui-lab/node_modules/is-data-descriptor/package.json
+/opt/hrb-ui-lab/node_modules/fill-range/package.json
+/opt/hrb-ui-lab/node_modules/class-utils/package.json
+/opt/hrb-ui-lab/node_modules/finalhandler/package.json
+/opt/hrb-ui-lab/node_modules/concat-map/package.json
+/opt/hrb-ui-lab/node_modules/has-values/package.json
+/opt/hrb-ui-lab/node_modules/lodash.isfinite/package.json
+/opt/hrb-ui-lab/node_modules/destroy/package.json
+/opt/hrb-ui-lab/node_modules/pause-stream/package.json
+/opt/hrb-ui-lab/node_modules/xmlhttprequest-ssl/package.json
+/opt/hrb-ui-lab/node_modules/from/package.json
+/opt/hrb-ui-lab/node_modules/string-width/package.json
+/opt/hrb-ui-lab/node_modules/resolve-url/package.json
+/opt/hrb-ui-lab/node_modules/readdirp/package.json
+/opt/hrb-ui-lab/node_modules/define-property/package.json
+/opt/hrb-ui-lab/node_modules/async-each/package.json
+/opt/hrb-ui-lab/node_modules/dev-ip/package.json
+/opt/hrb-ui-lab/node_modules/is-glob/package.json
+/opt/hrb-ui-lab/node_modules/mixin-deep/package.json
+/opt/hrb-ui-lab/node_modules/glob-parent/package.json
+/opt/hrb-ui-lab/node_modules/chokidar/package.json
+/opt/hrb-ui-lab/node_modules/upath/package.json
+/opt/hrb-ui-lab/node_modules/expand-brackets/package.json
+/opt/hrb-ui-lab/node_modules/statuses/package.json
+/opt/hrb-ui-lab/node_modules/connect-history-api-fallback/package.json
+/opt/hrb-ui-lab/node_modules/is-extglob/package.json
+/opt/hrb-ui-lab/node_modules/ret/package.json
+/opt/hrb-ui-lab/node_modules/snapdragon-node/package.json
+/opt/hrb-ui-lab/node_modules/to-regex/package.json
+/opt/hrb-ui-lab/node_modules/socket.io-adapter/package.json
+/opt/hrb-ui-lab/node_modules/decode-uri-component/package.json
+/opt/hrb-ui-lab/node_modules/follow-redirects/package.json
+/opt/hrb-ui-lab/node_modules/isobject/package.json
+/opt/hrb-ui-lab/node_modules/is-descriptor/package.json
+/opt/hrb-ui-lab/node_modules/normalize-path/package.json
+/opt/hrb-ui-lab/node_modules/fresh/package.json
+/opt/hrb-ui-lab/node_modules/undici-types/package.json
+/opt/hrb-ui-lab/node_modules/jsonfile/package.json
+/opt/hrb-ui-lab/node_modules/safer-buffer/package.json
+/opt/hrb-ui-lab/node_modules/websocket-driver/package.json
+/opt/hrb-ui-lab/node_modules/portscanner/package.json
+/opt/hrb-ui-lab/node_modules/binary-extensions/package.json
+/opt/hrb-ui-lab/node_modules/string_decoder/package.json
+/opt/hrb-ui-lab/node_modules/engine.io/package.json
+/opt/hrb-ui-lab/node_modules/websocket-extensions/package.json
+/opt/hrb-ui-lab/node_modules/depd/package.json
+/opt/hrb-ui-lab/node_modules/opn/package.json
+/opt/hrb-ui-lab/node_modules/source-map-url/package.json
+/opt/hrb-ui-lab/node_modules/object.pick/package.json
+/opt/hrb-ui-lab/node_modules/is-fullwidth-code-point/package.json
+/opt/hrb-ui-lab/node_modules/range-parser/package.json
+/opt/hrb-ui-lab/node_modules/universalify/package.json
+/opt/hrb-ui-lab/node_modules/wrap-ansi/package.json
+/opt/hrb-ui-lab/node_modules/is-number-like/package.json
+/opt/hrb-ui-lab/node_modules/browser-sync/package.json
+/opt/hrb-ui-lab/node_modules/server-destroy/package.json
+/opt/hrb-ui-lab/node_modules/vary/package.json
+/opt/hrb-ui-lab/node_modules/y18n/package.json
+/opt/hrb-ui-lab/node_modules/repeat-element/package.json
+/opt/hrb-ui-lab/node_modules/static-extend/package.json
+/opt/hrb-ui-lab/node_modules/isarray/package.json
+/opt/hrb-ui-lab/node_modules/bcryptjs/package.json
+/opt/hrb-ui-lab/node_modules/union-value/package.json
+/opt/hrb-ui-lab/node_modules/source-map-resolve/package.json
+/opt/hrb-ui-lab/node_modules/fragment-cache/package.json
+/opt/hrb-ui-lab/node_modules/parseurl/package.json
+/opt/hrb-ui-lab/node_modules/unpipe/package.json
+/opt/hrb-ui-lab/node_modules/commander/package.json
+/opt/hrb-ui-lab/node_modules/proxy-middleware/package.json
+/opt/hrb-ui-lab/node_modules/send/package.json
+/opt/hrb-ui-lab/node_modules/map-stream/package.json
+/opt/hrb-ui-lab/node_modules/strip-ansi/package.json
+/opt/hrb-ui-lab/node_modules/connect/package.json
+/opt/hrb-ui-lab/node_modules/encodeurl/package.json
+/opt/hrb-ui-lab/node_modules/color-name/package.json
+/opt/hrb-ui-lab/node_modules/path-dirname/package.json
+/opt/hrb-ui-lab/node_modules/rx/package.json
+/opt/hrb-ui-lab/node_modules/limiter/package.json
+/opt/hrb-ui-lab/node_modules/has-value/package.json
+/opt/hrb-ui-lab/node_modules/arr-union/package.json
+/opt/hrb-ui-lab/node_modules/ansi-regex/package.json
+/opt/hrb-ui-lab/node_modules/pascalcase/package.json
+/opt/hrb-ui-lab/node_modules/copy-descriptor/package.json
+/opt/hrb-ui-lab/node_modules/async-each-series/package.json
+/opt/hrb-ui-lab/node_modules/socket.io-client/package.json
+/opt/hrb-ui-lab/node_modules/event-stream/package.json
+/opt/hrb-ui-lab/node_modules/is-windows/package.json
+/opt/hrb-ui-lab/node_modules/escalade/package.json
+/opt/hrb-ui-lab/node_modules/toidentifier/package.json
+/opt/hrb-ui-lab/node_modules/socket.io-parser/package.json
+/opt/hrb-ui-lab/node_modules/get-caller-file/package.json
+/opt/hrb-ui-lab/node_modules/split/package.json
+/opt/hrb-ui-lab/node_modules/http-parser-js/package.json
+/opt/hrb-ui-lab/node_modules/map-cache/package.json
+/opt/hrb-ui-lab/node_modules/etag/package.json
+/opt/hrb-ui-lab/node_modules/is-number/package.json
+/opt/hrb-ui-lab/node_modules/eventemitter3/package.json
+/opt/hrb-ui-lab/package.json
+/opt/hrb-source
+/opt/hrb-stack
+/opt/hrb-stack/n8n/compose.yml
+/opt/hrb-stack/n8n/compose.tailscale.yml
+/opt/hrb-stack/supabase-project/dev/docker-compose.dev.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg17.yml
+/opt/hrb-stack/supabase-project/docker-compose.nginx.yml
+/opt/hrb-stack/supabase-project/docker-compose.private.yml
+/opt/hrb-stack/supabase-project/docker-compose.yml
+/opt/hrb-stack/supabase-project/docker-compose.logs.yml
+/opt/hrb-stack/supabase-project/docker-compose.envoy.yml
+/opt/hrb-stack/supabase-project/docker-compose.caddy.yml
+/opt/hrb-stack/supabase-project/docker-compose.rustfs.yml
+/opt/hrb-stack/supabase-project/tests/docker-compose.rustfs.test.yml
+/opt/hrb-stack/supabase-project/tests/docker-compose.s3.test.yml
+/opt/hrb-stack/supabase-project/docker-compose.s3.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg15.yml
+/opt/hrb-stack/frontend/hrb-frontend
+/opt/hrb-stack/frontend/hrb-frontend/hrb-enterprise-merge
+/opt/hrb-stack/frontend/hrb-frontend/compose.yml
+/opt/hrb-stack/frontend/hrb-frontend/package.json
+/opt/hrb-stack/frontend/hrb-frontend/hrb-enterprise-stage
+/opt/hrb-transfer
+/opt/hrb-transfer/HRB_ORIGINAL_SITE_SOURCE.tar.gz
+/opt/hrb.tar.gz
+/var/www/logistics.brqghaith.com
+
+===== GIT REPOSITORIES =====
+
+===== COMPOSE FILE CONTENTS =====
+--- FILE: /opt/hrb-backups/hrb-frontend-20260718-030342/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+--- FILE: /opt/hrb-backups/frontend-20260718-030106/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+--- FILE: /opt/hrb-backups/frontend-20260718-030018/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+--- FILE: /opt/hrb-backups/frontend-20260718-030052/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+--- FILE: /opt/hrb-backups/frontend-20260718-030041/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+--- FILE: /opt/hrb-ui-lab/site/source/docker-compose.yml ---
+name: hrb
+x-base: &base
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging: { driver: "json-file", options: { max-size: "10m", max-file: "5" } }
+
+services:
+  # ── L1 KERNEL DATA ────────────────────────────────────────────
+  postgres:
+    image: postgres:16.4-alpine
+    <<: *base
+    container_name: hrb_postgres
+    environment:
+      POSTGRES_USER: hrb
+      POSTGRES_DB: hrb_kernel
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [postgres_password]
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init/postgres_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+    networks: [kernel_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrb -d hrb_kernel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2.10-alpine
+    <<: *base
+    container_name: hrb_nats
+    command:
+      - "--jetstream"
+      - "--store_dir=/data"
+      - "--http_port=8222"
+      - "--auth_required=true"
+      - "--config=/etc/nats/nats.conf"
+    volumes:
+      - ./data/nats:/data
+      - ./init/nats.conf:/etc/nats/nats.conf:ro
+      - ./secrets/nats_password: REDACTED
+    networks: [bridge_net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8222/healthz"]
+      interval: 5s
+      retries: 20
+
+  openbao:
+    image: openbao/openbao:latest
+    <<: *base
+    container_name: hrb_openbao
+    cap_add: [IPC_LOCK]
+    environment:
+      BAO_ADDR: http://0.0.0.0:8200
+      BAO_API_ADDR: http://openbao:8200
+    volumes:
+      - ./data/openbao:/openbao/file
+      - ./init/openbao.hcl:/openbao/config/openbao.hcl:ro
+    command: server -config=/openbao/config/openbao.hcl
+    networks: [vault_net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"]
+      interval: 5s
+      retries: 30
+
+  openbao_init:
+    image: openbao/openbao:latest
+    container_name: hrb_openbao_init
+    depends_on: { openbao: { condition: service_healthy } }
+    entrypoint: ["/bin/sh", "/init/openbao_init.sh"]
+    environment:
+      BAO_ADDR: http://openbao:8200
+    volumes:
+      - ./init/openbao_init.sh:/init/openbao_init.sh:ro
+      - ./secrets:/secrets
+    networks: [vault_net]
+    restart: "no"
+
+  # ── L2 BRIDGES ────────────────────────────────────────────────
+  grpc_bridge:
+    build: ./bridges/grpc
+    <<: *base
+    container_name: hrb_grpc_bridge
+    environment:
+      GRPC_PORT: 50051
+      GRPC_TLS_CERT: /tls/grpc_bridge.crt
+      GRPC_TLS_KEY: /tls/grpc_bridge.key
+      GRPC_TLS_CA: /tls/grpc_ca.crt
+      KERNEL_URL: http://kernel:8080
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+    secrets: [openbao_root_token]
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/grpc_bridge.crt:/tls/grpc_bridge.crt:ro
+      - ./secrets/grpc_bridge.key:/tls/grpc_bridge.key:ro
+    networks: [bridge_net, kernel_net, vault_net]
+    depends_on:
+      openbao: { condition: service_healthy }
+
+  nats_bridge:
+    build: ./bridges/nats
+    <<: *base
+    container_name: hrb_nats_bridge
+    environment:
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      KERNEL_URL: http://kernel:8080
+    secrets: [nats_password]
+    networks: [bridge_net, kernel_net]
+    depends_on:
+      nats: { condition: service_healthy }
+
+  arrow_bridge:
+    build: ./bridges/arrow
+    <<: *base
+    container_name: hrb_arrow_bridge
+    environment:
+      ARROW_PORT: 8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      POSTGRES_DSN_FILE: /run/secrets/postgres_dsn
+    secrets:
+      - arrow_token
+      - postgres_dsn
+    networks: [bridge_net, kernel_net]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # ── L3 KERNEL ─────────────────────────────────────────────────
+  kernel:
+    build: ./kernel
+    <<: *base
+    container_name: hrb_kernel
+    environment:
+      KERNEL_PORT: 8080
+      POSTGRES_DSN_FILE: /run/secrets/postgres_dsn
+      JWT_SIGNING_KEY_FILE: /run/secrets/kernel_jwt_signing_key
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      GRPC_BRIDGE: grpc_bridge:50051
+      ARROW_BRIDGE: arrow_bridge:8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      TLS_CA: /tls/grpc_ca.crt
+      TLS_CERT: /tls/kernel.crt
+      TLS_KEY: /tls/kernel.key
+    secrets:
+      - postgres_dsn
+      - kernel_jwt_signing_key
+      - openbao_root_token
+      - nats_password
+      - arrow_token
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/kernel.crt:/tls/kernel.crt:ro
+      - ./secrets/kernel.key:/tls/kernel.key:ro
+    networks: [kernel_net, bridge_net, vault_net]
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      openbao: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      retries: 20
+
+  # ── L4 OPS ROOM ───────────────────────────────────────────────
+  ops_room:
+    build: ./ops_room
+    <<: *base
+    container_name: hrb_ops_room
+    environment:
+      OPS_PORT: 9090
+      KERNEL_GRPC: grpc_bridge:50051
+      KERNEL_HTTP: http://kernel:8080
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      ARROW_BRIDGE: arrow_bridge:8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+      ADMIN_PASSWORD_FILE: /run/secrets/ops_room_admin_password
+      JWT_SIGNING_KEY_FILE: /run/secrets/kernel_jwt_signing_key
+      TLS_CA: /tls/grpc_ca.crt
+      TLS_CERT: /tls/ops_room.crt
+      TLS_KEY: /tls/ops_room.key
+    secrets:
+      - nats_password
+      - arrow_token
+      - openbao_root_token
+      - ops_room_admin_password
+      - kernel_jwt_signing_key
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/ops_room.crt:/tls/ops_room.crt:ro
+      - ./secrets/ops_room.key:/tls/ops_room.key:ro
+    networks: [bridge_net, kernel_net, vault_net, edge_net]
+    depends_on:
+      kernel: { condition: service_healthy }
+      grpc_bridge: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:9090/healthz"]
+      interval: 5s
+      retries: 20
+
+  # ── L5 EDGE ───────────────────────────────────────────────────
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *base
+    container_name: hrb_caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HRB_DOMAIN: ${HRB_DOMAIN}
+      HRB_EMAIL: ${HRB_EMAIL}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks: [edge_net]
+    depends_on:
+      kernel: { condition: service_healthy }
+      ops_room: { condition: service_healthy }
+
+networks:
+  kernel_net:   { driver: bridge, internal: true }
+  vault_net:    { driver: bridge, internal: true }
+  bridge_net:   { driver: bridge, internal: true }
+  edge_net:     { driver: bridge }
+
+secrets:
+  postgres_password: REDACTED
+  postgres_dsn:                { file: ./secrets/postgres_dsn }
+  nats_password: REDACTED
+  kernel_jwt_signing_key:      { file: ./secrets/kernel_jwt_signing_key }
+  openbao_root_token: REDACTED
+  ops_room_admin_password: REDACTED
+  arrow_token: REDACTED
+--- FILE: /opt/hrb-stack/n8n/compose.yml ---
+services:
+  postgres:
+    image: postgres:16
+    container_name: hrb-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: n8n
+      POSTGRES_PASSWORD: REDACTED
+      POSTGRES_DB: n8n
+      TZ: Asia/Riyadh
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U n8n -d n8n"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hrb_internal
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: hrb-n8n
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: postgres
+      DB_POSTGRESDB_PORT: 5432
+      DB_POSTGRESDB_DATABASE: n8n
+      DB_POSTGRESDB_USER: n8n
+      DB_POSTGRESDB_PASSWORD: REDACTED
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_RUNNERS_ENABLED: "true"
+      GENERIC_TIMEZONE: Asia/Riyadh
+      TZ: Asia/Riyadh
+    volumes:
+      - n8n_data:/home/node/.n8n
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hrb_internal
+
+volumes:
+  postgres_data:
+  n8n_data:
+
+networks:
+  hrb_internal:
+    driver: bridge
+--- FILE: /opt/hrb-stack/n8n/compose.tailscale.yml ---
+services:
+  n8n:
+    environment:
+      N8N_HOST: "hrb705.tailae4b0d.ts.net"
+      N8N_PROTOCOL: "https"
+      N8N_EDITOR_BASE_URL: "https://hrb705.tailae4b0d.ts.net/"
+      WEBHOOK_URL: "https://hrb705.tailae4b0d.ts.net/"
+      N8N_PROXY_HOPS: "1"
+--- FILE: /opt/hrb-stack/supabase-project/dev/docker-compose.dev.yml ---
+version: "3.8"
+
+services:
+  studio:
+    build:
+      context: ..
+      dockerfile: apps/studio/Dockerfile
+      target: dev
+    ports:
+      - 8082:8082
+    develop:
+      watch:
+        - action: sync
+          path: ../apps/studio
+          target: /app/apps/studio
+          ignore:
+            - node_modules/
+        - action: rebuild
+          path: package.json
+
+  mail:
+    container_name: supabase-mail
+    image: inbucket/inbucket:3.0.3
+    ports:
+      - '2500:2500' # SMTP
+      - '9000:9000' # web interface
+      - '1100:1100' # POP3
+  auth:
+    environment:
+      - GOTRUE_SMTP_USER=
+      - GOTRUE_SMTP_PASS=
+  meta:
+    ports:
+      - 5555:8080
+  db:
+    restart: 'no'
+    volumes:
+      # Always use a fresh database when developing
+      - /var/lib/postgresql/data
+      # Seed data should be inserted last (alphabetical order)
+      - ./dev/data.sql:/docker-entrypoint-initdb.d/seed.sql
+  storage:
+    volumes:
+      - /var/lib/storage
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.pg17.yml ---
+# Postgres 17 override for self-hosted Supabase.
+#
+# NOTE: Postgres 17 is now the default in docker-compose.yml, so this override
+# is redundant for new installs (kept for explicitness / backwards compatibility).
+# Keep the image tag here in sync with the db image in docker-compose.yml.
+#
+# Usage (new install or after upgrade):
+#   docker compose -f docker-compose.yml -f docker-compose.pg17.yml up -d
+#
+# For upgrading an existing Postgres 15 database, run utils/upgrade-pg17.sh first.
+#
+# Note: PG 15 and PG 17 use different postgres UIDs. If starting fresh with a
+# leftover db-config volume from PG 15, you may see
+# "FATAL: invalid secret key". Either remove the old volume or fix ownership.
+# See: docs/guides/self-hosting/postgres-upgrade-17
+
+services:
+  db:
+    image: supabase/postgres:17.6.1.136
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.nginx.yml ---
+services:
+
+  # By default, Kong is used as the API gateway and its ports/env are reset
+  # below so nginx can terminate TLS in front of it.
+  #
+  # When running Envoy instead, e.g.:
+  #   docker compose -f docker-compose.yml -f docker-compose.envoy.yml \
+  #                  -f docker-compose.nginx.yml up -d
+  # comment out the `kong:` block below and uncomment the `api-gw:` block
+  # (and the matching `depends_on` entry further down) so nginx sits in front
+  # of Envoy rather than Kong.
+
+  #api-gw:
+  #  ports: !reset []
+
+  kong:
+    ports: !reset []
+    environment:
+      KONG_PORT_MAPS: "443:8000,443:8443"
+
+  nginx:
+    container_name: supabase-nginx
+    image: jonasal/nginx-certbot:6.2.0-nginx1.31.0
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      #api-gw:
+      #  condition: service_healthy
+      kong:
+        condition: service_healthy
+      studio:
+        condition: service_healthy
+    environment:
+      PROXY_DOMAIN: ${PROXY_DOMAIN}
+      CERTBOT_EMAIL: ${CERTBOT_EMAIL}
+      PROXY_AUTH_USERNAME: ${DASHBOARD_USERNAME}
+      PROXY_AUTH_PASSWORD: REDACTED
+    command:
+      - /bin/bash
+      - -c
+      - |
+        printf '%s:%s\n' "$${PROXY_AUTH_USERNAME}" "$$(openssl passwd -apr1 "$${PROXY_AUTH_PASSWORD}")" > /etc/nginx/user_conf.d/dashboard-passwd && \
+        envsubst '$${PROXY_DOMAIN}' < /etc/nginx/supabase-nginx.conf.tpl > /etc/nginx/user_conf.d/nginx.conf && \
+        /scripts/start_nginx_certbot.sh
+    volumes:
+      - ./volumes/proxy/nginx/supabase-nginx.conf.tpl:/etc/nginx/supabase-nginx.conf.tpl:ro
+      - nginx_letsencrypt:/etc/letsencrypt
+
+volumes:
+  nginx_letsencrypt:
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.private.yml ---
+services:
+  kong:
+    ports: !override
+      - "127.0.0.1:8000:8000/tcp"
+      - "127.0.0.1:8443:8443/tcp"
+
+  supavisor:
+    ports: !override []
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.yml ---
+# Usage
+#   Start:              docker compose up -d
+#   Stop:               docker compose down
+#   Dev mode:           docker compose -f docker-compose.yml -f ./dev/docker-compose.dev.yml up -d
+#   Reset everything:   sh reset.sh
+#
+# Notes:
+#   - Nested variable interpolation (${A:-${B}}) requires podman-compose >= 1.6.0
+#
+
+name: supabase
+
+services:
+
+  studio:
+    container_name: supabase-studio
+    image: supabase/studio:2026.07.07-sha-a6a04f2
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "node -e \"fetch('http://localhost:3000/api/platform/profile').then((r) => {if (r.status !== 200) throw new Error(r.status)})\""
+        ]
+      timeout: 10s
+      interval: 5s
+      retries: 3
+      start_period: 20s
+    environment:
+      # Listen on all IPv4 interfaces
+      HOSTNAME: "0.0.0.0"
+
+      STUDIO_PG_META_URL: http://meta:8080
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: REDACTED
+
+      # See: https://supabase.com/docs/guides/self-hosting/remove-superuser-access
+      POSTGRES_USER_READ_WRITE: postgres
+
+      PG_META_CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+      PGRST_DB_SCHEMAS: ${PGRST_DB_SCHEMAS}
+      PGRST_DB_MAX_ROWS: ${PGRST_DB_MAX_ROWS:-1000}
+      PGRST_DB_EXTRA_SEARCH_PATH: ${PGRST_DB_EXTRA_SEARCH_PATH:-public}
+
+      DEFAULT_ORGANIZATION_NAME: ${STUDIO_DEFAULT_ORGANIZATION}
+      DEFAULT_PROJECT_NAME: ${STUDIO_DEFAULT_PROJECT}
+      OPENAI_API_KEY: REDACTED
+
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      AUTH_JWT_SECRET: REDACTED
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY}
+
+      # See: docker-compose.logs.yml
+      ENABLED_FEATURES_LOGS_ALL: "false"
+
+      SNIPPETS_MANAGEMENT_FOLDER: /app/snippets
+      EDGE_FUNCTIONS_MANAGEMENT_FOLDER: /app/edge-functions
+    volumes:
+      - ./volumes/snippets:/app/snippets:z
+      - ./volumes/functions:/app/edge-functions:ro,z
+
+  kong:
+    container_name: supabase-kong
+    image: kong/kong:3.9.1
+    restart: unless-stopped
+    networks:
+      default:
+        aliases:
+          - api-gw
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    depends_on:
+      studio:
+        condition: service_healthy
+    ports:
+      - ${KONG_HTTP_PORT}:8000/tcp
+      - ${KONG_HTTPS_PORT}:8443/tcp
+    volumes:
+      - ./volumes/api/kong.yml:/home/kong/temp.yml:ro,z
+      - ./volumes/api/kong-entrypoint.sh:/home/kong/kong-entrypoint.sh:ro,z
+      #- ./volumes/api/server.crt:/home/kong/server.crt:ro
+      #- ./volumes/api/server.key:/home/kong/server.key:ro
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /usr/local/kong/kong.yml
+      KONG_ROUTER_FLAVOR: expressions
+      # https://github.com/supabase/cli/issues/14
+      KONG_DNS_ORDER: LAST,A,CNAME
+      KONG_DNS_NOT_FOUND_TTL: 1
+      KONG_PLUGINS: request-transformer,cors,key-auth,acl,basic-auth,request-termination,ip-restriction,post-function
+      KONG_NGINX_PROXY_PROXY_BUFFER_SIZE: 160k
+      KONG_NGINX_PROXY_PROXY_BUFFERS: 64 160k
+      KONG_PROXY_ACCESS_LOG: /dev/stdout combined
+      #KONG_SSL_CERT: /home/kong/server.crt
+      #KONG_SSL_CERT_KEY: /home/kong/server.key
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      ANON_KEY_ASYMMETRIC: ${ANON_KEY_ASYMMETRIC:-}
+      SERVICE_ROLE_KEY_ASYMMETRIC: ${SERVICE_ROLE_KEY_ASYMMETRIC:-}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME}
+      DASHBOARD_PASSWORD: REDACTED
+    entrypoint: ["/bin/sh", "/home/kong/kong-entrypoint.sh"]
+
+  auth:
+    container_name: supabase-auth
+    image: supabase/gotrue:v2.189.0
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://localhost:9999/health"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+    environment:
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: 9999
+      API_EXTERNAL_URL: ${API_EXTERNAL_URL}
+
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgres://supabase_auth_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+
+      GOTRUE_SITE_URL: ${SITE_URL}
+      GOTRUE_URI_ALLOW_LIST: ${ADDITIONAL_REDIRECT_URLS}
+      GOTRUE_DISABLE_SIGNUP: ${DISABLE_SIGNUP}
+
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: ${JWT_EXPIRY}
+
+      # Legacy symmetric HS256 key
+      GOTRUE_JWT_SECRET: REDACTED
+
+      # JSON array of signing JWKs (EC private + legacy symmetric)
+      # For Podman, use: GOTRUE_JWT_KEYS: ${JWT_KEYS}
+      GOTRUE_JWT_KEYS: ${JWT_KEYS:-[]}
+
+      GOTRUE_JWT_ISSUER: ${API_EXTERNAL_URL}
+
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: ${ENABLE_EMAIL_SIGNUP}
+      GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: ${ENABLE_ANONYMOUS_USERS}
+      GOTRUE_MAILER_AUTOCONFIRM: ${ENABLE_EMAIL_AUTOCONFIRM}
+
+      # Uncomment to bypass nonce check in ID Token flow. Commonly set to true when using Google Sign In on mobile.
+      # GOTRUE_EXTERNAL_SKIP_NONCE_CHECK: "true"
+
+      # GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED: "true"
+      # GOTRUE_SMTP_MAX_FREQUENCY: 1s
+      GOTRUE_SMTP_ADMIN_EMAIL: ${SMTP_ADMIN_EMAIL}
+      GOTRUE_SMTP_HOST: ${SMTP_HOST}
+      GOTRUE_SMTP_PORT: ${SMTP_PORT}
+      GOTRUE_SMTP_USER: ${SMTP_USER}
+      GOTRUE_SMTP_PASS: ${SMTP_PASS}
+      GOTRUE_SMTP_SENDER_NAME: ${SMTP_SENDER_NAME}
+      GOTRUE_MAILER_URLPATHS_INVITE: ${MAILER_URLPATHS_INVITE}
+      GOTRUE_MAILER_URLPATHS_CONFIRMATION: ${MAILER_URLPATHS_CONFIRMATION}
+      GOTRUE_MAILER_URLPATHS_RECOVERY: ${MAILER_URLPATHS_RECOVERY}
+      GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: ${MAILER_URLPATHS_EMAIL_CHANGE}
+
+      GOTRUE_EXTERNAL_PHONE_ENABLED: ${ENABLE_PHONE_SIGNUP}
+      GOTRUE_SMS_AUTOCONFIRM: ${ENABLE_PHONE_AUTOCONFIRM}
+
+      # Uncomment to enable OAuth / social login providers.
+      # GOTRUE_EXTERNAL_GOOGLE_ENABLED: ${GOOGLE_ENABLED}
+      # GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      # GOTRUE_EXTERNAL_GOOGLE_SECRET: REDACTED
+      # GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+
+      # GOTRUE_EXTERNAL_GITHUB_ENABLED: ${GITHUB_ENABLED}
+      # GOTRUE_EXTERNAL_GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID}
+      # GOTRUE_EXTERNAL_GITHUB_SECRET: REDACTED
+      # GOTRUE_EXTERNAL_GITHUB_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+
+      # GOTRUE_EXTERNAL_AZURE_ENABLED: ${AZURE_ENABLED}
+      # GOTRUE_EXTERNAL_AZURE_CLIENT_ID: ${AZURE_CLIENT_ID}
+      # GOTRUE_EXTERNAL_AZURE_SECRET: REDACTED
+      # GOTRUE_EXTERNAL_AZURE_REDIRECT_URI: ${API_EXTERNAL_URL}/callback
+
+      # Uncomment to configure SMS delivery (phone auth and phone MFA).
+      # GOTRUE_SMS_PROVIDER: ${SMS_PROVIDER}
+      # GOTRUE_SMS_OTP_EXP: ${SMS_OTP_EXP}
+      # GOTRUE_SMS_OTP_LENGTH: ${SMS_OTP_LENGTH}
+      # GOTRUE_SMS_MAX_FREQUENCY: ${SMS_MAX_FREQUENCY}
+      # GOTRUE_SMS_TEMPLATE: ${SMS_TEMPLATE}
+
+      # Twilio credentials (when SMS_PROVIDER=twilio)
+      # GOTRUE_SMS_TWILIO_ACCOUNT_SID: ${SMS_TWILIO_ACCOUNT_SID}
+      # GOTRUE_SMS_TWILIO_AUTH_TOKEN: REDACTED
+      # GOTRUE_SMS_TWILIO_MESSAGE_SERVICE_SID: ${SMS_TWILIO_MESSAGE_SERVICE_SID}
+
+      # Test OTP mappings for development
+      # GOTRUE_SMS_TEST_OTP: ${SMS_TEST_OTP}
+
+      # Uncomment to configure multi-factor authentication (MFA).
+      # GOTRUE_MFA_TOTP_ENROLL_ENABLED: ${MFA_TOTP_ENROLL_ENABLED}
+      # GOTRUE_MFA_TOTP_VERIFY_ENABLED: ${MFA_TOTP_VERIFY_ENABLED}
+      # GOTRUE_MFA_PHONE_ENROLL_ENABLED: ${MFA_PHONE_ENROLL_ENABLED}
+      # GOTRUE_MFA_PHONE_VERIFY_ENABLED: ${MFA_PHONE_VERIFY_ENABLED}
+      # GOTRUE_MFA_MAX_ENROLLED_FACTORS: ${MFA_MAX_ENROLLED_FACTORS}
+
+      # SAML SSO
+      # See: https://supabase.com/docs/guides/self-hosting/self-hosted-saml-sso
+      # GOTRUE_SAML_ENABLED: ${SAML_ENABLED}
+      # GOTRUE_SAML_PRIVATE_KEY: REDACTED
+      # GOTRUE_SAML_ALLOW_ENCRYPTED_ASSERTIONS: ${SAML_ALLOW_ENCRYPTED_ASSERTIONS}
+      # GOTRUE_SAML_RELAY_STATE_VALIDITY_PERIOD: ${SAML_RELAY_STATE_VALIDITY_PERIOD}
+      # GOTRUE_SAML_RATE_LIMIT_ASSERTION: ${SAML_RATE_LIMIT_ASSERTION}
+      # Optional, defaults to API_EXTERNAL_URL if not set
+      # GOTRUE_SAML_EXTERNAL_URL: ${SAML_EXTERNAL_URL}
+
+      # Uncomment to enable custom access token hook.
+      # See: https://supabase.com/docs/guides/auth/auth-hooks for
+      # full list of hooks and additional details about custom_access_token_hook
+
+      # GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_ENABLED: "true"
+      # GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_URI: "pg-functions://postgres/public/custom_access_token_hook"
+      # GOTRUE_HOOK_CUSTOM_ACCESS_TOKEN_SECRETS: "<standard-base64-secret>"
+
+      # GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_ENABLED: "true"
+      # GOTRUE_HOOK_MFA_VERIFICATION_ATTEMPT_URI: "pg-functions://postgres/public/mfa_verification_attempt"
+
+      # GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_ENABLED: "true"
+      # GOTRUE_HOOK_PASSWORD_VERIFICATION_ATTEMPT_URI: "pg-functions://postgres/public/password_verification_attempt"
+
+      # GOTRUE_HOOK_SEND_SMS_ENABLED: "false"
+      # GOTRUE_HOOK_SEND_SMS_URI: "pg-functions://postgres/public/custom_access_token_hook"
+      # GOTRUE_HOOK_SEND_SMS_SECRETS: "v1,whsec_VGhpcyBpcyBhbiBleGFtcGxlIG9mIGEgc2hvcnRlciBCYXNlNjQgc3RyaW5n"
+
+      # GOTRUE_HOOK_SEND_EMAIL_ENABLED: "false"
+      # GOTRUE_HOOK_SEND_EMAIL_URI: "http://host.docker.internal:54321/functions/v1/email_sender"
+      # GOTRUE_HOOK_SEND_EMAIL_SECRETS: "v1,whsec_VGhpcyBpcyBhbiBleGFtcGxlIG9mIGEgc2hvcnRlciBCYXNlNjQgc3RyaW5n"
+
+  rest:
+    container_name: supabase-rest
+    image: postgrest/postgrest:v14.12
+    restart: unless-stopped
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+    healthcheck:
+      test: [ "CMD", "postgrest", "--ready" ]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    environment:
+      PGRST_DB_URI: postgres://authenticator:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      PGRST_DB_SCHEMAS: ${PGRST_DB_SCHEMAS}
+      PGRST_DB_MAX_ROWS: ${PGRST_DB_MAX_ROWS:-1000}
+      PGRST_DB_EXTRA_SEARCH_PATH: ${PGRST_DB_EXTRA_SEARCH_PATH:-public}
+      PGRST_DB_ANON_ROLE: anon
+
+      PGRST_ADMIN_SERVER_PORT: 3001
+      PGRST_ADMIN_SERVER_HOST: localhost
+
+      # PostgREST accepts a plain-text symmetric secret, a single JWK, or a JWKS.
+      # For Podman, use either PGRST_JWT_SECRET: REDACTED
+      # PGRST_JWT_SECRET: REDACTED
+      PGRST_JWT_SECRET: REDACTED
+
+      PGRST_DB_USE_LEGACY_GUCS: "false"
+      PGRST_APP_SETTINGS_JWT_SECRET: REDACTED
+      PGRST_APP_SETTINGS_JWT_EXP: ${JWT_EXPIRY}
+    command:
+      [
+        "postgrest"
+      ]
+
+  realtime:
+    # This container name looks inconsistent but is correct because realtime constructs tenant id by parsing the subdomain
+    container_name: realtime-dev.supabase-realtime
+    image: supabase/realtime:v2.102.3
+    restart: unless-stopped
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sSfL --head -o /dev/null -H \"Authorization: Bearer ${ANON_KEY}\" http://localhost:4000/api/tenants/realtime-dev/health"
+        ]
+      timeout: 5s
+      interval: 30s
+      retries: 3
+      start_period: 10s
+    environment:
+      PORT: 4000
+      DB_HOST: ${POSTGRES_HOST}
+      DB_PORT: ${POSTGRES_PORT}
+      DB_USER: supabase_admin
+      DB_PASSWORD: REDACTED
+      DB_NAME: ${POSTGRES_DB}
+      DB_AFTER_CONNECT_QUERY: 'SET search_path TO _realtime'
+      DB_ENC_KEY: ${REALTIME_DB_ENC_KEY:-supabaserealtime}
+
+      # Legacy symmetric HS256 key
+      API_JWT_SECRET: REDACTED
+
+      # JWKS for token verification (EC public + legacy symmetric).
+      # For Podman, use: API_JWT_JWKS: ${JWT_JWKS}
+      API_JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
+
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      METRICS_JWT_SECRET: REDACTED
+      ERL_AFLAGS: -proto_dist inet_tcp
+      DNS_NODES: "''"
+      RLIMIT_NOFILE: "10000"
+      APP_NAME: realtime
+      SEED_SELF_HOST: "true"
+      RUN_JANITOR: "true"
+      DISABLE_HEALTHCHECK_LOGGING: "true"
+
+  # To use S3 backed storage: docker compose -f docker-compose.yml -f docker-compose.s3.yml up
+  storage:
+    container_name: supabase-storage
+    image: supabase/storage-api:v1.60.4
+    restart: unless-stopped
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+      rest:
+        condition: service_started
+      imgproxy:
+        condition: service_started
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "wget",
+          "--no-verbose",
+          "--tries=1",
+          "--spider",
+          "http://storage:5000/status"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+      start_period: 10s
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_KEY: ${SERVICE_ROLE_KEY}
+      POSTGREST_URL: http://rest:3000
+
+      # Legacy symmetric HS256 key
+      AUTH_JWT_SECRET: REDACTED
+
+      # JWKS for token verification (EC public + legacy symmetric).
+      # For Podman, use: JWT_JWKS: ${JWT_JWKS}
+      JWT_JWKS: ${JWT_JWKS:-{"keys":[]}}
+
+      DATABASE_URL: postgres://supabase_storage_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      STORAGE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      REQUEST_ALLOW_X_FORWARDED_PATH: "true"
+      FILE_SIZE_LIMIT: 52428800
+      STORAGE_BACKEND: file
+      # S3 bucket when using S3 backend, directory name when using 'file'
+      GLOBAL_S3_BUCKET: ${GLOBAL_S3_BUCKET}
+      # S3 Backend configuration
+      #GLOBAL_S3_ENDPOINT: https://your-s3-endpoint
+      #GLOBAL_S3_PROTOCOL: https
+      #GLOBAL_S3_FORCE_PATH_STYLE: "true"
+      #AWS_ACCESS_KEY_ID: your-access-key-id
+      #AWS_SECRET_ACCESS_KEY: your-secret-access-key
+      FILE_STORAGE_BACKEND_PATH: /var/lib/storage
+      TENANT_ID: ${STORAGE_TENANT_ID}
+      # TODO: https://github.com/supabase/storage-api/issues/55
+      REGION: ${REGION}
+      ENABLE_IMAGE_TRANSFORMATION: "true"
+      IMGPROXY_URL: http://imgproxy:5001
+      # S3 protocol endpoint configuration
+      S3_PROTOCOL_ACCESS_KEY_ID: ${S3_PROTOCOL_ACCESS_KEY_ID}
+      S3_PROTOCOL_ACCESS_KEY_SECRET: REDACTED
+    volumes:
+      - ./volumes/storage:/var/lib/storage:z
+
+  imgproxy:
+    container_name: supabase-imgproxy
+    image: darthsim/imgproxy:v3.30.1
+    restart: unless-stopped
+    volumes:
+      - ./volumes/storage:/var/lib/storage:z
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "imgproxy",
+          "health"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    environment:
+      IMGPROXY_BIND: ":5001"
+      IMGPROXY_LOCAL_FILESYSTEM_ROOT: /
+      IMGPROXY_USE_ETAG: "true"
+      IMGPROXY_AUTO_WEBP: ${IMGPROXY_AUTO_WEBP}
+      IMGPROXY_MAX_SRC_RESOLUTION: 16.8
+
+  meta:
+    container_name: supabase-meta
+    image: supabase/postgres-meta:v0.96.6
+    restart: unless-stopped
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+    environment:
+      PG_META_PORT: 8080
+      PG_META_DB_HOST: ${POSTGRES_HOST}
+      PG_META_DB_PORT: ${POSTGRES_PORT}
+      PG_META_DB_NAME: ${POSTGRES_DB}
+      PG_META_DB_USER: postgres
+      PG_META_DB_PASSWORD: REDACTED
+      CRYPTO_KEY: ${PG_META_CRYPTO_KEY}
+
+  functions:
+    container_name: supabase-edge-functions
+    image: supabase/edge-runtime:v1.74.0
+    restart: unless-stopped
+    volumes:
+      - ./volumes/functions:/home/deno/functions:z
+      - deno-cache:/root/.cache/deno
+    depends_on:
+      kong:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/127.0.0.1/9000'"]
+      interval: 5s
+      timeout: 5s
+      retries: 3
+    environment:
+      # Legacy symmetric HS256 key
+      JWT_SECRET: REDACTED
+      # JWKS for token verification (EC public + legacy symmetric).
+      # For Podman, use: SUPABASE_JWKS: ${JWT_JWKS}
+      SUPABASE_JWKS: ${JWT_JWKS:-{"keys":[]}}
+
+      SUPABASE_URL: http://kong:8000
+      SUPABASE_PUBLIC_URL: ${SUPABASE_PUBLIC_URL}
+      # Legacy API keys (HS256-signed JWTs)
+      SUPABASE_ANON_KEY: ${ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      # New opaque API keys
+      SUPABASE_PUBLISHABLE_KEYS: "{\"default\":\"${SUPABASE_PUBLISHABLE_KEY:-}\"}"
+      SUPABASE_SECRET_KEYS: "{\"default\":\"${SUPABASE_SECRET_KEY:-}\"}"
+      SUPABASE_DB_URL: postgresql://postgres:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+      # TODO: Allow configuring VERIFY_JWT per function.
+      VERIFY_JWT: "${FUNCTIONS_VERIFY_JWT}"
+    command:
+      [
+        "start",
+        "--main-service",
+        "/home/deno/functions/main"
+      ]
+
+  # Comment out everything below this point if you are using an external Postgres database
+  db:
+    container_name: supabase-db
+    # To upgrade an existing Postgres 15 database in place, see utils/upgrade-pg17.sh.
+    image: supabase/postgres:17.6.1.136
+    restart: unless-stopped
+    volumes:
+      - ./volumes/db/realtime.sql:/docker-entrypoint-initdb.d/migrations/99-realtime.sql:Z
+      # Must be superuser to create event trigger
+      - ./volumes/db/webhooks.sql:/docker-entrypoint-initdb.d/init-scripts/98-webhooks.sql:Z
+      # Must be superuser to alter reserved role
+      - ./volumes/db/roles.sql:/docker-entrypoint-initdb.d/init-scripts/99-roles.sql:Z
+      # Initialize the database settings with JWT_SECRET and JWT_EXP
+      - ./volumes/db/jwt.sql:/docker-entrypoint-initdb.d/init-scripts/99-jwt.sql:Z
+      # PGDATA directory is persisted between restarts
+      - ./volumes/db/data:/var/lib/postgresql/data:Z
+      # Changes required for internal supabase data such as _analytics
+      - ./volumes/db/_supabase.sql:/docker-entrypoint-initdb.d/migrations/97-_supabase.sql:Z
+      # Changes required for Analytics support
+      - ./volumes/db/logs.sql:/docker-entrypoint-initdb.d/migrations/99-logs.sql:Z
+      # Changes required for Pooler support
+      - ./volumes/db/pooler.sql:/docker-entrypoint-initdb.d/migrations/99-pooler.sql:Z
+      # Use named volume to persist pgsodium decryption key between restarts
+      - db-config:/etc/postgresql-custom
+    healthcheck:
+      test:
+        [
+        "CMD",
+        "pg_isready",
+        "-U",
+        "postgres",
+        "-h",
+        "localhost"
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    environment:
+      POSTGRES_HOST: /var/run/postgresql
+      PGPORT: ${POSTGRES_PORT}
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      PGPASSWORD: REDACTED
+      POSTGRES_PASSWORD: REDACTED
+      PGDATABASE: ${POSTGRES_DB}
+      POSTGRES_DB: ${POSTGRES_DB}
+      JWT_SECRET: REDACTED
+      JWT_EXP: ${JWT_EXPIRY}
+    command:
+      [
+        "postgres",
+        "-c",
+        "config_file=/etc/postgresql/postgresql.conf",
+        "-c",
+        "log_min_messages=fatal" # prevents Realtime polling queries from appearing in logs
+      ]
+
+  # Update the DATABASE_URL if you are using an external Postgres database
+  supavisor:
+    container_name: supabase-pooler
+    image: supabase/supavisor:2.9.5
+    restart: unless-stopped
+    ports:
+      - ${POSTGRES_PORT}:5432
+      - ${POOLER_PROXY_PORT_TRANSACTION}:6543
+    volumes:
+      - ./volumes/pooler/pooler.exs:/etc/pooler/pooler.exs:ro,z
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "-sSfL",
+          "--head",
+          "-o",
+          "/dev/null",
+          "http://127.0.0.1:4000/api/health"
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      POSTGRES_PORT: ${POSTGRES_PORT}
+      POSTGRES_HOST: ${POSTGRES_HOST}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_PASSWORD: REDACTED
+      DATABASE_URL: ecto://supabase_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/_supabase
+      CLUSTER_POSTGRES: "true"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE}
+      VAULT_ENC_KEY: ${VAULT_ENC_KEY}
+      API_JWT_SECRET: REDACTED
+      METRICS_JWT_SECRET: REDACTED
+      REGION: local
+      ERL_AFLAGS: -proto_dist inet_tcp
+      POOLER_TENANT_ID: ${POOLER_TENANT_ID}
+      POOLER_DEFAULT_POOL_SIZE: ${POOLER_DEFAULT_POOL_SIZE}
+      POOLER_MAX_CLIENT_CONN: ${POOLER_MAX_CLIENT_CONN}
+      POOLER_POOL_MODE: transaction
+      DB_POOL_SIZE: ${POOLER_DB_POOL_SIZE}
+    command:
+      [
+        "/bin/sh",
+        "-c",
+        "/app/bin/migrate && /app/bin/supavisor eval \"$$(cat /etc/pooler/pooler.exs)\" && /app/bin/server"
+      ]
+
+volumes:
+  db-config:
+  deno-cache:
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.logs.yml ---
+# This override adds the following to the self-hosted Supabase configuration:
+#   - Logflare: Log management and event analytics platform
+#   - Vector: High-performance observability data pipeline for logs
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.logs.yml up -d
+
+services:
+
+  studio:
+    depends_on:
+      analytics:
+        condition: service_healthy
+    environment:
+      LOGFLARE_PRIVATE_ACCESS_TOKEN: REDACTED
+      LOGFLARE_URL: http://analytics:4000
+      ENABLED_FEATURES_LOGS_ALL: "true"
+
+  analytics:
+    container_name: supabase-analytics
+    image: supabase/logflare:1.43.1
+    restart: unless-stopped
+    #ports:
+    #  - 4000:4000
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "curl -sSfL -o /dev/null http://localhost:4000/health"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 10
+      start_period: 30s
+    depends_on:
+      db:
+        # Disable this if you are using an external Postgres database
+        condition: service_healthy
+    environment:
+      LOGFLARE_NODE_HOST: 127.0.0.1
+
+      DB_USERNAME: supabase_admin
+      DB_DATABASE: _supabase
+      DB_HOSTNAME: ${POSTGRES_HOST}
+      DB_PORT: ${POSTGRES_PORT}
+      DB_PASSWORD: REDACTED
+      DB_SCHEMA: _analytics
+
+      # Enable single-tenant mode for Logflare
+      LOGFLARE_SINGLE_TENANT: "true"
+      # Seed Supabase-related metadata
+      LOGFLARE_SUPABASE_MODE: "true"
+
+      LOGFLARE_PUBLIC_ACCESS_TOKEN: REDACTED
+      LOGFLARE_PRIVATE_ACCESS_TOKEN: REDACTED
+
+      LOGFLARE_FEATURE_FLAG_OVERRIDE: multibackend=true
+
+      # Comment out the following two variables when switching to
+      # the BigQuery backend for logs
+      POSTGRES_BACKEND_URL: postgresql://supabase_admin:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/_supabase
+      POSTGRES_BACKEND_SCHEMA: _analytics
+
+      # Uncomment to use the BigQuery backend for logs
+      #GOOGLE_PROJECT_ID: ${GOOGLE_PROJECT_ID}
+      #GOOGLE_PROJECT_NUMBER: ${GOOGLE_PROJECT_NUMBER}
+    # Uncomment to use the BigQuery backend for logs (requires gcloud.json
+    # service account key from Google Cloud Console)
+    #volumes:
+    #  - ./gcloud.json:/opt/app/rel/logflare/bin/gcloud.json:ro,z
+
+  vector:
+    container_name: supabase-vector
+    image: timberio/vector:0.53.0-alpine
+    restart: unless-stopped
+    volumes:
+      - ./volumes/logs/vector.yml:/etc/vector/vector.yml:ro,z
+      - ${DOCKER_SOCKET_LOCATION}:/var/run/docker.sock:ro,z
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "wget --no-verbose --tries=1 --spider http://vector:9001/health"
+        ]
+      timeout: 5s
+      interval: 5s
+      retries: 3
+    depends_on:
+      analytics:
+        condition: service_healthy
+    environment:
+      LOGFLARE_PUBLIC_ACCESS_TOKEN: REDACTED
+    command:
+      [
+        "--config",
+        "/etc/vector/vector.yml"
+      ]
+    security_opt:
+      - "label=disable"
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.envoy.yml ---
+# Envoy override for Kong
+# Usage: docker compose -f docker-compose.yml -f docker-compose.envoy.yml up
+
+services:
+  # Disable the original Kong service
+  kong:
+    profiles:
+      - disabled
+
+  # Rewire dependencies that require Kong to Envoy
+  functions:
+    depends_on: !override
+      api-gw:
+        condition: service_healthy
+
+  # Envoy API gateway
+  api-gw:
+    container_name: supabase-envoy
+    image: envoyproxy/envoy:v1.38.0
+    restart: unless-stopped
+    ports:
+      - ${KONG_HTTP_PORT}:8000/tcp
+    volumes:
+      - ./volumes/api/envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      - ./volumes/api/envoy/cds.yaml:/etc/envoy/cds.yaml:ro
+      - ./volumes/api/envoy/lds.template.yaml:/etc/envoy/lds.template.yaml:ro
+      - ./volumes/api/envoy/docker-entrypoint.sh:/docker-entrypoint.sh:ro
+    depends_on:
+      studio:
+        condition: service_healthy
+    environment:
+      ANON_KEY: ${ANON_KEY}
+      SERVICE_ROLE_KEY: ${SERVICE_ROLE_KEY}
+      SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:-}
+      SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:-}
+      ANON_KEY_ASYMMETRIC: ${ANON_KEY_ASYMMETRIC:-}
+      SERVICE_ROLE_KEY_ASYMMETRIC: ${SERVICE_ROLE_KEY_ASYMMETRIC:-}
+      DASHBOARD_USERNAME: ${DASHBOARD_USERNAME}
+      DASHBOARD_PASSWORD: REDACTED
+    entrypoint: ["/bin/sh", "/docker-entrypoint.sh"]
+    healthcheck:
+      # Using a TCP port check because this image does not include curl or wget.
+      test: ["CMD-SHELL", "timeout 1 bash -c '</dev/tcp/127.0.0.1/8000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+    networks:
+      default:
+        aliases:
+          - kong
+          - envoy
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.caddy.yml ---
+services:
+
+  # By default, Kong is used as the API gateway and its ports/env are reset
+  # below so Caddy can terminate TLS in front of it.
+  #
+  # When running Envoy instead, e.g.:
+  #   docker compose -f docker-compose.yml -f docker-compose.envoy.yml \
+  #                  -f docker-compose.caddy.yml up -d
+  # comment out the `kong:` block below and uncomment the `api-gw:` block
+  # (and the matching `depends_on` entry further down) so Caddy sits in front
+  # of Envoy rather than Kong.
+
+  #api-gw:
+  #  ports: !reset []
+
+  kong:
+    ports: !reset []
+    environment:
+      KONG_PORT_MAPS: "443:8000,443:8443"
+
+  caddy:
+    container_name: supabase-caddy
+    image: caddy:2
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    depends_on:
+      #api-gw:
+      #  condition: service_healthy
+      kong:
+        condition: service_healthy
+      studio:
+        condition: service_healthy
+    environment:
+      PROXY_DOMAIN: ${PROXY_DOMAIN}
+      PROXY_AUTH_USERNAME: ${DASHBOARD_USERNAME}
+      PROXY_AUTH_PASSWORD: REDACTED
+    command:
+      - /bin/sh
+      - -c
+      - |
+        PROXY_AUTH_PASSWORD=$$(caddy hash-password --plaintext "$$PROXY_AUTH_PASSWORD") && \
+        caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    volumes:
+      - ./volumes/proxy/caddy:/etc/caddy
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.rustfs.yml ---
+services:
+
+  rustfs:
+    image: rustfs/rustfs
+    environment:
+      RUSTFS_ACCESS_KEY: ${MINIO_ROOT_USER}
+      RUSTFS_SECRET_KEY: ${MINIO_ROOT_PASSWORD}
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CORS_ALLOWED_ORIGINS: "*"
+      RUSTFS_CONSOLE_CORS_ALLOWED_ORIGINS: "*"
+    security_opt:
+      - "no-new-privileges:true"
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://rustfs:9000/health" ]
+      interval: 2s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - rustfs-data:/data
+
+  rustfs-createbucket:
+    image: rustfs/rc
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -ec "
+      rc alias set supa-rustfs http://rustfs:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      rc mb --ignore-existing supa-rustfs/${GLOBAL_S3_BUCKET}
+      "
+
+  storage:
+    depends_on:
+      rustfs-createbucket:
+        condition: service_completed_successfully
+      rustfs:
+        condition: service_healthy
+    environment:
+      STORAGE_BACKEND: s3
+      GLOBAL_S3_ENDPOINT: http://rustfs:9000
+      GLOBAL_S3_PROTOCOL: http
+      GLOBAL_S3_FORCE_PATH_STYLE: true
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+
+volumes:
+  rustfs-data:
+--- FILE: /opt/hrb-stack/supabase-project/tests/docker-compose.rustfs.test.yml ---
+# Test override: exposes the S3 backend port for direct testing.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.rustfs.yml \
+#     -f ./tests/docker-compose.rustfs.test.yml up -d
+#
+
+services:
+  rustfs:
+    ports:
+      - "${S3_BACKEND_TEST_PORT:-9100}:9000"
+--- FILE: /opt/hrb-stack/supabase-project/tests/docker-compose.s3.test.yml ---
+# Test override: exposes the S3 backend port for direct testing.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.s3.yml \
+#     -f ./tests/docker-compose.s3.test.yml up -d
+#
+# When swapping to a different S3 backend (e.g. RustFS), update the
+# service name and internal port to match the new backend.
+
+services:
+  minio:
+    ports:
+      - "${S3_BACKEND_TEST_PORT:-9100}:9000"
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.s3.yml ---
+services:
+
+  minio:
+    image: cgr.dev/chainguard/minio
+    #ports:
+    #  - '9000:9000'
+    #  - '9001:9001'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: REDACTED
+    command: server --console-address ":9001" /data
+    healthcheck:
+      test: [ "CMD", "mc", "ready", "local" ]
+      interval: 2s
+      timeout: 10s
+      retries: 5
+    volumes:
+      - minio-data:/data
+
+  minio-createbucket:
+    image: cgr.dev/chainguard/minio-client:latest-dev
+    depends_on:
+      minio:
+        condition: service_healthy
+    entrypoint: >
+      /bin/sh -ec "
+      mc alias set supa-minio http://minio:9000 ${MINIO_ROOT_USER} ${MINIO_ROOT_PASSWORD} &&
+      mc mb --ignore-existing supa-minio/${GLOBAL_S3_BUCKET}
+      "
+
+  storage:
+    depends_on:
+      minio-createbucket:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    environment:
+      STORAGE_BACKEND: s3
+      GLOBAL_S3_ENDPOINT: http://minio:9000
+      GLOBAL_S3_PROTOCOL: http
+      GLOBAL_S3_FORCE_PATH_STYLE: true
+      AWS_ACCESS_KEY_ID: ${MINIO_ROOT_USER}
+      AWS_SECRET_ACCESS_KEY: ${MINIO_ROOT_PASSWORD}
+
+volumes:
+  minio-data:
+--- FILE: /opt/hrb-stack/supabase-project/docker-compose.pg15.yml ---
+# Postgres 15 override for self-hosted Supabase.
+#
+# Postgres 17 is now the default in docker-compose.yml. Use this override to pin
+# Postgres 15, for two cases:
+#   1. An existing Postgres 15 deployment that has not been upgraded yet.
+#   2. As the rollback target for utils/upgrade-pg17.sh (PG 15 and PG 17 use
+#      different postgres UIDs, so rollback must start with the PG 15 image).
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.pg15.yml up -d
+#
+# To upgrade an existing Postgres 15 database to Postgres 17 in place, see:
+# - https://supabase.com/docs/guides/self-hosting/postgres-upgrade-17
+# - utils/upgrade-pg17.sh
+
+services:
+  db:
+    image: supabase/postgres:15.8.1.085
+--- FILE: /opt/hrb-stack/frontend/hrb-frontend/compose.yml ---
+services:
+  hrb-frontend:
+    container_name: hrb-frontend
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - /app/node_modules
+    environment:
+      - VITE_PORT=3000
+    restart: unless-stopped
+
+===== ENV FILE NAMES ONLY =====
+/opt/hrb-backups/hrb-frontend-20260718-030342/.env.example
+/opt/hrb-backups/frontend-20260718-030106/.env.example
+/opt/hrb-backups/frontend-20260718-030018/.env.example
+/opt/hrb-backups/frontend-20260718-030052/.env.example
+/opt/hrb-backups/frontend-20260718-030041/.env.example
+/opt/hrb-stack/n8n/.env
+/opt/hrb-stack/supabase-project/.env.old
+/opt/hrb-stack/supabase-project/.env
+/opt/hrb-stack/supabase-project/.env.example
+/opt/hrb-stack/frontend/hrb-frontend/.env.example
+
+===== DATABASE PROCESSES =====
+systemd+ 1069423  0.0  0.1 219532 17472 ?        Ss   17:13   0:00 postgres: n8n n8n 172.18.0.2(48994) idle
+systemd+ 2838172  0.0  0.2 216748 28500 ?        Ss   Jul16   0:29 postgres
+100      2838193  0.0  0.5 251380 62832 ?        SLs  Jul16   1:10 /nix/var/nix/profiles/default/bin/postgres -c config_file=/etc/postgresql/postgresql.conf -c log_min_messages=fatal
+hrbadmin 2838383  0.0  0.7 1073804908 92220 ?    Ssl  Jul16   6:40 postgrest
+systemd+ 2838930  0.0  0.1 216880 16280 ?        Ss   Jul16   0:00 postgres: checkpointer 
+systemd+ 2838931  0.0  0.0 216904  9036 ?        Ss   Jul16   0:02 postgres: background writer 
+systemd+ 2838933  0.0  0.0 216748 10040 ?        Ss   Jul16   0:03 postgres: walwriter 
+systemd+ 2838934  0.0  0.0 218344  8832 ?        Ss   Jul16   0:03 postgres: autovacuum launcher 
+systemd+ 2838935  0.0  0.0 218332  6812 ?        Ss   Jul16   0:00 postgres: logical replication launcher 
+100      2838944  0.0  0.1 251512 12724 ?        Ss   Jul16   0:00 postgres: main: checkpointer 
+100      2838945  0.0  0.0 251532 11872 ?        Ss   Jul16   0:03 postgres: main: background writer 
+100      2838954  0.0  0.0 251380 10588 ?        Ss   Jul16   1:30 postgres: main: walwriter 
+100      2838955  0.0  0.0 252976  9072 ?        Ss   Jul16   0:03 postgres: main: autovacuum launcher 
+100      2838956  0.0  0.1 254212 20360 ?        Ss   Jul16   0:00 postgres: main: pg_net 0.20.3 worker 
+100      2838957  0.0  0.1 253964 15724 ?        Ss   Jul16   0:15 postgres: main: pg_cron launcher 
+100      2838958  0.0  0.0 252952  7240 ?        Ss   Jul16   0:00 postgres: main: logical replication launcher 
+100      2839856  0.0  0.1 253716 22392 ?        Ss   Jul16   0:05 postgres: main: authenticator postgres 172.19.0.3(37796) idle
+100      2840997  0.0  0.1 253696 20700 ?        Ss   Jul16   0:08 postgres: main: supabase_storage_admin postgres 172.19.0.10(40974) idle
+100      2841111  0.0  0.2 253696 25208 ?        Ss   Jul16   0:36 postgres: main: supabase_admin _supabase 172.19.0.9(60516) idle
+100      2841112  0.0  0.1 253696 20472 ?        Ss   Jul16   0:13 postgres: main: supabase_admin _supabase 172.19.0.9(60532) idle
+100      2841113  0.0  0.1 254700 23800 ?        Ss   Jul16   0:19 postgres: main: supabase_admin _supabase 172.19.0.9(60542) idle
+100      2841114  0.0  0.1 253696 20756 ?        Ss   Jul16   0:19 postgres: main: supabase_admin _supabase 172.19.0.9(60556) idle
+100      2841115  0.0  0.1 253696 20756 ?        Ss   Jul16   0:19 postgres: main: supabase_admin _supabase 172.19.0.9(60564) idle
+100      2841116  0.0  0.1 253696 19268 ?        Ss   Jul16   0:19 postgres: main: supabase_admin _supabase 172.19.0.9(60580) idle
+100      2841117  0.0  0.1 253696 20756 ?        Ss   Jul16   0:19 postgres: main: supabase_admin _supabase 172.19.0.9(60560) idle
+100      2841528  0.0  0.1 253956 23308 ?        Ss   Jul16   0:15 postgres: main: supabase_admin postgres 172.19.0.5(36706) idle
+100      2841529  0.0  0.1 253956 23856 ?        Ss   Jul16   0:15 postgres: main: supabase_admin postgres 172.19.0.5(36696) idle
+100      2841530  0.0  0.2 254772 25196 ?        Ss   Jul16   0:15 postgres: main: supabase_admin postgres 172.19.0.5(36712) idle
+100      2841531  0.0  0.1 253956 23788 ?        Ss   Jul16   0:15 postgres: main: supabase_admin postgres 172.19.0.5(36714) idle
+100      2841532  0.0  0.1 253912 23168 ?        Ss   Jul16   0:14 postgres: main: supabase_admin postgres 172.19.0.5(36730) idle
+100      2841533  0.0  0.2 253696 25052 ?        Ss   Jul16   0:36 postgres: main: supabase_admin postgres 172.19.0.5(36738) idle
+100      2841534  0.0  0.1 253696 20444 ?        Ss   Jul16   0:13 postgres: main: supabase_admin postgres 172.19.0.5(36750) idle
+
+===== LOCAL HTTP SERVICES =====
+PORT 3000 HTTP 200
+PORT 8000 HTTP 401
+
+===== HRB HTML AND MAP REFERENCES =====
+/opt/hrb-backups/hrb-frontend-20260718-030342/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-backups/hrb-frontend-20260718-030342/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-backups/hrb-frontend-20260718-030342/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-backups/hrb-frontend-20260718-030342/public/ui.html.new
+/opt/hrb-backups/hrb-frontend-20260718-030342/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-backups/frontend-20260718-030106/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-backups/frontend-20260718-030106/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-backups/frontend-20260718-030106/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-backups/frontend-20260718-030106/public/ui.html.new
+/opt/hrb-backups/frontend-20260718-030106/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-backups/frontend-20260718-030018/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-backups/frontend-20260718-030018/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-backups/frontend-20260718-030018/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-backups/frontend-20260718-030018/public/ui.html.new
+/opt/hrb-backups/frontend-20260718-030018/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-backups/frontend-20260718-030052/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-backups/frontend-20260718-030052/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-backups/frontend-20260718-030052/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-backups/frontend-20260718-030052/public/ui.html.new
+/opt/hrb-backups/frontend-20260718-030052/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-backups/frontend-20260718-030041/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-backups/frontend-20260718-030041/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-backups/frontend-20260718-030041/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-backups/frontend-20260718-030041/public/ui.html.new
+/opt/hrb-backups/frontend-20260718-030041/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-ui-lab/node_modules/mime-types/HISTORY.md
+/opt/hrb-ui-lab/node_modules/mime-db/HISTORY.md
+/opt/hrb-ui-lab/node_modules/mime-db/db.json
+/opt/hrb-stack/frontend/hrb-frontend/public/ui.html.bak-2026-07-17-132646
+/opt/hrb-stack/frontend/hrb-frontend/public/ui.html.bak-2026-07-17-132644
+/opt/hrb-stack/frontend/hrb-frontend/public/app.html.bak-20260718-033710
+/opt/hrb-stack/frontend/hrb-frontend/public/ui.html.bak-2026-07-17-133625
+/opt/hrb-stack/frontend/hrb-frontend/public/app.html.bak-20260721-142010
+/opt/hrb-stack/frontend/hrb-frontend/public/ui.html.new
+/opt/hrb-stack/frontend/hrb-frontend/public/ui-enterprise-v2.html
+/opt/hrb-stack/frontend/hrb-frontend/public/app.html
+/opt/hrb-stack/frontend/hrb-frontend/public/ui.html.bak-2026-07-17-145553
+/opt/hrb-stack/frontend/hrb-frontend/hrb-enterprise-stage/ui-enterprise-v2.html
+
+===== BACKUPS AND ARCHIVES =====
+/opt/hrb-backups/20260719-162916/postgresql.sql
+/opt/hrb-backups/20260719-163754/postgresql.sql
+/opt/platform/init.sql
+/opt/hrb-ui-lab/site/source/hrb.tar.gz
+/opt/hrb-ui-lab/site/source/hrb_p0.tar.gz
+/opt/hrb-stack/supabase-project/dev/data.sql
+/opt/hrb-stack/supabase-project/volumes/db/logs.sql
+/opt/hrb-stack/supabase-project/volumes/db/init/data.sql
+/opt/hrb-stack/supabase-project/volumes/db/pooler.sql
+/opt/hrb-stack/supabase-project/volumes/db/jwt.sql
+/opt/hrb-stack/supabase-project/volumes/db/roles.sql
+/opt/hrb-stack/supabase-project/volumes/db/_supabase.sql
+/opt/hrb-stack/supabase-project/volumes/db/webhooks.sql
+/opt/hrb-stack/supabase-project/volumes/db/realtime.sql
+/opt/hrb-transfer/HRB_ORIGINAL_SITE_SOURCE.tar.gz
+/opt/hrb.tar.gz
+/root/hrb-backend.zip
+/root/hrb-frontend-deploy.zip
+/root/hrb-merge-source.tar.gz
+
+===== CRON JOBS =====
+/etc/cron.d/0hourly
+/etc/cron.d/fstrim-weekly
+/etc/cron.daily/logrotate
+/etc/cron.hourly/0anacron
+
+===== END =====

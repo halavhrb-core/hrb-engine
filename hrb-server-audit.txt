@@ -1,0 +1,93 @@
+=== HRB SERVER AUDIT ===
+DATE: 2026-07-13T22:00:26+00:00
+HOSTNAME: HRB705
+
+=== OPERATING SYSTEM ===
+NAME="AlmaLinux"
+VERSION="8.10 (Cerulean Leopard)"
+ID="almalinux"
+ID_LIKE="rhel centos fedora"
+VERSION_ID="8.10"
+PLATFORM_ID="platform:el8"
+PRETTY_NAME="AlmaLinux 8.10 (Cerulean Leopard)"
+ANSI_COLOR="0;34"
+LOGO="fedora-logo-icon"
+CPE_NAME="cpe:/o:almalinux:almalinux:8::baseos"
+HOME_URL="https://almalinux.org/"
+DOCUMENTATION_URL="https://wiki.almalinux.org/"
+BUG_REPORT_URL="https://bugs.almalinux.org/"
+
+ALMALINUX_MANTISBT_PROJECT="AlmaLinux-8"
+ALMALINUX_MANTISBT_PROJECT_VERSION="8.10"
+REDHAT_SUPPORT_PRODUCT="AlmaLinux"
+REDHAT_SUPPORT_PRODUCT_VERSION="8.10"
+SUPPORT_END=2029-06-01
+KERNEL: 4.18.0-553.137.1.el8_10.x86_64
+ARCH: x86_64
+
+=== RESOURCES ===
+CPU CORES: 8
+              total        used        free      shared  buff/cache   available
+Mem:           11Gi       378Mi        10Gi        10Mi       437Mi        11Gi
+Swap:            0B          0B          0B
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/sda2       237G  5.7G  219G   3% /
+
+=== PACKAGE MANAGER ===
+/usr/bin/dnf
+
+=== REQUIRED TOOLS ===
+git              : AVAILABLE
+curl             : AVAILABLE
+wget             : AVAILABLE
+jq               : MISSING
+unzip            : AVAILABLE
+tar              : AVAILABLE
+openssl          : AVAILABLE
+python3          : AVAILABLE
+pip3             : AVAILABLE
+node             : AVAILABLE
+npm              : AVAILABLE
+go               : MISSING
+rustc            : MISSING
+cargo            : MISSING
+docker           : AVAILABLE
+podman           : MISSING
+sqlite3          : MISSING
+psql             : MISSING
+redis-cli        : MISSING
+firewall-cmd     : AVAILABLE
+ufw              : MISSING
+nft              : AVAILABLE
+wg               : MISSING
+tailscale        : MISSING
+
+=== SERVICE STATUS ===
+sshd             : active
+ssh              : inactive
+firewalld        : active
+docker           : active
+podman           : inactive
+fail2ban         : active
+crowdsec         : inactive
+chronyd          : active
+
+=== SECURITY ===
+SELINUX: Disabled
+FIREWALLD: running
+FAILED SSH ATTEMPTS - LAST 24H: 956
+
+=== EFFECTIVE SSH SETTINGS ===
+port 22
+maxauthtries 6
+permitrootlogin yes
+pubkeyauthentication yes
+passwordauthentication yes
+allowtcpforwarding yes
+
+=== LISTENING TCP PORT NUMBERS ===
+22
+8125
+19999
+
+HRB_AUDIT_COMPLETE

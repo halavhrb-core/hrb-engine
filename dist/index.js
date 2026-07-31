@@ -1,0 +1,2712 @@
+var __defProp = Object.defineProperty;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __esm = (fn, res) => function __init() {
+  return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+};
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+
+// drizzle/schema.ts
+var schema_exports = {};
+__export(schema_exports, {
+  auditLogs: () => auditLogs,
+  customers: () => customers,
+  devices: () => devices,
+  documents: () => documents,
+  drivers: () => drivers,
+  expenses: () => expenses,
+  incidents: () => incidents,
+  integrations: () => integrations,
+  invoices: () => invoices,
+  locations: () => locations,
+  notifications: () => notifications,
+  otpCodes: () => otpCodes,
+  rolePermissions: () => rolePermissions,
+  sessions: () => sessions,
+  shipments: () => shipments,
+  tenants: () => tenants,
+  transportRequests: () => transportRequests,
+  tripTracking: () => tripTracking,
+  trips: () => trips,
+  users: () => users,
+  vehicles: () => vehicles
+});
+import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, double } from "drizzle-orm/mysql-core";
+var users, sessions, otpCodes, auditLogs, rolePermissions, tenants, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations;
+var init_schema = __esm({
+  "drizzle/schema.ts"() {
+    "use strict";
+    users = mysqlTable("users", {
+      id: int("id").autoincrement().primaryKey(),
+      openId: varchar("openId", { length: 64 }).notNull().unique(),
+      name: text("name"),
+      email: varchar("email", { length: 320 }),
+      loginMethod: varchar("loginMethod", { length: 64 }),
+      role: mysqlEnum("role", ["user", "admin", "operations_manager", "readonly_manager"]).default("user").notNull(),
+      tenantId: varchar("tenantId", { length: 64 }).default("default"),
+      status: mysqlEnum("status", ["active", "disabled", "suspended"]).default("active").notNull(),
+      passwordHash: text("passwordHash"),
+      mfaEnabled: boolean("mfaEnabled").default(false),
+      oauthProvider: varchar("oauthProvider", { length: 32 }),
+      oauthProviderId: varchar("oauthProviderId", { length: 255 }),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+      lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull()
+    });
+    sessions = mysqlTable("sessions", {
+      id: int("id").autoincrement().primaryKey(),
+      userId: int("userId").notNull(),
+      refreshToken: varchar("refreshToken", { length: 512 }).notNull().unique(),
+      refreshTokenHash: varchar("refreshTokenHash", { length: 128 }).notNull(),
+      deviceInfo: text("deviceInfo"),
+      ipAddress: varchar("ipAddress", { length: 45 }),
+      expiresAt: timestamp("expiresAt").notNull(),
+      revoked: boolean("revoked").default(false).notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    otpCodes = mysqlTable("otp_codes", {
+      id: int("id").autoincrement().primaryKey(),
+      email: varchar("email", { length: 320 }).notNull(),
+      codeHash: varchar("codeHash", { length: 128 }).notNull(),
+      purpose: mysqlEnum("purpose", ["login", "password_reset", "email_verify"]).default("login").notNull(),
+      attempts: int("attempts").default(0).notNull(),
+      maxAttempts: int("maxAttempts").default(5).notNull(),
+      expiresAt: timestamp("expiresAt").notNull(),
+      used: boolean("used").default(false).notNull(),
+      ipAddress: varchar("ipAddress", { length: 45 }),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    auditLogs = mysqlTable("audit_logs", {
+      id: int("id").autoincrement().primaryKey(),
+      userId: int("userId"),
+      tenantId: varchar("tenantId", { length: 64 }),
+      action: varchar("action", { length: 100 }).notNull(),
+      entityType: varchar("entityType", { length: 64 }),
+      entityId: varchar("entityId", { length: 64 }),
+      ipAddress: varchar("ipAddress", { length: 45 }),
+      userAgent: text("userAgent"),
+      metadata: json("metadata"),
+      auditStatus: mysqlEnum("auditStatus", ["success", "failure", "blocked"]).default("success").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    rolePermissions = mysqlTable("role_permissions", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: varchar("tenantId", { length: 64 }).default("default").notNull(),
+      roleName: varchar("roleName", { length: 64 }).notNull(),
+      permissions: json("permissions").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    tenants = mysqlTable("tenants", {
+      id: int("id").autoincrement().primaryKey(),
+      code: varchar("code", { length: 64 }).notNull().unique(),
+      name: varchar("name", { length: 255 }).notNull(),
+      commercialRegNo: varchar("commercialRegNo", { length: 20 }),
+      vatNumber: varchar("vatNumber", { length: 20 }),
+      city: varchar("city", { length: 100 }),
+      address: text("address"),
+      phone: varchar("phone", { length: 20 }),
+      email: varchar("email", { length: 320 }),
+      plan: mysqlEnum("plan", ["starter", "professional", "enterprise"]).default("starter").notNull(),
+      status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
+      settings: json("settings"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    locations = mysqlTable("locations", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      name: varchar("name", { length: 255 }).notNull(),
+      type: mysqlEnum("type", ["branch", "warehouse", "factory", "farm", "store", "checkpoint"]).notNull(),
+      code: varchar("code", { length: 64 }),
+      city: varchar("city", { length: 100 }),
+      address: text("address"),
+      lat: double("lat"),
+      lng: double("lng"),
+      radius: int("radius"),
+      capacity: varchar("capacity", { length: 100 }),
+      managerId: int("managerId"),
+      status: mysqlEnum("status", ["active", "inactive", "archived"]).default("active").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    customers = mysqlTable("customers", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      name: varchar("name", { length: 255 }).notNull(),
+      commercialRegNo: varchar("commercialRegNo", { length: 20 }),
+      vatNumber: varchar("vatNumber", { length: 20 }),
+      contactName: varchar("contactName", { length: 255 }),
+      phone: varchar("phone", { length: 20 }),
+      email: varchar("email", { length: 320 }),
+      city: varchar("city", { length: 100 }),
+      address: text("address"),
+      creditLimit: double("creditLimit"),
+      paymentTermsDays: int("paymentTermsDays").default(30),
+      status: mysqlEnum("status", ["active", "inactive", "blocked"]).default("active").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    vehicles = mysqlTable("vehicles", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      plateNumber: varchar("plateNumber", { length: 20 }).notNull(),
+      plateType: varchar("plateType", { length: 20 }),
+      vehicleType: varchar("vehicleType", { length: 50 }).notNull(),
+      make: varchar("make", { length: 50 }),
+      model: varchar("model", { length: 50 }),
+      year: int("year"),
+      color: varchar("color", { length: 30 }),
+      vin: varchar("vin", { length: 50 }),
+      registrationExpiry: timestamp("registrationExpiry"),
+      insuranceExpiry: timestamp("insuranceExpiry"),
+      inspectionExpiry: timestamp("inspectionExpiry"),
+      status: mysqlEnum("status", ["active", "maintenance", "inactive", "decommissioned"]).default("active").notNull(),
+      currentLat: double("currentLat"),
+      currentLng: double("currentLng"),
+      lastLocationUpdate: timestamp("lastLocationUpdate"),
+      odometerKm: double("odometerKm").default(0),
+      fuelType: varchar("fuelType", { length: 20 }),
+      tankCapacityLiters: double("tankCapacityLiters"),
+      maxPayloadKg: double("maxPayloadKg"),
+      isOwned: boolean("isOwned").default(true),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    drivers = mysqlTable("drivers", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      name: varchar("name", { length: 255 }).notNull(),
+      nationalId: varchar("nationalId", { length: 20 }),
+      phone: varchar("phone", { length: 20 }).notNull(),
+      email: varchar("email", { length: 255 }),
+      licenseType: varchar("licenseType", { length: 50 }),
+      licenseNumber: varchar("licenseNumber", { length: 50 }),
+      licenseExpiry: timestamp("licenseExpiry"),
+      status: mysqlEnum("status", ["available", "on_trip", "off_duty", "suspended"]).default("available").notNull(),
+      currentLat: double("currentLat"),
+      currentLng: double("currentLng"),
+      rating: double("rating").default(5),
+      totalTrips: int("totalTrips").default(0),
+      totalDistanceKm: double("totalDistanceKm").default(0),
+      assignedVehicleId: int("assignedVehicleId"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    transportRequests = mysqlTable("transport_requests", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      customerId: int("customerId").notNull(),
+      requestNumber: varchar("requestNumber", { length: 50 }).notNull().unique(),
+      originCity: varchar("originCity", { length: 100 }).notNull(),
+      originAddress: text("originAddress"),
+      originLat: double("originLat"),
+      originLng: double("originLng"),
+      destinationCity: varchar("destinationCity", { length: 100 }).notNull(),
+      destinationAddress: text("destinationAddress"),
+      destinationLat: double("destinationLat"),
+      destinationLng: double("destinationLng"),
+      cargoType: varchar("cargoType", { length: 100 }),
+      cargoDescription: text("cargoDescription"),
+      weightKg: double("weightKg"),
+      volumeCbm: double("volumeCbm"),
+      requiredVehicleType: varchar("requiredVehicleType", { length: 50 }),
+      pickupDate: timestamp("pickupDate"),
+      deliveryDate: timestamp("deliveryDate"),
+      specialInstructions: text("specialInstructions"),
+      status: mysqlEnum("status", ["pending", "quoted", "approved", "assigned", "cancelled"]).default("pending").notNull(),
+      quotedPrice: double("quotedPrice"),
+      isInsured: boolean("isInsured").default(true),
+      insuranceValue: double("insuranceValue").default(1e6),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    shipments = mysqlTable("shipments", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      requestId: int("requestId"),
+      customerId: int("customerId").notNull(),
+      shipmentNumber: varchar("shipmentNumber", { length: 50 }).notNull().unique(),
+      status: mysqlEnum("status", ["draft", "pending_approval", "approved", "assigned", "in_transit", "delivered", "pod_confirmed", "invoiced", "closed", "cancelled"]).default("draft").notNull(),
+      originCity: varchar("originCity", { length: 100 }),
+      originAddress: text("originAddress"),
+      originLat: double("originLat"),
+      originLng: double("originLng"),
+      destinationCity: varchar("destinationCity", { length: 100 }),
+      destinationAddress: text("destinationAddress"),
+      destinationLat: double("destinationLat"),
+      destinationLng: double("destinationLng"),
+      cargoType: varchar("cargoType", { length: 100 }),
+      cargoDescription: text("cargoDescription"),
+      weightKg: double("weightKg"),
+      piecesCount: int("piecesCount"),
+      declaredValue: double("declaredValue"),
+      insuranceActive: boolean("insuranceActive").default(true),
+      insurancePolicyRef: varchar("insurancePolicyRef", { length: 100 }),
+      pickupOtp: varchar("pickupOtp", { length: 6 }),
+      deliveryOtp: varchar("deliveryOtp", { length: 6 }),
+      pickupConfirmedAt: timestamp("pickupConfirmedAt"),
+      deliveryConfirmedAt: timestamp("deliveryConfirmedAt"),
+      deliverySignatureUrl: varchar("deliverySignatureUrl", { length: 500 }),
+      deliveryPhotoUrl: varchar("deliveryPhotoUrl", { length: 500 }),
+      price: double("price"),
+      notes: text("notes"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    trips = mysqlTable("trips", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      vehicleId: int("vehicleId").notNull(),
+      driverId: int("driverId").notNull(),
+      tripNumber: varchar("tripNumber", { length: 50 }).notNull().unique(),
+      status: mysqlEnum("status", ["planned", "in_progress", "completed", "cancelled"]).default("planned").notNull(),
+      originName: varchar("originName", { length: 255 }),
+      originLat: double("originLat"),
+      originLng: double("originLng"),
+      destinationName: varchar("destinationName", { length: 255 }),
+      destinationLat: double("destinationLat"),
+      destinationLng: double("destinationLng"),
+      plannedStart: timestamp("plannedStart"),
+      actualStart: timestamp("actualStart"),
+      plannedEnd: timestamp("plannedEnd"),
+      actualEnd: timestamp("actualEnd"),
+      distanceKm: double("distanceKm"),
+      fuelConsumedLiters: double("fuelConsumedLiters"),
+      routePolyline: text("routePolyline"),
+      notes: text("notes"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    tripTracking = mysqlTable("trip_tracking", {
+      id: int("id").autoincrement().primaryKey(),
+      tripId: int("tripId").notNull(),
+      lat: double("lat").notNull(),
+      lng: double("lng").notNull(),
+      speedKmh: double("speedKmh"),
+      heading: double("heading"),
+      altitude: double("altitude"),
+      accuracy: double("accuracy"),
+      timestamp: timestamp("timestamp").defaultNow().notNull()
+    });
+    incidents = mysqlTable("incidents", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      tripId: int("tripId"),
+      shipmentId: int("shipmentId"),
+      vehicleId: int("vehicleId"),
+      driverId: int("driverId"),
+      incidentNumber: varchar("incidentNumber", { length: 50 }).notNull().unique(),
+      incidentType: varchar("incidentType", { length: 50 }).notNull(),
+      severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+      description: text("description"),
+      locationLat: double("locationLat"),
+      locationLng: double("locationLng"),
+      locationAddress: text("locationAddress"),
+      occurredAt: timestamp("occurredAt").notNull(),
+      reportedAt: timestamp("reportedAt").defaultNow().notNull(),
+      resolvedAt: timestamp("resolvedAt"),
+      resolutionNotes: text("resolutionNotes"),
+      insuranceClaimRef: varchar("insuranceClaimRef", { length: 100 }),
+      photos: json("photos"),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    expenses = mysqlTable("expenses", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      tripId: int("tripId"),
+      vehicleId: int("vehicleId"),
+      driverId: int("driverId"),
+      expenseType: varchar("expenseType", { length: 50 }).notNull(),
+      amount: double("amount").notNull(),
+      currency: varchar("currency", { length: 3 }).default("SAR"),
+      description: text("description"),
+      receiptUrl: varchar("receiptUrl", { length: 500 }),
+      approved: boolean("approved").default(false),
+      approvedBy: int("approvedBy"),
+      expenseDate: timestamp("expenseDate").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    invoices = mysqlTable("invoices", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      customerId: int("customerId").notNull(),
+      shipmentId: int("shipmentId"),
+      invoiceNumber: varchar("invoiceNumber", { length: 50 }).notNull().unique(),
+      status: mysqlEnum("status", ["draft", "sent", "paid", "overdue", "cancelled"]).default("draft").notNull(),
+      subtotal: double("subtotal").notNull(),
+      vatRate: double("vatRate").default(0.15),
+      vatAmount: double("vatAmount"),
+      total: double("total").notNull(),
+      currency: varchar("currency", { length: 3 }).default("SAR"),
+      issueDate: timestamp("issueDate").defaultNow().notNull(),
+      dueDate: timestamp("dueDate"),
+      paidAt: timestamp("paidAt"),
+      notes: text("notes"),
+      zatcaUuid: varchar("zatcaUuid", { length: 100 }),
+      zatcaHash: varchar("zatcaHash", { length: 500 }),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    devices = mysqlTable("devices", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      deviceType: mysqlEnum("deviceType", ["gps_tracker", "temperature_sensor", "humidity_sensor", "camera", "dashcam"]).notNull(),
+      serialNumber: varchar("serialNumber", { length: 100 }).notNull(),
+      name: varchar("name", { length: 255 }),
+      simNumber: varchar("simNumber", { length: 30 }),
+      assignedToType: mysqlEnum("assignedToType", ["vehicle", "warehouse", "shipment"]),
+      assignedToId: int("assignedToId"),
+      ipAddress: varchar("ipAddress", { length: 45 }),
+      rtspUrl: varchar("rtspUrl", { length: 500 }),
+      status: mysqlEnum("status", ["active", "inactive", "maintenance"]).default("active").notNull(),
+      lastPing: timestamp("lastPing"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+    notifications = mysqlTable("notifications", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      userId: int("userId"),
+      title: varchar("title", { length: 255 }).notNull(),
+      body: text("body"),
+      notificationType: varchar("notificationType", { length: 50 }),
+      entityType: varchar("entityType", { length: 50 }),
+      entityId: int("entityId"),
+      isRead: boolean("isRead").default(false),
+      channel: mysqlEnum("channel", ["in_app", "email", "sms", "push"]).default("in_app").notNull(),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    documents = mysqlTable("documents", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      entityType: varchar("entityType", { length: 50 }),
+      entityId: int("entityId"),
+      fileName: varchar("fileName", { length: 255 }).notNull(),
+      fileType: varchar("fileType", { length: 50 }),
+      fileSize: int("fileSize"),
+      storagePath: varchar("storagePath", { length: 500 }).notNull(),
+      uploadedBy: int("uploadedBy"),
+      description: text("description"),
+      createdAt: timestamp("createdAt").defaultNow().notNull()
+    });
+    integrations = mysqlTable("integrations", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenantId").notNull(),
+      serviceName: varchar("serviceName", { length: 100 }).notNull(),
+      serviceType: mysqlEnum("serviceType", ["gps", "sms", "email", "payment", "government", "insurance", "maps", "whatsapp", "erp", "zatca"]).notNull(),
+      status: mysqlEnum("status", ["connected", "disconnected", "error", "pending"]).default("disconnected").notNull(),
+      config: json("config"),
+      lastSyncAt: timestamp("lastSyncAt"),
+      createdAt: timestamp("createdAt").defaultNow().notNull(),
+      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
+    });
+  }
+});
+
+// server/_core/index.ts
+import "dotenv/config";
+import express2 from "express";
+import { createServer } from "http";
+import net from "net";
+import cookieParser from "cookie-parser";
+import { createExpressMiddleware } from "@trpc/server/adapters/express";
+
+// shared/const.ts
+var COOKIE_NAME = "app_session_id";
+var ONE_YEAR_MS = 1e3 * 60 * 60 * 24 * 365;
+var AXIOS_TIMEOUT_MS = 3e4;
+var UNAUTHED_ERR_MSG = "Please login (10001)";
+var NOT_ADMIN_ERR_MSG = "You do not have required permission (10002)";
+var OAUTH_STATE_COOKIE = "__Host-oauth_state";
+var decodeOAuthState = (state) => {
+  let decoded;
+  try {
+    decoded = atob(state);
+  } catch {
+    return { redirectUri: "" };
+  }
+  try {
+    const parsed = JSON.parse(decoded);
+    if (parsed && typeof parsed.redirectUri === "string") return parsed;
+  } catch {
+  }
+  return { redirectUri: decoded };
+};
+
+// server/_core/oauth.ts
+import { parse as parseCookieHeader2 } from "cookie";
+
+// server/db.ts
+init_schema();
+import { eq } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/mysql2";
+
+// server/_core/env.ts
+var ENV = {
+  appId: process.env.VITE_APP_ID ?? "",
+  cookieSecret: process.env.JWT_SECRET ?? "",
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  oAuthServerUrl: process.env.OAUTH_SERVER_URL ?? "",
+  ownerOpenId: process.env.OWNER_OPEN_ID ?? "",
+  isProduction: process.env.NODE_ENV === "production",
+  forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
+  forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? ""
+};
+
+// server/db.ts
+var _db = null;
+async function getDb() {
+  if (!_db && process.env.DATABASE_URL) {
+    try {
+      _db = drizzle(process.env.DATABASE_URL);
+    } catch (error) {
+      console.warn("[Database] Failed to connect:", error);
+      _db = null;
+    }
+  }
+  return _db;
+}
+async function upsertUser(user) {
+  if (!user.openId) {
+    throw new Error("User openId is required for upsert");
+  }
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot upsert user: database not available");
+    return;
+  }
+  try {
+    const values = {
+      openId: user.openId
+    };
+    const updateSet = {};
+    const textFields = ["name", "email", "loginMethod"];
+    const assignNullable = (field) => {
+      const value = user[field];
+      if (value === void 0) return;
+      const normalized = value ?? null;
+      values[field] = normalized;
+      updateSet[field] = normalized;
+    };
+    textFields.forEach(assignNullable);
+    if (user.lastSignedIn !== void 0) {
+      values.lastSignedIn = user.lastSignedIn;
+      updateSet.lastSignedIn = user.lastSignedIn;
+    }
+    if (user.role !== void 0) {
+      values.role = user.role;
+      updateSet.role = user.role;
+    } else if (user.openId === ENV.ownerOpenId) {
+      values.role = "admin";
+      updateSet.role = "admin";
+    }
+    if (!values.lastSignedIn) {
+      values.lastSignedIn = /* @__PURE__ */ new Date();
+    }
+    if (Object.keys(updateSet).length === 0) {
+      updateSet.lastSignedIn = /* @__PURE__ */ new Date();
+    }
+    await db.insert(users).values(values).onDuplicateKeyUpdate({
+      set: updateSet
+    });
+  } catch (error) {
+    console.error("[Database] Failed to upsert user:", error);
+    throw error;
+  }
+}
+async function getUserByOpenId(openId) {
+  const db = await getDb();
+  if (!db) {
+    console.warn("[Database] Cannot get user: database not available");
+    return void 0;
+  }
+  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+  return result.length > 0 ? result[0] : void 0;
+}
+
+// server/_core/cookies.ts
+function isSecureRequest(req) {
+  if (req.protocol === "https") return true;
+  const forwardedProto = req.headers["x-forwarded-proto"];
+  if (!forwardedProto) return false;
+  const protoList = Array.isArray(forwardedProto) ? forwardedProto : forwardedProto.split(",");
+  return protoList.some((proto) => proto.trim().toLowerCase() === "https");
+}
+function getSessionCookieOptions(req) {
+  return {
+    httpOnly: true,
+    path: "/",
+    sameSite: "none",
+    secure: isSecureRequest(req)
+  };
+}
+
+// shared/_core/errors.ts
+var HttpError = class extends Error {
+  constructor(statusCode, message) {
+    super(message);
+    this.statusCode = statusCode;
+    this.name = "HttpError";
+  }
+};
+var ForbiddenError = (msg) => new HttpError(403, msg);
+
+// server/_core/sdk.ts
+import axios from "axios";
+import { parse as parseCookieHeader } from "cookie";
+import { SignJWT, jwtVerify } from "jose";
+var isNonEmptyString = (value) => typeof value === "string" && value.length > 0;
+var EXCHANGE_TOKEN_PATH = `/webdev.v1.WebDevAuthPublicService/ExchangeToken`;
+var GET_USER_INFO_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfo`;
+var GET_USER_INFO_WITH_JWT_PATH = `/webdev.v1.WebDevAuthPublicService/GetUserInfoWithJwt`;
+var OAuthService = class {
+  constructor(client) {
+    this.client = client;
+    console.log("[OAuth] Initialized with baseURL:", ENV.oAuthServerUrl);
+    if (!ENV.oAuthServerUrl) {
+      console.error(
+        "[OAuth] ERROR: OAUTH_SERVER_URL is not configured! Set OAUTH_SERVER_URL environment variable."
+      );
+    }
+  }
+  decodeState(state) {
+    return decodeOAuthState(state).redirectUri;
+  }
+  async getTokenByCode(code, state) {
+    const payload = {
+      clientId: ENV.appId,
+      grantType: "authorization_code",
+      code,
+      redirectUri: this.decodeState(state)
+    };
+    const { data } = await this.client.post(
+      EXCHANGE_TOKEN_PATH,
+      payload
+    );
+    return data;
+  }
+  async getUserInfoByToken(token) {
+    const { data } = await this.client.post(
+      GET_USER_INFO_PATH,
+      {
+        accessToken: token.accessToken
+      }
+    );
+    return data;
+  }
+};
+var createOAuthHttpClient = () => axios.create({
+  baseURL: ENV.oAuthServerUrl,
+  timeout: AXIOS_TIMEOUT_MS
+});
+var SDKServer = class {
+  client;
+  oauthService;
+  constructor(client = createOAuthHttpClient()) {
+    this.client = client;
+    this.oauthService = new OAuthService(this.client);
+  }
+  deriveLoginMethod(platforms, fallback) {
+    if (fallback && fallback.length > 0) return fallback;
+    if (!Array.isArray(platforms) || platforms.length === 0) return null;
+    const set = new Set(
+      platforms.filter((p) => typeof p === "string")
+    );
+    if (set.has("REGISTERED_PLATFORM_EMAIL")) return "email";
+    if (set.has("REGISTERED_PLATFORM_GOOGLE")) return "google";
+    if (set.has("REGISTERED_PLATFORM_APPLE")) return "apple";
+    if (set.has("REGISTERED_PLATFORM_MICROSOFT") || set.has("REGISTERED_PLATFORM_AZURE"))
+      return "microsoft";
+    if (set.has("REGISTERED_PLATFORM_GITHUB")) return "github";
+    const first = Array.from(set)[0];
+    return first ? first.toLowerCase() : null;
+  }
+  /**
+   * Exchange OAuth authorization code for access token
+   * @example
+   * const tokenResponse = await sdk.exchangeCodeForToken(code, state);
+   */
+  async exchangeCodeForToken(code, state) {
+    return this.oauthService.getTokenByCode(code, state);
+  }
+  /**
+   * Get user information using access token
+   * @example
+   * const userInfo = await sdk.getUserInfo(tokenResponse.accessToken);
+   */
+  async getUserInfo(accessToken) {
+    const data = await this.oauthService.getUserInfoByToken({
+      accessToken
+    });
+    const loginMethod = this.deriveLoginMethod(
+      data?.platforms,
+      data?.platform ?? data.platform ?? null
+    );
+    return {
+      ...data,
+      platform: loginMethod,
+      loginMethod
+    };
+  }
+  parseCookies(cookieHeader) {
+    if (!cookieHeader) {
+      return /* @__PURE__ */ new Map();
+    }
+    const parsed = parseCookieHeader(cookieHeader);
+    return new Map(Object.entries(parsed));
+  }
+  getSessionSecret() {
+    const secret = ENV.cookieSecret;
+    return new TextEncoder().encode(secret);
+  }
+  /**
+   * Create a session token for a Manus user openId
+   * @example
+   * const sessionToken = await sdk.createSessionToken(userInfo.openId);
+   */
+  async createSessionToken(openId, options = {}) {
+    return this.signSession(
+      {
+        openId,
+        appId: ENV.appId,
+        name: options.name || ""
+      },
+      options
+    );
+  }
+  async signSession(payload, options = {}) {
+    const issuedAt = Date.now();
+    const expiresInMs = options.expiresInMs ?? ONE_YEAR_MS;
+    const expirationSeconds = Math.floor((issuedAt + expiresInMs) / 1e3);
+    const secretKey = this.getSessionSecret();
+    return new SignJWT({
+      openId: payload.openId,
+      appId: payload.appId,
+      name: payload.name
+    }).setProtectedHeader({ alg: "HS256", typ: "JWT" }).setExpirationTime(expirationSeconds).sign(secretKey);
+  }
+  async verifySession(cookieValue) {
+    if (!cookieValue) {
+      console.warn("[Auth] Missing session cookie");
+      return null;
+    }
+    try {
+      const secretKey = this.getSessionSecret();
+      const { payload } = await jwtVerify(cookieValue, secretKey, {
+        algorithms: ["HS256"]
+      });
+      const { openId, appId, name } = payload;
+      if (!isNonEmptyString(openId) || !isNonEmptyString(appId) || !isNonEmptyString(name)) {
+        console.warn("[Auth] Session payload missing required fields");
+        return null;
+      }
+      return {
+        openId,
+        appId,
+        name
+      };
+    } catch (error) {
+      console.warn("[Auth] Session verification failed", String(error));
+      return null;
+    }
+  }
+  async getUserInfoWithJwt(jwtToken) {
+    const payload = {
+      jwtToken,
+      projectId: ENV.appId
+    };
+    const { data } = await this.client.post(
+      GET_USER_INFO_WITH_JWT_PATH,
+      payload
+    );
+    const loginMethod = this.deriveLoginMethod(
+      data?.platforms,
+      data?.platform ?? data.platform ?? null
+    );
+    return {
+      ...data,
+      platform: loginMethod,
+      loginMethod
+    };
+  }
+  async authenticateRequest(req) {
+    const cookies = this.parseCookies(req.headers.cookie);
+    let sessionToken = cookies.get(COOKIE_NAME);
+    if (!sessionToken) {
+      const authHeader = req.headers.authorization;
+      if (typeof authHeader === "string" && authHeader.startsWith("Bearer ")) {
+        sessionToken = authHeader.slice(7);
+      }
+    }
+    const session = await this.verifySession(sessionToken);
+    if (!session) {
+      throw ForbiddenError("Invalid session cookie");
+    }
+    if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {
+      const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");
+      const taskUid = userInfo.taskUid ?? null;
+      if (!taskUid) {
+        throw ForbiddenError("Cron session missing task_uid");
+      }
+      return buildCronUser(userInfo);
+    }
+    const sessionUserId = session.openId;
+    const signedInAt = /* @__PURE__ */ new Date();
+    let user = await getUserByOpenId(sessionUserId);
+    if (!user) {
+      try {
+        const userInfo = await this.getUserInfoWithJwt(sessionToken ?? "");
+        await upsertUser({
+          openId: userInfo.openId,
+          name: userInfo.name || null,
+          email: userInfo.email ?? null,
+          loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
+          lastSignedIn: signedInAt
+        });
+        user = await getUserByOpenId(userInfo.openId);
+      } catch (error) {
+        console.error("[Auth] Failed to sync user from OAuth:", error);
+        throw ForbiddenError("Failed to sync user info");
+      }
+    }
+    if (!user) {
+      throw ForbiddenError("User not found");
+    }
+    await upsertUser({
+      openId: user.openId,
+      lastSignedIn: signedInAt
+    });
+    return user;
+  }
+};
+var CRON_OPEN_ID_PREFIX = "cron_";
+function buildCronUser(userInfo) {
+  const now = /* @__PURE__ */ new Date();
+  return {
+    id: -1,
+    openId: userInfo.openId,
+    name: userInfo.name || "Manus Scheduled Task",
+    email: null,
+    loginMethod: null,
+    role: "user",
+    createdAt: now,
+    updatedAt: now,
+    lastSignedIn: now,
+    taskUid: userInfo.taskUid ?? void 0,
+    isCron: true
+  };
+}
+var sdk = new SDKServer();
+
+// server/_core/oauth.ts
+function getQueryParam(req, key) {
+  const value = req.query[key];
+  return typeof value === "string" ? value : void 0;
+}
+function registerOAuthRoutes(app) {
+  app.get("/api/oauth/callback", async (req, res) => {
+    const code = getQueryParam(req, "code");
+    const state = getQueryParam(req, "state");
+    if (!code || !state) {
+      res.status(400).json({ error: "code and state are required" });
+      return;
+    }
+    const { nonce } = decodeOAuthState(state);
+    const expectedNonce = parseCookieHeader2(req.headers.cookie ?? "")[OAUTH_STATE_COOKIE];
+    if (!nonce || nonce !== expectedNonce) {
+      res.status(403).json({ error: "invalid oauth state" });
+      return;
+    }
+    res.clearCookie(OAUTH_STATE_COOKIE, { path: "/", secure: true, sameSite: "none" });
+    try {
+      const tokenResponse = await sdk.exchangeCodeForToken(code, state);
+      const userInfo = await sdk.getUserInfo(tokenResponse.accessToken);
+      if (!userInfo.openId) {
+        res.status(400).json({ error: "openId missing from user info" });
+        return;
+      }
+      await upsertUser({
+        openId: userInfo.openId,
+        name: userInfo.name || null,
+        email: userInfo.email ?? null,
+        loginMethod: userInfo.loginMethod ?? userInfo.platform ?? null,
+        lastSignedIn: /* @__PURE__ */ new Date()
+      });
+      const sessionToken = await sdk.createSessionToken(userInfo.openId, {
+        name: userInfo.name || "",
+        expiresInMs: ONE_YEAR_MS
+      });
+      const cookieOptions = getSessionCookieOptions(req);
+      res.cookie(COOKIE_NAME, sessionToken, { ...cookieOptions, maxAge: ONE_YEAR_MS });
+      res.redirect(302, "/");
+    } catch (error) {
+      console.error("[OAuth] Callback failed", error);
+      res.status(500).json({ error: "OAuth callback failed" });
+    }
+  });
+}
+
+// server/_core/storageProxy.ts
+function registerStorageProxy(app) {
+  app.get("/manus-storage/*", async (req, res) => {
+    const key = req.params[0];
+    if (!key) {
+      res.status(400).send("Missing storage key");
+      return;
+    }
+    if (!ENV.forgeApiUrl || !ENV.forgeApiKey) {
+      res.status(500).send("Storage proxy not configured");
+      return;
+    }
+    try {
+      const forgeUrl = new URL(
+        "v1/storage/presign/get",
+        ENV.forgeApiUrl.replace(/\/+$/, "") + "/"
+      );
+      forgeUrl.searchParams.set("path", key);
+      const forgeResp = await fetch(forgeUrl, {
+        headers: { Authorization: `Bearer ${ENV.forgeApiKey}` }
+      });
+      if (!forgeResp.ok) {
+        const body = await forgeResp.text().catch(() => "");
+        console.error(`[StorageProxy] forge error: ${forgeResp.status} ${body}`);
+        res.status(502).send("Storage backend error");
+        return;
+      }
+      const { url } = await forgeResp.json();
+      if (!url) {
+        res.status(502).send("Empty signed URL from backend");
+        return;
+      }
+      res.set("Cache-Control", "no-store");
+      res.redirect(307, url);
+    } catch (err) {
+      console.error("[StorageProxy] failed:", err);
+      res.status(502).send("Storage proxy error");
+    }
+  });
+}
+
+// server/_core/systemRouter.ts
+import { z } from "zod";
+
+// server/_core/notification.ts
+import { TRPCError } from "@trpc/server";
+var TITLE_MAX_LENGTH = 1200;
+var CONTENT_MAX_LENGTH = 2e4;
+var trimValue = (value) => value.trim();
+var isNonEmptyString2 = (value) => typeof value === "string" && value.trim().length > 0;
+var buildEndpointUrl = (baseUrl) => {
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  return new URL(
+    "webdevtoken.v1.WebDevService/SendNotification",
+    normalizedBase
+  ).toString();
+};
+var validatePayload = (input) => {
+  if (!isNonEmptyString2(input.title)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Notification title is required."
+    });
+  }
+  if (!isNonEmptyString2(input.content)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "Notification content is required."
+    });
+  }
+  const title = trimValue(input.title);
+  const content = trimValue(input.content);
+  if (title.length > TITLE_MAX_LENGTH) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
+    });
+  }
+  if (content.length > CONTENT_MAX_LENGTH) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
+    });
+  }
+  return { title, content };
+};
+async function notifyOwner(payload) {
+  const { title, content } = validatePayload(payload);
+  if (!ENV.forgeApiUrl) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service URL is not configured."
+    });
+  }
+  if (!ENV.forgeApiKey) {
+    throw new TRPCError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service API key is not configured."
+    });
+  }
+  const endpoint = buildEndpointUrl(ENV.forgeApiUrl);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${ENV.forgeApiKey}`,
+        "content-type": "application/json",
+        "connect-protocol-version": "1"
+      },
+      body: JSON.stringify({ title, content })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.warn(
+        `[Notification] Failed to notify owner (${response.status} ${response.statusText})${detail ? `: ${detail}` : ""}`
+      );
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn("[Notification] Error calling notification service:", error);
+    return false;
+  }
+}
+
+// server/_core/trpc.ts
+import { initTRPC, TRPCError as TRPCError2 } from "@trpc/server";
+import superjson from "superjson";
+var t = initTRPC.context().create({
+  transformer: superjson
+});
+var router = t.router;
+var publicProcedure = t.procedure;
+var requireUser = t.middleware(async (opts) => {
+  const { ctx, next } = opts;
+  if (!ctx.user) {
+    throw new TRPCError2({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  }
+  return next({
+    ctx: {
+      ...ctx,
+      user: ctx.user
+    }
+  });
+});
+var protectedProcedure = t.procedure.use(requireUser);
+var adminProcedure = t.procedure.use(
+  t.middleware(async (opts) => {
+    const { ctx, next } = opts;
+    if (!ctx.user || ctx.user.role !== "admin") {
+      throw new TRPCError2({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+    }
+    return next({
+      ctx: {
+        ...ctx,
+        user: ctx.user
+      }
+    });
+  })
+);
+
+// server/_core/systemRouter.ts
+var systemRouter = router({
+  health: publicProcedure.input(
+    z.object({
+      timestamp: z.number().min(0, "timestamp cannot be negative")
+    })
+  ).query(() => ({
+    ok: true
+  })),
+  notifyOwner: adminProcedure.input(
+    z.object({
+      title: z.string().min(1, "title is required"),
+      content: z.string().min(1, "content is required")
+    })
+  ).mutation(async ({ input }) => {
+    const delivered = await notifyOwner(input);
+    return {
+      success: delivered
+    };
+  })
+});
+
+// server/routers/_helpers.ts
+function resolveTenantId(user) {
+  if (!user.tenantId) return 1;
+  const parsed = parseInt(user.tenantId, 10);
+  return isNaN(parsed) ? 1 : parsed;
+}
+
+// server/routers/vehicles.ts
+init_schema();
+import { z as z2 } from "zod";
+import { eq as eq2, and, sql } from "drizzle-orm";
+var vehiclesRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(vehicles).where(eq2(vehicles.tenantId, tenantId));
+  }),
+  get: protectedProcedure.input(z2.object({ id: z2.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(vehicles).where(and(eq2(vehicles.id, input.id), eq2(vehicles.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z2.object({
+    plateNumber: z2.string().min(1),
+    vehicleType: z2.string().min(1),
+    plateType: z2.string().optional(),
+    make: z2.string().optional(),
+    model: z2.string().optional(),
+    year: z2.number().optional(),
+    color: z2.string().optional(),
+    vin: z2.string().optional(),
+    fuelType: z2.string().optional(),
+    tankCapacityLiters: z2.number().optional(),
+    maxPayloadKg: z2.number().optional(),
+    isOwned: z2.boolean().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const result = await db.insert(vehicles).values({ ...input, tenantId });
+    return { id: result[0].insertId };
+  }),
+  update: protectedProcedure.input(z2.object({
+    id: z2.number(),
+    plateNumber: z2.string().optional(),
+    vehicleType: z2.string().optional(),
+    status: z2.enum(["active", "maintenance", "inactive", "decommissioned"]).optional(),
+    make: z2.string().optional(),
+    model: z2.string().optional(),
+    year: z2.number().optional(),
+    color: z2.string().optional(),
+    currentLat: z2.number().optional(),
+    currentLng: z2.number().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const { id, ...data } = input;
+    await db.update(vehicles).set(data).where(and(eq2(vehicles.id, id), eq2(vehicles.tenantId, tenantId)));
+    return { success: true };
+  }),
+  delete: adminProcedure.input(z2.object({ id: z2.number() })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    await db.update(vehicles).set({ status: "decommissioned" }).where(and(eq2(vehicles.id, input.id), eq2(vehicles.tenantId, tenantId)));
+    return { success: true };
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { total: 0, active: 0, maintenance: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select({
+      status: vehicles.status,
+      count: sql`count(*)`
+    }).from(vehicles).where(eq2(vehicles.tenantId, tenantId)).groupBy(vehicles.status);
+    const total = rows.reduce((s, r) => s + Number(r.count), 0);
+    const active = Number(rows.find((r) => r.status === "active")?.count ?? 0);
+    const maintenance = Number(rows.find((r) => r.status === "maintenance")?.count ?? 0);
+    return { total, active, maintenance };
+  })
+});
+
+// server/routers/drivers.ts
+init_schema();
+import { z as z3 } from "zod";
+import { eq as eq3, and as and2, sql as sql2 } from "drizzle-orm";
+var driversRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(drivers).where(eq3(drivers.tenantId, tenantId));
+  }),
+  get: protectedProcedure.input(z3.object({ id: z3.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(drivers).where(and2(eq3(drivers.id, input.id), eq3(drivers.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z3.object({
+    name: z3.string().min(1),
+    phone: z3.string().min(1),
+    nationalId: z3.string().optional(),
+    email: z3.string().optional(),
+    licenseType: z3.string().optional(),
+    licenseNumber: z3.string().optional(),
+    assignedVehicleId: z3.number().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const result = await db.insert(drivers).values({ ...input, tenantId });
+    return { id: result[0].insertId };
+  }),
+  update: protectedProcedure.input(z3.object({
+    id: z3.number(),
+    name: z3.string().optional(),
+    phone: z3.string().optional(),
+    status: z3.enum(["available", "on_trip", "off_duty", "suspended"]).optional(),
+    assignedVehicleId: z3.number().nullable().optional(),
+    currentLat: z3.number().optional(),
+    currentLng: z3.number().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const { id, ...data } = input;
+    await db.update(drivers).set(data).where(and2(eq3(drivers.id, id), eq3(drivers.tenantId, tenantId)));
+    return { success: true };
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { total: 0, available: 0, onTrip: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select({
+      status: drivers.status,
+      count: sql2`count(*)`
+    }).from(drivers).where(eq3(drivers.tenantId, tenantId)).groupBy(drivers.status);
+    const total = rows.reduce((s, r) => s + Number(r.count), 0);
+    const available = Number(rows.find((r) => r.status === "available")?.count ?? 0);
+    const onTrip = Number(rows.find((r) => r.status === "on_trip")?.count ?? 0);
+    return { total, available, onTrip };
+  })
+});
+
+// server/routers/customers.ts
+init_schema();
+import { z as z4 } from "zod";
+import { eq as eq4, and as and3, sql as sql3 } from "drizzle-orm";
+var customersRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(customers).where(eq4(customers.tenantId, tenantId));
+  }),
+  get: protectedProcedure.input(z4.object({ id: z4.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(customers).where(and3(eq4(customers.id, input.id), eq4(customers.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z4.object({
+    name: z4.string().min(1),
+    commercialRegNo: z4.string().optional(),
+    vatNumber: z4.string().optional(),
+    contactName: z4.string().optional(),
+    phone: z4.string().optional(),
+    email: z4.string().optional(),
+    city: z4.string().optional(),
+    address: z4.string().optional(),
+    creditLimit: z4.number().optional(),
+    paymentTermsDays: z4.number().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const result = await db.insert(customers).values({ ...input, tenantId });
+    return { id: result[0].insertId };
+  }),
+  update: protectedProcedure.input(z4.object({
+    id: z4.number(),
+    name: z4.string().optional(),
+    phone: z4.string().optional(),
+    email: z4.string().optional(),
+    status: z4.enum(["active", "inactive", "blocked"]).optional(),
+    creditLimit: z4.number().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const { id, ...data } = input;
+    await db.update(customers).set(data).where(and3(eq4(customers.id, id), eq4(customers.tenantId, tenantId)));
+    return { success: true };
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { total: 0, active: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select({ count: sql3`count(*)` }).from(customers).where(and3(eq4(customers.tenantId, tenantId), eq4(customers.status, "active")));
+    const total = Number(rows[0]?.count ?? 0);
+    return { total, active: total };
+  })
+});
+
+// server/routers/shipments.ts
+init_schema();
+import { z as z5 } from "zod";
+import { eq as eq5, and as and4, sql as sql4, desc } from "drizzle-orm";
+import { nanoid } from "nanoid";
+var shipmentsRouter = router({
+  list: protectedProcedure.input(z5.object({
+    status: z5.string().optional(),
+    limit: z5.number().default(50)
+  }).optional()).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    let query = db.select().from(shipments).where(eq5(shipments.tenantId, tenantId)).orderBy(desc(shipments.createdAt)).limit(input?.limit ?? 50);
+    return query;
+  }),
+  get: protectedProcedure.input(z5.object({ id: z5.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(shipments).where(and4(eq5(shipments.id, input.id), eq5(shipments.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z5.object({
+    customerId: z5.number(),
+    originCity: z5.string(),
+    originAddress: z5.string().optional(),
+    originLat: z5.number().optional(),
+    originLng: z5.number().optional(),
+    destinationCity: z5.string(),
+    destinationAddress: z5.string().optional(),
+    destinationLat: z5.number().optional(),
+    destinationLng: z5.number().optional(),
+    cargoType: z5.string().optional(),
+    cargoDescription: z5.string().optional(),
+    weightKg: z5.number().optional(),
+    piecesCount: z5.number().optional(),
+    declaredValue: z5.number().optional(),
+    price: z5.number().optional(),
+    notes: z5.string().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const shipmentNumber = `SHP-${nanoid(8).toUpperCase()}`;
+    const result = await db.insert(shipments).values({
+      ...input,
+      tenantId,
+      shipmentNumber,
+      insuranceActive: true,
+      insurancePolicyRef: `INS-BURQ-${Date.now()}`
+    });
+    return { id: result[0].insertId, shipmentNumber };
+  }),
+  updateStatus: protectedProcedure.input(z5.object({
+    id: z5.number(),
+    status: z5.enum(["draft", "pending_approval", "approved", "assigned", "in_transit", "delivered", "pod_confirmed", "invoiced", "closed", "cancelled"])
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    await db.update(shipments).set({ status: input.status }).where(and4(eq5(shipments.id, input.id), eq5(shipments.tenantId, tenantId)));
+    return { success: true };
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { total: 0, inTransit: 0, delivered: 0, pending: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select({
+      status: shipments.status,
+      count: sql4`count(*)`
+    }).from(shipments).where(eq5(shipments.tenantId, tenantId)).groupBy(shipments.status);
+    const total = rows.reduce((s, r) => s + Number(r.count), 0);
+    const inTransit = Number(rows.find((r) => r.status === "in_transit")?.count ?? 0);
+    const delivered = Number(rows.find((r) => r.status === "delivered")?.count ?? 0);
+    const pending = Number(rows.find((r) => r.status === "pending_approval")?.count ?? 0);
+    return { total, inTransit, delivered, pending };
+  })
+});
+
+// server/routers/trips.ts
+init_schema();
+import { z as z6 } from "zod";
+import { eq as eq6, and as and5, sql as sql5, desc as desc2 } from "drizzle-orm";
+import { nanoid as nanoid2 } from "nanoid";
+var tripsRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(trips).where(eq6(trips.tenantId, tenantId)).orderBy(desc2(trips.createdAt));
+  }),
+  get: protectedProcedure.input(z6.object({ id: z6.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(trips).where(and5(eq6(trips.id, input.id), eq6(trips.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z6.object({
+    vehicleId: z6.number(),
+    driverId: z6.number(),
+    originName: z6.string().optional(),
+    originLat: z6.number().optional(),
+    originLng: z6.number().optional(),
+    destinationName: z6.string().optional(),
+    destinationLat: z6.number().optional(),
+    destinationLng: z6.number().optional(),
+    plannedStart: z6.date().optional(),
+    plannedEnd: z6.date().optional(),
+    notes: z6.string().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const tripNumber = `TRP-${nanoid2(8).toUpperCase()}`;
+    const result = await db.insert(trips).values({ ...input, tenantId, tripNumber });
+    return { id: result[0].insertId, tripNumber };
+  }),
+  updateStatus: protectedProcedure.input(z6.object({
+    id: z6.number(),
+    status: z6.enum(["planned", "in_progress", "completed", "cancelled"])
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const updateData = { status: input.status };
+    if (input.status === "in_progress") updateData.actualStart = /* @__PURE__ */ new Date();
+    if (input.status === "completed") updateData.actualEnd = /* @__PURE__ */ new Date();
+    await db.update(trips).set(updateData).where(and5(eq6(trips.id, input.id), eq6(trips.tenantId, tenantId)));
+    return { success: true };
+  }),
+  addTrackingPoint: protectedProcedure.input(z6.object({
+    tripId: z6.number(),
+    lat: z6.number(),
+    lng: z6.number(),
+    speedKmh: z6.number().optional(),
+    heading: z6.number().optional()
+  })).mutation(async ({ input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    await db.insert(tripTracking).values(input);
+    return { success: true };
+  }),
+  getTracking: protectedProcedure.input(z6.object({ tripId: z6.number() })).query(async ({ input }) => {
+    const db = await getDb();
+    if (!db) return [];
+    return db.select().from(tripTracking).where(eq6(tripTracking.tripId, input.tripId));
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { total: 0, inProgress: 0, completed: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select({
+      status: trips.status,
+      count: sql5`count(*)`
+    }).from(trips).where(eq6(trips.tenantId, tenantId)).groupBy(trips.status);
+    const total = rows.reduce((s, r) => s + Number(r.count), 0);
+    const inProgress = Number(rows.find((r) => r.status === "in_progress")?.count ?? 0);
+    const completed = Number(rows.find((r) => r.status === "completed")?.count ?? 0);
+    return { total, inProgress, completed };
+  })
+});
+
+// server/routers/locations.ts
+init_schema();
+import { z as z7 } from "zod";
+import { eq as eq7, and as and6 } from "drizzle-orm";
+var locationsRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(locations).where(eq7(locations.tenantId, tenantId));
+  }),
+  get: protectedProcedure.input(z7.object({ id: z7.number() })).query(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) return null;
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await db.select().from(locations).where(and6(eq7(locations.id, input.id), eq7(locations.tenantId, tenantId))).limit(1);
+    return rows[0] ?? null;
+  }),
+  create: protectedProcedure.input(z7.object({
+    name: z7.string().min(1),
+    type: z7.enum(["branch", "warehouse", "factory", "farm", "store", "checkpoint"]),
+    code: z7.string().optional(),
+    city: z7.string().optional(),
+    address: z7.string().optional(),
+    lat: z7.number().optional(),
+    lng: z7.number().optional(),
+    radius: z7.number().optional(),
+    capacity: z7.string().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const result = await db.insert(locations).values({ ...input, tenantId });
+    return { id: result[0].insertId };
+  }),
+  update: protectedProcedure.input(z7.object({
+    id: z7.number(),
+    name: z7.string().optional(),
+    city: z7.string().optional(),
+    address: z7.string().optional(),
+    lat: z7.number().optional(),
+    lng: z7.number().optional(),
+    status: z7.enum(["active", "inactive", "archived"]).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new Error("Database unavailable");
+    const tenantId = resolveTenantId(ctx.user);
+    const { id, ...data } = input;
+    await db.update(locations).set(data).where(and6(eq7(locations.id, id), eq7(locations.tenantId, tenantId)));
+    return { success: true };
+  })
+});
+
+// server/routers/dashboard.ts
+init_schema();
+import { sql as sql6, eq as eq8 } from "drizzle-orm";
+var dashboardRouter = router({
+  /** Main dashboard KPIs — all from real DB */
+  kpis: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return { vehicles: 0, drivers: 0, shipments: 0, trips: 0, customers: 0, revenue: 0 };
+    const tenantId = resolveTenantId(ctx.user);
+    const [vCount] = await db.select({ c: sql6`count(*)` }).from(vehicles).where(eq8(vehicles.tenantId, tenantId));
+    const [dCount] = await db.select({ c: sql6`count(*)` }).from(drivers).where(eq8(drivers.tenantId, tenantId));
+    const [sCount] = await db.select({ c: sql6`count(*)` }).from(shipments).where(eq8(shipments.tenantId, tenantId));
+    const [tCount] = await db.select({ c: sql6`count(*)` }).from(trips).where(eq8(trips.tenantId, tenantId));
+    const [cCount] = await db.select({ c: sql6`count(*)` }).from(customers).where(eq8(customers.tenantId, tenantId));
+    const [rev] = await db.select({ total: sql6`COALESCE(SUM(total), 0)` }).from(invoices).where(eq8(invoices.tenantId, tenantId));
+    return {
+      vehicles: Number(vCount?.c ?? 0),
+      drivers: Number(dCount?.c ?? 0),
+      shipments: Number(sCount?.c ?? 0),
+      trips: Number(tCount?.c ?? 0),
+      customers: Number(cCount?.c ?? 0),
+      revenue: Number(rev?.total ?? 0)
+    };
+  }),
+  /** Recent activity */
+  recentShipments: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(shipments).where(eq8(shipments.tenantId, tenantId)).orderBy(sql6`createdAt DESC`).limit(10);
+  }),
+  /** Active incidents */
+  activeIncidents: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) return [];
+    const tenantId = resolveTenantId(ctx.user);
+    return db.select().from(incidents).where(eq8(incidents.tenantId, tenantId)).orderBy(sql6`createdAt DESC`).limit(5);
+  })
+});
+
+// server/routers.ts
+var appRouter = router({
+  system: systemRouter,
+  auth: router({
+    me: publicProcedure.query((opts) => opts.ctx.user),
+    logout: publicProcedure.mutation(({ ctx }) => {
+      const cookieOptions = getSessionCookieOptions(ctx.req);
+      ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
+      return { success: true };
+    })
+  }),
+  vehicles: vehiclesRouter,
+  drivers: driversRouter,
+  customers: customersRouter,
+  shipments: shipmentsRouter,
+  trips: tripsRouter,
+  locations: locationsRouter,
+  dashboard: dashboardRouter
+});
+
+// server/_core/context.ts
+init_schema();
+
+// server/auth/sessions.ts
+import crypto from "crypto";
+import { eq as eq9 } from "drizzle-orm";
+init_schema();
+import { SignJWT as SignJWT2, jwtVerify as jwtVerify2 } from "jose";
+var ACCESS_TOKEN_EXPIRY = "30m";
+var REFRESH_TOKEN_EXPIRY_DAYS = 7;
+function getSecret() {
+  const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+  return new TextEncoder().encode(secret);
+}
+function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+async function createAccessToken(userId, role, tenantId) {
+  return new SignJWT2({ userId, role, tenantId }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime(ACCESS_TOKEN_EXPIRY).setIssuer("hrb-engine").sign(getSecret());
+}
+async function verifyAccessToken(token) {
+  try {
+    const { payload } = await jwtVerify2(token, getSecret(), { issuer: "hrb-engine" });
+    return {
+      userId: payload.userId,
+      role: payload.role,
+      tenantId: payload.tenantId
+    };
+  } catch {
+    return null;
+  }
+}
+async function createSession(userId, ipAddress, deviceInfo) {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const userRows = await db.select().from(users).where(eq9(users.id, userId)).limit(1);
+  if (userRows.length === 0) throw new Error("User not found");
+  const user = userRows[0];
+  const refreshToken = crypto.randomBytes(64).toString("hex");
+  const refreshTokenHash = hashToken(refreshToken);
+  const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1e3);
+  await db.insert(sessions).values({
+    userId,
+    refreshToken,
+    refreshTokenHash,
+    deviceInfo: deviceInfo || null,
+    ipAddress: ipAddress || null,
+    expiresAt,
+    revoked: false
+  });
+  const accessToken = await createAccessToken(userId, user.role, user.tenantId || "default");
+  await db.insert(auditLogs).values({
+    userId,
+    tenantId: user.tenantId,
+    action: "session_created",
+    entityType: "session",
+    ipAddress,
+    auditStatus: "success"
+  });
+  return { accessToken, refreshToken };
+}
+async function refreshSession(oldRefreshToken, ipAddress) {
+  const db = await getDb();
+  if (!db) return null;
+  const oldHash = hashToken(oldRefreshToken);
+  const sessionRows = await db.select().from(sessions).where(eq9(sessions.refreshTokenHash, oldHash)).limit(1);
+  if (sessionRows.length === 0) {
+    return null;
+  }
+  const session = sessionRows[0];
+  if (session.revoked) {
+    await db.update(sessions).set({ revoked: true }).where(eq9(sessions.userId, session.userId));
+    await db.insert(auditLogs).values({
+      userId: session.userId,
+      action: "refresh_token_reuse_detected",
+      entityType: "session",
+      ipAddress,
+      metadata: { reason: "Revoked token reused \u2014 all sessions invalidated" },
+      auditStatus: "blocked"
+    });
+    return null;
+  }
+  if (/* @__PURE__ */ new Date() > session.expiresAt) {
+    await db.update(sessions).set({ revoked: true }).where(eq9(sessions.id, session.id));
+    await db.insert(auditLogs).values({
+      userId: session.userId,
+      action: "refresh_token_expired",
+      entityType: "session",
+      ipAddress,
+      auditStatus: "failure"
+    });
+    return null;
+  }
+  await db.update(sessions).set({ revoked: true }).where(eq9(sessions.id, session.id));
+  await db.insert(auditLogs).values({
+    userId: session.userId,
+    action: "token_refreshed",
+    entityType: "session",
+    ipAddress,
+    auditStatus: "success"
+  });
+  return createSession(session.userId, ipAddress, session.deviceInfo || void 0);
+}
+async function revokeSession(refreshToken) {
+  const db = await getDb();
+  if (!db) return false;
+  const hash = hashToken(refreshToken);
+  const result = await db.update(sessions).set({ revoked: true }).where(eq9(sessions.refreshTokenHash, hash));
+  return true;
+}
+async function revokeAllUserSessions(userId, ipAddress) {
+  const db = await getDb();
+  if (!db) return;
+  await db.update(sessions).set({ revoked: true }).where(eq9(sessions.userId, userId));
+  await db.insert(auditLogs).values({
+    userId,
+    action: "all_sessions_revoked",
+    entityType: "session",
+    ipAddress,
+    auditStatus: "success"
+  });
+}
+
+// server/_core/context.ts
+import { eq as eq10 } from "drizzle-orm";
+async function createContext(opts) {
+  let user = null;
+  try {
+    user = await sdk.authenticateRequest(opts.req);
+  } catch {
+    user = null;
+  }
+  if (!user) {
+    const authHeader = opts.req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.slice(7);
+      try {
+        const payload = await verifyAccessToken(token);
+        if (payload) {
+          const db = await getDb();
+          if (db) {
+            const rows = await db.select().from(users).where(eq10(users.id, payload.userId)).limit(1);
+            if (rows[0]) user = rows[0];
+          }
+        }
+      } catch {
+      }
+    }
+  }
+  return {
+    req: opts.req,
+    res: opts.res,
+    user
+  };
+}
+
+// server/_core/vite.ts
+import express from "express";
+import fs2 from "fs";
+import { nanoid as nanoid3 } from "nanoid";
+import path2 from "path";
+import { createServer as createViteServer } from "vite";
+
+// vite.config.ts
+import { jsxLocPlugin } from "@builder.io/vite-plugin-jsx-loc";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import fs from "node:fs";
+import path from "node:path";
+import { defineConfig } from "vite";
+import { vitePluginManusRuntime } from "vite-plugin-manus-runtime";
+var PROJECT_ROOT = import.meta.dirname;
+var LOG_DIR = path.join(PROJECT_ROOT, ".manus-logs");
+var MAX_LOG_SIZE_BYTES = 1 * 1024 * 1024;
+var TRIM_TARGET_BYTES = Math.floor(MAX_LOG_SIZE_BYTES * 0.6);
+function ensureLogDir() {
+  if (!fs.existsSync(LOG_DIR)) {
+    fs.mkdirSync(LOG_DIR, { recursive: true });
+  }
+}
+function trimLogFile(logPath, maxSize) {
+  try {
+    if (!fs.existsSync(logPath) || fs.statSync(logPath).size <= maxSize) {
+      return;
+    }
+    const lines = fs.readFileSync(logPath, "utf-8").split("\n");
+    const keptLines = [];
+    let keptBytes = 0;
+    const targetSize = TRIM_TARGET_BYTES;
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const lineBytes = Buffer.byteLength(`${lines[i]}
+`, "utf-8");
+      if (keptBytes + lineBytes > targetSize) break;
+      keptLines.unshift(lines[i]);
+      keptBytes += lineBytes;
+    }
+    fs.writeFileSync(logPath, keptLines.join("\n"), "utf-8");
+  } catch {
+  }
+}
+function writeToLogFile(source, entries) {
+  if (entries.length === 0) return;
+  ensureLogDir();
+  const logPath = path.join(LOG_DIR, `${source}.log`);
+  const lines = entries.map((entry) => {
+    const ts = (/* @__PURE__ */ new Date()).toISOString();
+    return `[${ts}] ${JSON.stringify(entry)}`;
+  });
+  fs.appendFileSync(logPath, `${lines.join("\n")}
+`, "utf-8");
+  trimLogFile(logPath, MAX_LOG_SIZE_BYTES);
+}
+function vitePluginManusDebugCollector() {
+  return {
+    name: "manus-debug-collector",
+    transformIndexHtml(html) {
+      if (process.env.NODE_ENV === "production") {
+        return html;
+      }
+      return {
+        html,
+        tags: [
+          {
+            tag: "script",
+            attrs: {
+              src: "/__manus__/debug-collector.js",
+              defer: true
+            },
+            injectTo: "head"
+          }
+        ]
+      };
+    },
+    configureServer(server) {
+      server.middlewares.use("/__manus__/logs", (req, res, next) => {
+        if (req.method !== "POST") {
+          return next();
+        }
+        const handlePayload = (payload) => {
+          if (payload.consoleLogs?.length > 0) {
+            writeToLogFile("browserConsole", payload.consoleLogs);
+          }
+          if (payload.networkRequests?.length > 0) {
+            writeToLogFile("networkRequests", payload.networkRequests);
+          }
+          if (payload.sessionEvents?.length > 0) {
+            writeToLogFile("sessionReplay", payload.sessionEvents);
+          }
+          res.writeHead(200, { "Content-Type": "application/json" });
+          res.end(JSON.stringify({ success: true }));
+        };
+        const reqBody = req.body;
+        if (reqBody && typeof reqBody === "object") {
+          try {
+            handlePayload(reqBody);
+          } catch (e) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ success: false, error: String(e) }));
+          }
+          return;
+        }
+        let body = "";
+        req.on("data", (chunk) => {
+          body += chunk.toString();
+        });
+        req.on("end", () => {
+          try {
+            const payload = JSON.parse(body);
+            handlePayload(payload);
+          } catch (e) {
+            res.writeHead(400, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ success: false, error: String(e) }));
+          }
+        });
+      });
+    }
+  };
+}
+var plugins = [react(), tailwindcss(), jsxLocPlugin(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+var vite_config_default = defineConfig({
+  plugins,
+  resolve: {
+    alias: {
+      "@": path.resolve(import.meta.dirname, "client", "src"),
+      "@shared": path.resolve(import.meta.dirname, "shared"),
+      "@assets": path.resolve(import.meta.dirname, "attached_assets")
+    }
+  },
+  envDir: path.resolve(import.meta.dirname),
+  root: path.resolve(import.meta.dirname, "client"),
+  publicDir: path.resolve(import.meta.dirname, "client", "public"),
+  build: {
+    outDir: path.resolve(import.meta.dirname, "dist/public"),
+    emptyOutDir: true
+  },
+  server: {
+    host: true,
+    allowedHosts: [
+      ".manuspre.computer",
+      ".manus.computer",
+      ".manus-asia.computer",
+      ".manuscomputer.ai",
+      ".manusvm.computer",
+      "localhost",
+      "127.0.0.1"
+    ],
+    fs: {
+      strict: true,
+      deny: ["**/.*"]
+    }
+  }
+});
+
+// server/_core/vite.ts
+async function setupVite(app, server) {
+  const serverOptions = {
+    middlewareMode: true,
+    hmr: { server },
+    allowedHosts: true
+  };
+  const vite = await createViteServer({
+    ...vite_config_default,
+    configFile: false,
+    server: serverOptions,
+    appType: "custom"
+  });
+  app.use(vite.middlewares);
+  app.use("*", async (req, res, next) => {
+    const url = req.originalUrl;
+    try {
+      const clientTemplate = path2.resolve(
+        import.meta.dirname,
+        "../..",
+        "client",
+        "index.html"
+      );
+      let template = await fs2.promises.readFile(clientTemplate, "utf-8");
+      template = template.replace(
+        `src="/src/main.tsx"`,
+        `src="/src/main.tsx?v=${nanoid3()}"`
+      );
+      const page = await vite.transformIndexHtml(url, template);
+      res.status(200).set({ "Content-Type": "text/html" }).end(page);
+    } catch (e) {
+      vite.ssrFixStacktrace(e);
+      next(e);
+    }
+  });
+}
+function serveStatic(app) {
+  const distPath = process.env.NODE_ENV === "development" ? path2.resolve(import.meta.dirname, "../..", "dist", "public") : path2.resolve(import.meta.dirname, "public");
+  if (!fs2.existsSync(distPath)) {
+    console.error(
+      `Could not find the build directory: ${distPath}, make sure to build the client first`
+    );
+  }
+  app.use(express.static(distPath));
+  app.use("*", (_req, res) => {
+    res.sendFile(path2.resolve(distPath, "index.html"));
+  });
+}
+
+// server/auth/router.ts
+import { Router } from "express";
+import crypto4 from "crypto";
+import { eq as eq13, and as and10 } from "drizzle-orm";
+init_schema();
+
+// server/auth/otp.ts
+import crypto2 from "crypto";
+import { eq as eq11, and as and8, gt } from "drizzle-orm";
+init_schema();
+var OTP_EXPIRY_MINUTES = 5;
+var MAX_ATTEMPTS = 5;
+var RATE_LIMIT_WINDOW_MS = 6e4;
+var IP_RATE_LIMIT_WINDOW_MS = 3e5;
+var IP_MAX_REQUESTS = 10;
+var ipRequestCounts = /* @__PURE__ */ new Map();
+function checkIpRateLimit(ip) {
+  if (!ip) return true;
+  const now = Date.now();
+  const entry = ipRequestCounts.get(ip);
+  if (!entry || now > entry.resetAt) {
+    ipRequestCounts.set(ip, { count: 1, resetAt: now + IP_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= IP_MAX_REQUESTS) return false;
+  entry.count++;
+  return true;
+}
+function hmacCode(code) {
+  const secret = process.env.JWT_SECRET || "hrb-default-secret";
+  return crypto2.createHmac("sha256", secret).update(code).digest("hex");
+}
+function generateOtp() {
+  return crypto2.randomInt(1e5, 999999).toString();
+}
+async function requestOtp(email, purpose, ipAddress) {
+  const db = await getDb();
+  if (!db) return { success: false, message: "Database unavailable" };
+  if (ipAddress && !checkIpRateLimit(ipAddress)) {
+    await db.insert(auditLogs).values({
+      action: "otp_ip_rate_limited",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email },
+      auditStatus: "blocked"
+    });
+    return { success: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B" };
+  }
+  const recentOtp = await db.select().from(otpCodes).where(
+    and8(
+      eq11(otpCodes.email, email),
+      gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
+    )
+  ).limit(1);
+  if (recentOtp.length > 0) {
+    return { success: false, message: "\u064A\u0631\u062C\u0649 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 60 \u062B\u0627\u0646\u064A\u0629 \u0642\u0628\u0644 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644" };
+  }
+  await db.update(otpCodes).set({ used: true }).where(and8(eq11(otpCodes.email, email), eq11(otpCodes.used, false)));
+  const code = generateOtp();
+  const codeHash = hmacCode(code);
+  const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1e3);
+  await db.insert(otpCodes).values({
+    email,
+    codeHash,
+    purpose,
+    expiresAt,
+    ipAddress: ipAddress || null,
+    attempts: 0,
+    maxAttempts: MAX_ATTEMPTS,
+    used: false
+  });
+  const sent = await sendOtpEmail(email, code);
+  await db.insert(auditLogs).values({
+    action: "otp_requested",
+    entityType: "otp",
+    ipAddress,
+    metadata: { email, purpose, sent },
+    auditStatus: sent ? "success" : "failure"
+  });
+  if (!sent) {
+    const isDev = process.env.NODE_ENV !== "production";
+    return {
+      success: true,
+      message: isDev ? "OTP generated (dev mode \u2014 check console)" : "\u062A\u0645 \u0625\u0631\u0633\u0627\u0644 \u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642",
+      code: isDev ? code : void 0
+    };
+  }
+  return { success: true, message: "\u062A\u0645 \u0625\u0631\u0633\u0627\u0644 \u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0625\u0644\u0649 \u0628\u0631\u064A\u062F\u0643 \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A" };
+}
+async function verifyOtp(email, code, ipAddress) {
+  const db = await getDb();
+  if (!db) return { valid: false, message: "Database unavailable" };
+  const codeHash = hmacCode(code);
+  const records = await db.select().from(otpCodes).where(
+    and8(
+      eq11(otpCodes.email, email),
+      eq11(otpCodes.used, false),
+      gt(otpCodes.expiresAt, /* @__PURE__ */ new Date())
+    )
+  ).orderBy(otpCodes.createdAt).limit(1);
+  if (records.length === 0) {
+    await db.insert(auditLogs).values({
+      action: "otp_verify_failed",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email, reason: "no_valid_otp" },
+      auditStatus: "failure"
+    });
+    return { valid: false, message: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646\u062A\u0647\u064A \u0627\u0644\u0635\u0644\u0627\u062D\u064A\u0629 \u0623\u0648 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" };
+  }
+  const otpRecord = records[0];
+  if (otpRecord.attempts >= otpRecord.maxAttempts) {
+    await db.update(otpCodes).set({ used: true }).where(eq11(otpCodes.id, otpRecord.id));
+    await db.insert(auditLogs).values({
+      action: "otp_max_attempts",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email },
+      auditStatus: "blocked"
+    });
+    return { valid: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0644\u0645\u062D\u0627\u0648\u0644\u0627\u062A. \u064A\u0631\u062C\u0649 \u0637\u0644\u0628 \u0631\u0645\u0632 \u062C\u062F\u064A\u062F" };
+  }
+  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq11(otpCodes.id, otpRecord.id));
+  if (otpRecord.codeHash !== codeHash) {
+    await db.insert(auditLogs).values({
+      action: "otp_verify_failed",
+      entityType: "otp",
+      ipAddress,
+      metadata: { email, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
+      auditStatus: "failure"
+    });
+    return { valid: false, message: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D" };
+  }
+  await db.update(otpCodes).set({ used: true }).where(eq11(otpCodes.id, otpRecord.id));
+  await db.insert(auditLogs).values({
+    action: "otp_verified",
+    entityType: "otp",
+    ipAddress,
+    metadata: { email },
+    auditStatus: "success"
+  });
+  return { valid: true, message: "\u062A\u0645 \u0627\u0644\u062A\u062D\u0642\u0642 \u0628\u0646\u062C\u0627\u062D" };
+}
+async function sendOtpEmail(email, code) {
+  const smtpHost = process.env.SMTP_HOST;
+  const smtpPort = parseInt(process.env.SMTP_PORT || "587");
+  const smtpUser = process.env.SMTP_USER;
+  const smtpPass = process.env.SMTP_PASS;
+  const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
+  if (!smtpHost || !smtpUser || !smtpPass) {
+    console.log(`[OTP-DEV] Email: ${email}, Code: ${code}`);
+    return false;
+  }
+  try {
+    const nodemailer = await import("nodemailer");
+    const transporter = nodemailer.default.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: { user: smtpUser, pass: smtpPass }
+    });
+    await transporter.sendMail({
+      from: smtpFrom,
+      to: email,
+      subject: `HRB ENGINE \u2014 \u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642: ${code}`,
+      html: `<div dir="rtl" style="font-family:sans-serif;max-width:400px;margin:0 auto;padding:20px;">
+        <div style="background:#0f172a;border-radius:12px;padding:30px;text-align:center;">
+          <h2 style="color:#f1f5f9;">HRB ENGINE</h2>
+          <p style="color:#94a3b8;font-size:14px;">\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0627\u0644\u062E\u0627\u0635 \u0628\u0643</p>
+          <div style="background:#1e293b;border-radius:8px;padding:20px;margin:20px 0;">
+            <span style="font-size:32px;font-weight:bold;color:#3b82f6;letter-spacing:8px;">${code}</span>
+          </div>
+          <p style="color:#94a3b8;font-size:12px;">\u0635\u0627\u0644\u062D \u0644\u0645\u062F\u0629 5 \u062F\u0642\u0627\u0626\u0642 \u0641\u0642\u0637</p>
+        </div>
+      </div>`
+    });
+    return true;
+  } catch (e) {
+    console.error("[OTP-ERROR] SMTP send failed:", e);
+    return false;
+  }
+}
+
+// server/auth/oauth-adapters.ts
+import crypto3 from "crypto";
+var GoogleOAuth = class {
+  config;
+  constructor() {
+    this.config = {
+      clientId: process.env.GOOGLE_CLIENT_ID || "",
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/google`
+    };
+  }
+  isConfigured() {
+    return !!(this.config.clientId && this.config.clientSecret);
+  }
+  getAuthUrl(state, codeVerifier) {
+    const params = new URLSearchParams({
+      client_id: this.config.clientId,
+      redirect_uri: this.config.redirectUri,
+      response_type: "code",
+      scope: "openid email profile",
+      state,
+      access_type: "offline",
+      prompt: "consent"
+    });
+    if (codeVerifier) {
+      const codeChallenge = crypto3.createHash("sha256").update(codeVerifier).digest("base64url");
+      params.set("code_challenge", codeChallenge);
+      params.set("code_challenge_method", "S256");
+    }
+    return `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+  }
+  async handleCallback(code, codeVerifier) {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: this.config.clientId,
+        client_secret: this.config.clientSecret,
+        redirect_uri: this.config.redirectUri,
+        grant_type: "authorization_code",
+        ...codeVerifier ? { code_verifier: codeVerifier } : {}
+      })
+    });
+    if (!tokenRes.ok) {
+      const err = await tokenRes.text();
+      throw new Error(`Google token exchange failed: ${err}`);
+    }
+    const tokens = await tokenRes.json();
+    const payload = JSON.parse(
+      Buffer.from(tokens.id_token.split(".")[1], "base64url").toString()
+    );
+    return {
+      provider: "google",
+      providerId: payload.sub,
+      email: payload.email,
+      name: payload.name || payload.email,
+      picture: payload.picture
+    };
+  }
+};
+var MicrosoftOAuth = class {
+  config;
+  tenantId;
+  constructor() {
+    this.tenantId = process.env.MICROSOFT_TENANT_ID || "common";
+    this.config = {
+      clientId: process.env.MICROSOFT_CLIENT_ID || "",
+      clientSecret: process.env.MICROSOFT_CLIENT_SECRET || "",
+      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/microsoft`
+    };
+  }
+  isConfigured() {
+    return !!(this.config.clientId && this.config.clientSecret);
+  }
+  getAuthUrl(state, codeVerifier) {
+    const params = new URLSearchParams({
+      client_id: this.config.clientId,
+      redirect_uri: this.config.redirectUri,
+      response_type: "code",
+      scope: "openid email profile User.Read",
+      state,
+      response_mode: "query"
+    });
+    if (codeVerifier) {
+      const codeChallenge = crypto3.createHash("sha256").update(codeVerifier).digest("base64url");
+      params.set("code_challenge", codeChallenge);
+      params.set("code_challenge_method", "S256");
+    }
+    return `https://login.microsoftonline.com/${this.tenantId}/oauth2/v2.0/authorize?${params}`;
+  }
+  async handleCallback(code, codeVerifier) {
+    const tokenRes = await fetch(
+      `https://login.microsoftonline.com/${this.tenantId}/oauth2/v2.0/token`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          client_id: this.config.clientId,
+          client_secret: this.config.clientSecret,
+          redirect_uri: this.config.redirectUri,
+          grant_type: "authorization_code",
+          ...codeVerifier ? { code_verifier: codeVerifier } : {}
+        })
+      }
+    );
+    if (!tokenRes.ok) {
+      const err = await tokenRes.text();
+      throw new Error(`Microsoft token exchange failed: ${err}`);
+    }
+    const tokens = await tokenRes.json();
+    const profileRes = await fetch("https://graph.microsoft.com/v1.0/me", {
+      headers: { Authorization: `Bearer ${tokens.access_token}` }
+    });
+    if (!profileRes.ok) throw new Error("Failed to get Microsoft profile");
+    const profile = await profileRes.json();
+    return {
+      provider: "microsoft",
+      providerId: profile.id,
+      email: profile.mail || profile.userPrincipalName,
+      name: profile.displayName
+    };
+  }
+};
+var AppleOAuth = class {
+  config;
+  teamId;
+  keyId;
+  privateKey;
+  constructor() {
+    this.config = {
+      clientId: process.env.APPLE_CLIENT_ID || "",
+      clientSecret: "",
+      // Generated dynamically
+      redirectUri: `${process.env.APP_URL || ""}/api/auth/callback/apple`
+    };
+    this.teamId = process.env.APPLE_TEAM_ID || "";
+    this.keyId = process.env.APPLE_KEY_ID || "";
+    this.privateKey = process.env.APPLE_PRIVATE_KEY || "";
+  }
+  isConfigured() {
+    return !!(this.config.clientId && this.teamId && this.keyId && this.privateKey);
+  }
+  async generateClientSecret() {
+    const { SignJWT: SignJWT3 } = await import("jose");
+    const key = crypto3.createPrivateKey(this.privateKey.replace(/\\n/g, "\n"));
+    return new SignJWT3({}).setProtectedHeader({ alg: "ES256", kid: this.keyId }).setIssuer(this.teamId).setAudience("https://appleid.apple.com").setSubject(this.config.clientId).setIssuedAt().setExpirationTime("5m").sign(key);
+  }
+  getAuthUrl(state) {
+    const params = new URLSearchParams({
+      client_id: this.config.clientId,
+      redirect_uri: this.config.redirectUri,
+      response_type: "code id_token",
+      scope: "name email",
+      state,
+      response_mode: "form_post"
+    });
+    return `https://appleid.apple.com/auth/authorize?${params}`;
+  }
+  async handleCallback(code) {
+    const clientSecret = await this.generateClientSecret();
+    const tokenRes = await fetch("https://appleid.apple.com/auth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: this.config.clientId,
+        client_secret: clientSecret,
+        redirect_uri: this.config.redirectUri,
+        grant_type: "authorization_code"
+      })
+    });
+    if (!tokenRes.ok) {
+      const err = await tokenRes.text();
+      throw new Error(`Apple token exchange failed: ${err}`);
+    }
+    const tokens = await tokenRes.json();
+    const payload = JSON.parse(
+      Buffer.from(tokens.id_token.split(".")[1], "base64url").toString()
+    );
+    return {
+      provider: "apple",
+      providerId: payload.sub,
+      email: payload.email || "",
+      name: payload.email?.split("@")[0] || "Apple User"
+    };
+  }
+};
+var googleOAuth = new GoogleOAuth();
+var microsoftOAuth = new MicrosoftOAuth();
+var appleOAuth = new AppleOAuth();
+
+// server/auth/rbac.ts
+import { eq as eq12, and as and9 } from "drizzle-orm";
+init_schema();
+async function getUserPermissions(role, tenantId = "default") {
+  const db = await getDb();
+  if (!db) return [];
+  const rows = await db.select().from(rolePermissions).where(and9(eq12(rolePermissions.roleName, role), eq12(rolePermissions.tenantId, tenantId))).limit(1);
+  if (rows.length === 0) return [];
+  return rows[0].permissions;
+}
+
+// server/auth/router.ts
+var authRouter = Router();
+function getIp(req) {
+  return req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "";
+}
+authRouter.post("/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0637\u0644\u0648\u0628" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    const result = await requestOtp(email, "login", getIp(req));
+    if (!result.success) {
+      return res.status(429).json({ error: result.message });
+    }
+    const response = { success: true, message: result.message };
+    if (result.code) response.devCode = result.code;
+    return res.json(response);
+  } catch (e) {
+    console.error("[Auth] Login error:", e);
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.post("/login-password", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    if (userRows.length === 0) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
+    const user = userRows[0];
+    if (user.status === "disabled" || user.status === "suspended") return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644" });
+    if (!user.passwordHash) return res.status(401).json({ error: "\u0647\u0630\u0627 \u0627\u0644\u062D\u0633\u0627\u0628 \u0644\u0627 \u064A\u062F\u0639\u0645 \u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631" });
+    const bcrypt = (await import("bcryptjs")).default;
+    const valid = bcrypt.compareSync(password, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
+    const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
+    const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, user.id));
+    await db.insert(auditLogs).values({ userId: user.id, tenantId: user.tenantId, action: "password_login", entityType: "auth", ipAddress: getIp(req), auditStatus: "success" });
+    return res.json({
+      success: true,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: user.tenantId, permissions }
+    });
+  } catch (e) {
+    console.error("[Auth] Password login error:", e);
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.post("/verify-otp", async (req, res) => {
+  try {
+    const { email, code } = req.body;
+    if (!email || !code) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0648\u0627\u0644\u0631\u0645\u0632 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
+    const result = await verifyOtp(email, code, getIp(req));
+    if (!result.valid) {
+      return res.status(401).json({ error: result.message });
+    }
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    let userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    let userId;
+    if (userRows.length === 0) {
+      const openId = crypto4.randomUUID();
+      await db.insert(users).values({
+        openId,
+        email,
+        name: email.split("@")[0],
+        loginMethod: "email_otp",
+        role: "user",
+        status: "active",
+        tenantId: "default",
+        lastSignedIn: /* @__PURE__ */ new Date()
+      });
+      userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+      userId = userRows[0].id;
+    } else {
+      userId = userRows[0].id;
+      if (userRows[0].status === "disabled" || userRows[0].status === "suspended") {
+        return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644. \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0633\u0624\u0648\u0644" });
+      }
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userId));
+    }
+    const user = userRows[0];
+    const session = await createSession(userId, getIp(req), req.headers["user-agent"]);
+    const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    return res.json({
+      success: true,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tenantId: user.tenantId,
+        permissions
+      }
+    });
+  } catch (e) {
+    console.error("[Auth] Verify OTP error:", e);
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.post("/refresh", async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+    if (!refreshToken) return res.status(400).json({ error: "Refresh token required" });
+    const result = await refreshSession(refreshToken, getIp(req));
+    if (!result) {
+      return res.status(401).json({ error: "\u0627\u0644\u062C\u0644\u0633\u0629 \u0645\u0646\u062A\u0647\u064A\u0629. \u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0645\u062C\u062F\u062F\u0627\u064B" });
+    }
+    return res.json({
+      success: true,
+      accessToken: result.accessToken,
+      refreshToken: result.refreshToken
+    });
+  } catch (e) {
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.post("/logout", async (req, res) => {
+  try {
+    const { refreshToken } = req.body;
+    if (refreshToken) await revokeSession(refreshToken);
+    return res.json({ success: true });
+  } catch {
+    return res.json({ success: true });
+  }
+});
+authRouter.post("/logout-all", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ error: "Unauthorized" });
+    const token = authHeader.replace("Bearer ", "");
+    const payload = await verifyAccessToken(token);
+    if (!payload) return res.status(401).json({ error: "Invalid token" });
+    await revokeAllUserSessions(payload.userId, getIp(req));
+    return res.json({ success: true, message: "\u062A\u0645 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062E\u0631\u0648\u062C \u0645\u0646 \u062C\u0645\u064A\u0639 \u0627\u0644\u0623\u062C\u0647\u0632\u0629" });
+  } catch {
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.get("/me", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ error: "Unauthorized" });
+    const token = authHeader.replace("Bearer ", "");
+    const payload = await verifyAccessToken(token);
+    if (!payload) return res.status(401).json({ error: "Token expired or invalid" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const userRows = await db.select().from(users).where(eq13(users.id, payload.userId)).limit(1);
+    if (userRows.length === 0) return res.status(404).json({ error: "User not found" });
+    const user = userRows[0];
+    if (user.status !== "active") return res.status(403).json({ error: "Account disabled" });
+    const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    return res.json({
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      tenantId: user.tenantId,
+      permissions,
+      status: user.status
+    });
+  } catch {
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.post("/check-access", async (req, res) => {
+  try {
+    const authHeader = req.headers.authorization;
+    if (!authHeader) return res.status(401).json({ allowed: false });
+    const token = authHeader.replace("Bearer ", "");
+    const payload = await verifyAccessToken(token);
+    if (!payload) return res.status(401).json({ allowed: false });
+    const { route } = req.body;
+    const permissions = await getUserPermissions(payload.role, payload.tenantId);
+    const module = route?.replace(/^\//, "").split("/")[0] || "dashboard";
+    const allowed = permissions.includes("*") || permissions.includes(module);
+    return res.json({ allowed, permissions, role: payload.role });
+  } catch {
+    return res.status(500).json({ allowed: false });
+  }
+});
+authRouter.get("/oauth/:provider", (req, res) => {
+  const { provider } = req.params;
+  const state = crypto4.randomBytes(32).toString("hex");
+  const codeVerifier = crypto4.randomBytes(32).toString("base64url");
+  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    maxAge: 6e5
+    // 10 min
+  });
+  let authUrl;
+  switch (provider) {
+    case "google":
+      if (!googleOAuth.isConfigured()) return res.status(503).json({ error: "Google OAuth not configured. Set GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET." });
+      authUrl = googleOAuth.getAuthUrl(state, codeVerifier);
+      break;
+    case "microsoft":
+      if (!microsoftOAuth.isConfigured()) return res.status(503).json({ error: "Microsoft OAuth not configured. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET." });
+      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier);
+      break;
+    case "apple":
+      if (!appleOAuth.isConfigured()) return res.status(503).json({ error: "Apple Sign In not configured. Set APPLE_CLIENT_ID, APPLE_TEAM_ID, APPLE_KEY_ID, APPLE_PRIVATE_KEY." });
+      authUrl = appleOAuth.getAuthUrl(state);
+      break;
+    default:
+      return res.status(400).json({ error: "Unknown provider" });
+  }
+  return res.redirect(authUrl);
+});
+authRouter.get("/callback/:provider", async (req, res) => {
+  try {
+    const { provider } = req.params;
+    const { code, state, error: oauthError } = req.query;
+    if (oauthError) {
+      return res.redirect(`/?auth_error=${encodeURIComponent(oauthError)}`);
+    }
+    const cookieData = req.cookies?.oauth_state;
+    if (!cookieData) return res.redirect("/?auth_error=invalid_state");
+    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
+    if (state !== savedState) return res.redirect("/?auth_error=state_mismatch");
+    res.clearCookie("oauth_state");
+    let userInfo;
+    switch (provider) {
+      case "google":
+        userInfo = await googleOAuth.handleCallback(code, codeVerifier);
+        break;
+      case "microsoft":
+        userInfo = await microsoftOAuth.handleCallback(code, codeVerifier);
+        break;
+      case "apple":
+        userInfo = await appleOAuth.handleCallback(code);
+        break;
+      default:
+        return res.redirect("/?auth_error=unknown_provider");
+    }
+    const db = await getDb();
+    if (!db) return res.redirect("/?auth_error=db_unavailable");
+    let userRows = await db.select().from(users).where(and10(eq13(users.oauthProvider, provider), eq13(users.oauthProviderId, userInfo.providerId))).limit(1);
+    if (userRows.length === 0) {
+      userRows = await db.select().from(users).where(eq13(users.email, userInfo.email)).limit(1);
+      if (userRows.length > 0) {
+        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userRows[0].id));
+      } else {
+        const openId = crypto4.randomUUID();
+        await db.insert(users).values({
+          openId,
+          email: userInfo.email,
+          name: userInfo.name,
+          loginMethod: `oauth_${provider}`,
+          role: "user",
+          status: "active",
+          tenantId: "default",
+          oauthProvider: provider,
+          oauthProviderId: userInfo.providerId,
+          lastSignedIn: /* @__PURE__ */ new Date()
+        });
+        userRows = await db.select().from(users).where(eq13(users.email, userInfo.email)).limit(1);
+      }
+    } else {
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userRows[0].id));
+    }
+    const user = userRows[0];
+    if (user.status !== "active") {
+      return res.redirect("/?auth_error=account_disabled");
+    }
+    const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
+    await db.insert(auditLogs).values({
+      userId: user.id,
+      tenantId: user.tenantId,
+      action: `oauth_login_${provider}`,
+      entityType: "auth",
+      ipAddress: getIp(req),
+      auditStatus: "success"
+    });
+    return res.redirect(`/?access_token=${session.accessToken}&refresh_token=${session.refreshToken}`);
+  } catch (e) {
+    console.error(`[OAuth] Callback error (${req.params.provider}):`, e);
+    return res.redirect(`/?auth_error=${encodeURIComponent(e.message || "oauth_failed")}`);
+  }
+});
+authRouter.post("/callback/apple", async (req, res) => {
+  req.query = { code: req.body.code, state: req.body.state };
+  const { provider } = { provider: "apple" };
+  req.params = { provider };
+  return authRouter.handle(req, res);
+});
+authRouter.get("/providers", (_req, res) => {
+  return res.json({
+    google: { configured: googleOAuth.isConfigured(), status: googleOAuth.isConfigured() ? "ready" : "configuration_required" },
+    microsoft: { configured: microsoftOAuth.isConfigured(), status: microsoftOAuth.isConfigured() ? "ready" : "configuration_required" },
+    apple: { configured: appleOAuth.isConfigured(), status: appleOAuth.isConfigured() ? "ready" : "configuration_required" }
+  });
+});
+authRouter.get("/stats", async (_req, res) => {
+  try {
+    const db = await getDb();
+    if (!db) return res.json({ users: 0, sessions: 0, tenants: 0, uptime: "N/A" });
+    const { sql: sql7 } = await import("drizzle-orm");
+    const [userCount] = await db.select({ count: sql7`COUNT(*)` }).from(users);
+    const { sessions: sessionsTable } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const [sessionCount] = await db.select({ count: sql7`COUNT(*)` }).from(sessionsTable).where(eq13(sessionsTable.revoked, false));
+    return res.json({
+      users: userCount?.count || 0,
+      activeSessions: sessionCount?.count || 0,
+      uptime: process.uptime(),
+      environment: process.env.NODE_ENV || "development"
+    });
+  } catch {
+    return res.json({ users: 0, activeSessions: 0, uptime: 0, environment: "unknown" });
+  }
+});
+authRouter.post("/forgot-password", async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0637\u0644\u0648\u0628" });
+    const result = await requestOtp(email, "password_reset", getIp(req));
+    const response = { success: true, message: "\u0625\u0630\u0627 \u0643\u0627\u0646 \u0627\u0644\u0628\u0631\u064A\u062F \u0645\u0633\u062C\u0644\u0627\u064B\u060C \u0633\u064A\u0635\u0644\u0643 \u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642" };
+    if (result.code) response.devCode = result.code;
+    return res.json(response);
+  } catch {
+    return res.status(500).json({ error: "\u062E\u0637\u0623 \u0641\u064A \u0627\u0644\u062E\u0627\u062F\u0645" });
+  }
+});
+authRouter.get("/verify-cr", async (req, res) => {
+  try {
+    const cr = req.query.cr;
+    if (!cr || !/^\d{10}$/.test(cr)) return res.json({ name: null });
+    const db = await getDb();
+    if (!db) return res.json({ name: null });
+    const { tenants: tenants2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
+    const result = await db.select().from(tenants2).where(eq13(tenants2.commercialRegNo, cr)).limit(1);
+    if (result.length > 0) return res.json({ name: result[0].name, id: result[0].id });
+    return res.json({ name: null });
+  } catch {
+    return res.json({ name: null });
+  }
+});
+
+// server/integrations/router.ts
+import { Router as Router2 } from "express";
+
+// server/integrations/index.ts
+function getAdapterStatuses() {
+  return [
+    checkAdapter("zatca", "\u0641\u0627\u062A\u0648\u0631\u0629 - ZATCA", ["ZATCA_API_URL", "ZATCA_API_KEY", "ZATCA_CERT_PATH"]),
+    checkAdapter("tga", "\u0647\u064A\u0626\u0629 \u0627\u0644\u0646\u0642\u0644 - TGA", ["TGA_API_URL", "TGA_API_KEY", "TGA_OPERATOR_ID"]),
+    checkAdapter("smtp", "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A - SMTP", ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]),
+    checkAdapter("gps", "\u062A\u062A\u0628\u0639 GPS", ["GPS_PROVIDER_URL", "GPS_API_KEY"]),
+    checkAdapter("whatsapp", "\u0648\u0627\u062A\u0633\u0627\u0628 - WhatsApp", ["WHATSAPP_API_URL", "WHATSAPP_API_TOKEN", "WHATSAPP_PHONE_ID"]),
+    checkAdapter("insurance", "\u0627\u0644\u062A\u0623\u0645\u064A\u0646 - Insurance", ["INSURANCE_PROVIDER_URL", "INSURANCE_API_KEY", "INSURANCE_POLICY_ID"]),
+    checkAdapter("elm", "\u0639\u0644\u0645 - ELM", ["ELM_API_URL", "ELM_API_KEY", "ELM_APP_ID"]),
+    checkAdapter("nafath", "\u0646\u0641\u0627\u0630 - Nafath", ["NAFATH_API_URL", "NAFATH_API_KEY", "NAFATH_SERVICE_ID"])
+  ];
+}
+function checkAdapter(id, nameAr, requiredVars) {
+  const missingVars = requiredVars.filter((v) => !process.env[v]);
+  return {
+    name: id,
+    nameAr,
+    enabled: missingVars.length === 0,
+    configured: missingVars.length < requiredVars.length && missingVars.length > 0,
+    requiredEnvVars: requiredVars,
+    missingVars
+  };
+}
+
+// server/integrations/router.ts
+var integrationsRouter = Router2();
+integrationsRouter.get("/status", (req, res) => {
+  const statuses = getAdapterStatuses();
+  res.json({
+    adapters: statuses,
+    summary: {
+      total: statuses.length,
+      enabled: statuses.filter((a) => a.enabled).length,
+      configured: statuses.filter((a) => a.configured).length,
+      disabled: statuses.filter((a) => !a.enabled && !a.configured).length
+    }
+  });
+});
+
+// server/_core/index.ts
+function isPortAvailable(port) {
+  return new Promise((resolve) => {
+    const server = net.createServer();
+    server.listen(port, () => {
+      server.close(() => resolve(true));
+    });
+    server.on("error", () => resolve(false));
+  });
+}
+async function findAvailablePort(startPort = 3e3) {
+  for (let port = startPort; port < startPort + 20; port++) {
+    if (await isPortAvailable(port)) {
+      return port;
+    }
+  }
+  throw new Error(`No available port found starting from ${startPort}`);
+}
+async function startServer() {
+  const app = express2();
+  const server = createServer(app);
+  app.use(express2.json({ limit: "50mb" }));
+  app.use(express2.urlencoded({ limit: "50mb", extended: true }));
+  app.use(cookieParser());
+  registerStorageProxy(app);
+  registerOAuthRoutes(app);
+  app.use("/api/auth", authRouter);
+  app.use("/api/integrations", integrationsRouter);
+  app.use(
+    "/api/trpc",
+    createExpressMiddleware({
+      router: appRouter,
+      createContext
+    })
+  );
+  if (process.env.NODE_ENV === "development") {
+    await setupVite(app, server);
+  } else {
+    serveStatic(app);
+  }
+  const preferredPort = parseInt(process.env.PORT || "3000");
+  const port = await findAvailablePort(preferredPort);
+  if (port !== preferredPort) {
+    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
+  }
+  server.listen(port, () => {
+    console.log(`Server running on http://localhost:${port}/`);
+  });
+}
+startServer().catch(console.error);

@@ -1,5 +1,137 @@
 import { useState, useEffect } from 'react'
-import { Truck, Shield, MapPin, Package, Cpu, BarChart3, X, ArrowLeft, CheckCircle2, Users, Globe, Clock, Zap } from 'lucide-react'
+import { Truck, Shield, MapPin, Package, Cpu, BarChart3, X, ArrowLeft, CheckCircle2, Users, Globe, Clock, Zap, Play, ChevronRight, ShoppingCart, Settings, HardHat, Building2, Leaf, DollarSign, FileText, Monitor } from 'lucide-react'
+
+// ═══ DEMO MODAL ═══
+const DEMO_STEPS = [
+  {
+    title: '6 قطاعات — نظام واحد',
+    desc: 'المنصة تدعم 6 قطاعات تجارية متكاملة في نظام واحد',
+    visual: (
+      <div className="grid grid-cols-3 gap-2 mt-3">
+        {[
+          { icon: Truck, label: 'لوجستيات', color: 'bg-blue-100 text-blue-700' },
+          { icon: ShoppingCart, label: 'سوبرماركت', color: 'bg-emerald-100 text-emerald-700' },
+          { icon: Settings, label: 'قطع غيار', color: 'bg-orange-100 text-orange-700' },
+          { icon: HardHat, label: 'مقاولون', color: 'bg-yellow-100 text-yellow-700' },
+          { icon: Building2, label: 'مكاتب', color: 'bg-purple-100 text-purple-700' },
+          { icon: Leaf, label: 'مزارع', color: 'bg-green-100 text-green-700' },
+        ].map((s, i) => (
+          <div key={i} className={`${s.color} rounded-xl p-3 text-center`}>
+            <s.icon size={20} className="mx-auto mb-1" />
+            <p className="text-xs font-bold">{s.label}</p>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  {
+    title: 'وحدات متكاملة في كل قطاع',
+    desc: 'كل قطاع يحتوي على: محاسبة، مخزون، كاشير، متابعة، موارد بشرية، وأكثر',
+    visual: (
+      <div className="grid grid-cols-4 gap-2 mt-3">
+        {[
+          { icon: DollarSign, label: 'محاسبة', color: 'bg-blue-100 text-blue-700' },
+          { icon: Package, label: 'مخزون', color: 'bg-green-100 text-green-700' },
+          { icon: Monitor, label: 'كاشير', color: 'bg-orange-100 text-orange-700' },
+          { icon: BarChart3, label: 'تقارير', color: 'bg-purple-100 text-purple-700' },
+          { icon: Users, label: 'موارد بشرية', color: 'bg-pink-100 text-pink-700' },
+          { icon: FileText, label: 'عقود', color: 'bg-yellow-100 text-yellow-700' },
+          { icon: Shield, label: 'تأمين', color: 'bg-red-100 text-red-700' },
+          { icon: Zap, label: 'أتمتة', color: 'bg-cyan-100 text-cyan-700' },
+        ].map((m, i) => (
+          <div key={i} className={`${m.color} rounded-xl p-2 text-center`}>
+            <m.icon size={16} className="mx-auto mb-1" />
+            <p className="text-[10px] font-bold">{m.label}</p>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  {
+    title: 'امتثال نظامي كامل',
+    desc: 'مبني من الأساس على أنظمة المملكة العربية السعودية',
+    visual: (
+      <div className="space-y-2 mt-3">
+        {[
+          { label: 'حماية البيانات PDPL', status: 'مفعّل', ok: true },
+          { label: 'الفوترة الإلكترونية ZATCA', status: 'جاهز', ok: true },
+          { label: 'تأمين الناقل البري', status: 'مليون ريال', ok: true },
+          { label: 'التوقيع الإلكتروني', status: 'نظام التعاملات الإلكترونية', ok: true },
+          { label: 'هيئة النقل TGA', status: 'متوافق', ok: true },
+        ].map((item, i) => (
+          <div key={i} className="flex items-center justify-between bg-gray-50 rounded-lg px-3 py-2">
+            <span className="text-xs text-gray-700">{item.label}</span>
+            <span className="text-xs font-bold text-green-600 flex items-center gap-1">
+              <CheckCircle2 size={11} /> {item.status}
+            </span>
+          </div>
+        ))}
+      </div>
+    ),
+  },
+  {
+    title: 'ابدأ الآن',
+    desc: 'أنشئ حسابك وابدأ التشغيل الفعلي — بدون بيانات وهمية',
+    visual: (
+      <div className="mt-3 space-y-3">
+        <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white rounded-xl p-4 text-center">
+          <p className="font-bold">جاهز للتشغيل الفعلي</p>
+          <p className="text-sm text-blue-100 mt-1">قاعدة بيانات حقيقية + واجهات مكتملة</p>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          {['إنشاء حساب', 'اختر القطاع', 'ابدأ التشغيل'].map((s, i) => (
+            <div key={i} className="bg-gray-50 rounded-lg p-2 text-center">
+              <div className="w-5 h-5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center mx-auto mb-1">{i + 1}</div>
+              <p className="text-[10px] text-gray-700">{s}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+    ),
+  },
+]
+
+function DemoModal({ onClose, onEnter }: { onClose: () => void; onEnter: () => void }) {
+  const [step, setStep] = useState(0)
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" dir="rtl">
+      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden">
+        <div className="bg-gradient-to-r from-[#0052FF] to-blue-700 px-6 py-4 flex items-center justify-between">
+          <div>
+            <p className="text-white font-bold text-lg">العرض التوضيحي التفاعلي</p>
+            <p className="text-blue-200 text-xs">منصة HRB — برق غيث اللوجستية</p>
+          </div>
+          <button onClick={onClose} className="text-white/70 hover:text-white"><X size={20} /></button>
+        </div>
+        <div className="flex gap-1 px-6 pt-4">
+          {DEMO_STEPS.map((_, i) => (
+            <div key={i} className={`h-1 flex-1 rounded-full transition-all ${i <= step ? 'bg-blue-600' : 'bg-gray-200'}`} />
+          ))}
+        </div>
+        <div className="px-6 py-4">
+          <h3 className="font-bold text-gray-900 text-lg">{DEMO_STEPS[step].title}</h3>
+          <p className="text-gray-500 text-sm mt-1">{DEMO_STEPS[step].desc}</p>
+          {DEMO_STEPS[step].visual}
+        </div>
+        <div className="px-6 pb-5 flex items-center justify-between">
+          <button onClick={() => setStep(Math.max(0, step - 1))} disabled={step === 0} className="text-sm text-gray-500 disabled:opacity-30">
+            السابق
+          </button>
+          <span className="text-xs text-gray-400">{step + 1} / {DEMO_STEPS.length}</span>
+          {step < DEMO_STEPS.length - 1 ? (
+            <button onClick={() => setStep(step + 1)} className="flex items-center gap-1 bg-blue-600 text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-blue-700">
+              التالي <ChevronRight size={14} />
+            </button>
+          ) : (
+            <button onClick={() => { onClose(); onEnter(); }} className="flex items-center gap-1 bg-green-600 text-white text-sm font-bold px-4 py-2 rounded-xl hover:bg-green-700">
+              ابدأ الآن <ArrowLeft size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 interface FeatureDrawer {
   id: string
@@ -145,6 +277,7 @@ interface LandingPageProps {
 
 export default function LandingPage({ onEnter }: LandingPageProps) {
   const [openDrawer, setOpenDrawer] = useState<string | null>(null)
+  const [showDemo, setShowDemo] = useState(false)
   const [platformStats, setPlatformStats] = useState<{ users: number; activeSessions: number; uptime: number } | null>(null)
 
   useEffect(() => {
@@ -163,6 +296,7 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
 
   return (
     <div className="min-h-screen bg-white" dir="rtl">
+      {showDemo && <DemoModal onClose={() => setShowDemo(false)} onEnter={onEnter} />}
       {/* ═══ HERO SECTION ═══ */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #001a4d 0%, #0033a0 40%, #0052FF 100%)' }} />
@@ -213,8 +347,8 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
                 className="px-8 py-3.5 bg-white text-[#0052FF] font-bold text-sm rounded-xl shadow-lg shadow-black/20 hover:shadow-xl hover:scale-[1.02] transition-all duration-200 flex items-center gap-2 active:scale-[0.97]">
                 ابدأ الآن مجاناً <ArrowLeft size={16} />
               </button>
-              <button className="px-8 py-3.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95">
-                شاهد العرض التوضيحي
+              <button onClick={() => setShowDemo(true)} className="px-8 py-3.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95 flex items-center gap-2">
+                <Play size={14} /> شاهد العرض التوضيحي
               </button>
             </div>
           </div>

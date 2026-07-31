@@ -50,6 +50,37 @@ authRouter.post("/login", async (req: Request, res: Response) => {
   }
 });
 
+// ═══ Direct Password Login (Super Admin / Admin accounts) ═══
+authRouter.post("/login-password", async (req: Request, res: Response) => {
+  try {
+    const { email, password } = req.body;
+    if (!email || !password) return res.status(400).json({ error: "البريد وكلمة المرور مطلوبان" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const userRows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    if (userRows.length === 0) return res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
+    const user = userRows[0];
+    if (user.status === "disabled" || user.status === "suspended") return res.status(403).json({ error: "الحساب معطل" });
+    if (!user.passwordHash) return res.status(401).json({ error: "هذا الحساب لا يدعم كلمة المرور" });
+    const bcrypt = (await import('bcryptjs')).default;
+    const valid = bcrypt.compareSync(password, user.passwordHash);
+    if (!valid) return res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
+    const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
+    const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    await db.update(users).set({ lastSignedIn: new Date() }).where(eq(users.id, user.id));
+    await db.insert(auditLogs).values({ userId: user.id, tenantId: user.tenantId, action: "password_login", entityType: "auth", ipAddress: getIp(req), auditStatus: "success" });
+    return res.json({
+      success: true,
+      accessToken: session.accessToken,
+      refreshToken: session.refreshToken,
+      user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: user.tenantId, permissions }
+    });
+  } catch (e: any) {
+    console.error("[Auth] Password login error:", e);
+    return res.status(500).json({ error: "خطأ في الخادم" });
+  }
+});
+
 // ═══ Verify OTP → Create Session ═══
 authRouter.post("/verify-otp", async (req: Request, res: Response) => {
   try {

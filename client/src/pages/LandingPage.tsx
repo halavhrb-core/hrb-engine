@@ -15,19 +15,38 @@ const PROMO_ITEMS = [
 
 function PromoTicker() {
   const [pos, setPos] = useState(0)
+  const [liveStats, setLiveStats] = useState<{ users: number; activeSessions: number; uptime: number } | null>(null)
+  // Fetch live stats from API
   useEffect(() => {
-    const t = setInterval(() => setPos(p => (p + 1) % PROMO_ITEMS.length), 3500)
-    return () => clearInterval(t)
+    const fetchStats = () => {
+      fetch('/api/auth/stats')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data) setLiveStats(data) })
+        .catch(() => {})
+    }
+    fetchStats()
+    const interval = setInterval(fetchStats, 30000) // refresh every 30s
+    return () => clearInterval(interval)
   }, [])
+  // Build dynamic items with live data
+  const dynamicItems = liveStats ? [
+    ...PROMO_ITEMS,
+    `👥 ${liveStats.users} مستخدم مسجل — ${liveStats.activeSessions} جلسة نشطة الآن`,
+    `⏱️ وقت التشغيل: ${Math.floor(liveStats.uptime / 3600)} ساعة ${Math.floor((liveStats.uptime % 3600) / 60)} دقيقة — بيئة ${liveStats.activeSessions > 0 ? 'إنتاجية' : 'تطوير'}`,
+  ] : PROMO_ITEMS
+  useEffect(() => {
+    const t = setInterval(() => setPos(p => (p + 1) % dynamicItems.length), 3500)
+    return () => clearInterval(t)
+  }, [dynamicItems.length])
   return (
     <div className="fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-r from-[#001a4d] via-[#0033a0] to-[#0052FF] border-t border-white/10" dir="rtl">
       <div className="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3">
         <span className="shrink-0 text-[10px] font-black text-white/60 uppercase tracking-wider">HRB</span>
         <div className="flex-1 overflow-hidden">
-          <p key={pos} className="text-[11px] text-white/90 font-medium animate-pulse">{PROMO_ITEMS[pos]}</p>
+          <p key={pos} className="text-[11px] text-white/90 font-medium animate-pulse">{dynamicItems[pos % dynamicItems.length]}</p>
         </div>
         <div className="flex gap-1">
-          {PROMO_ITEMS.map((_, i) => (
+          {dynamicItems.map((_, i) => (
             <button key={i} onClick={() => setPos(i)}
               className={`w-1.5 h-1.5 rounded-full transition-all ${i === pos ? 'bg-white' : 'bg-white/30'}`} />
           ))}
@@ -111,6 +130,16 @@ function PromoSlider({ onClose, onEnter }: { onClose: () => void; onEnter: () =>
     }, 4500)
     return () => clearInterval(t)
   }, [])
+  // ESC key + body scroll lock
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('keydown', handleKey)
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', handleKey)
+      document.body.style.overflow = ''
+    }
+  }, [onClose])
   const go = (n: number) => {
     setAnimating(true)
     setTimeout(() => { setSlide(n); setAnimating(false) }, 200)
@@ -118,7 +147,7 @@ function PromoSlider({ onClose, onEnter }: { onClose: () => void; onEnter: () =>
   const s = PROMO_SLIDES[slide]
   const Icon = s.icon
   return (
-    <div className="fixed inset-0 z-50 flex flex-col" dir="rtl">
+    <div className="fixed inset-0 z-[9999] flex flex-col" dir="rtl">
       {/* Background */}
       <div className={`absolute inset-0 bg-gradient-to-br ${s.color} transition-all duration-700`} />
       <div className="absolute inset-0 overflow-hidden pointer-events-none">

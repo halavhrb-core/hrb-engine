@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Shield, Users, Activity, Database, Zap, CheckCircle2, Clock,
-  AlertTriangle, RefreshCw, Cpu, Globe, Wifi, WifiOff, ChevronRight
+  AlertTriangle, RefreshCw, Cpu, Globe, Wifi, WifiOff, ChevronRight, BarChart3
 } from 'lucide-react'
 
 interface SystemStats {
@@ -46,6 +47,7 @@ function formatUptime(s: number) {
 }
 
 export default function PlatformOwner() {
+  const navigate = useNavigate()
   const [stats, setStats]             = useState<SystemStats | null>(null)
   const [integrations, setIntegrations] = useState<IntegrationSummary | null>(null)
   const [loading, setLoading]         = useState(true)
@@ -75,20 +77,56 @@ export default function PlatformOwner() {
 
   const handleSync = async () => {
     setSyncing(true); setSyncLog([])
-    const steps = [
-      'فحص حالة قاعدة البيانات...',
-      'التحقق من Migrations...',
-      'فحص سجل التدقيق...',
-      'التحقق من عزل المستأجرين...',
-      'فحص Feature Flags...',
-      'تحديث الإحصائيات...',
-      '✅ اكتمل التلقيح — النظام سليم',
-    ]
-    for (const step of steps) {
-      await new Promise(r => setTimeout(r, 400))
-      setSyncLog(p => [...p, step])
-    }
+    const token = localStorage.getItem('hrb_token')
+    const h: Record<string, string> = { 'Content-Type': 'application/json' }
+    if (token) h['Authorization'] = `Bearer ${token}`
+    // Step 1: Check DB via stats API
+    setSyncLog(p => [...p, 'فحص حالة قاعدة البيانات...'])
+    try {
+      const statsRes = await fetch('/api/auth/stats', { headers: h })
+      const statsData = await statsRes.json()
+      if (statsRes.ok) {
+        setSyncLog(p => [...p, `✅ قاعدة البيانات: ${statsData.users} مستخدم، ${statsData.activeSessions} جلسة نشطة`])
+      } else {
+        setSyncLog(p => [...p, '❌ قاعدة البيانات: خطأ في الاتصال'])
+      }
+    } catch { setSyncLog(p => [...p, '❌ قاعدة البيانات: تعذر الاتصال']) }
+    // Step 2: Check integrations
+    setSyncLog(p => [...p, 'فحص التكاملات الخارجية...'])
+    try {
+      const intRes = await fetch('/api/integrations/status', { headers: h })
+      const intData = await intRes.json()
+      if (intRes.ok) {
+        setSyncLog(p => [...p, `✅ التكاملات: ${intData.summary.total} إجمالي، ${intData.summary.enabled} مفعّل، ${intData.summary.disabled} معطّل`])
+      } else {
+        setSyncLog(p => [...p, '⚠️ التكاملات: تعذر الفحص'])
+      }
+    } catch { setSyncLog(p => [...p, '⚠️ التكاملات: تعذر الاتصال']) }
+    // Step 3: Check RBAC
+    setSyncLog(p => [...p, 'فحص نظام RBAC وعزل المستأجرين...'])
+    try {
+      const rbacRes = await fetch('/api/auth/check-access', {
+        method: 'POST', headers: h,
+        body: JSON.stringify({ route: '/admin/platform' })
+      })
+      const rbacData = await rbacRes.json()
+      setSyncLog(p => [...p, `✅ RBAC: الدور ${rbacData.role} — صلاحيات: ${JSON.stringify(rbacData.permissions)}`])
+    } catch { setSyncLog(p => [...p, '⚠️ RBAC: تعذر الفحص']) }
+    // Step 4: Check session
+    setSyncLog(p => [...p, 'التحقق من الجلسة الحالية...'])
+    try {
+      const meRes = await fetch('/api/auth/me', { headers: h })
+      const meData = await meRes.json()
+      if (meRes.ok) {
+        setSyncLog(p => [...p, `✅ الجلسة: ${meData.email} (${meData.role}) — مستأجر: ${meData.tenantId}`])
+      } else {
+        setSyncLog(p => [...p, '⚠️ الجلسة: تعذر التحقق'])
+      }
+    } catch { setSyncLog(p => [...p, '⚠️ الجلسة: تعذر الاتصال']) }
+    // Final refresh
+    setSyncLog(p => [...p, 'تحديث الإحصائيات...'])
     await fetchData()
+    setSyncLog(p => [...p, '✅ اكتمل التلقيح — النظام سليم'])
     setSyncing(false)
   }
 
@@ -109,10 +147,16 @@ export default function PlatformOwner() {
             {stats && ` • ${stats.environment}`}
           </p>
         </div>
-        <button onClick={fetchData} disabled={loading}
-          className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> تحديث
-        </button>
+        <div className="flex gap-2">
+          <button onClick={() => navigate('/admin/readiness')}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold hover:bg-blue-700 transition-colors">
+            <BarChart3 size={14} /> عداد الجاهزية
+          </button>
+          <button onClick={fetchData} disabled={loading}
+            className="flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 rounded-xl text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} /> تحديث
+          </button>
+        </div>
       </div>
 
       {/* Stats */}

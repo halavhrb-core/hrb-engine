@@ -17,6 +17,7 @@ const ClientView = lazy(() => import('./pages/mobile/ClientView'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SubscriberDashboard = lazy(() => import('./pages/SubscriberDashboard'));
 const PlatformOwner = lazy(() => import('./pages/admin/PlatformOwner'));
+const ReadinessPage = lazy(() => import('./pages/admin/ReadinessPage'));
 const OnboardingWizardV56 = lazy(() => import('./components/OnboardingWizardV56'));
 const PricingEngine = lazy(() => import('./pages/PricingEngine'));
 const IndustryTemplates = lazy(() => import('./pages/IndustryTemplates'));
@@ -238,6 +239,7 @@ function AppContent() {
           <Route path="pricing" element={<PricingEngine />} />
           <Route path="templates" element={<IndustryTemplates />} />
           <Route path="admin/platform" element={<RouteGuard><PlatformOwner /></RouteGuard>} />
+          <Route path="admin/readiness" element={<RouteGuard><ReadinessPage /></RouteGuard>} />
           <Route path="retail" element={<RetailDashboard />} />
           <Route path="retail/pos" element={<POSCashier />} />
           <Route path="retail/products" element={<RetailProducts />} />

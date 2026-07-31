@@ -1,0 +1,4 @@
+services:
+  hrb-arrow_bridge:
+    profiles:
+      - disabled-arrow

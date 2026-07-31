@@ -1,0 +1,46 @@
+syntax = "proto3";
+package hrb;
+
+service Kernel {
+  rpc Health (HealthReq) returns (HealthResp);
+  rpc VerifyToken (VerifyTokenReq) returns (VerifyTokenResp);
+  rpc RoomWrite (RoomWriteReq) returns (RoomWriteResp);
+  rpc RoomRead  (RoomReadReq)  returns (RoomReadResp);
+  rpc ShardOf   (ShardReq)     returns (ShardResp);
+  rpc Audit     (AuditReq)     returns (AuditResp);
+}
+
+message HealthReq {}
+message HealthResp { string status = 1; }
+
+message VerifyTokenReq { string token = 1; }
+message VerifyTokenResp {
+  bool valid = 1;
+  string tenant_id = 2;
+  string principal_id = 3;
+  repeated string roles = 4;
+  int32 shard_key = 5;
+  string error = 6;
+}
+
+message RoomWriteReq {
+  string token = 1;
+  string room = 2;
+  bytes  payload_json = 3;
+}
+message RoomWriteResp { string id = 1; string audit_hash = 2; }
+
+message RoomReadReq { string token = 1; string room = 2; int32 limit = 3; }
+message RoomReadResp { repeated string items_json = 1; }
+
+message ShardReq  { string key = 1; }
+message ShardResp { int32 shard_key = 1; string node_id = 2; }
+
+message AuditReq {
+  string token = 1;
+  string action = 2;
+  string resource = 3;
+  string status = 4;
+  bytes  detail_json = 5;
+}
+message AuditResp { string audit_hash = 1; }

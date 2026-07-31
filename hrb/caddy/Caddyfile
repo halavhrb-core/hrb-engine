@@ -1,0 +1,50 @@
+{
+	email {$HRB_EMAIL}
+	auto_https disable_redirects
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(secure_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Content-Security-Policy "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"
+		-Server
+	}
+}
+
+(rate_limit) {
+	@too_many {
+		not remote_ip private_ranges
+	}
+}
+
+# Use HTTPS with internal CA if domain is *.local, else Let's Encrypt
+{$HRB_DOMAIN} {
+	import secure_headers
+	tls internal
+
+	@kernel  path /api/* /healthz /metrics
+	handle @kernel {
+		reverse_proxy kernel:8080 {
+			header_up X-Real-IP {remote_host}
+			health_uri /healthz
+		}
+	}
+
+	handle {
+		reverse_proxy ops_room:9090 {
+			header_up X-Real-IP {remote_host}
+			health_uri /healthz
+		}
+	}
+}
+
+# Always serve plain HTTP localhost for the bootstrap health-poll
+:8080 {
+	respond /healthz "ok" 200
+}

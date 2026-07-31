@@ -1,0 +1,41 @@
+{
+    admin off
+    auto_https off
+}
+
+:80 {
+    encode gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
+    handle /health {
+        respond "ok" 200
+    }
+
+    handle {
+        respond "HRB gateway is running. Core UI/API services are not present in this server compose." 200
+    }
+}
+
+:443 {
+    tls internal
+    encode gzip
+
+    header {
+        X-Content-Type-Options "nosniff"
+        X-Frame-Options "DENY"
+        Referrer-Policy "no-referrer"
+    }
+
+    handle /health {
+        respond "ok" 200
+    }
+
+    handle {
+        respond "HRB gateway is running. Core UI/API services are not present in this server compose." 200
+    }
+}

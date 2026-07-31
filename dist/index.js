@@ -2623,25 +2623,38 @@ import { Router as Router2 } from "express";
 // server/integrations/index.ts
 function getAdapterStatuses() {
   return [
-    checkAdapter("zatca", "\u0641\u0627\u062A\u0648\u0631\u0629 - ZATCA", ["ZATCA_API_URL", "ZATCA_API_KEY", "ZATCA_CERT_PATH"]),
-    checkAdapter("tga", "\u0647\u064A\u0626\u0629 \u0627\u0644\u0646\u0642\u0644 - TGA", ["TGA_API_URL", "TGA_API_KEY", "TGA_OPERATOR_ID"]),
-    checkAdapter("smtp", "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A - SMTP", ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"]),
-    checkAdapter("gps", "\u062A\u062A\u0628\u0639 GPS", ["GPS_PROVIDER_URL", "GPS_API_KEY"]),
-    checkAdapter("whatsapp", "\u0648\u0627\u062A\u0633\u0627\u0628 - WhatsApp", ["WHATSAPP_API_URL", "WHATSAPP_API_TOKEN", "WHATSAPP_PHONE_ID"]),
-    checkAdapter("insurance", "\u0627\u0644\u062A\u0623\u0645\u064A\u0646 - Insurance", ["INSURANCE_PROVIDER_URL", "INSURANCE_API_KEY", "INSURANCE_POLICY_ID"]),
-    checkAdapter("elm", "\u0639\u0644\u0645 - ELM", ["ELM_API_URL", "ELM_API_KEY", "ELM_APP_ID"]),
-    checkAdapter("nafath", "\u0646\u0641\u0627\u0630 - Nafath", ["NAFATH_API_URL", "NAFATH_API_KEY", "NAFATH_SERVICE_ID"])
+    // ── Government / Compliance ──
+    checkAdapter("zatca", "\u0641\u0627\u062A\u0648\u0631\u0629 - ZATCA", "compliance", ["ZATCA_API_URL", "ZATCA_API_KEY", "ZATCA_CERT_PATH"], "https://fatoora.zatca.gov.sa/", "\u0633\u062C\u0651\u0644 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0641\u064A \u0628\u0648\u0627\u0628\u0629 \u0641\u0627\u062A\u0648\u0631\u0629 \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 \u0634\u0647\u0627\u062F\u0629 \u0627\u0644\u062A\u0648\u0642\u064A\u0639"),
+    checkAdapter("tga", "\u0647\u064A\u0626\u0629 \u0627\u0644\u0646\u0642\u0644 - TGA", "compliance", ["TGA_API_URL", "TGA_API_KEY", "TGA_OPERATOR_ID"], "https://www.tga.gov.sa/", "\u0633\u062C\u0651\u0644 \u062A\u0631\u062E\u064A\u0635 \u0627\u0644\u0646\u0642\u0644 \u2192 \u0631\u0628\u0637 API \u0627\u0644\u0646\u0627\u0642\u0644"),
+    checkAdapter("nafath", "\u0646\u0641\u0627\u0630 - Nafath", "compliance", ["NAFATH_API_URL", "NAFATH_API_KEY", "NAFATH_SERVICE_ID"], "https://www.nafath.gov.sa/", "\u0633\u062C\u0651\u0644 \u0627\u0644\u062E\u062F\u0645\u0629 \u0641\u064A \u0628\u0648\u0627\u0628\u0629 \u0646\u0641\u0627\u0630 \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 Service ID"),
+    checkAdapter("elm", "\u0639\u0644\u0645 - ELM", "compliance", ["ELM_API_URL", "ELM_API_KEY", "ELM_APP_ID"], "https://www.elm.sa/", "\u0627\u0634\u062A\u0631\u0643 \u0641\u064A \u062E\u062F\u0645\u0627\u062A \u0639\u0644\u0645 \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 App ID"),
+    // ── Maps & Location ──
+    checkAdapter("google_maps", "\u062E\u0631\u064A\u0637\u0629 Google Maps", "maps", ["VITE_GOOGLE_MAPS_KEY"], "https://console.cloud.google.com/apis/library/maps-backend.googleapis.com", "\u0641\u0639\u0651\u0644 Maps JavaScript API \u2192 \u0627\u0646\u0633\u062E \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0641\u064A VITE_GOOGLE_MAPS_KEY"),
+    checkAdapter("gps", "\u062A\u062A\u0628\u0639 GPS - Traccar", "maps", ["GPS_PROVIDER_URL", "GPS_API_KEY"], "https://www.traccar.org/", "\u062B\u0628\u0651\u062A Traccar Server \u2192 \u0623\u0636\u0641 \u0627\u0644\u0623\u062C\u0647\u0632\u0629 \u2192 \u0627\u0646\u0633\u062E \u0631\u0627\u0628\u0637 API"),
+    // ── AI & Automation ──
+    checkAdapter("openai", "\u0630\u0643\u0627\u0621 \u0627\u0635\u0637\u0646\u0627\u0639\u064A - OpenAI", "ai", ["OPENAI_API_KEY"], "https://platform.openai.com/api-keys", "\u0623\u0646\u0634\u0626 API Key \u0641\u064A OpenAI Platform \u2192 \u0627\u0646\u0633\u062E \u0641\u064A OPENAI_API_KEY"),
+    checkAdapter("n8n", "\u0623\u062A\u0645\u062A\u0629 - n8n", "automation", ["N8N_WEBHOOK_URL", "N8N_API_KEY"], "https://n8n.io/cloud/", "\u0623\u0646\u0634\u0626 Workflow \u0641\u064A n8n \u2192 \u0627\u0646\u0633\u062E Webhook URL"),
+    // ── Communication ──
+    checkAdapter("smtp", "\u0627\u0644\u0628\u0631\u064A\u062F - SMTP", "communication", ["SMTP_HOST", "SMTP_USER", "SMTP_PASS"], "https://www.mailgun.com/", "\u0623\u0646\u0634\u0626 \u062D\u0633\u0627\u0628 Mailgun \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 SMTP credentials"),
+    checkAdapter("whatsapp", "\u0648\u0627\u062A\u0633\u0627\u0628 Business", "communication", ["WHATSAPP_API_URL", "WHATSAPP_API_TOKEN", "WHATSAPP_PHONE_ID"], "https://business.whatsapp.com/", "\u0623\u0646\u0634\u0626 \u062A\u0637\u0628\u064A\u0642 Meta Business \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 Access Token"),
+    // ── Payments ──
+    checkAdapter("moyasar", "\u062F\u0641\u0639 - Moyasar", "payments", ["MOYASAR_API_KEY", "MOYASAR_PUBLISHABLE_KEY"], "https://dashboard.moyasar.com/", "\u0623\u0646\u0634\u0626 \u062D\u0633\u0627\u0628 Moyasar \u2192 API Keys \u2192 \u0627\u0646\u0633\u062E \u0627\u0644\u0645\u0641\u062A\u0627\u062D"),
+    // ── Insurance ──
+    checkAdapter("insurance", "\u0627\u0644\u062A\u0623\u0645\u064A\u0646 - Insurance", "insurance", ["INSURANCE_PROVIDER_URL", "INSURANCE_API_KEY", "INSURANCE_POLICY_ID"], "https://www.tawuniya.com.sa/", "\u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0634\u0631\u0643\u0629 \u0627\u0644\u062A\u0623\u0645\u064A\u0646 \u2192 \u0627\u062D\u0635\u0644 \u0639\u0644\u0649 Policy ID \u0648API Key")
   ];
 }
-function checkAdapter(id, nameAr, requiredVars) {
+function checkAdapter(id, nameAr, category, requiredVars, setupUrl, guideAr) {
   const missingVars = requiredVars.filter((v) => !process.env[v]);
   return {
     name: id,
     nameAr,
+    category,
     enabled: missingVars.length === 0,
     configured: missingVars.length < requiredVars.length && missingVars.length > 0,
     requiredEnvVars: requiredVars,
-    missingVars
+    missingVars,
+    setupUrl,
+    guideAr
   };
 }
 

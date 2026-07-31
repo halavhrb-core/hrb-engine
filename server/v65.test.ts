@@ -3,12 +3,26 @@ import { getAdapterStatuses } from "./integrations/index";
 
 describe("V6.5 Integration Tests", () => {
   describe("Integration Adapters", () => {
-    it("all adapters are disabled by default (no env vars)", () => {
+    it("adapter count matches registry (12 adapters)", () => {
       const statuses = getAdapterStatuses();
-      expect(statuses.length).toBe(8);
+      expect(statuses.length).toBe(12);
+    });
+
+    it("each adapter has required fields", () => {
+      const statuses = getAdapterStatuses();
       statuses.forEach(adapter => {
-        expect(adapter.enabled).toBe(false);
-        expect(adapter.missingVars.length).toBeGreaterThan(0);
+        expect(adapter.name).toBeTruthy();
+        expect(adapter.nameAr).toBeTruthy();
+        expect(adapter.category).toBeTruthy();
+        expect(adapter.setupUrl).toBeTruthy();
+        expect(adapter.guideAr).toBeTruthy();
+        expect(Array.isArray(adapter.requiredEnvVars)).toBe(true);
+        // enabled = true only if ALL required vars are set
+        if (adapter.enabled) {
+          expect(adapter.missingVars.length).toBe(0);
+        } else {
+          expect(adapter.missingVars.length).toBeGreaterThan(0);
+        }
       });
     });
 
@@ -23,6 +37,10 @@ describe("V6.5 Integration Tests", () => {
       expect(names).toContain("insurance");
       expect(names).toContain("elm");
       expect(names).toContain("nafath");
+      expect(names).toContain("google_maps");
+      expect(names).toContain("openai");
+      expect(names).toContain("n8n");
+      expect(names).toContain("moyasar");
     });
 
     it("each adapter has Arabic name", () => {

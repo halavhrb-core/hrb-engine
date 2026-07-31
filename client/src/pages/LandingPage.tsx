@@ -147,46 +147,51 @@ function PromoSlider({ onClose, onEnter }: { onClose: () => void; onEnter: () =>
   const s = PROMO_SLIDES[slide]
   const Icon = s.icon
   return (
-    <div className="fixed inset-0 z-[9999] flex flex-col" dir="rtl">
-      {/* Background */}
-      <div className={`absolute inset-0 bg-gradient-to-br ${s.color} transition-all duration-700`} />
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white/[0.03] -translate-y-1/2 translate-x-1/2" />
-        <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-white/[0.04] translate-y-1/2 -translate-x-1/2" />
-      </div>
-      {/* Header */}
-      <div className="relative z-10 flex items-center justify-between px-6 pt-5 pb-3">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-            <Truck size={16} className="text-white" />
-          </div>
-          <span className="text-sm font-black text-white">HRB ENGINE</span>
+    <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4" dir="rtl">
+      {/* Backdrop — click to close */}
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+      {/* Modal Card */}
+      <div className="relative w-full max-w-md rounded-3xl overflow-hidden shadow-2xl flex flex-col" style={{ maxHeight: '90vh' }}>
+        {/* Gradient Background */}
+        <div className={`absolute inset-0 bg-gradient-to-br ${s.color} transition-all duration-700`} />
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-0 right-0 w-64 h-64 rounded-full bg-white/[0.04] -translate-y-1/2 translate-x-1/2" />
+          <div className="absolute bottom-0 left-0 w-48 h-48 rounded-full bg-white/[0.05] translate-y-1/2 -translate-x-1/2" />
         </div>
-        <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
-          <X size={18} className="text-white" />
-        </button>
-      </div>
-      {/* Slide dots */}
-      <div className="relative z-10 flex justify-center gap-1.5 pb-2">
-        {PROMO_SLIDES.map((_, i) => (
-          <button key={i} onClick={() => go(i)}
-            className={`rounded-full transition-all duration-300 ${i === slide ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/30'}`} />
-        ))}
-      </div>
-      {/* Main content */}
-      <div className={`relative z-10 flex-1 flex flex-col justify-center px-6 pb-4 transition-opacity duration-300 ${animating ? 'opacity-0' : 'opacity-100'}`}>
-        <div className="max-w-lg mx-auto w-full">
+        {/* ═══ Header with BIG X ═══ */}
+        <div className="relative z-10 flex items-center justify-between px-5 pt-5 pb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <Truck size={16} className="text-white" />
+            </div>
+            <span className="text-sm font-black text-white">HRB ENGINE</span>
+          </div>
+          {/* زر X كبير وواضح */}
+          <button onClick={onClose}
+            className="w-10 h-10 rounded-full bg-white/20 border-2 border-white/40 flex items-center justify-center hover:bg-white/30 hover:scale-110 transition-all active:scale-95 shadow-lg">
+            <X size={20} className="text-white font-black" strokeWidth={3} />
+          </button>
+        </div>
+        {/* Slide dots */}
+        <div className="relative z-10 flex justify-center gap-1.5 pb-2">
+          {PROMO_SLIDES.map((_, i) => (
+            <button key={i} onClick={() => go(i)}
+              className={`rounded-full transition-all duration-300 ${i === slide ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/30'}`} />
+          ))}
+        </div>
+        {/* Main content */}
+        <div className={`relative z-10 flex-1 overflow-y-auto px-5 pb-4 transition-opacity duration-300 ${animating ? 'opacity-0' : 'opacity-100'}`}>
           {/* Tag */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-5" style={{ backgroundColor: `${s.accent}22`, border: `1px solid ${s.accent}44` }}>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-4" style={{ backgroundColor: `${s.accent}22`, border: `1px solid ${s.accent}44` }}>
             <Icon size={13} style={{ color: s.accent }} />
             <span className="text-[11px] font-bold" style={{ color: s.accent }}>{s.tag}</span>
           </div>
           {/* Headline */}
-          <h1 className="text-3xl md:text-4xl font-black text-white leading-tight mb-4 whitespace-pre-line">{s.headline}</h1>
+          <h1 className="text-2xl font-black text-white leading-tight mb-3 whitespace-pre-line">{s.headline}</h1>
           {/* Sub */}
-          <p className="text-sm text-white/70 leading-relaxed mb-6 max-w-sm">{s.sub}</p>
+          <p className="text-sm text-white/70 leading-relaxed mb-4">{s.sub}</p>
           {/* Points */}
-          <div className="grid grid-cols-2 gap-2 mb-6">
+          <div className="grid grid-cols-2 gap-2 mb-4">
             {s.points.map((p, i) => (
               <div key={i} className="flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2">
                 <CheckCircle2 size={12} style={{ color: s.accent }} className="shrink-0" />
@@ -195,26 +200,26 @@ function PromoSlider({ onClose, onEnter }: { onClose: () => void; onEnter: () =>
             ))}
           </div>
           {/* Badge */}
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 mb-6">
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 mb-4">
             <Shield size={13} className="text-white/70" />
             <span className="text-xs text-white/80 font-medium">{s.badge}</span>
           </div>
         </div>
-      </div>
-      {/* CTA */}
-      <div className="relative z-10 px-6 pb-8">
-        <div className="max-w-lg mx-auto flex gap-3">
-          <button onClick={() => { onClose(); onEnter(); }}
-            className="flex-1 py-3.5 bg-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 hover:shadow-xl transition-all active:scale-95"
-            style={{ color: '#0052FF' }}>
-            ابدأ الآن مجاناً <ArrowLeft size={15} />
-          </button>
-          <button onClick={() => go((slide + 1) % PROMO_SLIDES.length)}
-            className="px-5 py-3.5 bg-white/10 border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95">
-            التالي
-          </button>
+        {/* CTA */}
+        <div className="relative z-10 px-5 pb-6">
+          <div className="flex gap-3">
+            <button onClick={() => { onClose(); onEnter(); }}
+              className="flex-1 py-3.5 bg-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 hover:shadow-xl transition-all active:scale-95"
+              style={{ color: '#0052FF' }}>
+              ابدأ الآن مجاناً <ArrowLeft size={15} />
+            </button>
+            <button onClick={() => go((slide + 1) % PROMO_SLIDES.length)}
+              className="px-5 py-3.5 bg-white/10 border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95">
+              التالي
+            </button>
+          </div>
+          <p className="text-center text-[11px] text-white/40 mt-3">{slide + 1} / {PROMO_SLIDES.length} — {s.tag}</p>
         </div>
-        <p className="text-center text-[11px] text-white/40 mt-3">{slide + 1} / {PROMO_SLIDES.length} — {s.tag}</p>
       </div>
     </div>
   )

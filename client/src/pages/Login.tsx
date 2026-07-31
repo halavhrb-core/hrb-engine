@@ -133,6 +133,32 @@ export default function Login({ onLogin }: LoginProps) {
     setAuthError('')
     setIsLoading(true)
     try {
+      // ─── Adaptive Auth: if password provided, try direct password login first ───
+      if (password.trim()) {
+        const pwRes = await fetch('/api/auth/login-password', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        })
+        const pwData = await pwRes.json()
+        if (pwRes.ok && pwData.success) {
+          localStorage.setItem('hrb_token', pwData.accessToken)
+          localStorage.setItem('hrb_refresh', pwData.refreshToken)
+          sessionStorage.setItem('hrb_role', pwData.user.role)
+          sessionStorage.setItem('hrb_permissions', JSON.stringify(pwData.user.permissions))
+          sessionStorage.setItem('hrb_company', 'برق غيث لإدارة الأعمال')
+          const role = pwData.user.role
+          if (role === 'admin') onLogin('platform_owner', '/admin/platform')
+          else if (role === 'operations_manager') onLogin('operations_manager', '/')
+          else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
+          else onLogin('user', '/subscriber')
+          return
+        } else if (pwRes.status === 401) {
+          setAuthError(pwData.error || 'بيانات الدخول غير صحيحة')
+          return
+        }
+        // If 503 or other error, fall through to OTP
+      }
+      // ─── Fallback: OTP path ───
       const res = await fetch('/api/auth/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
       })

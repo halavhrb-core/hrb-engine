@@ -1,7 +1,197 @@
 import { useState, useEffect } from 'react'
 import { Truck, Shield, MapPin, Package, Cpu, BarChart3, X, ArrowLeft, CheckCircle2, Users, Globe, Clock, Zap, Play, ChevronRight, ShoppingCart, Settings, HardHat, Building2, Leaf, DollarSign, FileText, Monitor } from 'lucide-react'
 
-// ═══ DEMO MODAL ═══
+// ═══ PROMO TICKER (Bottom Bar) ═══
+const PROMO_ITEMS = [
+  '🚀 منصة HRB — الحل الرقمي الأول للأعمال السعودية',
+  '🛡️ تأمين الناقل البري المفتوح — تغطية مليون ريال لكل شحنة',
+  '⚡ توقيع إلكتروني سيادي — حجية قانونية كاملة بموجب نظام التعاملات الإلكترونية',
+  '📦 إدارة 6 قطاعات في نظام واحد — لوجستيات، سوبرماركت، قطع غيار، مقاولون، مكاتب، مزارع',
+  '🔒 PDPL + ZATCA + TGA — امتثال نظامي 100%',
+  '💡 ابدأ التشغيل اليوم — بدون بيانات وهمية، بدون إعداد معقد',
+  '📊 تحليلات ذكية فورية — قرارات مبنية على بيانات حقيقية',
+  '🏆 الشريك الرقمي الموثوق لشركة برق غيث اللوجستية — حي السلي، الرياض',
+]
+
+function PromoTicker() {
+  const [pos, setPos] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => setPos(p => (p + 1) % PROMO_ITEMS.length), 3500)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-gradient-to-r from-[#001a4d] via-[#0033a0] to-[#0052FF] border-t border-white/10" dir="rtl">
+      <div className="max-w-5xl mx-auto px-4 py-2 flex items-center gap-3">
+        <span className="shrink-0 text-[10px] font-black text-white/60 uppercase tracking-wider">HRB</span>
+        <div className="flex-1 overflow-hidden">
+          <p key={pos} className="text-[11px] text-white/90 font-medium animate-pulse">{PROMO_ITEMS[pos]}</p>
+        </div>
+        <div className="flex gap-1">
+          {PROMO_ITEMS.map((_, i) => (
+            <button key={i} onClick={() => setPos(i)}
+              className={`w-1.5 h-1.5 rounded-full transition-all ${i === pos ? 'bg-white' : 'bg-white/30'}`} />
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ═══ HERO PROMO SLIDER (Full Screen) ═══
+const PROMO_SLIDES = [
+  {
+    tag: 'سلاسل الإمداد والنقل اللوجستي',
+    headline: 'حوّل أسطولك إلى\nمحرك ربح ذكي',
+    sub: 'تتبع كل شاحنة، كل رحلة، كل ريال — في لوحة تحكم واحدة مبنية على بيانات حقيقية',
+    badge: 'تأمين ناقل مليون ريال',
+    color: 'from-[#001a4d] to-[#0052FF]',
+    accent: '#60A5FA',
+    icon: Truck,
+    points: ['تتبع GPS فوري', 'بوليصة شحن رقمية', 'تأمين تلقائي لكل شحنة', 'توقيع إلكتروني سيادي'],
+  },
+  {
+    tag: 'التجزئة والسوبرماركت',
+    headline: 'أدر متجرك بدقة\nمحاسب خبير',
+    sub: 'كاشير ذكي، مخزون آني، محاسبة لحظية — كل ما تحتاجه لإدارة متجر احترافي',
+    badge: 'كاشير + مخزون + محاسبة',
+    color: 'from-[#064e3b] to-[#059669]',
+    accent: '#6EE7B7',
+    icon: ShoppingCart,
+    points: ['كاشير متعدد الفروع', 'تنبيه نفاد المخزون', 'تقارير مبيعات يومية', 'إدارة الموردين'],
+  },
+  {
+    tag: 'قطع الغيار والصيانة',
+    headline: 'كل قطعة في مكانها\nكل صفقة موثقة',
+    sub: 'مخزون قطع الغيار بالباركود، طلبات الصيانة، وفواتير إلكترونية متوافقة مع ZATCA',
+    badge: 'ZATCA متوافق',
+    color: 'from-[#431407] to-[#ea580c]',
+    accent: '#FED7AA',
+    icon: Settings,
+    points: ['باركود وQR لكل قطعة', 'طلبات صيانة رقمية', 'فاتورة إلكترونية فورية', 'تاريخ كامل لكل مركبة'],
+  },
+  {
+    tag: 'شركات المقاولات',
+    headline: 'أنجز مشاريعك\nفي الوقت والميزانية',
+    sub: 'إدارة العقود، المقاولين، المواد، والتكاليف — كل شيء تحت سيطرتك الكاملة',
+    badge: 'إدارة مشاريع متكاملة',
+    color: 'from-[#1c1917] to-[#ca8a04]',
+    accent: '#FDE68A',
+    icon: HardHat,
+    points: ['عقود رقمية موقعة', 'تتبع تكاليف المشروع', 'إدارة المقاولين الفرعيين', 'تقارير التقدم اليومي'],
+  },
+  {
+    tag: 'المكاتب والخدمات المهنية',
+    headline: 'قدم خدماتك\nباحترافية لا مثيل لها',
+    sub: 'إدارة العملاء، الفواتير، المواعيد، والموارد البشرية في منصة واحدة سلسة',
+    badge: 'CRM + HR + فواتير',
+    color: 'from-[#1e1b4b] to-[#7c3aed]',
+    accent: '#C4B5FD',
+    icon: Building2,
+    points: ['CRM متكامل', 'جدولة المواعيد', 'رواتب وحضور', 'تقارير الأداء'],
+  },
+  {
+    tag: 'المزارع والإنتاج الزراعي',
+    headline: 'زرع ذكي\nحصاد مربح',
+    sub: 'تتبع المحاصيل، المخزون، المبيعات، والمصاريف — من الحقل إلى المستهلك',
+    badge: 'إدارة زراعية متكاملة',
+    color: 'from-[#052e16] to-[#16a34a]',
+    accent: '#86EFAC',
+    icon: Leaf,
+    points: ['تتبع المحاصيل والمواسم', 'إدارة مخزون المنتجات', 'تسعير وفواتير البيع', 'تحليل التكاليف الزراعية'],
+  },
+]
+
+function PromoSlider({ onClose, onEnter }: { onClose: () => void; onEnter: () => void }) {
+  const [slide, setSlide] = useState(0)
+  const [animating, setAnimating] = useState(false)
+  useEffect(() => {
+    const t = setInterval(() => {
+      setAnimating(true)
+      setTimeout(() => { setSlide(s => (s + 1) % PROMO_SLIDES.length); setAnimating(false) }, 300)
+    }, 4500)
+    return () => clearInterval(t)
+  }, [])
+  const go = (n: number) => {
+    setAnimating(true)
+    setTimeout(() => { setSlide(n); setAnimating(false) }, 200)
+  }
+  const s = PROMO_SLIDES[slide]
+  const Icon = s.icon
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col" dir="rtl">
+      {/* Background */}
+      <div className={`absolute inset-0 bg-gradient-to-br ${s.color} transition-all duration-700`} />
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-0 right-0 w-96 h-96 rounded-full bg-white/[0.03] -translate-y-1/2 translate-x-1/2" />
+        <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full bg-white/[0.04] translate-y-1/2 -translate-x-1/2" />
+      </div>
+      {/* Header */}
+      <div className="relative z-10 flex items-center justify-between px-6 pt-5 pb-3">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+            <Truck size={16} className="text-white" />
+          </div>
+          <span className="text-sm font-black text-white">HRB ENGINE</span>
+        </div>
+        <button onClick={onClose} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center hover:bg-white/20 transition-colors">
+          <X size={18} className="text-white" />
+        </button>
+      </div>
+      {/* Slide dots */}
+      <div className="relative z-10 flex justify-center gap-1.5 pb-2">
+        {PROMO_SLIDES.map((_, i) => (
+          <button key={i} onClick={() => go(i)}
+            className={`rounded-full transition-all duration-300 ${i === slide ? 'w-6 h-2 bg-white' : 'w-2 h-2 bg-white/30'}`} />
+        ))}
+      </div>
+      {/* Main content */}
+      <div className={`relative z-10 flex-1 flex flex-col justify-center px-6 pb-4 transition-opacity duration-300 ${animating ? 'opacity-0' : 'opacity-100'}`}>
+        <div className="max-w-lg mx-auto w-full">
+          {/* Tag */}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-5" style={{ backgroundColor: `${s.accent}22`, border: `1px solid ${s.accent}44` }}>
+            <Icon size={13} style={{ color: s.accent }} />
+            <span className="text-[11px] font-bold" style={{ color: s.accent }}>{s.tag}</span>
+          </div>
+          {/* Headline */}
+          <h1 className="text-3xl md:text-4xl font-black text-white leading-tight mb-4 whitespace-pre-line">{s.headline}</h1>
+          {/* Sub */}
+          <p className="text-sm text-white/70 leading-relaxed mb-6 max-w-sm">{s.sub}</p>
+          {/* Points */}
+          <div className="grid grid-cols-2 gap-2 mb-6">
+            {s.points.map((p, i) => (
+              <div key={i} className="flex items-center gap-2 bg-white/10 rounded-xl px-3 py-2">
+                <CheckCircle2 size={12} style={{ color: s.accent }} className="shrink-0" />
+                <span className="text-xs text-white/90">{p}</span>
+              </div>
+            ))}
+          </div>
+          {/* Badge */}
+          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 border border-white/20 mb-6">
+            <Shield size={13} className="text-white/70" />
+            <span className="text-xs text-white/80 font-medium">{s.badge}</span>
+          </div>
+        </div>
+      </div>
+      {/* CTA */}
+      <div className="relative z-10 px-6 pb-8">
+        <div className="max-w-lg mx-auto flex gap-3">
+          <button onClick={() => { onClose(); onEnter(); }}
+            className="flex-1 py-3.5 bg-white font-bold text-sm rounded-xl shadow-lg flex items-center justify-center gap-2 hover:shadow-xl transition-all active:scale-95"
+            style={{ color: '#0052FF' }}>
+            ابدأ الآن مجاناً <ArrowLeft size={15} />
+          </button>
+          <button onClick={() => go((slide + 1) % PROMO_SLIDES.length)}
+            className="px-5 py-3.5 bg-white/10 border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95">
+            التالي
+          </button>
+        </div>
+        <p className="text-center text-[11px] text-white/40 mt-3">{slide + 1} / {PROMO_SLIDES.length} — {s.tag}</p>
+      </div>
+    </div>
+  )
+}
+
+// ═══ DEMO STEPS (kept for reference) ═══
 const DEMO_STEPS = [
   {
     title: '6 قطاعات — نظام واحد',
@@ -296,7 +486,8 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
 
   return (
     <div className="min-h-screen bg-white" dir="rtl">
-      {showDemo && <DemoModal onClose={() => setShowDemo(false)} onEnter={onEnter} />}
+      {showDemo && <PromoSlider onClose={() => setShowDemo(false)} onEnter={onEnter} />}
+      <PromoTicker />
       {/* ═══ HERO SECTION ═══ */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #001a4d 0%, #0033a0 40%, #0052FF 100%)' }} />

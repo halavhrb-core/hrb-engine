@@ -1,0 +1,34 @@
+{
+  "version": "7",
+  "dialect": "mysql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "5",
+      "when": 1784832172050,
+      "tag": "0000_fancy_iceman",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "5",
+      "when": 1784832379646,
+      "tag": "0001_orange_gideon",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1784868263714,
+      "tag": "0002_shiny_callisto",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "5",
+      "when": 1785437219831,
+      "tag": "0003_secret_nightmare",
+      "breakpoints": true
+    }
+  ]
+}

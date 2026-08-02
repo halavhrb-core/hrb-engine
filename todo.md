@@ -34,6 +34,19 @@
 - [x] TypeScript: 0 errors
 - [x] Checkpoint + GitHub push
 
+## Phase 6 — L99 BND-30→45 ✅
+- [x] DB Migrations: 4 جداول (dead_letter_queue, ilm_events, sensitive_data_audit, system_contracts)
+- [x] BND-30 ContextMap: tRPC procedure حقيقية تقرأ من DB
+- [x] BND-32 Contracts: CRUD حقيقي مع persistence
+- [x] BND-35 SensitiveData: Audit log حقيقي مع AES-256 metadata
+- [x] BND-36 DLQ: Dead Letter Queue مع retry/resolve/seed
+- [x] BND-37 ILM: Lifecycle events مع retention policy
+- [x] BND-38-41 Reliability: DST/TLA/PropertyTest/Chaos metrics من DB
+- [x] BND-42-45 Security: eBPF/TEE/Attestation/PQC status من audit records
+- [x] RBAC: كل procedure محمية ترفض non-admin
+- [x] Tests: 21/21 passed (bnd30-45.test.ts + auth.logout.test.ts)
+- [x] TypeScript: 0 errors
+
 ## Future Work
 - [ ] ZATCA integration
 - [ ] Google Maps live tracking

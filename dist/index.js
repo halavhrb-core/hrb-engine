@@ -2242,6 +2242,162 @@ var aiOrchestratorRouter = router({
   })
 });
 
+// server/routers/organizations.ts
+import { z as z10 } from "zod";
+init_schema();
+import { eq as eq9, and as and7 } from "drizzle-orm";
+var organizationsRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.select().from(organizations).where(eq9(organizations.tenantId, tenantId));
+  }),
+  create: protectedProcedure.input(z10.object({
+    name: z10.string().min(2).max(255),
+    type: z10.enum(["holding", "subsidiary", "branch", "partner"]).default("subsidiary"),
+    commercialRegNo: z10.string().max(30).optional(),
+    vatNumber: z10.string().max(20).optional(),
+    city: z10.string().max(100).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.insert(organizations).values({
+      tenantId,
+      name: input.name,
+      type: input.type,
+      commercialRegNo: input.commercialRegNo,
+      vatNumber: input.vatNumber,
+      city: input.city,
+      status: "active"
+    });
+  }),
+  updateStatus: protectedProcedure.input(z10.object({
+    id: z10.number(),
+    status: z10.enum(["active", "suspended", "archived"])
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.update(organizations).set({ status: input.status, updatedAt: /* @__PURE__ */ new Date() }).where(and7(eq9(organizations.id, input.id), eq9(organizations.tenantId, tenantId)));
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(organizations).where(eq9(organizations.tenantId, tenantId));
+    return {
+      total: all.length,
+      active: all.filter((o) => o.status === "active").length,
+      suspended: all.filter((o) => o.status === "suspended").length,
+      archived: all.filter((o) => o.status === "archived").length
+    };
+  })
+});
+
+// server/routers/approvals.ts
+import { z as z11 } from "zod";
+init_schema();
+import { eq as eq10, and as and8, desc as desc3 } from "drizzle-orm";
+var approvalsRouter = router({
+  listPending: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.select().from(approvals).where(and8(eq10(approvals.tenantId, tenantId), eq10(approvals.status, "pending"))).orderBy(desc3(approvals.requestedAt)).limit(50);
+  }),
+  request: protectedProcedure.input(z11.object({
+    entityType: z11.string().min(1).max(64),
+    entityId: z11.number(),
+    notes: z11.string().max(1e3).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.insert(approvals).values({
+      tenantId,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      requestedBy: userId,
+      status: "pending",
+      notes: input.notes
+    });
+  }),
+  decide: protectedProcedure.input(z11.object({
+    id: z11.number(),
+    decision: z11.enum(["approved", "rejected", "escalated"]),
+    notes: z11.string().max(1e3).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.update(approvals).set({ status: input.decision, approvedBy: userId, notes: input.notes, decidedAt: /* @__PURE__ */ new Date() }).where(and8(eq10(approvals.id, input.id), eq10(approvals.tenantId, tenantId)));
+  }),
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(approvals).where(eq10(approvals.tenantId, tenantId));
+    return {
+      pending: all.filter((a) => a.status === "pending").length,
+      approved: all.filter((a) => a.status === "approved").length,
+      rejected: all.filter((a) => a.status === "rejected").length,
+      escalated: all.filter((a) => a.status === "escalated").length
+    };
+  })
+});
+
+// server/routers/insuranceClaims.ts
+import { z as z12 } from "zod";
+init_schema();
+import { eq as eq11, and as and9, desc as desc4 } from "drizzle-orm";
+var insuranceClaimsRouter = router({
+  list: protectedProcedure.input(z12.object({ status: z12.string().optional() })).query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.select().from(insuranceClaims).where(eq11(insuranceClaims.tenantId, tenantId)).orderBy(desc4(insuranceClaims.createdAt)).limit(100);
+  }),
+  create: protectedProcedure.input(z12.object({
+    shipmentId: z12.number().optional(),
+    claimNumber: z12.string().min(3).max(50),
+    policyRef: z12.string().max(100).optional(),
+    claimType: z12.enum(["damage", "loss", "theft", "delay", "other"]),
+    claimedAmount: z12.number().positive().max(1e6),
+    incidentDate: z12.string().optional(),
+    description: z12.string().max(2e3).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.insert(insuranceClaims).values({
+      tenantId,
+      shipmentId: input.shipmentId,
+      claimNumber: input.claimNumber,
+      policyRef: input.policyRef,
+      claimType: input.claimType,
+      claimedAmount: input.claimedAmount,
+      status: "draft",
+      incidentDate: input.incidentDate ? new Date(input.incidentDate) : void 0,
+      description: input.description
+    });
+  }),
+  submit: protectedProcedure.input(z12.object({ id: z12.number() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.update(insuranceClaims).set({ status: "submitted", updatedAt: /* @__PURE__ */ new Date() }).where(and9(eq11(insuranceClaims.id, input.id), eq11(insuranceClaims.tenantId, tenantId)));
+  }),
+  summary: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(insuranceClaims).where(eq11(insuranceClaims.tenantId, tenantId));
+    const totalClaimed = all.reduce((s, c) => s + Number(c.claimedAmount || 0), 0);
+    const totalApproved = all.reduce((s, c) => s + Number(c.approvedAmount || 0), 0);
+    return {
+      total: all.length,
+      totalClaimed,
+      totalApproved,
+      pending: all.filter((c) => ["draft", "submitted", "under_review"].includes(c.status)).length,
+      paid: all.filter((c) => c.status === "paid").length,
+      policyLimit: 1e6,
+      remainingCoverage: Math.max(0, 1e6 - totalApproved)
+    };
+  })
+});
+
 // server/routers.ts
 var appRouter = router({
   system: systemRouter,
@@ -2261,7 +2417,10 @@ var appRouter = router({
   locations: locationsRouter,
   dashboard: dashboardRouter,
   accounting: accountingRouter,
-  aiOrchestrator: aiOrchestratorRouter
+  aiOrchestrator: aiOrchestratorRouter,
+  organizations: organizationsRouter,
+  approvals: approvalsRouter,
+  insuranceClaims: insuranceClaimsRouter
 });
 
 // server/_core/context.ts
@@ -2269,7 +2428,7 @@ init_schema();
 
 // server/auth/sessions.ts
 import crypto from "crypto";
-import { eq as eq9 } from "drizzle-orm";
+import { eq as eq12 } from "drizzle-orm";
 init_schema();
 import { SignJWT as SignJWT2, jwtVerify as jwtVerify2 } from "jose";
 var ACCESS_TOKEN_EXPIRY = "30m";
@@ -2299,7 +2458,7 @@ async function verifyAccessToken(token) {
 async function createSession(userId, ipAddress, deviceInfo) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const userRows = await db.select().from(users).where(eq9(users.id, userId)).limit(1);
+  const userRows = await db.select().from(users).where(eq12(users.id, userId)).limit(1);
   if (userRows.length === 0) throw new Error("User not found");
   const user = userRows[0];
   const refreshToken = crypto.randomBytes(64).toString("hex");
@@ -2329,13 +2488,13 @@ async function refreshSession(oldRefreshToken, ipAddress) {
   const db = await getDb();
   if (!db) return null;
   const oldHash = hashToken(oldRefreshToken);
-  const sessionRows = await db.select().from(sessions).where(eq9(sessions.refreshTokenHash, oldHash)).limit(1);
+  const sessionRows = await db.select().from(sessions).where(eq12(sessions.refreshTokenHash, oldHash)).limit(1);
   if (sessionRows.length === 0) {
     return null;
   }
   const session = sessionRows[0];
   if (session.revoked) {
-    await db.update(sessions).set({ revoked: true }).where(eq9(sessions.userId, session.userId));
+    await db.update(sessions).set({ revoked: true }).where(eq12(sessions.userId, session.userId));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_reuse_detected",
@@ -2347,7 +2506,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     return null;
   }
   if (/* @__PURE__ */ new Date() > session.expiresAt) {
-    await db.update(sessions).set({ revoked: true }).where(eq9(sessions.id, session.id));
+    await db.update(sessions).set({ revoked: true }).where(eq12(sessions.id, session.id));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_expired",
@@ -2357,7 +2516,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     });
     return null;
   }
-  await db.update(sessions).set({ revoked: true }).where(eq9(sessions.id, session.id));
+  await db.update(sessions).set({ revoked: true }).where(eq12(sessions.id, session.id));
   await db.insert(auditLogs).values({
     userId: session.userId,
     action: "token_refreshed",
@@ -2371,13 +2530,13 @@ async function revokeSession(refreshToken) {
   const db = await getDb();
   if (!db) return false;
   const hash = hashToken(refreshToken);
-  const result = await db.update(sessions).set({ revoked: true }).where(eq9(sessions.refreshTokenHash, hash));
+  const result = await db.update(sessions).set({ revoked: true }).where(eq12(sessions.refreshTokenHash, hash));
   return true;
 }
 async function revokeAllUserSessions(userId, ipAddress) {
   const db = await getDb();
   if (!db) return;
-  await db.update(sessions).set({ revoked: true }).where(eq9(sessions.userId, userId));
+  await db.update(sessions).set({ revoked: true }).where(eq12(sessions.userId, userId));
   await db.insert(auditLogs).values({
     userId,
     action: "all_sessions_revoked",
@@ -2388,7 +2547,7 @@ async function revokeAllUserSessions(userId, ipAddress) {
 }
 
 // server/_core/context.ts
-import { eq as eq10 } from "drizzle-orm";
+import { eq as eq13 } from "drizzle-orm";
 async function createContext(opts) {
   let user = null;
   try {
@@ -2405,7 +2564,7 @@ async function createContext(opts) {
         if (payload) {
           const db = await getDb();
           if (db) {
-            const rows = await db.select().from(users).where(eq10(users.id, payload.userId)).limit(1);
+            const rows = await db.select().from(users).where(eq13(users.id, payload.userId)).limit(1);
             if (rows[0]) user = rows[0];
           }
         }
@@ -2629,12 +2788,12 @@ function serveStatic(app) {
 // server/auth/router.ts
 import { Router } from "express";
 import crypto4 from "crypto";
-import { eq as eq13, and as and10 } from "drizzle-orm";
+import { eq as eq16, and as and13 } from "drizzle-orm";
 init_schema();
 
 // server/auth/otp.ts
 import crypto2 from "crypto";
-import { eq as eq11, and as and8, gt } from "drizzle-orm";
+import { eq as eq14, and as and11, gt } from "drizzle-orm";
 init_schema();
 var OTP_EXPIRY_MINUTES = 5;
 var MAX_ATTEMPTS = 5;
@@ -2675,15 +2834,15 @@ async function requestOtp(email, purpose, ipAddress) {
     return { success: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B" };
   }
   const recentOtp = await db.select().from(otpCodes).where(
-    and8(
-      eq11(otpCodes.email, email),
+    and11(
+      eq14(otpCodes.email, email),
       gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
     )
   ).limit(1);
   if (recentOtp.length > 0) {
     return { success: false, message: "\u064A\u0631\u062C\u0649 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 60 \u062B\u0627\u0646\u064A\u0629 \u0642\u0628\u0644 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644" };
   }
-  await db.update(otpCodes).set({ used: true }).where(and8(eq11(otpCodes.email, email), eq11(otpCodes.used, false)));
+  await db.update(otpCodes).set({ used: true }).where(and11(eq14(otpCodes.email, email), eq14(otpCodes.used, false)));
   const code = generateOtp();
   const codeHash = hmacCode(code);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1e3);
@@ -2720,9 +2879,9 @@ async function verifyOtp(email, code, ipAddress) {
   if (!db) return { valid: false, message: "Database unavailable" };
   const codeHash = hmacCode(code);
   const records = await db.select().from(otpCodes).where(
-    and8(
-      eq11(otpCodes.email, email),
-      eq11(otpCodes.used, false),
+    and11(
+      eq14(otpCodes.email, email),
+      eq14(otpCodes.used, false),
       gt(otpCodes.expiresAt, /* @__PURE__ */ new Date())
     )
   ).orderBy(otpCodes.createdAt).limit(1);
@@ -2738,7 +2897,7 @@ async function verifyOtp(email, code, ipAddress) {
   }
   const otpRecord = records[0];
   if (otpRecord.attempts >= otpRecord.maxAttempts) {
-    await db.update(otpCodes).set({ used: true }).where(eq11(otpCodes.id, otpRecord.id));
+    await db.update(otpCodes).set({ used: true }).where(eq14(otpCodes.id, otpRecord.id));
     await db.insert(auditLogs).values({
       action: "otp_max_attempts",
       entityType: "otp",
@@ -2748,7 +2907,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0644\u0645\u062D\u0627\u0648\u0644\u0627\u062A. \u064A\u0631\u062C\u0649 \u0637\u0644\u0628 \u0631\u0645\u0632 \u062C\u062F\u064A\u062F" };
   }
-  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq11(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq14(otpCodes.id, otpRecord.id));
   if (otpRecord.codeHash !== codeHash) {
     await db.insert(auditLogs).values({
       action: "otp_verify_failed",
@@ -2759,7 +2918,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D" };
   }
-  await db.update(otpCodes).set({ used: true }).where(eq11(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ used: true }).where(eq14(otpCodes.id, otpRecord.id));
   await db.insert(auditLogs).values({
     action: "otp_verified",
     entityType: "otp",
@@ -3003,12 +3162,12 @@ var microsoftOAuth = new MicrosoftOAuth();
 var appleOAuth = new AppleOAuth();
 
 // server/auth/rbac.ts
-import { eq as eq12, and as and9 } from "drizzle-orm";
+import { eq as eq15, and as and12 } from "drizzle-orm";
 init_schema();
 async function getUserPermissions(role, tenantId = "default") {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(rolePermissions).where(and9(eq12(rolePermissions.roleName, role), eq12(rolePermissions.tenantId, tenantId))).limit(1);
+  const rows = await db.select().from(rolePermissions).where(and12(eq15(rolePermissions.roleName, role), eq15(rolePermissions.tenantId, tenantId))).limit(1);
   if (rows.length === 0) return [];
   return rows[0].permissions;
 }
@@ -3024,7 +3183,7 @@ authRouter.post("/login", async (req, res) => {
     if (!email) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0637\u0644\u0648\u0628" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
     const result = await requestOtp(email, "login", getIp(req));
     if (!result.success) {
       return res.status(429).json({ error: result.message });
@@ -3043,7 +3202,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!email || !password) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
     if (userRows.length === 0) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const user = userRows[0];
     if (user.status === "disabled" || user.status === "suspended") return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644" });
@@ -3053,7 +3212,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!valid) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
     const permissions = await getUserPermissions(user.role, user.tenantId || "default");
-    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, user.id));
+    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, user.id));
     await db.insert(auditLogs).values({ userId: user.id, tenantId: user.tenantId, action: "password_login", entityType: "auth", ipAddress: getIp(req), auditStatus: "success" });
     return res.json({
       success: true,
@@ -3076,7 +3235,7 @@ authRouter.post("/verify-otp", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    let userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+    let userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
     let userId;
     if (userRows.length === 0) {
       const openId = crypto4.randomUUID();
@@ -3090,14 +3249,14 @@ authRouter.post("/verify-otp", async (req, res) => {
         tenantId: "default",
         lastSignedIn: /* @__PURE__ */ new Date()
       });
-      userRows = await db.select().from(users).where(eq13(users.email, email)).limit(1);
+      userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
       userId = userRows[0].id;
     } else {
       userId = userRows[0].id;
       if (userRows[0].status === "disabled" || userRows[0].status === "suspended") {
         return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644. \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0633\u0624\u0648\u0644" });
       }
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userId));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userId));
     }
     const user = userRows[0];
     const session = await createSession(userId, getIp(req), req.headers["user-agent"]);
@@ -3168,7 +3327,7 @@ authRouter.get("/me", async (req, res) => {
     if (!payload) return res.status(401).json({ error: "Token expired or invalid" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq13(users.id, payload.userId)).limit(1);
+    const userRows = await db.select().from(users).where(eq16(users.id, payload.userId)).limit(1);
     if (userRows.length === 0) return res.status(404).json({ error: "User not found" });
     const user = userRows[0];
     if (user.status !== "active") return res.status(403).json({ error: "Account disabled" });
@@ -3260,11 +3419,11 @@ authRouter.get("/callback/:provider", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.redirect("/?auth_error=db_unavailable");
-    let userRows = await db.select().from(users).where(and10(eq13(users.oauthProvider, provider), eq13(users.oauthProviderId, userInfo.providerId))).limit(1);
+    let userRows = await db.select().from(users).where(and13(eq16(users.oauthProvider, provider), eq16(users.oauthProviderId, userInfo.providerId))).limit(1);
     if (userRows.length === 0) {
-      userRows = await db.select().from(users).where(eq13(users.email, userInfo.email)).limit(1);
+      userRows = await db.select().from(users).where(eq16(users.email, userInfo.email)).limit(1);
       if (userRows.length > 0) {
-        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userRows[0].id));
+        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userRows[0].id));
       } else {
         const openId = crypto4.randomUUID();
         await db.insert(users).values({
@@ -3279,10 +3438,10 @@ authRouter.get("/callback/:provider", async (req, res) => {
           oauthProviderId: userInfo.providerId,
           lastSignedIn: /* @__PURE__ */ new Date()
         });
-        userRows = await db.select().from(users).where(eq13(users.email, userInfo.email)).limit(1);
+        userRows = await db.select().from(users).where(eq16(users.email, userInfo.email)).limit(1);
       }
     } else {
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq13(users.id, userRows[0].id));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userRows[0].id));
     }
     const user = userRows[0];
     if (user.status !== "active") {
@@ -3323,7 +3482,7 @@ authRouter.get("/stats", async (_req, res) => {
     const { sql: sql9 } = await import("drizzle-orm");
     const [userCount] = await db.select({ count: sql9`COUNT(*)` }).from(users);
     const { sessions: sessionsTable } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq13(sessionsTable.revoked, false));
+    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq16(sessionsTable.revoked, false));
     return res.json({
       users: userCount?.count || 0,
       activeSessions: sessionCount?.count || 0,
@@ -3353,7 +3512,7 @@ authRouter.get("/verify-cr", async (req, res) => {
     const db = await getDb();
     if (!db) return res.json({ name: null });
     const { tenants: tenants2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const result = await db.select().from(tenants2).where(eq13(tenants2.commercialRegNo, cr)).limit(1);
+    const result = await db.select().from(tenants2).where(eq16(tenants2.commercialRegNo, cr)).limit(1);
     if (result.length > 0) return res.json({ name: result[0].name, id: result[0].id });
     return res.json({ name: null });
   } catch {
@@ -3423,7 +3582,7 @@ import { sql as sql8 } from "drizzle-orm";
 init_schema();
 import * as fs3 from "fs";
 import * as path3 from "path";
-import { eq as eq14, desc as desc3 } from "drizzle-orm";
+import { eq as eq17, desc as desc5 } from "drizzle-orm";
 var adminRouter = Router3();
 async function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -3674,7 +3833,7 @@ adminRouter.get("/contracts", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(systemContracts).orderBy(desc3(systemContracts.createdAt)).limit(50);
+    const rows = await db.select().from(systemContracts).orderBy(desc5(systemContracts.createdAt)).limit(50);
     const contractsDir = path3.join(process.cwd(), "python-backend/core/contracts");
     const schemaFiles = [];
     if (fs3.existsSync(contractsDir)) {
@@ -3701,7 +3860,7 @@ adminRouter.get("/evidence", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(auditLogs).orderBy(desc3(auditLogs.createdAt)).limit(100);
+    const rows = await db.select().from(auditLogs).orderBy(desc5(auditLogs.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM audit_logs`);
     return res.json({ evidence: rows, total: Number(total[0]?.cnt ?? 0), generatedAt: (/* @__PURE__ */ new Date()).toISOString() });
   } catch (e) {
@@ -3730,7 +3889,7 @@ adminRouter.get("/sensitive", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc3(sensitiveDataAudit.createdAt)).limit(100);
+    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc5(sensitiveDataAudit.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM sensitive_data_audit`);
     const classifications = [
       { type: "PII", fields: ["users.email", "users.name", "customers.phone"], encrypted: true, algo: "AES-256-GCM", masked: true },
@@ -3758,7 +3917,7 @@ adminRouter.get("/dlq", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(deadLetterQueue).orderBy(desc3(deadLetterQueue.createdAt)).limit(100);
+    const rows = await db.select().from(deadLetterQueue).orderBy(desc5(deadLetterQueue.createdAt)).limit(100);
     const [pending] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='pending'`);
     const [retrying] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='retrying'`);
     const [resolved] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='resolved'`);
@@ -3774,7 +3933,7 @@ adminRouter.post("/dlq/:id/retry", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq14(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq17(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -3786,7 +3945,7 @@ adminRouter.post("/dlq/:id/resolve", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq14(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq17(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -3796,7 +3955,7 @@ adminRouter.get("/ilm", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(ilmEvents).orderBy(desc3(ilmEvents.createdAt)).limit(100);
+    const rows = await db.select().from(ilmEvents).orderBy(desc5(ilmEvents.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events`);
     const [expiring] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events WHERE expiresAt IS NOT NULL AND expiresAt < DATE_ADD(NOW(), INTERVAL 30 DAY)`);
     return res.json({ events: rows, summary: { total: Number(total[0]?.cnt ?? 0), expiringIn30Days: Number(expiring[0]?.cnt ?? 0) }, generatedAt: (/* @__PURE__ */ new Date()).toISOString() });

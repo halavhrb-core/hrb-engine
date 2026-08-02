@@ -12,6 +12,7 @@ var __export = (target, all) => {
 var schema_exports = {};
 __export(schema_exports, {
   accounts: () => accounts,
+  approvals: () => approvals,
   auditLogs: () => auditLogs,
   customers: () => customers,
   deadLetterQueue: () => deadLetterQueue,
@@ -22,13 +23,16 @@ __export(schema_exports, {
   expenses: () => expenses,
   ilmEvents: () => ilmEvents,
   incidents: () => incidents,
+  insuranceClaims: () => insuranceClaims,
   integrations: () => integrations,
   invoices: () => invoices,
   journalEntries: () => journalEntries,
   journalLines: () => journalLines,
   locations: () => locations,
   notifications: () => notifications,
+  organizations: () => organizations,
   otpCodes: () => otpCodes,
+  riskAssessments: () => riskAssessments,
   rolePermissions: () => rolePermissions,
   sensitiveDataAudit: () => sensitiveDataAudit,
   sessions: () => sessions,
@@ -43,7 +47,7 @@ __export(schema_exports, {
 });
 import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, double } from "drizzle-orm/mysql-core";
 import { decimal, bigint } from "drizzle-orm/mysql-core";
-var users, sessions, otpCodes, auditLogs, rolePermissions, tenants, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories;
+var users, sessions, otpCodes, auditLogs, rolePermissions, tenants, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, organizations, approvals, riskAssessments, insuranceClaims;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -519,6 +523,58 @@ var init_schema = __esm({
       // inventory|admin|operational|other
       accountCode: varchar("account_code", { length: 20 }),
       isActive: boolean("is_active").notNull().default(true)
+    });
+    organizations = mysqlTable("organizations", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      name: varchar("name", { length: 255 }).notNull(),
+      type: mysqlEnum("type", ["holding", "subsidiary", "branch", "partner"]).default("subsidiary").notNull(),
+      commercialRegNo: varchar("commercial_reg_no", { length: 30 }),
+      vatNumber: varchar("vat_number", { length: 20 }),
+      city: varchar("city", { length: 100 }),
+      status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    approvals = mysqlTable("approvals", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      entityType: varchar("entity_type", { length: 64 }).notNull(),
+      entityId: int("entity_id").notNull(),
+      requestedBy: int("requested_by").notNull(),
+      approvedBy: int("approved_by"),
+      status: mysqlEnum("status", ["pending", "approved", "rejected", "escalated"]).default("pending").notNull(),
+      notes: text("notes"),
+      requestedAt: timestamp("requested_at").defaultNow().notNull(),
+      decidedAt: timestamp("decided_at")
+    });
+    riskAssessments = mysqlTable("risk_assessments", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      entityType: varchar("entity_type", { length: 64 }).notNull(),
+      entityId: int("entity_id").notNull(),
+      riskScore: double("risk_score").notNull().default(0),
+      riskLevel: mysqlEnum("risk_level", ["low", "medium", "high", "critical"]).default("low").notNull(),
+      factors: json("factors"),
+      mitigations: json("mitigations"),
+      assessedAt: timestamp("assessed_at").defaultNow().notNull(),
+      assessedBy: varchar("assessed_by", { length: 64 }).default("ai").notNull()
+    });
+    insuranceClaims = mysqlTable("insurance_claims", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      shipmentId: int("shipment_id"),
+      claimNumber: varchar("claim_number", { length: 50 }).notNull().unique(),
+      policyRef: varchar("policy_ref", { length: 100 }),
+      claimType: mysqlEnum("claim_type", ["damage", "loss", "theft", "delay", "other"]).default("other").notNull(),
+      claimedAmount: double("claimed_amount").notNull(),
+      approvedAmount: double("approved_amount"),
+      status: mysqlEnum("status", ["draft", "submitted", "under_review", "approved", "rejected", "paid"]).default("draft").notNull(),
+      incidentDate: timestamp("incident_date"),
+      description: text("description"),
+      evidenceUrls: json("evidence_urls"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
     });
   }
 });

@@ -590,3 +590,73 @@ export const expenseCategories = mysqlTable('expense_categories', {
 });
 
 // ── Accounting: Expenses ──
+
+// ═══════════════════════════════════════════════════════════════
+
+// ═══════════════════════════════════════════════════════════════
+// FOUNDATION TABLES — من hrb-backend + FOUNDATION_TABLE_MAP
+// ═══════════════════════════════════════════════════════════════
+
+/** Organizations — المؤسسات */
+export const organizations = mysqlTable('organizations', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  type: mysqlEnum('type', ['holding', 'subsidiary', 'branch', 'partner']).default('subsidiary').notNull(),
+  commercialRegNo: varchar('commercial_reg_no', { length: 30 }),
+  vatNumber: varchar('vat_number', { length: 20 }),
+  city: varchar('city', { length: 100 }),
+  status: mysqlEnum('status', ['active', 'suspended', 'archived']).default('active').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type Organization = typeof organizations.$inferSelect;
+
+/** Approvals — سير عمل الموافقات */
+export const approvals = mysqlTable('approvals', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  entityType: varchar('entity_type', { length: 64 }).notNull(),
+  entityId: int('entity_id').notNull(),
+  requestedBy: int('requested_by').notNull(),
+  approvedBy: int('approved_by'),
+  status: mysqlEnum('status', ['pending', 'approved', 'rejected', 'escalated']).default('pending').notNull(),
+  notes: text('notes'),
+  requestedAt: timestamp('requested_at').defaultNow().notNull(),
+  decidedAt: timestamp('decided_at'),
+});
+export type Approval = typeof approvals.$inferSelect;
+
+/** Risk Assessments — تقييم المخاطر */
+export const riskAssessments = mysqlTable('risk_assessments', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  entityType: varchar('entity_type', { length: 64 }).notNull(),
+  entityId: int('entity_id').notNull(),
+  riskScore: double('risk_score').notNull().default(0),
+  riskLevel: mysqlEnum('risk_level', ['low', 'medium', 'high', 'critical']).default('low').notNull(),
+  factors: json('factors'),
+  mitigations: json('mitigations'),
+  assessedAt: timestamp('assessed_at').defaultNow().notNull(),
+  assessedBy: varchar('assessed_by', { length: 64 }).default('ai').notNull(),
+});
+export type RiskAssessment = typeof riskAssessments.$inferSelect;
+
+/** Insurance Claims — مطالبات التأمين */
+export const insuranceClaims = mysqlTable('insurance_claims', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  shipmentId: int('shipment_id'),
+  claimNumber: varchar('claim_number', { length: 50 }).notNull().unique(),
+  policyRef: varchar('policy_ref', { length: 100 }),
+  claimType: mysqlEnum('claim_type', ['damage', 'loss', 'theft', 'delay', 'other']).default('other').notNull(),
+  claimedAmount: double('claimed_amount').notNull(),
+  approvedAmount: double('approved_amount'),
+  status: mysqlEnum('status', ['draft', 'submitted', 'under_review', 'approved', 'rejected', 'paid']).default('draft').notNull(),
+  incidentDate: timestamp('incident_date'),
+  description: text('description'),
+  evidenceUrls: json('evidence_urls'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type InsuranceClaim = typeof insuranceClaims.$inferSelect;

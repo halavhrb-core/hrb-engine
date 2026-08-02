@@ -25,6 +25,7 @@ import CRMSector from "./pages/sectors/CRMSector";
 import MonitoringSector from "./pages/sectors/MonitoringSector";
 import IntegrationsSector from "./pages/sectors/IntegrationsSector";
 import AISector from "./pages/sectors/AISector";
+import MaintenanceSector from "./pages/sectors/MaintenanceSector";
 
 // ── Legacy / Admin ──
 import ReadinessPage from "./pages/ReadinessPage";
@@ -71,6 +72,8 @@ function Router() {
 
       <Route path="/sectors/ai" component={AISector} />
       <Route path="/sectors/ai/:rest*" component={AISector} />
+      <Route path="/sectors/maintenance" component={MaintenanceSector} />
+      <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
       {/* Admin */}
       <Route path="/admin/readiness" component={ReadinessPage} />

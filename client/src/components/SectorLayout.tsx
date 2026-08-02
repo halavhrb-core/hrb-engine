@@ -1,12 +1,10 @@
-import { useState, useEffect } from "react";
-import { Link, useLocation } from "wouter";
-import { ChevronLeft, Menu, X, Zap, LayoutDashboard, Grid3X3, Bell, LogOut } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { useLocation } from "wouter";
+import { Home, Grid3X3 } from "lucide-react";
 
 interface NavItem {
   path: string;
   label: string;
-  icon: React.ElementType;
+  icon: React.ComponentType<{ size?: number; className?: string }>;
 }
 
 interface SectorLayoutProps {
@@ -14,7 +12,7 @@ interface SectorLayoutProps {
   sectorName: string;
   sectorColor: string;
   navItems: NavItem[];
-  sectorIcon: React.ElementType;
+  sectorIcon: React.ComponentType<{ size?: number; className?: string }>;
 }
 
 export default function SectorLayout({
@@ -24,138 +22,58 @@ export default function SectorLayout({
   navItems,
   sectorIcon: SectorIcon,
 }: SectorLayoutProps) {
-  const [location] = useLocation();
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  useEffect(() => { setDrawerOpen(false); }, [location]);
-
-  const logout = trpc.auth.logout.useMutation({
-    onSuccess: () => { window.location.href = "/"; }
-  });
-
-  const NavLinks = ({ onClick }: { onClick?: () => void }) => (
-    <nav className="flex flex-col gap-1 p-3">
-      {navItems.map((item) => {
-        const Icon = item.icon;
-        const active = location === item.path || location.startsWith(item.path + "/");
-        return (
-          <Link key={item.path} href={item.path}>
-            <a
-              onClick={onClick}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all ${
-                active
-                  ? "bg-primary text-primary-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground hover:bg-secondary"
-              }`}
-            >
-              <Icon size={17} />
-              <span>{item.label}</span>
-            </a>
-          </Link>
-        );
-      })}
-    </nav>
-  );
+  const [location, navigate] = useLocation();
 
   return (
-    <div className="min-h-screen bg-background flex" dir="rtl">
-      {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 border-l border-border bg-card shrink-0 h-screen sticky top-0">
-        {/* Brand */}
-        <div className="flex items-center gap-3 px-4 py-4 border-b border-border">
-          <div className={`w-9 h-9 rounded-xl bg-gradient-to-br ${sectorColor} flex items-center justify-center shrink-0`}>
-            <SectorIcon className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="font-bold text-sm text-foreground">{sectorName}</p>
-            <p className="text-xs text-muted-foreground">HRB Engine</p>
-          </div>
+    <div className="min-h-screen bg-gray-50 flex flex-col w-full max-w-full overflow-x-hidden" dir="rtl">
+      {/* Header — مطابق للصورة الثانية */}
+      <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center gap-3 sticky top-0 z-50 shadow-sm">
+        <button
+          onClick={() => navigate("/")}
+          className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors shrink-0"
+        >
+          <Home size={16} className="text-gray-600" />
+        </button>
+        <div className={`w-8 h-8 bg-gradient-to-br ${sectorColor} rounded-lg flex items-center justify-center shrink-0`}>
+          <SectorIcon size={16} className="text-white" />
         </div>
-        {/* Back to Hub */}
-        <div className="px-3 pt-3">
-          <Link href="/hub">
-            <a className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
-              <Grid3X3 size={14} />
-              <span>كل القطاعات</span>
-            </a>
-          </Link>
-          <Link href="/dashboard">
-            <a className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
-              <LayoutDashboard size={14} />
-              <span>مركز القيادة</span>
-            </a>
-          </Link>
-        </div>
-        {/* Nav */}
-        <div className="flex-1 overflow-y-auto">
-          <NavLinks />
-        </div>
-        {/* Footer */}
-        <div className="border-t border-border p-3">
-          <button
-            onClick={() => logout.mutate()}
-            className="flex items-center gap-2 w-full px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-          >
-            <LogOut size={14} />
-            <span>تسجيل الخروج</span>
-          </button>
-        </div>
-      </aside>
+        <h1 className="font-bold text-gray-900 text-base flex-1 truncate">{sectorName}</h1>
+        <button
+          onClick={() => navigate("/hub")}
+          className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors shrink-0"
+        >
+          <Grid3X3 size={16} className="text-gray-600" />
+        </button>
+      </header>
 
-      {/* Mobile Drawer */}
-      {drawerOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 flex">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setDrawerOpen(false)} />
-          <div className="relative mr-auto w-72 bg-card h-full flex flex-col shadow-2xl">
-            <div className="flex items-center justify-between px-4 py-4 border-b border-border">
-              <div className="flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-lg bg-gradient-to-br ${sectorColor} flex items-center justify-center`}>
-                  <SectorIcon className="w-4 h-4 text-white" />
-                </div>
-                <p className="font-bold text-sm">{sectorName}</p>
-              </div>
-              <button onClick={() => setDrawerOpen(false)} className="p-1.5 rounded-lg hover:bg-secondary">
-                <X size={18} />
+      {/* Horizontal scroll nav — مطابق للصورة الثانية */}
+      <nav className="bg-white border-b border-gray-200 overflow-x-auto" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="flex gap-1 px-3 py-2 min-w-max">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+            const isActive = location === item.path || (item.path !== "/" && location.startsWith(item.path + "/"));
+            return (
+              <button
+                key={item.path}
+                onClick={() => navigate(item.path)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium whitespace-nowrap transition-colors ${
+                  isActive
+                    ? "bg-blue-600 text-white shadow-sm"
+                    : "text-gray-600 hover:bg-gray-100"
+                }`}
+              >
+                <Icon size={13} />
+                {item.label}
               </button>
-            </div>
-            <div className="px-3 pt-2">
-              <Link href="/hub">
-                <a onClick={() => setDrawerOpen(false)} className="flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
-                  <Grid3X3 size={14} /><span>كل القطاعات</span>
-                </a>
-              </Link>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              <NavLinks onClick={() => setDrawerOpen(false)} />
-            </div>
-          </div>
+            );
+          })}
         </div>
-      )}
+      </nav>
 
-      {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile Header */}
-        <header className="lg:hidden sticky top-0 z-30 bg-background/95 backdrop-blur border-b border-border px-4 h-14 flex items-center justify-between">
-          <button onClick={() => setDrawerOpen(true)} className="p-2 rounded-lg hover:bg-secondary">
-            <Menu size={20} />
-          </button>
-          <div className="flex items-center gap-2">
-            <div className={`w-7 h-7 rounded-lg bg-gradient-to-br ${sectorColor} flex items-center justify-center`}>
-              <SectorIcon className="w-4 h-4 text-white" />
-            </div>
-            <span className="font-bold text-sm">{sectorName}</span>
-          </div>
-          <Link href="/hub">
-            <a className="p-2 rounded-lg hover:bg-secondary text-muted-foreground">
-              <Grid3X3 size={18} />
-            </a>
-          </Link>
-        </header>
-
-        {/* Content */}
-        <main className="flex-1 overflow-auto p-4 lg:p-6">
-          {children}
-        </main>
-      </div>
+      {/* Content — عرض كامل بلا قص */}
+      <main className="flex-1 w-full overflow-x-hidden">
+        {children}
+      </main>
     </div>
   );
 }

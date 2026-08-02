@@ -1,0 +1,32 @@
+services:
+  postgres:
+    image: postgres:16
+    container_name: hrb-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: hrb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - hrb_postgres_data:/var/lib/postgresql/data
+
+  api:
+    build: .
+    container_name: hrb-api
+    restart: unless-stopped
+    depends_on:
+      - postgres
+    environment:
+      APP_NAME: HRB Smart Business House Backend
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/hrb
+      SYNC_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/hrb
+      SECRET_KEY: change-this-secret-key-before-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: 30
+    ports:
+      - "8000:8000"
+
+volumes:
+  hrb_postgres_data:

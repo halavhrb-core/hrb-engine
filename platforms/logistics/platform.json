@@ -1,0 +1,89 @@
+{
+  "platform_key": "logistics",
+  "name_ar": "منصة اللوجستيات والأسطول",
+  "name_en": "Logistics and Fleet Platform",
+  "version": "0.1.0",
+  "status": "internal",
+  "description_ar": "إدارة طلبات النقل والشحنات والرحلات والمركبات والسائقين والتسليم والحوادث وسلسلة التبريد.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "crm",
+    "service_requests",
+    "documents",
+    "approvals",
+    "accounting",
+    "notifications",
+    "audit",
+    "reporting",
+    "integrations",
+    "compliance"
+  ],
+  "entities": [
+    "transport_requests",
+    "shipments",
+    "trips",
+    "trip_events",
+    "vehicles",
+    "drivers",
+    "delivery_evidence",
+    "incidents",
+    "cold_chain_profiles"
+  ],
+  "permissions": [
+    "logistics:view",
+    "logistics:create_request",
+    "logistics:quote",
+    "logistics:assign",
+    "logistics:dispatch",
+    "logistics:update_trip",
+    "logistics:confirm_delivery",
+    "logistics:manage_incident",
+    "logistics:view_tracking"
+  ],
+  "routes": [
+    {"path": "/logistics", "permission": "logistics:view", "customer_visible": false},
+    {"path": "/logistics/requests", "permission": "logistics:create_request", "customer_visible": true},
+    {"path": "/logistics/shipments", "permission": "logistics:view", "customer_visible": false},
+    {"path": "/customer/shipments", "permission": "logistics:view_tracking", "customer_visible": true}
+  ],
+  "events_published": [
+    "logistics.request_created",
+    "logistics.shipment_assigned",
+    "logistics.trip_started",
+    "logistics.delivery_confirmed",
+    "logistics.incident_reported"
+  ],
+  "events_consumed": [
+    "core.customer_verified",
+    "core.document_approved",
+    "accounting.invoice_issued"
+  ],
+  "optional_connectors": ["gps", "maps", "sms", "email", "insurance", "transport_authority"],
+  "required_country_packs": ["SA"],
+  "regulated_features": ["live_gps", "electronic_transport_document", "insurance_activation"],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "مستخدم مستأجر لا يستطيع قراءة شحنة لمستأجر آخر",
+    "عميل المستأجر يرى الشحنة الممنوحة له فقط",
+    "لا يبدأ التتبع الحي عند غياب موصل معتمد",
+    "إثبات التسليم ينشئ حدث تدقيق غير قابل للتجاوز",
+    "كل انتقال حالة يطابق آلة الحالات المعتمدة"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/hrb-engine",
+      "commit_sha": "7291074b8f068cc3ccc0066fd1f2890909ab3653",
+      "path": "client/src/pages/logistics; server/routers; drizzle/schema.ts",
+      "decision": "ADAPT"
+    },
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "MASTER_BLUEPRINT.md; CORE_SCHEMA_CONTRACT.md",
+      "decision": "MERGE"
+    }
+  ]
+}

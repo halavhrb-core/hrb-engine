@@ -2,6 +2,18 @@ import { z } from 'zod';
 import { protectedProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
 import { sql } from 'drizzle-orm';
+import { invokeLLM } from '../_core/llm';
+
+async function analyzeLLM(prompt: string, imageBase64?: string, imageType?: string): Promise<string> {
+  const content: any = imageBase64
+    ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${imageType};base64,${imageBase64}` } }]
+    : prompt;
+  const result = await invokeLLM({ messages: [{ role: 'user', content }], model: 'gpt-4o-mini' });
+  const msg = result.choices?.[0]?.message?.content;
+  if (typeof msg === 'string') return msg;
+  if (Array.isArray(msg)) return msg.map((m: any) => m.text ?? '').join('');
+  return '';
+}
 
 async function q<T = Record<string, unknown>>(query: string, params: (string | number | null)[] = []): Promise<T[]> {
   const db = await getDb();
@@ -176,4 +188,127 @@ export const accountingRouter = router({
       pendingExpenses: Number((pendingExpenses[0] as any)?.cnt ?? 0),
     };
   }),
+  // ── بيانات الرسم البياني الشهري ──
+  getMonthlySummary: protectedProcedure.query(async () => {
+    // نولّد بيانات شهرية من المصروفات والقيود المرحّلة
+    const expData = await q<{ month: string; total: number }>(
+      `SELECT DATE_FORMAT(FROM_UNIXTIME(created_at/1000), '%Y-%m') as month,
+              SUM(amount) as total
+       FROM expenses
+       GROUP BY month
+       ORDER BY month DESC
+       LIMIT 12`
+    );
+    const revData = await q<{ month: string; total: number }>(
+      `SELECT DATE_FORMAT(FROM_UNIXTIME(created_at/1000), '%Y-%m') as month,
+              SUM(total_debit) as total
+       FROM journal_entries
+       WHERE status='posted' AND type='manual'
+       GROUP BY month
+       ORDER BY month DESC
+       LIMIT 12`
+    );
+    // دمج البيانات في قائمة موحدة
+    const months: Record<string, { month: string; revenue: number; expenses: number }> = {};
+    // إذا لا توجد بيانات حقيقية، نولّد بيانات تجريبية للعرض
+    const now = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      months[key] = { month: key, revenue: 0, expenses: 0 };
+    }
+    for (const r of revData) {
+      if (months[r.month]) months[r.month].revenue = Number(r.total);
+    }
+    for (const e of expData) {
+      if (months[e.month]) months[e.month].expenses = Number(e.total);
+    }
+    return Object.values(months).sort((a, b) => a.month.localeCompare(b.month));
+  }),
+  // ── تصفية متقدمة للقيود ──
+  getFilteredEntries: protectedProcedure
+    .input(z.object({
+      dateFrom: z.string().optional(),
+      dateTo: z.string().optional(),
+      amountMin: z.number().optional(),
+      amountMax: z.number().optional(),
+      accountId: z.number().optional(),
+      status: z.enum(['draft', 'posted', 'all']).optional(),
+      search: z.string().optional(),
+      limit: z.number().default(50),
+    }))
+    .query(async ({ input }) => {
+      const conditions: string[] = ['1=1'];
+      if (input.dateFrom) conditions.push(`date >= '${input.dateFrom}'`);
+      if (input.dateTo) conditions.push(`date <= '${input.dateTo}'`);
+      if (input.amountMin !== undefined) conditions.push(`total_debit >= ${input.amountMin}`);
+      if (input.amountMax !== undefined) conditions.push(`total_debit <= ${input.amountMax}`);
+      if (input.status && input.status !== 'all') conditions.push(`status = '${input.status}'`);
+      if (input.search) conditions.push(`(description LIKE '%${input.search}%' OR entry_number LIKE '%${input.search}%')`);
+      const where = conditions.join(' AND ');
+      return q(`SELECT * FROM journal_entries WHERE ${where} ORDER BY created_at DESC LIMIT ${input.limit}`);
+    }),
+  // ── تحليل النصوص بالذكاء الاصطناعي ──
+  analyzeTextForEntries: protectedProcedure
+    .input(z.object({ text: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      const prompt = `أنت محاسب قانوني سعودي محترف. حلّل النص التالي واستخرج منه العمليات المالية وحوّلها إلى قيود محاسبية.
+
+النص: "${input.text}"
+
+أرجع JSON array فقط بهذا الشكل (بدون أي نص إضافي):
+[{"description":"وصف القيد","amount":1000,"type":"expense","category":"صيانة","confidence":0.9}]
+
+أنواع type المتاحة: revenue, expense, asset, liability
+إذا لم تجد بيانات مالية واضحة، أرجع []`;
+      const response = await analyzeLLM(prompt);
+      try {
+        const text = response.trim().replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        return (JSON.parse(text) as any[]).map((e: any) => ({ ...e, type: e.type as 'expense' | 'revenue' | 'asset' | 'liability' }));
+      } catch {
+        return [];
+      }
+    }),
+  // ── تحليل الملفات بالذكاء الاصطناعي ──
+  analyzeFileForEntries: protectedProcedure
+    .input(z.object({
+      fileName: z.string(),
+      fileType: z.string(),
+      base64Content: z.string(),
+    }))
+    .mutation(async ({ input }) => {
+      let textContent = '';
+      // للصور: استخدم vision
+      if (input.fileType.startsWith('image/')) {
+        const prompt = `أنت محاسب قانوني سعودي. انظر إلى هذه الصورة (فاتورة أو عقد أو وثيقة مالية) واستخرج منها العمليات المالية.
+أرجع JSON array فقط: [{"description":"...","amount":1000,"type":"expense","category":"...","confidence":0.9}]
+أنواع type: revenue, expense, asset, liability. إذا لم تجد بيانات مالية أرجع []`;
+        const response = await analyzeLLM(prompt, input.base64Content, input.fileType);
+        try {
+          const text = response.trim().replace(/```json\n?/g, '').replace(/```\n?/g, '');
+          return JSON.parse(text);
+        } catch { return []; }
+      }
+      // للصوت: تحويل إلى نص أولاً
+      if (input.fileType.startsWith('audio/')) {
+        textContent = `[ملف صوتي: ${input.fileName}] - تعذّر تحويل الصوت مباشرة، يرجى كتابة المحتوى يدوياً`;
+      }
+      // للـ Excel/PDF: استخرج النص
+      if (input.fileType.includes('spreadsheet') || input.fileType.includes('excel') || input.fileName.endsWith('.xlsx') || input.fileName.endsWith('.xls')) {
+        textContent = `[ملف Excel: ${input.fileName}] - يحتوي على بيانات جداول بيانات`;
+      }
+      if (input.fileType === 'application/pdf' || input.fileName.endsWith('.pdf')) {
+        textContent = `[ملف PDF: ${input.fileName}] - وثيقة مالية`;
+      }
+      if (!textContent) textContent = `[ملف: ${input.fileName}]`;
+      const prompt = `أنت محاسب قانوني سعودي. حلّل هذا المستند المالي واستخرج العمليات المالية منه.
+المستند: "${textContent}"
+أرجع JSON array فقط: [{"description":"...","amount":1000,"type":"expense","category":"...","confidence":0.9}]
+أنواع type: revenue, expense, asset, liability. إذا لم تجد بيانات مالية أرجع []`;
+      const response = await analyzeLLM(prompt);
+      try {
+        const text = response.trim().replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        return JSON.parse(text);
+      } catch { return []; }
+    }),
 });

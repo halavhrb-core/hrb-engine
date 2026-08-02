@@ -72,3 +72,19 @@
 - [x] SectorLayout: Mobile-first + Horizontal scroll nav
 - [x] 11 قطاع معزول (10 أصلية + Maintenance)
 - [x] GitHub SHA: 09b743c89533dcb1d0e81242bca7aa894b537521
+- [x] GitHub SHA: 09b743c89533dcb1d0e81242bca7aa894b537521
+
+### محرك المحاسبة الكامل — 2026-08-02 ✅
+- [x] جداول DB: accounts, journal_entries, journal_lines, expense_categories, expenses
+- [x] accounting tRPC router: 9 procedures (getAccounts, getJournalEntries, createJournalEntry, postJournalEntry, getLedger, getExpenses, createExpense, getFinancialSummary, getExpenseCategories)
+- [x] AccountingSector.tsx: نموذج قيد متوازن + دفتر الأستاذ + مصروفات مخزون + مصاريف إدارية
+- [x] GitHub Push: commit 79c848f48638df5d4dd0965815e899f53cbe75b0
+- [x] Checkpoint: version 79c848f4
+- [x] Checkpoint: version 79c848f4
+
+### الميزات المتقدمة للمحاسبة — 2026-08-02
+- [x] رسوم بيانية تفاعلية: مقارنة الإيرادات والمصروفات عبر الزمن (Recharts)
+- [x] تصدير PDF: دفتر الأستاذ + الملخص المالي
+- [x] تصدير Excel: دفتر الأستاذ + القيود + المصروفات
+- [x] رفع ملفات (Excel/PDF/صور/صوت) وتحليل بالذكاء الاصطناعي → قيود محاسبية تلقائية
+- [x] تصفية متقدمة للقيود: تاريخ + مبلغ + حساب

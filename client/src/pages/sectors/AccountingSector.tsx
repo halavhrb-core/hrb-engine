@@ -1,20 +1,32 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { trpc } from '@/lib/trpc';
 import { useLocation } from 'wouter';
-import { 
-  BookOpen, Plus, FileText, TrendingUp, TrendingDown, 
-  DollarSign, AlertCircle, CheckCircle, Clock, ArrowLeft,
-  Wrench, Building2, Fuel, Users, ShoppingCart, ChevronRight
+import {
+  BookOpen, Plus, FileText, TrendingUp, TrendingDown,
+  DollarSign, AlertCircle, ArrowLeft, Building2, Fuel,
+  Search, Filter, BarChart2, Brain, Download
 } from 'lucide-react';
+import { RevenueExpenseChart, NetProfitChart } from './AccountingCharts';
+import { ExportButtons } from './AccountingExport';
+import { AccountingAIUpload } from './AccountingAIUpload';
 
-type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts';
+type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
 
 export default function AccountingSector() {
   const [, navigate] = useLocation();
   const [view, setView] = useState<View>('home');
   const [expenseType, setExpenseType] = useState<'inventory' | 'admin' | 'operational'>('inventory');
 
-  // Journal entries form state
+  // فلاتر القيود
+  const [filterSearch, setFilterSearch] = useState('');
+  const [filterDateFrom, setFilterDateFrom] = useState('');
+  const [filterDateTo, setFilterDateTo] = useState('');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'draft' | 'posted'>('all');
+  const [filterAmountMin, setFilterAmountMin] = useState('');
+  const [filterAmountMax, setFilterAmountMax] = useState('');
+  const [showFilters, setShowFilters] = useState(false);
+
+  // نموذج القيد
   const [entryForm, setEntryForm] = useState({
     date: new Date().toISOString().split('T')[0],
     description: '',
@@ -26,19 +38,13 @@ export default function AccountingSector() {
     ]
   });
 
-  // Expense form state
+  // نموذج المصروف
   const [expenseForm, setExpenseForm] = useState({
-    categoryId: 0,
-    categoryName: '',
-    type: 'inventory' as 'inventory' | 'admin' | 'operational',
-    amount: '',
-    description: '',
-    date: new Date().toISOString().split('T')[0],
-    vendor: '',
-    reference: '',
+    categoryId: 0, categoryName: '', type: 'inventory' as 'inventory' | 'admin' | 'operational',
+    amount: '', description: '', date: new Date().toISOString().split('T')[0], vendor: '', reference: '',
   });
 
-  // Data queries
+  // Queries
   const summary = trpc.accounting.getFinancialSummary.useQuery();
   const journalEntries = trpc.accounting.getJournalEntries.useQuery({ limit: 20 });
   const accounts = trpc.accounting.getAccounts.useQuery();
@@ -47,29 +53,25 @@ export default function AccountingSector() {
   const inventoryExpenses = trpc.accounting.getExpenses.useQuery({ type: 'inventory' });
   const adminExpenses = trpc.accounting.getExpenses.useQuery({ type: 'admin' });
   const categories = trpc.accounting.getExpenseCategories.useQuery();
+  const monthlyData = trpc.accounting.getMonthlySummary.useQuery();
+  const filteredEntries = trpc.accounting.getFilteredEntries.useQuery({
+    search: filterSearch || undefined,
+    dateFrom: filterDateFrom || undefined,
+    dateTo: filterDateTo || undefined,
+    status: filterStatus,
+    amountMin: filterAmountMin ? Number(filterAmountMin) : undefined,
+    amountMax: filterAmountMax ? Number(filterAmountMax) : undefined,
+    limit: 50,
+  });
 
   // Mutations
   const createEntry = trpc.accounting.createJournalEntry.useMutation({
-    onSuccess: () => {
-      journalEntries.refetch();
-      summary.refetch();
-      setView('journal');
-      setEntryForm({
-        date: new Date().toISOString().split('T')[0],
-        description: '', reference: '', type: 'manual',
-        lines: [
-          { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
-          { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
-        ]
-      });
-    },
+    onSuccess: () => { journalEntries.refetch(); summary.refetch(); setView('journal'); resetEntryForm(); },
     onError: (e) => alert(e.message),
   });
-
   const postEntry = trpc.accounting.postJournalEntry.useMutation({
-    onSuccess: () => { journalEntries.refetch(); summary.refetch(); }
+    onSuccess: () => { journalEntries.refetch(); summary.refetch(); filteredEntries.refetch(); }
   });
-
   const createExpense = trpc.accounting.createExpense.useMutation({
     onSuccess: () => {
       expenses.refetch(); inventoryExpenses.refetch(); adminExpenses.refetch(); summary.refetch();
@@ -78,265 +80,228 @@ export default function AccountingSector() {
     onError: (e) => alert(e.message),
   });
 
-  const fmt = (n: number) => n.toLocaleString('ar-SA', { minimumFractionDigits: 0 }) + ' ر.س';
+  const resetEntryForm = () => setEntryForm({
+    date: new Date().toISOString().split('T')[0], description: '', reference: '', type: 'manual',
+    lines: [
+      { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+      { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+    ]
+  });
 
+  const fmt = (n: number) => n.toLocaleString('ar-SA', { minimumFractionDigits: 0 }) + ' ر.س';
   const totalDebit = entryForm.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
   const totalCredit = entryForm.lines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01 && totalDebit > 0;
 
+  // معالجة نتائج الذكاء الاصطناعي
+  const handleAIEntries = (entries: any[]) => {
+    if (!entries.length) return;
+    const first = entries[0];
+    setEntryForm(f => ({
+      ...f,
+      description: first.description,
+      type: first.type === 'revenue' ? 'manual' : 'expense',
+    }));
+    setView('new-entry');
+  };
+
   // ── HOME ──
   if (view === 'home') {
     const s = summary.data;
+    const monthly = monthlyData.data ?? [];
     return (
       <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
-        {/* Header */}
         <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
           <button onClick={() => navigate('/hub')} className="p-2 rounded-lg hover:bg-gray-100">
             <ArrowLeft className="w-5 h-5" />
           </button>
-          <div>
+          <div className="flex-1">
             <h1 className="font-bold text-gray-900">المحاسبة والمالية</h1>
             <p className="text-xs text-gray-500">القيود اليومية · دفتر الأستاذ · المصروفات</p>
           </div>
+          <AccountingAIUpload onEntriesReady={handleAIEntries} />
         </div>
 
-        {/* Financial Summary */}
+        {/* KPIs */}
         <div className="p-4 grid grid-cols-2 gap-3">
-          <div className="bg-green-50 border border-green-200 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingUp className="w-4 h-4 text-green-600" />
-              <span className="text-xs text-green-700 font-medium">الإيرادات</span>
+          {[
+            { label: 'الإيرادات', value: fmt(s?.totalRevenue ?? 0), color: 'bg-green-50 border-green-200', textColor: 'text-green-800', iconColor: 'text-green-600', Icon: TrendingUp },
+            { label: 'المصروفات', value: fmt(s?.totalExpenses ?? 0), color: 'bg-red-50 border-red-200', textColor: 'text-red-800', iconColor: 'text-red-600', Icon: TrendingDown },
+            { label: 'صافي الربح', value: fmt(s?.netProfit ?? 0), color: 'bg-blue-50 border-blue-200', textColor: 'text-blue-800', iconColor: 'text-blue-600', Icon: DollarSign },
+            { label: 'قيود معلقة', value: String(s?.pendingEntries ?? 0), color: 'bg-orange-50 border-orange-200', textColor: 'text-orange-800', iconColor: 'text-orange-600', Icon: AlertCircle },
+          ].map(item => (
+            <div key={item.label} className={`${item.color} border rounded-xl p-3`}>
+              <div className="flex items-center gap-2 mb-1">
+                <item.Icon className={`w-4 h-4 ${item.iconColor}`} />
+                <span className={`text-xs font-medium ${item.iconColor}`}>{item.label}</span>
+              </div>
+              <p className={`text-lg font-bold ${item.textColor}`}>{item.value}</p>
             </div>
-            <p className="text-lg font-bold text-green-800">{fmt(s?.totalRevenue ?? 525000)}</p>
-          </div>
-          <div className="bg-red-50 border border-red-200 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <TrendingDown className="w-4 h-4 text-red-600" />
-              <span className="text-xs text-red-700 font-medium">المصروفات</span>
-            </div>
-            <p className="text-lg font-bold text-red-800">{fmt(s?.totalExpenses ?? 325000)}</p>
-          </div>
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <DollarSign className="w-4 h-4 text-blue-600" />
-              <span className="text-xs text-blue-700 font-medium">صافي الربح</span>
-            </div>
-            <p className="text-lg font-bold text-blue-800">{fmt(s?.netProfit ?? 200000)}</p>
-          </div>
-          <div className="bg-orange-50 border border-orange-200 rounded-xl p-3">
-            <div className="flex items-center gap-2 mb-1">
-              <AlertCircle className="w-4 h-4 text-orange-600" />
-              <span className="text-xs text-orange-700 font-medium">قيود معلقة</span>
-            </div>
-            <p className="text-lg font-bold text-orange-800">{s?.pendingEntries ?? 1}</p>
-          </div>
+          ))}
         </div>
 
-        {/* Quick Actions */}
-        <div className="px-4 mb-4">
-          <button
-            onClick={() => setView('new-entry')}
-            className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"
-          >
-            <Plus className="w-5 h-5" />
-            قيد جديد
+        {/* رسم بياني مصغّر */}
+        {monthly.length > 0 && (
+          <div className="px-4 mb-4">
+            <div className="bg-white rounded-xl border p-4">
+              <div className="flex items-center justify-between mb-3">
+                <h3 className="font-bold text-gray-800 text-sm">الأداء المالي</h3>
+                <button onClick={() => setView('charts')} className="text-xs text-blue-600 flex items-center gap-1">
+                  <BarChart2 className="w-3 h-3" /> عرض كامل
+                </button>
+              </div>
+              <RevenueExpenseChart data={monthly} />
+            </div>
+          </div>
+        )}
+
+        {/* أزرار سريعة */}
+        <div className="px-4 mb-4 flex gap-2">
+          <button onClick={() => setView('new-entry')}
+            className="flex-1 bg-blue-600 text-white rounded-xl py-3 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform">
+            <Plus className="w-5 h-5" /> قيد جديد
           </button>
+          <ExportButtons
+            ledgerData={ledger.data ?? []}
+            journalData={journalEntries.data ?? []}
+            expensesData={expenses.data ?? []}
+            summary={summary.data}
+          />
         </div>
 
-        {/* Navigation Cards */}
+        {/* بطاقات التنقل */}
         <div className="px-4 grid grid-cols-2 gap-3">
           {[
-            { icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 5} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as View },
-            { icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 10} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as View },
-            { icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as View },
-            { icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as View },
-            { icon: DollarSign, label: 'دليل الحسابات', sub: `${accounts.data?.length ?? 20} حساب`, color: 'bg-gray-50 border-gray-200', iconColor: 'text-gray-600', view: 'accounts' as View },
-          ].map((item) => (
-            <button
-              key={item.label}
-              onClick={() => setView(item.view)}
-              className={`${item.color} border rounded-xl p-4 text-right active:scale-95 transition-transform`}
-            >
-              <item.icon className={`w-8 h-8 ${item.iconColor} mb-2`} />
+            { Icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 0} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as View },
+            { Icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 0} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as View },
+            { Icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as View },
+            { Icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as View },
+            { Icon: BarChart2, label: 'الرسوم البيانية', sub: 'إيرادات · مصروفات · ربح', color: 'bg-pink-50 border-pink-200', iconColor: 'text-pink-600', view: 'charts' as View },
+            { Icon: DollarSign, label: 'دليل الحسابات', sub: `${accounts.data?.length ?? 0} حساب`, color: 'bg-gray-50 border-gray-200', iconColor: 'text-gray-600', view: 'accounts' as View },
+          ].map(item => (
+            <button key={item.label} onClick={() => setView(item.view)}
+              className={`${item.color} border rounded-xl p-4 text-right active:scale-95 transition-transform`}>
+              <item.Icon className={`w-8 h-8 ${item.iconColor} mb-2`} />
               <p className="font-bold text-gray-800 text-sm">{item.label}</p>
               <p className="text-xs text-gray-500 mt-1">{item.sub}</p>
             </button>
           ))}
-          <button
-            onClick={() => { setExpenseType('inventory'); setView('new-expense'); }}
-            className="bg-red-50 border border-red-200 rounded-xl p-4 text-right active:scale-95 transition-transform"
-          >
-            <Plus className="w-8 h-8 text-red-600 mb-2" />
-            <p className="font-bold text-gray-800 text-sm">مصروف جديد</p>
-            <p className="text-xs text-gray-500 mt-1">تسجيل مصروف</p>
-          </button>
         </div>
       </div>
     );
   }
 
-  // ── NEW JOURNAL ENTRY ──
-  if (view === 'new-entry') {
-    return (
-      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
-        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
-          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100">
-            <ArrowLeft className="w-5 h-5" />
-          </button>
-          <div>
-            <h1 className="font-bold text-gray-900">قيد جديد</h1>
-            <p className="text-xs text-gray-500">القيد المزدوج — مدين = دائن</p>
-          </div>
-        </div>
-
-        <div className="p-4 space-y-4">
-          {/* Entry Header */}
-          <div className="bg-white rounded-xl border p-4 space-y-3">
-            <div>
-              <label className="text-xs font-medium text-gray-600 block mb-1">التاريخ</label>
-              <input type="date" value={entryForm.date}
-                onChange={e => setEntryForm(f => ({ ...f, date: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
-              <input type="text" value={entryForm.description} placeholder="وصف القيد..."
-                onChange={e => setEntryForm(f => ({ ...f, description: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 block mb-1">المرجع</label>
-              <input type="text" value={entryForm.reference} placeholder="رقم الفاتورة أو المرجع..."
-                onChange={e => setEntryForm(f => ({ ...f, reference: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-gray-600 block mb-1">نوع القيد</label>
-              <select value={entryForm.type}
-                onChange={e => setEntryForm(f => ({ ...f, type: e.target.value as any }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm">
-                <option value="manual">يدوي</option>
-                <option value="expense">مصروف</option>
-                <option value="inventory">مخزون</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Lines */}
-          <div className="bg-white rounded-xl border p-4">
-            <div className="flex items-center justify-between mb-3">
-              <h3 className="font-bold text-sm text-gray-800">سطور القيد</h3>
-              <div className={`text-xs px-2 py-1 rounded-full font-medium ${isBalanced ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                {isBalanced ? '✓ متوازن' : `فرق: ${Math.abs(totalDebit - totalCredit).toFixed(2)}`}
-              </div>
-            </div>
-
-            {/* Header */}
-            <div className="grid grid-cols-12 gap-1 text-xs font-medium text-gray-500 mb-2 px-1">
-              <div className="col-span-5">الحساب</div>
-              <div className="col-span-3 text-center">مدين</div>
-              <div className="col-span-3 text-center">دائن</div>
-              <div className="col-span-1"></div>
-            </div>
-
-            {entryForm.lines.map((line, idx) => (
-              <div key={idx} className="grid grid-cols-12 gap-1 mb-2 items-center">
-                <div className="col-span-5">
-                  <select
-                    value={line.accountId}
-                    onChange={e => {
-                      const acc = accounts.data?.find((a: any) => a.id === Number(e.target.value));
-                      const newLines = [...entryForm.lines];
-                      newLines[idx] = { ...newLines[idx], accountId: Number(e.target.value), accountCode: (acc as any)?.code ?? '', accountName: (acc as any)?.name ?? '' };
-                      setEntryForm(f => ({ ...f, lines: newLines }));
-                    }}
-                    className="w-full border rounded px-1 py-1.5 text-xs"
-                  >
-                    <option value={0}>اختر حساباً</option>
-                    {accounts.data?.map((a: any) => (
-                      <option key={a.id} value={a.id}>{a.code} - {a.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-span-3">
-                  <input type="number" min={0} value={line.debit || ''}
-                    onChange={e => {
-                      const newLines = [...entryForm.lines];
-                      newLines[idx] = { ...newLines[idx], debit: Number(e.target.value) || 0, credit: 0 };
-                      setEntryForm(f => ({ ...f, lines: newLines }));
-                    }}
-                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
-                </div>
-                <div className="col-span-3">
-                  <input type="number" min={0} value={line.credit || ''}
-                    onChange={e => {
-                      const newLines = [...entryForm.lines];
-                      newLines[idx] = { ...newLines[idx], credit: Number(e.target.value) || 0, debit: 0 };
-                      setEntryForm(f => ({ ...f, lines: newLines }));
-                    }}
-                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
-                </div>
-                <div className="col-span-1 flex justify-center">
-                  {entryForm.lines.length > 2 && (
-                    <button onClick={() => setEntryForm(f => ({ ...f, lines: f.lines.filter((_, i) => i !== idx) }))}
-                      className="text-red-400 hover:text-red-600 text-lg leading-none">×</button>
-                  )}
-                </div>
-              </div>
-            ))}
-
-            {/* Totals */}
-            <div className="grid grid-cols-12 gap-1 mt-3 pt-3 border-t text-sm font-bold">
-              <div className="col-span-5 text-gray-700">الإجمالي</div>
-              <div className="col-span-3 text-center text-blue-700">{totalDebit.toLocaleString()}</div>
-              <div className="col-span-3 text-center text-green-700">{totalCredit.toLocaleString()}</div>
-              <div className="col-span-1"></div>
-            </div>
-
-            <button
-              onClick={() => setEntryForm(f => ({ ...f, lines: [...f.lines, { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' }] }))}
-              className="mt-3 w-full border-2 border-dashed border-gray-300 rounded-lg py-2 text-sm text-gray-500 hover:border-blue-400 hover:text-blue-600 transition-colors"
-            >
-              + إضافة سطر
-            </button>
-          </div>
-
-          {/* Submit */}
-          <button
-            onClick={() => {
-              if (!entryForm.description) return alert('أدخل البيان');
-              if (!isBalanced) return alert('القيد غير متوازن');
-              createEntry.mutate({
-                date: entryForm.date,
-                description: entryForm.description,
-                reference: entryForm.reference || undefined,
-                type: entryForm.type,
-                lines: entryForm.lines.filter(l => l.accountId > 0),
-              });
-            }}
-            disabled={createEntry.isPending || !isBalanced}
-            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold active:scale-95 transition-transform"
-          >
-            {createEntry.isPending ? 'جاري الحفظ...' : 'حفظ القيد'}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ── JOURNAL LIST ──
-  if (view === 'journal') {
+  // ── CHARTS ──
+  if (view === 'charts') {
+    const monthly = monthlyData.data ?? [];
     return (
       <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
         <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
           <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-bold text-gray-900">القيود اليومية</h1>
-          <button onClick={() => setView('new-entry')} className="mr-auto bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1">
+          <h1 className="font-bold text-gray-900">الرسوم البيانية المالية</h1>
+          <div className="mr-auto">
+            <ExportButtons ledgerData={ledger.data ?? []} journalData={journalEntries.data ?? []} expensesData={expenses.data ?? []} summary={summary.data} />
+          </div>
+        </div>
+        <div className="p-4 space-y-4">
+          {/* ملخص سريع */}
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: 'الإيرادات', value: summary.data?.totalRevenue ?? 0, color: 'text-green-700', bg: 'bg-green-50' },
+              { label: 'المصروفات', value: summary.data?.totalExpenses ?? 0, color: 'text-red-700', bg: 'bg-red-50' },
+              { label: 'صافي الربح', value: summary.data?.netProfit ?? 0, color: 'text-blue-700', bg: 'bg-blue-50' },
+            ].map(item => (
+              <div key={item.label} className={`${item.bg} rounded-xl p-3 text-center`}>
+                <p className="text-xs text-gray-500">{item.label}</p>
+                <p className={`text-sm font-bold ${item.color} mt-1`}>{(item.value / 1000).toFixed(0)}k</p>
+              </div>
+            ))}
+          </div>
+          <RevenueExpenseChart data={monthly} />
+          <NetProfitChart data={monthly} />
+          {/* جدول الأشهر */}
+          <div className="bg-white rounded-xl border overflow-hidden">
+            <div className="px-4 py-3 border-b bg-gray-50">
+              <h3 className="font-bold text-sm text-gray-800">تفاصيل الأشهر</h3>
+            </div>
+            {monthly.map((m, idx) => (
+              <div key={idx} className="px-4 py-3 border-b last:border-0 flex items-center justify-between">
+                <span className="text-sm text-gray-700 font-medium">{m.month}</span>
+                <div className="flex gap-4 text-xs">
+                  <span className="text-green-600">{m.revenue.toLocaleString()} ↑</span>
+                  <span className="text-red-600">{m.expenses.toLocaleString()} ↓</span>
+                  <span className={`font-bold ${(m.revenue - m.expenses) >= 0 ? 'text-blue-600' : 'text-red-700'}`}>
+                    {(m.revenue - m.expenses).toLocaleString()}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // ── JOURNAL (مع فلاتر متقدمة) ──
+  if (view === 'journal') {
+    const data = filteredEntries.data ?? journalEntries.data ?? [];
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900 flex-1">القيود اليومية</h1>
+          <button onClick={() => setShowFilters(!showFilters)} className={`p-2 rounded-lg ${showFilters ? 'bg-blue-100 text-blue-600' : 'hover:bg-gray-100'}`}>
+            <Filter className="w-4 h-4" />
+          </button>
+          <button onClick={() => setView('new-entry')} className="bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1">
             <Plus className="w-4 h-4" /> جديد
           </button>
         </div>
+
+        {/* شريط البحث */}
+        <div className="px-4 pt-3">
+          <div className="relative">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <input type="text" value={filterSearch} onChange={e => setFilterSearch(e.target.value)}
+              placeholder="بحث في القيود..."
+              className="w-full border rounded-xl pr-9 pl-3 py-2 text-sm" />
+          </div>
+        </div>
+
+        {/* فلاتر متقدمة */}
+        {showFilters && (
+          <div className="px-4 pt-3 bg-white border-b pb-3">
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">من تاريخ</label>
+                <input type="date" value={filterDateFrom} onChange={e => setFilterDateFrom(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">إلى تاريخ</label>
+                <input type="date" value={filterDateTo} onChange={e => setFilterDateTo(e.target.value)} className="w-full border rounded-lg px-2 py-1.5 text-xs" />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">الحالة</label>
+                <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as any)} className="w-full border rounded-lg px-2 py-1.5 text-xs">
+                  <option value="all">الكل</option>
+                  <option value="posted">مرحّل</option>
+                  <option value="draft">مسودة</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">الحد الأدنى (ر.س)</label>
+                <input type="number" value={filterAmountMin} onChange={e => setFilterAmountMin(e.target.value)} placeholder="0" className="w-full border rounded-lg px-2 py-1.5 text-xs" />
+              </div>
+            </div>
+            <button onClick={() => { setFilterSearch(''); setFilterDateFrom(''); setFilterDateTo(''); setFilterStatus('all'); setFilterAmountMin(''); setFilterAmountMax(''); }}
+              className="mt-2 text-xs text-red-500 hover:text-red-700">
+              مسح الفلاتر
+            </button>
+          </div>
+        )}
+
         <div className="p-4 space-y-3">
-          {(journalEntries.data ?? []).map((entry: any) => (
+          {data.map((entry: any) => (
             <div key={entry.id} className="bg-white rounded-xl border p-4">
               <div className="flex items-start justify-between">
                 <div>
@@ -352,21 +317,119 @@ export default function AccountingSector() {
                 </div>
               </div>
               {entry.status === 'draft' && (
-                <button
-                  onClick={() => postEntry.mutate({ id: entry.id })}
-                  className="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-medium"
-                >
+                <button onClick={() => postEntry.mutate({ id: entry.id })}
+                  className="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-medium">
                   ترحيل القيد
                 </button>
               )}
             </div>
           ))}
-          {!journalEntries.data?.length && (
+          {!data.length && (
             <div className="text-center py-12 text-gray-400">
               <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p>لا توجد قيود بعد</p>
+              <p>لا توجد قيود</p>
             </div>
           )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── NEW JOURNAL ENTRY ──
+  if (view === 'new-entry') {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <div className="flex-1">
+            <h1 className="font-bold text-gray-900">قيد جديد</h1>
+            <p className="text-xs text-gray-500">القيد المزدوج — مدين = دائن</p>
+          </div>
+          <AccountingAIUpload onEntriesReady={handleAIEntries} />
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="bg-white rounded-xl border p-4 space-y-3">
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">التاريخ</label>
+              <input type="date" value={entryForm.date} onChange={e => setEntryForm(f => ({ ...f, date: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
+              <input type="text" value={entryForm.description} placeholder="وصف القيد..." onChange={e => setEntryForm(f => ({ ...f, description: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">المرجع</label>
+              <input type="text" value={entryForm.reference} placeholder="رقم الفاتورة..." onChange={e => setEntryForm(f => ({ ...f, reference: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl border p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-sm text-gray-800">سطور القيد</h3>
+              <div className={`text-xs px-2 py-1 rounded-full font-medium ${isBalanced ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                {isBalanced ? '✓ متوازن' : `فرق: ${Math.abs(totalDebit - totalCredit).toFixed(2)}`}
+              </div>
+            </div>
+            <div className="grid grid-cols-12 gap-1 text-xs font-medium text-gray-500 mb-2 px-1">
+              <div className="col-span-5">الحساب</div>
+              <div className="col-span-3 text-center">مدين</div>
+              <div className="col-span-3 text-center">دائن</div>
+              <div className="col-span-1"></div>
+            </div>
+            {entryForm.lines.map((line, idx) => (
+              <div key={idx} className="grid grid-cols-12 gap-1 mb-2 items-center">
+                <div className="col-span-5">
+                  <select value={line.accountId}
+                    onChange={e => {
+                      const acc = accounts.data?.find((a: any) => a.id === Number(e.target.value));
+                      const newLines = [...entryForm.lines];
+                      newLines[idx] = { ...newLines[idx], accountId: Number(e.target.value), accountCode: (acc as any)?.code ?? '', accountName: (acc as any)?.name ?? '' };
+                      setEntryForm(f => ({ ...f, lines: newLines }));
+                    }}
+                    className="w-full border rounded px-1 py-1.5 text-xs">
+                    <option value={0}>اختر حساباً</option>
+                    {accounts.data?.map((a: any) => <option key={a.id} value={a.id}>{a.code} - {a.name}</option>)}
+                  </select>
+                </div>
+                <div className="col-span-3">
+                  <input type="number" min={0} value={line.debit || ''}
+                    onChange={e => { const nl = [...entryForm.lines]; nl[idx] = { ...nl[idx], debit: Number(e.target.value) || 0, credit: 0 }; setEntryForm(f => ({ ...f, lines: nl })); }}
+                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
+                </div>
+                <div className="col-span-3">
+                  <input type="number" min={0} value={line.credit || ''}
+                    onChange={e => { const nl = [...entryForm.lines]; nl[idx] = { ...nl[idx], credit: Number(e.target.value) || 0, debit: 0 }; setEntryForm(f => ({ ...f, lines: nl })); }}
+                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
+                </div>
+                <div className="col-span-1 flex justify-center">
+                  {entryForm.lines.length > 2 && (
+                    <button onClick={() => setEntryForm(f => ({ ...f, lines: f.lines.filter((_, i) => i !== idx) }))} className="text-red-400 hover:text-red-600 text-lg leading-none">×</button>
+                  )}
+                </div>
+              </div>
+            ))}
+            <div className="grid grid-cols-12 gap-1 mt-3 pt-3 border-t text-sm font-bold">
+              <div className="col-span-5 text-gray-700">الإجمالي</div>
+              <div className="col-span-3 text-center text-blue-700">{totalDebit.toLocaleString()}</div>
+              <div className="col-span-3 text-center text-green-700">{totalCredit.toLocaleString()}</div>
+              <div className="col-span-1"></div>
+            </div>
+            <button onClick={() => setEntryForm(f => ({ ...f, lines: [...f.lines, { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' }] }))}
+              className="mt-3 w-full border-2 border-dashed border-gray-300 rounded-lg py-2 text-sm text-gray-500 hover:border-blue-400 hover:text-blue-600 transition-colors">
+              + إضافة سطر
+            </button>
+          </div>
+
+          <button
+            onClick={() => {
+              if (!entryForm.description) return alert('أدخل البيان');
+              if (!isBalanced) return alert('القيد غير متوازن');
+              createEntry.mutate({ date: entryForm.date, description: entryForm.description, reference: entryForm.reference || undefined, type: entryForm.type, lines: entryForm.lines.filter(l => l.accountId > 0) });
+            }}
+            disabled={createEntry.isPending || !isBalanced}
+            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold active:scale-95 transition-transform">
+            {createEntry.isPending ? 'جاري الحفظ...' : 'حفظ القيد'}
+          </button>
         </div>
       </div>
     );
@@ -378,7 +441,8 @@ export default function AccountingSector() {
       <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
         <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
           <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-bold text-gray-900">دفتر الأستاذ</h1>
+          <h1 className="font-bold text-gray-900 flex-1">دفتر الأستاذ</h1>
+          <ExportButtons ledgerData={ledger.data ?? []} journalData={journalEntries.data ?? []} expensesData={expenses.data ?? []} summary={summary.data} />
         </div>
         <div className="p-4 space-y-2">
           {(ledger.data ?? []).map((line: any, idx: number) => (
@@ -407,7 +471,7 @@ export default function AccountingSector() {
     );
   }
 
-  // ── EXPENSES (inventory or admin) ──
+  // ── EXPENSES ──
   if (view === 'expenses-inventory' || view === 'expenses-admin') {
     const isInventory = view === 'expenses-inventory';
     const data = isInventory ? inventoryExpenses.data : adminExpenses.data;
@@ -417,21 +481,16 @@ export default function AccountingSector() {
       <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
         <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
           <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
-          <h1 className="font-bold text-gray-900">{title}</h1>
-          <button
-            onClick={() => { setExpenseType(isInventory ? 'inventory' : 'admin'); setView('new-expense'); }}
-            className="mr-auto bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1"
-          >
+          <h1 className="font-bold text-gray-900 flex-1">{title}</h1>
+          <button onClick={() => { setExpenseType(isInventory ? 'inventory' : 'admin'); setView('new-expense'); }}
+            className="bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1">
             <Plus className="w-4 h-4" /> جديد
           </button>
         </div>
         <div className="p-4 space-y-3">
-          {/* Summary */}
           <div className="bg-white rounded-xl border p-4">
             <p className="text-xs text-gray-500 mb-1">إجمالي {title}</p>
-            <p className="text-2xl font-bold text-gray-900">
-              {fmt((data ?? []).reduce((s: number, e: any) => s + Number(e.amount), 0))}
-            </p>
+            <p className="text-2xl font-bold text-gray-900">{fmt((data ?? []).reduce((s: number, e: any) => s + Number(e.amount), 0))}</p>
           </div>
           {(data ?? []).map((exp: any) => (
             <div key={exp.id} className="bg-white rounded-xl border p-4">
@@ -487,10 +546,7 @@ export default function AccountingSector() {
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">الفئة *</label>
               <select value={expenseForm.categoryId}
-                onChange={e => {
-                  const cat = filteredCats.find((c: any) => c.id === Number(e.target.value));
-                  setExpenseForm(f => ({ ...f, categoryId: Number(e.target.value), categoryName: (cat as any)?.name ?? '' }));
-                }}
+                onChange={e => { const cat = filteredCats.find((c: any) => c.id === Number(e.target.value)); setExpenseForm(f => ({ ...f, categoryId: Number(e.target.value), categoryName: (cat as any)?.name ?? '' })); }}
                 className="w-full border rounded-lg px-3 py-2 text-sm">
                 <option value={0}>اختر الفئة</option>
                 {filteredCats.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -498,27 +554,19 @@ export default function AccountingSector() {
             </div>
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">المبلغ (ر.س) *</label>
-              <input type="number" value={expenseForm.amount} placeholder="0.00"
-                onChange={e => setExpenseForm(f => ({ ...f, amount: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="number" value={expenseForm.amount} placeholder="0.00" onChange={e => setExpenseForm(f => ({ ...f, amount: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
-              <input type="text" value={expenseForm.description} placeholder="وصف المصروف..."
-                onChange={e => setExpenseForm(f => ({ ...f, description: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="text" value={expenseForm.description} placeholder="وصف المصروف..." onChange={e => setExpenseForm(f => ({ ...f, description: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">التاريخ</label>
-              <input type="date" value={expenseForm.date}
-                onChange={e => setExpenseForm(f => ({ ...f, date: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="date" value={expenseForm.date} onChange={e => setExpenseForm(f => ({ ...f, date: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">المورد</label>
-              <input type="text" value={expenseForm.vendor} placeholder="اسم المورد..."
-                onChange={e => setExpenseForm(f => ({ ...f, vendor: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm" />
+              <input type="text" value={expenseForm.vendor} placeholder="اسم المورد..." onChange={e => setExpenseForm(f => ({ ...f, vendor: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
             </div>
           </div>
           <button
@@ -526,19 +574,10 @@ export default function AccountingSector() {
               if (!expenseForm.categoryId) return alert('اختر الفئة');
               if (!expenseForm.amount || Number(expenseForm.amount) <= 0) return alert('أدخل المبلغ');
               if (!expenseForm.description) return alert('أدخل البيان');
-              createExpense.mutate({
-                categoryId: expenseForm.categoryId,
-                categoryName: expenseForm.categoryName,
-                type: expenseType,
-                amount: Number(expenseForm.amount),
-                description: expenseForm.description,
-                date: expenseForm.date,
-                vendor: expenseForm.vendor || undefined,
-              });
+              createExpense.mutate({ categoryId: expenseForm.categoryId, categoryName: expenseForm.categoryName, type: expenseType, amount: Number(expenseForm.amount), description: expenseForm.description, date: expenseForm.date, vendor: expenseForm.vendor || undefined });
             }}
             disabled={createExpense.isPending}
-            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold"
-          >
+            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold">
             {createExpense.isPending ? 'جاري الحفظ...' : 'حفظ المصروف'}
           </button>
         </div>
@@ -568,7 +607,6 @@ export default function AccountingSector() {
                     <div>
                       <span className="text-xs text-gray-400 font-mono">{acc.code}</span>
                       <p className="text-sm font-medium text-gray-800">{acc.name}</p>
-                      {acc.category && <p className="text-xs text-gray-400">{acc.category}</p>}
                     </div>
                     <p className="text-sm font-bold text-gray-700">{Number(acc.balance).toLocaleString()} ر.س</p>
                   </div>

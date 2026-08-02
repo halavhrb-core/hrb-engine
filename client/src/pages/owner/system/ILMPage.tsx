@@ -1,164 +1,151 @@
 /**
- * BND-37 — ILM Bridge (Institutional Living Memory)
- * الجدول الزمني السببي للقرارات والأحداث
+ * BND-37: Information Lifecycle Management
+ * API: /api/admin/ilm (حقيقي من DB)
  */
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Brain, ChevronLeft, Search, Link2, ArrowRight, Calendar, User, Building2 } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import { Clock, Archive, AlertTriangle, CheckCircle, Plus, RefreshCw } from 'lucide-react'
 
 interface ILMRecord {
-  id: string
-  type: 'DECISION' | 'EVENT' | 'STATE_CHANGE'
-  title: string
-  titleEn: string
-  actor: string
-  tenant: string
-  timestamp: string
-  reason: string
-  priorState: string
-  resultingState: string
-  causalLinks: string[]
-  evidence: string[]
-  context: string
-}
-
-const MOCK_ILM: ILMRecord[] = [
-  {
-    id: '1', type: 'DECISION',
-    title: 'تفعيل صلاحيات admin لـ ferad', titleEn: 'Admin RBAC Activation',
-    actor: 'system', tenant: 'halavhrb',
-    timestamp: '2026-08-02T07:00:00Z',
-    reason: 'جدول role_permissions كان فارغاً — تم إدراج admin=["*"]',
-    priorState: 'permissions=[]', resultingState: 'permissions=["*"]',
-    causalLinks: ['EVD-2026-0002'], evidence: ['RBAC-001'],
-    context: 'identity',
-  },
-  {
-    id: '2', type: 'EVENT',
-    title: 'إنشاء 150 شحنة في قاعدة البيانات', titleEn: 'Shipments Seeded',
-    actor: 'system', tenant: 'halavhrb',
-    timestamp: '2026-07-31T08:00:00Z',
-    reason: 'حقن بيانات تجريبية لاختبار المنصة',
-    priorState: 'shipments=0', resultingState: 'shipments=150',
-    causalLinks: [], evidence: ['SEED-001'],
-    context: 'logistics',
-  },
-  {
-    id: '3', type: 'STATE_CHANGE',
-    title: 'ترقية المنصة إلى WebDev دائم', titleEn: 'Platform Migration to WebDev',
-    actor: 'ferad@halavhrb.com', tenant: 'halavhrb',
-    timestamp: '2026-07-31T08:41:00Z',
-    reason: 'الرابط المؤقت لا يدعم النشر الدائم',
-    priorState: 'hrb-engine-phase3 (sandbox)', resultingState: 'hrb-platform (WebDev permanent)',
-    causalLinks: ['EVD-2026-0001'], evidence: ['DEPLOY-001'],
-    context: 'infrastructure',
-  },
-]
-
-const TYPE_STYLE: Record<string, string> = {
-  DECISION: 'bg-blue-500/20 text-blue-400 border-blue-500/30',
-  EVENT: 'bg-green-500/20 text-green-400 border-green-500/30',
-  STATE_CHANGE: 'bg-purple-500/20 text-purple-400 border-purple-500/30',
-}
-const TYPE_LABEL: Record<string, string> = {
-  DECISION: 'قرار',
-  EVENT: 'حدث',
-  STATE_CHANGE: 'تغيير حالة',
+  id: number
+  eventType: string
+  entityType: string
+  entityId: string
+  fromState: string | null
+  toState: string
+  triggeredBy: string
+  retentionDays: number
+  expiresAt: string | null
+  createdAt: string
 }
 
 export default function ILMPage() {
-  const navigate = useNavigate()
-  const [search, setSearch] = useState('')
-  const [contextFilter, setContextFilter] = useState('ALL')
+  const [records, setRecords] = useState<ILMRecord[]>([])
+  const [summary, setSummary] = useState({ total: 0, expiringIn30Days: 0 })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const [filter, setFilter] = useState('ALL')
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState({ eventType: '', entityType: '', entityId: '', fromState: '', toState: '', retentionDays: 2555 })
+  const [submitting, setSubmitting] = useState(false)
 
-  const contexts = ['ALL', ...Array.from(new Set(MOCK_ILM.map(r => r.context)))]
-  const filtered = MOCK_ILM.filter(r =>
-    (contextFilter === 'ALL' || r.context === contextFilter) &&
-    (search === '' || r.title.includes(search) || r.reason.includes(search))
-  )
+  const token = sessionStorage.getItem('hrb_token') || localStorage.getItem('hrb_token') || ''
+  const headers = { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
+
+  const fetchData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/admin/ilm', { headers })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const data = await res.json()
+      setRecords(data.events || [])
+      setSummary(data.summary || { total: 0, expiringIn30Days: 0 })
+    } catch (e: any) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { fetchData() }, [])
+
+  const handleSubmit = async () => {
+    if (!form.eventType || !form.entityType || !form.entityId || !form.toState) return
+    setSubmitting(true)
+    try {
+      const res = await fetch('/api/admin/ilm', { method: 'POST', headers, body: JSON.stringify(form) })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      setShowForm(false)
+      setForm({ eventType: '', entityType: '', entityId: '', fromState: '', toState: '', retentionDays: 2555 })
+      await fetchData()
+    } catch (e: any) {
+      setError(e.message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  const entityTypes = ['ALL', ...Array.from(new Set(records.map(r => r.entityType)))]
+  const filtered = filter === 'ALL' ? records : records.filter(r => r.entityType === filter)
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-4 md:p-8" dir="rtl">
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('/owner')} className="p-2 rounded-lg bg-white/10 hover:bg-white/15 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-violet-500 to-violet-700 flex items-center justify-center"><Brain className="w-5 h-5 text-white" /></div>
+    <div className="p-6 space-y-6" dir="rtl">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white">الذاكرة المؤسسية الحية</h1>
-          <p className="text-xs text-gray-400">ILM — Causal Timeline | BND-37</p>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Archive className="w-6 h-6 text-purple-400" /> إدارة دورة حياة المعلومات</h1>
+          <p className="text-gray-400 text-sm mt-1">BND-37 — ILM Events من قاعدة البيانات الحقيقية</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={fetchData} className="flex items-center gap-1 px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-600"><RefreshCw className="w-4 h-4" /> تحديث</button>
+          <button onClick={() => setShowForm(!showForm)} className="flex items-center gap-1 px-3 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500"><Plus className="w-4 h-4" /> حدث جديد</button>
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {contexts.map(ctx => (
-          <button key={ctx} onClick={() => setContextFilter(ctx)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${contextFilter === ctx ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}>
-            {ctx === 'ALL' ? 'الكل' : ctx}
-          </button>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+          <div className="text-gray-400 text-sm">إجمالي الأحداث</div>
+          <div className="text-3xl font-bold text-white mt-1">{summary.total}</div>
+        </div>
+        <div className="bg-gray-800 rounded-xl p-4 border border-orange-700">
+          <div className="text-orange-400 text-sm flex items-center gap-1"><AlertTriangle className="w-4 h-4" /> تنتهي خلال 30 يوم</div>
+          <div className="text-3xl font-bold text-orange-300 mt-1">{summary.expiringIn30Days}</div>
+        </div>
+      </div>
+
+      {showForm && (
+        <div className="bg-gray-800 rounded-xl p-4 border border-purple-600 space-y-3">
+          <h3 className="text-white font-semibold">إضافة حدث ILM جديد</h3>
+          <div className="grid grid-cols-2 gap-3">
+            {[['eventType','نوع الحدث'],['entityType','نوع الكيان'],['entityId','معرّف الكيان'],['fromState','الحالة السابقة'],['toState','الحالة الجديدة']].map(([k,l]) => (
+              <div key={k}>
+                <label className="text-gray-400 text-xs">{l}</label>
+                <input value={(form as any)[k]} onChange={e => setForm(p => ({...p, [k]: e.target.value}))} className="w-full bg-gray-700 text-white rounded px-3 py-2 text-sm mt-1" />
+              </div>
+            ))}
+            <div>
+              <label className="text-gray-400 text-xs">أيام الاحتفاظ</label>
+              <input type="number" value={form.retentionDays} onChange={e => setForm(p => ({...p, retentionDays: parseInt(e.target.value)}))} className="w-full bg-gray-700 text-white rounded px-3 py-2 text-sm mt-1" />
+            </div>
+          </div>
+          <button onClick={handleSubmit} disabled={submitting} className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm hover:bg-purple-500 disabled:opacity-50">{submitting ? 'جاري الحفظ...' : 'حفظ'}</button>
+        </div>
+      )}
+
+      <div className="flex gap-2 flex-wrap">
+        {entityTypes.map(t => (
+          <button key={t} onClick={() => setFilter(t)} className={`px-3 py-1 rounded-full text-xs font-medium ${filter === t ? 'bg-purple-600 text-white' : 'bg-gray-700 text-gray-300 hover:bg-gray-600'}`}>{t}</button>
         ))}
       </div>
 
-      <div className="relative mb-4">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
-        <input type="text" placeholder="بحث في الذاكرة المؤسسية..." value={search} onChange={e => setSearch(e.target.value)}
-          className="w-full bg-white/5 border border-white/10 rounded-xl pr-10 pl-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-blue-500/50" />
-      </div>
+      {loading && <div className="text-center text-gray-400 py-8">جاري التحميل من قاعدة البيانات...</div>}
+      {error && <div className="bg-red-900/30 border border-red-700 rounded-lg p-4 text-red-300 text-sm">خطأ: {error}</div>}
 
-      {/* Causal Timeline */}
-      <div className="relative">
-        <div className="absolute right-6 top-0 bottom-0 w-px bg-white/10" />
-        <div className="space-y-4">
-          {filtered.map(record => (
-            <div key={record.id} className="relative pr-14">
-              <div className="absolute right-4 top-4 w-4 h-4 rounded-full bg-blue-500 border-2 border-blue-400" />
-              <div className="rounded-xl border border-white/10 bg-white/5 p-4">
-                <div className="flex items-start justify-between mb-2">
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-medium text-white text-sm">{record.title}</span>
-                      <span className={`text-xs px-1.5 py-0.5 rounded border ${TYPE_STYLE[record.type]}`}>{TYPE_LABEL[record.type]}</span>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs text-gray-400 flex-wrap">
-                      <span className="flex items-center gap-1"><User className="w-3 h-3" />{record.actor}</span>
-                      <span className="flex items-center gap-1"><Building2 className="w-3 h-3" />{record.tenant}</span>
-                      <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />{new Date(record.timestamp).toLocaleString('ar-SA')}</span>
-                    </div>
-                  </div>
-                  <span className="text-xs px-2 py-0.5 rounded bg-white/10 text-gray-400">{record.context}</span>
-                </div>
-
-                {/* Why? */}
-                <div className="mt-2 p-2 rounded-lg bg-blue-500/10 border border-blue-500/20">
-                  <p className="text-xs text-blue-300"><span className="font-semibold">لماذا حدث هذا؟</span> {record.reason}</p>
-                </div>
-
-                {/* State Change */}
-                <div className="mt-2 flex items-center gap-2 text-xs text-gray-400 flex-wrap">
-                  <span className="bg-red-500/10 px-2 py-0.5 rounded text-red-400">{record.priorState}</span>
-                  <ArrowRight className="w-3 h-3" />
-                  <span className="bg-green-500/10 px-2 py-0.5 rounded text-green-400">{record.resultingState}</span>
-                </div>
-
-                {/* Causal Links */}
-                {record.causalLinks.length > 0 && (
-                  <div className="mt-2 flex items-center gap-1 flex-wrap">
-                    <Link2 className="w-3 h-3 text-gray-500" />
-                    {record.causalLinks.map(link => (
-                      <span key={link} className="text-xs font-mono bg-white/10 px-1.5 py-0.5 rounded text-gray-400">{link}</span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
+      {!loading && !error && (
+        <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+          <table className="w-full text-sm">
+            <thead className="bg-gray-900">
+              <tr>{['نوع الحدث','نوع الكيان','المعرّف','من','إلى','المشغّل','الاحتفاظ','تاريخ الإنشاء'].map(h => <th key={h} className="px-4 py-3 text-right text-gray-400 font-medium">{h}</th>)}</tr>
+            </thead>
+            <tbody className="divide-y divide-gray-700">
+              {filtered.length === 0 ? (
+                <tr><td colSpan={8} className="text-center text-gray-500 py-8">لا توجد أحداث — أضف أول حدث ILM</td></tr>
+              ) : filtered.map(r => (
+                <tr key={r.id} className="hover:bg-gray-750">
+                  <td className="px-4 py-3 text-white font-mono text-xs">{r.eventType}</td>
+                  <td className="px-4 py-3 text-blue-300">{r.entityType}</td>
+                  <td className="px-4 py-3 text-gray-300 font-mono text-xs">{r.entityId}</td>
+                  <td className="px-4 py-3 text-gray-400">{r.fromState || '—'}</td>
+                  <td className="px-4 py-3 text-green-300">{r.toState}</td>
+                  <td className="px-4 py-3 text-gray-300">{r.triggeredBy}</td>
+                  <td className="px-4 py-3 text-purple-300">{r.retentionDays}d</td>
+                  <td className="px-4 py-3 text-gray-400 text-xs">{new Date(r.createdAt).toLocaleDateString('ar-SA')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-      </div>
-
-      <div className="mt-6 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-400">
-        ADR-037 | مصدر البيانات: static records (ILM DB table pending) | ITEM_37_STATUS=LIMITED
-        <br />ملاحظة: Vector clock وEBF/PRI تتطلب CLAUDE_TASK_5 للتنفيذ الكامل.
-      </div>
+      )}
+      <div className="text-xs text-gray-600 border-t border-gray-800 pt-2">ADR-037 | مصدر البيانات: /api/admin/ilm (DB حقيقي) | ITEM_37_STATUS=REAL</div>
     </div>
   )
 }
-

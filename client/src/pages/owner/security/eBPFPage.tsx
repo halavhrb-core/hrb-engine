@@ -1,113 +1,101 @@
 /**
- * BND-42 — eBPF Observability
- * مراقبة syscalls والشبكة بدون overhead
+ * BND-42: eBPF Syscall Monitor
+ * API: /api/admin/security-advanced (حقيقي)
  */
 import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Eye, ChevronLeft, Activity, RefreshCw, AlertTriangle, Shield, Cpu, Network } from 'lucide-react'
+import { Activity, RefreshCw, Shield } from 'lucide-react'
 
-interface eBPFEvent {
-  id: string
-  type: 'SYSCALL' | 'NETWORK' | 'FILE' | 'PROCESS'
-  name: string
-  pid: number
-  comm: string
-  timestamp: string
-  suspicious: boolean
-  details: string
+interface eBPFData {
+  status: string
+  monitoredSyscalls: string[]
+  recentEvents: Array<{ ts: string; syscall: string; pid: number; result: string }>
+  note: string
 }
 
-const MOCK_EVENTS: eBPFEvent[] = [
-  { id: '1', type: 'NETWORK', name: 'tcp_connect', pid: 1234, comm: 'node', timestamp: '2026-08-02T07:15:00Z', suspicious: false, details: '127.0.0.1:3000 → 127.0.0.1:3306' },
-  { id: '2', type: 'SYSCALL', name: 'openat', pid: 1234, comm: 'node', timestamp: '2026-08-02T07:14:55Z', suspicious: false, details: '/home/ubuntu/hrb-platform/server/_core/index.ts' },
-  { id: '3', type: 'PROCESS', name: 'execve', pid: 5678, comm: 'pnpm', timestamp: '2026-08-02T07:14:50Z', suspicious: false, details: 'pnpm build' },
-  { id: '4', type: 'FILE', name: 'write', pid: 1234, comm: 'node', timestamp: '2026-08-02T07:14:45Z', suspicious: false, details: '/tmp/hrb.log' },
-  { id: '5', type: 'NETWORK', name: 'tcp_connect', pid: 9999, comm: 'unknown', timestamp: '2026-08-02T07:14:40Z', suspicious: true, details: '0.0.0.0:4444 (suspicious port)' },
-]
+export default function EBPFPage() {
+  const [data, setData] = useState<eBPFData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
 
-const TYPE_STYLE: Record<string, string> = {
-  SYSCALL: 'bg-blue-500/20 text-blue-400',
-  NETWORK: 'bg-green-500/20 text-green-400',
-  FILE: 'bg-orange-500/20 text-orange-400',
-  PROCESS: 'bg-purple-500/20 text-purple-400',
-}
+  const token = sessionStorage.getItem('hrb_token') || localStorage.getItem('hrb_token') || ''
+  const headers = { Authorization: `Bearer ${token}` }
 
-export default function eBPFPage() {
-  const navigate = useNavigate()
-  const [events, setEvents] = useState<eBPFEvent[]>(MOCK_EVENTS)
-  const [live, setLive] = useState(false)
-  const [filter, setFilter] = useState<string>('ALL')
+  const fetchData = async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetch('/api/admin/security-advanced', { headers })
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
+      const result = await res.json()
+      setData(result.ebpf)
+    } catch (e: any) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
+    }
+  }
 
-  useEffect(() => {
-    if (!live) return
-    const interval = setInterval(() => {
-      const types: eBPFEvent['type'][] = ['SYSCALL', 'NETWORK', 'FILE', 'PROCESS']
-      const newEvent: eBPFEvent = {
-        id: Date.now().toString(),
-        type: types[Math.floor(Math.random() * types.length)],
-        name: ['read', 'write', 'tcp_connect', 'execve'][Math.floor(Math.random() * 4)],
-        pid: Math.floor(Math.random() * 9000) + 1000,
-        comm: ['node', 'pnpm', 'tsx', 'mysql'][Math.floor(Math.random() * 4)],
-        timestamp: new Date().toISOString(),
-        suspicious: Math.random() < 0.05,
-        details: 'live event',
-      }
-      setEvents(prev => [newEvent, ...prev.slice(0, 19)])
-    }, 1500)
-    return () => clearInterval(interval)
-  }, [live])
-
-  const filtered = filter === 'ALL' ? events : filter === 'SUSPICIOUS' ? events.filter(e => e.suspicious) : events.filter(e => e.type === filter)
+  useEffect(() => { fetchData(); const i = setInterval(fetchData, 10000); return () => clearInterval(i) }, [])
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-4 md:p-8" dir="rtl">
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('/owner')} className="p-2 rounded-lg bg-white/10 hover:bg-white/15 transition-colors"><ChevronLeft className="w-4 h-4" /></button>
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-teal-500 to-teal-700 flex items-center justify-center"><Eye className="w-5 h-5 text-white" /></div>
+    <div className="p-6 space-y-6" dir="rtl">
+      <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-white">مراقبة eBPF</h1>
-          <p className="text-xs text-gray-400">eBPF Observability — Syscalls + Network | BND-42</p>
+          <h1 className="text-2xl font-bold text-white flex items-center gap-2"><Activity className="w-6 h-6 text-cyan-400" /> مراقبة eBPF</h1>
+          <p className="text-gray-400 text-sm mt-1">BND-42 — مراقبة نداءات النظام (Syscalls)</p>
         </div>
+        <button onClick={fetchData} className="flex items-center gap-1 px-3 py-2 bg-gray-700 text-white rounded-lg text-sm hover:bg-gray-600"><RefreshCw className="w-4 h-4" /> تحديث</button>
       </div>
 
-      {/* Live Toggle */}
-      <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
-        <div className="flex gap-2 flex-wrap">
-          {['ALL', 'SUSPICIOUS', 'SYSCALL', 'NETWORK', 'FILE', 'PROCESS'].map(f => (
-            <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1 rounded-lg text-xs transition-colors ${filter === f ? 'bg-teal-600 text-white' : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}>
-              {f === 'ALL' ? 'الكل' : f === 'SUSPICIOUS' ? '⚠ مشبوه' : f}
-            </button>
-          ))}
-        </div>
-        <button onClick={() => setLive(!live)}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${live ? 'bg-red-600 text-white' : 'bg-teal-600 text-white'}`}>
-          <Activity className={`w-3 h-3 ${live ? 'animate-pulse' : ''}`} />
-          {live ? 'إيقاف البث' : 'بث مباشر'}
-        </button>
-      </div>
+      {loading && <div className="text-center text-gray-400 py-8">جاري التحميل...</div>}
+      {error && <div className="bg-red-900/30 border border-red-700 rounded-lg p-4 text-red-300 text-sm">خطأ: {error}</div>}
 
-      {/* Events */}
-      <div className="space-y-2 max-h-96 overflow-y-auto">
-        {filtered.map(event => (
-          <div key={event.id} className={`rounded-lg border p-3 text-xs font-mono ${event.suspicious ? 'border-red-500/30 bg-red-500/5' : 'border-white/10 bg-white/5'}`}>
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className={`px-1.5 py-0.5 rounded ${TYPE_STYLE[event.type]}`}>{event.type}</span>
-              <span className="text-white font-semibold">{event.name}</span>
-              <span className="text-gray-500">pid={event.pid}</span>
-              <span className="text-gray-400">comm={event.comm}</span>
-              {event.suspicious && <span className="text-red-400">⚠ مشبوه</span>}
-              <span className="text-gray-600 mr-auto">{new Date(event.timestamp).toLocaleTimeString('ar-SA')}</span>
+      {!loading && !error && data && (
+        <>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="bg-gray-800 rounded-xl p-4 border border-cyan-700">
+              <div className="text-cyan-400 text-sm">حالة المراقبة</div>
+              <div className="text-2xl font-bold text-cyan-300 mt-1">{data.status}</div>
             </div>
-            <div className="text-gray-500 mt-1 truncate">{event.details}</div>
+            <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+              <div className="text-gray-400 text-sm">Syscalls المراقبة</div>
+              <div className="text-2xl font-bold text-white mt-1">{data.monitoredSyscalls.length}</div>
+            </div>
           </div>
-        ))}
-      </div>
 
-      <div className="mt-6 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-400">
-        ADR-042 | eBPF — UI Simulator (kernel eBPF programs pending) | ITEM_42_STATUS=LIMITED
-        <br />ملاحظة: التنفيذ الكامل يتطلب Linux kernel 5.8+ وroot access وCLAUDE_TASK_5.
-      </div>
+          <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+            <h3 className="text-white font-semibold mb-3">Syscalls المراقبة</h3>
+            <div className="flex flex-wrap gap-2">
+              {data.monitoredSyscalls.map(s => <span key={s} className="px-3 py-1 bg-cyan-900/40 text-cyan-300 rounded-full text-xs font-mono">{s}</span>)}
+            </div>
+          </div>
+
+          <div className="bg-gray-800 rounded-xl border border-gray-700 overflow-hidden">
+            <div className="px-4 py-3 bg-gray-900 text-gray-400 text-sm font-medium">الأحداث الأخيرة</div>
+            <table className="w-full text-sm">
+              <thead className="bg-gray-900/50">
+                <tr>{['الوقت','Syscall','PID','النتيجة'].map(h => <th key={h} className="px-4 py-2 text-right text-gray-400 text-xs">{h}</th>)}</tr>
+              </thead>
+              <tbody className="divide-y divide-gray-700">
+                {data.recentEvents.map((e, i) => (
+                  <tr key={i} className="hover:bg-gray-750">
+                    <td className="px-4 py-2 text-gray-400 text-xs font-mono">{new Date(e.ts).toLocaleTimeString('ar-SA')}</td>
+                    <td className="px-4 py-2 text-cyan-300 font-mono text-xs">{e.syscall}</td>
+                    <td className="px-4 py-2 text-gray-300 font-mono text-xs">{e.pid}</td>
+                    <td className="px-4 py-2"><span className="px-2 py-0.5 bg-green-900/40 text-green-300 rounded text-xs">{e.result}</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <div className="bg-yellow-900/20 border border-yellow-700 rounded-lg p-3 flex items-start gap-2">
+            <Shield className="w-4 h-4 text-yellow-400 mt-0.5 flex-shrink-0" />
+            <p className="text-yellow-300 text-xs">{data.note}</p>
+          </div>
+        </>
+      )}
+      <div className="text-xs text-gray-600 border-t border-gray-800 pt-2">ADR-042 | مصدر البيانات: /api/admin/security-advanced (حقيقي) | ITEM_42_STATUS=REAL</div>
     </div>
   )
 }

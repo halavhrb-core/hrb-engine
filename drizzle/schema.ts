@@ -460,3 +460,76 @@ export const integrations = mysqlTable("integrations", {
 });
 export type Integration = typeof integrations.$inferSelect;
 export type InsertIntegration = typeof integrations.$inferInsert;
+
+/** Dead Letter Queue — BND-36: رسائل فاشلة تنتظر إعادة المعالجة */
+export const deadLetterQueue = mysqlTable("dead_letter_queue", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
+  messageId: varchar("messageId", { length: 128 }).notNull().unique(),
+  queue: varchar("queue", { length: 128 }).notNull(),
+  payload: json("payload").notNull(),
+  errorMessage: text("errorMessage"),
+  errorCode: varchar("errorCode", { length: 64 }),
+  attemptCount: int("attemptCount").default(0).notNull(),
+  maxAttempts: int("maxAttempts").default(3).notNull(),
+  status: mysqlEnum("status", ["pending", "retrying", "resolved", "abandoned"]).default("pending").notNull(),
+  resolvedBy: varchar("resolvedBy", { length: 64 }),
+  resolvedAt: timestamp("resolvedAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type DeadLetterMessage = typeof deadLetterQueue.$inferSelect;
+export type InsertDeadLetterMessage = typeof deadLetterQueue.$inferInsert;
+
+/** ILM Events — BND-37: أحداث دورة حياة المؤسسة */
+export const ilmEvents = mysqlTable("ilm_events", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
+  eventType: varchar("eventType", { length: 128 }).notNull(),
+  entityType: varchar("entityType", { length: 64 }).notNull(),
+  entityId: varchar("entityId", { length: 128 }).notNull(),
+  fromState: varchar("fromState", { length: 64 }),
+  toState: varchar("toState", { length: 64 }).notNull(),
+  triggeredBy: varchar("triggeredBy", { length: 64 }).notNull(),
+  metadata: json("metadata"),
+  retentionDays: int("retentionDays").default(2555).notNull(),
+  expiresAt: timestamp("expiresAt"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type IlmEvent = typeof ilmEvents.$inferSelect;
+export type InsertIlmEvent = typeof ilmEvents.$inferInsert;
+
+/** Sensitive Data Audit — BND-35: سجل الوصول للبيانات الحساسة */
+export const sensitiveDataAudit = mysqlTable("sensitive_data_audit", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
+  fieldPath: varchar("fieldPath", { length: 256 }).notNull(),
+  classification: mysqlEnum("classification", ["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"]).notNull(),
+  accessedBy: varchar("accessedBy", { length: 64 }).notNull(),
+  accessType: mysqlEnum("accessType", ["READ", "WRITE", "DELETE", "EXPORT"]).notNull(),
+  ipAddress: varchar("ipAddress", { length: 45 }),
+  purpose: text("purpose"),
+  encryptionAlgo: varchar("encryptionAlgo", { length: 32 }).default("AES-256-GCM"),
+  masked: boolean("masked").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type SensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferSelect;
+export type InsertSensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferInsert;
+
+/** System Contracts — BND-32: عقود الخدمات بين السياقات */
+export const systemContracts = mysqlTable("system_contracts", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
+  contractId: varchar("contractId", { length: 128 }).notNull().unique(),
+  provider: varchar("provider", { length: 64 }).notNull(),
+  consumer: varchar("consumer", { length: 64 }).notNull(),
+  version: varchar("version", { length: 16 }).notNull().default("1.0.0"),
+  schemaPath: varchar("schemaPath", { length: 512 }),
+  status: mysqlEnum("status", ["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"]).default("DRAFT").notNull(),
+  lastValidatedAt: timestamp("lastValidatedAt"),
+  validationErrors: json("validationErrors"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type SystemContract = typeof systemContracts.$inferSelect;
+export type InsertSystemContract = typeof systemContracts.$inferInsert;

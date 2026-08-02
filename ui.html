@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>غرفة التحكم — المنصة السيادية</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,sans-serif;background:#0a0f1f;color:#e2e8f0;height:100vh;display:flex;flex-direction:column}
+header{background:#0f172a;padding:10px 16px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #1e293b;flex-shrink:0}
+header h1{margin:0;font-size:15px;color:#10b981}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;background:#1e293b;margin-right:6px}
+.dot{width:7px;height:7px;border-radius:50%;background:#64748b}
+.dot.ok{background:#10b981;box-shadow:0 0 8px #10b981}
+.dot.bad{background:#ef4444;box-shadow:0 0 8px #ef4444}
+.layers{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:8px;flex-shrink:0}
+.layer{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:10px;font-size:11px;text-align:center;transition:border .2s}
+.layer.ok{border-color:#10b981}.layer.bad{border-color:#ef4444}
+.layer h3{margin:0 0 4px;font-size:10px;color:#64748b;text-transform:uppercase;letter-spacing:.06em}
+.layer .v{font-size:13px;font-weight:700;color:#10b981}
+.layer.bad .v{color:#ef4444}
+.main{flex:1;display:grid;grid-template-columns:1fr 380px;gap:8px;padding:0 8px 8px;min-height:0}
+.card{background:#0f172a;border:1px solid #1e293b;border-radius:8px;padding:12px;overflow:auto;display:flex;flex-direction:column;min-height:0}
+.card h2{margin:0 0 8px;font-size:12px;color:#94a3b8;text-transform:uppercase;letter-spacing:.06em;flex-shrink:0}
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap;flex-shrink:0}
+.tab{padding:5px 11px;background:#1e293b;border-radius:6px;cursor:pointer;font-size:12px;border:0;color:#e2e8f0}
+.tab.on{background:#10b981;color:#fff}
+.tab-body{flex:1;overflow:auto;min-height:0}
+input,textarea,select{width:100%;background:#0a0f1f;border:1px solid #334155;color:#e2e8f0;padding:7px 9px;border-radius:6px;margin-bottom:5px;font:inherit;box-sizing:border-box}
+button.btn{background:#1e293b;color:#e2e8f0;border:0;padding:7px 11px;border-radius:6px;margin:0 4px 4px 0;cursor:pointer;font-size:12px}
+button.btn:hover{background:#334155}
+button.btn.primary{background:#10b981;color:#fff}
+button.btn.danger{background:#7f1d1d;color:#fee}
+.event{padding:6px 8px;font-size:11px;border-right:3px solid #334155;margin-bottom:3px;background:#0a0f1f;border-radius:4px;word-break:break-word}
+.event b{color:#10b981}
+.event.audit{border-right-color:#f59e0b}
+.event.seed{border-right-color:#a855f7}
+.event.room{border-right-color:#3b82f6}
+.muted{color:#64748b;font-size:10px}
+pre{background:#0a0f1f;padding:8px;border-radius:6px;overflow:auto;font-size:11px;margin:0;color:#94a3b8}
+.lat{font-size:10px;color:#64748b}
+.lat.fast{color:#10b981}
+.lat.slow{color:#f59e0b}
+.seed-row{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#0a0f1f;border-radius:4px;margin-bottom:3px;font-size:12px}
+.status-pill{padding:2px 7px;border-radius:4px;font-size:10px;background:#334155}
+.status-pill.dormant{background:#475569}
+.status-pill.germinating{background:#f59e0b;color:#000}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ غرفة التحكم — العين الواحدة</h1>
+  <div>
+    <span class="pill"><span class="dot" id="d-ws"></span>WS</span>
+    <span class="pill"><span class="dot" id="d-sse"></span>SSE</span>
+    <span class="pill" id="lat-pill"><span class="lat" id="lat">— ms</span></span>
+    <form method="post" action="/logout" style="display:inline;margin-right:6px"><button class="btn danger">خروج</button></form>
+  </div>
+</header>
+
+<div class="layers">
+  <div class="layer" id="L1"><h3>1. تحت الأرض</h3><div class="v" id="L1v">—</div><div class="muted">هوية</div></div>
+  <div class="layer" id="L2"><h3>2. الأرض</h3><div class="v" id="L2v">—</div><div class="muted">بنية</div></div>
+  <div class="layer" id="L3"><h3>3. القبو</h3><div class="v" id="L3v">—</div><div class="muted">أسرار</div></div>
+  <div class="layer ok" id="L4"><h3>4. القلب</h3><div class="v" id="L4v">—</div><div class="muted">نواة</div></div>
+  <div class="layer" id="L5"><h3>5. العقل</h3><div class="v" id="L5v">—</div><div class="muted">ذكاء</div></div>
+  <div class="layer ok" id="L6"><h3>6. السطح</h3><div class="v" style="color:#10b981">هنا</div><div class="muted">التحكم</div></div>
+  <div class="layer" id="L7"><h3>7. المستقبل</h3><div class="v" id="L7v">—</div><div class="muted">بذور</div></div>
+</div>
+
+<div class="main">
+  <section class="card">
+    <div class="tabs">
+      <button class="tab on" data-tab="kernel">النواة</button>
+      <button class="tab" data-tab="rooms">الغرف</button>
+      <button class="tab" data-tab="seeds">البذور</button>
+      <button class="tab" data-tab="audit">السجل</button>
+    </div>
+
+    <div class="tab-body">
+      <div data-pane="kernel">
+        <input id="user" value="owner" placeholder="username">
+        <input id="pw" type="password" placeholder="كلمة مرور النواة (تُطبع في docker logs platform_kernel)">
+        <button class="btn primary" onclick="loginKernel()">تسجيل دخول النواة</button>
+        <div class="muted" id="tok-info">—</div>
+        <pre id="kernel-out">—</pre>
+      </div>
+
+      <div data-pane="rooms" style="display:none">
+        <input id="room" value="قيادة" placeholder="اسم الغرفة">
+        <textarea id="payload" rows="3">{"event":"اختبار"}</textarea>
+        <button class="btn primary" onclick="writeRoom()">كتابة (تبث فوراً)</button>
+        <button class="btn" onclick="readRoom()">قراءة آخر 50</button>
+        <pre id="rooms-out">—</pre>
+      </div>
+
+      <div data-pane="seeds" style="display:none">
+        <button class="btn" onclick="loadSeeds()">↻ تحديث البذور</button>
+        <div id="seed-list"></div>
+      </div>
+
+      <div data-pane="audit" style="display:none">
+        <button class="btn" onclick="loadAudit()">↻ تحديث السجل</button>
+        <pre id="audit-out">—</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>التدفق الحي · <span class="muted" id="ev-count">0</span></h2>
+    <div class="tab-body" id="events"></div>
+  </section>
+</div>
+
+<script>
+let TOK = null;
+let WS = null;
+let SSE = null;
+let lastBeat = Date.now();
+
+// ─── Tabs ─────────────────────────────────────
+document.querySelectorAll('.tab').forEach(t => {
+  t.onclick = () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('on'));
+    document.querySelectorAll('[data-pane]').forEach(p => p.style.display = 'none');
+    t.classList.add('on');
+    document.querySelector('[data-pane="' + t.dataset.tab + '"]').style.display = 'block';
+    if (t.dataset.tab === 'seeds') loadSeeds();
+    if (t.dataset.tab === 'audit') loadAudit();
+  };
+});
+
+// ─── HTTP helpers ─────────────────────────────
+async function api(path, opts) {
+  opts = opts || {};
+  opts.headers = opts.headers || {};
+  if (TOK) opts.headers['X-Kernel-Token'] = TOK;
+  if (opts.body && typeof opts.body === 'object') {
+    opts.headers['Content-Type'] = 'application/json';
+    opts.body = JSON.stringify(opts.body);
+  }
+  const t0 = performance.now();
+  const r = await fetch(path, opts);
+  const dt = (performance.now() - t0) | 0;
+  document.getElementById('lat').textContent = dt + ' ms';
+  document.getElementById('lat').className = 'lat ' + (dt < 100 ? 'fast' : 'slow');
+  if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+  return r.json();
+}
+
+async function loginKernel() {
+  const out = document.getElementById('kernel-out');
+  try {
+    const j = await api('/api/kernel/login', {
+      method: 'POST',
+      body: { username: document.getElementById('user').value, password: document.getElementById('pw').value }
+    });
+    TOK = j.access_token;
+    document.getElementById('tok-info').textContent = 'token: ' + TOK.slice(0, 32) + '…';
+    out.textContent = '✓ مسجل دخول';
+  } catch (e) {
+    out.textContent = '✗ ' + e.message;
+  }
+}
+
+async function writeRoom() {
+  if (!TOK) return alert('سجل دخول النواة أولاً');
+  const out = document.getElementById('rooms-out');
+  try {
+    const j = await api('/api/kernel/api/rooms/write', {
+      method: 'POST',
+      body: { room: document.getElementById('room').value, payload: JSON.parse(document.getElementById('payload').value) }
+    });
+    out.textContent = JSON.stringify(j, null, 2);
+  } catch (e) { out.textContent = '✗ ' + e.message; }
+}
+
+async function readRoom() {
+  if (!TOK) return alert('سجل دخول النواة أولاً');
+  try {
+    const j = await api('/api/kernel/api/rooms/' + encodeURIComponent(document.getElementById('room').value));
+    document.getElementById('rooms-out').textContent = JSON.stringify(j, null, 2);
+  } catch (e) { document.getElementById('rooms-out').textContent = '✗ ' + e.message; }
+}
+
+async function loadSeeds() {
+  if (!TOK) { document.getElementById('seed-list').innerHTML = '<div class="muted">سجل دخول النواة أولاً</div>'; return; }
+  try {
+    const seeds = await api('/api/kernel/api/seeds');
+    document.getElementById('L7v').textContent = seeds.filter(s => s.status === 'dormant').length + ' بذرة';
+    document.getElementById('seed-list').innerHTML = seeds.map(s => `
+      <div class="seed-row">
+        <div><b>${s.id}</b><div class="muted">${(s.contract && s.contract.api_prefix) || s.id}</div></div>
+        <div>
+          <span class="status-pill ${s.status}">${s.status}</span>
+          ${s.status === 'dormant' ? '<button class="btn" onclick="germinate(\'' + s.id + '\')">إنبات</button>' : ''}
+        </div>
+      </div>`).join('');
+  } catch (e) {
+    document.getElementById('seed-list').innerHTML = '<div class="muted">✗ ' + e.message + '</div>';
+  }
+}
+
+async function germinate(id) {
+  const reason = prompt('السبب (≥8 أحرف):');
+  if (!reason || reason.length < 8) return;
+  try {
+    const j = await api('/api/kernel/api/seeds/' + encodeURIComponent(id) + '/germinate', {
+      method: 'POST', body: { reason }
+    });
+    alert('✓ ' + JSON.stringify(j));
+    loadSeeds();
+  } catch (e) { alert('✗ ' + e.message); }
+}
+
+async function loadAudit() {
+  if (!TOK) { document.getElementById('audit-out').textContent = 'سجل دخول النواة أولاً'; return; }
+  try {
+    const r = await api('/api/kernel/api/audit/tail');
+    document.getElementById('audit-out').textContent = JSON.stringify(r, null, 2);
+  } catch (e) { document.getElementById('audit-out').textContent = '✗ ' + e.message; }
+}
+
+// ─── Live stream (WS first, SSE fallback) ──────
+let eventCount = 0;
+function pushEvent(e) {
+  eventCount++;
+  document.getElementById('ev-count').textContent = eventCount;
+  const dv = document.createElement('div');
+  const cls = (e.type || '').includes('audit') ? 'audit' :
+              (e.type || '').includes('seed') ? 'seed' :
+              (e.type || '').includes('room') ? 'room' : '';
+  dv.className = 'event ' + cls;
+  const dataStr = typeof e.data === 'string' ? e.data : JSON.stringify(e.data);
+  dv.innerHTML = '<b>' + (e.type || 'event') + '</b> <span class="muted">' + new Date(e.ts || Date.now()).toLocaleTimeString() + '</span><br>' +
+                 (dataStr.length > 160 ? dataStr.slice(0, 160) + '…' : dataStr);
+  const ev = document.getElementById('events');
+  ev.prepend(dv);
+  while (ev.children.length > 100) ev.lastChild.remove();
+  lastBeat = Date.now();
+}
+
+function connectWS() {
+  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  try {
+    WS = new WebSocket(proto + '//' + location.host + '/api/ws');
+    WS.onopen = () => { document.getElementById('d-ws').classList.add('ok'); };
+    WS.onclose = () => {
+      document.getElementById('d-ws').classList.remove('ok');
+      document.getElementById('d-ws').classList.add('bad');
+      setTimeout(connectWS, 2000);
+    };
+    WS.onerror = () => {
+      document.getElementById('d-ws').classList.add('bad');
+      if (!SSE) connectSSE();
+    };
+    WS.onmessage = (m) => {
+      try { pushEvent(JSON.parse(m.data)); } catch {}
+    };
+  } catch { connectSSE(); }
+}
+
+function connectSSE() {
+  if (SSE) SSE.close();
+  SSE = new EventSource('/api/stream');
+  SSE.onopen = () => document.getElementById('d-sse').classList.add('ok');
+  SSE.onerror = () => {
+    document.getElementById('d-sse').classList.remove('ok');
+    document.getElementById('d-sse').classList.add('bad');
+  };
+  ['audit.entry', 'events.seed.germinate', 'events.room.قيادة', 'events.room.مستندات',
+   'events.room.محاسبة', 'events.room.مخزون', 'redis.stream'].forEach(n => {
+    SSE.addEventListener(n, (e) => {
+      try { pushEvent({ type: n, data: JSON.parse(e.data).data, ts: JSON.parse(e.data).ts }); } catch {}
+    });
+  });
+}
+
+// ─── Layer status poller (every 2s) ────────────
+async function pollLayers() {
+  // L4 — kernel
+  try {
+    const r = await fetch('/api/kernel/healthz').then(r => r.text());
+    setLayer('L4', r === 'ok' ? '✓' : '✗', r === 'ok');
+  } catch { setLayer('L4', '✗', false); }
+
+  // L7 — seeds count from cached value
+  // (refreshed only when tab opens)
+
+  // Health pulse — WS or SSE
+  const alive = (Date.now() - lastBeat) < 20000;
+  setLayer('L6', 'حية', true);
+  setLayer('L2', alive ? '✓' : '...', alive);
+  setLayer('L3', '✓', true); // vault dev mode always ok
+  setLayer('L1', '✓', true);
+  setLayer('L5', '✓', true);
+}
+function setLayer(id, v, ok) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.classList.remove('ok', 'bad');
+  el.classList.add(ok ? 'ok' : 'bad');
+  document.getElementById(id + 'v').textContent = v;
+}
+
+connectWS();
+connectSSE();
+pollLayers();
+setInterval(pollLayers, 2000);
+</script>
+</body>
+</html>

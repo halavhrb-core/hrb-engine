@@ -1,0 +1,80 @@
+name: hrb
+x-base: &base
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging: { driver: "json-file", options: { max-size: "10m", max-file: "5" } }
+
+services:
+
+  openbao:
+    image: openbao/openbao:latest
+    container_name: hrb_openbao
+    restart: unless-stopped
+    command: ["server", "-config=/etc/openbao/openbao.hcl"]
+    environment:
+      BAO_ADDR: "http://127.0.0.1:8200"
+    ports:
+      - "127.0.0.1:8200:8200"
+    volumes:
+      - ./openbao/config/openbao.hcl:/etc/openbao/openbao.hcl:ro
+      - ./openbao/file:/openbao/file
+
+  nats:
+    image: nats:2.10-alpine
+    container_name: hrb_nats
+    restart: unless-stopped
+    command: ["-js", "-sd", "/data", "-m", "8222"]
+    ports:
+      - "127.0.0.1:4222:4222"
+      - "127.0.0.1:8222:8222"
+    volumes:
+      - ./nats/data:/data
+  # ── L1 KERNEL DATA ────────────────────────────────────────────
+  postgres:
+    image: postgres:16.4-alpine
+    <<: *base
+    container_name: hrb_postgres
+    environment:
+      POSTGRES_USER: hrb
+      POSTGRES_DB: hrb_kernel
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [postgres_password]
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init/postgres_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+    networks: [kernel_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrb -d hrb_kernel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *base
+    container_name: hrb_caddy
+    ports:
+      - "8081:80"
+      - "18443:443"
+    environment:
+      HRB_DOMAIN: ${HRB_DOMAIN}
+      HRB_EMAIL: ${HRB_EMAIL}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks: [edge_net]
+networks:
+  kernel_net:   { driver: bridge, internal: true }
+  vault_net:    { driver: bridge, internal: true }
+  bridge_net:   { driver: bridge, internal: true }
+  edge_net:     { driver: bridge }
+
+secrets:
+  postgres_password:           { file: ./secrets/postgres_password }
+  postgres_dsn:                { file: ./secrets/postgres_dsn }
+  nats_password:               { file: ./secrets/nats_password }
+  kernel_jwt_signing_key:      { file: ./secrets/kernel_jwt_signing_key }
+  openbao_root_token:          { file: ./secrets/openbao_root_token }
+  ops_room_admin_password:     { file: ./secrets/ops_room_admin_password }
+  arrow_token:                 { file: ./secrets/arrow_token }

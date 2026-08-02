@@ -18,6 +18,23 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SubscriberDashboard = lazy(() => import('./pages/SubscriberDashboard'));
 const PlatformOwner = lazy(() => import('./pages/admin/PlatformOwner'));
 const ReadinessPage = lazy(() => import('./pages/admin/ReadinessPage'));
+const OwnerDashboard = lazy(() => import('./pages/owner/OwnerDashboard'));
+const ContextMapPage = lazy(() => import('./pages/owner/system/ContextMapPage'));
+const BridgesPage = lazy(() => import('./pages/owner/system/BridgesPage'));
+const ContractsPage = lazy(() => import('./pages/owner/system/ContractsPage'));
+const EvidencePage = lazy(() => import('./pages/owner/evidence/EvidencePage'));
+const SchemaRegistryPage = lazy(() => import('./pages/owner/system/SchemaRegistryPage'));
+const SensitiveDataPage = lazy(() => import('./pages/owner/security/SensitiveDataPage'));
+const DLQPage = lazy(() => import('./pages/owner/reliability/DLQPage'));
+const ILMPage = lazy(() => import('./pages/owner/system/ILMPage'));
+const DSTPage = lazy(() => import('./pages/owner/reliability/DSTPage'));
+const TLAPage = lazy(() => import('./pages/owner/reliability/TLAPage'));
+const PropertyTestPage = lazy(() => import('./pages/owner/reliability/PropertyTestPage'));
+const ChaosPage = lazy(() => import('./pages/owner/reliability/ChaosPage'));
+const eBPFPage = lazy(() => import('./pages/owner/security/eBPFPage'));
+const TEEPage = lazy(() => import('./pages/owner/security/TEEPage'));
+const AttestationPage = lazy(() => import('./pages/owner/security/AttestationPage'));
+const PQCPage = lazy(() => import('./pages/owner/security/PQCPage'));
 const OnboardingWizardV56 = lazy(() => import('./components/OnboardingWizardV56'));
 const PricingEngine = lazy(() => import('./pages/PricingEngine'));
 const IndustryTemplates = lazy(() => import('./pages/IndustryTemplates'));
@@ -240,6 +257,24 @@ function AppContent() {
           <Route path="templates" element={<IndustryTemplates />} />
           <Route path="admin/platform" element={<RouteGuard><PlatformOwner /></RouteGuard>} />
           <Route path="admin/readiness" element={<RouteGuard><ReadinessPage /></RouteGuard>} />
+          {/* L99 Task 4/6 — BND-30→45 */}
+          <Route path="owner" element={<RouteGuard><OwnerDashboard /></RouteGuard>} />
+          <Route path="owner/system/contexts" element={<RouteGuard><ContextMapPage /></RouteGuard>} />
+          <Route path="owner/system/bridges" element={<RouteGuard><BridgesPage /></RouteGuard>} />
+          <Route path="owner/system/contracts" element={<RouteGuard><ContractsPage /></RouteGuard>} />
+          <Route path="owner/evidence" element={<RouteGuard><EvidencePage /></RouteGuard>} />
+          <Route path="owner/system/schema-registry" element={<RouteGuard><SchemaRegistryPage /></RouteGuard>} />
+          <Route path="owner/security/sensitive" element={<RouteGuard><SensitiveDataPage /></RouteGuard>} />
+          <Route path="owner/reliability/dlq" element={<RouteGuard><DLQPage /></RouteGuard>} />
+          <Route path="owner/system/ilm" element={<RouteGuard><ILMPage /></RouteGuard>} />
+          <Route path="owner/reliability/dst" element={<RouteGuard><DSTPage /></RouteGuard>} />
+          <Route path="owner/reliability/tla" element={<RouteGuard><TLAPage /></RouteGuard>} />
+          <Route path="owner/reliability/property-test" element={<RouteGuard><PropertyTestPage /></RouteGuard>} />
+          <Route path="owner/reliability/chaos" element={<RouteGuard><ChaosPage /></RouteGuard>} />
+          <Route path="owner/security/ebpf" element={<RouteGuard><eBPFPage /></RouteGuard>} />
+          <Route path="owner/security/tee" element={<RouteGuard><TEEPage /></RouteGuard>} />
+          <Route path="owner/security/attestation" element={<RouteGuard><AttestationPage /></RouteGuard>} />
+          <Route path="owner/security/pqc" element={<RouteGuard><PQCPage /></RouteGuard>} />
           <Route path="retail" element={<RetailDashboard />} />
           <Route path="retail/pos" element={<POSCashier />} />
           <Route path="retail/products" element={<RetailProducts />} />

@@ -1,6 +1,0 @@
-import{a as e,j as t}from"./index-BDJ5dyD9.js";import{E as a}from"./EmptyState-tK8jB3S2.js";/**
- * @license lucide-react v0.453.0 - ISC
- *
- * This source code is licensed under the ISC license.
- * See the LICENSE file in the root directory of this source tree.
- */const n=e("ClipboardList",[["rect",{width:"8",height:"4",x:"8",y:"2",rx:"1",ry:"1",key:"tgr4d6"}],["path",{d:"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2",key:"116196"}],["path",{d:"M12 11h4",key:"1jrz19"}],["path",{d:"M12 16h4",key:"n85exb"}],["path",{d:"M8 11h.01",key:"1dfujw"}],["path",{d:"M8 16h.01",key:"18s6g9"}]]);function r(){return t.jsxs("div",{"data-loc":"client/src/pages/inventory/InventoryStockCount.tsx:6",className:"p-4 md:p-6 space-y-4",dir:"rtl",children:[t.jsxs("h1",{"data-loc":"client/src/pages/inventory/InventoryStockCount.tsx:7",className:"text-2xl font-bold flex items-center gap-2",children:[t.jsx(n,{"data-loc":"client/src/pages/inventory/InventoryStockCount.tsx:7",className:"w-6 h-6 text-blue-600"}),"الجرد"]}),t.jsx(a,{"data-loc":"client/src/pages/inventory/InventoryStockCount.tsx:8",icon:"package",title:"لا توجد عمليات جرد",description:"أنشئ عملية جرد جديدة لمطابقة المخزون الفعلي"})]})}export{r as default};

@@ -9,6 +9,8 @@ import { shipmentsRouter } from "./routers/shipments";
 import { tripsRouter } from "./routers/trips";
 import { locationsRouter } from "./routers/locations";
 import { dashboardRouter } from "./routers/dashboard";
+import { accountingRouter } from "./routers/accounting";
+import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 
 export const appRouter = router({
   system: systemRouter,
@@ -27,6 +29,8 @@ export const appRouter = router({
   trips: tripsRouter,
   locations: locationsRouter,
   dashboard: dashboardRouter,
+  accounting: accountingRouter,
+  aiOrchestrator: aiOrchestratorRouter,
 });
 
 export type AppRouter = typeof appRouter;

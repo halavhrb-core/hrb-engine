@@ -18,7 +18,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard'));
 const SubscriberDashboard = lazy(() => import('./pages/SubscriberDashboard'));
 const PlatformOwner = lazy(() => import('./pages/admin/PlatformOwner'));
 const ReadinessPage = lazy(() => import('./pages/admin/ReadinessPage'));
-const OwnerDashboard = lazy(() => import('./pages/owner/OwnerDashboard'));
+// OwnerDashboard merged into PlatformOwner
 const ContextMapPage = lazy(() => import('./pages/owner/system/ContextMapPage'));
 const BridgesPage = lazy(() => import('./pages/owner/system/BridgesPage'));
 const ContractsPage = lazy(() => import('./pages/owner/system/ContractsPage'));
@@ -40,6 +40,17 @@ const PricingEngine = lazy(() => import('./pages/PricingEngine'));
 const IndustryTemplates = lazy(() => import('./pages/IndustryTemplates'));
 // Retail
 const RetailDashboard = lazy(() => import('./pages/retail/RetailDashboard'));
+const SectorHub = lazy(() => import('./pages/SectorHub'));
+const AccountingSector = lazy(() => import('./pages/sectors/AccountingSector'));
+const LogisticsSector = lazy(() => import('./pages/sectors/LogisticsSector'));
+const HRSector = lazy(() => import('./pages/sectors/HRSector'));
+const InventorySector = lazy(() => import('./pages/sectors/InventorySector'));
+const CRMSector = lazy(() => import('./pages/sectors/CRMSector'));
+const ProjectsSector = lazy(() => import('./pages/sectors/ProjectsSector'));
+const MonitoringSector = lazy(() => import('./pages/sectors/MonitoringSector'));
+const IntegrationsSector = lazy(() => import('./pages/sectors/IntegrationsSector'));
+const AISector = lazy(() => import('./pages/sectors/AISector'));
+const MaintenanceSector = lazy(() => import('./pages/sectors/MaintenanceSector'));
 const POSCashier = lazy(() => import('./pages/retail/POSCashier'));
 const RetailProducts = lazy(() => import('./pages/retail/RetailProducts'));
 const RetailCustomers = lazy(() => import('./pages/retail/RetailCustomers'));
@@ -258,7 +269,7 @@ function AppContent() {
           <Route path="admin/platform" element={<RouteGuard><PlatformOwner /></RouteGuard>} />
           <Route path="admin/readiness" element={<RouteGuard><ReadinessPage /></RouteGuard>} />
           {/* L99 Task 4/6 — BND-30→45 */}
-          <Route path="owner" element={<RouteGuard><OwnerDashboard /></RouteGuard>} />
+          <Route path="owner" element={<RouteGuard><PlatformOwner /></RouteGuard>} />
           <Route path="owner/system/contexts" element={<RouteGuard><ContextMapPage /></RouteGuard>} />
           <Route path="owner/system/bridges" element={<RouteGuard><BridgesPage /></RouteGuard>} />
           <Route path="owner/system/contracts" element={<RouteGuard><ContractsPage /></RouteGuard>} />
@@ -356,6 +367,28 @@ function AppContent() {
           <Route path="admin/roles" element={<RouteGuard><Roles /></RouteGuard>} />
           <Route path="admin/audit-log" element={<RouteGuard><AuditLog /></RouteGuard>} />
           <Route path="admin/tenants" element={<RouteGuard><Tenants /></RouteGuard>} />
+          {/* Sectors Hub + Manus Sector Pages */}
+          <Route path="hub" element={<SectorHub />} />
+          <Route path="sectors/accounting" element={<AccountingSector />} />
+          <Route path="sectors/accounting/*" element={<AccountingSector />} />
+          <Route path="sectors/logistics" element={<LogisticsSector />} />
+          <Route path="sectors/logistics/*" element={<LogisticsSector />} />
+          <Route path="sectors/hr" element={<HRSector />} />
+          <Route path="sectors/hr/*" element={<HRSector />} />
+          <Route path="sectors/inventory" element={<InventorySector />} />
+          <Route path="sectors/inventory/*" element={<InventorySector />} />
+          <Route path="sectors/crm" element={<CRMSector />} />
+          <Route path="sectors/crm/*" element={<CRMSector />} />
+          <Route path="sectors/projects" element={<ProjectsSector />} />
+          <Route path="sectors/projects/*" element={<ProjectsSector />} />
+          <Route path="sectors/monitoring" element={<MonitoringSector />} />
+          <Route path="sectors/monitoring/*" element={<MonitoringSector />} />
+          <Route path="sectors/integrations" element={<IntegrationsSector />} />
+          <Route path="sectors/integrations/*" element={<IntegrationsSector />} />
+          <Route path="sectors/ai" element={<AISector />} />
+          <Route path="sectors/ai/*" element={<AISector />} />
+          <Route path="sectors/maintenance" element={<MaintenanceSector />} />
+          <Route path="sectors/maintenance/*" element={<MaintenanceSector />} />
           <Route path="notifications" element={<Notifications />} />
           <Route path="reports" element={<Reports />} />
           <Route path="settings" element={<Settings />} />

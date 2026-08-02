@@ -1,4 +1,4 @@
-import { boolean, decimal, int, json, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, bigint, decimal, int, json, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
 
 // ── Users (auth) ──
 export const users = mysqlTable("users", {
@@ -191,7 +191,79 @@ export type SystemContract = typeof systemContracts.$inferSelect;
 export type InsertSystemContract = typeof systemContracts.$inferInsert;
 
 // ── Drivers ──
-export const drivers = mysqlTable("drivers", {
+// ── Accounting: Chart of Accounts ──
+export const accounts = mysqlTable('accounts', {
+  id: int('id').primaryKey().autoincrement(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  code: varchar('code', { length: 20 }).notNull(),
+  name: varchar('name', { length: 120 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // asset|liability|equity|revenue|expense
+  category: varchar('category', { length: 60 }), // مصروفات مخزون|مصاريف إدارية|إيرادات|...
+  parentId: int('parent_id'),
+  balance: decimal('balance', { precision: 15, scale: 2 }).notNull().default('0'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── Accounting: Journal Entries ──
+export const journalEntries = mysqlTable('journal_entries', {
+  id: int('id').primaryKey().autoincrement(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  entryNumber: varchar('entry_number', { length: 30 }).notNull(),
+  date: varchar('date', { length: 12 }).notNull(), // YYYY-MM-DD
+  description: text('description').notNull(),
+  reference: varchar('reference', { length: 60 }),
+  type: varchar('type', { length: 30 }).notNull().default('manual'), // manual|auto|expense|inventory
+  status: varchar('status', { length: 20 }).notNull().default('draft'), // draft|posted|reversed
+  totalDebit: decimal('total_debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  totalCredit: decimal('total_credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  createdBy: varchar('created_by', { length: 64 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  postedAt: bigint('posted_at', { mode: 'number' }),
+});
+
+// ── Accounting: Journal Lines (double-entry) ──
+export const journalLines = mysqlTable('journal_lines', {
+  id: int('id').primaryKey().autoincrement(),
+  entryId: int('entry_id').notNull(),
+  accountId: int('account_id').notNull(),
+  accountCode: varchar('account_code', { length: 20 }).notNull(),
+  accountName: varchar('account_name', { length: 120 }).notNull(),
+  debit: decimal('debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  credit: decimal('credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  description: varchar('description', { length: 255 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── Accounting: Expense Categories ──
+export const expenseCategories = mysqlTable('expense_categories', {
+  id: int('id').primaryKey().autoincrement(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  name: varchar('name', { length: 80 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational|other
+  accountCode: varchar('account_code', { length: 20 }),
+  isActive: boolean('is_active').notNull().default(true),
+});
+
+// ── Accounting: Expenses ──
+export const expenses = mysqlTable('expenses', {
+  id: int('id').primaryKey().autoincrement(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  categoryId: int('category_id').notNull(),
+  categoryName: varchar('category_name', { length: 80 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational
+  amount: decimal('amount', { precision: 15, scale: 2 }).notNull(),
+  description: text('description').notNull(),
+  date: varchar('date', { length: 12 }).notNull(),
+  reference: varchar('reference', { length: 60 }),
+  vendor: varchar('vendor', { length: 120 }),
+  journalEntryId: int('journal_entry_id'),
+  status: varchar('status', { length: 20 }).notNull().default('pending'), // pending|approved|rejected
+  createdBy: varchar('created_by', { length: 64 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+export const drivers = mysqlTable('drivers', {
   id: int("id").autoincrement().primaryKey(),
   tenantId: int("tenantId").notNull().default(1),
   name: varchar("name", { length: 255 }).notNull(),

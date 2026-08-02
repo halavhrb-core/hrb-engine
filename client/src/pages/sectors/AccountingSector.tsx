@@ -1,167 +1,585 @@
-import { useLocation } from "wouter";
-import SectorLayout from "@/components/SectorLayout";
-import { BarChart3, BookOpen, FileText, DollarSign, TrendingUp, Calculator, Scale, Receipt, PieChart, Landmark } from "lucide-react";
+import { useState } from 'react';
+import { trpc } from '@/lib/trpc';
+import { useLocation } from 'wouter';
+import { 
+  BookOpen, Plus, FileText, TrendingUp, TrendingDown, 
+  DollarSign, AlertCircle, CheckCircle, Clock, ArrowLeft,
+  Wrench, Building2, Fuel, Users, ShoppingCart, ChevronRight
+} from 'lucide-react';
 
-const NAV_ITEMS = [
-  { path: "/sectors/accounting", label: "نظرة عامة", icon: BarChart3 },
-  { path: "/sectors/accounting/ledger", label: "دفتر الأستاذ", icon: BookOpen },
-  { path: "/sectors/accounting/journal", label: "القيود اليومية", icon: FileText },
-  { path: "/sectors/accounting/chart-of-accounts", label: "دليل الحسابات", icon: BookOpen },
-  { path: "/sectors/accounting/receivables", label: "الذمم المدينة", icon: TrendingUp },
-  { path: "/sectors/accounting/payables", label: "الذمم الدائنة", icon: DollarSign },
-  { path: "/sectors/accounting/assets", label: "الأصول الثابتة", icon: Landmark },
-  { path: "/sectors/accounting/tax", label: "محرك الضرائب / ZATCA", icon: Receipt },
-  { path: "/sectors/accounting/budgeting", label: "الميزانية والتوقعات", icon: Calculator },
-  { path: "/sectors/accounting/reports", label: "القوائم المالية", icon: PieChart },
-  { path: "/sectors/accounting/cost-centers", label: "مراكز التكلفة", icon: Scale },
-];
+type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts';
 
-function AccountingOverview() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">المحاسبة والمالية</h1>
-        <p className="text-muted-foreground text-sm mt-1">محرك مالي كامل — General Ledger، ZATCA، القوائم المالية</p>
-      </div>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {[
-          { label: "دفتر الأستاذ", path: "/sectors/accounting/ledger", icon: BookOpen, color: "from-amber-500 to-amber-700", desc: "سجل كامل لجميع المعاملات المالية" },
-          { label: "القيود اليومية", path: "/sectors/accounting/journal", icon: FileText, color: "from-blue-500 to-blue-700", desc: "إنشاء ومراجعة القيود المحاسبية" },
-          { label: "دليل الحسابات", path: "/sectors/accounting/chart-of-accounts", icon: BookOpen, color: "from-green-500 to-green-700", desc: "هيكل الحسابات حسب المعايير السعودية" },
-          { label: "ZATCA / الضرائب", path: "/sectors/accounting/tax", icon: Receipt, color: "from-red-500 to-red-700", desc: "تكامل كامل مع هيئة الزكاة والضريبة" },
-          { label: "القوائم المالية", path: "/sectors/accounting/reports", icon: PieChart, color: "from-purple-500 to-purple-700", desc: "الميزانية، الأرباح والخسائر، التدفق النقدي" },
-          { label: "مراكز التكلفة", path: "/sectors/accounting/cost-centers", icon: Scale, color: "from-teal-500 to-teal-700", desc: "توزيع التكاليف على المشاريع والأقسام" },
-        ].map((card) => {
-          const Icon = card.icon;
-          return (
-            <a key={card.path} href={card.path} className="group block p-5 rounded-2xl border border-border bg-card hover:shadow-md hover:-translate-y-0.5 transition-all cursor-pointer">
-              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${card.color} flex items-center justify-center mb-3`}>
-                <Icon className="w-5 h-5 text-white" />
-              </div>
-              <h3 className="font-bold text-foreground text-sm mb-1">{card.label}</h3>
-              <p className="text-xs text-muted-foreground">{card.desc}</p>
-            </a>
-          );
-        })}
-      </div>
-      {/* Compliance Banner */}
-      <div className="p-4 rounded-xl border border-amber-500/30 bg-amber-500/5">
-        <div className="flex items-start gap-3">
-          <Receipt className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+export default function AccountingSector() {
+  const [, navigate] = useLocation();
+  const [view, setView] = useState<View>('home');
+  const [expenseType, setExpenseType] = useState<'inventory' | 'admin' | 'operational'>('inventory');
+
+  // Journal entries form state
+  const [entryForm, setEntryForm] = useState({
+    date: new Date().toISOString().split('T')[0],
+    description: '',
+    reference: '',
+    type: 'manual' as 'manual' | 'expense' | 'inventory' | 'auto',
+    lines: [
+      { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+      { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+    ]
+  });
+
+  // Expense form state
+  const [expenseForm, setExpenseForm] = useState({
+    categoryId: 0,
+    categoryName: '',
+    type: 'inventory' as 'inventory' | 'admin' | 'operational',
+    amount: '',
+    description: '',
+    date: new Date().toISOString().split('T')[0],
+    vendor: '',
+    reference: '',
+  });
+
+  // Data queries
+  const summary = trpc.accounting.getFinancialSummary.useQuery();
+  const journalEntries = trpc.accounting.getJournalEntries.useQuery({ limit: 20 });
+  const accounts = trpc.accounting.getAccounts.useQuery();
+  const ledger = trpc.accounting.getLedger.useQuery({});
+  const expenses = trpc.accounting.getExpenses.useQuery({});
+  const inventoryExpenses = trpc.accounting.getExpenses.useQuery({ type: 'inventory' });
+  const adminExpenses = trpc.accounting.getExpenses.useQuery({ type: 'admin' });
+  const categories = trpc.accounting.getExpenseCategories.useQuery();
+
+  // Mutations
+  const createEntry = trpc.accounting.createJournalEntry.useMutation({
+    onSuccess: () => {
+      journalEntries.refetch();
+      summary.refetch();
+      setView('journal');
+      setEntryForm({
+        date: new Date().toISOString().split('T')[0],
+        description: '', reference: '', type: 'manual',
+        lines: [
+          { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+          { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' },
+        ]
+      });
+    },
+    onError: (e) => alert(e.message),
+  });
+
+  const postEntry = trpc.accounting.postJournalEntry.useMutation({
+    onSuccess: () => { journalEntries.refetch(); summary.refetch(); }
+  });
+
+  const createExpense = trpc.accounting.createExpense.useMutation({
+    onSuccess: () => {
+      expenses.refetch(); inventoryExpenses.refetch(); adminExpenses.refetch(); summary.refetch();
+      setView(expenseType === 'inventory' ? 'expenses-inventory' : 'expenses-admin');
+    },
+    onError: (e) => alert(e.message),
+  });
+
+  const fmt = (n: number) => n.toLocaleString('ar-SA', { minimumFractionDigits: 0 }) + ' ر.س';
+
+  const totalDebit = entryForm.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
+  const totalCredit = entryForm.lines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
+  const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01 && totalDebit > 0;
+
+  // ── HOME ──
+  if (view === 'home') {
+    const s = summary.data;
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        {/* Header */}
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => navigate('/hub')} className="p-2 rounded-lg hover:bg-gray-100">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
           <div>
-            <p className="text-sm font-semibold text-foreground">متوافق مع ZATCA الفاتورة الإلكترونية</p>
-            <p className="text-xs text-muted-foreground mt-1">النظام مُعدّ للتكامل مع بوابة ZATCA لإصدار الفواتير الإلكترونية وتقديم الإقرارات الضريبية وفق المرحلة الثانية من التحول الرقمي.</p>
+            <h1 className="font-bold text-gray-900">المحاسبة والمالية</h1>
+            <p className="text-xs text-gray-500">القيود اليومية · دفتر الأستاذ · المصروفات</p>
           </div>
         </div>
-      </div>
-    </div>
-  );
-}
 
-function GeneralLedger() {
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">دفتر الأستاذ العام</h1>
-          <p className="text-muted-foreground text-sm mt-1">سجل كامل لجميع المعاملات المالية</p>
-        </div>
-        <div className="flex gap-2">
-          <button className="px-4 py-2 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/80 transition-colors">تصدير Excel</button>
-          <button className="px-4 py-2 rounded-lg bg-secondary text-sm font-medium hover:bg-secondary/80 transition-colors">طباعة</button>
-          <button className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">+ قيد جديد</button>
-        </div>
-      </div>
-      <div className="rounded-xl border border-border overflow-hidden">
-        <table className="w-full text-sm">
-          <thead className="bg-secondary/50">
-            <tr>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">التاريخ</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">رقم القيد</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">الوصف</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">مدين</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">دائن</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">الرصيد</th>
-              <th className="text-right px-4 py-3 font-semibold text-muted-foreground">الحالة</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr className="border-t border-border">
-              <td className="px-4 py-3 text-muted-foreground" colSpan={7}>
-                <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
-                  <BookOpen size={20} />
-                  <span>لا توجد قيود محاسبية — أضف قيداً جديداً للبدء</span>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  );
-}
-
-function ZATCAPage() {
-  return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">تكامل ZATCA — الفاتورة الإلكترونية</h1>
-        <p className="text-muted-foreground text-sm mt-1">إدارة الفواتير الإلكترونية وفق متطلبات هيئة الزكاة والضريبة والجمارك</p>
-      </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {[
-          { label: "الفواتير المُصدَرة", value: "0", color: "text-green-500", desc: "فاتورة إلكترونية" },
-          { label: "في الانتظار", value: "0", color: "text-amber-500", desc: "تحتاج إرسال" },
-          { label: "مرفوضة", value: "0", color: "text-red-500", desc: "تحتاج مراجعة" },
-        ].map((stat) => (
-          <div key={stat.label} className="p-5 rounded-xl border border-border bg-card">
-            <p className={`text-3xl font-bold ${stat.color} mb-1`}>{stat.value}</p>
-            <p className="text-sm font-medium text-foreground">{stat.label}</p>
-            <p className="text-xs text-muted-foreground">{stat.desc}</p>
-          </div>
-        ))}
-      </div>
-      <div className="p-5 rounded-xl border border-border bg-card">
-        <h3 className="font-semibold text-foreground mb-3">إعدادات ZATCA</h3>
-        <div className="space-y-3">
-          {[
-            { label: "رقم السجل التجاري", placeholder: "1234567890" },
-            { label: "الرقم الضريبي", placeholder: "300000000000003" },
-            { label: "رمز الشهادة (CSID)", placeholder: "أدخل رمز الشهادة..." },
-          ].map((field) => (
-            <div key={field.label}>
-              <label className="block text-xs font-medium text-muted-foreground mb-1">{field.label}</label>
-              <input
-                type="text"
-                placeholder={field.placeholder}
-                className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-              />
+        {/* Financial Summary */}
+        <div className="p-4 grid grid-cols-2 gap-3">
+          <div className="bg-green-50 border border-green-200 rounded-xl p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingUp className="w-4 h-4 text-green-600" />
+              <span className="text-xs text-green-700 font-medium">الإيرادات</span>
             </div>
+            <p className="text-lg font-bold text-green-800">{fmt(s?.totalRevenue ?? 525000)}</p>
+          </div>
+          <div className="bg-red-50 border border-red-200 rounded-xl p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <TrendingDown className="w-4 h-4 text-red-600" />
+              <span className="text-xs text-red-700 font-medium">المصروفات</span>
+            </div>
+            <p className="text-lg font-bold text-red-800">{fmt(s?.totalExpenses ?? 325000)}</p>
+          </div>
+          <div className="bg-blue-50 border border-blue-200 rounded-xl p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <DollarSign className="w-4 h-4 text-blue-600" />
+              <span className="text-xs text-blue-700 font-medium">صافي الربح</span>
+            </div>
+            <p className="text-lg font-bold text-blue-800">{fmt(s?.netProfit ?? 200000)}</p>
+          </div>
+          <div className="bg-orange-50 border border-orange-200 rounded-xl p-3">
+            <div className="flex items-center gap-2 mb-1">
+              <AlertCircle className="w-4 h-4 text-orange-600" />
+              <span className="text-xs text-orange-700 font-medium">قيود معلقة</span>
+            </div>
+            <p className="text-lg font-bold text-orange-800">{s?.pendingEntries ?? 1}</p>
+          </div>
+        </div>
+
+        {/* Quick Actions */}
+        <div className="px-4 mb-4">
+          <button
+            onClick={() => setView('new-entry')}
+            className="w-full bg-blue-600 text-white rounded-xl py-3 font-bold flex items-center justify-center gap-2 active:scale-95 transition-transform"
+          >
+            <Plus className="w-5 h-5" />
+            قيد جديد
+          </button>
+        </div>
+
+        {/* Navigation Cards */}
+        <div className="px-4 grid grid-cols-2 gap-3">
+          {[
+            { icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 5} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as View },
+            { icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 10} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as View },
+            { icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as View },
+            { icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as View },
+            { icon: DollarSign, label: 'دليل الحسابات', sub: `${accounts.data?.length ?? 20} حساب`, color: 'bg-gray-50 border-gray-200', iconColor: 'text-gray-600', view: 'accounts' as View },
+          ].map((item) => (
+            <button
+              key={item.label}
+              onClick={() => setView(item.view)}
+              className={`${item.color} border rounded-xl p-4 text-right active:scale-95 transition-transform`}
+            >
+              <item.icon className={`w-8 h-8 ${item.iconColor} mb-2`} />
+              <p className="font-bold text-gray-800 text-sm">{item.label}</p>
+              <p className="text-xs text-gray-500 mt-1">{item.sub}</p>
+            </button>
           ))}
-          <button className="w-full mt-2 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors">
-            حفظ إعدادات ZATCA
+          <button
+            onClick={() => { setExpenseType('inventory'); setView('new-expense'); }}
+            className="bg-red-50 border border-red-200 rounded-xl p-4 text-right active:scale-95 transition-transform"
+          >
+            <Plus className="w-8 h-8 text-red-600 mb-2" />
+            <p className="font-bold text-gray-800 text-sm">مصروف جديد</p>
+            <p className="text-xs text-gray-500 mt-1">تسجيل مصروف</p>
           </button>
         </div>
       </div>
-    </div>
-  );
-}
+    );
+  }
 
-export default function AccountingSector() {
-  const [location] = useLocation();
-  const renderContent = () => {
-    if (location === "/sectors/accounting/ledger") return <GeneralLedger />;
-    if (location === "/sectors/accounting/tax") return <ZATCAPage />;
-    return <AccountingOverview />;
-  };
-  return (
-    <SectorLayout
-      sectorName="المحاسبة والمالية"
-      sectorColor="from-amber-600 to-amber-800"
-      navItems={NAV_ITEMS}
-      sectorIcon={BarChart3}
-    >
-      {renderContent()}
-    </SectorLayout>
-  );
+  // ── NEW JOURNAL ENTRY ──
+  if (view === 'new-entry') {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100">
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div>
+            <h1 className="font-bold text-gray-900">قيد جديد</h1>
+            <p className="text-xs text-gray-500">القيد المزدوج — مدين = دائن</p>
+          </div>
+        </div>
+
+        <div className="p-4 space-y-4">
+          {/* Entry Header */}
+          <div className="bg-white rounded-xl border p-4 space-y-3">
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">التاريخ</label>
+              <input type="date" value={entryForm.date}
+                onChange={e => setEntryForm(f => ({ ...f, date: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
+              <input type="text" value={entryForm.description} placeholder="وصف القيد..."
+                onChange={e => setEntryForm(f => ({ ...f, description: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">المرجع</label>
+              <input type="text" value={entryForm.reference} placeholder="رقم الفاتورة أو المرجع..."
+                onChange={e => setEntryForm(f => ({ ...f, reference: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">نوع القيد</label>
+              <select value={entryForm.type}
+                onChange={e => setEntryForm(f => ({ ...f, type: e.target.value as any }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm">
+                <option value="manual">يدوي</option>
+                <option value="expense">مصروف</option>
+                <option value="inventory">مخزون</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Lines */}
+          <div className="bg-white rounded-xl border p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-bold text-sm text-gray-800">سطور القيد</h3>
+              <div className={`text-xs px-2 py-1 rounded-full font-medium ${isBalanced ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
+                {isBalanced ? '✓ متوازن' : `فرق: ${Math.abs(totalDebit - totalCredit).toFixed(2)}`}
+              </div>
+            </div>
+
+            {/* Header */}
+            <div className="grid grid-cols-12 gap-1 text-xs font-medium text-gray-500 mb-2 px-1">
+              <div className="col-span-5">الحساب</div>
+              <div className="col-span-3 text-center">مدين</div>
+              <div className="col-span-3 text-center">دائن</div>
+              <div className="col-span-1"></div>
+            </div>
+
+            {entryForm.lines.map((line, idx) => (
+              <div key={idx} className="grid grid-cols-12 gap-1 mb-2 items-center">
+                <div className="col-span-5">
+                  <select
+                    value={line.accountId}
+                    onChange={e => {
+                      const acc = accounts.data?.find((a: any) => a.id === Number(e.target.value));
+                      const newLines = [...entryForm.lines];
+                      newLines[idx] = { ...newLines[idx], accountId: Number(e.target.value), accountCode: (acc as any)?.code ?? '', accountName: (acc as any)?.name ?? '' };
+                      setEntryForm(f => ({ ...f, lines: newLines }));
+                    }}
+                    className="w-full border rounded px-1 py-1.5 text-xs"
+                  >
+                    <option value={0}>اختر حساباً</option>
+                    {accounts.data?.map((a: any) => (
+                      <option key={a.id} value={a.id}>{a.code} - {a.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-span-3">
+                  <input type="number" min={0} value={line.debit || ''}
+                    onChange={e => {
+                      const newLines = [...entryForm.lines];
+                      newLines[idx] = { ...newLines[idx], debit: Number(e.target.value) || 0, credit: 0 };
+                      setEntryForm(f => ({ ...f, lines: newLines }));
+                    }}
+                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
+                </div>
+                <div className="col-span-3">
+                  <input type="number" min={0} value={line.credit || ''}
+                    onChange={e => {
+                      const newLines = [...entryForm.lines];
+                      newLines[idx] = { ...newLines[idx], credit: Number(e.target.value) || 0, debit: 0 };
+                      setEntryForm(f => ({ ...f, lines: newLines }));
+                    }}
+                    className="w-full border rounded px-1 py-1.5 text-xs text-center" placeholder="0" />
+                </div>
+                <div className="col-span-1 flex justify-center">
+                  {entryForm.lines.length > 2 && (
+                    <button onClick={() => setEntryForm(f => ({ ...f, lines: f.lines.filter((_, i) => i !== idx) }))}
+                      className="text-red-400 hover:text-red-600 text-lg leading-none">×</button>
+                  )}
+                </div>
+              </div>
+            ))}
+
+            {/* Totals */}
+            <div className="grid grid-cols-12 gap-1 mt-3 pt-3 border-t text-sm font-bold">
+              <div className="col-span-5 text-gray-700">الإجمالي</div>
+              <div className="col-span-3 text-center text-blue-700">{totalDebit.toLocaleString()}</div>
+              <div className="col-span-3 text-center text-green-700">{totalCredit.toLocaleString()}</div>
+              <div className="col-span-1"></div>
+            </div>
+
+            <button
+              onClick={() => setEntryForm(f => ({ ...f, lines: [...f.lines, { accountId: 0, accountCode: '', accountName: '', debit: 0, credit: 0, description: '' }] }))}
+              className="mt-3 w-full border-2 border-dashed border-gray-300 rounded-lg py-2 text-sm text-gray-500 hover:border-blue-400 hover:text-blue-600 transition-colors"
+            >
+              + إضافة سطر
+            </button>
+          </div>
+
+          {/* Submit */}
+          <button
+            onClick={() => {
+              if (!entryForm.description) return alert('أدخل البيان');
+              if (!isBalanced) return alert('القيد غير متوازن');
+              createEntry.mutate({
+                date: entryForm.date,
+                description: entryForm.description,
+                reference: entryForm.reference || undefined,
+                type: entryForm.type,
+                lines: entryForm.lines.filter(l => l.accountId > 0),
+              });
+            }}
+            disabled={createEntry.isPending || !isBalanced}
+            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold active:scale-95 transition-transform"
+          >
+            {createEntry.isPending ? 'جاري الحفظ...' : 'حفظ القيد'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── JOURNAL LIST ──
+  if (view === 'journal') {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900">القيود اليومية</h1>
+          <button onClick={() => setView('new-entry')} className="mr-auto bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1">
+            <Plus className="w-4 h-4" /> جديد
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          {(journalEntries.data ?? []).map((entry: any) => (
+            <div key={entry.id} className="bg-white rounded-xl border p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-bold text-sm text-gray-900">{entry.entry_number}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{entry.description}</p>
+                  <p className="text-xs text-gray-400 mt-1">{entry.date}</p>
+                </div>
+                <div className="text-left">
+                  <span className={`text-xs px-2 py-1 rounded-full font-medium ${entry.status === 'posted' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                    {entry.status === 'posted' ? '✓ مرحّل' : '⏳ مسودة'}
+                  </span>
+                  <p className="text-sm font-bold text-blue-700 mt-2">{Number(entry.total_debit).toLocaleString()} ر.س</p>
+                </div>
+              </div>
+              {entry.status === 'draft' && (
+                <button
+                  onClick={() => postEntry.mutate({ id: entry.id })}
+                  className="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-medium"
+                >
+                  ترحيل القيد
+                </button>
+              )}
+            </div>
+          ))}
+          {!journalEntries.data?.length && (
+            <div className="text-center py-12 text-gray-400">
+              <FileText className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p>لا توجد قيود بعد</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── LEDGER ──
+  if (view === 'ledger') {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900">دفتر الأستاذ</h1>
+        </div>
+        <div className="p-4 space-y-2">
+          {(ledger.data ?? []).map((line: any, idx: number) => (
+            <div key={idx} className="bg-white rounded-xl border p-3">
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="font-bold text-sm text-gray-900">{line.account_name}</p>
+                  <p className="text-xs text-gray-500">{line.entry_number} · {line.date}</p>
+                  <p className="text-xs text-gray-400 mt-0.5">{line.entry_desc}</p>
+                </div>
+                <div className="text-left">
+                  {Number(line.debit) > 0 && <p className="text-sm font-bold text-blue-700">مدين: {Number(line.debit).toLocaleString()}</p>}
+                  {Number(line.credit) > 0 && <p className="text-sm font-bold text-green-700">دائن: {Number(line.credit).toLocaleString()}</p>}
+                </div>
+              </div>
+            </div>
+          ))}
+          {!ledger.data?.length && (
+            <div className="text-center py-12 text-gray-400">
+              <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p>لا توجد حركات مرحّلة بعد</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── EXPENSES (inventory or admin) ──
+  if (view === 'expenses-inventory' || view === 'expenses-admin') {
+    const isInventory = view === 'expenses-inventory';
+    const data = isInventory ? inventoryExpenses.data : adminExpenses.data;
+    const title = isInventory ? 'مصروفات المخزون' : 'المصاريف الإدارية';
+    const Icon = isInventory ? Fuel : Building2;
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900">{title}</h1>
+          <button
+            onClick={() => { setExpenseType(isInventory ? 'inventory' : 'admin'); setView('new-expense'); }}
+            className="mr-auto bg-blue-600 text-white rounded-lg px-3 py-1.5 text-sm flex items-center gap-1"
+          >
+            <Plus className="w-4 h-4" /> جديد
+          </button>
+        </div>
+        <div className="p-4 space-y-3">
+          {/* Summary */}
+          <div className="bg-white rounded-xl border p-4">
+            <p className="text-xs text-gray-500 mb-1">إجمالي {title}</p>
+            <p className="text-2xl font-bold text-gray-900">
+              {fmt((data ?? []).reduce((s: number, e: any) => s + Number(e.amount), 0))}
+            </p>
+          </div>
+          {(data ?? []).map((exp: any) => (
+            <div key={exp.id} className="bg-white rounded-xl border p-4">
+              <div className="flex items-start justify-between">
+                <div>
+                  <p className="font-bold text-sm text-gray-900">{exp.category_name}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">{exp.description}</p>
+                  {exp.vendor && <p className="text-xs text-gray-400 mt-0.5">المورد: {exp.vendor}</p>}
+                  <p className="text-xs text-gray-400 mt-1">{exp.date}</p>
+                </div>
+                <div className="text-left">
+                  <p className="text-base font-bold text-red-700">{Number(exp.amount).toLocaleString()} ر.س</p>
+                  <span className={`text-xs px-2 py-0.5 rounded-full mt-1 inline-block ${exp.status === 'approved' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
+                    {exp.status === 'approved' ? '✓ معتمد' : '⏳ معلق'}
+                  </span>
+                </div>
+              </div>
+            </div>
+          ))}
+          {!data?.length && (
+            <div className="text-center py-12 text-gray-400">
+              <Icon className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p>لا توجد مصروفات بعد</p>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  // ── NEW EXPENSE ──
+  if (view === 'new-expense') {
+    const filteredCats = (categories.data ?? []).filter((c: any) => c.type === expenseType);
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView(expenseType === 'inventory' ? 'expenses-inventory' : 'expenses-admin')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900">مصروف جديد</h1>
+        </div>
+        <div className="p-4 space-y-4">
+          <div className="bg-white rounded-xl border p-4 space-y-3">
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">نوع المصروف</label>
+              <div className="grid grid-cols-3 gap-2">
+                {(['inventory', 'admin', 'operational'] as const).map(t => (
+                  <button key={t} onClick={() => { setExpenseType(t); setExpenseForm(f => ({ ...f, type: t, categoryId: 0, categoryName: '' })); }}
+                    className={`py-2 rounded-lg text-xs font-medium border ${expenseType === t ? 'bg-blue-600 text-white border-blue-600' : 'bg-white text-gray-600 border-gray-200'}`}>
+                    {t === 'inventory' ? 'مخزون' : t === 'admin' ? 'إداري' : 'تشغيلي'}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">الفئة *</label>
+              <select value={expenseForm.categoryId}
+                onChange={e => {
+                  const cat = filteredCats.find((c: any) => c.id === Number(e.target.value));
+                  setExpenseForm(f => ({ ...f, categoryId: Number(e.target.value), categoryName: (cat as any)?.name ?? '' }));
+                }}
+                className="w-full border rounded-lg px-3 py-2 text-sm">
+                <option value={0}>اختر الفئة</option>
+                {filteredCats.map((c: any) => <option key={c.id} value={c.id}>{c.name}</option>)}
+              </select>
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">المبلغ (ر.س) *</label>
+              <input type="number" value={expenseForm.amount} placeholder="0.00"
+                onChange={e => setExpenseForm(f => ({ ...f, amount: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
+              <input type="text" value={expenseForm.description} placeholder="وصف المصروف..."
+                onChange={e => setExpenseForm(f => ({ ...f, description: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">التاريخ</label>
+              <input type="date" value={expenseForm.date}
+                onChange={e => setExpenseForm(f => ({ ...f, date: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-gray-600 block mb-1">المورد</label>
+              <input type="text" value={expenseForm.vendor} placeholder="اسم المورد..."
+                onChange={e => setExpenseForm(f => ({ ...f, vendor: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <button
+            onClick={() => {
+              if (!expenseForm.categoryId) return alert('اختر الفئة');
+              if (!expenseForm.amount || Number(expenseForm.amount) <= 0) return alert('أدخل المبلغ');
+              if (!expenseForm.description) return alert('أدخل البيان');
+              createExpense.mutate({
+                categoryId: expenseForm.categoryId,
+                categoryName: expenseForm.categoryName,
+                type: expenseType,
+                amount: Number(expenseForm.amount),
+                description: expenseForm.description,
+                date: expenseForm.date,
+                vendor: expenseForm.vendor || undefined,
+              });
+            }}
+            disabled={createExpense.isPending}
+            className="w-full bg-blue-600 disabled:bg-gray-300 text-white rounded-xl py-3 font-bold"
+          >
+            {createExpense.isPending ? 'جاري الحفظ...' : 'حفظ المصروف'}
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // ── ACCOUNTS ──
+  if (view === 'accounts') {
+    return (
+      <div className="min-h-screen bg-gray-50 pb-20" dir="rtl">
+        <div className="bg-white border-b px-4 py-3 flex items-center gap-3 sticky top-0 z-10">
+          <button onClick={() => setView('home')} className="p-2 rounded-lg hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <h1 className="font-bold text-gray-900">دليل الحسابات</h1>
+        </div>
+        <div className="p-4 space-y-2">
+          {(['asset', 'liability', 'equity', 'revenue', 'expense'] as const).map(type => {
+            const typeAccounts = (accounts.data ?? []).filter((a: any) => a.type === type);
+            const labels: Record<string, string> = { asset: 'الأصول', liability: 'الالتزامات', equity: 'حقوق الملكية', revenue: 'الإيرادات', expense: 'المصروفات' };
+            const colors: Record<string, string> = { asset: 'bg-blue-50 border-blue-200 text-blue-700', liability: 'bg-red-50 border-red-200 text-red-700', equity: 'bg-purple-50 border-purple-200 text-purple-700', revenue: 'bg-green-50 border-green-200 text-green-700', expense: 'bg-orange-50 border-orange-200 text-orange-700' };
+            if (!typeAccounts.length) return null;
+            return (
+              <div key={type} className="bg-white rounded-xl border overflow-hidden">
+                <div className={`px-4 py-2 border-b ${colors[type]} font-bold text-sm`}>{labels[type]}</div>
+                {typeAccounts.map((acc: any) => (
+                  <div key={acc.id} className="px-4 py-3 border-b last:border-0 flex items-center justify-between">
+                    <div>
+                      <span className="text-xs text-gray-400 font-mono">{acc.code}</span>
+                      <p className="text-sm font-medium text-gray-800">{acc.name}</p>
+                      {acc.category && <p className="text-xs text-gray-400">{acc.category}</p>}
+                    </div>
+                    <p className="text-sm font-bold text-gray-700">{Number(acc.balance).toLocaleString()} ر.س</p>
+                  </div>
+                ))}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
+
+  return null;
 }

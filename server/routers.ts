@@ -14,6 +14,7 @@ import { deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, driver
 import { eq, desc, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
+import { accountingRouter } from './routers/accounting';
 
 export const appRouter = router({
   system: systemRouter,
@@ -404,6 +405,7 @@ export const appRouter = router({
     }),
   }),
   aiOrchestrator: aiOrchestratorRouter,
+  accounting: accountingRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

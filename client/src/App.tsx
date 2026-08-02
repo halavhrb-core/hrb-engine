@@ -29,6 +29,10 @@ import MaintenanceSector from "./pages/sectors/MaintenanceSector";
 
 // ── Legacy / Admin ──
 import ReadinessPage from "./pages/ReadinessPage";
+import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
+import PrintTemplatesPage from './pages/settings/PrintTemplatesPage';
+import ActivityLogPage from './pages/settings/ActivityLogPage';
+import SystemSettingsPage from './pages/settings/SystemSettingsPage';
 
 function Router() {
   return (
@@ -72,7 +76,12 @@ function Router() {
 
       <Route path="/sectors/ai" component={AISector} />
       <Route path="/sectors/ai/:rest*" component={AISector} />
-      <Route path="/sectors/maintenance" component={MaintenanceSector} />
+      
+        <Route path="/settings/payment-methods" component={PaymentMethodsPage} />
+        <Route path="/settings/print-templates" component={PrintTemplatesPage} />
+        <Route path="/settings/activity-log" component={ActivityLogPage} />
+        <Route path="/settings" component={SystemSettingsPage} />
+        <Route path="/sectors/maintenance" component={MaintenanceSector} />
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
       {/* Admin */}

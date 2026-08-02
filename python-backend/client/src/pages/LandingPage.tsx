@@ -143,6 +143,25 @@ interface LandingPageProps {
   onEnter: () => void
 }
 
+
+const featureRoutes: Record<string, string> = {
+  fleet: "/logistics",
+  logistics: "/logistics",
+  retail: "/retail",
+  grocery: "/retail",
+  supermarket: "/retail",
+  warehouse: "/warehouse",
+  inventory: "/warehouse",
+  maintenance: "/maintenance",
+  hr: "/hr",
+  human_resources: "/hr",
+  crm: "/crm",
+  documents: "/documents",
+  reports: "/reports",
+  projects: "/projects",
+  accounting: "/accounting",
+};
+
 export default function LandingPage({ onEnter }: LandingPageProps) {
   const [openDrawer, setOpenDrawer] = useState<string | null>(null)
   const [platformStats, setPlatformStats] = useState<{ users: number; activeSessions: number; uptime: number } | null>(null)
@@ -248,7 +267,14 @@ export default function LandingPage({ onEnter }: LandingPageProps) {
             {features.map(f => {
               const Icon = f.icon
               return (
-                <button key={f.id} onClick={() => setOpenDrawer(f.id)}
+                <button key={f.id} onClick={() => {
+              const target = featureRoutes[f.id];
+              if (target) {
+                window.location.assign(target);
+              } else {
+                setOpenDrawer(f.id);
+              }
+            }}
                   className="p-5 bg-gray-50/50 border border-gray-100 rounded-2xl text-right hover:border-gray-200 hover:shadow-md hover:shadow-gray-900/[0.03] hover:-translate-y-0.5 transition-all duration-200 group">
                   <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-all"
                     style={{ backgroundColor: `${f.color}10` }}>

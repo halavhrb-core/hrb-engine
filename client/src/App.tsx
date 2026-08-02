@@ -31,7 +31,7 @@ const DSTPage = lazy(() => import('./pages/owner/reliability/DSTPage'));
 const TLAPage = lazy(() => import('./pages/owner/reliability/TLAPage'));
 const PropertyTestPage = lazy(() => import('./pages/owner/reliability/PropertyTestPage'));
 const ChaosPage = lazy(() => import('./pages/owner/reliability/ChaosPage'));
-const eBPFPage = lazy(() => import('./pages/owner/security/eBPFPage'));
+const EBPFPage = lazy(() => import('./pages/owner/security/eBPFPage'));
 const TEEPage = lazy(() => import('./pages/owner/security/TEEPage'));
 const AttestationPage = lazy(() => import('./pages/owner/security/AttestationPage'));
 const PQCPage = lazy(() => import('./pages/owner/security/PQCPage'));
@@ -271,7 +271,7 @@ function AppContent() {
           <Route path="owner/reliability/tla" element={<RouteGuard><TLAPage /></RouteGuard>} />
           <Route path="owner/reliability/property-test" element={<RouteGuard><PropertyTestPage /></RouteGuard>} />
           <Route path="owner/reliability/chaos" element={<RouteGuard><ChaosPage /></RouteGuard>} />
-          <Route path="owner/security/ebpf" element={<RouteGuard><eBPFPage /></RouteGuard>} />
+          <Route path="owner/security/ebpf" element={<RouteGuard><EBPFPage /></RouteGuard>} />
           <Route path="owner/security/tee" element={<RouteGuard><TEEPage /></RouteGuard>} />
           <Route path="owner/security/attestation" element={<RouteGuard><AttestationPage /></RouteGuard>} />
           <Route path="owner/security/pqc" element={<RouteGuard><PQCPage /></RouteGuard>} />

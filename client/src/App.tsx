@@ -14,7 +14,22 @@ import InvoicesPage from "./pages/InvoicesPage";
 import SparePartsPage from "./pages/SparePartsPage";
 import TripsPage from "./pages/TripsPage";
 import ReadinessPage from "./pages/ReadinessPage";
-
+import Fleet from "./pages/logistics/Fleet";
+import Drivers from "./pages/logistics/Drivers";
+import LogisticsShipments from "./pages/logistics/Shipments";
+import LogisticsTrips from "./pages/logistics/Trips";
+import LogisticsCustomers from "./pages/logistics/Customers";
+import HRDashboard from "./pages/hr/HRDashboard";
+import HREmployees from "./pages/hr/Employees";
+import RetailDashboard from "./pages/retail/RetailDashboard";
+import POSCashier from "./pages/retail/POSCashier";
+import InventoryDashboard from "./pages/inventory/InventoryDashboard";
+import SpareParts from "./pages/inventory/SpareParts";
+import ProjectsDashboard from "./pages/projects/ProjectsDashboard";
+import CRMDashboard from "./pages/crm/CRMDashboard";
+import MonitoringCenter from "./pages/monitoring/MonitoringCenter";
+import IntegrationsDashboard from "./pages/integrations/IntegrationsDashboard";
+import AISettingsPage from "./pages/AISettingsPage";
 function Router() {
   return (
     <Switch>
@@ -28,6 +43,31 @@ function Router() {
       <Route path="/spare-parts" component={SparePartsPage} />
       <Route path="/trips" component={TripsPage} />
       <Route path="/admin/readiness" component={ReadinessPage} />
+      {/* Logistics */}
+      <Route path="/logistics/fleet" component={Fleet} />
+      <Route path="/logistics/drivers" component={Drivers} />
+      <Route path="/logistics/shipments" component={LogisticsShipments} />
+      <Route path="/logistics/trips" component={LogisticsTrips} />
+      <Route path="/logistics/customers" component={LogisticsCustomers} />
+      {/* HR */}
+      <Route path="/hr" component={HRDashboard} />
+      <Route path="/hr/employees" component={HREmployees} />
+      {/* Retail */}
+      <Route path="/retail" component={RetailDashboard} />
+      <Route path="/retail/pos" component={POSCashier} />
+      {/* Inventory */}
+      <Route path="/inventory" component={InventoryDashboard} />
+      <Route path="/inventory/spare-parts" component={SpareParts} />
+      {/* Projects */}
+      <Route path="/projects" component={ProjectsDashboard} />
+      {/* CRM */}
+      <Route path="/crm" component={CRMDashboard} />
+      {/* Monitoring */}
+      <Route path="/monitoring" component={MonitoringCenter} />
+      {/* Integrations */}
+      <Route path="/integrations" component={IntegrationsDashboard} />
+      {/* Settings */}
+      <Route path="/settings/ai" component={AISettingsPage} />
       <Route path="/404" component={NotFound} />
       <Route component={NotFound} />
     </Switch>

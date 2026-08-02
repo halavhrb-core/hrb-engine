@@ -189,3 +189,21 @@ export const systemContracts = mysqlTable("system_contracts", {
 });
 export type SystemContract = typeof systemContracts.$inferSelect;
 export type InsertSystemContract = typeof systemContracts.$inferInsert;
+
+// ── Drivers ──
+export const drivers = mysqlTable("drivers", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull().default(1),
+  name: varchar("name", { length: 255 }).notNull(),
+  nationalId: varchar("nationalId", { length: 20 }),
+  phone: varchar("phone", { length: 20 }).notNull(),
+  email: varchar("email", { length: 255 }),
+  licenseType: varchar("licenseType", { length: 50 }),
+  licenseNumber: varchar("licenseNumber", { length: 50 }),
+  status: mysqlEnum("driverStatus", ["available", "on_trip", "off_duty", "suspended"]).default("available").notNull(),
+  assignedVehicleId: int("assignedVehicleId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Driver = typeof drivers.$inferSelect;
+export type InsertDriver = typeof drivers.$inferInsert;

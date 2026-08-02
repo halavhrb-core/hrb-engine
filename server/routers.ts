@@ -10,9 +10,10 @@ import {
 } from "./db";
 import { getDb } from "./db";
 import { TRPCError } from "@trpc/server";
-import { deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts } from "../drizzle/schema";
+import { deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, drivers } from "../drizzle/schema";
 import { eq, desc, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
+import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 
 export const appRouter = router({
   system: systemRouter,
@@ -59,6 +60,59 @@ export const appRouter = router({
       }))
       .query(async ({ input }) => {
         return await getVehicles(input.page, input.limit, input.search, input.status);
+      }),
+    create: protectedProcedure
+      .input(z.object({
+        plateNumber: z.string().min(1),
+        type: z.enum(['truck', 'van', 'pickup', 'trailer']).default('truck'),
+        make: z.string().optional(),
+        model: z.string().optional(),
+        year: z.number().optional(),
+        color: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        const { vehicles: vehiclesTable } = await import('../drizzle/schema');
+        const [result] = await db.insert(vehiclesTable).values({
+          plateNumber: input.plateNumber,
+          type: input.type,
+          model: input.model ?? null,
+          status: 'active',
+        });
+        return { id: (result as { insertId: number }).insertId };
+      }),
+  }),
+
+  drivers: router({
+    list: publicProcedure.query(async () => {
+      const db = await getDb();
+      if (!db) return [];
+      return db.select().from(drivers);
+    }),
+    create: protectedProcedure
+      .input(z.object({
+        name: z.string().min(1),
+        phone: z.string().min(1),
+        nationalId: z.string().optional(),
+        email: z.string().optional(),
+        licenseType: z.string().optional(),
+        licenseNumber: z.string().optional(),
+      }))
+      .mutation(async ({ input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
+        const [result] = await db.insert(drivers).values({
+          name: input.name,
+          phone: input.phone,
+          nationalId: input.nationalId ?? null,
+          email: input.email ?? null,
+          licenseType: input.licenseType ?? null,
+          licenseNumber: input.licenseNumber ?? null,
+          tenantId: 1,
+          status: 'available',
+        });
+        return { id: (result as { insertId: number }).insertId };
       }),
   }),
 
@@ -349,6 +403,7 @@ export const appRouter = router({
       };
     }),
   }),
+  aiOrchestrator: aiOrchestratorRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

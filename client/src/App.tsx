@@ -4,87 +4,92 @@ import NotFound from "@/pages/NotFound";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+
+// ── Layer 1: Home (Marketing / Landing) ──
 import LandingPage from "./pages/LandingPage";
+
+// ── Layer 2: Dashboard (Command Center) ──
 import Dashboard from "./pages/Dashboard";
-import ShipmentsPage from "./pages/ShipmentsPage";
-import VehiclesPage from "./pages/VehiclesPage";
-import CustomersPage from "./pages/CustomersPage";
-import EmployeesPage from "./pages/EmployeesPage";
-import InvoicesPage from "./pages/InvoicesPage";
-import SparePartsPage from "./pages/SparePartsPage";
-import TripsPage from "./pages/TripsPage";
+
+// ── Layer 2.5: Sector Hub (Sector Selector) ──
+import SectorHub from "./pages/SectorHub";
+
+// ── Layer 3: Business Sectors (Isolated) ──
+import LogisticsSector from "./pages/sectors/LogisticsSector";
+import AccountingSector from "./pages/sectors/AccountingSector";
+import HRSector from "./pages/sectors/HRSector";
+import RetailSector from "./pages/sectors/RetailSector";
+import InventorySector from "./pages/sectors/InventorySector";
+import ProjectsSector from "./pages/sectors/ProjectsSector";
+import CRMSector from "./pages/sectors/CRMSector";
+import MonitoringSector from "./pages/sectors/MonitoringSector";
+import IntegrationsSector from "./pages/sectors/IntegrationsSector";
+import AISector from "./pages/sectors/AISector";
+
+// ── Legacy / Admin ──
 import ReadinessPage from "./pages/ReadinessPage";
-import Fleet from "./pages/logistics/Fleet";
-import Drivers from "./pages/logistics/Drivers";
-import LogisticsShipments from "./pages/logistics/Shipments";
-import LogisticsTrips from "./pages/logistics/Trips";
-import LogisticsCustomers from "./pages/logistics/Customers";
-import HRDashboard from "./pages/hr/HRDashboard";
-import HREmployees from "./pages/hr/Employees";
-import RetailDashboard from "./pages/retail/RetailDashboard";
-import POSCashier from "./pages/retail/POSCashier";
-import InventoryDashboard from "./pages/inventory/InventoryDashboard";
-import SpareParts from "./pages/inventory/SpareParts";
-import ProjectsDashboard from "./pages/projects/ProjectsDashboard";
-import CRMDashboard from "./pages/crm/CRMDashboard";
-import MonitoringCenter from "./pages/monitoring/MonitoringCenter";
-import IntegrationsDashboard from "./pages/integrations/IntegrationsDashboard";
-import AISettingsPage from "./pages/AISettingsPage";
+
 function Router() {
   return (
     <Switch>
+      {/* Layer 1: Home */}
       <Route path="/" component={LandingPage} />
+
+      {/* Layer 2: Dashboard */}
       <Route path="/dashboard" component={Dashboard} />
-      <Route path="/shipments" component={ShipmentsPage} />
-      <Route path="/vehicles" component={VehiclesPage} />
-      <Route path="/customers" component={CustomersPage} />
-      <Route path="/employees" component={EmployeesPage} />
-      <Route path="/invoices" component={InvoicesPage} />
-      <Route path="/spare-parts" component={SparePartsPage} />
-      <Route path="/trips" component={TripsPage} />
+
+      {/* Layer 2.5: Sector Hub */}
+      <Route path="/hub" component={SectorHub} />
+
+      {/* Layer 3: Sectors — each isolated */}
+      <Route path="/sectors/logistics" component={LogisticsSector} />
+      <Route path="/sectors/logistics/:rest*" component={LogisticsSector} />
+
+      <Route path="/sectors/accounting" component={AccountingSector} />
+      <Route path="/sectors/accounting/:rest*" component={AccountingSector} />
+
+      <Route path="/sectors/hr" component={HRSector} />
+      <Route path="/sectors/hr/:rest*" component={HRSector} />
+
+      <Route path="/sectors/retail" component={RetailSector} />
+      <Route path="/sectors/retail/:rest*" component={RetailSector} />
+
+      <Route path="/sectors/inventory" component={InventorySector} />
+      <Route path="/sectors/inventory/:rest*" component={InventorySector} />
+
+      <Route path="/sectors/projects" component={ProjectsSector} />
+      <Route path="/sectors/projects/:rest*" component={ProjectsSector} />
+
+      <Route path="/sectors/crm" component={CRMSector} />
+      <Route path="/sectors/crm/:rest*" component={CRMSector} />
+
+      <Route path="/sectors/monitoring" component={MonitoringSector} />
+      <Route path="/sectors/monitoring/:rest*" component={MonitoringSector} />
+
+      <Route path="/sectors/integrations" component={IntegrationsSector} />
+      <Route path="/sectors/integrations/:rest*" component={IntegrationsSector} />
+
+      <Route path="/sectors/ai" component={AISector} />
+      <Route path="/sectors/ai/:rest*" component={AISector} />
+
+      {/* Admin */}
       <Route path="/admin/readiness" component={ReadinessPage} />
-      {/* Logistics */}
-      <Route path="/logistics/fleet" component={Fleet} />
-      <Route path="/logistics/drivers" component={Drivers} />
-      <Route path="/logistics/shipments" component={LogisticsShipments} />
-      <Route path="/logistics/trips" component={LogisticsTrips} />
-      <Route path="/logistics/customers" component={LogisticsCustomers} />
-      {/* HR */}
-      <Route path="/hr" component={HRDashboard} />
-      <Route path="/hr/employees" component={HREmployees} />
-      {/* Retail */}
-      <Route path="/retail" component={RetailDashboard} />
-      <Route path="/retail/pos" component={POSCashier} />
-      {/* Inventory */}
-      <Route path="/inventory" component={InventoryDashboard} />
-      <Route path="/inventory/spare-parts" component={SpareParts} />
-      {/* Projects */}
-      <Route path="/projects" component={ProjectsDashboard} />
-      {/* CRM */}
-      <Route path="/crm" component={CRMDashboard} />
-      {/* Monitoring */}
-      <Route path="/monitoring" component={MonitoringCenter} />
-      {/* Integrations */}
-      <Route path="/integrations" component={IntegrationsDashboard} />
-      {/* Settings */}
-      <Route path="/settings/ai" component={AISettingsPage} />
-      <Route path="/404" component={NotFound} />
+
+      {/* 404 */}
       <Route component={NotFound} />
     </Switch>
   );
 }
 
-function App() {
+export default function App() {
   return (
     <ErrorBoundary>
-      <ThemeProvider defaultTheme="dark">
+        <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
-          <Toaster />
           <Router />
+          <Toaster />
         </TooltipProvider>
       </ThemeProvider>
     </ErrorBoundary>
   );
 }
-
-export default App;

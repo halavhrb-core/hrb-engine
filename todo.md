@@ -22,11 +22,40 @@
 - [x] اختيار النموذج المناسب حسب نوع المهمة
 
 ## Phase 4: GitHub Push + Checkpoint
-- [ ] GitHub Push إلى hrb-frontend
-- [ ] حفظ Checkpoint نهائي
+- [x] GitHub Push إلى halavhrb-core/hrb-engine (main) — 103 objects pushed
+- [x] حفظ Checkpoint نهائي — version: 5145d881
 
 ## المستقبل
-- [ ] Microsoft Auth (Azure AD) للمستخدمين المؤسسيين
-- [ ] تفعيل وثيقة تأمين البضائع (Carrier's Liability)
-- [ ] ربط n8n Webhook لأتمتة التأمين
-- [ ] OTP للسائقين عبر SMS
+## وثيقة القرار الهندسي الإلزامي — Enterprise Business Operating System
+
+### المرحلة 1: إعادة هيكلة معمارية 3 طبقات ✅
+- [x] إعادة تصميم Home كواجهة تعريفية/تسويقية فقط (بدون أدوات تشغيل)
+- [x] إنشاء SectorHub — صفحة اختيار القطاع (12 قطاع)
+- [x] إنشاء SectorLayout منفصل لكل قطاع (عزل كامل + Drawer Mobile)
+- [x] تحديث App.tsx بالطبقات الثلاث
+
+### المرحلة 2: Dashboard مركز القيادة ✅
+- [x] KPIs حقيقية من قاعدة البيانات (إيرادات، شحنات، مركبات، عملاء)
+- [x] Revenue Area Chart + Shipment Pie Chart
+- [x] System Health bars
+- [x] Sector Shortcuts (8 قطاعات)
+- [x] لا يعرض أي قطاع داخله
+
+### المرحلة 3: قطاعات العمل المعزولة ✅
+- [x] LogisticsSector — Fleet, Drivers, Shipments, Trips, Customers
+- [x] AccountingSector — Ledger, Journal, ZATCA, Reports
+- [x] HRSector — Employees, Payroll, Leaves, Performance
+- [x] RetailSector — POS, Products, Invoices
+- [x] InventorySector — Items, Movements, Spare Parts
+- [x] ProjectsSector — BOQ, Schedule, Claims, Quality
+- [x] CRMSector — Clients, Quotations, Contracts
+- [x] MonitoringSector — Cameras, Sensors
+- [x] IntegrationsSector — ZATCA, n8n, Microsoft
+- [x] AISector — 6 مساعدين متخصصين + Model Routing
+
+### المستقبل
+- [ ] Microsoft Azure AD authentication
+- [ ] n8n webhook لأتمتة التأمين (Carrier's Liability 1M SAR)
+- [ ] OTP SMS لتوقيع استلام الشحنات
+- [ ] ZATCA Phase 2 full integration
+- [ ] Monsha'at SME support integration

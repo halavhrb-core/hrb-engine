@@ -74,7 +74,7 @@ export default function InventorySector() {
                   <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر المستودع"/></SelectTrigger>
                   <SelectContent style={DLGCLS}>{whList.map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
                 </Select>
-                <Select onValueChange={v=>setNewMove({...newMove,type:v})}>
+                <Select onValueChange={v=>setNewMove({...newMove,type:v as "in"|"out"|"transfer"|"adjustment"})}>
                   <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="نوع الحركة"/></SelectTrigger>
                   <SelectContent style={DLGCLS}>
                     {[["in","وارد"],["out","صادر"],["transfer","تحويل"],["adjust","تسوية"]].map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}

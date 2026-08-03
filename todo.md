@@ -97,3 +97,21 @@
 - [x] IntegrationsSector.tsx: تكاملات + مفاتيح API (DB حقيقي)
 - [x] TypeScript: 0 errors
 - [x] Checkpoint: version bf079f6f
+
+### Phase 3 Orchestration — hrb-phase3-orchestration (2026-08-03)
+- [x] إنشاء فرع hrb-phase3-orchestration
+- [x] تصحيح الهوية الرسمية: منصة HRB لإدارة الأعمال / HRB Business Management Platform
+- [x] إصلاح backend_unavailable: إضافة عمود assignedDriverId إلى vehicles
+- [x] جداول جديدة: ai_providers, ai_usage_log, oauth_providers, tenants, accounting_periods, cost_centers, audit_trail
+- [x] AI Provider Registry: server/routers/aiProviders.ts (7 procedures)
+- [x] AI Provider Registry UI: AIProvidersPage.tsx (8 مزودين + مخصص)
+- [x] Microsoft OAuth Config: server/routers/msOAuth.ts (5 procedures + PKCE URL builder)
+- [x] Microsoft OAuth UI: MicrosoftOAuthPage.tsx
+- [x] دليل الحسابات: 47 حساب (أصول/خصوم/ملكية/إيرادات/مصروفات)
+- [x] فترات محاسبية + مراكز تكلفة + سجل تدقيق
+- [x] مصفوفة التحقق: PHASE3_VERIFICATION_MATRIX.md
+- [x] TypeScript: 0 errors
+- [ ] Microsoft OAuth فعلي (يحتاج Azure App Registration من المسؤول)
+- [ ] مفاتيح AI Providers (تُضاف في Secrets بموافقة صريحة)
+- [ ] إقفال الفترات المحاسبية (Phase 4)
+- [ ] Tenant isolation متعدد (Phase 4)

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Mail, MessageSquare, Hash, Percent, Puzzle, Palette, Key, ChevronLeft, CheckCircle, AlertCircle } from "lucide-react";
+import { Mail, MessageSquare, Hash, Percent, Puzzle, Palette, Key, ChevronLeft, CheckCircle, AlertCircle, Brain, Shield } from "lucide-react";
+import { Link } from "wouter";
 
 interface SettingSection {
   id: string;
@@ -20,6 +21,8 @@ const sections: SettingSection[] = [
   { id: "zatca", name: "الفاتورة الإلكترونية ZATCA", icon: CheckCircle, color: "text-teal-600", bg: "bg-teal-100", description: "الربط المباشر مع هيئة الزكاة والدخل — المرحلة الثانية", status: "not_configured" },
   { id: "apps", name: "إدارة التطبيقات", icon: Puzzle, color: "text-purple-600", bg: "bg-purple-100", description: "تفعيل وتعطيل وحدات المنصة", status: "configured" },
   { id: "api", name: "مفاتيح API", icon: Key, color: "text-slate-600", bg: "bg-slate-100", description: "مفاتيح الوصول للتكاملات الخارجية", status: "partial" },
+  { id: "ai-providers", name: "مزودو الذكاء الاصطناعي", icon: Brain, color: "text-cyan-600", bg: "bg-cyan-100", description: "سجل مزودي AI: OpenAI، Gemini، Claude، DeepSeek، Manus", status: "not_configured" },
+  { id: "microsoft-oauth", name: "تسجيل الدخول Microsoft", icon: Shield, color: "text-blue-600", bg: "bg-blue-100", description: "Microsoft OAuth 2.0 / OIDC — PKCE Flow للأفراد والمؤسسات", status: "not_configured" },
 ];
 
 const statusConfig = {
@@ -192,4 +195,3 @@ export default function SystemSettingsPage() {
     </div>
   );
 }
-

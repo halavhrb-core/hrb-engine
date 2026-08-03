@@ -33,6 +33,8 @@ import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import PrintTemplatesPage from './pages/settings/PrintTemplatesPage';
 import ActivityLogPage from './pages/settings/ActivityLogPage';
 import SystemSettingsPage from './pages/settings/SystemSettingsPage';
+import AIProvidersPage from './pages/settings/AIProvidersPage';
+import MicrosoftOAuthPage from './pages/settings/MicrosoftOAuthPage';
 
 function Router() {
   return (
@@ -81,6 +83,8 @@ function Router() {
         <Route path="/settings/print-templates" component={PrintTemplatesPage} />
         <Route path="/settings/activity-log" component={ActivityLogPage} />
         <Route path="/settings" component={SystemSettingsPage} />
+        <Route path="/settings/ai-providers" component={AIProvidersPage} />
+        <Route path="/settings/microsoft-oauth" component={MicrosoftOAuthPage} />
         <Route path="/sectors/maintenance" component={MaintenanceSector} />
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 

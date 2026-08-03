@@ -730,7 +730,8 @@ export type ReviewCase = typeof reviewCases.$inferSelect;
 /** Audit Logs — سجل التدقيق الغير قابل للحذف */
 export const auditLogs = mysqlTable('audit_logs', {
   id: int('id').autoincrement().primaryKey(),
-  tenantId: int('tenant_id').notNull(),
+  // Keep audit tenant identifiers aligned with authenticated user identities.
+  tenantId: varchar('tenantId', { length: 64 }).default('default'),
   userId: int('user_id'),
   action: varchar('action', { length: 128 }).notNull(),
   entityType: varchar('entity_type', { length: 64 }).notNull(),
@@ -738,7 +739,9 @@ export const auditLogs = mysqlTable('audit_logs', {
   oldValue: json('old_value'),
   newValue: json('new_value'),
   ipAddress: varchar('ip_address', { length: 45 }),
-  userAgent: varchar('user_agent', { length: 512 }),
+  userAgent: text('userAgent'),
+  metadata: json('metadata'),
+  auditStatus: mysqlEnum('auditStatus', ['success', 'failure', 'blocked']).default('success').notNull(),
   deviceId: varchar('device_id', { length: 128 }),
   hashChain: varchar('hash_chain', { length: 64 }),
   createdAt: timestamp('created_at').defaultNow().notNull(),

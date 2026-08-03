@@ -51,6 +51,7 @@ const MonitoringSector = lazy(() => import('./pages/sectors/MonitoringSector'));
 const IntegrationsSector = lazy(() => import('./pages/sectors/IntegrationsSector'));
 const AISector = lazy(() => import('./pages/sectors/AISector'));
 const MaintenanceSector = lazy(() => import('./pages/sectors/MaintenanceSector'));
+const AuditReadinessPage = lazy(() => import('./pages/sectors/AuditReadiness'));
 const POSCashier = lazy(() => import('./pages/retail/POSCashier'));
 const RetailProducts = lazy(() => import('./pages/retail/RetailProducts'));
 const RetailCustomers = lazy(() => import('./pages/retail/RetailCustomers'));
@@ -369,6 +370,8 @@ function AppContent() {
           <Route path="admin/tenants" element={<RouteGuard><Tenants /></RouteGuard>} />
           {/* Sectors Hub + Manus Sector Pages */}
           <Route path="hub" element={<SectorHub />} />
+          <Route path="audit-readiness" element={<AuditReadinessPage />} />
+          <Route path="sectors/audit-readiness" element={<AuditReadinessPage />} />
           <Route path="sectors/accounting" element={<AccountingSector />} />
           <Route path="sectors/accounting/*" element={<AccountingSector />} />
           <Route path="sectors/logistics" element={<LogisticsSector />} />

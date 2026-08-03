@@ -14,6 +14,12 @@ import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { organizationsRouter } from "./routers/organizations";
 import { approvalsRouter } from "./routers/approvals";
 import { insuranceClaimsRouter } from "./routers/insuranceClaims";
+import { auditLogsRouter } from "./routers/auditLogs";
+import { pendingEventsRouter } from "./routers/pendingEvents";
+import { reconciliationRouter } from "./routers/reconciliation";
+import { documentExtractionsRouter } from "./routers/documentExtractions";
+import { rbacRouter } from "./routers/rbac";
+import { auditReadinessRouter } from "./routers/auditReadiness";
 
 export const appRouter = router({
   system: systemRouter,
@@ -37,6 +43,12 @@ export const appRouter = router({
   organizations: organizationsRouter,
   approvals: approvalsRouter,
   insuranceClaims: insuranceClaimsRouter,
+  auditLogs: auditLogsRouter,
+  pendingEvents: pendingEventsRouter,
+  reconciliation: reconciliationRouter,
+  documentExtractions: documentExtractionsRouter,
+  rbac: rbacRouter,
+  auditReadiness: auditReadinessRouter,
 });
 
 export type AppRouter = typeof appRouter;

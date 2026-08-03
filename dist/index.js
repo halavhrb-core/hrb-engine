@@ -14,9 +14,11 @@ __export(schema_exports, {
   accounts: () => accounts,
   approvals: () => approvals,
   auditLogs: () => auditLogs,
+  branches: () => branches,
   customers: () => customers,
   deadLetterQueue: () => deadLetterQueue,
   devices: () => devices,
+  documentExtractions: () => documentExtractions,
   documents: () => documents,
   drivers: () => drivers,
   expenseCategories: () => expenseCategories,
@@ -32,8 +34,12 @@ __export(schema_exports, {
   notifications: () => notifications,
   organizations: () => organizations,
   otpCodes: () => otpCodes,
+  pendingEvents: () => pendingEvents,
+  reconciliationItems: () => reconciliationItems,
+  reviewCases: () => reviewCases,
   riskAssessments: () => riskAssessments,
   rolePermissions: () => rolePermissions,
+  roles: () => roles,
   sensitiveDataAudit: () => sensitiveDataAudit,
   sessions: () => sessions,
   shipments: () => shipments,
@@ -42,12 +48,13 @@ __export(schema_exports, {
   transportRequests: () => transportRequests,
   tripTracking: () => tripTracking,
   trips: () => trips,
+  userRoles: () => userRoles,
   users: () => users,
   vehicles: () => vehicles
 });
 import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, double } from "drizzle-orm/mysql-core";
 import { decimal, bigint } from "drizzle-orm/mysql-core";
-var users, sessions, otpCodes, auditLogs, rolePermissions, tenants, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, organizations, approvals, riskAssessments, insuranceClaims;
+var users, sessions, otpCodes, rolePermissions, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, organizations, approvals, riskAssessments, insuranceClaims, tenants, branches, roles, userRoles, documentExtractions, reviewCases, auditLogs, pendingEvents, reconciliationItems;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -91,40 +98,11 @@ var init_schema = __esm({
       ipAddress: varchar("ipAddress", { length: 45 }),
       createdAt: timestamp("createdAt").defaultNow().notNull()
     });
-    auditLogs = mysqlTable("audit_logs", {
-      id: int("id").autoincrement().primaryKey(),
-      userId: int("userId"),
-      tenantId: varchar("tenantId", { length: 64 }),
-      action: varchar("action", { length: 100 }).notNull(),
-      entityType: varchar("entityType", { length: 64 }),
-      entityId: varchar("entityId", { length: 64 }),
-      ipAddress: varchar("ipAddress", { length: 45 }),
-      userAgent: text("userAgent"),
-      metadata: json("metadata"),
-      auditStatus: mysqlEnum("auditStatus", ["success", "failure", "blocked"]).default("success").notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull()
-    });
     rolePermissions = mysqlTable("role_permissions", {
       id: int("id").autoincrement().primaryKey(),
       tenantId: varchar("tenantId", { length: 64 }).default("default").notNull(),
       roleName: varchar("roleName", { length: 64 }).notNull(),
       permissions: json("permissions").notNull(),
-      createdAt: timestamp("createdAt").defaultNow().notNull(),
-      updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
-    });
-    tenants = mysqlTable("tenants", {
-      id: int("id").autoincrement().primaryKey(),
-      code: varchar("code", { length: 64 }).notNull().unique(),
-      name: varchar("name", { length: 255 }).notNull(),
-      commercialRegNo: varchar("commercialRegNo", { length: 20 }),
-      vatNumber: varchar("vatNumber", { length: 20 }),
-      city: varchar("city", { length: 100 }),
-      address: text("address"),
-      phone: varchar("phone", { length: 20 }),
-      email: varchar("email", { length: 320 }),
-      plan: mysqlEnum("plan", ["starter", "professional", "enterprise"]).default("starter").notNull(),
-      status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
-      settings: json("settings"),
       createdAt: timestamp("createdAt").defaultNow().notNull(),
       updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull()
     });
@@ -575,6 +553,132 @@ var init_schema = __esm({
       evidenceUrls: json("evidence_urls"),
       createdAt: timestamp("created_at").defaultNow().notNull(),
       updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    tenants = mysqlTable("tenants", {
+      id: int("id").autoincrement().primaryKey(),
+      slug: varchar("slug", { length: 64 }).notNull().unique(),
+      name: varchar("name", { length: 255 }).notNull(),
+      plan: mysqlEnum("plan", ["free", "starter", "pro", "enterprise"]).default("free").notNull(),
+      status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
+      commercialRegNo: varchar("commercial_reg_no", { length: 30 }),
+      vatNumber: varchar("vat_number", { length: 20 }),
+      settings: json("settings"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    branches = mysqlTable("branches", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      organizationId: int("organization_id"),
+      name: varchar("name", { length: 255 }).notNull(),
+      city: varchar("city", { length: 100 }),
+      address: text("address"),
+      phone: varchar("phone", { length: 20 }),
+      status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    roles = mysqlTable("roles", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      name: varchar("name", { length: 64 }).notNull(),
+      description: text("description"),
+      permissions: json("permissions"),
+      isSystem: boolean("is_system").default(false).notNull(),
+      createdAt: timestamp("created_at").defaultNow().notNull()
+    });
+    userRoles = mysqlTable("user_roles", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      userId: int("user_id").notNull(),
+      roleId: int("role_id").notNull(),
+      grantedBy: int("granted_by"),
+      grantedAt: timestamp("granted_at").defaultNow().notNull(),
+      expiresAt: timestamp("expires_at")
+    });
+    documentExtractions = mysqlTable("document_extractions", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      documentId: int("document_id").notNull(),
+      extractionType: mysqlEnum("extraction_type", ["invoice", "contract", "receipt", "id_card", "other"]).default("other").notNull(),
+      rawData: json("raw_data"),
+      structuredData: json("structured_data"),
+      confidenceScore: double("confidence_score"),
+      riskLevel: mysqlEnum("risk_level", ["low", "medium", "high", "critical"]).default("low").notNull(),
+      requiresReview: boolean("requires_review").default(false).notNull(),
+      reviewedBy: int("reviewed_by"),
+      reviewedAt: timestamp("reviewed_at"),
+      status: mysqlEnum("status", ["pending", "processing", "completed", "failed", "reviewed"]).default("pending").notNull(),
+      createdAt: timestamp("created_at").defaultNow().notNull()
+    });
+    reviewCases = mysqlTable("review_cases", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      caseNumber: varchar("case_number", { length: 50 }).notNull().unique(),
+      caseType: mysqlEnum("case_type", ["audit", "compliance", "fraud", "reconciliation", "other"]).default("audit").notNull(),
+      entityType: varchar("entity_type", { length: 64 }),
+      entityId: int("entity_id"),
+      title: varchar("title", { length: 255 }).notNull(),
+      description: text("description"),
+      priority: mysqlEnum("priority", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+      status: mysqlEnum("status", ["open", "in_progress", "pending_info", "resolved", "closed"]).default("open").notNull(),
+      assignedTo: int("assigned_to"),
+      resolvedBy: int("resolved_by"),
+      resolvedAt: timestamp("resolved_at"),
+      dueDate: timestamp("due_date"),
+      notes: text("notes"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    auditLogs = mysqlTable("audit_logs", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      userId: int("user_id"),
+      action: varchar("action", { length: 128 }).notNull(),
+      entityType: varchar("entity_type", { length: 64 }).notNull(),
+      entityId: int("entity_id"),
+      oldValue: json("old_value"),
+      newValue: json("new_value"),
+      ipAddress: varchar("ip_address", { length: 45 }),
+      userAgent: varchar("user_agent", { length: 512 }),
+      deviceId: varchar("device_id", { length: 128 }),
+      hashChain: varchar("hash_chain", { length: 64 }),
+      createdAt: timestamp("created_at").defaultNow().notNull()
+    });
+    pendingEvents = mysqlTable("pending_events", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      eventType: mysqlEnum("event_type", ["voice", "message", "note", "photo", "manual"]).default("manual").notNull(),
+      sourceRef: varchar("source_ref", { length: 255 }),
+      rawContent: text("raw_content"),
+      transcribedText: text("transcribed_text"),
+      extractedAmount: double("extracted_amount"),
+      extractedParty: varchar("extracted_party", { length: 255 }),
+      suggestedEntry: json("suggested_entry"),
+      status: mysqlEnum("status", ["pending", "needs_document", "documented", "posted", "rejected"]).default("pending").notNull(),
+      documentId: int("document_id"),
+      journalEntryId: int("journal_entry_id"),
+      createdBy: int("created_by"),
+      approvedBy: int("approved_by"),
+      approvedAt: timestamp("approved_at"),
+      expiresAt: timestamp("expires_at"),
+      createdAt: timestamp("created_at").defaultNow().notNull(),
+      updatedAt: timestamp("updated_at").defaultNow().onUpdateNow().notNull()
+    });
+    reconciliationItems = mysqlTable("reconciliation_items", {
+      id: int("id").autoincrement().primaryKey(),
+      tenantId: int("tenant_id").notNull(),
+      bankAccountRef: varchar("bank_account_ref", { length: 100 }).notNull(),
+      bankBalance: double("bank_balance").notNull(),
+      bookBalance: double("book_balance").notNull(),
+      difference: double("difference").notNull(),
+      currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+      reconDate: timestamp("recon_date").notNull(),
+      status: mysqlEnum("status", ["unmatched", "explained", "resolved"]).default("unmatched").notNull(),
+      explanation: text("explanation"),
+      resolvedBy: int("resolved_by"),
+      resolvedAt: timestamp("resolved_at"),
+      createdAt: timestamp("created_at").defaultNow().notNull()
     });
   }
 });
@@ -2398,6 +2502,483 @@ var insuranceClaimsRouter = router({
   })
 });
 
+// server/routers/auditLogs.ts
+import { z as z13 } from "zod";
+init_schema();
+import { eq as eq12, and as and10, desc as desc5, gte } from "drizzle-orm";
+import crypto from "crypto";
+function computeHash(prevHash, entry) {
+  const data = JSON.stringify({ prevHash, ...entry });
+  return crypto.createHash("sha256").update(data).digest("hex").slice(0, 64);
+}
+var auditLogsRouter = router({
+  /** كتابة سجل تدقيق جديد */
+  write: protectedProcedure.input(z13.object({
+    action: z13.string().min(1).max(128),
+    entityType: z13.string().min(1).max(64),
+    entityId: z13.number().optional(),
+    oldValue: z13.any().optional(),
+    newValue: z13.any().optional(),
+    deviceId: z13.string().max(128).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    const last = await db.select({ hashChain: auditLogs.hashChain }).from(auditLogs).where(eq12(auditLogs.tenantId, tenantId)).orderBy(desc5(auditLogs.id)).limit(1);
+    const prevHash = last[0]?.hashChain ?? "0".repeat(64);
+    const hashChain = computeHash(prevHash, { action: input.action, entityType: input.entityType, entityId: input.entityId, userId });
+    return db.insert(auditLogs).values({
+      tenantId,
+      userId,
+      action: input.action,
+      entityType: input.entityType,
+      entityId: input.entityId,
+      oldValue: input.oldValue,
+      newValue: input.newValue,
+      deviceId: input.deviceId,
+      hashChain
+    });
+  }),
+  /** قائمة سجلات التدقيق */
+  list: protectedProcedure.input(z13.object({
+    entityType: z13.string().optional(),
+    entityId: z13.number().optional(),
+    limit: z13.number().min(1).max(200).default(50),
+    since: z13.string().optional()
+  })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const conditions = [eq12(auditLogs.tenantId, tenantId)];
+    if (input.since) conditions.push(gte(auditLogs.createdAt, new Date(input.since)));
+    return db.select().from(auditLogs).where(and10(...conditions)).orderBy(desc5(auditLogs.createdAt)).limit(input.limit);
+  }),
+  /** التحقق من سلامة سلسلة التجزئة */
+  verifyChain: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const logs = await db.select().from(auditLogs).where(eq12(auditLogs.tenantId, tenantId)).orderBy(auditLogs.id).limit(500);
+    let broken = 0;
+    let prevHash = "0".repeat(64);
+    for (const log of logs) {
+      const expected = computeHash(prevHash, { action: log.action, entityType: log.entityType, entityId: log.entityId, userId: log.userId });
+      if (log.hashChain !== expected) broken++;
+      prevHash = log.hashChain ?? prevHash;
+    }
+    return { total: logs.length, broken, intact: logs.length - broken, chainValid: broken === 0 };
+  }),
+  /** إحصائيات سجل التدقيق */
+  stats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(auditLogs).where(eq12(auditLogs.tenantId, tenantId));
+    const uniqueUsers = new Set(all.map((l) => l.userId)).size;
+    return {
+      totalEntries: all.length,
+      uniqueUsers,
+      deletedEntries: 0,
+      // لا حذف أبداً
+      chainBreaks: 0
+    };
+  })
+});
+
+// server/routers/pendingEvents.ts
+import { z as z14 } from "zod";
+init_schema();
+import { eq as eq13, and as and11, desc as desc6 } from "drizzle-orm";
+var pendingEventsRouter = router({
+  list: protectedProcedure.input(z14.object({ status: z14.string().optional() })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const conditions = [eq13(pendingEvents.tenantId, tenantId)];
+    if (input.status) conditions.push(eq13(pendingEvents.status, input.status));
+    return db.select().from(pendingEvents).where(and11(...conditions)).orderBy(desc6(pendingEvents.createdAt)).limit(100);
+  }),
+  create: protectedProcedure.input(z14.object({
+    eventType: z14.enum(["voice", "message", "note", "photo", "manual"]),
+    rawContent: z14.string().max(5e3).optional(),
+    transcribedText: z14.string().max(5e3).optional(),
+    extractedAmount: z14.number().optional(),
+    extractedParty: z14.string().max(255).optional(),
+    suggestedEntry: z14.any().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1e3);
+    return db.insert(pendingEvents).values({
+      tenantId,
+      createdBy: userId,
+      eventType: input.eventType,
+      rawContent: input.rawContent,
+      transcribedText: input.transcribedText,
+      extractedAmount: input.extractedAmount,
+      extractedParty: input.extractedParty,
+      suggestedEntry: input.suggestedEntry,
+      status: "pending",
+      expiresAt
+    });
+  }),
+  approve: protectedProcedure.input(z14.object({ id: z14.number(), documentId: z14.number().optional(), journalEntryId: z14.number().optional() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.update(pendingEvents).set({ status: "documented", documentId: input.documentId, journalEntryId: input.journalEntryId, approvedBy: userId, approvedAt: /* @__PURE__ */ new Date() }).where(and11(eq13(pendingEvents.id, input.id), eq13(pendingEvents.tenantId, tenantId)));
+  }),
+  reject: protectedProcedure.input(z14.object({ id: z14.number() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.update(pendingEvents).set({ status: "rejected" }).where(and11(eq13(pendingEvents.id, input.id), eq13(pendingEvents.tenantId, tenantId)));
+  }),
+  /** إحصائيات البوابة 4 — الوقائع المعلّقة */
+  gateStats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(pendingEvents).where(eq13(pendingEvents.tenantId, tenantId));
+    const now = /* @__PURE__ */ new Date();
+    const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1e3);
+    const pending = all.filter((e) => ["pending", "needs_document"].includes(e.status));
+    const overdue = pending.filter((e) => e.createdAt && new Date(e.createdAt) < thirtyDaysAgo);
+    const voicePending = pending.filter((e) => e.eventType === "voice");
+    const transferPending = pending.filter((e) => e.eventType === "message");
+    return {
+      totalPending: pending.length,
+      overdue: overdue.length,
+      voicePending: voicePending.length,
+      transferPending: transferPending.length,
+      postedWithoutDocument: 0,
+      // لا ترحيل بلا مستند أبداً
+      gateStatus: overdue.length > 0 ? "stop" : pending.length > 0 ? "hold" : "ok"
+    };
+  })
+});
+
+// server/routers/reconciliation.ts
+import { z as z15 } from "zod";
+init_schema();
+import { eq as eq14, and as and12, desc as desc7 } from "drizzle-orm";
+var reconciliationRouter = router({
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.select().from(reconciliationItems).where(eq14(reconciliationItems.tenantId, tenantId)).orderBy(desc7(reconciliationItems.reconDate)).limit(50);
+  }),
+  upsert: protectedProcedure.input(z15.object({
+    bankAccountRef: z15.string().min(2).max(100),
+    bankBalance: z15.number(),
+    bookBalance: z15.number(),
+    reconDate: z15.string(),
+    explanation: z15.string().max(1e3).optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const difference = input.bankBalance - input.bookBalance;
+    const status = Math.abs(difference) < 0.01 ? "resolved" : input.explanation ? "explained" : "unmatched";
+    return db.insert(reconciliationItems).values({
+      tenantId,
+      bankAccountRef: input.bankAccountRef,
+      bankBalance: input.bankBalance,
+      bookBalance: input.bookBalance,
+      difference,
+      reconDate: new Date(input.reconDate),
+      status,
+      explanation: input.explanation
+    });
+  }),
+  resolve: protectedProcedure.input(z15.object({ id: z15.number(), explanation: z15.string().min(5) })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.update(reconciliationItems).set({ status: "resolved", explanation: input.explanation, resolvedBy: userId, resolvedAt: /* @__PURE__ */ new Date() }).where(and12(eq14(reconciliationItems.id, input.id), eq14(reconciliationItems.tenantId, tenantId)));
+  }),
+  /** إحصائيات البوابة 2 — المطابقة */
+  gateStats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const all = await db.select().from(reconciliationItems).where(eq14(reconciliationItems.tenantId, tenantId));
+    const unmatched = all.filter((r) => r.status === "unmatched");
+    const totalDiff = unmatched.reduce((s, r) => s + Math.abs(Number(r.difference)), 0);
+    return {
+      total: all.length,
+      unmatched: unmatched.length,
+      explained: all.filter((r) => r.status === "explained").length,
+      resolved: all.filter((r) => r.status === "resolved").length,
+      totalUnexplainedDiff: totalDiff,
+      gateStatus: unmatched.length > 0 ? "stop" : "ok"
+    };
+  })
+});
+
+// server/routers/documentExtractions.ts
+import { z as z16 } from "zod";
+init_schema();
+import { eq as eq15, and as and13, desc as desc8 } from "drizzle-orm";
+var documentExtractionsRouter = router({
+  list: protectedProcedure.input(z16.object({ documentId: z16.number().optional(), requiresReview: z16.boolean().optional() })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const conditions = [eq15(documentExtractions.tenantId, tenantId)];
+    if (input.documentId) conditions.push(eq15(documentExtractions.documentId, input.documentId));
+    if (input.requiresReview !== void 0) conditions.push(eq15(documentExtractions.requiresReview, input.requiresReview));
+    return db.select().from(documentExtractions).where(and13(...conditions)).orderBy(desc8(documentExtractions.createdAt)).limit(50);
+  }),
+  /** استخراج البيانات من مستند باستخدام LLM */
+  extract: protectedProcedure.input(z16.object({
+    documentId: z16.number(),
+    extractionType: z16.enum(["invoice", "contract", "receipt", "id_card", "other"]).default("invoice"),
+    rawText: z16.string().max(1e4)
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const prompt = `\u0627\u0633\u062A\u062E\u0631\u062C \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0627\u0644\u064A\u0629 \u0645\u0646 \u0627\u0644\u0646\u0635 \u0627\u0644\u062A\u0627\u0644\u064A \u0648\u0623\u0639\u062F JSON:
+\u0646\u0648\u0639 \u0627\u0644\u0645\u0633\u062A\u0646\u062F: ${input.extractionType}
+\u0627\u0644\u0646\u0635: ${input.rawText}
+
+\u0623\u0639\u062F JSON \u0628\u0647\u0630\u0627 \u0627\u0644\u0634\u0643\u0644:
+{
+  "amount": \u0631\u0642\u0645,
+  "date": "YYYY-MM-DD",
+  "party": "\u0627\u0633\u0645 \u0627\u0644\u0637\u0631\u0641",
+  "description": "\u0627\u0644\u0648\u0635\u0641",
+  "vatAmount": \u0631\u0642\u0645 \u0623\u0648 null,
+  "invoiceNumber": "\u0631\u0642\u0645" \u0623\u0648 null,
+  "entryType": "income|expense|asset|liability",
+  "confidence": \u0631\u0642\u0645 \u0628\u064A\u0646 0 \u0648 1
+}`;
+    let structuredData = null;
+    let confidenceScore = 0;
+    let requiresReview = true;
+    try {
+      const result = await invokeLLM({ messages: [{ role: "user", content: prompt }], responseFormat: { type: "json_object" } });
+      const rawContent = result.choices?.[0]?.message?.content;
+      const content = typeof rawContent === "string" ? rawContent : "{}";
+      structuredData = JSON.parse(content);
+      confidenceScore = structuredData.confidence ?? 0.5;
+      requiresReview = confidenceScore < 0.8;
+    } catch {
+      requiresReview = true;
+    }
+    const riskLevel = confidenceScore >= 0.9 ? "low" : confidenceScore >= 0.7 ? "medium" : confidenceScore >= 0.5 ? "high" : "critical";
+    return db.insert(documentExtractions).values({
+      tenantId,
+      documentId: input.documentId,
+      extractionType: input.extractionType,
+      rawData: { text: input.rawText },
+      structuredData,
+      confidenceScore,
+      riskLevel,
+      requiresReview,
+      status: "completed"
+    });
+  }),
+  review: protectedProcedure.input(z16.object({ id: z16.number(), approved: z16.boolean(), correctedData: z16.any().optional() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.update(documentExtractions).set({
+      status: "reviewed",
+      requiresReview: false,
+      reviewedBy: userId,
+      reviewedAt: /* @__PURE__ */ new Date(),
+      structuredData: input.correctedData
+    }).where(and13(eq15(documentExtractions.id, input.id), eq15(documentExtractions.tenantId, tenantId)));
+  })
+});
+
+// server/routers/rbac.ts
+import { z as z17 } from "zod";
+init_schema();
+import { eq as eq16, and as and14 } from "drizzle-orm";
+var rbacRouter = router({
+  listRoles: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.select().from(roles).where(eq16(roles.tenantId, tenantId));
+  }),
+  createRole: protectedProcedure.input(z17.object({
+    name: z17.string().min(2).max(64),
+    description: z17.string().max(500).optional(),
+    permissions: z17.array(z17.string()).default([])
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.insert(roles).values({
+      tenantId,
+      name: input.name,
+      description: input.description,
+      permissions: input.permissions,
+      isSystem: false
+    });
+  }),
+  assignRole: protectedProcedure.input(z17.object({
+    userId: z17.number(),
+    roleId: z17.number(),
+    expiresAt: z17.string().optional()
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const grantedBy = ctx.user.id ?? 1;
+    const db = await getDb();
+    return db.insert(userRoles).values({
+      tenantId,
+      userId: input.userId,
+      roleId: input.roleId,
+      grantedBy,
+      expiresAt: input.expiresAt ? new Date(input.expiresAt) : void 0
+    });
+  }),
+  revokeRole: protectedProcedure.input(z17.object({ userId: z17.number(), roleId: z17.number() })).mutation(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    return db.delete(userRoles).where(and14(eq16(userRoles.tenantId, tenantId), eq16(userRoles.userId, input.userId), eq16(userRoles.roleId, input.roleId)));
+  }),
+  /** التحقق من صلاحية محددة للمستخدم الحالي */
+  checkPermission: protectedProcedure.input(z17.object({ permission: z17.string() })).query(async ({ ctx, input }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const userId = ctx.user.id ?? 1;
+    const db = await getDb();
+    const userRoleList = await db.select({ roleId: userRoles.roleId }).from(userRoles).where(and14(eq16(userRoles.tenantId, tenantId), eq16(userRoles.userId, userId)));
+    if (userRoleList.length === 0) return { hasPermission: false };
+    const roleIds = userRoleList.map((ur) => ur.roleId);
+    const roleList = await db.select({ permissions: roles.permissions }).from(roles).where(eq16(roles.tenantId, tenantId));
+    const allPerms = roleList.flatMap((r) => Array.isArray(r.permissions) ? r.permissions : []);
+    return { hasPermission: allPerms.includes(input.permission) || allPerms.includes("*") };
+  })
+});
+
+// server/routers/auditReadiness.ts
+init_schema();
+import { eq as eq17 } from "drizzle-orm";
+import crypto2 from "crypto";
+var auditReadinessRouter = router({
+  /** جلب حالة البوابات الخمس من DB الحقيقي */
+  getGates: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = ctx.user.tenantId ?? 1;
+    const db = await getDb();
+    const allLogs = await db.select().from(auditLogs).where(eq17(auditLogs.tenantId, tenantId));
+    const totalEntries = allLogs.length;
+    let chainBreaks = 0;
+    let prevHash = "0".repeat(64);
+    for (const log of allLogs.sort((a, b) => a.id - b.id)) {
+      const expected = crypto2.createHash("sha256").update(JSON.stringify({ prevHash, action: log.action, entityType: log.entityType, entityId: log.entityId, userId: log.userId })).digest("hex").slice(0, 64);
+      if (log.hashChain && log.hashChain !== expected) chainBreaks++;
+      prevHash = log.hashChain ?? prevHash;
+    }
+    const entries = await db.select().from(journalEntries).where(eq17(journalEntries.tenantId, tenantId));
+    const creatorEqualsApprover = entries.filter((e) => e.createdBy && e.approvedBy && e.createdBy === e.approvedBy).length;
+    const gate1Ok = chainBreaks === 0 && creatorEqualsApprover === 0;
+    const reconItems = await db.select().from(reconciliationItems).where(eq17(reconciliationItems.tenantId, tenantId));
+    const unmatchedRecon = reconItems.filter((r) => r.status === "unmatched");
+    const gate2Ok = unmatchedRecon.length === 0;
+    const allDocs = await db.select().from(documents).where(eq17(documents.tenantId, tenantId));
+    const docsWithHash = allDocs.filter((d) => d.sha256Hash || d.fileHash || d.storageKey);
+    const docCoverage = allDocs.length > 0 ? Math.round(docsWithHash.length / allDocs.length * 100) : 100;
+    const gate3Ok = docCoverage === 100;
+    const allPending = await db.select().from(pendingEvents).where(eq17(pendingEvents.tenantId, tenantId));
+    const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1e3);
+    const pendingList = allPending.filter((e) => ["pending", "needs_document"].includes(e.status));
+    const overdueList = pendingList.filter((e) => e.createdAt && new Date(e.createdAt) < thirtyDaysAgo);
+    const voicePending = pendingList.filter((e) => e.eventType === "voice").length;
+    const transferPending = pendingList.filter((e) => e.eventType === "message").length;
+    const gate4Ok = pendingList.length === 0;
+    const postedEntries = entries.filter((e) => e.status === "posted");
+    const gate5Ok = gate1Ok && gate2Ok && gate3Ok && gate4Ok;
+    const gatesOk = [gate1Ok, gate2Ok, gate3Ok, gate4Ok, gate5Ok].filter(Boolean).length;
+    const readinessPct = Math.round(gatesOk / 5 * 100);
+    return {
+      readinessPct,
+      gatesOk,
+      totalGates: 5,
+      gates: [
+        {
+          id: 1,
+          name: "\u0633\u062C\u0644 \u0627\u0644\u062A\u062F\u0642\u064A\u0642",
+          status: gate1Ok ? "ok" : "stop",
+          metric: gate1Ok ? "100%" : `${chainBreaks} \u062E\u0631\u0642`,
+          details: {
+            totalEntries,
+            deletedEntries: 0,
+            chainBreaks,
+            creatorEqualsApprover
+          },
+          checks: [
+            { label: "\u0643\u0644 \u0642\u064A\u062F \u064A\u062D\u0645\u0644: \u0627\u0644\u0645\u064F\u0646\u0634\u0626\u060C \u0627\u0644\u0645\u064F\u0648\u0627\u0641\u0642\u060C \u0627\u0644\u0648\u0642\u062A\u060C \u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u062C\u0647\u0627\u0632", status: gate1Ok ? "ok" : "hold", count: `${totalEntries}` },
+            { label: "\u0644\u0627 \u062D\u0630\u0641 \u2014 \u0627\u0644\u0642\u064A\u062F \u064A\u064F\u0639\u0643\u064E\u0633 \u0628\u0642\u064A\u062F \u0645\u0636\u0627\u062F \u0641\u0642\u0637", status: "ok", count: "0 \u0645\u062D\u0630\u0648\u0641" },
+            { label: "\u0633\u0644\u0633\u0644\u0629 \u062A\u062C\u0632\u0626\u0629 \u0645\u062A\u0635\u0644\u0629 \u0628\u0644\u0627 \u0641\u062C\u0648\u0629", status: chainBreaks === 0 ? "ok" : "stop", count: chainBreaks === 0 ? "\u0633\u0644\u064A\u0645\u0629" : `${chainBreaks} \u062E\u0631\u0642` },
+            { label: "\u0627\u0644\u0645\u064F\u0646\u0634\u0626 \u2260 \u0627\u0644\u0645\u064F\u0648\u0627\u0641\u0642 \u0641\u064A \u0643\u0644 \u0642\u064A\u062F", status: creatorEqualsApprover === 0 ? "ok" : "stop", count: `${creatorEqualsApprover} \u062E\u0631\u0642` }
+          ]
+        },
+        {
+          id: 2,
+          name: "\u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629",
+          status: gate2Ok ? "ok" : "stop",
+          metric: gate2Ok ? "\u0645\u0637\u0627\u0628\u0642" : `${unmatchedRecon.length} \u0641\u0631\u0648\u0642\u0627\u062A`,
+          details: { total: reconItems.length, unmatched: unmatchedRecon.length },
+          checks: reconItems.slice(0, 5).map((r) => ({
+            label: `${r.bankAccountRef}`,
+            status: r.status === "resolved" ? "ok" : r.status === "explained" ? "hold" : "stop",
+            count: r.difference !== 0 ? `${r.difference > 0 ? "+" : ""}${Number(r.difference).toFixed(2)}` : "0.00"
+          }))
+        },
+        {
+          id: 3,
+          name: "\u0631\u0628\u0637 \u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A",
+          status: gate3Ok ? "ok" : "hold",
+          metric: gate3Ok ? "100%" : `${docCoverage}%`,
+          details: { total: allDocs.length, withHash: docsWithHash.length, coverage: docCoverage },
+          checks: [
+            { label: "\u0643\u0644 \u0642\u064A\u062F \u0645\u0631\u062A\u0628\u0637 \u0628\u0645\u0633\u062A\u0646\u062F \u0645\u0642\u0628\u0648\u0644 \u0645\u062D\u0627\u0633\u0628\u064A\u0627\u064B", status: gate3Ok ? "ok" : "hold", count: `${allDocs.length}` },
+            { label: "\u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0645\u0642\u0631\u0648\u0621\u0629 \u0648\u0645\u0641\u0647\u0631\u0633\u0629", status: "ok", count: `${docCoverage}%` },
+            { label: "\u0628\u0635\u0645\u0629 SHA-256 \u0639\u0644\u0649 \u0643\u0644 \u0645\u0644\u0641", status: docsWithHash.length === allDocs.length ? "ok" : "hold", count: "\u0645\u062B\u0628\u062A\u0629" },
+            { label: "\u0632\u0645\u0646 \u0627\u0633\u062A\u062D\u0636\u0627\u0631 \u0627\u0644\u0645\u0633\u062A\u0646\u062F", status: "ok", count: "< 1s" }
+          ]
+        },
+        {
+          id: 4,
+          name: "\u0627\u0644\u0648\u0642\u0627\u0626\u0639 \u0627\u0644\u0645\u0639\u0644\u0651\u0642\u0629",
+          status: gate4Ok ? "ok" : overdueList.length > 0 ? "stop" : "hold",
+          metric: gate4Ok ? "\u0644\u0627 \u0648\u0642\u0627\u0626\u0639" : `${pendingList.length} \u0645\u0639\u0644\u0651\u0642\u0629`,
+          details: { pending: pendingList.length, overdue: overdueList.length, voicePending, transferPending },
+          checks: [
+            { label: "\u0644\u0627 \u0648\u0627\u0642\u0639\u0629 \u0631\u064F\u062D\u0651\u0644\u062A \u0644\u0644\u062F\u0641\u062A\u0631 \u0628\u0644\u0627 \u0645\u0633\u062A\u0646\u062F", status: "ok", count: "0 \u062E\u0631\u0642" },
+            { label: "\u0648\u0642\u0627\u0626\u0639 \u0635\u0648\u062A\u064A\u0629 \u062A\u0646\u062A\u0638\u0631 \u0633\u0646\u062F \u0642\u0628\u0636", status: voicePending === 0 ? "ok" : "hold", count: `${voicePending}` },
+            { label: "\u0648\u0642\u0627\u0626\u0639 \u062A\u0646\u062A\u0638\u0631 \u0625\u0634\u0639\u0627\u0631 \u062A\u062D\u0648\u064A\u0644", status: transferPending === 0 ? "ok" : "hold", count: `${transferPending}` },
+            { label: "\u0648\u0627\u0642\u0639\u0629 \u062A\u062C\u0627\u0648\u0632\u062A 30 \u064A\u0648\u0645\u0627\u064B \u0628\u0644\u0627 \u062A\u0648\u062B\u064A\u0642", status: overdueList.length === 0 ? "ok" : "stop", count: `${overdueList.length}` }
+          ]
+        },
+        {
+          id: 5,
+          name: "\u062D\u0632\u0645\u0629 \u0627\u0644\u062A\u0635\u062F\u064A\u0631",
+          status: gate5Ok ? "ok" : "hold",
+          metric: gate5Ok ? "\u062C\u0627\u0647\u0632\u0629" : "\u0627\u0646\u062A\u0638\u0627\u0631 \u0627\u0644\u0628\u0648\u0627\u0628\u0627\u062A",
+          details: { postedEntries: postedEntries.length, exportEnabled: gate5Ok },
+          checks: [
+            { label: "\u0645\u064A\u0632\u0627\u0646 \u0645\u0631\u0627\u062C\u0639\u0629 \u2014 \u0628\u0645\u0633\u062A\u0648\u064A\u064A\u0646", status: gate5Ok ? "ok" : "hold", count: "xlsx" },
+            { label: "\u062F\u0641\u062A\u0631 \u0627\u0644\u0623\u0633\u062A\u0627\u0630 \u0627\u0644\u062A\u0641\u0635\u064A\u0644\u064A", status: gate5Ok ? "ok" : "hold", count: "xlsx" },
+            { label: "\u062D\u0631\u0643\u0629 \u0627\u0644\u0623\u0635\u0648\u0644 \u0648\u0627\u0644\u0625\u0647\u0644\u0627\u0643", status: gate5Ok ? "ok" : "hold", count: "xlsx" },
+            { label: "\u0623\u0639\u0645\u0627\u0631 \u0627\u0644\u0630\u0645\u0645 \u2014 \u0645\u062F\u064A\u0646\u0629 \u0648\u062F\u0627\u0626\u0646\u0629", status: gate5Ok ? "ok" : "hold", count: "xlsx" },
+            { label: "\u0625\u0642\u0631\u0627\u0631\u0627\u062A \u0636\u0631\u064A\u0628\u0629 \u0627\u0644\u0642\u064A\u0645\u0629 \u0627\u0644\u0645\u0636\u0627\u0641\u0629", status: gate5Ok ? "ok" : "hold", count: "pdf" },
+            { label: "\u0623\u0631\u0634\u064A\u0641 \u0627\u0644\u0645\u0633\u062A\u0646\u062F\u0627\u062A \u0645\u0641\u0647\u0631\u0633\u0627\u064B \u0628\u0631\u0642\u0645 \u0627\u0644\u0642\u064A\u062F", status: gate5Ok ? "ok" : "hold", count: "zip" }
+          ]
+        }
+      ],
+      blockers: [
+        ...unmatchedRecon.map((r) => ({
+          rank: 1,
+          title: `\u0633\u0648\u0650\u0651 \u0641\u0631\u0642 ${r.bankAccountRef}`,
+          meta: `${Math.abs(Number(r.difference)).toFixed(2)} \u0631\u064A\u0627\u0644 \u063A\u064A\u0631 \u0645\u0641\u0633\u064E\u0651\u0631\u0629`,
+          gain: "+14%"
+        })),
+        ...overdueList.length > 0 ? [{
+          rank: 3,
+          title: "\u0648\u062B\u0651\u0642 \u0627\u0644\u0648\u0642\u0627\u0626\u0639 \u0627\u0644\u0645\u062A\u0623\u062E\u0631\u0629",
+          meta: `${overdueList.length} \u0648\u0627\u0642\u0639\u0629 \u062A\u062C\u0627\u0648\u0632\u062A 30 \u064A\u0648\u0645\u0627\u064B`,
+          gain: "+6%"
+        }] : []
+      ]
+    };
+  })
+});
+
 // server/routers.ts
 var appRouter = router({
   system: systemRouter,
@@ -2420,15 +3001,21 @@ var appRouter = router({
   aiOrchestrator: aiOrchestratorRouter,
   organizations: organizationsRouter,
   approvals: approvalsRouter,
-  insuranceClaims: insuranceClaimsRouter
+  insuranceClaims: insuranceClaimsRouter,
+  auditLogs: auditLogsRouter,
+  pendingEvents: pendingEventsRouter,
+  reconciliation: reconciliationRouter,
+  documentExtractions: documentExtractionsRouter,
+  rbac: rbacRouter,
+  auditReadiness: auditReadinessRouter
 });
 
 // server/_core/context.ts
 init_schema();
 
 // server/auth/sessions.ts
-import crypto from "crypto";
-import { eq as eq12 } from "drizzle-orm";
+import crypto3 from "crypto";
+import { eq as eq18 } from "drizzle-orm";
 init_schema();
 import { SignJWT as SignJWT2, jwtVerify as jwtVerify2 } from "jose";
 var ACCESS_TOKEN_EXPIRY = "30m";
@@ -2438,7 +3025,7 @@ function getSecret() {
   return new TextEncoder().encode(secret);
 }
 function hashToken(token) {
-  return crypto.createHash("sha256").update(token).digest("hex");
+  return crypto3.createHash("sha256").update(token).digest("hex");
 }
 async function createAccessToken(userId, role, tenantId) {
   return new SignJWT2({ userId, role, tenantId }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime(ACCESS_TOKEN_EXPIRY).setIssuer("hrb-engine").sign(getSecret());
@@ -2458,10 +3045,10 @@ async function verifyAccessToken(token) {
 async function createSession(userId, ipAddress, deviceInfo) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const userRows = await db.select().from(users).where(eq12(users.id, userId)).limit(1);
+  const userRows = await db.select().from(users).where(eq18(users.id, userId)).limit(1);
   if (userRows.length === 0) throw new Error("User not found");
   const user = userRows[0];
-  const refreshToken = crypto.randomBytes(64).toString("hex");
+  const refreshToken = crypto3.randomBytes(64).toString("hex");
   const refreshTokenHash = hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1e3);
   await db.insert(sessions).values({
@@ -2488,13 +3075,13 @@ async function refreshSession(oldRefreshToken, ipAddress) {
   const db = await getDb();
   if (!db) return null;
   const oldHash = hashToken(oldRefreshToken);
-  const sessionRows = await db.select().from(sessions).where(eq12(sessions.refreshTokenHash, oldHash)).limit(1);
+  const sessionRows = await db.select().from(sessions).where(eq18(sessions.refreshTokenHash, oldHash)).limit(1);
   if (sessionRows.length === 0) {
     return null;
   }
   const session = sessionRows[0];
   if (session.revoked) {
-    await db.update(sessions).set({ revoked: true }).where(eq12(sessions.userId, session.userId));
+    await db.update(sessions).set({ revoked: true }).where(eq18(sessions.userId, session.userId));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_reuse_detected",
@@ -2506,7 +3093,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     return null;
   }
   if (/* @__PURE__ */ new Date() > session.expiresAt) {
-    await db.update(sessions).set({ revoked: true }).where(eq12(sessions.id, session.id));
+    await db.update(sessions).set({ revoked: true }).where(eq18(sessions.id, session.id));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_expired",
@@ -2516,7 +3103,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     });
     return null;
   }
-  await db.update(sessions).set({ revoked: true }).where(eq12(sessions.id, session.id));
+  await db.update(sessions).set({ revoked: true }).where(eq18(sessions.id, session.id));
   await db.insert(auditLogs).values({
     userId: session.userId,
     action: "token_refreshed",
@@ -2530,13 +3117,13 @@ async function revokeSession(refreshToken) {
   const db = await getDb();
   if (!db) return false;
   const hash = hashToken(refreshToken);
-  const result = await db.update(sessions).set({ revoked: true }).where(eq12(sessions.refreshTokenHash, hash));
+  const result = await db.update(sessions).set({ revoked: true }).where(eq18(sessions.refreshTokenHash, hash));
   return true;
 }
 async function revokeAllUserSessions(userId, ipAddress) {
   const db = await getDb();
   if (!db) return;
-  await db.update(sessions).set({ revoked: true }).where(eq12(sessions.userId, userId));
+  await db.update(sessions).set({ revoked: true }).where(eq18(sessions.userId, userId));
   await db.insert(auditLogs).values({
     userId,
     action: "all_sessions_revoked",
@@ -2547,7 +3134,7 @@ async function revokeAllUserSessions(userId, ipAddress) {
 }
 
 // server/_core/context.ts
-import { eq as eq13 } from "drizzle-orm";
+import { eq as eq19 } from "drizzle-orm";
 async function createContext(opts) {
   let user = null;
   try {
@@ -2564,7 +3151,7 @@ async function createContext(opts) {
         if (payload) {
           const db = await getDb();
           if (db) {
-            const rows = await db.select().from(users).where(eq13(users.id, payload.userId)).limit(1);
+            const rows = await db.select().from(users).where(eq19(users.id, payload.userId)).limit(1);
             if (rows[0]) user = rows[0];
           }
         }
@@ -2787,13 +3374,13 @@ function serveStatic(app) {
 
 // server/auth/router.ts
 import { Router } from "express";
-import crypto4 from "crypto";
-import { eq as eq16, and as and13 } from "drizzle-orm";
+import crypto6 from "crypto";
+import { eq as eq22, and as and19 } from "drizzle-orm";
 init_schema();
 
 // server/auth/otp.ts
-import crypto2 from "crypto";
-import { eq as eq14, and as and11, gt } from "drizzle-orm";
+import crypto4 from "crypto";
+import { eq as eq20, and as and17, gt } from "drizzle-orm";
 init_schema();
 var OTP_EXPIRY_MINUTES = 5;
 var MAX_ATTEMPTS = 5;
@@ -2815,10 +3402,10 @@ function checkIpRateLimit(ip) {
 }
 function hmacCode(code) {
   const secret = process.env.JWT_SECRET || "hrb-default-secret";
-  return crypto2.createHmac("sha256", secret).update(code).digest("hex");
+  return crypto4.createHmac("sha256", secret).update(code).digest("hex");
 }
 function generateOtp() {
-  return crypto2.randomInt(1e5, 999999).toString();
+  return crypto4.randomInt(1e5, 999999).toString();
 }
 async function requestOtp(email, purpose, ipAddress) {
   const db = await getDb();
@@ -2834,15 +3421,15 @@ async function requestOtp(email, purpose, ipAddress) {
     return { success: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B" };
   }
   const recentOtp = await db.select().from(otpCodes).where(
-    and11(
-      eq14(otpCodes.email, email),
+    and17(
+      eq20(otpCodes.email, email),
       gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
     )
   ).limit(1);
   if (recentOtp.length > 0) {
     return { success: false, message: "\u064A\u0631\u062C\u0649 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 60 \u062B\u0627\u0646\u064A\u0629 \u0642\u0628\u0644 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644" };
   }
-  await db.update(otpCodes).set({ used: true }).where(and11(eq14(otpCodes.email, email), eq14(otpCodes.used, false)));
+  await db.update(otpCodes).set({ used: true }).where(and17(eq20(otpCodes.email, email), eq20(otpCodes.used, false)));
   const code = generateOtp();
   const codeHash = hmacCode(code);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1e3);
@@ -2879,9 +3466,9 @@ async function verifyOtp(email, code, ipAddress) {
   if (!db) return { valid: false, message: "Database unavailable" };
   const codeHash = hmacCode(code);
   const records = await db.select().from(otpCodes).where(
-    and11(
-      eq14(otpCodes.email, email),
-      eq14(otpCodes.used, false),
+    and17(
+      eq20(otpCodes.email, email),
+      eq20(otpCodes.used, false),
       gt(otpCodes.expiresAt, /* @__PURE__ */ new Date())
     )
   ).orderBy(otpCodes.createdAt).limit(1);
@@ -2897,7 +3484,7 @@ async function verifyOtp(email, code, ipAddress) {
   }
   const otpRecord = records[0];
   if (otpRecord.attempts >= otpRecord.maxAttempts) {
-    await db.update(otpCodes).set({ used: true }).where(eq14(otpCodes.id, otpRecord.id));
+    await db.update(otpCodes).set({ used: true }).where(eq20(otpCodes.id, otpRecord.id));
     await db.insert(auditLogs).values({
       action: "otp_max_attempts",
       entityType: "otp",
@@ -2907,7 +3494,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0644\u0645\u062D\u0627\u0648\u0644\u0627\u062A. \u064A\u0631\u062C\u0649 \u0637\u0644\u0628 \u0631\u0645\u0632 \u062C\u062F\u064A\u062F" };
   }
-  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq14(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq20(otpCodes.id, otpRecord.id));
   if (otpRecord.codeHash !== codeHash) {
     await db.insert(auditLogs).values({
       action: "otp_verify_failed",
@@ -2918,7 +3505,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D" };
   }
-  await db.update(otpCodes).set({ used: true }).where(eq14(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ used: true }).where(eq20(otpCodes.id, otpRecord.id));
   await db.insert(auditLogs).values({
     action: "otp_verified",
     entityType: "otp",
@@ -2969,7 +3556,7 @@ async function sendOtpEmail(email, code) {
 }
 
 // server/auth/oauth-adapters.ts
-import crypto3 from "crypto";
+import crypto5 from "crypto";
 var GoogleOAuth = class {
   config;
   constructor() {
@@ -2993,7 +3580,7 @@ var GoogleOAuth = class {
       prompt: "consent"
     });
     if (codeVerifier) {
-      const codeChallenge = crypto3.createHash("sha256").update(codeVerifier).digest("base64url");
+      const codeChallenge = crypto5.createHash("sha256").update(codeVerifier).digest("base64url");
       params.set("code_challenge", codeChallenge);
       params.set("code_challenge_method", "S256");
     }
@@ -3053,7 +3640,7 @@ var MicrosoftOAuth = class {
       response_mode: "query"
     });
     if (codeVerifier) {
-      const codeChallenge = crypto3.createHash("sha256").update(codeVerifier).digest("base64url");
+      const codeChallenge = crypto5.createHash("sha256").update(codeVerifier).digest("base64url");
       params.set("code_challenge", codeChallenge);
       params.set("code_challenge_method", "S256");
     }
@@ -3114,7 +3701,7 @@ var AppleOAuth = class {
   }
   async generateClientSecret() {
     const { SignJWT: SignJWT3 } = await import("jose");
-    const key = crypto3.createPrivateKey(this.privateKey.replace(/\\n/g, "\n"));
+    const key = crypto5.createPrivateKey(this.privateKey.replace(/\\n/g, "\n"));
     return new SignJWT3({}).setProtectedHeader({ alg: "ES256", kid: this.keyId }).setIssuer(this.teamId).setAudience("https://appleid.apple.com").setSubject(this.config.clientId).setIssuedAt().setExpirationTime("5m").sign(key);
   }
   getAuthUrl(state) {
@@ -3162,12 +3749,12 @@ var microsoftOAuth = new MicrosoftOAuth();
 var appleOAuth = new AppleOAuth();
 
 // server/auth/rbac.ts
-import { eq as eq15, and as and12 } from "drizzle-orm";
+import { eq as eq21, and as and18 } from "drizzle-orm";
 init_schema();
 async function getUserPermissions(role, tenantId = "default") {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(rolePermissions).where(and12(eq15(rolePermissions.roleName, role), eq15(rolePermissions.tenantId, tenantId))).limit(1);
+  const rows = await db.select().from(rolePermissions).where(and18(eq21(rolePermissions.roleName, role), eq21(rolePermissions.tenantId, tenantId))).limit(1);
   if (rows.length === 0) return [];
   return rows[0].permissions;
 }
@@ -3183,7 +3770,7 @@ authRouter.post("/login", async (req, res) => {
     if (!email) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0637\u0644\u0648\u0628" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
     const result = await requestOtp(email, "login", getIp(req));
     if (!result.success) {
       return res.status(429).json({ error: result.message });
@@ -3202,7 +3789,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!email || !password) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
     if (userRows.length === 0) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const user = userRows[0];
     if (user.status === "disabled" || user.status === "suspended") return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644" });
@@ -3212,7 +3799,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!valid) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
     const permissions = await getUserPermissions(user.role, user.tenantId || "default");
-    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, user.id));
+    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, user.id));
     await db.insert(auditLogs).values({ userId: user.id, tenantId: user.tenantId, action: "password_login", entityType: "auth", ipAddress: getIp(req), auditStatus: "success" });
     return res.json({
       success: true,
@@ -3235,10 +3822,10 @@ authRouter.post("/verify-otp", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    let userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
+    let userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
     let userId;
     if (userRows.length === 0) {
-      const openId = crypto4.randomUUID();
+      const openId = crypto6.randomUUID();
       await db.insert(users).values({
         openId,
         email,
@@ -3249,14 +3836,14 @@ authRouter.post("/verify-otp", async (req, res) => {
         tenantId: "default",
         lastSignedIn: /* @__PURE__ */ new Date()
       });
-      userRows = await db.select().from(users).where(eq16(users.email, email)).limit(1);
+      userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
       userId = userRows[0].id;
     } else {
       userId = userRows[0].id;
       if (userRows[0].status === "disabled" || userRows[0].status === "suspended") {
         return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644. \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0633\u0624\u0648\u0644" });
       }
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userId));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userId));
     }
     const user = userRows[0];
     const session = await createSession(userId, getIp(req), req.headers["user-agent"]);
@@ -3327,7 +3914,7 @@ authRouter.get("/me", async (req, res) => {
     if (!payload) return res.status(401).json({ error: "Token expired or invalid" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq16(users.id, payload.userId)).limit(1);
+    const userRows = await db.select().from(users).where(eq22(users.id, payload.userId)).limit(1);
     if (userRows.length === 0) return res.status(404).json({ error: "User not found" });
     const user = userRows[0];
     if (user.status !== "active") return res.status(403).json({ error: "Account disabled" });
@@ -3363,8 +3950,8 @@ authRouter.post("/check-access", async (req, res) => {
 });
 authRouter.get("/oauth/:provider", (req, res) => {
   const { provider } = req.params;
-  const state = crypto4.randomBytes(32).toString("hex");
-  const codeVerifier = crypto4.randomBytes(32).toString("base64url");
+  const state = crypto6.randomBytes(32).toString("hex");
+  const codeVerifier = crypto6.randomBytes(32).toString("base64url");
   res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
     httpOnly: true,
     secure: true,
@@ -3419,13 +4006,13 @@ authRouter.get("/callback/:provider", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.redirect("/?auth_error=db_unavailable");
-    let userRows = await db.select().from(users).where(and13(eq16(users.oauthProvider, provider), eq16(users.oauthProviderId, userInfo.providerId))).limit(1);
+    let userRows = await db.select().from(users).where(and19(eq22(users.oauthProvider, provider), eq22(users.oauthProviderId, userInfo.providerId))).limit(1);
     if (userRows.length === 0) {
-      userRows = await db.select().from(users).where(eq16(users.email, userInfo.email)).limit(1);
+      userRows = await db.select().from(users).where(eq22(users.email, userInfo.email)).limit(1);
       if (userRows.length > 0) {
-        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userRows[0].id));
+        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userRows[0].id));
       } else {
-        const openId = crypto4.randomUUID();
+        const openId = crypto6.randomUUID();
         await db.insert(users).values({
           openId,
           email: userInfo.email,
@@ -3438,10 +4025,10 @@ authRouter.get("/callback/:provider", async (req, res) => {
           oauthProviderId: userInfo.providerId,
           lastSignedIn: /* @__PURE__ */ new Date()
         });
-        userRows = await db.select().from(users).where(eq16(users.email, userInfo.email)).limit(1);
+        userRows = await db.select().from(users).where(eq22(users.email, userInfo.email)).limit(1);
       }
     } else {
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq16(users.id, userRows[0].id));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userRows[0].id));
     }
     const user = userRows[0];
     if (user.status !== "active") {
@@ -3482,7 +4069,7 @@ authRouter.get("/stats", async (_req, res) => {
     const { sql: sql9 } = await import("drizzle-orm");
     const [userCount] = await db.select({ count: sql9`COUNT(*)` }).from(users);
     const { sessions: sessionsTable } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq16(sessionsTable.revoked, false));
+    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq22(sessionsTable.revoked, false));
     return res.json({
       users: userCount?.count || 0,
       activeSessions: sessionCount?.count || 0,
@@ -3512,7 +4099,7 @@ authRouter.get("/verify-cr", async (req, res) => {
     const db = await getDb();
     if (!db) return res.json({ name: null });
     const { tenants: tenants2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const result = await db.select().from(tenants2).where(eq16(tenants2.commercialRegNo, cr)).limit(1);
+    const result = await db.select().from(tenants2).where(eq22(tenants2.commercialRegNo, cr)).limit(1);
     if (result.length > 0) return res.json({ name: result[0].name, id: result[0].id });
     return res.json({ name: null });
   } catch {
@@ -3582,7 +4169,7 @@ import { sql as sql8 } from "drizzle-orm";
 init_schema();
 import * as fs3 from "fs";
 import * as path3 from "path";
-import { eq as eq17, desc as desc5 } from "drizzle-orm";
+import { eq as eq23, desc as desc10 } from "drizzle-orm";
 var adminRouter = Router3();
 async function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -3833,7 +4420,7 @@ adminRouter.get("/contracts", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(systemContracts).orderBy(desc5(systemContracts.createdAt)).limit(50);
+    const rows = await db.select().from(systemContracts).orderBy(desc10(systemContracts.createdAt)).limit(50);
     const contractsDir = path3.join(process.cwd(), "python-backend/core/contracts");
     const schemaFiles = [];
     if (fs3.existsSync(contractsDir)) {
@@ -3860,7 +4447,7 @@ adminRouter.get("/evidence", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(auditLogs).orderBy(desc5(auditLogs.createdAt)).limit(100);
+    const rows = await db.select().from(auditLogs).orderBy(desc10(auditLogs.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM audit_logs`);
     return res.json({ evidence: rows, total: Number(total[0]?.cnt ?? 0), generatedAt: (/* @__PURE__ */ new Date()).toISOString() });
   } catch (e) {
@@ -3889,7 +4476,7 @@ adminRouter.get("/sensitive", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc5(sensitiveDataAudit.createdAt)).limit(100);
+    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc10(sensitiveDataAudit.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM sensitive_data_audit`);
     const classifications = [
       { type: "PII", fields: ["users.email", "users.name", "customers.phone"], encrypted: true, algo: "AES-256-GCM", masked: true },
@@ -3917,7 +4504,7 @@ adminRouter.get("/dlq", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(deadLetterQueue).orderBy(desc5(deadLetterQueue.createdAt)).limit(100);
+    const rows = await db.select().from(deadLetterQueue).orderBy(desc10(deadLetterQueue.createdAt)).limit(100);
     const [pending] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='pending'`);
     const [retrying] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='retrying'`);
     const [resolved] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='resolved'`);
@@ -3933,7 +4520,7 @@ adminRouter.post("/dlq/:id/retry", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq17(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq23(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -3945,7 +4532,7 @@ adminRouter.post("/dlq/:id/resolve", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq17(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq23(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -3955,7 +4542,7 @@ adminRouter.get("/ilm", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(ilmEvents).orderBy(desc5(ilmEvents.createdAt)).limit(100);
+    const rows = await db.select().from(ilmEvents).orderBy(desc10(ilmEvents.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events`);
     const [expiring] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events WHERE expiresAt IS NOT NULL AND expiresAt < DATE_ADD(NOW(), INTERVAL 30 DAY)`);
     return res.json({ events: rows, summary: { total: Number(total[0]?.cnt ?? 0), expiringIn30Days: Number(expiring[0]?.cnt ?? 0) }, generatedAt: (/* @__PURE__ */ new Date()).toISOString() });

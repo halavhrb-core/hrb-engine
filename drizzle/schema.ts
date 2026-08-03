@@ -61,21 +61,6 @@ export type OtpCode = typeof otpCodes.$inferSelect;
 export type InsertOtpCode = typeof otpCodes.$inferInsert;
 
 /** Audit log — every auth event recorded */
-export const auditLogs = mysqlTable("audit_logs", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId"),
-  tenantId: varchar("tenantId", { length: 64 }),
-  action: varchar("action", { length: 100 }).notNull(),
-  entityType: varchar("entityType", { length: 64 }),
-  entityId: varchar("entityId", { length: 64 }),
-  ipAddress: varchar("ipAddress", { length: 45 }),
-  userAgent: text("userAgent"),
-  metadata: json("metadata"),
-  auditStatus: mysqlEnum("auditStatus", ["success", "failure", "blocked"]).default("success").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
-
-export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = typeof auditLogs.$inferInsert;
 
 /** RBAC role permissions */
@@ -96,23 +81,6 @@ export type InsertRolePermission = typeof rolePermissions.$inferInsert;
 // ═══════════════════════════════════════════════════════════════
 
 /** Tenants — multi-tenant isolation */
-export const tenants = mysqlTable("tenants", {
-  id: int("id").autoincrement().primaryKey(),
-  code: varchar("code", { length: 64 }).notNull().unique(),
-  name: varchar("name", { length: 255 }).notNull(),
-  commercialRegNo: varchar("commercialRegNo", { length: 20 }),
-  vatNumber: varchar("vatNumber", { length: 20 }),
-  city: varchar("city", { length: 100 }),
-  address: text("address"),
-  phone: varchar("phone", { length: 20 }),
-  email: varchar("email", { length: 320 }),
-  plan: mysqlEnum("plan", ["starter", "professional", "enterprise"]).default("starter").notNull(),
-  status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
-  settings: json("settings"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type Tenant = typeof tenants.$inferSelect;
 export type InsertTenant = typeof tenants.$inferInsert;
 
 /** Locations — branches, warehouses, factories, farms, stores */
@@ -660,3 +628,160 @@ export const insuranceClaims = mysqlTable('insurance_claims', {
   updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
 });
 export type InsuranceClaim = typeof insuranceClaims.$inferSelect;
+
+// ═══════════════════════════════════════════════════════════════
+// HRB-BACKEND MIGRATION — جداول مرحّلة من Python FastAPI
+// ═══════════════════════════════════════════════════════════════
+
+/** Tenants — المستأجرون (Multi-tenant core) */
+export const tenants = mysqlTable('tenants', {
+  id: int('id').autoincrement().primaryKey(),
+  slug: varchar('slug', { length: 64 }).notNull().unique(),
+  name: varchar('name', { length: 255 }).notNull(),
+  plan: mysqlEnum('plan', ['free', 'starter', 'pro', 'enterprise']).default('free').notNull(),
+  status: mysqlEnum('status', ['active', 'suspended', 'archived']).default('active').notNull(),
+  commercialRegNo: varchar('commercial_reg_no', { length: 30 }),
+  vatNumber: varchar('vat_number', { length: 20 }),
+  settings: json('settings'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type Tenant = typeof tenants.$inferSelect;
+
+/** Branches — الفروع */
+export const branches = mysqlTable('branches', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  organizationId: int('organization_id'),
+  name: varchar('name', { length: 255 }).notNull(),
+  city: varchar('city', { length: 100 }),
+  address: text('address'),
+  phone: varchar('phone', { length: 20 }),
+  status: mysqlEnum('status', ['active', 'suspended', 'archived']).default('active').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type Branch = typeof branches.$inferSelect;
+
+/** Roles — الأدوار (RBAC) */
+export const roles = mysqlTable('roles', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  name: varchar('name', { length: 64 }).notNull(),
+  description: text('description'),
+  permissions: json('permissions'),
+  isSystem: boolean('is_system').default(false).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+export type Role = typeof roles.$inferSelect;
+
+/** User Roles — ربط المستخدمين بالأدوار */
+export const userRoles = mysqlTable('user_roles', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  userId: int('user_id').notNull(),
+  roleId: int('role_id').notNull(),
+  grantedBy: int('granted_by'),
+  grantedAt: timestamp('granted_at').defaultNow().notNull(),
+  expiresAt: timestamp('expires_at'),
+});
+export type UserRole = typeof userRoles.$inferSelect;
+
+/** Document Extractions — نتائج استخراج البيانات من المستندات */
+export const documentExtractions = mysqlTable('document_extractions', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  documentId: int('document_id').notNull(),
+  extractionType: mysqlEnum('extraction_type', ['invoice', 'contract', 'receipt', 'id_card', 'other']).default('other').notNull(),
+  rawData: json('raw_data'),
+  structuredData: json('structured_data'),
+  confidenceScore: double('confidence_score'),
+  riskLevel: mysqlEnum('risk_level', ['low', 'medium', 'high', 'critical']).default('low').notNull(),
+  requiresReview: boolean('requires_review').default(false).notNull(),
+  reviewedBy: int('reviewed_by'),
+  reviewedAt: timestamp('reviewed_at'),
+  status: mysqlEnum('status', ['pending', 'processing', 'completed', 'failed', 'reviewed']).default('pending').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+export type DocumentExtraction = typeof documentExtractions.$inferSelect;
+
+/** Review Cases — حالات المراجعة */
+export const reviewCases = mysqlTable('review_cases', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  caseNumber: varchar('case_number', { length: 50 }).notNull().unique(),
+  caseType: mysqlEnum('case_type', ['audit', 'compliance', 'fraud', 'reconciliation', 'other']).default('audit').notNull(),
+  entityType: varchar('entity_type', { length: 64 }),
+  entityId: int('entity_id'),
+  title: varchar('title', { length: 255 }).notNull(),
+  description: text('description'),
+  priority: mysqlEnum('priority', ['low', 'medium', 'high', 'critical']).default('medium').notNull(),
+  status: mysqlEnum('status', ['open', 'in_progress', 'pending_info', 'resolved', 'closed']).default('open').notNull(),
+  assignedTo: int('assigned_to'),
+  resolvedBy: int('resolved_by'),
+  resolvedAt: timestamp('resolved_at'),
+  dueDate: timestamp('due_date'),
+  notes: text('notes'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type ReviewCase = typeof reviewCases.$inferSelect;
+
+/** Audit Logs — سجل التدقيق الغير قابل للحذف */
+export const auditLogs = mysqlTable('audit_logs', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  userId: int('user_id'),
+  action: varchar('action', { length: 128 }).notNull(),
+  entityType: varchar('entity_type', { length: 64 }).notNull(),
+  entityId: int('entity_id'),
+  oldValue: json('old_value'),
+  newValue: json('new_value'),
+  ipAddress: varchar('ip_address', { length: 45 }),
+  userAgent: varchar('user_agent', { length: 512 }),
+  deviceId: varchar('device_id', { length: 128 }),
+  hashChain: varchar('hash_chain', { length: 64 }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+export type AuditLog = typeof auditLogs.$inferSelect;
+
+/** Pending Events — الوقائع المعلّقة (صوت/رسالة/ملاحظة) */
+export const pendingEvents = mysqlTable('pending_events', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  eventType: mysqlEnum('event_type', ['voice', 'message', 'note', 'photo', 'manual']).default('manual').notNull(),
+  sourceRef: varchar('source_ref', { length: 255 }),
+  rawContent: text('raw_content'),
+  transcribedText: text('transcribed_text'),
+  extractedAmount: double('extracted_amount'),
+  extractedParty: varchar('extracted_party', { length: 255 }),
+  suggestedEntry: json('suggested_entry'),
+  status: mysqlEnum('status', ['pending', 'needs_document', 'documented', 'posted', 'rejected']).default('pending').notNull(),
+  documentId: int('document_id'),
+  journalEntryId: int('journal_entry_id'),
+  createdBy: int('created_by'),
+  approvedBy: int('approved_by'),
+  approvedAt: timestamp('approved_at'),
+  expiresAt: timestamp('expires_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().onUpdateNow().notNull(),
+});
+export type PendingEvent = typeof pendingEvents.$inferSelect;
+
+/** Reconciliation Items — بنود المطابقة البنكية */
+export const reconciliationItems = mysqlTable('reconciliation_items', {
+  id: int('id').autoincrement().primaryKey(),
+  tenantId: int('tenant_id').notNull(),
+  bankAccountRef: varchar('bank_account_ref', { length: 100 }).notNull(),
+  bankBalance: double('bank_balance').notNull(),
+  bookBalance: double('book_balance').notNull(),
+  difference: double('difference').notNull(),
+  currency: varchar('currency', { length: 3 }).default('SAR').notNull(),
+  reconDate: timestamp('recon_date').notNull(),
+  status: mysqlEnum('status', ['unmatched', 'explained', 'resolved']).default('unmatched').notNull(),
+  explanation: text('explanation'),
+  resolvedBy: int('resolved_by'),
+  resolvedAt: timestamp('resolved_at'),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+export type ReconciliationItem = typeof reconciliationItems.$inferSelect;

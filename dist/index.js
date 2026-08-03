@@ -3344,7 +3344,7 @@ var MatchingEngine = class {
   // ── الطبقة 1: القدرة ────────────────────────────────
   passCapability(req, a) {
     const missing = [];
-    for (const cap of req.requiredCapabilities) {
+    for (const cap of Array.from(req.requiredCapabilities)) {
       if (!a.capabilities.has(cap)) missing.push(cap);
     }
     if (missing.length > 0) return `\u0642\u062F\u0631\u0627\u062A \u0646\u0627\u0642\u0635\u0629: ${missing.sort().join("\u060C ")}`;

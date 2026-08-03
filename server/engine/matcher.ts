@@ -132,7 +132,7 @@ export class MatchingEngine {
   // ── الطبقة 1: القدرة ────────────────────────────────
   private passCapability(req: ShipmentRequest, a: AssetRecord): string | null {
     const missing: string[] = [];
-    for (const cap of req.requiredCapabilities) {
+    for (const cap of Array.from(req.requiredCapabilities)) {
       if (!a.capabilities.has(cap)) missing.push(cap);
     }
     if (missing.length > 0) return `قدرات ناقصة: ${missing.sort().join("، ")}`;

@@ -418,3 +418,5 @@ export default function App() {
     </ErrorBoundary>
   );
 }
+const MatchingSector = lazy(() => import('./pages/sectors/MatchingSector'));
+          <Route path="sectors/matching" element={<MatchingSector />} />

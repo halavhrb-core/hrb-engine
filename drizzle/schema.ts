@@ -785,3 +785,74 @@ export const reconciliationItems = mysqlTable('reconciliation_items', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 export type ReconciliationItem = typeof reconciliationItems.$inferSelect;
+
+// ── محرك المطابقة ─────────────────────────────────────────────
+export const marketZones = mysqlTable("market_zones", {
+  id: int("id").primaryKey().autoincrement(),
+  zoneCode: varchar("zone_code", { length: 32 }).notNull().unique(),
+  labelAr: varchar("label_ar", { length: 100 }).notNull(),
+  centerLat: decimal("center_lat", { precision: 10, scale: 7 }).notNull(),
+  centerLng: decimal("center_lng", { precision: 10, scale: 7 }).notNull(),
+  radiusKm: decimal("radius_km", { precision: 8, scale: 2 }).notNull(),
+  zoneType: varchar("zone_type", { length: 32 }).notNull().default("urban"),
+  region: varchar("region", { length: 64 }).notNull().default("riyadh"),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+});
+export type MarketZoneRow = typeof marketZones.$inferSelect;
+
+export const assetCapabilities = mysqlTable("asset_capabilities", {
+  id: int("id").primaryKey().autoincrement(),
+  assetId: varchar("asset_id", { length: 64 }).notNull(),
+  capabilityCode: varchar("capability_code", { length: 64 }).notNull(),
+});
+
+export const matchRequests = mysqlTable("match_requests", {
+  id: int("id").primaryKey().autoincrement(),
+  requestId: varchar("request_id", { length: 64 }).notNull().unique(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  originLat: decimal("origin_lat", { precision: 10, scale: 7 }).notNull(),
+  originLng: decimal("origin_lng", { precision: 10, scale: 7 }).notNull(),
+  destLat: decimal("dest_lat", { precision: 10, scale: 7 }).notNull(),
+  destLng: decimal("dest_lng", { precision: 10, scale: 7 }).notNull(),
+  weightTon: decimal("weight_ton", { precision: 8, scale: 2 }).notNull(),
+  volumeM3: decimal("volume_m3", { precision: 8, scale: 2 }),
+  tempRequiredC: decimal("temp_required_c", { precision: 5, scale: 1 }),
+  immediateDispatch: boolean("immediate_dispatch").notNull().default(true),
+  maxSearchRadiusKm: decimal("max_search_radius_km", { precision: 8, scale: 2 }).notNull().default("150"),
+  requiredCapabilities: text("required_capabilities").notNull().default("[]"),
+  status: varchar("status", { length: 32 }).notNull().default("pending"),
+  matchCount: int("match_count").notNull().default(0),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+});
+export type MatchRequestRow = typeof matchRequests.$inferSelect;
+
+export const matchResults = mysqlTable("match_results", {
+  id: int("id").primaryKey().autoincrement(),
+  requestId: varchar("request_id", { length: 64 }).notNull(),
+  assetId: varchar("asset_id", { length: 64 }).notNull(),
+  plateNo: varchar("plate_no", { length: 32 }).notNull(),
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  distanceToPickupKm: decimal("distance_to_pickup_km", { precision: 8, scale: 2 }).notNull(),
+  tripDistanceKm: decimal("trip_distance_km", { precision: 8, scale: 2 }).notNull(),
+  priceNet: decimal("price_net", { precision: 12, scale: 2 }).notNull(),
+  priceVat: decimal("price_vat", { precision: 12, scale: 2 }).notNull(),
+  priceTotal: decimal("price_total", { precision: 12, scale: 2 }).notNull(),
+  totalScore: decimal("total_score", { precision: 5, scale: 4 }).notNull(),
+  advanceBookingOnly: boolean("advance_booking_only").notNull().default(false),
+  status: varchar("status", { length: 32 }).notNull().default("offered"),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+});
+export type MatchResultRow = typeof matchResults.$inferSelect;
+
+export const assetRatings = mysqlTable("asset_ratings", {
+  id: int("id").primaryKey().autoincrement(),
+  sampleId: varchar("sample_id", { length: 64 }).notNull().unique(),
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  scoreSatisfaction: decimal("score_satisfaction", { precision: 3, scale: 1 }),
+  scoreSpeed: decimal("score_speed", { precision: 3, scale: 1 }),
+  scoreDelivery: decimal("score_delivery", { precision: 3, scale: 1 }),
+  scoreEngagement: decimal("score_engagement", { precision: 3, scale: 1 }),
+  verified: boolean("verified").notNull().default(true),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+});
+export type AssetRatingRow = typeof assetRatings.$inferSelect;

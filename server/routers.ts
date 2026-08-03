@@ -20,6 +20,7 @@ import { reconciliationRouter } from "./routers/reconciliation";
 import { documentExtractionsRouter } from "./routers/documentExtractions";
 import { rbacRouter } from "./routers/rbac";
 import { auditReadinessRouter } from "./routers/auditReadiness";
+import { matchingRouter } from "./routers/matching";
 
 export const appRouter = router({
   system: systemRouter,
@@ -49,6 +50,7 @@ export const appRouter = router({
   documentExtractions: documentExtractionsRouter,
   rbac: rbacRouter,
   auditReadiness: auditReadinessRouter,
+  matching: matchingRouter,
 });
 
 export type AppRouter = typeof appRouter;

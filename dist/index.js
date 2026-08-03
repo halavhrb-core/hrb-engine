@@ -13,6 +13,8 @@ var schema_exports = {};
 __export(schema_exports, {
   accounts: () => accounts,
   approvals: () => approvals,
+  assetCapabilities: () => assetCapabilities,
+  assetRatings: () => assetRatings,
   auditLogs: () => auditLogs,
   branches: () => branches,
   customers: () => customers,
@@ -31,6 +33,9 @@ __export(schema_exports, {
   journalEntries: () => journalEntries,
   journalLines: () => journalLines,
   locations: () => locations,
+  marketZones: () => marketZones,
+  matchRequests: () => matchRequests,
+  matchResults: () => matchResults,
   notifications: () => notifications,
   organizations: () => organizations,
   otpCodes: () => otpCodes,
@@ -54,7 +59,7 @@ __export(schema_exports, {
 });
 import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, double } from "drizzle-orm/mysql-core";
 import { decimal, bigint } from "drizzle-orm/mysql-core";
-var users, sessions, otpCodes, rolePermissions, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, organizations, approvals, riskAssessments, insuranceClaims, tenants, branches, roles, userRoles, documentExtractions, reviewCases, auditLogs, pendingEvents, reconciliationItems;
+var users, sessions, otpCodes, rolePermissions, locations, customers, vehicles, drivers, transportRequests, shipments, trips, tripTracking, incidents, expenses, invoices, devices, notifications, documents, integrations, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, organizations, approvals, riskAssessments, insuranceClaims, tenants, branches, roles, userRoles, documentExtractions, reviewCases, auditLogs, pendingEvents, reconciliationItems, marketZones, assetCapabilities, matchRequests, matchResults, assetRatings;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -680,6 +685,67 @@ var init_schema = __esm({
       resolvedAt: timestamp("resolved_at"),
       createdAt: timestamp("created_at").defaultNow().notNull()
     });
+    marketZones = mysqlTable("market_zones", {
+      id: int("id").primaryKey().autoincrement(),
+      zoneCode: varchar("zone_code", { length: 32 }).notNull().unique(),
+      labelAr: varchar("label_ar", { length: 100 }).notNull(),
+      centerLat: decimal("center_lat", { precision: 10, scale: 7 }).notNull(),
+      centerLng: decimal("center_lng", { precision: 10, scale: 7 }).notNull(),
+      radiusKm: decimal("radius_km", { precision: 8, scale: 2 }).notNull(),
+      zoneType: varchar("zone_type", { length: 32 }).notNull().default("urban"),
+      region: varchar("region", { length: 64 }).notNull().default("riyadh"),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    });
+    assetCapabilities = mysqlTable("asset_capabilities", {
+      id: int("id").primaryKey().autoincrement(),
+      assetId: varchar("asset_id", { length: 64 }).notNull(),
+      capabilityCode: varchar("capability_code", { length: 64 }).notNull()
+    });
+    matchRequests = mysqlTable("match_requests", {
+      id: int("id").primaryKey().autoincrement(),
+      requestId: varchar("request_id", { length: 64 }).notNull().unique(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      originLat: decimal("origin_lat", { precision: 10, scale: 7 }).notNull(),
+      originLng: decimal("origin_lng", { precision: 10, scale: 7 }).notNull(),
+      destLat: decimal("dest_lat", { precision: 10, scale: 7 }).notNull(),
+      destLng: decimal("dest_lng", { precision: 10, scale: 7 }).notNull(),
+      weightTon: decimal("weight_ton", { precision: 8, scale: 2 }).notNull(),
+      volumeM3: decimal("volume_m3", { precision: 8, scale: 2 }),
+      tempRequiredC: decimal("temp_required_c", { precision: 5, scale: 1 }),
+      immediateDispatch: boolean("immediate_dispatch").notNull().default(true),
+      maxSearchRadiusKm: decimal("max_search_radius_km", { precision: 8, scale: 2 }).notNull().default("150"),
+      requiredCapabilities: text("required_capabilities").notNull().default("[]"),
+      status: varchar("status", { length: 32 }).notNull().default("pending"),
+      matchCount: int("match_count").notNull().default(0),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    });
+    matchResults = mysqlTable("match_results", {
+      id: int("id").primaryKey().autoincrement(),
+      requestId: varchar("request_id", { length: 64 }).notNull(),
+      assetId: varchar("asset_id", { length: 64 }).notNull(),
+      plateNo: varchar("plate_no", { length: 32 }).notNull(),
+      ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+      distanceToPickupKm: decimal("distance_to_pickup_km", { precision: 8, scale: 2 }).notNull(),
+      tripDistanceKm: decimal("trip_distance_km", { precision: 8, scale: 2 }).notNull(),
+      priceNet: decimal("price_net", { precision: 12, scale: 2 }).notNull(),
+      priceVat: decimal("price_vat", { precision: 12, scale: 2 }).notNull(),
+      priceTotal: decimal("price_total", { precision: 12, scale: 2 }).notNull(),
+      totalScore: decimal("total_score", { precision: 5, scale: 4 }).notNull(),
+      advanceBookingOnly: boolean("advance_booking_only").notNull().default(false),
+      status: varchar("status", { length: 32 }).notNull().default("offered"),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    });
+    assetRatings = mysqlTable("asset_ratings", {
+      id: int("id").primaryKey().autoincrement(),
+      sampleId: varchar("sample_id", { length: 64 }).notNull().unique(),
+      ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+      scoreSatisfaction: decimal("score_satisfaction", { precision: 3, scale: 1 }),
+      scoreSpeed: decimal("score_speed", { precision: 3, scale: 1 }),
+      scoreDelivery: decimal("score_delivery", { precision: 3, scale: 1 }),
+      scoreEngagement: decimal("score_engagement", { precision: 3, scale: 1 }),
+      verified: boolean("verified").notNull().default(true),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    });
   }
 });
 
@@ -880,8 +946,6 @@ var createOAuthHttpClient = () => axios.create({
   timeout: AXIOS_TIMEOUT_MS
 });
 var SDKServer = class {
-  client;
-  oauthService;
   constructor(client = createOAuthHttpClient()) {
     this.client = client;
     this.oauthService = new OAuthService(this.client);
@@ -2979,6 +3043,751 @@ var auditReadinessRouter = router({
   })
 });
 
+// server/routers/matching.ts
+import { z as z18 } from "zod";
+init_schema();
+import { eq as eq18, desc as desc10 } from "drizzle-orm";
+
+// server/engine/geo.ts
+function createPoint(lat, lng) {
+  if (lat < -90 || lat > 90) throw new Error(`\u062E\u0637 \u0639\u0631\u0636 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: ${lat}`);
+  if (lng < -180 || lng > 180) throw new Error(`\u062E\u0637 \u0637\u0648\u0644 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D: ${lng}`);
+  return { lat, lng };
+}
+var R_KM = 6371;
+function haversineKm(a, b) {
+  const dLat = (b.lat - a.lat) * Math.PI / 180;
+  const dLng = (b.lng - a.lng) * Math.PI / 180;
+  const sinLat = Math.sin(dLat / 2);
+  const sinLng = Math.sin(dLng / 2);
+  const h = sinLat * sinLat + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * sinLng * sinLng;
+  return 2 * R_KM * Math.asin(Math.sqrt(h));
+}
+var HaversineRouteProvider = class {
+  constructor() {
+    this.isEstimate = true;
+  }
+  distanceKm(from, to) {
+    const straight = haversineKm(from, to);
+    if (straight === 0) return 0;
+    const factor = straight < 30 ? 1.55 : 1.25;
+    return straight * factor;
+  }
+  durationHours(from, to) {
+    const km = this.distanceKm(from, to);
+    return km / 60;
+  }
+};
+function zoneOf(zones, p) {
+  for (const z19 of zones) {
+    if (haversineKm(z19.center, p) <= z19.radiusKm) return z19;
+  }
+  return null;
+}
+
+// server/engine/pricing.ts
+var VAT_RATE = 0.15;
+var MARKET_FACTOR_FLOOR = 0.8;
+var MARKET_FACTOR_CEILING = 1.6;
+function q2(v) {
+  return Math.round(v * 100) / 100;
+}
+function t2(bodyCode, labelAr, basis, baseFee, rate, minCharge, reeferPerHour = 0, waitingFreeHours = 2, waitingPerHour = 0, overnightFee = 0) {
+  return {
+    bodyCode,
+    labelAr,
+    basis,
+    baseFee,
+    rate,
+    minCharge,
+    reeferPerHour,
+    waitingFreeHours,
+    waitingPerHour,
+    overnightFee
+  };
+}
+var TARIFF_TABLE = {
+  BDY_OPEN: t2("BDY_OPEN", "\u062F\u064A\u0646\u0627 \u0635\u0646\u062F\u0648\u0642 \u0645\u0641\u062A\u0648\u062D", "per_km" /* PER_KM */, 120, 3.2, 250, 0, 2, 40, 0),
+  BDY_CLOSED: t2("BDY_CLOSED", "\u062F\u064A\u0646\u0627 \u0635\u0646\u062F\u0648\u0642 \u0645\u063A\u0644\u0642", "per_km" /* PER_KM */, 140, 3.5, 280, 0, 2, 45, 0),
+  BDY_FURNITURE: t2("BDY_FURNITURE", "\u062F\u064A\u0646\u0627 \u0639\u0641\u0634", "per_km" /* PER_KM */, 180, 3.8, 350, 0, 2, 60, 0),
+  BDY_CHILL: t2("BDY_CHILL", "\u062F\u064A\u0646\u0627 \u062B\u0644\u0627\u062C\u0629 \u062A\u0628\u0631\u064A\u062F", "per_km" /* PER_KM */, 200, 4.4, 420, 35, 2, 55, 0),
+  BDY_FREEZE: t2("BDY_FREEZE", "\u062F\u064A\u0646\u0627 \u062B\u0644\u0627\u062C\u0629 \u062A\u062C\u0645\u064A\u062F", "per_km" /* PER_KM */, 230, 4.9, 480, 45, 2, 55, 0),
+  BDY_TOW_FULL: t2("BDY_TOW_FULL", "\u0633\u0637\u062D\u0629 \u0647\u064A\u062F\u0631\u0648\u0644\u064A\u0643", "per_km" /* PER_KM */, 150, 4.2, 300, 0, 2, 70, 0),
+  TRL_FLAT: t2("TRL_FLAT", "\u0645\u0642\u0637\u0648\u0631\u0629 \u0633\u0637\u062D\u0629", "per_km" /* PER_KM */, 400, 5.6, 1200, 0, 2, 90, 350),
+  TRL_REEFER: t2("TRL_REEFER", "\u0645\u0642\u0637\u0648\u0631\u0629 \u062B\u0644\u0627\u062C\u0629", "per_km" /* PER_KM */, 550, 7.1, 1800, 75, 2, 110, 450),
+  TRL_TIP_H: t2("TRL_TIP_H", "\u0645\u0642\u0637\u0648\u0631\u0629 \u0642\u0644\u0627\u0628 \u062B\u0642\u064A\u0644", "per_km" /* PER_KM */, 450, 6.2, 1400, 0, 2, 95, 380),
+  TRL_LOWBED3: t2("TRL_LOWBED3", "\u0644\u0648\u0628\u062F 3 \u0645\u062D\u0627\u0648\u0631", "per_km" /* PER_KM */, 900, 9.4, 2800, 0, 2, 140, 600)
+};
+function isSupplyExhausted(s) {
+  return s.supplyCount <= 0;
+}
+function marketFactor(signal) {
+  if (isSupplyExhausted(signal)) return MARKET_FACTOR_CEILING;
+  const ratio = signal.demandCount / signal.supplyCount;
+  const factor = 1 + (ratio - 1) * 0.25;
+  return q2(Math.max(MARKET_FACTOR_FLOOR, Math.min(MARKET_FACTOR_CEILING, factor)));
+}
+function asLines(bd) {
+  const lines = [
+    { label: "\u0631\u0633\u0645 \u0623\u0633\u0627\u0633\u064A", amount: bd.baseFee },
+    { label: `\u0645\u0633\u0627\u0641\u0629 ${bd.distanceKm} \u0643\u0645`, amount: bd.distanceCharge }
+  ];
+  if (bd.marketAdjustment !== 0) {
+    lines.push({
+      label: bd.marketAdjustment > 0 ? "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0633\u0648\u0642 (\u0634\u062D\u0651)" : "\u062A\u0639\u062F\u064A\u0644 \u0627\u0644\u0633\u0648\u0642 (\u0648\u0641\u0631\u0629)",
+      amount: bd.marketAdjustment
+    });
+  }
+  if (bd.reeferCharge) lines.push({ label: "\u062A\u0634\u063A\u064A\u0644 \u0627\u0644\u062A\u0628\u0631\u064A\u062F", amount: bd.reeferCharge });
+  if (bd.waitingCharge) lines.push({ label: "\u0627\u0646\u062A\u0638\u0627\u0631", amount: bd.waitingCharge });
+  if (bd.overnightCharge) lines.push({ label: "\u0645\u0628\u064A\u062A", amount: bd.overnightCharge });
+  if (bd.emptyReturnCharge) lines.push({ label: "\u0631\u062C\u0639\u0629 \u0641\u0627\u0631\u063A\u0629", amount: bd.emptyReturnCharge });
+  return lines;
+}
+function quote(inp) {
+  const tariff = TARIFF_TABLE[inp.bodyCode];
+  if (!tariff) throw new Error(`\u0644\u0627 \u062A\u0639\u0631\u0641\u0629 \u0645\u0633\u062C\u0651\u0644\u0629 \u0644\u0644\u0641\u0626\u0629: ${inp.bodyCode}`);
+  const dist = q2(inp.distanceKm);
+  if (dist < 0) throw new Error("\u0645\u0633\u0627\u0641\u0629 \u0633\u0627\u0644\u0628\u0629");
+  const baseFee = q2(tariff.baseFee);
+  const distanceCharge = q2(dist * tariff.rate);
+  const subtotal = q2(baseFee + distanceCharge);
+  const mf = marketFactor(inp.signal);
+  const adjusted = q2(subtotal * mf);
+  const adjustment = q2(adjusted - subtotal);
+  const bd = {
+    bodyCode: inp.bodyCode,
+    distanceKm: dist,
+    baseFee,
+    distanceCharge,
+    subtotalBeforeMarket: subtotal,
+    marketFactor: mf,
+    marketAdjustment: adjustment,
+    reeferCharge: 0,
+    waitingCharge: 0,
+    overnightCharge: 0,
+    emptyReturnCharge: 0,
+    minChargeApplied: false,
+    net: 0,
+    vat: 0,
+    total: 0,
+    notes: []
+  };
+  let running = adjusted;
+  const reeferHours = inp.reeferHours ?? 0;
+  if (reeferHours > 0) {
+    if (tariff.reeferPerHour === 0) {
+      bd.notes.push("\u0637\u064F\u0644\u0628 \u062A\u0628\u0631\u064A\u062F \u0639\u0644\u0649 \u0641\u0626\u0629 \u0644\u0627 \u062A\u062F\u0639\u0645\u0647 \u2014 \u0623\u064F\u0647\u0645\u0644");
+    } else {
+      bd.reeferCharge = q2(reeferHours * tariff.reeferPerHour);
+      running = q2(running + bd.reeferCharge);
+    }
+  }
+  const waitingHours = inp.waitingHours ?? 0;
+  const billableWait = Math.max(0, q2(waitingHours - tariff.waitingFreeHours));
+  if (billableWait > 0) {
+    bd.waitingCharge = q2(billableWait * tariff.waitingPerHour);
+    running = q2(running + bd.waitingCharge);
+    bd.notes.push(`\u0623\u0648\u0644 ${tariff.waitingFreeHours} \u0633\u0627\u0639\u0629 \u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u062C\u0627\u0646\u064A\u0629`);
+  }
+  const overnightNights = inp.overnightNights ?? 0;
+  if (overnightNights > 0 && tariff.overnightFee > 0) {
+    bd.overnightCharge = q2(overnightNights * tariff.overnightFee);
+    running = q2(running + bd.overnightCharge);
+  }
+  const emptyReturnKm = inp.emptyReturnKm ?? 0;
+  if (emptyReturnKm > 0) {
+    bd.emptyReturnCharge = q2(emptyReturnKm * tariff.rate * 0.5);
+    running = q2(running + bd.emptyReturnCharge);
+  }
+  if (running < tariff.minCharge) {
+    bd.minChargeApplied = true;
+    bd.notes.push(`\u0637\u064F\u0628\u0651\u0642 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u062F\u0646\u0649 ${tariff.minCharge}`);
+    running = q2(tariff.minCharge);
+  }
+  bd.net = running;
+  bd.vat = q2(running * VAT_RATE);
+  bd.total = q2(bd.net + bd.vat);
+  return bd;
+}
+
+// server/engine/reputation.ts
+var Dimension = /* @__PURE__ */ ((Dimension2) => {
+  Dimension2["SATISFACTION"] = "satisfaction";
+  Dimension2["SPEED"] = "speed";
+  Dimension2["DELIVERY"] = "delivery";
+  Dimension2["ENGAGEMENT"] = "engagement";
+  return Dimension2;
+})(Dimension || {});
+var PRIOR_MEAN = 4;
+var PRIOR_WEIGHT = 10;
+var DECAY_HALF_LIFE_DAYS = 180;
+function createRatingSample(sampleId, scores, ageDays, verified = true) {
+  if (ageDays < 0) throw new Error("\u0639\u0645\u0631 \u0627\u0644\u062A\u0642\u064A\u064A\u0645 \u0644\u0627 \u064A\u0643\u0648\u0646 \u0633\u0627\u0644\u0628\u0627\u064B");
+  for (const v of Object.values(scores)) {
+    if (v !== void 0 && v > 5) throw new Error("\u0627\u0644\u062A\u0642\u064A\u064A\u0645 \u0644\u0627 \u064A\u062A\u062C\u0627\u0648\u0632 5");
+  }
+  return { sampleId, scores, ageDays, verified };
+}
+function timeWeight(ageDays) {
+  return Math.pow(0.5, ageDays / DECAY_HALF_LIFE_DAYS);
+}
+function computeReputation(entityId, samples) {
+  const verified = samples.filter((s) => s.verified);
+  const dimScores = {
+    ["satisfaction" /* SATISFACTION */]: PRIOR_MEAN,
+    ["speed" /* SPEED */]: PRIOR_MEAN,
+    ["delivery" /* DELIVERY */]: PRIOR_MEAN,
+    ["engagement" /* ENGAGEMENT */]: PRIOR_MEAN
+  };
+  for (const dim of Object.values(Dimension)) {
+    let weightedSum = PRIOR_MEAN * PRIOR_WEIGHT;
+    let totalWeight = PRIOR_WEIGHT;
+    for (const s of verified) {
+      const v = s.scores[dim];
+      if (v !== void 0) {
+        const w = timeWeight(s.ageDays);
+        weightedSum += v * w;
+        totalWeight += w;
+      }
+    }
+    dimScores[dim] = q22(weightedSum / totalWeight);
+  }
+  const composite = q22(
+    Object.values(dimScores).reduce((a, b) => a + b, 0) / 4
+  );
+  const n = verified.length;
+  const confidence = n < 10 ? "low" : n < 40 ? "medium" : "high";
+  return { entityId, composite, dimensionScores: dimScores, sampleCount: n, confidence };
+}
+function q22(v) {
+  return Math.round(v * 100) / 100;
+}
+function normalizedScore(p) {
+  return q22(Math.max(0, Math.min(1, (p.composite - 1) / 4)));
+}
+function badgeAr(p) {
+  if (p.confidence === "low") return "\u062A\u0642\u064A\u064A\u0645 \u0645\u0628\u062F\u0626\u064A";
+  if (p.composite >= 4.7) return "\u0645\u0645\u062A\u0627\u0632";
+  if (p.composite >= 4) return "\u062C\u064A\u062F \u062C\u062F\u0627\u064B";
+  if (p.composite >= 3) return "\u062C\u064A\u062F";
+  return "\u064A\u062D\u062A\u0627\u062C \u062A\u062D\u0633\u064A\u0646\u0627\u064B";
+}
+
+// server/engine/visibility.ts
+function canSee(visibility, availability, relation, immediateDispatch) {
+  if (availability === "maintenance" /* MAINTENANCE */) {
+    return { allowed: false, reason: "availability:maintenance", advanceBookingOnly: false };
+  }
+  if (availability === "out_of_service" /* OUT_OF_SERVICE */) {
+    return { allowed: false, reason: "availability:out", advanceBookingOnly: false };
+  }
+  if (availability === "busy" /* BUSY */ || availability === "reserved" /* RESERVED */) {
+    if (immediateDispatch) {
+      return {
+        allowed: false,
+        reason: `busy_for_immediate:${availability}`,
+        advanceBookingOnly: false
+      };
+    }
+    const vis = _checkVisibility(visibility, relation);
+    if (!vis.allowed) return vis;
+    return { allowed: true, reason: "advance_booking", advanceBookingOnly: true };
+  }
+  return _checkVisibility(visibility, relation);
+}
+function _checkVisibility(visibility, relation) {
+  const deny = (r) => ({
+    allowed: false,
+    reason: r,
+    advanceBookingOnly: false
+  });
+  const allow = () => ({
+    allowed: true,
+    reason: "allowed",
+    advanceBookingOnly: false
+  });
+  switch (visibility) {
+    case "owner_only" /* OWNER_ONLY */:
+      return relation === "self" /* SELF */ ? allow() : deny("visibility:owner_only");
+    case "private" /* PRIVATE */:
+      return relation === "self" /* SELF */ || relation === "contracted" /* CONTRACTED */ ? allow() : deny("visibility:private");
+    case "network" /* NETWORK */:
+      return relation === "self" /* SELF */ || relation === "contracted" /* CONTRACTED */ || relation === "partner" /* PARTNER */ ? allow() : deny("visibility:network");
+    case "public" /* PUBLIC */:
+      return allow();
+  }
+}
+
+// server/engine/matcher.ts
+function createShipmentRequest(partial) {
+  return {
+    immediateDispatch: true,
+    maxSearchRadiusKm: 150,
+    reeferHours: 0,
+    expectedWaitingHours: 0,
+    overnightNights: 0,
+    ...partial
+  };
+}
+var RANK_WEIGHTS = {
+  proximity: 0.35,
+  reputation: 0.3,
+  price: 0.2,
+  readiness: 0.15
+};
+var MatchingEngine = class {
+  constructor(router2, zones) {
+    this.router = router2 ?? new HaversineRouteProvider();
+    this.zones = zones ?? [];
+  }
+  // ── الطبقة 1: القدرة ────────────────────────────────
+  passCapability(req, a) {
+    const missing = [];
+    for (const cap of req.requiredCapabilities) {
+      if (!a.capabilities.has(cap)) missing.push(cap);
+    }
+    if (missing.length > 0) return `\u0642\u062F\u0631\u0627\u062A \u0646\u0627\u0642\u0635\u0629: ${missing.sort().join("\u060C ")}`;
+    return null;
+  }
+  // ── الطبقة 2: الرؤية ────────────────────────────────
+  passVisibility(req, a, relation) {
+    const d = canSee(a.visibility, a.availability, relation, req.immediateDispatch);
+    if (!d.allowed) {
+      const mapping = {
+        "availability:maintenance": "\u0641\u064A \u0627\u0644\u0635\u064A\u0627\u0646\u0629",
+        "availability:out": "\u0645\u0648\u0642\u0648\u0641 \u0639\u0646 \u0627\u0644\u062E\u062F\u0645\u0629",
+        "busy_for_immediate:busy": "\u0645\u0634\u063A\u0648\u0644 \u2014 \u0627\u0644\u0637\u0644\u0628 \u0641\u0648\u0631\u064A",
+        "busy_for_immediate:reserved": "\u0645\u062D\u062C\u0648\u0632 \u2014 \u0627\u0644\u0637\u0644\u0628 \u0641\u0648\u0631\u064A"
+      };
+      return {
+        reason: mapping[d.reason] ?? "\u063A\u064A\u0631 \u0645\u0631\u0626\u064A \u0644\u0647\u0630\u0627 \u0627\u0644\u0637\u0627\u0644\u0628",
+        advanceOnly: false
+      };
+    }
+    return { reason: null, advanceOnly: d.advanceBookingOnly };
+  }
+  // ── الطبقة 3: الجغرافيا ─────────────────────────────
+  passGeography(req, a) {
+    const km = q2(this.router.distanceKm(a.currentPosition, req.origin));
+    if (km > req.maxSearchRadiusKm) {
+      return { reason: `\u064A\u0628\u0639\u062F ${km} \u0643\u0645 \u2014 \u062E\u0627\u0631\u062C \u0646\u0637\u0627\u0642 \u0627\u0644\u0628\u062D\u062B`, km, hrs: 0 };
+    }
+    const hrs = q2(this.router.durationHours(a.currentPosition, req.origin));
+    return { reason: null, km, hrs };
+  }
+  // ── الطبقة 4: السعة ─────────────────────────────────
+  passCapacity(req, a) {
+    if (req.weightTon > a.payloadTon) {
+      return `\u0627\u0644\u062D\u0645\u0648\u0644\u0629 ${req.weightTon} \u0637 \u062A\u062A\u062C\u0627\u0648\u0632 ${a.payloadTon} \u0637`;
+    }
+    if (req.volumeM3 && a.volumeM3 && req.volumeM3 > a.volumeM3) {
+      return `\u0627\u0644\u062D\u062C\u0645 ${req.volumeM3} \u0645\xB3 \u064A\u062A\u062C\u0627\u0648\u0632 ${a.volumeM3} \u0645\xB3`;
+    }
+    if (req.tempRequiredC !== void 0) {
+      if (a.tempMinC === void 0 || a.tempMaxC === void 0) {
+        return "\u0644\u0627 \u064A\u062F\u0639\u0645 \u0627\u0644\u062A\u062D\u0643\u0645 \u0628\u0627\u0644\u062D\u0631\u0627\u0631\u0629";
+      }
+      if (req.tempRequiredC < a.tempMinC || req.tempRequiredC > a.tempMaxC) {
+        return `\u0627\u0644\u062D\u0631\u0627\u0631\u0629 ${req.tempRequiredC}\xB0 \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u062F\u0649 ${a.tempMinC}\xB0 \u0625\u0644\u0649 ${a.tempMaxC}\xB0`;
+      }
+    }
+    return null;
+  }
+  // ── الترتيب ─────────────────────────────────────────
+  score(results) {
+    if (results.length === 0) return;
+    const maxDist = Math.max(...results.map((r) => r.distanceToPickupKm)) || 1;
+    const prices = results.map((r) => r.price.total);
+    const minPrice = Math.min(...prices);
+    const maxPrice = Math.max(...prices);
+    const priceSpan = maxPrice - minPrice || 1;
+    const maxWait = Math.max(...results.map((r) => r.freeAtHours)) || 1;
+    for (const r of results) {
+      r.proximityScore = q2(1 - r.distanceToPickupKm / maxDist);
+      r.reputationScore = normalizedScore(r.reputation);
+      r.priceScore = q2(1 - (r.price.total - minPrice) / priceSpan);
+      r.readinessScore = q2(1 - r.freeAtHours / maxWait);
+      r.totalScore = q2(
+        r.proximityScore * RANK_WEIGHTS.proximity + r.reputationScore * RANK_WEIGHTS.reputation + r.priceScore * RANK_WEIGHTS.price + r.readinessScore * RANK_WEIGHTS.readiness
+      );
+    }
+    results.sort((a, b) => b.totalScore - a.totalScore || a.distanceToPickupKm - b.distanceToPickupKm);
+  }
+  // ── إجراءات الضغطة الواحدة ──────────────────────────
+  attachActions(r, req) {
+    r.actions = [
+      {
+        code: "BOOK_NOW",
+        labelAr: "\u0627\u062D\u062C\u0632 \u0627\u0644\u0622\u0646",
+        primary: true,
+        enabled: !r.advanceBookingOnly
+      },
+      { code: "BOOK_LATER", labelAr: "\u0627\u062D\u062C\u0632 \u0644\u0627\u062D\u0642\u0627\u064B", primary: false, enabled: true },
+      {
+        code: "SHOW_PRICE",
+        labelAr: "\u062A\u0641\u0635\u064A\u0644 \u0627\u0644\u0633\u0639\u0631",
+        primary: false,
+        enabled: true,
+        payload: {
+          lines: asLines(r.price).map((l) => ({ label: l.label, amount: String(l.amount) })),
+          net: String(r.price.net),
+          vat: String(r.price.vat),
+          total: String(r.price.total)
+        }
+      },
+      {
+        code: "SHOW_RATING",
+        labelAr: "\u0627\u0644\u062A\u0642\u064A\u064A\u0645",
+        primary: false,
+        enabled: true,
+        payload: {
+          composite: String(r.reputation.composite),
+          badge: badgeAr(r.reputation),
+          confidence: r.reputation.confidence,
+          samples: r.reputation.sampleCount,
+          dimensions: Object.fromEntries(
+            Object.entries(r.reputation.dimensionScores).map(([k, v]) => [k, String(v)])
+          )
+        }
+      },
+      {
+        code: "SHOW_ETA",
+        labelAr: "\u0648\u0642\u062A \u0627\u0644\u0648\u0635\u0648\u0644",
+        primary: false,
+        enabled: true,
+        payload: {
+          toPickupHours: String(r.etaToPickupHours),
+          distanceKm: String(r.distanceToPickupKm)
+        }
+      },
+      {
+        code: "CONTACT",
+        labelAr: "\u062A\u0648\u0627\u0635\u0644",
+        primary: false,
+        enabled: r.ownerTenantId !== req.tenantId
+      },
+      { code: "TRACK_LIVE", labelAr: "\u062A\u062A\u0628\u0639 \u0645\u0628\u0627\u0634\u0631", primary: false, enabled: true }
+    ];
+  }
+  // ── الواجهة العامة ──────────────────────────────────
+  match(req, assets, relations, reputations, openDemandCount = 0) {
+    const exclusions = [];
+    const survivors = [];
+    for (const a of assets) {
+      const capWhy = this.passCapability(req, a);
+      if (capWhy) {
+        exclusions.push({ assetId: a.assetId, plateNo: a.plateNo, stage: "capability" /* CAPABILITY */, reasonAr: capWhy });
+        continue;
+      }
+      const rel = relations.get(a.ownerTenantId) ?? "market" /* MARKET */;
+      const { reason: visWhy, advanceOnly } = this.passVisibility(req, a, rel);
+      if (visWhy) {
+        exclusions.push({ assetId: a.assetId, plateNo: a.plateNo, stage: "visibility" /* VISIBILITY */, reasonAr: visWhy });
+        continue;
+      }
+      const { reason: geoWhy, km, hrs } = this.passGeography(req, a);
+      if (geoWhy) {
+        exclusions.push({ assetId: a.assetId, plateNo: a.plateNo, stage: "geography" /* GEOGRAPHY */, reasonAr: geoWhy });
+        continue;
+      }
+      const capWhy2 = this.passCapacity(req, a);
+      if (capWhy2) {
+        exclusions.push({ assetId: a.assetId, plateNo: a.plateNo, stage: "capacity" /* CAPACITY */, reasonAr: capWhy2 });
+        continue;
+      }
+      survivors.push({ a, km, hrs, advanceOnly });
+    }
+    const zone = zoneOf(this.zones, req.origin);
+    const signal = {
+      supplyCount: survivors.length,
+      demandCount: openDemandCount,
+      zoneCode: zone?.zoneCode ?? "UNZONED"
+    };
+    const tripKm = q2(this.router.distanceKm(req.origin, req.destination));
+    const results = [];
+    for (const { a, km, hrs, advanceOnly } of survivors) {
+      if (!TARIFF_TABLE[a.bodyCode]) {
+        exclusions.push({
+          assetId: a.assetId,
+          plateNo: a.plateNo,
+          stage: "tariff" /* TARIFF */,
+          reasonAr: `\u0644\u0627 \u062A\u0639\u0631\u0641\u0629 \u0645\u0633\u062C\u0651\u0644\u0629 \u0644\u0641\u0626\u0629 ${a.bodyCode}`
+        });
+        continue;
+      }
+      const priceInputs = {
+        bodyCode: a.bodyCode,
+        distanceKm: tripKm,
+        signal,
+        reeferHours: req.reeferHours,
+        waitingHours: req.expectedWaitingHours,
+        overnightNights: req.overnightNights
+      };
+      const price = quote(priceInputs);
+      const defaultRep = {
+        entityId: a.ownerTenantId,
+        composite: 4,
+        dimensionScores: { satisfaction: 4, speed: 4, delivery: 4, engagement: 4 },
+        sampleCount: 0,
+        confidence: "low"
+      };
+      const rep = reputations.get(a.ownerTenantId) ?? defaultRep;
+      results.push({
+        assetId: a.assetId,
+        plateNo: a.plateNo,
+        ownerTenantId: a.ownerTenantId,
+        bodyCode: a.bodyCode,
+        distanceToPickupKm: km,
+        etaToPickupHours: hrs,
+        tripDistanceKm: tripKm,
+        price,
+        reputation: rep,
+        advanceBookingOnly: advanceOnly,
+        freeAtHours: advanceOnly ? a.freeAtHours : 0,
+        proximityScore: 0,
+        reputationScore: 0,
+        priceScore: 0,
+        readinessScore: 0,
+        totalScore: 0,
+        actions: []
+      });
+    }
+    this.score(results);
+    for (const r of results) this.attachActions(r, req);
+    return {
+      requestId: req.requestId,
+      matches: results,
+      exclusions,
+      marketSignal: signal,
+      isPriceEstimate: this.router.isEstimate,
+      searchedCount: assets.length
+    };
+  }
+};
+
+// server/routers/matching.ts
+import { randomUUID } from "crypto";
+var engine = new MatchingEngine();
+var matchingRouter = router({
+  // ── بحث عن أصول مطابقة ──────────────────────────────────
+  search: protectedProcedure.input(
+    z18.object({
+      originLat: z18.number(),
+      originLng: z18.number(),
+      destLat: z18.number(),
+      destLng: z18.number(),
+      weightTon: z18.number().positive(),
+      volumeM3: z18.number().optional(),
+      tempRequiredC: z18.number().optional(),
+      immediateDispatch: z18.boolean().default(true),
+      maxSearchRadiusKm: z18.number().default(150),
+      requiredCapabilities: z18.array(z18.string()).default(["FREIGHT"]),
+      reeferHours: z18.number().default(0),
+      expectedWaitingHours: z18.number().default(0),
+      overnightNights: z18.number().default(0),
+      openDemandCount: z18.number().default(0)
+    })
+  ).mutation(async ({ input, ctx }) => {
+    const db = await getDb();
+    const requestId = `REQ-${randomUUID().slice(0, 8).toUpperCase()}`;
+    await db.insert(matchRequests).values({
+      requestId,
+      tenantId: ctx.user.tenantId ?? "default",
+      originLat: String(input.originLat),
+      originLng: String(input.originLng),
+      destLat: String(input.destLat),
+      destLng: String(input.destLng),
+      weightTon: String(input.weightTon),
+      volumeM3: input.volumeM3 ? String(input.volumeM3) : null,
+      tempRequiredC: input.tempRequiredC ? String(input.tempRequiredC) : null,
+      immediateDispatch: input.immediateDispatch,
+      maxSearchRadiusKm: String(input.maxSearchRadiusKm),
+      requiredCapabilities: JSON.stringify(input.requiredCapabilities),
+      status: "searching",
+      matchCount: 0
+    });
+    const dbVehicles = await db.select().from(vehicles).where(eq18(vehicles.status, "active")).limit(200);
+    const assets = dbVehicles.filter((v) => v.currentLat && v.currentLng).map((v) => {
+      const bodyCode = mapVehicleTypeToBodyCode(v.vehicleType);
+      return {
+        assetId: String(v.id),
+        ownerTenantId: String(v.tenantId),
+        plateNo: v.plateNumber,
+        chassisCode: v.vin ?? "UNKNOWN",
+        bodyCode,
+        capabilities: new Set(inferCapabilities(v.vehicleType)),
+        payloadTon: (v.maxPayloadKg ?? 3e3) / 1e3,
+        currentPosition: createPoint(v.currentLat, v.currentLng),
+        visibility: "public" /* PUBLIC */,
+        availability: v.status === "active" ? "free" /* FREE */ : "maintenance" /* MAINTENANCE */,
+        freeAtHours: 0
+      };
+    });
+    const ratingsRows = await db.select().from(assetRatings).limit(500);
+    const reputations = /* @__PURE__ */ new Map();
+    const grouped = /* @__PURE__ */ new Map();
+    for (const r of ratingsRows) {
+      const g = grouped.get(r.ownerTenantId) ?? [];
+      g.push(r);
+      grouped.set(r.ownerTenantId, g);
+    }
+    for (const [tid, rows] of Array.from(grouped.entries())) {
+      const samples = rows.map(
+        (r) => createRatingSample(
+          r.sampleId,
+          {
+            ["satisfaction" /* SATISFACTION */]: r.scoreSatisfaction ? Number(r.scoreSatisfaction) : void 0,
+            ["speed" /* SPEED */]: r.scoreSpeed ? Number(r.scoreSpeed) : void 0,
+            ["delivery" /* DELIVERY */]: r.scoreDelivery ? Number(r.scoreDelivery) : void 0,
+            ["engagement" /* ENGAGEMENT */]: r.scoreEngagement ? Number(r.scoreEngagement) : void 0
+          },
+          Math.floor((Date.now() - r.createdAt) / 864e5),
+          r.verified
+        )
+      );
+      reputations.set(tid, computeReputation(tid, samples));
+    }
+    const zonesRows = await db.select().from(marketZones).limit(50);
+    const zones = zonesRows.map((z19) => ({
+      zoneCode: z19.zoneCode,
+      labelAr: z19.labelAr,
+      center: createPoint(Number(z19.centerLat), Number(z19.centerLng)),
+      radiusKm: Number(z19.radiusKm),
+      zoneType: z19.zoneType,
+      region: z19.region
+    }));
+    const engineWithZones = new MatchingEngine(void 0, zones);
+    const req = createShipmentRequest({
+      requestId,
+      tenantId: ctx.user.tenantId ?? "default",
+      origin: createPoint(input.originLat, input.originLng),
+      destination: createPoint(input.destLat, input.destLng),
+      requiredCapabilities: new Set(input.requiredCapabilities),
+      weightTon: input.weightTon,
+      volumeM3: input.volumeM3,
+      tempRequiredC: input.tempRequiredC,
+      immediateDispatch: input.immediateDispatch,
+      maxSearchRadiusKm: input.maxSearchRadiusKm,
+      reeferHours: input.reeferHours,
+      expectedWaitingHours: input.expectedWaitingHours,
+      overnightNights: input.overnightNights
+    });
+    const relations = /* @__PURE__ */ new Map();
+    const response = engineWithZones.match(
+      req,
+      assets,
+      relations,
+      reputations,
+      input.openDemandCount
+    );
+    if (response.matches.length > 0) {
+      await db.insert(matchResults).values(
+        response.matches.slice(0, 20).map((m) => ({
+          requestId,
+          assetId: m.assetId,
+          plateNo: m.plateNo,
+          ownerTenantId: m.ownerTenantId,
+          distanceToPickupKm: String(m.distanceToPickupKm),
+          tripDistanceKm: String(m.tripDistanceKm),
+          priceNet: String(m.price.net),
+          priceVat: String(m.price.vat),
+          priceTotal: String(m.price.total),
+          totalScore: String(m.totalScore),
+          advanceBookingOnly: m.advanceBookingOnly,
+          status: "offered"
+        }))
+      );
+      await db.update(matchRequests).set({ status: "matched", matchCount: response.matches.length }).where(eq18(matchRequests.requestId, requestId));
+    }
+    return {
+      requestId,
+      matches: response.matches.map((m) => ({
+        ...m,
+        capabilities: Array.from(m.reputation.dimensionScores ? [] : []),
+        price: {
+          ...m.price,
+          net: String(m.price.net),
+          vat: String(m.price.vat),
+          total: String(m.price.total)
+        },
+        actions: m.actions
+      })),
+      exclusions: response.exclusions,
+      marketSignal: response.marketSignal,
+      isPriceEstimate: response.isPriceEstimate,
+      searchedCount: response.searchedCount
+    };
+  }),
+  // ── جلب سجل الطلبات ──────────────────────────────────────
+  getRequests: protectedProcedure.query(async ({ ctx }) => {
+    const db = await getDb();
+    return db.select().from(matchRequests).where(eq18(matchRequests.tenantId, ctx.user.tenantId ?? "default")).orderBy(desc10(matchRequests.createdAt)).limit(50);
+  }),
+  // ── التعرفات المتاحة ──────────────────────────────────────
+  getTariffs: protectedProcedure.query(async () => {
+    return Object.values(TARIFF_TABLE).map((t3) => ({
+      bodyCode: t3.bodyCode,
+      labelAr: t3.labelAr,
+      basis: t3.basis,
+      baseFee: t3.baseFee,
+      rate: t3.rate,
+      minCharge: t3.minCharge
+    }));
+  }),
+  // ── إضافة تقييم ──────────────────────────────────────────
+  addRating: protectedProcedure.input(
+    z18.object({
+      ownerTenantId: z18.string(),
+      scoreSatisfaction: z18.number().min(1).max(5).optional(),
+      scoreSpeed: z18.number().min(1).max(5).optional(),
+      scoreDelivery: z18.number().min(1).max(5).optional(),
+      scoreEngagement: z18.number().min(1).max(5).optional()
+    })
+  ).mutation(async ({ input }) => {
+    const db = await getDb();
+    const sampleId = `RAT-${randomUUID().slice(0, 8).toUpperCase()}`;
+    await db.insert(assetRatings).values({
+      sampleId,
+      ownerTenantId: input.ownerTenantId,
+      scoreSatisfaction: input.scoreSatisfaction ? String(input.scoreSatisfaction) : null,
+      scoreSpeed: input.scoreSpeed ? String(input.scoreSpeed) : null,
+      scoreDelivery: input.scoreDelivery ? String(input.scoreDelivery) : null,
+      scoreEngagement: input.scoreEngagement ? String(input.scoreEngagement) : null,
+      verified: true
+    });
+    return { sampleId };
+  })
+});
+function mapVehicleTypeToBodyCode(vehicleType) {
+  const map = {
+    truck: "BDY_OPEN",
+    van: "BDY_CLOSED",
+    refrigerated: "BDY_CHILL",
+    frozen: "BDY_FREEZE",
+    flatbed: "TRL_FLAT",
+    tow: "BDY_TOW_FULL",
+    trailer: "TRL_FLAT",
+    tipper: "TRL_TIP_H",
+    lowbed: "TRL_LOWBED3",
+    furniture: "BDY_FURNITURE"
+  };
+  const key = vehicleType.toLowerCase();
+  for (const [k, v] of Object.entries(map)) {
+    if (key.includes(k)) return v;
+  }
+  return "BDY_OPEN";
+}
+function inferCapabilities(vehicleType) {
+  const caps = ["FREIGHT"];
+  const t3 = vehicleType.toLowerCase();
+  if (t3.includes("refrig") || t3.includes("chill")) caps.push("REEFER");
+  if (t3.includes("frozen") || t3.includes("freeze")) caps.push("REEFER", "FREEZE");
+  if (t3.includes("hazmat")) caps.push("HAZMAT");
+  if (t3.includes("heavy") || t3.includes("lowbed")) caps.push("HEAVY");
+  return caps;
+}
+
 // server/routers.ts
 var appRouter = router({
   system: systemRouter,
@@ -3007,7 +3816,8 @@ var appRouter = router({
   reconciliation: reconciliationRouter,
   documentExtractions: documentExtractionsRouter,
   rbac: rbacRouter,
-  auditReadiness: auditReadinessRouter
+  auditReadiness: auditReadinessRouter,
+  matching: matchingRouter
 });
 
 // server/_core/context.ts
@@ -3015,7 +3825,7 @@ init_schema();
 
 // server/auth/sessions.ts
 import crypto3 from "crypto";
-import { eq as eq18 } from "drizzle-orm";
+import { eq as eq19 } from "drizzle-orm";
 init_schema();
 import { SignJWT as SignJWT2, jwtVerify as jwtVerify2 } from "jose";
 var ACCESS_TOKEN_EXPIRY = "30m";
@@ -3045,7 +3855,7 @@ async function verifyAccessToken(token) {
 async function createSession(userId, ipAddress, deviceInfo) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
-  const userRows = await db.select().from(users).where(eq18(users.id, userId)).limit(1);
+  const userRows = await db.select().from(users).where(eq19(users.id, userId)).limit(1);
   if (userRows.length === 0) throw new Error("User not found");
   const user = userRows[0];
   const refreshToken = crypto3.randomBytes(64).toString("hex");
@@ -3075,13 +3885,13 @@ async function refreshSession(oldRefreshToken, ipAddress) {
   const db = await getDb();
   if (!db) return null;
   const oldHash = hashToken(oldRefreshToken);
-  const sessionRows = await db.select().from(sessions).where(eq18(sessions.refreshTokenHash, oldHash)).limit(1);
+  const sessionRows = await db.select().from(sessions).where(eq19(sessions.refreshTokenHash, oldHash)).limit(1);
   if (sessionRows.length === 0) {
     return null;
   }
   const session = sessionRows[0];
   if (session.revoked) {
-    await db.update(sessions).set({ revoked: true }).where(eq18(sessions.userId, session.userId));
+    await db.update(sessions).set({ revoked: true }).where(eq19(sessions.userId, session.userId));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_reuse_detected",
@@ -3093,7 +3903,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     return null;
   }
   if (/* @__PURE__ */ new Date() > session.expiresAt) {
-    await db.update(sessions).set({ revoked: true }).where(eq18(sessions.id, session.id));
+    await db.update(sessions).set({ revoked: true }).where(eq19(sessions.id, session.id));
     await db.insert(auditLogs).values({
       userId: session.userId,
       action: "refresh_token_expired",
@@ -3103,7 +3913,7 @@ async function refreshSession(oldRefreshToken, ipAddress) {
     });
     return null;
   }
-  await db.update(sessions).set({ revoked: true }).where(eq18(sessions.id, session.id));
+  await db.update(sessions).set({ revoked: true }).where(eq19(sessions.id, session.id));
   await db.insert(auditLogs).values({
     userId: session.userId,
     action: "token_refreshed",
@@ -3117,13 +3927,13 @@ async function revokeSession(refreshToken) {
   const db = await getDb();
   if (!db) return false;
   const hash = hashToken(refreshToken);
-  const result = await db.update(sessions).set({ revoked: true }).where(eq18(sessions.refreshTokenHash, hash));
+  const result = await db.update(sessions).set({ revoked: true }).where(eq19(sessions.refreshTokenHash, hash));
   return true;
 }
 async function revokeAllUserSessions(userId, ipAddress) {
   const db = await getDb();
   if (!db) return;
-  await db.update(sessions).set({ revoked: true }).where(eq18(sessions.userId, userId));
+  await db.update(sessions).set({ revoked: true }).where(eq19(sessions.userId, userId));
   await db.insert(auditLogs).values({
     userId,
     action: "all_sessions_revoked",
@@ -3134,7 +3944,7 @@ async function revokeAllUserSessions(userId, ipAddress) {
 }
 
 // server/_core/context.ts
-import { eq as eq19 } from "drizzle-orm";
+import { eq as eq20 } from "drizzle-orm";
 async function createContext(opts) {
   let user = null;
   try {
@@ -3151,7 +3961,7 @@ async function createContext(opts) {
         if (payload) {
           const db = await getDb();
           if (db) {
-            const rows = await db.select().from(users).where(eq19(users.id, payload.userId)).limit(1);
+            const rows = await db.select().from(users).where(eq20(users.id, payload.userId)).limit(1);
             if (rows[0]) user = rows[0];
           }
         }
@@ -3375,12 +4185,12 @@ function serveStatic(app) {
 // server/auth/router.ts
 import { Router } from "express";
 import crypto6 from "crypto";
-import { eq as eq22, and as and19 } from "drizzle-orm";
+import { eq as eq23, and as and20 } from "drizzle-orm";
 init_schema();
 
 // server/auth/otp.ts
 import crypto4 from "crypto";
-import { eq as eq20, and as and17, gt } from "drizzle-orm";
+import { eq as eq21, and as and18, gt } from "drizzle-orm";
 init_schema();
 var OTP_EXPIRY_MINUTES = 5;
 var MAX_ATTEMPTS = 5;
@@ -3421,15 +4231,15 @@ async function requestOtp(email, purpose, ipAddress) {
     return { success: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0645\u0633\u0645\u0648\u062D. \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B" };
   }
   const recentOtp = await db.select().from(otpCodes).where(
-    and17(
-      eq20(otpCodes.email, email),
+    and18(
+      eq21(otpCodes.email, email),
       gt(otpCodes.createdAt, new Date(Date.now() - RATE_LIMIT_WINDOW_MS))
     )
   ).limit(1);
   if (recentOtp.length > 0) {
     return { success: false, message: "\u064A\u0631\u062C\u0649 \u0627\u0644\u0627\u0646\u062A\u0638\u0627\u0631 60 \u062B\u0627\u0646\u064A\u0629 \u0642\u0628\u0644 \u0625\u0639\u0627\u062F\u0629 \u0627\u0644\u0625\u0631\u0633\u0627\u0644" };
   }
-  await db.update(otpCodes).set({ used: true }).where(and17(eq20(otpCodes.email, email), eq20(otpCodes.used, false)));
+  await db.update(otpCodes).set({ used: true }).where(and18(eq21(otpCodes.email, email), eq21(otpCodes.used, false)));
   const code = generateOtp();
   const codeHash = hmacCode(code);
   const expiresAt = new Date(Date.now() + OTP_EXPIRY_MINUTES * 60 * 1e3);
@@ -3466,9 +4276,9 @@ async function verifyOtp(email, code, ipAddress) {
   if (!db) return { valid: false, message: "Database unavailable" };
   const codeHash = hmacCode(code);
   const records = await db.select().from(otpCodes).where(
-    and17(
-      eq20(otpCodes.email, email),
-      eq20(otpCodes.used, false),
+    and18(
+      eq21(otpCodes.email, email),
+      eq21(otpCodes.used, false),
       gt(otpCodes.expiresAt, /* @__PURE__ */ new Date())
     )
   ).orderBy(otpCodes.createdAt).limit(1);
@@ -3484,7 +4294,7 @@ async function verifyOtp(email, code, ipAddress) {
   }
   const otpRecord = records[0];
   if (otpRecord.attempts >= otpRecord.maxAttempts) {
-    await db.update(otpCodes).set({ used: true }).where(eq20(otpCodes.id, otpRecord.id));
+    await db.update(otpCodes).set({ used: true }).where(eq21(otpCodes.id, otpRecord.id));
     await db.insert(auditLogs).values({
       action: "otp_max_attempts",
       entityType: "otp",
@@ -3494,7 +4304,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u062A\u0645 \u062A\u062C\u0627\u0648\u0632 \u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0644\u0645\u062D\u0627\u0648\u0644\u0627\u062A. \u064A\u0631\u062C\u0649 \u0637\u0644\u0628 \u0631\u0645\u0632 \u062C\u062F\u064A\u062F" };
   }
-  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq20(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ attempts: otpRecord.attempts + 1 }).where(eq21(otpCodes.id, otpRecord.id));
   if (otpRecord.codeHash !== codeHash) {
     await db.insert(auditLogs).values({
       action: "otp_verify_failed",
@@ -3505,7 +4315,7 @@ async function verifyOtp(email, code, ipAddress) {
     });
     return { valid: false, message: "\u0631\u0645\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D" };
   }
-  await db.update(otpCodes).set({ used: true }).where(eq20(otpCodes.id, otpRecord.id));
+  await db.update(otpCodes).set({ used: true }).where(eq21(otpCodes.id, otpRecord.id));
   await db.insert(auditLogs).values({
     action: "otp_verified",
     entityType: "otp",
@@ -3558,7 +4368,6 @@ async function sendOtpEmail(email, code) {
 // server/auth/oauth-adapters.ts
 import crypto5 from "crypto";
 var GoogleOAuth = class {
-  config;
   constructor() {
     this.config = {
       clientId: process.env.GOOGLE_CLIENT_ID || "",
@@ -3617,8 +4426,6 @@ var GoogleOAuth = class {
   }
 };
 var MicrosoftOAuth = class {
-  config;
-  tenantId;
   constructor() {
     this.tenantId = process.env.MICROSOFT_TENANT_ID || "common";
     this.config = {
@@ -3681,10 +4488,6 @@ var MicrosoftOAuth = class {
   }
 };
 var AppleOAuth = class {
-  config;
-  teamId;
-  keyId;
-  privateKey;
   constructor() {
     this.config = {
       clientId: process.env.APPLE_CLIENT_ID || "",
@@ -3749,12 +4552,12 @@ var microsoftOAuth = new MicrosoftOAuth();
 var appleOAuth = new AppleOAuth();
 
 // server/auth/rbac.ts
-import { eq as eq21, and as and18 } from "drizzle-orm";
+import { eq as eq22, and as and19 } from "drizzle-orm";
 init_schema();
 async function getUserPermissions(role, tenantId = "default") {
   const db = await getDb();
   if (!db) return [];
-  const rows = await db.select().from(rolePermissions).where(and18(eq21(rolePermissions.roleName, role), eq21(rolePermissions.tenantId, tenantId))).limit(1);
+  const rows = await db.select().from(rolePermissions).where(and19(eq22(rolePermissions.roleName, role), eq22(rolePermissions.tenantId, tenantId))).limit(1);
   if (rows.length === 0) return [];
   return rows[0].permissions;
 }
@@ -3770,7 +4573,7 @@ authRouter.post("/login", async (req, res) => {
     if (!email) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A \u0645\u0637\u0644\u0648\u0628" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq23(users.email, email)).limit(1);
     const result = await requestOtp(email, "login", getIp(req));
     if (!result.success) {
       return res.status(429).json({ error: result.message });
@@ -3789,7 +4592,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!email || !password) return res.status(400).json({ error: "\u0627\u0644\u0628\u0631\u064A\u062F \u0648\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631 \u0645\u0637\u0644\u0648\u0628\u0627\u0646" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
+    const userRows = await db.select().from(users).where(eq23(users.email, email)).limit(1);
     if (userRows.length === 0) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const user = userRows[0];
     if (user.status === "disabled" || user.status === "suspended") return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644" });
@@ -3799,7 +4602,7 @@ authRouter.post("/login-password", async (req, res) => {
     if (!valid) return res.status(401).json({ error: "\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062F\u062E\u0648\u0644 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629" });
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
     const permissions = await getUserPermissions(user.role, user.tenantId || "default");
-    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, user.id));
+    await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq23(users.id, user.id));
     await db.insert(auditLogs).values({ userId: user.id, tenantId: user.tenantId, action: "password_login", entityType: "auth", ipAddress: getIp(req), auditStatus: "success" });
     return res.json({
       success: true,
@@ -3822,7 +4625,7 @@ authRouter.post("/verify-otp", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    let userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
+    let userRows = await db.select().from(users).where(eq23(users.email, email)).limit(1);
     let userId;
     if (userRows.length === 0) {
       const openId = crypto6.randomUUID();
@@ -3836,14 +4639,14 @@ authRouter.post("/verify-otp", async (req, res) => {
         tenantId: "default",
         lastSignedIn: /* @__PURE__ */ new Date()
       });
-      userRows = await db.select().from(users).where(eq22(users.email, email)).limit(1);
+      userRows = await db.select().from(users).where(eq23(users.email, email)).limit(1);
       userId = userRows[0].id;
     } else {
       userId = userRows[0].id;
       if (userRows[0].status === "disabled" || userRows[0].status === "suspended") {
         return res.status(403).json({ error: "\u0627\u0644\u062D\u0633\u0627\u0628 \u0645\u0639\u0637\u0644. \u062A\u0648\u0627\u0635\u0644 \u0645\u0639 \u0627\u0644\u0645\u0633\u0624\u0648\u0644" });
       }
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userId));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq23(users.id, userId));
     }
     const user = userRows[0];
     const session = await createSession(userId, getIp(req), req.headers["user-agent"]);
@@ -3914,7 +4717,7 @@ authRouter.get("/me", async (req, res) => {
     if (!payload) return res.status(401).json({ error: "Token expired or invalid" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
-    const userRows = await db.select().from(users).where(eq22(users.id, payload.userId)).limit(1);
+    const userRows = await db.select().from(users).where(eq23(users.id, payload.userId)).limit(1);
     if (userRows.length === 0) return res.status(404).json({ error: "User not found" });
     const user = userRows[0];
     if (user.status !== "active") return res.status(403).json({ error: "Account disabled" });
@@ -4006,11 +4809,11 @@ authRouter.get("/callback/:provider", async (req, res) => {
     }
     const db = await getDb();
     if (!db) return res.redirect("/?auth_error=db_unavailable");
-    let userRows = await db.select().from(users).where(and19(eq22(users.oauthProvider, provider), eq22(users.oauthProviderId, userInfo.providerId))).limit(1);
+    let userRows = await db.select().from(users).where(and20(eq23(users.oauthProvider, provider), eq23(users.oauthProviderId, userInfo.providerId))).limit(1);
     if (userRows.length === 0) {
-      userRows = await db.select().from(users).where(eq22(users.email, userInfo.email)).limit(1);
+      userRows = await db.select().from(users).where(eq23(users.email, userInfo.email)).limit(1);
       if (userRows.length > 0) {
-        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userRows[0].id));
+        await db.update(users).set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: /* @__PURE__ */ new Date() }).where(eq23(users.id, userRows[0].id));
       } else {
         const openId = crypto6.randomUUID();
         await db.insert(users).values({
@@ -4025,10 +4828,10 @@ authRouter.get("/callback/:provider", async (req, res) => {
           oauthProviderId: userInfo.providerId,
           lastSignedIn: /* @__PURE__ */ new Date()
         });
-        userRows = await db.select().from(users).where(eq22(users.email, userInfo.email)).limit(1);
+        userRows = await db.select().from(users).where(eq23(users.email, userInfo.email)).limit(1);
       }
     } else {
-      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq22(users.id, userRows[0].id));
+      await db.update(users).set({ lastSignedIn: /* @__PURE__ */ new Date() }).where(eq23(users.id, userRows[0].id));
     }
     const user = userRows[0];
     if (user.status !== "active") {
@@ -4069,7 +4872,7 @@ authRouter.get("/stats", async (_req, res) => {
     const { sql: sql9 } = await import("drizzle-orm");
     const [userCount] = await db.select({ count: sql9`COUNT(*)` }).from(users);
     const { sessions: sessionsTable } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq22(sessionsTable.revoked, false));
+    const [sessionCount] = await db.select({ count: sql9`COUNT(*)` }).from(sessionsTable).where(eq23(sessionsTable.revoked, false));
     return res.json({
       users: userCount?.count || 0,
       activeSessions: sessionCount?.count || 0,
@@ -4099,7 +4902,7 @@ authRouter.get("/verify-cr", async (req, res) => {
     const db = await getDb();
     if (!db) return res.json({ name: null });
     const { tenants: tenants2 } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const result = await db.select().from(tenants2).where(eq22(tenants2.commercialRegNo, cr)).limit(1);
+    const result = await db.select().from(tenants2).where(eq23(tenants2.commercialRegNo, cr)).limit(1);
     if (result.length > 0) return res.json({ name: result[0].name, id: result[0].id });
     return res.json({ name: null });
   } catch {
@@ -4169,7 +4972,7 @@ import { sql as sql8 } from "drizzle-orm";
 init_schema();
 import * as fs3 from "fs";
 import * as path3 from "path";
-import { eq as eq23, desc as desc10 } from "drizzle-orm";
+import { eq as eq24, desc as desc11 } from "drizzle-orm";
 var adminRouter = Router3();
 async function requireAdmin(req, res, next) {
   const authHeader = req.headers.authorization;
@@ -4420,7 +5223,7 @@ adminRouter.get("/contracts", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(systemContracts).orderBy(desc10(systemContracts.createdAt)).limit(50);
+    const rows = await db.select().from(systemContracts).orderBy(desc11(systemContracts.createdAt)).limit(50);
     const contractsDir = path3.join(process.cwd(), "python-backend/core/contracts");
     const schemaFiles = [];
     if (fs3.existsSync(contractsDir)) {
@@ -4447,7 +5250,7 @@ adminRouter.get("/evidence", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(auditLogs).orderBy(desc10(auditLogs.createdAt)).limit(100);
+    const rows = await db.select().from(auditLogs).orderBy(desc11(auditLogs.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM audit_logs`);
     return res.json({ evidence: rows, total: Number(total[0]?.cnt ?? 0), generatedAt: (/* @__PURE__ */ new Date()).toISOString() });
   } catch (e) {
@@ -4466,7 +5269,7 @@ adminRouter.get("/schema-registry", requireAdmin, async (req, res) => {
         colMap[r.tableName] = Number(r.columnCount);
       });
     }
-    const tables = Array.isArray(tableRows) ? tableRows.map((t2) => ({ name: t2.name, rows: Number(t2.rows ?? 0), dataSizeKB: Math.round(Number(t2.dataBytes ?? 0) / 1024), columns: colMap[t2.name] ?? 0, createdAt: t2.createdAt })) : [];
+    const tables = Array.isArray(tableRows) ? tableRows.map((t3) => ({ name: t3.name, rows: Number(t3.rows ?? 0), dataSizeKB: Math.round(Number(t3.dataBytes ?? 0) / 1024), columns: colMap[t3.name] ?? 0, createdAt: t3.createdAt })) : [];
     return res.json({ tables, total: tables.length, generatedAt: (/* @__PURE__ */ new Date()).toISOString() });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -4476,7 +5279,7 @@ adminRouter.get("/sensitive", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc10(sensitiveDataAudit.createdAt)).limit(100);
+    const rows = await db.select().from(sensitiveDataAudit).orderBy(desc11(sensitiveDataAudit.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM sensitive_data_audit`);
     const classifications = [
       { type: "PII", fields: ["users.email", "users.name", "customers.phone"], encrypted: true, algo: "AES-256-GCM", masked: true },
@@ -4504,7 +5307,7 @@ adminRouter.get("/dlq", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(deadLetterQueue).orderBy(desc10(deadLetterQueue.createdAt)).limit(100);
+    const rows = await db.select().from(deadLetterQueue).orderBy(desc11(deadLetterQueue.createdAt)).limit(100);
     const [pending] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='pending'`);
     const [retrying] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='retrying'`);
     const [resolved] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM dead_letter_queue WHERE status='resolved'`);
@@ -4520,7 +5323,7 @@ adminRouter.post("/dlq/:id/retry", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq23(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: sql8`attempt_count + 1`, updatedAt: /* @__PURE__ */ new Date() }).where(eq24(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -4532,7 +5335,7 @@ adminRouter.post("/dlq/:id/resolve", requireAdmin, async (req, res) => {
   const id = parseInt(req.params.id);
   if (isNaN(id)) return res.status(400).json({ error: "id \u063A\u064A\u0631 \u0635\u0627\u0644\u062D" });
   try {
-    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq23(deadLetterQueue.id, id));
+    await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: req.authUser?.openId || "admin", resolvedAt: /* @__PURE__ */ new Date(), updatedAt: /* @__PURE__ */ new Date() }).where(eq24(deadLetterQueue.id, id));
     return res.json({ success: true });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -4542,7 +5345,7 @@ adminRouter.get("/ilm", requireAdmin, async (req, res) => {
   const db = await getDb();
   if (!db) return res.status(503).json({ error: "DB unavailable" });
   try {
-    const rows = await db.select().from(ilmEvents).orderBy(desc10(ilmEvents.createdAt)).limit(100);
+    const rows = await db.select().from(ilmEvents).orderBy(desc11(ilmEvents.createdAt)).limit(100);
     const [total] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events`);
     const [expiring] = await db.execute(sql8`SELECT COUNT(*) as cnt FROM ilm_events WHERE expiresAt IS NOT NULL AND expiresAt < DATE_ADD(NOW(), INTERVAL 30 DAY)`);
     return res.json({ events: rows, summary: { total: Number(total[0]?.cnt ?? 0), expiringIn30Days: Number(expiring[0]?.cnt ?? 0) }, generatedAt: (/* @__PURE__ */ new Date()).toISOString() });

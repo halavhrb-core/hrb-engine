@@ -1,121 +1,138 @@
-import { useLocation } from "wouter";
-import { 
-  FileText, CreditCard, MessageSquare, Zap, Globe, 
-  Activity, Settings, ChevronLeft, CheckCircle, AlertCircle, Clock
-} from "lucide-react";
-
-interface IntegrationCard {
-  id: string;
-  name: string;
-  description: string;
-  icon: React.ComponentType<{ size?: number; className?: string }>;
-  color: string;
-  bg: string;
-  status: "active" | "inactive" | "not_configured";
-  route?: string;
-}
-
-const integrations: IntegrationCard[] = [
-  {
-    id: "zatca", name: "الفاتورة الإلكترونية ZATCA", description: "الربط مع هيئة الزكاة والدخل — المرحلة الثانية",
-    icon: FileText, color: "text-teal-600", bg: "bg-teal-100", status: "not_configured", route: "/settings/payment-methods"
-  },
-  {
-    id: "payment", name: "طرق الدفع", description: "Stripe، Tabby، Tamara، Tap، تحويل بنكي، نقدي",
-    icon: CreditCard, color: "text-blue-600", bg: "bg-blue-100", status: "active", route: "/settings/payment-methods"
-  },
-  {
-    id: "sms", name: "إعدادات SMS", description: "إرسال OTP وإشعارات العملاء",
-    icon: MessageSquare, color: "text-green-600", bg: "bg-green-100", status: "not_configured", route: "/settings"
-  },
-  {
-    id: "n8n", name: "n8n Automation", description: "أتمتة العمليات — 3 workflows نشطة",
-    icon: Zap, color: "text-purple-600", bg: "bg-purple-100", status: "active"
-  },
-  {
-    id: "api", name: "مفاتيح API", description: "تكاملات خارجية وربط الأنظمة",
-    icon: Globe, color: "text-indigo-600", bg: "bg-indigo-100", status: "active", route: "/settings"
-  },
-  {
-    id: "activity", name: "سجل النشاطات", description: "تتبع جميع العمليات والمستخدمين",
-    icon: Activity, color: "text-orange-600", bg: "bg-orange-100", status: "active", route: "/settings/activity-log"
-  },
-  {
-    id: "templates", name: "قوالب الطباعة", description: "تخصيص قوالب الفواتير والمستندات",
-    icon: FileText, color: "text-pink-600", bg: "bg-pink-100", status: "active", route: "/settings/print-templates"
-  },
-  {
-    id: "settings", name: "الإعدادات العامة", description: "SMTP، الترقيم، الضرائب، الحساب",
-    icon: Settings, color: "text-slate-600", bg: "bg-slate-100", status: "active", route: "/settings"
-  },
-];
-
-const statusConfig = {
-  active: { label: "نشط", icon: CheckCircle, color: "text-green-600", bg: "bg-green-100" },
-  inactive: { label: "معطّل", icon: Clock, color: "text-gray-500", bg: "bg-gray-100" },
-  not_configured: { label: "غير مُهيَّأ", icon: AlertCircle, color: "text-red-500", bg: "bg-red-50" },
-};
+import { useState } from "react";
+import { trpc } from "@/lib/trpc";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Plug, Key, Plus, RefreshCw, XCircle } from "lucide-react";
 
 export default function IntegrationsSector() {
-  const [, navigate] = useLocation();
+  const [tab, setTab] = useState<"integrations"|"apikeys">("integrations");
+  const [openKey, setOpenKey] = useState(false);
+  const [newKey, setNewKey] = useState({ name:"", scopes:[] as string[], rateLimit:1000, expiresAt:"" });
+  const [createdKey, setCreatedKey] = useState<string|null>(null);
 
-  const handleCard = (card: IntegrationCard) => {
-    if (card.route) navigate(card.route);
-  };
+  const stats = trpc.integrations.getStats.useQuery();
+  const integrations = trpc.integrations.list.useQuery();
+  const apiKeys = trpc.integrations.listApiKeys.useQuery();
+  const utils = trpc.useUtils();
+
+  const updateStatus = trpc.integrations.updateStatus.useMutation({ onSuccess:()=>{ utils.integrations.list.invalidate(); toast.success("تم تحديث الحالة"); }});
+  const createApiKey = trpc.integrations.createApiKey.useMutation({ onSuccess:(d)=>{ utils.integrations.listApiKeys.invalidate(); utils.integrations.getStats.invalidate(); setCreatedKey((d as any).key); toast.success("تم إنشاء مفتاح API"); }});
+  const revokeApiKey = trpc.integrations.revokeApiKey.useMutation({ onSuccess:()=>{ utils.integrations.listApiKeys.invalidate(); toast.success("تم إلغاء المفتاح"); }});
+
+  const s = stats.data as any;
 
   return (
-    <div className="p-4 max-w-2xl mx-auto" dir="rtl">
-      {/* Header */}
-      <div className="mb-5">
-        <h1 className="text-xl font-bold text-gray-900">التكاملات والإعدادات</h1>
-        <p className="text-sm text-gray-500 mt-0.5">ربط الخدمات الخارجية وإدارة إعدادات المنصة</p>
-      </div>
-
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        <div className="bg-green-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-green-700">{integrations.filter(i => i.status === "active").length}</p>
-          <p className="text-xs text-green-600">نشط</p>
-        </div>
-        <div className="bg-red-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-red-700">{integrations.filter(i => i.status === "not_configured").length}</p>
-          <p className="text-xs text-red-600">يحتاج إعداد</p>
-        </div>
-        <div className="bg-blue-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-blue-700">{integrations.length}</p>
-          <p className="text-xs text-blue-600">إجمالي</p>
-        </div>
-      </div>
-
-      {/* Integration cards */}
-      <div className="space-y-3">
-        {integrations.map(card => {
-          const Icon = card.icon;
-          const status = statusConfig[card.status];
-          const StatusIcon = status.icon;
-          return (
-            <button
-              key={card.id}
-              onClick={() => handleCard(card)}
-              className="w-full bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-4 hover:border-blue-300 hover:shadow-md transition-all text-right active:scale-[0.98]"
-            >
-              <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center shrink-0`}>
-                <Icon size={22} className={card.color} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="font-semibold text-gray-900 text-sm">{card.name}</p>
-                  <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${status.bg} ${status.color}`}>
-                    <StatusIcon size={10} />
-                    {status.label}
-                  </span>
+    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6" dir="rtl">
+      <div className="max-w-7xl mx-auto">
+        <div className="flex items-center justify-between mb-8">
+          <div>
+            <h1 className="text-3xl font-bold text-white">التكاملات ومفاتيح API</h1>
+            <p className="text-blue-300 mt-1">إدارة الخدمات الخارجية ومفاتيح الوصول</p>
+          </div>
+          <Dialog open={openKey} onOpenChange={v=>{ setOpenKey(v); if(!v) setCreatedKey(null); }}>
+            <DialogTrigger asChild><Button className="bg-blue-600 hover:bg-blue-700"><Plus className="w-4 h-4 ml-2"/>مفتاح API جديد</Button></DialogTrigger>
+            <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
+              <DialogHeader><DialogTitle>إنشاء مفتاح API</DialogTitle></DialogHeader>
+              {createdKey ? (
+                <div className="space-y-3">
+                  <div className="bg-green-900/30 border border-green-700 rounded-lg p-4">
+                    <div className="text-green-300 text-sm font-medium mb-2">✅ تم إنشاء المفتاح — انسخه الآن، لن يظهر مرة أخرى</div>
+                    <code className="text-white text-xs break-all bg-slate-900 p-2 rounded block">{createdKey}</code>
+                  </div>
+                  <Button className="w-full" onClick={()=>{ navigator.clipboard.writeText(createdKey); toast.success("تم النسخ"); }}>نسخ المفتاح</Button>
+                  <Button variant="outline" className="w-full border-slate-600" onClick={()=>{ setOpenKey(false); setCreatedKey(null); }}>إغلاق</Button>
                 </div>
-                <p className="text-xs text-gray-400 truncate">{card.description}</p>
-              </div>
-              <ChevronLeft size={16} className="text-gray-300 shrink-0" />
-            </button>
-          );
-        })}
+              ) : (
+                <div className="space-y-3">
+                  <Input placeholder="اسم المفتاح (مثال: n8n-webhook)" value={newKey.name} onChange={e=>setNewKey({...newKey,name:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
+                  <Input type="number" placeholder="حد الطلبات/ساعة" value={newKey.rateLimit} onChange={e=>setNewKey({...newKey,rateLimit:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
+                  <Input type="date" placeholder="تاريخ الانتهاء (اختياري)" value={newKey.expiresAt} onChange={e=>setNewKey({...newKey,expiresAt:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
+                  <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createApiKey.mutate(newKey)} disabled={!newKey.name}>إنشاء</Button>
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          {[
+            { label:"إجمالي التكاملات", value:s?.total??0, color:"blue" },
+            { label:"نشطة", value:s?.active??0, color:"green" },
+            { label:"غير مهيأة", value:s?.not_configured??0, color:"orange" },
+            { label:"مفاتيح API النشطة", value:s?.active_keys??0, color:"purple" },
+          ].map((k,i)=>(
+            <Card key={i} className="bg-slate-800/50 border-slate-700">
+              <CardContent className="p-4">
+                <div className="text-2xl font-bold text-white">{k.value}</div>
+                <div className="text-xs text-slate-400 mt-1">{k.label}</div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="flex gap-2 mb-6">
+          {[["integrations","التكاملات"],["apikeys","مفاتيح API"]].map(([key,label])=>(
+            <Button key={key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key as any)} className={tab===key?"bg-blue-600":"border-slate-600 text-slate-300 hover:bg-slate-700"}>{label}</Button>
+          ))}
+        </div>
+
+        {tab==="integrations" && (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {(integrations.data as any[]||[]).map((intg:any)=>(
+              <Card key={intg.id} className="bg-slate-800/50 border-slate-700">
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-white text-base flex items-center gap-2"><Plug className="w-4 h-4 text-blue-400"/>{intg.name}</CardTitle>
+                    <Badge className={intg.status==="ACTIVE"?"bg-green-900/50 text-green-300":intg.status==="ERROR"?"bg-red-900/50 text-red-300":"bg-slate-700 text-slate-300"}>
+                      {intg.status==="ACTIVE"?"نشط":intg.status==="ERROR"?"خطأ":"غير مهيأ"}
+                    </Badge>
+                  </div>
+                  <div className="text-xs text-slate-500">{intg.category}</div>
+                </CardHeader>
+                <CardContent>
+                  {intg.description && <p className="text-xs text-slate-400 mb-3">{intg.description}</p>}
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="outline" className="border-green-600 text-green-300 hover:bg-green-900/30 h-7 text-xs" onClick={()=>updateStatus.mutate({id:intg.id,status:"ACTIVE"})}>
+                      <RefreshCw className="w-3 h-3 ml-1"/>تفعيل
+                    </Button>
+                    <Button size="sm" variant="outline" className="border-red-600 text-red-300 hover:bg-red-900/30 h-7 text-xs" onClick={()=>updateStatus.mutate({id:intg.id,status:"INACTIVE"})}>
+                      <XCircle className="w-3 h-3 ml-1"/>إيقاف
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+            {(integrations.data as any[]||[]).length===0 && <div className="col-span-3 text-center py-12 text-slate-500">لا توجد تكاملات مسجلة</div>}
+          </div>
+        )}
+
+        {tab==="apikeys" && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead><tr className="border-b border-slate-700 text-slate-400">{["الاسم","البادئة","حد الطلبات","آخر استخدام","الانتهاء","الحالة","إجراء"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
+              <tbody>
+                {(apiKeys.data as any[]||[]).map((k:any)=>(
+                  <tr key={k.id} className="border-b border-slate-800 hover:bg-slate-800/50">
+                    <td className="py-3 px-4 text-white font-medium">{k.name}</td>
+                    <td className="py-3 px-4 font-mono text-blue-300">{k.key_prefix}...</td>
+                    <td className="py-3 px-4 text-slate-400">{Number(k.rate_limit).toLocaleString()}/ساعة</td>
+                    <td className="py-3 px-4 text-slate-500 text-xs">{k.last_used_at ? new Date(k.last_used_at).toLocaleString("ar-SA") : "لم يُستخدم"}</td>
+                    <td className="py-3 px-4 text-slate-500 text-xs">{k.expires_at ? new Date(k.expires_at).toLocaleDateString("ar-SA") : "لا ينتهي"}</td>
+                    <td className="py-3 px-4"><Badge className={k.is_active?"bg-green-900/50 text-green-300":"bg-red-900/50 text-red-300"}>{k.is_active?"نشط":"ملغى"}</Badge></td>
+                    <td className="py-3 px-4">
+                      {k.is_active && <Button size="sm" className="bg-red-700 hover:bg-red-600 h-7 px-2 text-xs" onClick={()=>revokeApiKey.mutate({id:k.id})}><XCircle className="w-3 h-3 ml-1"/>إلغاء</Button>}
+                    </td>
+                  </tr>
+                ))}
+                {(apiKeys.data as any[]||[]).length===0 && <tr><td colSpan={7} className="text-center py-12 text-slate-500">لا توجد مفاتيح API — أنشئ مفتاحاً جديداً</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </div>
   );

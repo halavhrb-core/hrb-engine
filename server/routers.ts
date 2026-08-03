@@ -15,6 +15,11 @@ import { eq, desc, and } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { accountingRouter } from './routers/accounting';
+import { inventoryRouter } from './routers/inventory';
+import { hrRouter } from './routers/hr';
+import { projectsRouter } from './routers/projects';
+import { appModulesRouter } from './routers/appModules';
+import { integrationsRouter } from './routers/integrations';
 
 export const appRouter = router({
   system: systemRouter,
@@ -406,6 +411,11 @@ export const appRouter = router({
   }),
   aiOrchestrator: aiOrchestratorRouter,
   accounting: accountingRouter,
+  inventory: inventoryRouter,
+  hr: hrRouter,
+  projects: projectsRouter,
+  appModules: appModulesRouter,
+  integrations: integrationsRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

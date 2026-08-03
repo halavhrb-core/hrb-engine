@@ -5,30 +5,40 @@
 
 @theme inline {
   /* Light Theme — مطابق للصور السابقة */
-  --color-background: oklch(0.97 0.003 240);
-  --color-foreground: oklch(0.15 0.01 240);
-  --color-card: oklch(1 0 0);
-  --color-card-foreground: oklch(0.15 0.01 240);
-  --color-popover: oklch(1 0 0);
-  --color-popover-foreground: oklch(0.15 0.01 240);
-  --color-primary: oklch(0.50 0.22 264);
+  /* ═══ هوية غيث الزرقاء ═══ */
+  /* الأزرق الملكي = السماء | الذهبي = الأرض بعد المطر */
+  --color-background: oklch(0.09 0.025 255);       /* #0A1628 — خلفية داكنة */
+  --color-foreground: oklch(0.95 0.005 240);        /* أبيض ناعم */
+  --color-card: oklch(0.13 0.03 255);               /* بطاقات داكنة */
+  --color-card-foreground: oklch(0.95 0.005 240);
+  --color-popover: oklch(0.13 0.03 255);
+  --color-popover-foreground: oklch(0.95 0.005 240);
+  --color-primary: oklch(0.42 0.22 264);            /* #1B3A7A — أزرق ملكي */
   --color-primary-foreground: oklch(1 0 0);
-  --color-secondary: oklch(0.93 0.02 264);
-  --color-secondary-foreground: oklch(0.30 0.1 264);
-  --color-muted: oklch(0.94 0.005 240);
-  --color-muted-foreground: oklch(0.50 0.01 240);
-  --color-accent: oklch(0.93 0.03 264);
-  --color-accent-foreground: oklch(0.30 0.1 264);
+  --color-secondary: oklch(0.65 0.15 75);           /* #C9A84C — ذهبي */
+  --color-secondary-foreground: oklch(0.09 0.025 255);
+  --color-muted: oklch(0.18 0.03 255);
+  --color-muted-foreground: oklch(0.60 0.01 240);
+  --color-accent: oklch(0.65 0.15 75);              /* ذهبي كـ accent */
+  --color-accent-foreground: oklch(0.09 0.025 255);
   --color-destructive: oklch(0.58 0.22 25);
   --color-destructive-foreground: oklch(1 0 0);
-  --color-border: oklch(0.88 0.005 240);
-  --color-input: oklch(0.88 0.005 240);
-  --color-ring: oklch(0.50 0.22 264);
+  --color-border: oklch(0.22 0.04 255);
+  --color-input: oklch(0.18 0.03 255);
+  --color-ring: oklch(0.55 0.22 264);
   --color-success: oklch(0.55 0.18 145);
-  --color-warning: oklch(0.65 0.18 75);
-  --color-info: oklch(0.50 0.22 264);
-  --radius: 0.75rem;
-  --font-sans: 'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif;
+  --color-warning: oklch(0.65 0.15 75);             /* ذهبي للتحذير */
+  --color-info: oklch(0.55 0.22 264);
+  --radius: 0.875rem;
+  --font-sans: 'Cairo', 'Tajawal', 'IBM Plex Sans Arabic', system-ui, sans-serif;
+  /* ألوان مخصصة لهوية غيث */
+  --color-ghaith-royal: oklch(0.42 0.22 264);       /* أزرق ملكي */
+  --color-ghaith-sky: oklch(0.55 0.20 264);         /* أزرق سماوي */
+  --color-ghaith-gold: oklch(0.65 0.15 75);         /* ذهبي */
+  --color-ghaith-gold-light: oklch(0.75 0.12 75);   /* ذهبي فاتح */
+  --color-ghaith-dark: oklch(0.09 0.025 255);       /* خلفية داكنة */
+  --color-ghaith-surface: oklch(0.13 0.03 255);     /* سطح البطاقات */
+  --color-ghaith-border: oklch(0.22 0.04 255);      /* حدود */
 }
 
 @layer base {
@@ -42,6 +52,7 @@
     direction: rtl;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
   .flex {
     min-width: 0;
@@ -55,7 +66,7 @@
 
 @layer utilities {
   .hrb-gradient {
-    background: linear-gradient(135deg, oklch(0.62 0.22 255) 0%, oklch(0.55 0.25 280) 100%);
+    background: linear-gradient(135deg, oklch(0.42 0.22 264) 0%, oklch(0.28 0.18 280) 50%, oklch(0.09 0.025 255) 100%);
   }
 
 @keyframes ticker {
@@ -63,12 +74,148 @@
   to { transform: translateX(-50%); }
 }
   .hrb-card {
-    @apply bg-card border border-border rounded-xl shadow-lg;
+    @apply bg-card border border-border rounded-2xl shadow-xl;
+    box-shadow: 0 4px 24px oklch(0.09 0.025 255 / 0.6), 0 1px 0 oklch(0.55 0.20 264 / 0.15) inset;
   }
   .hrb-glass {
-    background: oklch(0.15 0.02 240 / 0.8);
-    backdrop-filter: blur(12px);
-    border: 1px solid oklch(0.30 0.03 240 / 0.5);
+    background: oklch(0.13 0.03 255 / 0.85);
+    backdrop-filter: blur(16px) saturate(1.2);
+    border: 1px solid oklch(0.42 0.22 264 / 0.25);
+  }
+
+  /* ═══ مؤشر قطرة ماء (Ghaith Droplet) ═══ */
+  .ghaith-droplet {
+    display: inline-block;
+    width: 12px; height: 14px;
+    background: linear-gradient(180deg, oklch(0.55 0.20 264), oklch(0.42 0.22 264));
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    transform: rotate(180deg);
+    box-shadow: 0 2px 8px oklch(0.42 0.22 264 / 0.5);
+    animation: droplet-pulse 2s ease-in-out infinite;
+  }
+  @keyframes droplet-pulse {
+    0%, 100% { transform: rotate(180deg) scale(1); opacity: 1; }
+    50% { transform: rotate(180deg) scale(1.15); opacity: 0.8; }
+  }
+
+  /* ═══ بطاقات القطاعات ═══ */
+  .sector-card {
+    background: linear-gradient(135deg, oklch(0.13 0.03 255), oklch(0.16 0.04 264));
+    border: 1px solid oklch(0.42 0.22 264 / 0.3);
+    border-radius: 1.25rem;
+    transition: all 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .sector-card:hover {
+    border-color: oklch(0.65 0.15 75 / 0.5);
+    box-shadow: 0 8px 32px oklch(0.42 0.22 264 / 0.3);
+    transform: translateY(-2px);
+  }
+
+  /* ═══ شريط الذهب ═══ */
+  .gold-bar {
+    height: 3px;
+    background: linear-gradient(90deg, transparent, oklch(0.65 0.15 75), oklch(0.75 0.12 75), oklch(0.65 0.15 75), transparent);
+    border-radius: 2px;
+  }
+
+  /* ═══ زر أزرق ملكي ═══ */
+  .btn-royal {
+    background: linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264));
+    border: 1px solid oklch(0.55 0.20 264 / 0.5);
+    color: white;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: all 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .btn-royal:hover {
+    background: linear-gradient(135deg, oklch(0.50 0.22 264), oklch(0.58 0.22 264));
+    box-shadow: 0 4px 16px oklch(0.42 0.22 264 / 0.4);
+  }
+  .btn-royal:active { transform: scale(0.97); }
+
+  /* ═══ زر ذهبي ═══ */
+  .btn-gold {
+    background: linear-gradient(135deg, oklch(0.58 0.15 75), oklch(0.65 0.15 75));
+    border: 1px solid oklch(0.75 0.12 75 / 0.5);
+    color: oklch(0.09 0.025 255);
+    font-weight: 700;
+    transition: all 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .btn-gold:hover {
+    background: linear-gradient(135deg, oklch(0.65 0.15 75), oklch(0.72 0.12 75));
+    box-shadow: 0 4px 16px oklch(0.65 0.15 75 / 0.4);
+  }
+
+  /* ═══ KPI بطاقة ═══ */
+  .kpi-card {
+    background: linear-gradient(135deg, oklch(0.13 0.03 255), oklch(0.15 0.04 264));
+    border: 1px solid oklch(0.22 0.04 255);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, oklch(0.42 0.22 264), oklch(0.65 0.15 75));
+  }
+
+  /* ═══ Sidebar Navigation ═══ */
+  .nav-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.625rem 1rem;
+    border-radius: 0.75rem;
+    color: oklch(0.65 0.01 240);
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+    cursor: pointer;
+  }
+  .nav-item:hover {
+    background: oklch(0.42 0.22 264 / 0.15);
+    color: oklch(0.95 0.005 240);
+  }
+  .nav-item.active {
+    background: linear-gradient(135deg, oklch(0.42 0.22 264 / 0.3), oklch(0.50 0.22 264 / 0.2));
+    color: white;
+    border: 1px solid oklch(0.55 0.20 264 / 0.3);
+  }
+
+  /* ═══ Loading Droplet Spinner ═══ */
+  @keyframes droplet-fall {
+    0% { transform: translateY(-20px) rotate(180deg) scale(0.8); opacity: 0; }
+    50% { transform: translateY(0) rotate(180deg) scale(1); opacity: 1; }
+    100% { transform: translateY(20px) rotate(180deg) scale(0.8); opacity: 0; }
+  }
+  .loading-droplet {
+    width: 16px; height: 20px;
+    background: linear-gradient(180deg, oklch(0.65 0.15 75), oklch(0.42 0.22 264));
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    transform: rotate(180deg);
+    animation: droplet-fall 1.2s ease-in-out infinite;
+  }
+
+  /* ═══ جدول احترافي ═══ */
+  .hrb-table th {
+    background: oklch(0.16 0.04 264 / 0.5);
+    color: oklch(0.65 0.15 75);
+    font-weight: 600;
+    font-size: 0.8rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid oklch(0.42 0.22 264 / 0.3);
+  }
+  .hrb-table td {
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid oklch(0.22 0.04 255 / 0.5);
+    font-size: 0.9rem;
+  }
+  .hrb-table tr:hover td {
+    background: oklch(0.42 0.22 264 / 0.05);
   }
   .status-active { @apply text-green-400 bg-green-400/10 border border-green-400/20; }
   .status-inactive { @apply text-red-400 bg-red-400/10 border border-red-400/20; }

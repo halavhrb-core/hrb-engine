@@ -1,178 +1,262 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { FolderOpen, Plus, TrendingUp, CheckCircle, Clock } from "lucide-react";
+import { FolderOpen, ListTodo, Plus, CheckCircle } from "lucide-react";
+import {
+  HRBSectorShell, HRBLoadingState, HRBErrorState, HRBEmptyState,
+  HRBKpiCard, HRBSearchBar
+} from "@/components/HRBSectorShell";
+
+const INPUT_CLS = "w-full rounded-xl px-3 py-2 text-sm text-white border outline-none transition-colors";
+const INPUT_STYLE = { background: "oklch(0.18 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
+const BTN_PRIMARY = { background: "linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264))" };
+const DLGCLS = { background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
+
+const PROJECT_STATUSES = [["planning","تخطيط"],["active","نشط"],["on_hold","متوقف"],["completed","مكتمل"],["cancelled","ملغى"]];
+const TASK_PRIORITIES = [["low","منخفضة"],["medium","متوسطة"],["high","عالية"],["critical","حرجة"]];
+
+const statusStyle: Record<string,{color:string,bg:string,border:string}> = {
+  planning:  {color:"oklch(0.55 0.20 264)",bg:"oklch(0.55 0.20 264 / 0.1)",border:"oklch(0.55 0.20 264 / 0.3)"},
+  active:    {color:"oklch(0.55 0.18 145)",bg:"oklch(0.55 0.18 145 / 0.1)",border:"oklch(0.55 0.18 145 / 0.3)"},
+  on_hold:   {color:"oklch(0.65 0.15 75)", bg:"oklch(0.65 0.15 75 / 0.1)", border:"oklch(0.65 0.15 75 / 0.3)"},
+  completed: {color:"oklch(0.65 0.15 75)", bg:"oklch(0.65 0.15 75 / 0.1)", border:"oklch(0.65 0.15 75 / 0.3)"},
+  cancelled: {color:"oklch(0.58 0.22 25)", bg:"oklch(0.58 0.22 25 / 0.1)", border:"oklch(0.58 0.22 25 / 0.3)"},
+};
+const statusLabel: Record<string,string> = {
+  planning:"تخطيط", active:"نشط", on_hold:"متوقف", completed:"مكتمل", cancelled:"ملغى"
+};
+const priorityStyle: Record<string,{color:string}> = {
+  low:      {color:"oklch(0.55 0.01 240)"},
+  medium:   {color:"oklch(0.65 0.15 75)"},
+  high:     {color:"oklch(0.58 0.22 25)"},
+  critical: {color:"oklch(0.55 0.22 15)"},
+};
 
 export default function ProjectsSector() {
   const [tab, setTab] = useState<"projects"|"tasks">("projects");
+  const [search, setSearch] = useState("");
   const [selectedProject, setSelectedProject] = useState<number|null>(null);
   const [openProject, setOpenProject] = useState(false);
   const [openTask, setOpenTask] = useState(false);
-  const [newProject, setNewProject] = useState({ name:"", code:"", contractValue:0, startDate:"", endDate:"", description:"" });
-  const [newTask, setNewTask] = useState({ projectId:0, title:"", description:"", assignedTo:0, status:"todo", priority:"medium", dueDate:"" });
+  const [newProject, setNewProject] = useState({ projectNo:"", name:"", nameEn:"", client:"", status:"planning", startDate:"", endDate:"", budget:0, description:"" });
+  const [newTask, setNewTask] = useState({ projectId:0, title:"", description:"", priority:"medium", dueDate:"" });
 
   const stats = trpc.projects.getStats.useQuery();
-  const projects = trpc.projects.list.useQuery({ status: undefined });
-  const tasks = trpc.projects.listTasks.useQuery({ projectId: selectedProject ?? 0 }, { enabled: !!selectedProject });
+  const projects = trpc.projects.list.useQuery({ search });
+  const tasks = trpc.projects.listTasks.useQuery({ projectId: selectedProject ?? 0 }, { enabled: selectedProject !== null });
   const utils = trpc.useUtils();
 
   const createProject = trpc.projects.create.useMutation({ onSuccess:()=>{ utils.projects.list.invalidate(); utils.projects.getStats.invalidate(); setOpenProject(false); toast.success("تم إنشاء المشروع"); }});
-  const updateProgress = trpc.projects.updateProgress.useMutation({ onSuccess:()=>{ utils.projects.list.invalidate(); toast.success("تم تحديث التقدم"); }});
   const createTask = trpc.projects.createTask.useMutation({ onSuccess:()=>{ utils.projects.listTasks.invalidate(); setOpenTask(false); toast.success("تمت إضافة المهمة"); }});
+  const updateTaskStatus = trpc.projects.updateProgress.useMutation({ onSuccess:()=>{ utils.projects.listTasks.invalidate(); utils.projects.getStats.invalidate(); toast.success("تم تحديث المهمة"); }});
 
   const s = stats.data as any;
+  const projectList = (projects.data as any[]||[]);
+  const taskList = (tasks.data as any[]||[]);
+
+  const filteredProjects = projectList.filter(p => !search || p.name?.includes(search) || p.client?.includes(search) || p.project_no?.includes(search));
+  const filteredTasks = taskList.filter(t => !search || t.title?.includes(search) || t.assigned_to?.includes(search));
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6" dir="rtl">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white">إدارة المشاريع</h1>
-            <p className="text-blue-300 mt-1">تتبع المشاريع والعقود والمهام</p>
-          </div>
+    <HRBSectorShell
+      title="المشاريع والمقاولات"
+      subtitle="إدارة المشاريع والمهام والميزانيات"
+      headerActions={
+        <div className="flex gap-2">
+          <Dialog open={openTask} onOpenChange={setOpenTask}>
+            <DialogTrigger asChild>
+              <button className="px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1"
+                style={{borderColor:"oklch(0.42 0.22 264 / 0.4)",color:"oklch(0.55 0.20 264)"}}>
+                <ListTodo className="w-3.5 h-3.5"/>مهمة
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">إضافة مهمة</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Select onValueChange={v=>setNewTask({...newTask,projectId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر المشروع *"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{projectList.map((p:any)=><SelectItem key={p.id} value={String(p.id)} className="text-white">{p.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="عنوان المهمة *" value={newTask.title} onChange={e=>setNewTask({...newTask,title:e.target.value})} required/>
+                <textarea className={INPUT_CLS} style={INPUT_STYLE} placeholder="الوصف (اختياري)" value={newTask.description} onChange={e=>setNewTask({...newTask,description:e.target.value})} rows={2}/>
+                <div className="grid grid-cols-2 gap-2">
+                  <Select onValueChange={v=>setNewTask({...newTask,priority:v})}>
+                    <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="الأولوية"/></SelectTrigger>
+                    <SelectContent style={DLGCLS}>{TASK_PRIORITIES.map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}</SelectContent>
+                  </Select>
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newTask.dueDate} onChange={e=>setNewTask({...newTask,dueDate:e.target.value})} aria-label="تاريخ الاستحقاق"/>
+                </div>
+                {/* ربط المسؤول بالموظفين يتطلب تكامل HR — مؤجل */}
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newTask.projectId||!newTask.title||createTask.isPending}
+                  onClick={()=>createTask.mutate({ projectId: newTask.projectId, title: newTask.title, description: newTask.description||undefined, priority: newTask.priority, dueDate: newTask.dueDate||undefined })}>
+                  {createTask.isPending?"جاري الإضافة...":"إضافة المهمة"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
           <Dialog open={openProject} onOpenChange={setOpenProject}>
-            <DialogTrigger asChild><Button className="bg-blue-600 hover:bg-blue-700"><Plus className="w-4 h-4 ml-2"/>مشروع جديد</Button></DialogTrigger>
-            <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-              <DialogHeader><DialogTitle>إنشاء مشروع</DialogTitle></DialogHeader>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY}>
+                <Plus className="w-4 h-4"/>مشروع جديد
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">مشروع جديد</DialogTitle></DialogHeader>
               <div className="space-y-3">
                 <div className="grid grid-cols-2 gap-2">
-                  <Input placeholder="اسم المشروع" value={newProject.name} onChange={e=>setNewProject({...newProject,name:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="رمز المشروع" value={newProject.code} onChange={e=>setNewProject({...newProject,code:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="رقم المشروع *" value={newProject.projectNo} onChange={e=>setNewProject({...newProject,projectNo:e.target.value})} required/>
+                  <Select onValueChange={v=>setNewProject({...newProject,status:v})}>
+                    <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="الحالة"/></SelectTrigger>
+                    <SelectContent style={DLGCLS}>{PROJECT_STATUSES.map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}</SelectContent>
+                  </Select>
                 </div>
-                <Input type="number" placeholder="قيمة العقد (ر.س)" value={newProject.contractValue||""} onChange={e=>setNewProject({...newProject,contractValue:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="اسم المشروع *" value={newProject.name} onChange={e=>setNewProject({...newProject,name:e.target.value})} required/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="Project Name (English)" value={newProject.nameEn} onChange={e=>setNewProject({...newProject,nameEn:e.target.value})} dir="ltr"/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="العميل" value={newProject.client} onChange={e=>setNewProject({...newProject,client:e.target.value})}/>
                 <div className="grid grid-cols-2 gap-2">
-                  <Input type="date" placeholder="تاريخ البدء" value={newProject.startDate} onChange={e=>setNewProject({...newProject,startDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input type="date" placeholder="تاريخ الانتهاء" value={newProject.endDate} onChange={e=>setNewProject({...newProject,endDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newProject.startDate} onChange={e=>setNewProject({...newProject,startDate:e.target.value})} aria-label="تاريخ البداية"/>
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newProject.endDate} onChange={e=>setNewProject({...newProject,endDate:e.target.value})} aria-label="تاريخ الانتهاء"/>
                 </div>
-                <Input placeholder="الوصف" value={newProject.description} onChange={e=>setNewProject({...newProject,description:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createProject.mutate(newProject)} disabled={!newProject.name}>حفظ</Button>
+                <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الميزانية (ر.س)" value={newProject.budget||""} onChange={e=>setNewProject({...newProject,budget:Number(e.target.value)})} min={0}/>
+                <textarea className={INPUT_CLS} style={INPUT_STYLE} placeholder="وصف المشروع (اختياري)" value={newProject.description} onChange={e=>setNewProject({...newProject,description:e.target.value})} rows={2}/>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newProject.projectNo||!newProject.name||createProject.isPending}
+                  onClick={()=>createProject.mutate(newProject)}>
+                  {createProject.isPending?"جاري الإنشاء...":"إنشاء المشروع"}
+                </button>
               </div>
             </DialogContent>
           </Dialog>
         </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-          {[
-            { label:"إجمالي المشاريع", value:s?.total??0, icon:FolderOpen, color:"blue" },
-            { label:"المشاريع النشطة", value:s?.active??0, icon:Clock, color:"green" },
-            { label:"المكتملة", value:s?.completed??0, icon:CheckCircle, color:"purple" },
-            { label:"إجمالي قيمة العقود", value:`${Number(s?.total_value??0).toLocaleString()} ر.س`, icon:TrendingUp, color:"yellow" },
-            { label:"متوسط التقدم", value:`${Math.round(Number(s?.avg_progress??0))}%`, icon:TrendingUp, color:"orange" },
-          ].map((k,i)=>(
-            <Card key={i} className="bg-slate-800/50 border-slate-700">
-              <CardContent className="p-4">
-                <k.icon className={`w-5 h-5 text-${k.color}-400 mb-2`}/>
-                <div className="text-2xl font-bold text-white">{k.value}</div>
-                <div className="text-xs text-slate-400 mt-1">{k.label}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-
-        <div className="flex gap-2 mb-6">
-          {[["projects","المشاريع"],["tasks","المهام"]].map(([key,label])=>(
-            <Button key={key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key as any)} className={tab===key?"bg-blue-600":"border-slate-600 text-slate-300 hover:bg-slate-700"}>{label}</Button>
-          ))}
-        </div>
-
-        {tab==="projects" && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {(projects.data as any[]||[]).map((p:any)=>(
-              <Card key={p.id} className="bg-slate-800/50 border-slate-700 cursor-pointer hover:border-blue-500 transition-colors" onClick={()=>{ setSelectedProject(p.id); setTab("tasks"); }}>
-                <CardHeader className="pb-2">
-                  <div className="flex items-center justify-between">
-                    <CardTitle className="text-white text-lg">{p.name}</CardTitle>
-                    <Badge className={p.status==="active"?"bg-green-900/50 text-green-300":p.status==="completed"?"bg-blue-900/50 text-blue-300":"bg-yellow-900/50 text-yellow-300"}>
-                      {p.status==="active"?"نشط":p.status==="completed"?"مكتمل":"مخطط"}
-                    </Badge>
-                  </div>
-                  {p.code && <div className="text-xs text-blue-300 font-mono">{p.code}</div>}
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <div className="flex justify-between text-sm">
-                      <span className="text-slate-400">قيمة العقد:</span>
-                      <span className="text-yellow-300 font-bold">{Number(p.contract_value).toLocaleString()} ر.س</span>
-                    </div>
-                    <div className="space-y-1">
-                      <div className="flex justify-between text-xs text-slate-400">
-                        <span>التقدم</span><span>{p.progress}%</span>
-                      </div>
-                      <Progress value={Number(p.progress)} className="h-2"/>
-                    </div>
-                    <div className="flex gap-2 pt-1">
-                      {[0,25,50,75,100].map(v=>(
-                        <Button key={v} size="sm" variant="outline" className="h-6 px-2 text-xs border-slate-600 text-slate-400 hover:bg-slate-700"
-                          onClick={e=>{ e.stopPropagation(); updateProgress.mutate({id:p.id,progress:v}); }}>{v}%</Button>
-                      ))}
-                    </div>
-                    {p.description && <p className="text-xs text-slate-500 mt-2">{p.description}</p>}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-            {(projects.data as any[]||[]).length===0 && <div className="col-span-2 text-center py-12 text-slate-500">لا توجد مشاريع — أنشئ مشروعاً جديداً</div>}
-          </div>
-        )}
-
-        {tab==="tasks" && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="text-slate-400 text-sm">
-                {selectedProject ? `مهام المشروع #${selectedProject}` : "اختر مشروعاً من قائمة المشاريع"}
-              </div>
-              {selectedProject && (
-                <Dialog open={openTask} onOpenChange={setOpenTask}>
-                  <DialogTrigger asChild><Button size="sm" className="bg-blue-600 hover:bg-blue-700"><Plus className="w-4 h-4 ml-1"/>مهمة جديدة</Button></DialogTrigger>
-                  <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                    <DialogHeader><DialogTitle>إضافة مهمة</DialogTitle></DialogHeader>
-                    <div className="space-y-3">
-                      <Input placeholder="عنوان المهمة" value={newTask.title} onChange={e=>setNewTask({...newTask,title:e.target.value,projectId:selectedProject})} className="bg-slate-700 border-slate-600 text-white"/>
-                      <Input placeholder="الوصف" value={newTask.description} onChange={e=>setNewTask({...newTask,description:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                      <div className="grid grid-cols-2 gap-2">
-                        <select value={newTask.priority} onChange={e=>setNewTask({...newTask,priority:e.target.value})} className="bg-slate-700 border border-slate-600 text-white rounded px-3 py-2 text-sm">
-                          <option value="low">منخفضة</option><option value="medium">متوسطة</option><option value="high">عالية</option>
-                        </select>
-                        <Input type="date" value={newTask.dueDate} onChange={e=>setNewTask({...newTask,dueDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                      </div>
-                      <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createTask.mutate({...newTask,projectId:selectedProject})} disabled={!newTask.title}>حفظ</Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-              )}
-            </div>
-            {selectedProject && (
-              <div className="space-y-3">
-                {(tasks.data as any[]||[]).map((t:any)=>(
-                  <div key={t.id} className="bg-slate-800/50 border border-slate-700 rounded-lg p-4 flex items-center justify-between">
-                    <div>
-                      <div className="text-white font-medium">{t.title}</div>
-                      {t.description && <div className="text-slate-400 text-sm mt-1">{t.description}</div>}
-                      <div className="flex gap-2 mt-2">
-                        <Badge className={t.priority==="high"?"bg-red-900/50 text-red-300":t.priority==="medium"?"bg-yellow-900/50 text-yellow-300":"bg-green-900/50 text-green-300"}>
-                          {t.priority==="high"?"عالية":t.priority==="medium"?"متوسطة":"منخفضة"}
-                        </Badge>
-                        {t.due_date && <span className="text-xs text-slate-500">{new Date(t.due_date).toLocaleDateString("ar-SA")}</span>}
-                        {t.assignee_name && <span className="text-xs text-blue-300">{t.assignee_name}</span>}
-                      </div>
-                    </div>
-                    <Badge className={t.status==="done"?"bg-green-900/50 text-green-300":t.status==="in_progress"?"bg-blue-900/50 text-blue-300":"bg-slate-700 text-slate-300"}>
-                      {t.status==="done"?"مكتمل":t.status==="in_progress"?"جارٍ":"مخطط"}
-                    </Badge>
-                  </div>
-                ))}
-                {(tasks.data as any[]||[]).length===0 && <div className="text-center py-12 text-slate-500">لا توجد مهام في هذا المشروع</div>}
-              </div>
-            )}
-          </div>
-        )}
+      }
+    >
+      {/* KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4">
+        <HRBKpiCard label="إجمالي المشاريع" value={s?.total??0} />
+        <HRBKpiCard label="المشاريع النشطة" value={s?.active??0} accent />
+        <HRBKpiCard label="المهام المعلقة" value={s?.pending_tasks??0} />
+        <HRBKpiCard label="إجمالي الميزانية" value={`${Number(s?.total_budget??0).toLocaleString()} ر.س`} accent />
       </div>
-    </div>
+
+      {/* Tabs */}
+      <div className="flex gap-2 px-4 pb-2">
+        {([["projects","المشاريع",FolderOpen],["tasks","المهام",ListTodo]] as [string,string,React.ElementType][]).map(([key,label,Icon])=>(
+          <button key={key as string} onClick={()=>setTab(key as any)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            style={tab===key
+              ?{background:"oklch(0.42 0.22 264)",color:"white"}
+              :{background:"oklch(0.13 0.03 255)",color:"oklch(0.60 0.01 240)",border:"1px solid oklch(0.22 0.04 255)"}}>
+            <Icon className="w-4 h-4"/>{label as string}
+          </button>
+        ))}
+      </div>
+
+      <HRBSearchBar value={search} onChange={setSearch}
+        placeholder={tab==="projects"?"بحث بالاسم أو العميل...":"بحث في المهام..."} />
+
+      {/* Projects */}
+      {tab==="projects" && (
+        <>
+          {projects.isLoading && <HRBLoadingState message="جاري تحميل المشاريع..."/>}
+          {projects.isError && <HRBErrorState onRetry={()=>utils.projects.list.invalidate()}/>}
+          {!projects.isLoading && !projects.isError && filteredProjects.length===0 && (
+            <HRBEmptyState icon="📁" title="لا توجد مشاريع" description="أنشئ مشروعاً جديداً للبدء"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenProject(true)}>مشروع جديد</button>}/>
+          )}
+          <div className="px-4 pb-4 space-y-2">
+            {filteredProjects.map((p:any)=>{
+              const st = statusStyle[p.status]||statusStyle.planning;
+              const progress = p.total_tasks > 0 ? Math.round((p.completed_tasks/p.total_tasks)*100) : 0;
+              return (
+                <div key={p.id} className="rounded-2xl border p-4 cursor-pointer transition-colors"
+                  style={{background:"oklch(0.13 0.03 255)",borderColor:selectedProject===p.id?"oklch(0.42 0.22 264)":"oklch(0.22 0.04 255)"}}
+                  onClick={()=>{ setSelectedProject(p.id===selectedProject?null:p.id); setTab("tasks"); }}>
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-semibold text-white text-sm">{p.name}</p>
+                        <span className="text-xs font-mono" style={{color:"oklch(0.55 0.20 264)"}}>{p.project_no}</span>
+                      </div>
+                      {p.client && <p className="text-xs mt-0.5" style={{color:"oklch(0.60 0.01 240)"}}>العميل: {p.client}</p>}
+                      <p className="text-xs mt-0.5" style={{color:"oklch(0.55 0.01 240)"}}>
+                        {p.start_date?new Date(p.start_date).toLocaleDateString("ar-SA"):"—"} — {p.end_date?new Date(p.end_date).toLocaleDateString("ar-SA"):"—"}
+                        {p.budget > 0 && ` · ${Number(p.budget).toLocaleString()} ر.س`}
+                      </p>
+                    </div>
+                    <span className="text-xs px-2 py-0.5 rounded-full border shrink-0"
+                      style={{color:st.color,background:st.bg,borderColor:st.border}}>
+                      {statusLabel[p.status]||p.status}
+                    </span>
+                  </div>
+                  {p.total_tasks > 0 && (
+                    <div className="mt-3">
+                      <div className="flex justify-between text-xs mb-1" style={{color:"oklch(0.55 0.01 240)"}}>
+                        <span>التقدم</span><span>{progress}% ({p.completed_tasks}/{p.total_tasks})</span>
+                      </div>
+                      <div className="h-1.5 rounded-full overflow-hidden" style={{background:"oklch(0.22 0.04 255)"}}>
+                        <div className="h-full rounded-full transition-all" style={{width:`${progress}%`,background:"linear-gradient(90deg, oklch(0.42 0.22 264), oklch(0.65 0.15 75))"}}/>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* Tasks */}
+      {tab==="tasks" && (
+        <>
+          {selectedProject && (
+            <div className="mx-4 mb-2 px-3 py-2 rounded-xl flex items-center justify-between"
+              style={{background:"oklch(0.42 0.22 264 / 0.1)",border:"1px solid oklch(0.42 0.22 264 / 0.3)"}}>
+              <p className="text-xs" style={{color:"oklch(0.55 0.20 264)"}}>
+                عرض مهام: {projectList.find(p=>p.id===selectedProject)?.name||"—"}
+              </p>
+              <button className="text-xs" style={{color:"oklch(0.58 0.22 25)"}} onClick={()=>setSelectedProject(null)}>عرض الكل</button>
+            </div>
+          )}
+          {tasks.isLoading && <HRBLoadingState message="جاري تحميل المهام..."/>}
+          {tasks.isError && <HRBErrorState onRetry={()=>utils.projects.listTasks.invalidate()}/>}
+          {!tasks.isLoading && !tasks.isError && filteredTasks.length===0 && (
+            <HRBEmptyState icon="✅" title="لا توجد مهام" description="أضف مهمة جديدة للمشروع"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenTask(true)}>إضافة مهمة</button>}/>
+          )}
+          <div className="px-4 pb-4 space-y-2">
+            {filteredTasks.map((t:any)=>{
+              const pr = priorityStyle[t.priority]||{color:"oklch(0.60 0.01 240)"};
+              const isOverdue = t.due_date && new Date(t.due_date) < new Date() && t.status !== "done";
+              return (
+                <div key={t.id} className="rounded-2xl border p-4 flex items-center gap-3"
+                  style={{background:"oklch(0.13 0.03 255)",borderColor:isOverdue?"oklch(0.58 0.22 25 / 0.4)":"oklch(0.22 0.04 255)"}}>
+                  <button className="shrink-0 p-1 rounded-lg transition-colors"
+                    style={{color:t.status==="done"?"oklch(0.55 0.18 145)":"oklch(0.40 0.01 240)"}}
+                    onClick={()=>updateTaskStatus.mutate({id:t.id,progress:t.status==="done"?0:100})}
+                    aria-label={t.status==="done"?"إلغاء الإتمام":"تحديد كمكتملة"}>
+                    <CheckCircle className="w-5 h-5"/>
+                  </button>
+                  <div className="flex-1 min-w-0">
+                    <p className={`font-semibold text-sm ${t.status==="done"?"line-through":""}`}
+                      style={{color:t.status==="done"?"oklch(0.50 0.01 240)":"white"}}>{t.title}</p>
+                    <div className="flex items-center gap-2 mt-0.5 flex-wrap">
+                      {t.project_name && <span className="text-xs" style={{color:"oklch(0.55 0.20 264)"}}>{t.project_name}</span>}
+                      {t.assigned_to && <span className="text-xs" style={{color:"oklch(0.60 0.01 240)"}}>· {t.assigned_to}</span>}
+                      {t.due_date && <span className="text-xs" style={{color:isOverdue?"oklch(0.58 0.22 25)":"oklch(0.55 0.01 240)"}}>· {new Date(t.due_date).toLocaleDateString("ar-SA")}</span>}
+                    </div>
+                  </div>
+                  <span className="text-xs shrink-0" style={{color:pr.color}}>
+                    {t.priority==="low"?"↓":t.priority==="medium"?"→":t.priority==="high"?"↑":"⚡"}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </HRBSectorShell>
   );
 }

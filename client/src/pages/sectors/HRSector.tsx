@@ -1,13 +1,21 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Users, UserPlus, Calendar, Clock, CheckCircle, XCircle } from "lucide-react";
+import {
+  HRBSectorShell, HRBLoadingState, HRBErrorState, HRBEmptyState,
+  HRBKpiCard, HRBSearchBar
+} from "@/components/HRBSectorShell";
+
+const INPUT_CLS = "w-full rounded-xl px-3 py-2 text-sm text-white border outline-none transition-colors";
+const INPUT_STYLE = { background: "oklch(0.18 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
+const BTN_PRIMARY = { background: "linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264))" };
+const DLGCLS = { background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
+
+const LEAVE_TYPES = [["annual","سنوية"],["sick","مرضية"],["emergency","طارئة"],["unpaid","بدون راتب"]];
+const ATT_STATUSES = [["present","حاضر"],["absent","غائب"],["late","متأخر"],["half_day","نصف يوم"]];
 
 export default function HRSector() {
   const [tab, setTab] = useState<"employees"|"leaves"|"attendance">("employees");
@@ -31,204 +39,277 @@ export default function HRSector() {
   const recordAtt = trpc.hr.recordAttendance.useMutation({ onSuccess:()=>{ utils.hr.listAttendance.invalidate(); setOpenAtt(false); toast.success("تم تسجيل الحضور"); }});
 
   const s = stats.data as any;
+  const empList = (employees.data as any[]||[]);
+  const leaveList = (leaves.data as any[]||[]);
+  const attList = (attendance.data as any[]||[]);
+
+  const filteredEmp = empList.filter(e => !search || e.name?.includes(search) || e.employee_no?.includes(search) || e.job_title?.includes(search));
+  const filteredLeave = leaveList.filter(l => !search || l.employee_name?.includes(search) || l.department?.includes(search));
+  const filteredAtt = attList.filter(a => !search || a.employee_name?.includes(search));
+
+  const leaveStatusMap: Record<string,{label:string,color:string,bg:string,border:string}> = {
+    pending:  {label:"معلق",   color:"oklch(0.65 0.15 75)", bg:"oklch(0.65 0.15 75 / 0.1)", border:"oklch(0.65 0.15 75 / 0.3)"},
+    approved: {label:"موافق",  color:"oklch(0.55 0.18 145)",bg:"oklch(0.55 0.18 145 / 0.1)",border:"oklch(0.55 0.18 145 / 0.3)"},
+    rejected: {label:"مرفوض", color:"oklch(0.58 0.22 25)", bg:"oklch(0.58 0.22 25 / 0.1)", border:"oklch(0.58 0.22 25 / 0.3)"},
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6" dir="rtl">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white">الموارد البشرية</h1>
-            <p className="text-blue-300 mt-1">إدارة الموظفين والإجازات والحضور</p>
-          </div>
-          <div className="flex gap-3">
-            <Dialog open={openLeave} onOpenChange={setOpenLeave}>
-              <DialogTrigger asChild><Button variant="outline" className="border-blue-500 text-blue-300 hover:bg-blue-900/30"><Calendar className="w-4 h-4 ml-2"/>طلب إجازة</Button></DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                <DialogHeader><DialogTitle>طلب إجازة</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <Select onValueChange={v=>setNewLeave({...newLeave,employeeId:Number(v)})}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="اختر الموظف"/></SelectTrigger>
-                    <SelectContent className="bg-slate-700 border-slate-600">{(employees.data as any[]||[]).map((e:any)=><SelectItem key={e.id} value={String(e.id)} className="text-white">{e.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Select onValueChange={v=>setNewLeave({...newLeave,type:v})}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="نوع الإجازة"/></SelectTrigger>
-                    <SelectContent className="bg-slate-700 border-slate-600">
-                      {[["annual","سنوية"],["sick","مرضية"],["emergency","طارئة"],["unpaid","بدون راتب"]].map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input type="date" value={newLeave.startDate} onChange={e=>setNewLeave({...newLeave,startDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input type="date" value={newLeave.endDate} onChange={e=>setNewLeave({...newLeave,endDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <Input type="number" placeholder="عدد الأيام" value={newLeave.days} onChange={e=>setNewLeave({...newLeave,days:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="السبب" value={newLeave.reason} onChange={e=>setNewLeave({...newLeave,reason:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createLeave.mutate(newLeave)} disabled={!newLeave.employeeId||!newLeave.startDate}>إرسال</Button>
+    <HRBSectorShell
+      title="الموارد البشرية"
+      subtitle="إدارة الموظفين والإجازات والحضور"
+      headerActions={
+        <div className="flex gap-2">
+          <Dialog open={openLeave} onOpenChange={setOpenLeave}>
+            <DialogTrigger asChild>
+              <button className="px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1"
+                style={{borderColor:"oklch(0.42 0.22 264 / 0.4)",color:"oklch(0.55 0.20 264)"}}>
+                <Calendar className="w-3.5 h-3.5"/>إجازة
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">طلب إجازة</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Select onValueChange={v=>setNewLeave({...newLeave,employeeId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر الموظف"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{empList.map((e:any)=><SelectItem key={e.id} value={String(e.id)} className="text-white">{e.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select onValueChange={v=>setNewLeave({...newLeave,type:v})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="نوع الإجازة"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{LEAVE_TYPES.map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}</SelectContent>
+                </Select>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newLeave.startDate} onChange={e=>setNewLeave({...newLeave,startDate:e.target.value})} aria-label="تاريخ البداية"/>
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newLeave.endDate} onChange={e=>setNewLeave({...newLeave,endDate:e.target.value})} aria-label="تاريخ النهاية"/>
                 </div>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={openAtt} onOpenChange={setOpenAtt}>
-              <DialogTrigger asChild><Button variant="outline" className="border-green-500 text-green-300 hover:bg-green-900/30"><Clock className="w-4 h-4 ml-2"/>تسجيل حضور</Button></DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                <DialogHeader><DialogTitle>تسجيل حضور</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <Select onValueChange={v=>setNewAtt({...newAtt,employeeId:Number(v)})}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="اختر الموظف"/></SelectTrigger>
-                    <SelectContent className="bg-slate-700 border-slate-600">{(employees.data as any[]||[]).map((e:any)=><SelectItem key={e.id} value={String(e.id)} className="text-white">{e.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Input type="date" value={newAtt.date} onChange={e=>setNewAtt({...newAtt,date:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input type="time" placeholder="وقت الدخول" value={newAtt.checkIn} onChange={e=>setNewAtt({...newAtt,checkIn:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input type="time" placeholder="وقت الخروج" value={newAtt.checkOut} onChange={e=>setNewAtt({...newAtt,checkOut:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <Select onValueChange={v=>setNewAtt({...newAtt,status:v})}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="الحالة"/></SelectTrigger>
-                    <SelectContent className="bg-slate-700 border-slate-600">
-                      {[["present","حاضر"],["absent","غائب"],["late","متأخر"],["half_day","نصف يوم"]].map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
-                  <Button className="w-full bg-green-600 hover:bg-green-700" onClick={()=>recordAtt.mutate(newAtt)} disabled={!newAtt.employeeId}>حفظ</Button>
+                <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="عدد الأيام" value={newLeave.days} onChange={e=>setNewLeave({...newLeave,days:Number(e.target.value)})} min={1}/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="السبب (اختياري)" value={newLeave.reason} onChange={e=>setNewLeave({...newLeave,reason:e.target.value})}/>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newLeave.employeeId||!newLeave.startDate||createLeave.isPending}
+                  onClick={()=>createLeave.mutate(newLeave)}>
+                  {createLeave.isPending?"جاري الإرسال...":"إرسال الطلب"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={openAtt} onOpenChange={setOpenAtt}>
+            <DialogTrigger asChild>
+              <button className="px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1"
+                style={{borderColor:"oklch(0.55 0.18 145 / 0.4)",color:"oklch(0.55 0.18 145)"}}>
+                <Clock className="w-3.5 h-3.5"/>حضور
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">تسجيل حضور</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Select onValueChange={v=>setNewAtt({...newAtt,employeeId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر الموظف"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{empList.map((e:any)=><SelectItem key={e.id} value={String(e.id)} className="text-white">{e.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newAtt.date} onChange={e=>setNewAtt({...newAtt,date:e.target.value})} aria-label="التاريخ"/>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="time" className={INPUT_CLS} style={INPUT_STYLE} placeholder="وقت الدخول" value={newAtt.checkIn} onChange={e=>setNewAtt({...newAtt,checkIn:e.target.value})} aria-label="وقت الدخول"/>
+                  <input type="time" className={INPUT_CLS} style={INPUT_STYLE} placeholder="وقت الخروج" value={newAtt.checkOut} onChange={e=>setNewAtt({...newAtt,checkOut:e.target.value})} aria-label="وقت الخروج"/>
                 </div>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={openEmp} onOpenChange={setOpenEmp}>
-              <DialogTrigger asChild><Button className="bg-blue-600 hover:bg-blue-700"><UserPlus className="w-4 h-4 ml-2"/>موظف جديد</Button></DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                <DialogHeader><DialogTitle>إضافة موظف</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input placeholder="رقم الموظف" value={newEmp.employeeNo} onChange={e=>setNewEmp({...newEmp,employeeNo:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input placeholder="رقم الهوية" value={newEmp.nationalId} onChange={e=>setNewEmp({...newEmp,nationalId:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <Input placeholder="الاسم بالعربية" value={newEmp.name} onChange={e=>setNewEmp({...newEmp,name:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="الاسم بالإنجليزية" value={newEmp.nameEn} onChange={e=>setNewEmp({...newEmp,nameEn:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input placeholder="المسمى الوظيفي" value={newEmp.jobTitle} onChange={e=>setNewEmp({...newEmp,jobTitle:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input placeholder="القسم" value={newEmp.department} onChange={e=>setNewEmp({...newEmp,department:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input type="number" placeholder="الراتب (ر.س)" value={newEmp.salary||""} onChange={e=>setNewEmp({...newEmp,salary:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input type="date" placeholder="تاريخ التعيين" value={newEmp.hireDate} onChange={e=>setNewEmp({...newEmp,hireDate:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Input placeholder="الجوال" value={newEmp.phone} onChange={e=>setNewEmp({...newEmp,phone:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input placeholder="البريد الإلكتروني" value={newEmp.email} onChange={e=>setNewEmp({...newEmp,email:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createEmp.mutate(newEmp)} disabled={!newEmp.employeeNo||!newEmp.name}>حفظ</Button>
+                <Select onValueChange={v=>setNewAtt({...newAtt,status:v})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="الحالة"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{ATT_STATUSES.map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}</SelectContent>
+                </Select>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newAtt.employeeId||recordAtt.isPending}
+                  onClick={()=>recordAtt.mutate(newAtt)}>
+                  {recordAtt.isPending?"جاري الحفظ...":"حفظ"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={openEmp} onOpenChange={setOpenEmp}>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY}>
+                <UserPlus className="w-4 h-4"/>موظف جديد
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">إضافة موظف</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="رقم الموظف *" value={newEmp.employeeNo} onChange={e=>setNewEmp({...newEmp,employeeNo:e.target.value})} required/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="رقم الهوية" value={newEmp.nationalId} onChange={e=>setNewEmp({...newEmp,nationalId:e.target.value})}/>
                 </div>
-              </DialogContent>
-            </Dialog>
-          </div>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الاسم بالعربية *" value={newEmp.name} onChange={e=>setNewEmp({...newEmp,name:e.target.value})} required/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الاسم بالإنجليزية" value={newEmp.nameEn} onChange={e=>setNewEmp({...newEmp,nameEn:e.target.value})} dir="ltr"/>
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="المسمى الوظيفي" value={newEmp.jobTitle} onChange={e=>setNewEmp({...newEmp,jobTitle:e.target.value})}/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="القسم" value={newEmp.department} onChange={e=>setNewEmp({...newEmp,department:e.target.value})}/>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الراتب (ر.س)" value={newEmp.salary||""} onChange={e=>setNewEmp({...newEmp,salary:Number(e.target.value)})} min={0}/>
+                  <input type="date" className={INPUT_CLS} style={INPUT_STYLE} value={newEmp.hireDate} onChange={e=>setNewEmp({...newEmp,hireDate:e.target.value})} aria-label="تاريخ التعيين"/>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الجوال" value={newEmp.phone} onChange={e=>setNewEmp({...newEmp,phone:e.target.value})} type="tel"/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="البريد الإلكتروني" value={newEmp.email} onChange={e=>setNewEmp({...newEmp,email:e.target.value})} type="email" dir="ltr"/>
+                </div>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newEmp.employeeNo||!newEmp.name||createEmp.isPending}
+                  onClick={()=>createEmp.mutate(newEmp)}>
+                  {createEmp.isPending?"جاري الحفظ...":"حفظ الموظف"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
+      }
+    >
+      {/* KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 p-4">
+        <HRBKpiCard label="إجمالي الموظفين" value={s?.total??0} />
+        <HRBKpiCard label="الموظفون النشطون" value={s?.active??0} accent />
+        <HRBKpiCard label="الأقسام" value={s?.departments??0} />
+        <HRBKpiCard label="إجمالي الرواتب" value={`${Number(s?.total_payroll??0).toLocaleString()} ر.س`} accent />
+        <HRBKpiCard label="إجازات معلقة" value={s?.pending_leaves??0} />
+      </div>
 
-        {/* KPIs */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-          {[
-            { label:"إجمالي الموظفين", value:s?.total??0, icon:Users, color:"blue" },
-            { label:"الموظفون النشطون", value:s?.active??0, icon:CheckCircle, color:"green" },
-            { label:"الأقسام", value:s?.departments??0, icon:Users, color:"purple" },
-            { label:"إجمالي الرواتب", value:`${Number(s?.total_payroll??0).toLocaleString()} ر.س`, icon:Users, color:"yellow" },
-            { label:"إجازات معلقة", value:s?.pending_leaves??0, icon:Calendar, color:"orange" },
-          ].map((k,i)=>(
-            <Card key={i} className="bg-slate-800/50 border-slate-700">
-              <CardContent className="p-4">
-                <k.icon className={`w-5 h-5 text-${k.color}-400 mb-2`}/>
-                <div className="text-2xl font-bold text-white">{k.value}</div>
-                <div className="text-xs text-slate-400 mt-1">{k.label}</div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      {/* Tabs */}
+      <div className="flex gap-2 px-4 pb-2">
+        {([["employees","الموظفون",Users],["leaves","الإجازات",Calendar],["attendance","الحضور",Clock]] as [string,string,React.ElementType][]).map(([key,label,Icon])=>(
+          <button key={key as string} onClick={()=>setTab(key as any)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            style={tab===key
+              ?{background:"oklch(0.42 0.22 264)",color:"white"}
+              :{background:"oklch(0.13 0.03 255)",color:"oklch(0.60 0.01 240)",border:"1px solid oklch(0.22 0.04 255)"}}>
+            <Icon className="w-4 h-4"/>{label as string}
+          </button>
+        ))}
+      </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {[["employees","الموظفون"],["leaves","الإجازات"],["attendance","الحضور"]].map(([key,label])=>(
-            <Button key={key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key as any)} className={tab===key?"bg-blue-600":"border-slate-600 text-slate-300 hover:bg-slate-700"}>{label}</Button>
-          ))}
-        </div>
+      <HRBSearchBar value={search} onChange={setSearch}
+        placeholder={tab==="employees"?"بحث بالاسم أو رقم الموظف...":tab==="leaves"?"بحث في الإجازات...":"بحث في سجل الحضور..."} />
 
-        {tab==="employees" && (
-          <div>
-            <Input placeholder="بحث بالاسم أو رقم الموظف..." value={search} onChange={e=>setSearch(e.target.value)} className="bg-slate-800 border-slate-600 text-white max-w-xs mb-4"/>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead><tr className="border-b border-slate-700 text-slate-400">{["رقم الموظف","الاسم","المسمى","القسم","الراتب","الجوال","تاريخ التعيين","الحالة"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
+      {/* Employees */}
+      {tab==="employees" && (
+        <>
+          {employees.isLoading && <HRBLoadingState message="جاري تحميل الموظفين..."/>}
+          {employees.isError && <HRBErrorState onRetry={()=>utils.hr.listEmployees.invalidate()}/>}
+          {!employees.isLoading && !employees.isError && filteredEmp.length===0 && (
+            <HRBEmptyState icon="👥" title="لا يوجد موظفون" description="أضف موظفاً جديداً للبدء"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenEmp(true)}>إضافة موظف</button>}/>
+          )}
+          <div className="overflow-x-auto px-4 pb-4">
+            {filteredEmp.length>0 && (
+              <table className="w-full text-sm" role="table" aria-label="قائمة الموظفين">
+                <thead>
+                  <tr className="border-b" style={{borderColor:"oklch(0.22 0.04 255)"}}>
+                    {["رقم الموظف","الاسم","المسمى","القسم","الراتب","الجوال","تاريخ التعيين","الحالة"].map(h=>(
+                      <th key={h} className="text-right py-3 px-3 font-medium text-xs" style={{color:"oklch(0.55 0.01 240)"}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
                 <tbody>
-                  {(employees.data as any[]||[]).map((e:any)=>(
-                    <tr key={e.id} className="border-b border-slate-800 hover:bg-slate-800/50">
-                      <td className="py-3 px-4 font-mono text-blue-300">{e.employee_no}</td>
-                      <td className="py-3 px-4 text-white font-medium">{e.name}</td>
-                      <td className="py-3 px-4 text-slate-400">{e.job_title||"—"}</td>
-                      <td className="py-3 px-4 text-slate-400">{e.department||"—"}</td>
-                      <td className="py-3 px-4 text-yellow-300">{Number(e.salary).toLocaleString()} ر.س</td>
-                      <td className="py-3 px-4 text-slate-400">{e.phone||"—"}</td>
-                      <td className="py-3 px-4 text-slate-500 text-xs">{e.hire_date ? new Date(e.hire_date).toLocaleDateString("ar-SA") : "—"}</td>
-                      <td className="py-3 px-4"><Badge className={e.status==="active"?"bg-green-900/50 text-green-300":"bg-red-900/50 text-red-300"}>{e.status==="active"?"نشط":"غير نشط"}</Badge></td>
+                  {filteredEmp.map((e:any)=>(
+                    <tr key={e.id} className="border-b transition-colors" style={{borderColor:"oklch(0.16 0.03 255)"}}
+                      onMouseEnter={ev=>(ev.currentTarget.style.background="oklch(0.13 0.03 255)")}
+                      onMouseLeave={ev=>(ev.currentTarget.style.background="transparent")}>
+                      <td className="py-3 px-3 font-mono text-xs" style={{color:"oklch(0.55 0.20 264)"}}>{e.employee_no}</td>
+                      <td className="py-3 px-3 font-semibold text-white">{e.name}</td>
+                      <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{e.job_title||"—"}</td>
+                      <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{e.department||"—"}</td>
+                      <td className="py-3 px-3 text-xs font-medium" style={{color:"oklch(0.65 0.15 75)"}}>{Number(e.salary).toLocaleString()} ر.س</td>
+                      <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{e.phone||"—"}</td>
+                      <td className="py-3 px-3 text-xs" style={{color:"oklch(0.55 0.01 240)"}}>{e.hire_date?new Date(e.hire_date).toLocaleDateString("ar-SA"):"—"}</td>
+                      <td className="py-3 px-3">
+                        <span className="text-xs px-2 py-0.5 rounded-full border"
+                          style={e.status==="active"
+                            ?{color:"oklch(0.55 0.18 145)",background:"oklch(0.55 0.18 145 / 0.1)",borderColor:"oklch(0.55 0.18 145 / 0.3)"}
+                            :{color:"oklch(0.58 0.22 25)",background:"oklch(0.58 0.22 25 / 0.1)",borderColor:"oklch(0.58 0.22 25 / 0.3)"}}>
+                          {e.status==="active"?"نشط":"غير نشط"}
+                        </span>
+                      </td>
                     </tr>
                   ))}
-                  {(employees.data as any[]||[]).length===0 && <tr><td colSpan={8} className="text-center py-12 text-slate-500">لا يوجد موظفون — أضف موظفاً جديداً</td></tr>}
                 </tbody>
               </table>
-            </div>
+            )}
           </div>
-        )}
+        </>
+      )}
 
-        {tab==="leaves" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-slate-700 text-slate-400">{["الموظف","القسم","النوع","من","إلى","الأيام","السبب","الحالة","إجراء"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
-              <tbody>
-                {(leaves.data as any[]||[]).map((l:any)=>(
-                  <tr key={l.id} className="border-b border-slate-800 hover:bg-slate-800/50">
-                    <td className="py-3 px-4 text-white font-medium">{l.employee_name||"—"}</td>
-                    <td className="py-3 px-4 text-slate-400">{l.department||"—"}</td>
-                    <td className="py-3 px-4 text-blue-300">{l.type}</td>
-                    <td className="py-3 px-4 text-slate-400 text-xs">{l.start_date ? new Date(l.start_date).toLocaleDateString("ar-SA") : "—"}</td>
-                    <td className="py-3 px-4 text-slate-400 text-xs">{l.end_date ? new Date(l.end_date).toLocaleDateString("ar-SA") : "—"}</td>
-                    <td className="py-3 px-4 text-white">{l.days}</td>
-                    <td className="py-3 px-4 text-slate-400 max-w-xs truncate">{l.reason||"—"}</td>
-                    <td className="py-3 px-4">
-                      {l.status==="pending" ? <Badge className="bg-yellow-900/50 text-yellow-300">معلق</Badge> : l.status==="approved" ? <Badge className="bg-green-900/50 text-green-300">موافق</Badge> : <Badge className="bg-red-900/50 text-red-300">مرفوض</Badge>}
-                    </td>
-                    <td className="py-3 px-4">
-                      {l.status==="pending" && (
-                        <div className="flex gap-1">
-                          <Button size="sm" className="bg-green-700 hover:bg-green-600 h-7 px-2" onClick={()=>approveLeave.mutate({id:l.id,action:"approve"})}><CheckCircle className="w-3 h-3"/></Button>
-                          <Button size="sm" className="bg-red-700 hover:bg-red-600 h-7 px-2" onClick={()=>approveLeave.mutate({id:l.id,action:"reject"})}><XCircle className="w-3 h-3"/></Button>
-                        </div>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {(leaves.data as any[]||[]).length===0 && <tr><td colSpan={9} className="text-center py-12 text-slate-500">لا توجد طلبات إجازة</td></tr>}
-              </tbody>
-            </table>
+      {/* Leaves */}
+      {tab==="leaves" && (
+        <>
+          {leaves.isLoading && <HRBLoadingState message="جاري تحميل الإجازات..."/>}
+          {leaves.isError && <HRBErrorState onRetry={()=>utils.hr.listLeaves.invalidate()}/>}
+          {!leaves.isLoading && !leaves.isError && filteredLeave.length===0 && (
+            <HRBEmptyState icon="📅" title="لا توجد طلبات إجازة" description="لم يتم تسجيل أي طلبات إجازة بعد"/>
+          )}
+          <div className="px-4 pb-4 space-y-2">
+            {filteredLeave.map((l:any)=>{
+              const st = leaveStatusMap[l.status]||leaveStatusMap.pending;
+              return (
+                <div key={l.id} className="rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center gap-3"
+                  style={{background:"oklch(0.13 0.03 255)",borderColor:"oklch(0.22 0.04 255)"}}>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="font-semibold text-white text-sm">{l.employee_name||"—"}</p>
+                      {l.department && <span className="text-xs" style={{color:"oklch(0.55 0.01 240)"}}>{l.department}</span>}
+                    </div>
+                    <p className="text-xs mt-1" style={{color:"oklch(0.60 0.01 240)"}}>
+                      {l.type} · {l.days} أيام · {l.start_date?new Date(l.start_date).toLocaleDateString("ar-SA"):"—"} — {l.end_date?new Date(l.end_date).toLocaleDateString("ar-SA"):"—"}
+                    </p>
+                    {l.reason && <p className="text-xs mt-0.5 truncate" style={{color:"oklch(0.55 0.01 240)"}}>{l.reason}</p>}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-xs px-2 py-0.5 rounded-full border" style={{color:st.color,background:st.bg,borderColor:st.border}}>{st.label}</span>
+                    {l.status==="pending" && (
+                      <>
+                        <button className="p-1.5 rounded-lg border" style={{borderColor:"oklch(0.55 0.18 145 / 0.4)",color:"oklch(0.55 0.18 145)"}}
+                          onClick={()=>approveLeave.mutate({id:l.id,action:"approve"})} aria-label="موافقة">
+                          <CheckCircle className="w-4 h-4"/>
+                        </button>
+                        <button className="p-1.5 rounded-lg border" style={{borderColor:"oklch(0.58 0.22 25 / 0.4)",color:"oklch(0.58 0.22 25)"}}
+                          onClick={()=>approveLeave.mutate({id:l.id,action:"reject"})} aria-label="رفض">
+                          <XCircle className="w-4 h-4"/>
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </>
+      )}
 
-        {tab==="attendance" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-slate-700 text-slate-400">{["الموظف","القسم","التاريخ","الدخول","الخروج","الحالة","ملاحظات"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
-              <tbody>
-                {(attendance.data as any[]||[]).map((a:any,i:number)=>(
-                  <tr key={i} className="border-b border-slate-800 hover:bg-slate-800/50">
-                    <td className="py-3 px-4 text-white font-medium">{a.employee_name||"—"}</td>
-                    <td className="py-3 px-4 text-slate-400">{a.department||"—"}</td>
-                    <td className="py-3 px-4 text-slate-400 text-xs">{a.date ? new Date(a.date).toLocaleDateString("ar-SA") : "—"}</td>
-                    <td className="py-3 px-4 text-green-300">{a.check_in||"—"}</td>
-                    <td className="py-3 px-4 text-orange-300">{a.check_out||"—"}</td>
-                    <td className="py-3 px-4">
-                      {a.status==="present" ? <Badge className="bg-green-900/50 text-green-300">حاضر</Badge> : a.status==="absent" ? <Badge className="bg-red-900/50 text-red-300">غائب</Badge> : a.status==="late" ? <Badge className="bg-yellow-900/50 text-yellow-300">متأخر</Badge> : <Badge className="bg-blue-900/50 text-blue-300">نصف يوم</Badge>}
-                    </td>
-                    <td className="py-3 px-4 text-slate-400">{a.notes||"—"}</td>
-                  </tr>
-                ))}
-                {(attendance.data as any[]||[]).length===0 && <tr><td colSpan={7} className="text-center py-12 text-slate-500">لا توجد سجلات حضور — سجّل حضور اليوم</td></tr>}
-              </tbody>
-            </table>
+      {/* Attendance */}
+      {tab==="attendance" && (
+        <>
+          {attendance.isLoading && <HRBLoadingState message="جاري تحميل سجل الحضور..."/>}
+          {attendance.isError && <HRBErrorState onRetry={()=>utils.hr.listAttendance.invalidate()}/>}
+          {!attendance.isLoading && !attendance.isError && filteredAtt.length===0 && (
+            <HRBEmptyState icon="⏰" title="لا توجد سجلات حضور" description="سجّل حضور الموظفين يومياً"/>
+          )}
+          <div className="px-4 pb-4 space-y-2">
+            {filteredAtt.map((a:any)=>(
+              <div key={a.id} className="rounded-2xl border p-4 flex items-center gap-3"
+                style={{background:"oklch(0.13 0.03 255)",borderColor:"oklch(0.22 0.04 255)"}}>
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-white text-sm">{a.employee_name||"—"}</p>
+                  <p className="text-xs mt-0.5" style={{color:"oklch(0.60 0.01 240)"}}>
+                    {a.date?new Date(a.date).toLocaleDateString("ar-SA"):"—"} · دخول: {a.check_in||"—"} · خروج: {a.check_out||"—"}
+                  </p>
+                </div>
+                <span className="text-xs px-2 py-0.5 rounded-full border shrink-0"
+                  style={a.status==="present"
+                    ?{color:"oklch(0.55 0.18 145)",background:"oklch(0.55 0.18 145 / 0.1)",borderColor:"oklch(0.55 0.18 145 / 0.3)"}
+                    :a.status==="absent"
+                    ?{color:"oklch(0.58 0.22 25)",background:"oklch(0.58 0.22 25 / 0.1)",borderColor:"oklch(0.58 0.22 25 / 0.3)"}
+                    :{color:"oklch(0.65 0.15 75)",background:"oklch(0.65 0.15 75 / 0.1)",borderColor:"oklch(0.65 0.15 75 / 0.3)"}}>
+                  {a.status==="present"?"حاضر":a.status==="absent"?"غائب":a.status==="late"?"متأخر":"نصف يوم"}
+                </span>
+              </div>
+            ))}
           </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+    </HRBSectorShell>
   );
 }

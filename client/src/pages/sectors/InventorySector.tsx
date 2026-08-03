@@ -1,218 +1,299 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { trpc } from "@/lib/trpc";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Package, Warehouse, TrendingDown, AlertTriangle, Plus, ArrowUp, ArrowDown } from "lucide-react";
+import { Package, Warehouse, ArrowUpDown, Plus, AlertTriangle } from "lucide-react";
+import {
+  HRBSectorShell, HRBLoadingState, HRBErrorState, HRBEmptyState,
+  HRBKpiCard, HRBSearchBar
+} from "@/components/HRBSectorShell";
+
+const INPUT_CLS = "w-full rounded-xl px-3 py-2 text-sm text-white border outline-none transition-colors";
+const INPUT_STYLE = { background: "oklch(0.18 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
+const BTN_PRIMARY = { background: "linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264))" };
+const DLGCLS = { background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
 
 export default function InventorySector() {
-  const [tab, setTab] = useState<"items" | "movements" | "warehouses">("items");
+  const [tab, setTab] = useState<"items"|"movements"|"warehouses">("items");
   const [search, setSearch] = useState("");
-  const [lowStock, setLowStock] = useState(false);
-  const [newItem, setNewItem] = useState({ warehouseId: 0, sku: "", name: "", category: "", unit: "قطعة", currentQty: 0, reorderLevel: 0, unitCost: 0 });
-  const [movement, setMovement] = useState({ itemId: 0, warehouseId: 0, type: "in" as "in"|"out"|"adjustment", qty: 1, reference: "", notes: "" });
-  const [newWarehouse, setNewWarehouse] = useState({ name: "", code: "", address: "", capacity: 0 });
   const [openItem, setOpenItem] = useState(false);
   const [openMove, setOpenMove] = useState(false);
-  const [openWh, setOpenWh] = useState(false);
+  const [openWH, setOpenWH] = useState(false);
+  const [newItem, setNewItem] = useState({ sku:"", name:"", nameEn:"", category:"", unit:"", costPrice:0, sellingPrice:0, minStock:0, warehouseId:0 });
+  const [newMove, setNewMove] = useState({ itemId:0, warehouseId:0, type:"in" as "in"|"out"|"transfer"|"adjustment", qty:1, notes:"" });
+  const [newWH, setNewWH] = useState({ code:"", name:"", nameEn:"", location:"", capacity:0 });
 
   const stats = trpc.inventory.getStats.useQuery();
-  const warehouses = trpc.inventory.listWarehouses.useQuery();
-  const items = trpc.inventory.listItems.useQuery({ search, lowStock });
+  const items = trpc.inventory.listItems.useQuery({ search });
   const movements = trpc.inventory.listMovements.useQuery({ limit: 50 });
+  const warehouses = trpc.inventory.listWarehouses.useQuery();
   const utils = trpc.useUtils();
 
-  const createItem = trpc.inventory.createItem.useMutation({ onSuccess: () => { utils.inventory.listItems.invalidate(); utils.inventory.getStats.invalidate(); setOpenItem(false); toast.success("تمت إضافة الصنف"); }});
-  const addMovement = trpc.inventory.addMovement.useMutation({ onSuccess: () => { utils.inventory.listItems.invalidate(); utils.inventory.listMovements.invalidate(); utils.inventory.getStats.invalidate(); setOpenMove(false); toast.success("تمت العملية"); }, onError: (e) => toast.error(e.message) });
-  const createWarehouse = trpc.inventory.createWarehouse.useMutation({ onSuccess: () => { utils.inventory.listWarehouses.invalidate(); setOpenWh(false); toast.success("تمت إضافة المستودع"); }});
+  const createItem = trpc.inventory.createItem.useMutation({ onSuccess:()=>{ utils.inventory.listItems.invalidate(); utils.inventory.getStats.invalidate(); setOpenItem(false); toast.success("تمت إضافة الصنف"); }});
+  const createMove = trpc.inventory.addMovement.useMutation({ onSuccess:()=>{ utils.inventory.listMovements.invalidate(); utils.inventory.listItems.invalidate(); setOpenMove(false); toast.success("تم تسجيل الحركة"); }});
+  const createWH = trpc.inventory.createWarehouse.useMutation({ onSuccess:()=>{ utils.inventory.listWarehouses.invalidate(); setOpenWH(false); toast.success("تم إنشاء المستودع"); }});
 
   const s = stats.data as any;
+  const itemList = (items.data as any[]||[]);
+  const moveList = (movements.data as any[]||[]);
+  const whList = (warehouses.data as any[]||[]);
+
+  const filteredItems = itemList.filter(i => !search || i.name?.includes(search) || i.sku?.includes(search) || i.category?.includes(search));
+  const filteredMoves = moveList.filter(m => !search || m.item_name?.includes(search) || m.warehouse_name?.includes(search));
+  const filteredWH = whList.filter(w => !search || w.name?.includes(search) || w.code?.includes(search));
+
+  const moveTypeMap: Record<string,{label:string,color:string}> = {
+    in:       {label:"وارد",    color:"oklch(0.55 0.18 145)"},
+    out:      {label:"صادر",    color:"oklch(0.58 0.22 25)"},
+    transfer: {label:"تحويل",   color:"oklch(0.55 0.20 264)"},
+    adjust:   {label:"تسوية",   color:"oklch(0.65 0.15 75)"},
+  };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 text-white p-6" dir="rtl">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-3xl font-bold text-white">إدارة المخزون</h1>
-            <p className="text-blue-300 mt-1">تتبع المواد والبضائع في المستودعات</p>
-          </div>
-          <div className="flex gap-3">
-            <Dialog open={openWh} onOpenChange={setOpenWh}>
-              <DialogTrigger asChild><Button variant="outline" className="border-blue-500 text-blue-300 hover:bg-blue-900/30"><Warehouse className="w-4 h-4 ml-2"/>مستودع جديد</Button></DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                <DialogHeader><DialogTitle>إضافة مستودع</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <Input placeholder="اسم المستودع" value={newWarehouse.name} onChange={e=>setNewWarehouse({...newWarehouse,name:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="الرمز (مثال: WH-01)" value={newWarehouse.code} onChange={e=>setNewWarehouse({...newWarehouse,code:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="العنوان" value={newWarehouse.address} onChange={e=>setNewWarehouse({...newWarehouse,address:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input type="number" placeholder="السعة الاستيعابية" value={newWarehouse.capacity||""} onChange={e=>setNewWarehouse({...newWarehouse,capacity:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createWarehouse.mutate(newWarehouse)} disabled={!newWarehouse.name||!newWarehouse.code}>حفظ</Button>
+    <HRBSectorShell
+      title="المستودعات والمخزون"
+      subtitle="إدارة الأصناف والحركات والمستودعات"
+      headerActions={
+        <div className="flex gap-2">
+          <Dialog open={openMove} onOpenChange={setOpenMove}>
+            <DialogTrigger asChild>
+              <button className="px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1"
+                style={{borderColor:"oklch(0.42 0.22 264 / 0.4)",color:"oklch(0.55 0.20 264)"}}>
+                <ArrowUpDown className="w-3.5 h-3.5"/>حركة
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">تسجيل حركة مخزون</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <Select onValueChange={v=>setNewMove({...newMove,itemId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر الصنف"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{itemList.map((i:any)=><SelectItem key={i.id} value={String(i.id)} className="text-white">{i.name} ({i.sku})</SelectItem>)}</SelectContent>
+                </Select>
+                <Select onValueChange={v=>setNewMove({...newMove,warehouseId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر المستودع"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{whList.map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <Select onValueChange={v=>setNewMove({...newMove,type:v})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="نوع الحركة"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>
+                    {[["in","وارد"],["out","صادر"],["transfer","تحويل"],["adjust","تسوية"]].map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+                <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الكمية" value={newMove.qty} onChange={e=>setNewMove({...newMove,qty:Number(e.target.value)})} min={1}/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="ملاحظات (اختياري)" value={newMove.notes} onChange={e=>setNewMove({...newMove,notes:e.target.value})}/>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newMove.itemId||!newMove.warehouseId||createMove.isPending}
+                  onClick={()=>createMove.mutate({ itemId:newMove.itemId, warehouseId:newMove.warehouseId, type:newMove.type, qty:newMove.qty, notes:newMove.notes||undefined })}>
+                  {createMove.isPending?"جاري الحفظ...":"تسجيل الحركة"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={openWH} onOpenChange={setOpenWH}>
+            <DialogTrigger asChild>
+              <button className="px-3 py-2 rounded-xl text-xs font-medium border flex items-center gap-1"
+                style={{borderColor:"oklch(0.55 0.18 145 / 0.4)",color:"oklch(0.55 0.18 145)"}}>
+                <Warehouse className="w-3.5 h-3.5"/>مستودع
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">مستودع جديد</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="كود المستودع *" value={newWH.code} onChange={e=>setNewWH({...newWH,code:e.target.value})} required/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الاسم *" value={newWH.name} onChange={e=>setNewWH({...newWH,name:e.target.value})} required/>
                 </div>
-              </DialogContent>
-            </Dialog>
-            <Dialog open={openItem} onOpenChange={setOpenItem}>
-              <DialogTrigger asChild><Button className="bg-blue-600 hover:bg-blue-700"><Plus className="w-4 h-4 ml-2"/>صنف جديد</Button></DialogTrigger>
-              <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                <DialogHeader><DialogTitle>إضافة صنف مخزون</DialogTitle></DialogHeader>
-                <div className="space-y-3">
-                  <Select onValueChange={v=>setNewItem({...newItem,warehouseId:Number(v)})}>
-                    <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="اختر المستودع"/></SelectTrigger>
-                    <SelectContent className="bg-slate-700 border-slate-600">{(warehouses.data as any[]||[]).map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
-                  </Select>
-                  <Input placeholder="رمز الصنف (SKU)" value={newItem.sku} onChange={e=>setNewItem({...newItem,sku:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="اسم الصنف" value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <Input placeholder="الفئة (مثال: قطع غيار)" value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                  <div className="grid grid-cols-3 gap-2">
-                    <Input type="number" placeholder="الكمية" value={newItem.currentQty||""} onChange={e=>setNewItem({...newItem,currentQty:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input type="number" placeholder="حد إعادة الطلب" value={newItem.reorderLevel||""} onChange={e=>setNewItem({...newItem,reorderLevel:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input type="number" placeholder="تكلفة الوحدة" value={newItem.unitCost||""} onChange={e=>setNewItem({...newItem,unitCost:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                  </div>
-                  <Button className="w-full bg-blue-600 hover:bg-blue-700" onClick={()=>createItem.mutate(newItem)} disabled={!newItem.sku||!newItem.name||!newItem.warehouseId}>حفظ</Button>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الاسم بالإنجليزية" value={newWH.nameEn} onChange={e=>setNewWH({...newWH,nameEn:e.target.value})} dir="ltr"/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الموقع" value={newWH.location} onChange={e=>setNewWH({...newWH,location:e.target.value})}/>
+                <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الطاقة الاستيعابية" value={newWH.capacity||""} onChange={e=>setNewWH({...newWH,capacity:Number(e.target.value)})} min={0}/>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newWH.code||!newWH.name||createWH.isPending}
+                  onClick={()=>createWH.mutate(newWH)}>
+                  {createWH.isPending?"جاري الإنشاء...":"إنشاء المستودع"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={openItem} onOpenChange={setOpenItem}>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY}>
+                <Plus className="w-4 h-4"/>صنف جديد
+              </button>
+            </DialogTrigger>
+            <DialogContent dir="rtl" style={DLGCLS}>
+              <DialogHeader><DialogTitle className="text-white">إضافة صنف</DialogTitle></DialogHeader>
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="SKU *" value={newItem.sku} onChange={e=>setNewItem({...newItem,sku:e.target.value})} dir="ltr" required/>
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الفئة" value={newItem.category} onChange={e=>setNewItem({...newItem,category:e.target.value})}/>
                 </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-
-        {/* KPIs */}
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
-          {[
-            { label: "إجمالي الأصناف", value: s?.total_items ?? 0, icon: Package, color: "blue" },
-            { label: "إجمالي الكميات", value: Number(s?.total_qty ?? 0).toLocaleString(), icon: Warehouse, color: "green" },
-            { label: "قيمة المخزون (ر.س)", value: Number(s?.total_value ?? 0).toLocaleString(undefined,{maximumFractionDigits:0}), icon: TrendingDown, color: "yellow" },
-            { label: "أصناف منخفضة", value: s?.low_stock_count ?? 0, icon: AlertTriangle, color: "orange" },
-            { label: "نفاد المخزون", value: s?.out_of_stock ?? 0, icon: AlertTriangle, color: "red" },
-          ].map((k,i)=>(
-            <Card key={i} className="bg-slate-800/50 border-slate-700">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between mb-2">
-                  <k.icon className={`w-5 h-5 text-${k.color}-400`}/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="اسم الصنف *" value={newItem.name} onChange={e=>setNewItem({...newItem,name:e.target.value})} required/>
+                <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="Item Name (English)" value={newItem.nameEn} onChange={e=>setNewItem({...newItem,nameEn:e.target.value})} dir="ltr"/>
+                <div className="grid grid-cols-3 gap-2">
+                  <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="الوحدة" value={newItem.unit} onChange={e=>setNewItem({...newItem,unit:e.target.value})}/>
+                  <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="سعر التكلفة" value={newItem.costPrice||""} onChange={e=>setNewItem({...newItem,costPrice:Number(e.target.value)})} min={0}/>
+                  <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="سعر البيع" value={newItem.sellingPrice||""} onChange={e=>setNewItem({...newItem,sellingPrice:Number(e.target.value)})} min={0}/>
                 </div>
-                <div className="text-2xl font-bold text-white">{k.value}</div>
-                <div className="text-xs text-slate-400 mt-1">{k.label}</div>
-              </CardContent>
-            </Card>
-          ))}
+                <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الحد الأدنى للمخزون" value={newItem.minStock||""} onChange={e=>setNewItem({...newItem,minStock:Number(e.target.value)})} min={0}/>
+                <Select onValueChange={v=>setNewItem({...newItem,warehouseId:Number(v)})}>
+                  <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="المستودع الافتراضي"/></SelectTrigger>
+                  <SelectContent style={DLGCLS}>{whList.map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
+                </Select>
+                <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
+                  disabled={!newItem.sku||!newItem.name||createItem.isPending}
+                  onClick={()=>createItem.mutate(newItem)}>
+                  {createItem.isPending?"جاري الحفظ...":"حفظ الصنف"}
+                </button>
+              </div>
+            </DialogContent>
+          </Dialog>
         </div>
+      }
+    >
+      {/* KPIs */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4">
+        <HRBKpiCard label="إجمالي الأصناف" value={s?.total_items??0} />
+        <HRBKpiCard label="قيمة المخزون" value={`${Number(s?.total_value??0).toLocaleString()} ر.س`} accent />
+        <HRBKpiCard label="المستودعات" value={s?.warehouses??0} />
+        <HRBKpiCard label="أصناف تحت الحد" value={s?.low_stock??0} />
+      </div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          {[["items","الأصناف"],["movements","الحركات"],["warehouses","المستودعات"]].map(([key,label])=>(
-            <Button key={key} variant={tab===key?"default":"outline"} onClick={()=>setTab(key as any)} className={tab===key?"bg-blue-600":"border-slate-600 text-slate-300 hover:bg-slate-700"}>{label}</Button>
-          ))}
+      {/* Low stock alert */}
+      {(s?.low_stock??0) > 0 && (
+        <div className="mx-4 mb-2 rounded-xl border p-3 flex items-center gap-2"
+          style={{background:"oklch(0.65 0.15 75 / 0.06)",borderColor:"oklch(0.65 0.15 75 / 0.25)"}}>
+          <AlertTriangle className="w-4 h-4 shrink-0" style={{color:"oklch(0.65 0.15 75)"}}/>
+          <p className="text-xs" style={{color:"oklch(0.75 0.12 75)"}}>{s.low_stock} أصناف وصلت إلى الحد الأدنى للمخزون — يرجى المراجعة</p>
         </div>
+      )}
 
-        {tab === "items" && (
-          <div>
-            <div className="flex gap-3 mb-4">
-              <Input placeholder="بحث..." value={search} onChange={e=>setSearch(e.target.value)} className="bg-slate-800 border-slate-600 text-white max-w-xs"/>
-              <Button variant={lowStock?"default":"outline"} onClick={()=>setLowStock(!lowStock)} className={lowStock?"bg-orange-600":"border-slate-600 text-slate-300"}>
-                <AlertTriangle className="w-4 h-4 ml-1"/>منخفض المخزون
-              </Button>
-              <Dialog open={openMove} onOpenChange={setOpenMove}>
-                <DialogTrigger asChild><Button variant="outline" className="border-green-500 text-green-300 hover:bg-green-900/30"><ArrowUp className="w-4 h-4 ml-1"/>حركة مخزون</Button></DialogTrigger>
-                <DialogContent className="bg-slate-800 border-slate-700 text-white" dir="rtl">
-                  <DialogHeader><DialogTitle>إضافة حركة مخزون</DialogTitle></DialogHeader>
-                  <div className="space-y-3">
-                    <Select onValueChange={v=>setMovement({...movement,itemId:Number(v)})}>
-                      <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="اختر الصنف"/></SelectTrigger>
-                      <SelectContent className="bg-slate-700 border-slate-600">{(items.data as any[]||[]).map((it:any)=><SelectItem key={it.id} value={String(it.id)} className="text-white">{it.name} ({it.sku})</SelectItem>)}</SelectContent>
-                    </Select>
-                    <Select onValueChange={v=>setMovement({...movement,warehouseId:Number(v)})}>
-                      <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="اختر المستودع"/></SelectTrigger>
-                      <SelectContent className="bg-slate-700 border-slate-600">{(warehouses.data as any[]||[]).map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
-                    </Select>
-                    <Select onValueChange={v=>setMovement({...movement,type:v as any})}>
-                      <SelectTrigger className="bg-slate-700 border-slate-600 text-white"><SelectValue placeholder="نوع الحركة"/></SelectTrigger>
-                      <SelectContent className="bg-slate-700 border-slate-600">
-                        <SelectItem value="in" className="text-white">وارد (إضافة)</SelectItem>
-                        <SelectItem value="out" className="text-white">صادر (سحب)</SelectItem>
-                        <SelectItem value="adjustment" className="text-white">تسوية</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <Input type="number" placeholder="الكمية" value={movement.qty} onChange={e=>setMovement({...movement,qty:Number(e.target.value)})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input placeholder="المرجع (رقم أمر الشراء...)" value={movement.reference} onChange={e=>setMovement({...movement,reference:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Input placeholder="ملاحظات" value={movement.notes} onChange={e=>setMovement({...movement,notes:e.target.value})} className="bg-slate-700 border-slate-600 text-white"/>
-                    <Button className="w-full bg-green-600 hover:bg-green-700" onClick={()=>addMovement.mutate(movement)} disabled={!movement.itemId||!movement.warehouseId}>تنفيذ</Button>
-                  </div>
-                </DialogContent>
-              </Dialog>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead><tr className="border-b border-slate-700 text-slate-400">{["SKU","الاسم","الفئة","الكمية","حد الطلب","التكلفة","القيمة","المستودع","الحالة"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
+      {/* Tabs */}
+      <div className="flex gap-2 px-4 pb-2">
+        {([["items","الأصناف",Package],["movements","الحركات",ArrowUpDown],["warehouses","المستودعات",Warehouse]] as [string,string,React.ElementType][]).map(([key,label,Icon])=>(
+          <button key={key as string} onClick={()=>setTab(key as any)}
+            className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            style={tab===key
+              ?{background:"oklch(0.42 0.22 264)",color:"white"}
+              :{background:"oklch(0.13 0.03 255)",color:"oklch(0.60 0.01 240)",border:"1px solid oklch(0.22 0.04 255)"}}>
+            <Icon className="w-4 h-4"/>{label as string}
+          </button>
+        ))}
+      </div>
+
+      <HRBSearchBar value={search} onChange={setSearch}
+        placeholder={tab==="items"?"بحث بالاسم أو SKU...":tab==="movements"?"بحث في الحركات...":"بحث في المستودعات..."} />
+
+      {/* Items */}
+      {tab==="items" && (
+        <>
+          {items.isLoading && <HRBLoadingState message="جاري تحميل الأصناف..."/>}
+          {items.isError && <HRBErrorState onRetry={()=>utils.inventory.listItems.invalidate()}/>}
+          {!items.isLoading && !items.isError && filteredItems.length===0 && (
+            <HRBEmptyState icon="📦" title="لا توجد أصناف" description="أضف صنفاً جديداً للبدء"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenItem(true)}>إضافة صنف</button>}/>
+          )}
+          <div className="overflow-x-auto px-4 pb-4">
+            {filteredItems.length>0 && (
+              <table className="w-full text-sm" role="table" aria-label="قائمة الأصناف">
+                <thead>
+                  <tr className="border-b" style={{borderColor:"oklch(0.22 0.04 255)"}}>
+                    {["SKU","الصنف","الفئة","الوحدة","المخزون","الحد الأدنى","سعر التكلفة","سعر البيع"].map(h=>(
+                      <th key={h} className="text-right py-3 px-3 font-medium text-xs" style={{color:"oklch(0.55 0.01 240)"}}>{h}</th>
+                    ))}
+                  </tr>
+                </thead>
                 <tbody>
-                  {(items.data as any[]||[]).map((it:any)=>(
-                    <tr key={it.id} className="border-b border-slate-800 hover:bg-slate-800/50">
-                      <td className="py-3 px-4 font-mono text-blue-300">{it.sku}</td>
-                      <td className="py-3 px-4 text-white font-medium">{it.name}</td>
-                      <td className="py-3 px-4 text-slate-400">{it.category||"—"}</td>
-                      <td className="py-3 px-4 text-white font-bold">{Number(it.current_qty).toLocaleString()}</td>
-                      <td className="py-3 px-4 text-slate-400">{Number(it.reorder_level).toLocaleString()}</td>
-                      <td className="py-3 px-4 text-slate-300">{Number(it.unit_cost).toLocaleString()} ر.س</td>
-                      <td className="py-3 px-4 text-yellow-300">{(Number(it.current_qty)*Number(it.unit_cost)).toLocaleString(undefined,{maximumFractionDigits:0})} ر.س</td>
-                      <td className="py-3 px-4 text-slate-400">{it.warehouse_name||"—"}</td>
-                      <td className="py-3 px-4">
-                        {Number(it.current_qty)===0 ? <Badge className="bg-red-900/50 text-red-300">نفاد</Badge> : Number(it.current_qty)<=Number(it.reorder_level) ? <Badge className="bg-orange-900/50 text-orange-300">منخفض</Badge> : <Badge className="bg-green-900/50 text-green-300">متوفر</Badge>}
-                      </td>
-                    </tr>
-                  ))}
-                  {(items.data as any[]||[]).length===0 && <tr><td colSpan={9} className="text-center py-12 text-slate-500">لا توجد أصناف — أضف صنفاً جديداً</td></tr>}
+                  {filteredItems.map((i:any)=>{
+                    const isLow = (i.current_stock??0) <= (i.min_stock??0);
+                    return (
+                      <tr key={i.id} className="border-b transition-colors" style={{borderColor:"oklch(0.16 0.03 255)"}}
+                        onMouseEnter={ev=>(ev.currentTarget.style.background="oklch(0.13 0.03 255)")}
+                        onMouseLeave={ev=>(ev.currentTarget.style.background="transparent")}>
+                        <td className="py-3 px-3 font-mono text-xs" style={{color:"oklch(0.55 0.20 264)"}}>{i.sku}</td>
+                        <td className="py-3 px-3 font-semibold text-white">{i.name}</td>
+                        <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{i.category||"—"}</td>
+                        <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{i.unit||"—"}</td>
+                        <td className="py-3 px-3">
+                          <span className="text-sm font-bold" style={{color:isLow?"oklch(0.58 0.22 25)":"white"}}>{i.current_stock??0}</span>
+                          {isLow && <AlertTriangle className="w-3 h-3 inline mr-1" style={{color:"oklch(0.58 0.22 25)"}}/>}
+                        </td>
+                        <td className="py-3 px-3 text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{i.min_stock??0}</td>
+                        <td className="py-3 px-3 text-xs" style={{color:"oklch(0.65 0.15 75)"}}>{Number(i.cost_price??0).toLocaleString()} ر.س</td>
+                        <td className="py-3 px-3 text-xs" style={{color:"oklch(0.55 0.18 145)"}}>{Number(i.selling_price??0).toLocaleString()} ر.س</td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
-            </div>
+            )}
           </div>
-        )}
+        </>
+      )}
 
-        {tab === "movements" && (
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead><tr className="border-b border-slate-700 text-slate-400">{["الصنف","SKU","النوع","الكمية","قبل","بعد","المرجع","المستودع","التاريخ"].map(h=><th key={h} className="text-right py-3 px-4 font-medium">{h}</th>)}</tr></thead>
-              <tbody>
-                {(movements.data as any[]||[]).map((m:any,i:number)=>(
-                  <tr key={i} className="border-b border-slate-800 hover:bg-slate-800/50">
-                    <td className="py-3 px-4 text-white">{m.item_name}</td>
-                    <td className="py-3 px-4 font-mono text-blue-300">{m.sku}</td>
-                    <td className="py-3 px-4">
-                      {m.type==="in" ? <Badge className="bg-green-900/50 text-green-300"><ArrowUp className="w-3 h-3 inline ml-1"/>وارد</Badge> : m.type==="out" ? <Badge className="bg-red-900/50 text-red-300"><ArrowDown className="w-3 h-3 inline ml-1"/>صادر</Badge> : <Badge className="bg-yellow-900/50 text-yellow-300">تسوية</Badge>}
-                    </td>
-                    <td className="py-3 px-4 font-bold text-white">{Number(m.qty).toLocaleString()}</td>
-                    <td className="py-3 px-4 text-slate-400">{Number(m.qty_before).toLocaleString()}</td>
-                    <td className="py-3 px-4 text-slate-300">{Number(m.qty_after).toLocaleString()}</td>
-                    <td className="py-3 px-4 text-slate-400">{m.reference||"—"}</td>
-                    <td className="py-3 px-4 text-slate-400">{m.warehouse_name||"—"}</td>
-                    <td className="py-3 px-4 text-slate-500 text-xs">{new Date(m.created_at).toLocaleString("ar-SA")}</td>
-                  </tr>
-                ))}
-                {(movements.data as any[]||[]).length===0 && <tr><td colSpan={9} className="text-center py-12 text-slate-500">لا توجد حركات مخزون بعد</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        )}
-
-        {tab === "warehouses" && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {(warehouses.data as any[]||[]).map((w:any)=>(
-              <Card key={w.id} className="bg-slate-800/50 border-slate-700">
-                <CardHeader className="pb-2"><CardTitle className="text-white flex items-center gap-2"><Warehouse className="w-5 h-5 text-blue-400"/>{w.name}</CardTitle></CardHeader>
-                <CardContent>
-                  <div className="text-sm text-slate-400 space-y-1">
-                    <div>الرمز: <span className="text-blue-300 font-mono">{w.code}</span></div>
-                    {w.address && <div>العنوان: <span className="text-white">{w.address}</span></div>}
-                    {w.capacity && <div>السعة: <span className="text-white">{Number(w.capacity).toLocaleString()}</span></div>}
-                    <div>الحالة: <Badge className={w.is_active?"bg-green-900/50 text-green-300":"bg-red-900/50 text-red-300"}>{w.is_active?"نشط":"غير نشط"}</Badge></div>
+      {/* Movements */}
+      {tab==="movements" && (
+        <>
+          {movements.isLoading && <HRBLoadingState message="جاري تحميل الحركات..."/>}
+          {movements.isError && <HRBErrorState onRetry={()=>utils.inventory.listMovements.invalidate()}/>}
+          {!movements.isLoading && !movements.isError && filteredMoves.length===0 && (
+            <HRBEmptyState icon="🔄" title="لا توجد حركات مخزون" description="سجّل أول حركة مخزون"/>
+          )}
+          <div className="px-4 pb-4 space-y-2">
+            {filteredMoves.map((m:any)=>{
+              const mt = moveTypeMap[m.type]||{label:m.type,color:"oklch(0.60 0.01 240)"};
+              return (
+                <div key={m.id} className="rounded-2xl border p-4 flex items-center gap-3"
+                  style={{background:"oklch(0.13 0.03 255)",borderColor:"oklch(0.22 0.04 255)"}}>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-white text-sm">{m.item_name||"—"}</p>
+                    <p className="text-xs mt-0.5" style={{color:"oklch(0.60 0.01 240)"}}>
+                      {m.warehouse_name||"—"} · {m.created_at?new Date(m.created_at).toLocaleString("ar-SA"):"—"}
+                    </p>
+                    {m.notes && <p className="text-xs mt-0.5 truncate" style={{color:"oklch(0.55 0.01 240)"}}>{m.notes}</p>}
                   </div>
-                </CardContent>
-              </Card>
-            ))}
-            {(warehouses.data as any[]||[]).length===0 && <div className="col-span-3 text-center py-12 text-slate-500">لا توجد مستودعات — أضف مستودعاً جديداً</div>}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="text-sm font-bold" style={{color:mt.color}}>
+                      {m.type==="out"?"-":"+"}‏{m.quantity}
+                    </span>
+                    <span className="text-xs px-2 py-0.5 rounded-full border" style={{color:mt.color,background:`${mt.color.replace(")","")} / 0.1)`,borderColor:`${mt.color.replace(")","")} / 0.3)`}}>{mt.label}</span>
+                  </div>
+                </div>
+              );
+            })}
           </div>
-        )}
-      </div>
-    </div>
+        </>
+      )}
+
+      {/* Warehouses */}
+      {tab==="warehouses" && (
+        <>
+          {warehouses.isLoading && <HRBLoadingState message="جاري تحميل المستودعات..."/>}
+          {warehouses.isError && <HRBErrorState onRetry={()=>utils.inventory.listWarehouses.invalidate()}/>}
+          {!warehouses.isLoading && !warehouses.isError && filteredWH.length===0 && (
+            <HRBEmptyState icon="🏭" title="لا توجد مستودعات" description="أنشئ مستودعاً جديداً"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenWH(true)}>إنشاء مستودع</button>}/>
+          )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 px-4 pb-4">
+            {filteredWH.map((w:any)=>(
+              <div key={w.id} className="rounded-2xl border p-4"
+                style={{background:"oklch(0.13 0.03 255)",borderColor:"oklch(0.22 0.04 255)",borderTopColor:"oklch(0.42 0.22 264)",borderTopWidth:"2px"}}>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{background:"oklch(0.42 0.22 264 / 0.15)"}}>
+                    <Warehouse className="w-4 h-4" style={{color:"oklch(0.55 0.20 264)"}}/>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-white text-sm">{w.name}</p>
+                    <p className="text-xs font-mono" style={{color:"oklch(0.55 0.20 264)"}}>{w.code}</p>
+                  </div>
+                </div>
+                {w.location && <p className="text-xs" style={{color:"oklch(0.60 0.01 240)"}}>{w.location}</p>}
+                {w.capacity > 0 && <p className="text-xs mt-1" style={{color:"oklch(0.55 0.01 240)"}}>الطاقة: {Number(w.capacity).toLocaleString()}</p>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </HRBSectorShell>
   );
 }

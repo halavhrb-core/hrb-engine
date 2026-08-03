@@ -399,7 +399,7 @@ function ActionDialog({
         return (
           <div className="space-y-3 text-sm">
             <div className="flex items-center gap-2">
-              <span className="text-3xl font-bold">{action.payload?.composite}</span>
+              <span className="text-3xl font-bold">{String(action?.payload?.composite ?? "")}</span>
               <div>
                 <p className="font-medium">{String((action?.payload?.["badge"] as string) ?? "")}</p>
                 <p className="text-gray-500 text-xs">{result.reputation.sampleCount} تقييم</p>

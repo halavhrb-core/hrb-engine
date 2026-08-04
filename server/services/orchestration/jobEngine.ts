@@ -98,7 +98,7 @@ export class MemoryJobRepository implements JobRepository {
   async create(job: ServiceJob): Promise<ServiceJob> {
     const unique = `${job.tenantId}:${job.serviceKey}:${job.idempotencyKey}`;
     if (
-      [...this.jobs.values()].some(
+      Array.from(this.jobs.values()).some(
         item =>
           `${item.tenantId}:${item.serviceKey}:${item.idempotencyKey}` ===
           unique
@@ -109,7 +109,7 @@ export class MemoryJobRepository implements JobRepository {
     return structuredClone(job);
   }
   async findByIdempotency(tenantId: string, serviceKey: string, key: string) {
-    const job = [...this.jobs.values()].find(
+    const job = Array.from(this.jobs.values()).find(
       item =>
         item.tenantId === tenantId &&
         item.serviceKey === serviceKey &&

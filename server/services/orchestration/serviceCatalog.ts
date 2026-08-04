@@ -24,7 +24,7 @@ export class ServiceCatalog {
   }
 
   list(tenantId: string): Array<ServiceDefinition & { status: ServiceStatus }> {
-    return [...this.definitions.values()].map(definition => ({
+    return Array.from(this.definitions.values()).map(definition => ({
       ...structuredClone(definition),
       status: this.status(tenantId, definition.key),
     }));

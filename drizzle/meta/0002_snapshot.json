@@ -1,6 +1,6 @@
 {
   "version": "5",
-  "dialect": "mysql",
+  "dialect": "postgresql",
   "id": "0969a297-0359-42ae-a8ab-7d481ca487f9",
   "prevId": "4ed2decb-4fef-4fa0-aa7b-3016d83813c2",
   "tables": {

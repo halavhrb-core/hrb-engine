@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
-import { Activity, AlertTriangle, Bot, CheckCircle2, RefreshCw, Send } from "lucide-react";
+import { Activity, AlertTriangle, Bot, CheckCircle2, RefreshCw, Send, Bug } from "lucide-react";
 
 const statusLabel: Record<string, string> = {
   RUNNING: "قيد التنفيذ", IN_PROGRESS: "قيد التنفيذ", VERIFYING: "قيد التحقق",
@@ -99,7 +99,7 @@ export default function PlatformMonitorPage() {
           <h2 className="font-bold">فحص الترابط الفعلي</h2>
           <p className="mt-1 text-sm text-muted-foreground">يفحص ملفات الواجهة وAPI وقاعدة البيانات والاختبارات بدل الاعتماد على النسبة المسجلة فقط.</p>
           <div className="mt-4 flex flex-wrap gap-2">
-            {([["accounting","افحص المحاسبة"],["settings","افحص الإعدادات"],["microsoft","افحص Microsoft"],["all","افحص المنصة"]] as const).map(([scope,label]) => (
+            {([["accounting","افحص المحاسبة"],["settings","افحص الإعدادات"],["microsoft","افحص Microsoft"],["ai","افحص الذكاء والمساعدين"],["voice","افحص التسجيل الصوتي"],["media","افحص الصور والتخزين"],["deployment","قارن GitHub والرابط وHRB705"],["all","تقرير كامل للمنصة"]] as const).map(([scope,label]) => (
               <button key={scope} onClick={() => structural.mutate({ scope })} className="rounded-lg border px-3 py-2 text-sm">{label}</button>
             ))}
           </div>
@@ -107,8 +107,8 @@ export default function PlatformMonitorPage() {
           {structural.isPending && <p className="mt-4 text-sm">جاري فحص المصدر الفعلي…</p>}
           {structural.error && <p className="mt-4 text-sm text-red-400">{structural.error.message}</p>}
           {structural.data && <div className="mt-4 rounded-xl bg-secondary/40 p-4 text-sm">
-            <p className="font-semibold">الملفات: {structural.data.counts.matched} · الواجهة: {structural.data.counts.ui} · API: {structural.data.counts.api} · قاعدة البيانات: {structural.data.counts.database} · الاختبارات: {structural.data.counts.tests}</p>
-            {structural.data.findings.length ? <ul className="mt-3 space-y-1 text-amber-500">{structural.data.findings.map(item => <li key={item}>• {item}</li>)}</ul> : <p className="mt-3 text-green-500">لم يكتشف الفحص الهيكلي نقصًا مباشرًا.</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-semibold">الجاهزية المثبتة: {structural.data.readiness}% · الملفات: {structural.data.counts.matched} · الواجهة: {structural.data.counts.ui} · API: {structural.data.counts.api} · قاعدة البيانات: {structural.data.counts.database} · التخزين: {structural.data.counts.persistence} · الاختبارات: {structural.data.counts.tests}</p><a href={`https://github.com/halavhrb-core/hrb-engine/issues/new?title=${encodeURIComponent(`HRB Monitor: ${structural.data.scope}`)}&body=${encodeURIComponent(structural.data.findings.join("\n"))}`} target="_blank" rel="noreferrer" className="flex items-center gap-1 rounded-lg bg-red-600 px-3 py-2 text-xs font-bold text-white"><Bug size={14}/> إرسال الخطأ</a></div>
+            {structural.data.deployment && <p className="mt-2 text-xs text-muted-foreground">GitHub SHA: {structural.data.deployment.github_sha ?? "غير متاح"} · HRB705/الرابط SHA: {structural.data.deployment.runtime_sha ?? "غير متاح"} · المطابقة: {structural.data.deployment.aligned ? "مطابق" : "غير مثبت"}</p>}{structural.data.findings.length ? <ul className="mt-3 space-y-1 text-amber-500">{structural.data.findings.map(item => <li key={item}>• {item}</li>)}</ul> : <p className="mt-3 text-green-500">لم يكتشف الفحص الهيكلي نقصًا مباشرًا.</p>}
           </div>}
         </section>
 

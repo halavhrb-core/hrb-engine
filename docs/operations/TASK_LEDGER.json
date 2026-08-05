@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "updated_at": "2026-08-05T03:00:00+03:00",
+  "tasks": [
+    {
+      "task_id": "HRB-P0-20260805-001",
+      "parent_task_id": null,
+      "objective": "Convert canonical HRB application from MySQL to PostgreSQL and restore verified delivery gates",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "b74b42d",
+      "expected_sha": null,
+      "assigned_executor": "Codex",
+      "connector": "GitHub+n8n/SSH",
+      "status": "RUNNING",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-p0-postgresql-canonical-20260805",
+      "created_at": "2026-08-05T03:00:00+03:00",
+      "started_at": "2026-08-05T03:00:00+03:00",
+      "heartbeat_at": "2026-08-05T03:00:00+03:00",
+      "finished_at": null,
+      "completed_steps": [
+        "Verified GitHub branch",
+        "Verified MySQL remnants",
+        "Started HRB705 inventory execution 12126",
+        "Established operating source files"
+      ],
+      "remaining_steps": [
+        "Convert Drizzle schema",
+        "Convert SQL dialect-specific queries",
+        "Update dependencies and lockfile",
+        "Run typecheck/tests/build/PostgreSQL gate",
+        "Push and update draft PR"
+      ],
+      "blockers": [
+        "Local checkout unavailable; GitHub connector and HRB705 executor paths in use"
+      ],
+      "result": null,
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration"
+      ],
+      "rollback_reference": null
+    }
+  ]
+}

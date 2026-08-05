@@ -8,6 +8,13 @@
       "when": 1785903866696,
       "tag": "0000_postgresql_baseline",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1785907507107,
+      "tag": "0001_identity_oauth_security",
+      "breakpoints": true
     }
   ]
 }

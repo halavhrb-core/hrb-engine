@@ -4,6 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { Users, UserPlus, Calendar, Clock, CheckCircle, XCircle } from "lucide-react";
+import FileUploader from '@/components/FileUploader';
 import {
   HRBSectorShell, HRBLoadingState, HRBErrorState, HRBEmptyState,
   HRBKpiCard, HRBSearchBar

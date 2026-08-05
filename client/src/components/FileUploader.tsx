@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback } from "react";
+import { trpc } from "@/lib/trpc";
 import { Upload, X, CheckCircle, AlertCircle, FileText, Image, File } from "lucide-react";
 import { toast } from "sonner";
 
@@ -43,6 +44,11 @@ function formatSize(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
+// Hook داخلي لاستخدام tRPC presign
+function usePresignMutation() {
+  return trpc.storagePresign.put.useMutation();
+}
+
 export default function FileUploader({
   onUpload,
   accept,
@@ -56,6 +62,7 @@ export default function FileUploader({
   const [error, setError] = useState("");
   const [isDragging, setIsDragging] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const presignMut = usePresignMutation();
 
   const allowedTypes = accept ?? Object.keys(ALLOWED_TYPES);
   const acceptAttr = allowedTypes.flatMap(t => ALLOWED_TYPES[t] ?? [t]).join(",");
@@ -75,15 +82,13 @@ export default function FileUploader({
     setError("");
 
     try {
-      // الخطوة 1: الحصول على presigned URL من الـ backend
+      // الخطوة 1: الحصول على presigned URL عبر tRPC
       const ext = file.name.split(".").pop() ?? "bin";
       const key = `${storagePrefix}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
-
-      const presignResp = await fetch(`/api/storage/presign?key=${encodeURIComponent(key)}`, {
-        credentials: "include",
+      const { uploadUrl, storageKey: finalKey } = await presignMut.mutateAsync({
+        key,
+        contentType: file.type,
       });
-      if (!presignResp.ok) throw new Error("فشل الحصول على رابط الرفع");
-      const { uploadUrl } = await presignResp.json() as { uploadUrl: string };
 
       // الخطوة 2: رفع مباشر إلى S3 مع تتبع التقدم
       await new Promise<void>((resolve, reject) => {
@@ -105,8 +110,8 @@ export default function FileUploader({
         name: file.name,
         size: file.size,
         type: file.type,
-        storageKey: key,
-        storageUrl: `/manus-storage/${key}`,
+        storageKey: finalKey,
+        storageUrl: `/manus-storage/${finalKey}`,
       };
       setUploaded(result);
       setState("done");

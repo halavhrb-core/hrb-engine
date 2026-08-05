@@ -125,8 +125,8 @@
 - [x] تحديث DashboardLayout menuItems: روابط HRB حقيقية
 - [x] تثبيت pg + @types/pg (كانت مفقودة)
 - [x] TypeScript: 0 errors | GitHub: 1815a2e3 → hrb-phase3-orchestration
-- [ ] تسجيل صوتي حقيقي (MediaRecorder + S3)
-- [ ] رفع ملفات كامل مع progress
+- [x] تسجيل صوتي حقيقي (MediaRecorder + S3 + Whisper) — VoiceRecorder component مكتمل
+- [x] رفع ملفات كامل مع progress — FileUploader component مكتمل
 
 ## 2026-08-05 — Phase 3 Completion
 - [x] voice router: S3 presign upload + Whisper transcription + serviceStatus

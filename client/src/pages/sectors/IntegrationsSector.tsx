@@ -124,13 +124,14 @@ export default function IntegrationsSector() {
 
       {/* Tabs */}
       <div className="flex gap-2 px-4 pb-2">
-        {([{ k: "integrations" as const, label: "التكاملات", Icon: Plug }, { k: "apikeys" as const, label: "مفاتيح API", Icon: Key }]).map(({ k, label, Icon }) => (
+        {(["integrations", "apikeys"] as const).map((k) => (
           <button key={k} onClick={() => setTab(k)}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             style={tab === k
               ? { background: "oklch(0.42 0.22 264)", color: "white" }
               : { background: "oklch(0.13 0.03 255)", color: "oklch(0.60 0.01 240)", border: "1px solid oklch(0.22 0.04 255)" }}>
-            <Icon className="w-4 h-4" />{label}
+            {k === "integrations" ? <Plug className="w-4 h-4" /> : <Key className="w-4 h-4" />}
+            {k === "integrations" ? "التكاملات" : "مفاتيح API"}
           </button>
         ))}
       </div>

@@ -11,6 +11,7 @@ Updated: 2026-08-05T01:57:29.157Z
 - The current n8n workflow named “HRB Unification — One Time 20260805” is a release-health probe, not a source unification/build implementation.
 
 ## Status
+- Owner control room / HRB Platform Observer: VERIFYING (task HRB-OPS-20260805-003)
 - In-platform HRB Monitor: VERIFYING (task HRB-OPS-20260805-003); API, owner console, chat, and monitoring-sector entry committed. Clean-checkout typecheck/render verification pending.
 - Owner-visible execution reporting: COMPLETED (task HRB-OPS-20260805-002)
 - P0 PostgreSQL conversion: IN_PROGRESS

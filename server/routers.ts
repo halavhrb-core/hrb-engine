@@ -22,6 +22,7 @@ import { appModulesRouter } from './routers/appModules';
 import { integrationsRouter } from './routers/integrations';
 import { aiProvidersRouter } from './routers/aiProviders';
 import { msOAuthRouter } from './routers/msOAuth';
+import { platformObserverRouter } from './routers/platformObserver';
 import { platformMonitorRouter } from "./routers/platformMonitor";
 
 export const appRouter = router({

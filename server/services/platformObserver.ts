@@ -1,12 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type ObserverScope = "accounting" | "settings" | "microsoft" | "all";
+export type ObserverScope = "accounting" | "settings" | "microsoft" | "ai" | "voice" | "media" | "deployment" | "all";
 
 const scopeTerms: Record<ObserverScope, string[]> = {
   accounting: ["accounting", "invoice", "journal", "ledger", "zakat", "tax", "expense", "financial"],
   settings: ["settings", "config", "integration", "provider", "audit"],
   microsoft: ["microsoft", "oauth", "azure", "oidc", "entra"],
+  ai: ["ai", "assistant", "openai", "provider", "smartsearch", "search", "report"],
+  voice: ["voice", "audio", "record", "speech", "transcrib"],
+  media: ["image", "photo", "camera", "media", "upload", "storage", "s3"],
+  deployment: ["github", "release", "deploy", "server", "hrb705", "sha", "health"],
   all: [],
 };
 const roots = ["client/src", "server", "drizzle", "docs/operations", "config"];
@@ -43,20 +47,33 @@ export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.c
   const api = matched.filter(file => file.startsWith("server/"));
   const database = matched.filter(file => file.startsWith("drizzle/"));
   const tests = matched.filter(file => /\.(test|spec)\.[jt]sx?$/.test(file));
+  const contents = (file: string) => { try { return fs.readFileSync(path.join(repositoryRoot, file), "utf8"); } catch { return ""; } };
   const mysql = matched.filter(file => {
     try { return /mysql|onDuplicateKeyUpdate|dialect:\s*["']mysql["']/.test(fs.readFileSync(path.join(repositoryRoot, file), "utf8")); }
     catch { return false; }
   });
+  const misleadingSuccess = matched.filter(file => /saveApiKey|testConnection/.test(contents(file)) && /key_hint|لا نستدعي API|isConfigured/.test(contents(file)));
+  const placeholders = matched.filter(file => /In Development|قيد الربط النهائي|TODO|mock|placeholder/i.test(contents(file)));
+  const persistenceSignals = matched.filter(file => /insert\s+into|\.insert\(|upload|putObject|transcript|journal_entries/i.test(contents(file)));
+  const runtimeSha = process.env.HRB_RELEASE_SHA || process.env.GITHUB_SHA || null;
+  const expectedSha = process.env.HRB_GITHUB_SHA || null;
+  const deploymentAligned = Boolean(runtimeSha && expectedSha && runtimeSha === expectedSha);
   return {
     scope, scanned_at: new Date().toISOString(),
-    counts: { matched: matched.length, ui: ui.length, api: api.length, database: database.length, tests: tests.length },
-    integration: { ui: !!ui.length, api: !!api.length, database: !!database.length, tests: !!tests.length, postgresql_clean: mysql.length === 0 },
-    files: matched.slice(0, 80), mysql_files: mysql.slice(0, 30),
+    counts: { matched: matched.length, ui: ui.length, api: api.length, database: database.length, tests: tests.length, persistence: persistenceSignals.length, placeholders: placeholders.length },
+    integration: { ui: !!ui.length, api: !!api.length, database: !!database.length, tests: !!tests.length, persistence: !!persistenceSignals.length, postgresql_clean: mysql.length === 0 },
+    deployment: { runtime_sha: runtimeSha, github_sha: expectedSha, aligned: deploymentAligned, canonical_url: "https://hrb.it.com", server: "HRB705" },
+    readiness: Math.round([!!ui.length, !!api.length, !!database.length, !!tests.length, !!persistenceSignals.length, mysql.length === 0, placeholders.length === 0].filter(Boolean).length / 7 * 100),
+    files: matched.slice(0, 80), mysql_files: mysql.slice(0, 30), placeholder_files: placeholders.slice(0, 30), misleading_success_files: misleadingSuccess.slice(0, 30),
     findings: [
       ...(!ui.length ? ["لا توجد واجهة مثبتة لهذا النطاق"] : []),
       ...(!api.length ? ["لا توجد طبقة API مثبتة لهذا النطاق"] : []),
       ...(!database.length ? ["لا يوجد مخطط قاعدة بيانات مثبت لهذا النطاق"] : []),
       ...(!tests.length ? ["لا توجد اختبارات مرتبطة بهذا النطاق"] : []),
+      ...(!persistenceSignals.length ? ["لا يوجد دليل على التخزين الفعلي لهذا النطاق"] : []),
+      ...(placeholders.length ? [`توجد وظائف شكلية أو غير مكتملة في ${placeholders.length} ملفًا`] : []),
+      ...(misleadingSuccess.length ? [`توجد حالة نجاح مضللة في ${misleadingSuccess.length} ملفًا؛ لا يوجد اتصال API فعلي`] : []),
+      ...(scope === "deployment" && !deploymentAligned ? ["لم تثبت مطابقة SHA بين GitHub وHRB705 والرابط"] : []),
       ...(mysql.length ? [`توجد بقايا MySQL في ${mysql.length} ملفًا ضمن النطاق`] : []),
     ],
   };

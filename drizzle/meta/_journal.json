@@ -1,26 +1,12 @@
 {
   "version": "7",
-  "dialect": "mysql",
+  "dialect": "postgresql",
   "entries": [
     {
       "idx": 0,
-      "version": "5",
-      "when": 1785487316908,
-      "tag": "0000_narrow_talos",
-      "breakpoints": true
-    },
-    {
-      "idx": 1,
-      "version": "5",
-      "when": 1785487606328,
-      "tag": "0001_married_siren",
-      "breakpoints": true
-    },
-    {
-      "idx": 2,
-      "version": "5",
-      "when": 1785661396352,
-      "tag": "0002_long_felicia_hardy",
+      "version": "7",
+      "when": 1785903866696,
+      "tag": "0000_postgresql_baseline",
       "breakpoints": true
     }
   ]

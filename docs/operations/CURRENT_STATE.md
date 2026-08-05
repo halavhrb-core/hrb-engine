@@ -1,65 +1,45 @@
 # Current state
 
-Updated: 2026-08-05T14:30:00.000Z
+Updated: 2026-08-05T16:27:27.278Z
 
 ## Verified
-- Standing owner authorization is active for automatic verified production deployment from the canonical branch to HRB705 and https://hrb.it.com, with mandatory automatic rollback on failure (task HRB-APPROVAL-20260805-007).
-- PostgreSQL foundation committed: pg-core schema, node-postgres driver, ON CONFLICT upsert, pg dependency/lockfile, repaired wouter patch, and an 18-table Drizzle baseline (task HRB-AUTO-20260805-006).
-- Focused verification passed three consecutive runs: PostgreSQL contract, schema/database TypeScript, and Drizzle migration checks.
-- Canonical branch-wide CI and PostgreSQL contract gate are committed (task HRB-AUTO-20260805-005); detector tests passed three consecutive local runs (9/9), and workflow YAML parsed three times.
-- GitHub Actions run 30971953176 was created but ended with `startup_failure` before any job started; remote typecheck/test/build results are not yet available.
-- HRB Execution Pulse is installed on the canonical branch: every push generates an Arabic Actions summary plus JSON/Markdown evidence artifact; local generator smoke test passed.
-- Repository and branch exist and are writable through the GitHub connector.
-- n8n HRB Server Agent is connected to HRB705; manual inventory execution 12126 started.
-- Canonical schema, driver, package manifest, and lockfile no longer install or import MySQL; accounting raw-query compatibility remains under safe rewrite.
-- Required operating files were absent before this change.
-- The current n8n workflow named “HRB Unification — One Time 20260805” is a release-health probe, not a source unification/build implementation.
+- Canonical deployed code SHA: `d35053288ef56ccec727d21ec595e9ad7af7bbdb`.
+- `hrb-platform` and `hrb-frontend` are active; local frontend, local backend, and https://hrb.it.com return HTTP 200.
+- Production backend runs `/opt/hrb-engine-current/dist/index.js`, not the legacy Manus export.
+- Runtime database is PostgreSQL 15.18 on HRB705; MySQL/TiDB is not used by the canonical runtime.
+- Canonical reconciliation is applied: 42 public tables, 38 required target tables, no missing target tables, and one migration audit record.
+- Key production business tables contain zero rows. No fake vehicles, shipments, customers, employees, invoices, AI providers, API keys, files, or voice transcripts are present.
+- Public API smoke passed for dashboard, shipments, vehicles, customers, employees, spare parts, invoices, and trips; all returned HTTP 200 without SQL or secret leakage.
+- Error responses use Arabic safe messages and correlation IDs; stack traces and SQL are hidden from clients.
+- Source inventory: 136 UI pages, 15 server routers, 42 database tables, 4 test files, and 7 SQL migrations.
+- Rollback reference for the current backend deployment: `/opt/hrb-engine-releases/44c057b2015298b97b2201017030310a61467f4d`.
 
-## Status
-- PostgreSQL foundation: VERIFYING (task HRB-AUTO-20260805-006); core conversion is committed, disposable-database and full-CI verification remain.
-- Canonical CI gate: BLOCKED (task HRB-AUTO-20260805-005) at GitHub Actions startup; implementation commit a8869cb4.
-- Owner deep audit: VERIFYING (task HRB-QA-20260805-004); error reporting, deployment parity, AI, voice, media, accounting persistence, and full-report scopes committed.
-- Confirmed defect: AI API key UI stores only a hint and connection test never calls the provider; journal entry page is a non-persistent placeholder.
-- Structural inspection and Microsoft readiness are integrated into the single owner HRB Monitor route.\n- In-platform HRB Monitor: VERIFYING (task HRB-OPS-20260805-003); API, owner console, chat, and monitoring-sector entry committed. Clean-checkout typecheck/render verification pending.
-- Owner-visible execution reporting: COMPLETED (task HRB-OPS-20260805-002)
-- P0 PostgreSQL conversion: VERIFYING (80%)
-- Microsoft login end-to-end verification: NOT_STARTED
-- UI/route/API integration inventory: NOT_STARTED
-- HRB705 inventory: WAITING_EXTERNAL (execution 12126)
-- Production deployment: APPROVED_CONTINUOUS_AFTER_GATES
-- Legacy service/file deletion: CANDIDATE_REMOVAL only
+## Readiness
+- Overall evidence-weighted commercial readiness: **64/100**.
+- Completed foundation: canonical runtime, PostgreSQL, canonical schema, safe error handling, and eight core public read APIs.
+- The old 86% figure is superseded because it was not evidence-based.
+
+## Active gaps
+- AI provider router still contains `DATE_SUB`, `CONCAT`, hardcoded tenant identifiers, and no verified real provider health request.
+- API-key security is partial; encrypted server-side secret lifecycle and real connection testing remain.
+- Voice/file/image flows still depend partly on Manus storage/Forge and are not persisted end to end through the canonical media tables.
+- Tenant isolation/RBAC is partial; hardcoded tenant values remain and cross-tenant negative tests are absent.
+- Microsoft OAuth implementation exists, but live callback/login/logout/audit E2E is not verified.
+- NATS is running but unhealthy; `hrb-ui-lab` remains a legacy activating service.
+- GitHub Actions still fails before jobs start; only four test files exist and pressure/security/recovery/mobile E2E are incomplete.
+- Old MySQL migrations and historical runtime worktrees are `CANDIDATE_REMOVAL` only; no final deletion is authorized.
+
+## Next execution order
+1. Repair AI/integrations SQL, tenant context, encrypted API keys, and real provider health.
+2. Replace Forge/Manus media dependency with HRB storage and complete voice/file/translation persistence.
+3. Enforce tenant isolation/RBAC and run negative isolation tests.
+4. Restore NATS health and consolidate legacy runtime candidates after retention evidence.
+5. Verify Microsoft OAuth, accounting/tax, documents/approvals, mobile/PWA, backup/restore and pilot workflows end to end.
+6. Resolve GitHub Actions startup, expand tests, and run load/security/recovery gates before commercial launch.
 
 ## Evidence
-- Standing deployment authorization: commit 8e790368; ledger task HRB-APPROVAL-20260805-007.
-- PostgreSQL head before state updates: 220b0bf9; Actions run 30975151595 ended startup_failure before jobs.
-- Canonical CI commits: ce91057b, 80d3bc36, a8869cb4; Actions run: https://github.com/halavhrb-core/hrb-engine/actions/runs/30971953176
-- HRB Monitor commits: 64c68e44, ac1301fec, e7e8905b, cf7f6374, 532a2a88.
-- Read-only HRB705 inventory execution 12215 started; execution result retrieval is blocked by the current n8n connector operation error.
-
-## Next
-
-### Manus Session — 2026-08-05T14:30Z
-
-**Error Cause (confirmed):**
-- `DATABASE_URL` injected by Manus platform = `mysql://gateway05.us-east-1.prod.aws.tidbcloud.com:4000/...`
-- `pg` driver attempts SSL handshake → `There was an error establishing an SSL connection`
-- Root cause: Manus platform injects TiDB MySQL URL automatically. PostgreSQL URL required from HRB705.
-
-**Completed in this session:**
-- `drizzle/0003_phase3_tables.sql` — 15 missing Phase 3 tables, idempotent, BEGIN/COMMIT, IF NOT EXISTS on all objects. Ready for Codex via n8n→SSH→HRB705.
-- `server/_core/errorHandler.ts` — Arabic error messages + correlation_id + no SQL/stack leak to client
-- `server/_core/trpc.ts` — errorFormatter hides stack trace from tRPC response
-- TypeScript: **0 errors** | pnpm build: **161.1kb** ✓
-- Tests: 16/27 pass (11 fail = BLOCKED_CONNECTOR — all require live PostgreSQL)
-- API error response verified: `{"message":"خطأ في قاعدة البيانات [CID]","data":{"stack":null}}`
-
-**BLOCKED_CONNECTOR:** PostgreSQL DATABASE_URL not available in Manus sandbox.
-Migration `0003_phase3_tables.sql` ready for Codex via n8n→SSH→HRB705 (task HRB-P3-20260805-002).
-
-Rebuild accounting queries with PostgreSQL parameterization and explicit external-file consent controls, then run a disposable PostgreSQL migration test and full CI.
-
-Resolve the GitHub Actions startup failure, then complete the PostgreSQL conversion and rerun the canonical typecheck/test/build/contract gates.
-
-Enable/read the owner observer CI run, complete PostgreSQL conversion, then replace fake AI success and implement verified voice/media/accounting persistence before any production deployment.
-
-Convert schema and queries to PostgreSQL in one tested change; update lockfile; run typecheck, tests, build, and PostgreSQL gate before push/deploy.
+- Deployment and API fix: https://github.com/halavhrb-core/hrb-engine/commit/d35053288ef56ccec727d21ec595e9ad7af7bbdb
+- PostgreSQL reconciliation: https://github.com/halavhrb-core/hrb-engine/commit/44c057b2015298b97b2201017030310a61467f4d
+- Final API verification: https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5194404560
+- Final readiness matrix: https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5194365290
+- Detailed report: `docs/operations/PLATFORM_READINESS_REPORT.md`

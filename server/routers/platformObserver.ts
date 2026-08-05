@@ -9,6 +9,6 @@ function requireOwner(ctx: { user: { role?: string } | null | undefined }) {
 }
 export const platformObserverRouter = router({
   overview: protectedProcedure.query(({ ctx }) => { requireOwner(ctx); return readObserverOverview(); }),
-  inspect: protectedProcedure.input(z.object({ scope: z.enum(["accounting", "settings", "microsoft", "all"]) }))
+  inspect: protectedProcedure.input(z.object({ scope: z.enum(["accounting", "settings", "microsoft", "ai", "voice", "media", "deployment", "all"]) }))
     .mutation(({ ctx, input }) => { requireOwner(ctx); return inspectPlatform(input.scope); }),
 });

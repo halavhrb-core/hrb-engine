@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T02:59:30.226Z",
+  "updated_at": "2026-08-05T03:22:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -176,6 +176,54 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/9ed523e50215def84180bee7208da1a92cdef624"
       ],
       "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d"
+    },
+    {
+      "task_id": "HRB-AUTO-20260805-005",
+      "parent_task_id": "HRB-P0-20260805-001",
+      "objective": "Install a canonical branch-wide CI gate for core build, dependencies, tests, production build, and the PostgreSQL-only contract",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "a8a93ad2c8248c751693c15f4da3d052043ccaeb",
+      "expected_sha": "a8869cb4e7650691e428d4cc7da4732b545ceeb1",
+      "assigned_executor": "Codex Automation",
+      "connector": "GitHub App",
+      "status": "BLOCKED",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-auto-hour-01-canonical-ci-20260805",
+      "created_at": "2026-08-05T03:22:00.000Z",
+      "started_at": "2026-08-05T03:22:00.000Z",
+      "heartbeat_at": "2026-08-05T03:22:00.000Z",
+      "finished_at": null,
+      "progress_percent": 85,
+      "completed_steps": [
+        "Confirmed branch head a8a93ad2 before change",
+        "Confirmed owner-observer workflow path filters excluded core and documentation changes",
+        "Added repository-wide HRB Canonical CI workflow",
+        "Added PostgreSQL-only contract detector and JSON evidence output",
+        "Added detector unit tests",
+        "Passed detector tests three consecutive times (9/9 assertions)",
+        "Parsed workflow YAML successfully three consecutive times",
+        "Triggered GitHub Actions run 30971953176"
+      ],
+      "remaining_steps": [
+        "Resolve GitHub Actions startup failure and rerun canonical CI",
+        "Complete MySQL-to-PostgreSQL conversion so the contract gate passes",
+        "Obtain typecheck, full test, and production build results from Actions"
+      ],
+      "blockers": [
+        "GitHub Actions run 30971953176 concluded startup_failure before creating jobs; repository/organization Actions execution availability or workflow policy must be inspected",
+        "gh CLI is not installed in the automation runtime, so connector evidence is used"
+      ],
+      "result": "Canonical CI and PostgreSQL contract gate committed; local gate tests pass, remote execution is blocked at GitHub Actions startup",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/ce91057bfe5948e7d82e372c852cd1f553e638a6",
+        "https://github.com/halavhrb-core/hrb-engine/commit/80d3bc36df975c3ee090ebea7fccb805ff68f06c",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a8869cb4e7650691e428d4cc7da4732b545ceeb1",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/30971953176"
+      ],
+      "rollback_reference": "Revert commits a8869cb4, 80d3bc36, and ce91057b"
     }
   ]
 }

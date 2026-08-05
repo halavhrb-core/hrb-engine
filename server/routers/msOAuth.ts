@@ -96,6 +96,12 @@ export const msOAuthRouter = router({
       }),
     )
     .mutation(async ({ input, ctx }) => {
+      if (input.allow_personal_accounts || !input.allow_org_accounts) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Only the configured Microsoft organization tenant is supported",
+        });
+      }
       const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
       if (input.redirect_uri !== canonicalRedirect) {
         throw new TRPCError({

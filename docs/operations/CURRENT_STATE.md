@@ -11,6 +11,7 @@ Updated: 2026-08-05T01:57:29.157Z
 - The current n8n workflow named “HRB Unification — One Time 20260805” is a release-health probe, not a source unification/build implementation.
 
 ## Status
+- In-platform HRB Monitor: VERIFYING (task HRB-OPS-20260805-003); API, owner console, chat, and monitoring-sector entry committed. Clean-checkout typecheck/render verification pending.
 - Owner-visible execution reporting: COMPLETED (task HRB-OPS-20260805-002)
 - P0 PostgreSQL conversion: IN_PROGRESS
 - Microsoft login end-to-end verification: NOT_STARTED
@@ -18,6 +19,10 @@ Updated: 2026-08-05T01:57:29.157Z
 - HRB705 inventory: WAITING_EXTERNAL (execution 12126)
 - Production deployment: BLOCKED_APPROVAL
 - Legacy service/file deletion: CANDIDATE_REMOVAL only
+
+## Evidence
+- HRB Monitor commits: 64c68e44, ac1301fec, e7e8905b, cf7f6374, 532a2a88.
+- Read-only HRB705 inventory execution 12215 started; execution result retrieval is blocked by the current n8n connector operation error.
 
 ## Next
 Convert schema and queries to PostgreSQL in one tested change; update lockfile; run typecheck, tests, build, and PostgreSQL gate before push/deploy.

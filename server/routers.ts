@@ -24,6 +24,7 @@ import { aiProvidersRouter } from './routers/aiProviders';
 import { msOAuthRouter } from './routers/msOAuth';
 import { platformObserverRouter } from './routers/platformObserver';
 import { platformMonitorRouter } from "./routers/platformMonitor";
+import { voiceRouter } from "./routers/voice";
 
 export const appRouter = router({
   system: systemRouter,
@@ -424,6 +425,7 @@ export const appRouter = router({
   msOAuth: msOAuthRouter,
   platformMonitor: platformMonitorRouter,
   platformObserver: platformObserverRouter,
+  voice: voiceRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

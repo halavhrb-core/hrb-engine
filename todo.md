@@ -115,3 +115,25 @@
 - [ ] مفاتيح AI Providers (تُضاف في Secrets بموافقة صريحة)
 - [ ] إقفال الفترات المحاسبية (Phase 4)
 - [ ] Tenant isolation متعدد (Phase 4)
+
+### استعادة الخدمات + توحيد الـ sectors — 2026-08-05
+- [x] استعادة PlatformOwner.tsx (/admin/platform) — لوحة مالك HRB بإحصائيات DB حقيقية
+- [x] إصلاح aiProviders.list: إضافة api_key_hint + connection_status
+- [x] إصلاح aiProviders.testConnection: id -> providerId
+- [x] إصلاح InventorySector/ProjectsSector/IntegrationsSector: Vite parse error
+- [x] إصلاح AIProvidersPage: testMut.mutate({id}) -> {providerId}
+- [x] تحديث DashboardLayout menuItems: روابط HRB حقيقية
+- [x] تثبيت pg + @types/pg (كانت مفقودة)
+- [x] TypeScript: 0 errors | GitHub: 1815a2e3 → hrb-phase3-orchestration
+- [ ] تسجيل صوتي حقيقي (MediaRecorder + S3)
+- [ ] رفع ملفات كامل مع progress
+
+## 2026-08-05 — Phase 3 Completion
+- [x] voice router: S3 presign upload + Whisper transcription + serviceStatus
+- [x] VoiceRecorder component: MediaRecorder + progress + transcript display
+- [x] FileUploader component: drag-drop + progress bar + validation + S3 direct upload
+- [x] IntegrationsSector: إصلاح Vite parse error في tabs map
+- [x] voiceRouter ربط في appRouter
+- [x] TypeScript: 0 errors
+- [x] pnpm build: ✓ 154.8kb
+- [ ] bnd30-45 tests: BLOCKED_CONNECTOR (PostgreSQL DATABASE_URL مطلوب)

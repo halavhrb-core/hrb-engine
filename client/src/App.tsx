@@ -35,6 +35,7 @@ import ActivityLogPage from './pages/settings/ActivityLogPage';
 import SystemSettingsPage from './pages/settings/SystemSettingsPage';
 import AIProvidersPage from './pages/settings/AIProvidersPage';
 import MicrosoftOAuthPage from './pages/settings/MicrosoftOAuthPage';
+import PlatformMonitorPage from "./pages/PlatformMonitorPage";
 
 function Router() {
   return (
@@ -90,6 +91,7 @@ function Router() {
 
       {/* Admin */}
       <Route path="/admin/readiness" component={ReadinessPage} />
+      <Route path="/admin/platform-monitor" component={PlatformMonitorPage} />
 
       {/* 404 */}
       <Route component={NotFound} />

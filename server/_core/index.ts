@@ -9,6 +9,7 @@ import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { hrbErrorMiddleware, generateCorrelationId, sanitizeError } from "./errorHandler";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -44,8 +45,20 @@ async function startServer() {
     createExpressMiddleware({
       router: appRouter,
       createContext,
+      onError({ error, path }: { error: Error & { message: string }; path?: string }) {
+        const cid = generateCorrelationId();
+        sanitizeError(error, cid);
+        // إضافة correlation_id للـ error message بدون تسريب SQL
+        const msg = error.message ?? '';
+        const hasSql = /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(msg);
+        if (hasSql) {
+          error.message = `خطأ في قاعدة البيانات [${cid}]`;
+        }
+      },
     })
   );
+  // HRB Error Middleware — يمنع تسريب تفاصيل الخادم
+  app.use(hrbErrorMiddleware);
   // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);

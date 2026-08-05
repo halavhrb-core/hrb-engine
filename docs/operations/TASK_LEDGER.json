@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T05:00:00.000Z",
+  "updated_at": "2026-08-05T14:30:07.746260+00:00",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -12,14 +12,14 @@
       "expected_sha": "220b0bf996605b0e0b75f356e88694fd8d1eaf44",
       "assigned_executor": "Codex",
       "connector": "GitHub+n8n/SSH",
-      "status": "VERIFYING",
+      "status": "BLOCKED_CONNECTOR",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 3,
       "idempotency_key": "hrb-p0-postgresql-canonical-20260805",
       "created_at": "2026-08-05T03:00:00+03:00",
       "started_at": "2026-08-05T03:00:00+03:00",
-      "heartbeat_at": "2026-08-05T04:03:00.000Z",
+      "heartbeat_at": "2026-08-05T14:30:07.746231+00:00",
       "finished_at": null,
       "completed_steps": [
         "Verified GitHub branch",
@@ -35,7 +35,13 @@
         "Generated and checked PostgreSQL baseline for 18 tables",
         "Passed PostgreSQL contract three times",
         "Passed focused schema/database TypeScript checks three times",
-        "Passed Drizzle migration checks three times"
+        "Passed Drizzle migration checks three times",
+        "Manus: error.cause diagnosed — SSL error on mysql:// URL with pg driver",
+        "Manus: Created drizzle/0003_phase3_tables.sql — 15 tables, idempotent, PostgreSQL-only",
+        "Manus: errorHandler.ts — Arabic messages + correlation_id + no SQL leak to client",
+        "Manus: trpc.ts errorFormatter — stack trace hidden from response",
+        "Manus: TypeScript 0 errors | pnpm build 161.1kb",
+        "Manus: Tests 16/27 pass (11 fail due to BLOCKED_CONNECTOR: mysql:// DATABASE_URL)"
       ],
       "remaining_steps": [
         "Rebuild accounting raw SQL with PostgreSQL parameterized queries and explicit file-egress policy",
@@ -58,7 +64,8 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/30975151595"
       ],
       "rollback_reference": null,
-      "progress_percent": 80
+      "progress_percent": 80,
+      "blocked_reason": "DATABASE_URL=mysql:// injected by Manus platform. pg driver cannot connect. Awaiting PostgreSQL URL via n8n→SSH→HRB705."
     },
     {
       "task_id": "HRB-OPS-20260805-002",
@@ -320,6 +327,19 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/8e7903685f3bc9af09e7d0b6b17c9389895c51b2"
       ],
       "rollback_reference": "Owner may revoke the standing authorization explicitly; code rollback is not applicable to the authorization record"
+    },
+    {
+      "task_id": "HRB-P3-20260805-002",
+      "parent_task_id": "HRB-P0-20260805-001",
+      "objective": "Apply 0003_phase3_tables.sql migration to HRB705 PostgreSQL",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "migration_file": "drizzle/0003_phase3_tables.sql",
+      "assigned_executor": "Codex via n8n→SSH→HRB705",
+      "status": "PENDING",
+      "approval_state": "APPROVED_SAFE_MIGRATION",
+      "notes": "Idempotent. BEGIN/COMMIT wrapped. IF NOT EXISTS on all objects. No DROP. No data loss.",
+      "created_at": "2026-08-05T14:30:07.746256+00:00"
     }
   ]
 }

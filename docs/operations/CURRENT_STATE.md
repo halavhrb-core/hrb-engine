@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-08-05T05:01:00.000Z
+Updated: 2026-08-05T14:30:00.000Z
 
 ## Verified
 - Standing owner authorization is active for automatic verified production deployment from the canonical branch to HRB705 and https://hrb.it.com, with mandatory automatic rollback on failure (task HRB-APPROVAL-20260805-007).
@@ -37,6 +37,25 @@ Updated: 2026-08-05T05:01:00.000Z
 - Read-only HRB705 inventory execution 12215 started; execution result retrieval is blocked by the current n8n connector operation error.
 
 ## Next
+
+### Manus Session — 2026-08-05T14:30Z
+
+**Error Cause (confirmed):**
+- `DATABASE_URL` injected by Manus platform = `mysql://gateway05.us-east-1.prod.aws.tidbcloud.com:4000/...`
+- `pg` driver attempts SSL handshake → `There was an error establishing an SSL connection`
+- Root cause: Manus platform injects TiDB MySQL URL automatically. PostgreSQL URL required from HRB705.
+
+**Completed in this session:**
+- `drizzle/0003_phase3_tables.sql` — 15 missing Phase 3 tables, idempotent, BEGIN/COMMIT, IF NOT EXISTS on all objects. Ready for Codex via n8n→SSH→HRB705.
+- `server/_core/errorHandler.ts` — Arabic error messages + correlation_id + no SQL/stack leak to client
+- `server/_core/trpc.ts` — errorFormatter hides stack trace from tRPC response
+- TypeScript: **0 errors** | pnpm build: **161.1kb** ✓
+- Tests: 16/27 pass (11 fail = BLOCKED_CONNECTOR — all require live PostgreSQL)
+- API error response verified: `{"message":"خطأ في قاعدة البيانات [CID]","data":{"stack":null}}`
+
+**BLOCKED_CONNECTOR:** PostgreSQL DATABASE_URL not available in Manus sandbox.
+Migration `0003_phase3_tables.sql` ready for Codex via n8n→SSH→HRB705 (task HRB-P3-20260805-002).
+
 Rebuild accounting queries with PostgreSQL parameterization and explicit external-file consent controls, then run a disposable PostgreSQL migration test and full CI.
 
 Resolve the GitHub Actions startup failure, then complete the PostgreSQL conversion and rerun the canonical typecheck/test/build/contract gates.

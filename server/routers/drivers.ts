@@ -33,8 +33,8 @@ export const driversRouter = router({
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId(ctx.user);
-    const result = await db.insert(drivers).values({ ...input, tenantId });
-    return { id: result[0].insertId };
+    const [result] = await db.insert(drivers).values({ ...input, tenantId }).returning({ id: drivers.id });
+    return { id: result.id };
   }),
 
   update: protectedProcedure.input(z.object({

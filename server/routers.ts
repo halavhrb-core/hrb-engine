@@ -89,8 +89,8 @@ export const appRouter = router({
           type: input.type,
           model: input.model ?? null,
           status: 'active',
-        });
-        return { id: (result as { insertId: number }).insertId };
+        }).returning({ id: vehiclesTable.id });
+        return { id: result.id };
       }),
   }),
 
@@ -121,8 +121,8 @@ export const appRouter = router({
           licenseNumber: input.licenseNumber ?? null,
           tenantId: 1,
           status: 'available',
-        });
-        return { id: (result as { insertId: number }).insertId };
+        }).returning({ id: drivers.id });
+        return { id: result.id };
       }),
   }),
 
@@ -282,7 +282,7 @@ export const appRouter = router({
           attemptCount: i % 3,
           maxAttempts: 3,
           status: i < 3 ? 'pending' : 'resolved',
-        }).onDuplicateKeyUpdate({ set: { attemptCount: i % 3 } });
+        }).onConflictDoUpdate({ target: deadLetterQueue.messageId, set: { attemptCount: i % 3 } });
       }
       return { success: true, seeded: 5 };
     }),
@@ -355,7 +355,7 @@ export const appRouter = router({
           version: input.version,
           status: input.status,
           lastValidatedAt: new Date(),
-        }).onDuplicateKeyUpdate({ set: { status: input.status, version: input.version } });
+        }).onConflictDoUpdate({ target: systemContracts.contractId, set: { status: input.status, version: input.version } });
         return { success: true };
       }),
   }),

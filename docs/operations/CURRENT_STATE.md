@@ -1,24 +1,27 @@
 # Current state
 
-Updated: 2026-08-05T03:23:00.000Z
+Updated: 2026-08-05T04:04:00.000Z
 
 ## Verified
+- PostgreSQL foundation committed: pg-core schema, node-postgres driver, ON CONFLICT upsert, pg dependency/lockfile, repaired wouter patch, and an 18-table Drizzle baseline (task HRB-AUTO-20260805-006).
+- Focused verification passed three consecutive runs: PostgreSQL contract, schema/database TypeScript, and Drizzle migration checks.
 - Canonical branch-wide CI and PostgreSQL contract gate are committed (task HRB-AUTO-20260805-005); detector tests passed three consecutive local runs (9/9), and workflow YAML parsed three times.
 - GitHub Actions run 30971953176 was created but ended with `startup_failure` before any job started; remote typecheck/test/build results are not yet available.
 - HRB Execution Pulse is installed on the canonical branch: every push generates an Arabic Actions summary plus JSON/Markdown evidence artifact; local generator smoke test passed.
 - Repository and branch exist and are writable through the GitHub connector.
 - n8n HRB Server Agent is connected to HRB705; manual inventory execution 12126 started.
-- The application branch still uses MySQL: `mysql2`, `drizzle-orm/mysql2`, `mysqlTable`, `mysqlEnum`, and `dialect: mysql`.
+- Canonical schema, driver, package manifest, and lockfile no longer install or import MySQL; accounting raw-query compatibility remains under safe rewrite.
 - Required operating files were absent before this change.
 - The current n8n workflow named “HRB Unification — One Time 20260805” is a release-health probe, not a source unification/build implementation.
 
 ## Status
+- PostgreSQL foundation: VERIFYING (task HRB-AUTO-20260805-006); core conversion is committed, disposable-database and full-CI verification remain.
 - Canonical CI gate: BLOCKED (task HRB-AUTO-20260805-005) at GitHub Actions startup; implementation commit a8869cb4.
 - Owner deep audit: VERIFYING (task HRB-QA-20260805-004); error reporting, deployment parity, AI, voice, media, accounting persistence, and full-report scopes committed.
 - Confirmed defect: AI API key UI stores only a hint and connection test never calls the provider; journal entry page is a non-persistent placeholder.
 - Structural inspection and Microsoft readiness are integrated into the single owner HRB Monitor route.\n- In-platform HRB Monitor: VERIFYING (task HRB-OPS-20260805-003); API, owner console, chat, and monitoring-sector entry committed. Clean-checkout typecheck/render verification pending.
 - Owner-visible execution reporting: COMPLETED (task HRB-OPS-20260805-002)
-- P0 PostgreSQL conversion: IN_PROGRESS
+- P0 PostgreSQL conversion: VERIFYING (80%)
 - Microsoft login end-to-end verification: NOT_STARTED
 - UI/route/API integration inventory: NOT_STARTED
 - HRB705 inventory: WAITING_EXTERNAL (execution 12126)
@@ -26,11 +29,14 @@ Updated: 2026-08-05T03:23:00.000Z
 - Legacy service/file deletion: CANDIDATE_REMOVAL only
 
 ## Evidence
+- PostgreSQL head before state updates: 220b0bf9; Actions run 30975151595 ended startup_failure before jobs.
 - Canonical CI commits: ce91057b, 80d3bc36, a8869cb4; Actions run: https://github.com/halavhrb-core/hrb-engine/actions/runs/30971953176
 - HRB Monitor commits: 64c68e44, ac1301fec, e7e8905b, cf7f6374, 532a2a88.
 - Read-only HRB705 inventory execution 12215 started; execution result retrieval is blocked by the current n8n connector operation error.
 
 ## Next
+Rebuild accounting queries with PostgreSQL parameterization and explicit external-file consent controls, then run a disposable PostgreSQL migration test and full CI.
+
 Resolve the GitHub Actions startup failure, then complete the PostgreSQL conversion and rerun the canonical typecheck/test/build/contract gates.
 
 Enable/read the owner observer CI run, complete PostgreSQL conversion, then replace fake AI success and implement verified voice/media/accounting persistence before any production deployment.

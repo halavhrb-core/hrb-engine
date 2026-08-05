@@ -1,213 +1,213 @@
-import { boolean, bigint, decimal, int, json, mysqlEnum, mysqlTable, text, timestamp, varchar } from "drizzle-orm/mysql-core";
+import { boolean, bigint, numeric, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
 
 // ── Users (auth) ──
-export const users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
+export const users = pgTable("users", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  openId: varchar("openid", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  loginMethod: varchar("loginmethod", { length: 64 }),
+  role: varchar("role", { length: 32, enum: ["user", "admin"] }).default("user").notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
+  lastSignedIn: timestamp("lastsignedin").defaultNow().notNull(),
 });
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
 // ── Vehicles ──
-export const vehicles = mysqlTable("vehicles", {
-  id: int("id").autoincrement().primaryKey(),
-  plateNumber: varchar("plateNumber", { length: 20 }).notNull().unique(),
+export const vehicles = pgTable("vehicles", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  plateNumber: varchar("platenumber", { length: 20 }).notNull().unique(),
   model: varchar("model", { length: 100 }),
-  type: mysqlEnum("type", ["truck", "van", "pickup", "trailer"]).default("truck").notNull(),
-  status: mysqlEnum("status", ["active", "maintenance", "idle", "retired"]).default("active").notNull(),
-  year: int("year"),
-  mileage: int("mileage").default(0),
-  fuelType: mysqlEnum("fuelType", ["diesel", "petrol", "electric"]).default("diesel").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  type: varchar("type", { length: 32, enum: ["truck", "van", "pickup", "trailer"] }).default("truck").notNull(),
+  status: varchar("status", { length: 32, enum: ["active", "maintenance", "idle", "retired"] }).default("active").notNull(),
+  year: integer("year"),
+  mileage: integer("mileage").default(0),
+  fuelType: varchar("fueltype", { length: 32, enum: ["diesel", "petrol", "electric"] }).default("diesel").notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type Vehicle = typeof vehicles.$inferSelect;
 
 // ── Employees / Drivers ──
-export const employees = mysqlTable("employees", {
-  id: int("id").autoincrement().primaryKey(),
+export const employees = pgTable("employees", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
   phone: varchar("phone", { length: 20 }),
-  role: mysqlEnum("role", ["driver", "warehouse", "admin", "accountant"]).default("driver").notNull(),
-  status: mysqlEnum("status", ["active", "leave", "terminated"]).default("active").notNull(),
-  salary: decimal("salary", { precision: 10, scale: 2 }),
-  vehicleId: int("vehicleId"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  role: varchar("role", { length: 32, enum: ["driver", "warehouse", "admin", "accountant"] }).default("driver").notNull(),
+  status: varchar("status", { length: 32, enum: ["active", "leave", "terminated"] }).default("active").notNull(),
+  salary: numeric("salary", { precision: 10, scale: 2 }),
+  vehicleId: integer("vehicleid"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type Employee = typeof employees.$inferSelect;
 
 // ── Customers ──
-export const customers = mysqlTable("customers", {
-  id: int("id").autoincrement().primaryKey(),
+export const customers = pgTable("customers", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
   phone: varchar("phone", { length: 20 }),
   email: varchar("email", { length: 320 }),
   city: varchar("city", { length: 50 }),
-  type: mysqlEnum("type", ["individual", "company"]).default("company").notNull(),
-  totalOrders: int("totalOrders").default(0),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  type: varchar("type", { length: 32, enum: ["individual", "company"] }).default("company").notNull(),
+  totalOrders: integer("totalorders").default(0),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type Customer = typeof customers.$inferSelect;
 
 // ── Shipments ──
-export const shipments = mysqlTable("shipments", {
-  id: int("id").autoincrement().primaryKey(),
-  trackingNumber: varchar("trackingNumber", { length: 30 }).notNull().unique(),
-  customerId: int("customerId"),
-  vehicleId: int("vehicleId"),
-  driverId: int("driverId"),
+export const shipments = pgTable("shipments", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  trackingNumber: varchar("trackingnumber", { length: 30 }).notNull().unique(),
+  customerId: integer("customerid"),
+  vehicleId: integer("vehicleid"),
+  driverId: integer("driverid"),
   origin: varchar("origin", { length: 100 }),
   destination: varchar("destination", { length: 100 }),
-  status: mysqlEnum("status", ["pending", "in_transit", "delivered", "cancelled", "returned"]).default("pending").notNull(),
-  weight: decimal("weight", { precision: 8, scale: 2 }),
-  value: decimal("value", { precision: 12, scale: 2 }),
+  status: varchar("status", { length: 32, enum: ["pending", "in_transit", "delivered", "cancelled", "returned"] }).default("pending").notNull(),
+  weight: numeric("weight", { precision: 8, scale: 2 }),
+  value: numeric("value", { precision: 12, scale: 2 }),
   notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  deliveredAt: timestamp("deliveredAt"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  deliveredAt: timestamp("deliveredat"),
 });
 export type Shipment = typeof shipments.$inferSelect;
 
 // ── Trips ──
-export const trips = mysqlTable("trips", {
-  id: int("id").autoincrement().primaryKey(),
-  vehicleId: int("vehicleId"),
-  driverId: int("driverId"),
+export const trips = pgTable("trips", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  vehicleId: integer("vehicleid"),
+  driverId: integer("driverid"),
   origin: varchar("origin", { length: 100 }),
   destination: varchar("destination", { length: 100 }),
-  status: mysqlEnum("status", ["planned", "active", "completed", "cancelled"]).default("planned").notNull(),
-  distanceKm: decimal("distanceKm", { precision: 8, scale: 2 }),
-  fuelCost: decimal("fuelCost", { precision: 10, scale: 2 }),
-  startedAt: timestamp("startedAt"),
-  completedAt: timestamp("completedAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  status: varchar("status", { length: 32, enum: ["planned", "active", "completed", "cancelled"] }).default("planned").notNull(),
+  distanceKm: numeric("distancekm", { precision: 8, scale: 2 }),
+  fuelCost: numeric("fuelcost", { precision: 10, scale: 2 }),
+  startedAt: timestamp("startedat"),
+  completedAt: timestamp("completedat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type Trip = typeof trips.$inferSelect;
 
 // ── Invoices ──
-export const invoices = mysqlTable("invoices", {
-  id: int("id").autoincrement().primaryKey(),
-  invoiceNumber: varchar("invoiceNumber", { length: 30 }).notNull().unique(),
-  customerId: int("customerId"),
-  shipmentId: int("shipmentId"),
-  amount: decimal("amount", { precision: 12, scale: 2 }).notNull(),
-  tax: decimal("tax", { precision: 10, scale: 2 }).default("0"),
-  status: mysqlEnum("status", ["draft", "sent", "paid", "overdue", "cancelled"]).default("draft").notNull(),
-  dueDate: timestamp("dueDate"),
-  paidAt: timestamp("paidAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+export const invoices = pgTable("invoices", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  invoiceNumber: varchar("invoicenumber", { length: 30 }).notNull().unique(),
+  customerId: integer("customerid"),
+  shipmentId: integer("shipmentid"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  tax: numeric("tax", { precision: 10, scale: 2 }).default("0"),
+  status: varchar("status", { length: 32, enum: ["draft", "sent", "paid", "overdue", "cancelled"] }).default("draft").notNull(),
+  dueDate: timestamp("duedate"),
+  paidAt: timestamp("paidat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type Invoice = typeof invoices.$inferSelect;
 
 // ── Spare Parts ──
-export const spareParts = mysqlTable("spareParts", {
-  id: int("id").autoincrement().primaryKey(),
+export const spareParts = pgTable("spareparts", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
   name: varchar("name", { length: 100 }).notNull(),
-  partNumber: varchar("partNumber", { length: 30 }),
+  partNumber: varchar("partnumber", { length: 30 }),
   category: varchar("category", { length: 50 }),
-  quantity: int("quantity").default(0),
-  unitPrice: decimal("unitPrice", { precision: 10, scale: 2 }),
-  minStock: int("minStock").default(5),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  quantity: integer("quantity").default(0),
+  unitPrice: numeric("unitprice", { precision: 10, scale: 2 }),
+  minStock: integer("minstock").default(5),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type SparePart = typeof spareParts.$inferSelect;
 
 // ── Dead Letter Queue — BND-36 ──
-export const deadLetterQueue = mysqlTable("dead_letter_queue", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
-  messageId: varchar("messageId", { length: 128 }).notNull().unique(),
+export const deadLetterQueue = pgTable("dead_letter_queue", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  messageId: varchar("messageid", { length: 128 }).notNull().unique(),
   queue: varchar("queue", { length: 128 }).notNull(),
-  payload: json("payload"),
-  errorMessage: text("errorMessage"),
-  errorCode: varchar("errorCode", { length: 64 }),
-  attemptCount: int("attemptCount").default(0).notNull(),
-  maxAttempts: int("maxAttempts").default(3).notNull(),
-  status: mysqlEnum("status", ["pending", "retrying", "resolved", "abandoned"]).default("pending").notNull(),
-  resolvedBy: varchar("resolvedBy", { length: 64 }),
-  resolvedAt: timestamp("resolvedAt"),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  payload: jsonb("payload"),
+  errorMessage: text("errormessage"),
+  errorCode: varchar("errorcode", { length: 64 }),
+  attemptCount: integer("attemptcount").default(0).notNull(),
+  maxAttempts: integer("maxattempts").default(3).notNull(),
+  status: varchar("status", { length: 32, enum: ["pending", "retrying", "resolved", "abandoned"] }).default("pending").notNull(),
+  resolvedBy: varchar("resolvedby", { length: 64 }),
+  resolvedAt: timestamp("resolvedat"),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type DeadLetterMessage = typeof deadLetterQueue.$inferSelect;
 export type InsertDeadLetterMessage = typeof deadLetterQueue.$inferInsert;
 
 // ── ILM Events — BND-37 ──
-export const ilmEvents = mysqlTable("ilm_events", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
-  eventType: varchar("eventType", { length: 128 }).notNull(),
-  entityType: varchar("entityType", { length: 64 }).notNull(),
-  entityId: varchar("entityId", { length: 128 }).notNull(),
-  fromState: varchar("fromState", { length: 64 }),
-  toState: varchar("toState", { length: 64 }).notNull(),
-  triggeredBy: varchar("triggeredBy", { length: 64 }).notNull(),
-  metadata: json("metadata"),
-  retentionDays: int("retentionDays").default(2555).notNull(),
-  expiresAt: timestamp("expiresAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+export const ilmEvents = pgTable("ilm_events", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  eventType: varchar("eventtype", { length: 128 }).notNull(),
+  entityType: varchar("entitytype", { length: 64 }).notNull(),
+  entityId: varchar("entityid", { length: 128 }).notNull(),
+  fromState: varchar("fromstate", { length: 64 }),
+  toState: varchar("tostate", { length: 64 }).notNull(),
+  triggeredBy: varchar("triggeredby", { length: 64 }).notNull(),
+  metadata: jsonb("metadata"),
+  retentionDays: integer("retentiondays").default(2555).notNull(),
+  expiresAt: timestamp("expiresat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type IlmEvent = typeof ilmEvents.$inferSelect;
 export type InsertIlmEvent = typeof ilmEvents.$inferInsert;
 
 // ── Sensitive Data Audit — BND-35 ──
-export const sensitiveDataAudit = mysqlTable("sensitive_data_audit", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
-  fieldPath: varchar("fieldPath", { length: 256 }).notNull(),
-  classification: mysqlEnum("classification", ["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"]).notNull(),
-  accessedBy: varchar("accessedBy", { length: 64 }).notNull(),
-  accessType: mysqlEnum("accessType", ["READ", "WRITE", "DELETE", "EXPORT"]).notNull(),
-  ipAddress: varchar("ipAddress", { length: 45 }),
+export const sensitiveDataAudit = pgTable("sensitive_data_audit", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  fieldPath: varchar("fieldpath", { length: 256 }).notNull(),
+  classification: varchar("classification", { length: 32, enum: ["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"] }).notNull(),
+  accessedBy: varchar("accessedby", { length: 64 }).notNull(),
+  accessType: varchar("accesstype", { length: 32, enum: ["READ", "WRITE", "DELETE", "EXPORT"] }).notNull(),
+  ipAddress: varchar("ipaddress", { length: 45 }),
   purpose: text("purpose"),
-  encryptionAlgo: varchar("encryptionAlgo", { length: 32 }).default("AES-256-GCM"),
+  encryptionAlgo: varchar("encryptionalgo", { length: 32 }).default("AES-256-GCM"),
   masked: boolean("masked").default(true).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
 });
 export type SensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferSelect;
 export type InsertSensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferInsert;
 
 // ── System Contracts — BND-32 ──
-export const systemContracts = mysqlTable("system_contracts", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: varchar("tenantId", { length: 64 }).notNull().default("default"),
-  contractId: varchar("contractId", { length: 128 }).notNull().unique(),
+export const systemContracts = pgTable("system_contracts", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  contractId: varchar("contractid", { length: 128 }).notNull().unique(),
   provider: varchar("provider", { length: 64 }).notNull(),
   consumer: varchar("consumer", { length: 64 }).notNull(),
   version: varchar("version", { length: 16 }).notNull().default("1.0.0"),
-  schemaPath: varchar("schemaPath", { length: 512 }),
-  status: mysqlEnum("status", ["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"]).default("DRAFT").notNull(),
-  lastValidatedAt: timestamp("lastValidatedAt"),
-  validationErrors: json("validationErrors"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  schemaPath: varchar("schemapath", { length: 512 }),
+  status: varchar("status", { length: 32, enum: ["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"] }).default("DRAFT").notNull(),
+  lastValidatedAt: timestamp("lastvalidatedat"),
+  validationErrors: jsonb("validationerrors"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
 });
 export type SystemContract = typeof systemContracts.$inferSelect;
 export type InsertSystemContract = typeof systemContracts.$inferInsert;
 
 // ── Drivers ──
 // ── Accounting: Chart of Accounts ──
-export const accounts = mysqlTable('accounts', {
-  id: int('id').primaryKey().autoincrement(),
+export const accounts = pgTable('accounts', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
   code: varchar('code', { length: 20 }).notNull(),
   name: varchar('name', { length: 120 }).notNull(),
   type: varchar('type', { length: 30 }).notNull(), // asset|liability|equity|revenue|expense
   category: varchar('category', { length: 60 }), // مصروفات مخزون|مصاريف إدارية|إيرادات|...
-  parentId: int('parent_id'),
-  balance: decimal('balance', { precision: 15, scale: 2 }).notNull().default('0'),
+  parentId: integer('parent_id'),
+  balance: numeric('balance', { precision: 15, scale: 2 }).notNull().default('0'),
   isActive: boolean('is_active').notNull().default(true),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
 
 // ── Accounting: Journal Entries ──
-export const journalEntries = mysqlTable('journal_entries', {
-  id: int('id').primaryKey().autoincrement(),
+export const journalEntries = pgTable('journal_entries', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
   entryNumber: varchar('entry_number', { length: 30 }).notNull(),
   date: varchar('date', { length: 12 }).notNull(), // YYYY-MM-DD
@@ -215,29 +215,29 @@ export const journalEntries = mysqlTable('journal_entries', {
   reference: varchar('reference', { length: 60 }),
   type: varchar('type', { length: 30 }).notNull().default('manual'), // manual|auto|expense|inventory
   status: varchar('status', { length: 20 }).notNull().default('draft'), // draft|posted|reversed
-  totalDebit: decimal('total_debit', { precision: 15, scale: 2 }).notNull().default('0'),
-  totalCredit: decimal('total_credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  totalDebit: numeric('total_debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  totalCredit: numeric('total_credit', { precision: 15, scale: 2 }).notNull().default('0'),
   createdBy: varchar('created_by', { length: 64 }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
   postedAt: bigint('posted_at', { mode: 'number' }),
 });
 
 // ── Accounting: Journal Lines (double-entry) ──
-export const journalLines = mysqlTable('journal_lines', {
-  id: int('id').primaryKey().autoincrement(),
-  entryId: int('entry_id').notNull(),
-  accountId: int('account_id').notNull(),
+export const journalLines = pgTable('journal_lines', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  entryId: integer('entry_id').notNull(),
+  accountId: integer('account_id').notNull(),
   accountCode: varchar('account_code', { length: 20 }).notNull(),
   accountName: varchar('account_name', { length: 120 }).notNull(),
-  debit: decimal('debit', { precision: 15, scale: 2 }).notNull().default('0'),
-  credit: decimal('credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  debit: numeric('debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  credit: numeric('credit', { precision: 15, scale: 2 }).notNull().default('0'),
   description: varchar('description', { length: 255 }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
 
 // ── Accounting: Expense Categories ──
-export const expenseCategories = mysqlTable('expense_categories', {
-  id: int('id').primaryKey().autoincrement(),
+export const expenseCategories = pgTable('expense_categories', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
   name: varchar('name', { length: 80 }).notNull(),
   type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational|other
@@ -246,36 +246,37 @@ export const expenseCategories = mysqlTable('expense_categories', {
 });
 
 // ── Accounting: Expenses ──
-export const expenses = mysqlTable('expenses', {
-  id: int('id').primaryKey().autoincrement(),
+export const expenses = pgTable('expenses', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
   tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
-  categoryId: int('category_id').notNull(),
+  categoryId: integer('category_id').notNull(),
   categoryName: varchar('category_name', { length: 80 }).notNull(),
   type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational
-  amount: decimal('amount', { precision: 15, scale: 2 }).notNull(),
+  amount: numeric('amount', { precision: 15, scale: 2 }).notNull(),
   description: text('description').notNull(),
   date: varchar('date', { length: 12 }).notNull(),
   reference: varchar('reference', { length: 60 }),
   vendor: varchar('vendor', { length: 120 }),
-  journalEntryId: int('journal_entry_id'),
+  journalEntryId: integer('journal_entry_id'),
   status: varchar('status', { length: 20 }).notNull().default('pending'), // pending|approved|rejected
   createdBy: varchar('created_by', { length: 64 }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
 
-export const drivers = mysqlTable('drivers', {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull().default(1),
+export const drivers = pgTable('drivers', {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: integer("tenantid").notNull().default(1),
   name: varchar("name", { length: 255 }).notNull(),
-  nationalId: varchar("nationalId", { length: 20 }),
+  nationalId: varchar("nationalid", { length: 20 }),
   phone: varchar("phone", { length: 20 }).notNull(),
   email: varchar("email", { length: 255 }),
-  licenseType: varchar("licenseType", { length: 50 }),
-  licenseNumber: varchar("licenseNumber", { length: 50 }),
-  status: mysqlEnum("driverStatus", ["available", "on_trip", "off_duty", "suspended"]).default("available").notNull(),
-  assignedVehicleId: int("assignedVehicleId"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  licenseType: varchar("licensetype", { length: 50 }),
+  licenseNumber: varchar("licensenumber", { length: 50 }),
+  status: varchar("driverstatus", { length: 32, enum: ["available", "on_trip", "off_duty", "suspended"] }).default("available").notNull(),
+  assignedVehicleId: integer("assignedvehicleid"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
 });
 export type Driver = typeof drivers.$inferSelect;
 export type InsertDriver = typeof drivers.$inferInsert;
+

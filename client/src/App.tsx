@@ -35,7 +35,6 @@ import ActivityLogPage from './pages/settings/ActivityLogPage';
 import SystemSettingsPage from './pages/settings/SystemSettingsPage';
 import AIProvidersPage from './pages/settings/AIProvidersPage';
 import MicrosoftOAuthPage from './pages/settings/MicrosoftOAuthPage';
-import AdminDashboard from "./pages/admin/AdminDashboard";
 import PlatformMonitorPage from "./pages/PlatformMonitorPage";
 
 function Router() {
@@ -91,8 +90,8 @@ function Router() {
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
       {/* Owner/Admin */}
-      <Route path="/admin" component={AdminDashboard} />
-      <Route path="/admin/observer" component={AdminDashboard} />
+      <Route path="/admin" component={PlatformMonitorPage} />
+      <Route path="/admin/observer" component={PlatformMonitorPage} />
       <Route path="/admin/readiness" component={ReadinessPage} />
       <Route path="/admin/platform-monitor" component={PlatformMonitorPage} />
 

@@ -2,7 +2,7 @@ name: HRB Owner Observer CI
 on:
   push:
     branches: [hrb-phase3-orchestration]
-    paths: ["client/src/pages/admin/AdminDashboard.tsx", "client/src/App.tsx", "server/routers/platformObserver.ts", "server/services/platformObserver.ts", "server/services/platformObserver.test.ts", "server/routers.ts", ".github/workflows/hrb-owner-observer-ci.yml"]
+    paths: ["client/src/pages/PlatformMonitorPage.tsx", "client/src/App.tsx", "server/routers/platformObserver.ts", "server/services/platformObserver.ts", "server/services/platformObserver.test.ts", "server/routers.ts", ".github/workflows/hrb-owner-observer-ci.yml"]
   workflow_dispatch:
 permissions:
   contents: read

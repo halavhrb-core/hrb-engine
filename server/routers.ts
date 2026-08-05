@@ -423,6 +423,7 @@ export const appRouter = router({
   aiProviders: aiProvidersRouter,
   msOAuth: msOAuthRouter,
   platformMonitor: platformMonitorRouter,
+  platformObserver: platformObserverRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

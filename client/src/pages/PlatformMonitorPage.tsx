@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "wouter";
 import { trpc } from "@/lib/trpc";
 import { Activity, AlertTriangle, Bot, CheckCircle2, RefreshCw, Send } from "lucide-react";
 
@@ -12,6 +13,8 @@ export default function PlatformMonitorPage() {
   const [question, setQuestion] = useState("");
   const status = trpc.platformMonitor.status.useQuery(undefined, { refetchInterval: 60_000 });
   const ask = trpc.platformMonitor.ask.useMutation();
+  const structural = trpc.platformObserver.inspect.useMutation();
+  const microsoft = trpc.msOAuth.status.useQuery();
 
   const submit = () => {
     const value = question.trim();
@@ -28,9 +31,12 @@ export default function PlatformMonitorPage() {
             <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="text-primary" /> مراقب HRB</h1>
             <p className="mt-1 text-sm text-muted-foreground">حالة مثبتة من سجل التنفيذ المركزي — بلا نسب أو نتائج تخمينية</p>
           </div>
-          <button onClick={() => status.refetch()} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
-            <RefreshCw size={16} className={status.isFetching ? "animate-spin" : ""} /> تحديث
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/settings/microsoft-oauth" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white">إعداد Microsoft</Link>
+            <button onClick={() => status.refetch()} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+              <RefreshCw size={16} className={status.isFetching ? "animate-spin" : ""} /> تحديث
+            </button>
+          </div>
         </header>
 
         {status.error && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-400">تعذر قراءة سجل المنصة: {status.error.message}</div>}
@@ -87,6 +93,23 @@ export default function PlatformMonitorPage() {
               <p className="mt-3 text-xs text-muted-foreground">{ask.data.limitation}</p>
             </div>
           )}
+        </section>
+
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="font-bold">فحص الترابط الفعلي</h2>
+          <p className="mt-1 text-sm text-muted-foreground">يفحص ملفات الواجهة وAPI وقاعدة البيانات والاختبارات بدل الاعتماد على النسبة المسجلة فقط.</p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {([["accounting","افحص المحاسبة"],["settings","افحص الإعدادات"],["microsoft","افحص Microsoft"],["all","افحص المنصة"]] as const).map(([scope,label]) => (
+              <button key={scope} onClick={() => structural.mutate({ scope })} className="rounded-lg border px-3 py-2 text-sm">{label}</button>
+            ))}
+          </div>
+          {microsoft.data && <p className={`mt-4 text-sm ${microsoft.data.configured && microsoft.data.enabled ? "text-green-500" : "text-amber-500"}`}>Microsoft: {microsoft.data.configured && microsoft.data.enabled ? "مهيأ ومفعّل" : "غير مكتمل أو غير مفعّل"}</p>}
+          {structural.isPending && <p className="mt-4 text-sm">جاري فحص المصدر الفعلي…</p>}
+          {structural.error && <p className="mt-4 text-sm text-red-400">{structural.error.message}</p>}
+          {structural.data && <div className="mt-4 rounded-xl bg-secondary/40 p-4 text-sm">
+            <p className="font-semibold">الملفات: {structural.data.counts.matched} · الواجهة: {structural.data.counts.ui} · API: {structural.data.counts.api} · قاعدة البيانات: {structural.data.counts.database} · الاختبارات: {structural.data.counts.tests}</p>
+            {structural.data.findings.length ? <ul className="mt-3 space-y-1 text-amber-500">{structural.data.findings.map(item => <li key={item}>• {item}</li>)}</ul> : <p className="mt-3 text-green-500">لم يكتشف الفحص الهيكلي نقصًا مباشرًا.</p>}
+          </div>}
         </section>
 
         <section className="rounded-2xl border bg-card p-5">

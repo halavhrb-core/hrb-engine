@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T01:57:09.427Z",
+  "updated_at": "2026-08-05T02:28:00Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -79,6 +79,51 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/8dbfa22b4a8801007459db5446275131771aafc6"
       ],
       "rollback_reference": "Revert commits 8dbfa22b, 7a1e3066, and ffab145d"
+    },
+    {
+      "task_id": "HRB-OPS-20260805-003",
+      "parent_task_id": "HRB-OPS-20260805-002",
+      "objective": "Expose an evidence-backed HRB Monitor chat and progress console inside the canonical platform",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "cf7f63743e469d3e37a08080549650fa74981ac0",
+      "expected_sha": "532a2a887d5a55e8232ce6820ca70bf7030997ec",
+      "assigned_executor": "Codex",
+      "connector": "GitHub+n8n/SSH",
+      "status": "VERIFYING",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-platform-monitor-v1-20260805",
+      "created_at": "2026-08-05T05:20:00+03:00",
+      "started_at": "2026-08-05T05:20:00+03:00",
+      "heartbeat_at": "2026-08-05T02:28:00Z",
+      "finished_at": null,
+      "progress_percent": 85,
+      "completed_steps": [
+        "Added admin-only platform monitor API backed by canonical task ledger",
+        "Added Arabic owner console with task progress, active work, blockers, and evidence-aware chat",
+        "Registered tRPC router and admin route",
+        "Added monitor entry inside the existing monitoring sector",
+        "Started read-only HRB705 inventory execution 12215"
+      ],
+      "remaining_steps": [
+        "Run repository typecheck and tests in a clean canonical checkout",
+        "Verify rendered route after PostgreSQL migration lands"
+      ],
+      "blockers": [
+        "No clean checkout or CI status is available through the current GitHub connector",
+        "n8n execution 12215 started, but execution-read operations currently return tool-not-found"
+      ],
+      "result": "Implementation committed; verification pending",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/64c68e44ae34a14ce462e61b3ff0125160f249bc",
+        "https://github.com/halavhrb-core/hrb-engine/commit/ac1301fec54f178abd76e9b19ad65864f09d5b16",
+        "https://github.com/halavhrb-core/hrb-engine/commit/e7e8905bbdf67925a1ef6b47bcfcba434f67fa6f",
+        "https://github.com/halavhrb-core/hrb-engine/commit/cf7f63743e469d3e37a08080549650fa74981ac0",
+        "https://github.com/halavhrb-core/hrb-engine/commit/532a2a887d5a55e8232ce6820ca70bf7030997ec"
+      ],
+      "rollback_reference": "Revert commits 532a2a88, cf7f6374, e7e8905b, ac1301fe, and 64c68e44"
     }
   ]
 }

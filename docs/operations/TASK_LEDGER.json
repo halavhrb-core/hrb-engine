@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T04:03:00.000Z",
+  "updated_at": "2026-08-05T05:00:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -285,6 +285,41 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/30975151595"
       ],
       "rollback_reference": "Revert PostgreSQL conversion commits from 220b0bf9 through 2487f2da"
+    },
+    {
+      "task_id": "HRB-APPROVAL-20260805-007",
+      "parent_task_id": null,
+      "objective": "Persist the owner's standing authorization for automatic verified production deployment to HRB705 and hrb.it.com with automatic rollback",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "03d18858ba022be0eeeaa07e00aa64a91586969f",
+      "expected_sha": "8e7903685f3bc9af09e7d0b6b17c9389895c51b2",
+      "assigned_executor": "HRB Master Orchestrator",
+      "connector": "Codex Automation+GitHub+HRB705",
+      "status": "COMPLETED",
+      "approval_state": "STANDING_PRODUCTION_DEPLOYMENT_APPROVAL",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-standing-production-authorization-20260805",
+      "created_at": "2026-08-05T05:00:00.000Z",
+      "started_at": "2026-08-05T05:00:00.000Z",
+      "heartbeat_at": "2026-08-05T05:00:00.000Z",
+      "finished_at": "2026-08-05T05:00:00.000Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Recorded continuous owner authorization in HRB operating source",
+        "Updated active HRB upgrade automation to deploy after successful gates",
+        "Required deployed SHA, PostgreSQL, service, and public URL verification",
+        "Required automatic rollback on deploy, health, or SHA failure",
+        "Preserved separate approval gates for main merge, DNS, deletion, destructive migrations, real-data transfer, secret rotation, and government/financial production connections"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "Standing production deployment authorization is active; no repeated approval is required for verified HRB705/hrb.it.com deployments",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/8e7903685f3bc9af09e7d0b6b17c9389895c51b2"
+      ],
+      "rollback_reference": "Owner may revoke the standing authorization explicitly; code rollback is not applicable to the authorization record"
     }
   ]
 }

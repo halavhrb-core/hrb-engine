@@ -224,7 +224,7 @@ export default function AIProvidersPage() {
                 ))}
               </div>
               <div className="flex gap-2 mt-3">
-                <button onClick={() => testMut.mutate({ id: p.id })} disabled={testMut.isPending}
+                <button onClick={() => testMut.mutate({ providerId: p.id })} disabled={testMut.isPending}
                   className="flex-1 py-1.5 rounded-lg text-xs font-medium border flex items-center justify-center gap-1"
                   style={{ borderColor: 'oklch(0.42 0.22 264 / 0.4)', color: 'oklch(0.55 0.20 264)' }}>
                   <Activity className="w-3 h-3" /> فحص الإعداد

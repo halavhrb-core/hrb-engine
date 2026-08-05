@@ -29,13 +29,13 @@ import MaintenanceSector from "./pages/sectors/MaintenanceSector";
 
 // ── Legacy / Admin ──
 import ReadinessPage from "./pages/ReadinessPage";
+import PlatformOwner from "./pages/admin/PlatformOwner";
 import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
 import PrintTemplatesPage from './pages/settings/PrintTemplatesPage';
 import ActivityLogPage from './pages/settings/ActivityLogPage';
 import SystemSettingsPage from './pages/settings/SystemSettingsPage';
 import AIProvidersPage from './pages/settings/AIProvidersPage';
 import MicrosoftOAuthPage from './pages/settings/MicrosoftOAuthPage';
-import PlatformMonitorPage from "./pages/PlatformMonitorPage";
 
 function Router() {
   return (
@@ -89,11 +89,9 @@ function Router() {
         <Route path="/sectors/maintenance" component={MaintenanceSector} />
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
-      {/* Owner/Admin */}
-      <Route path="/admin" component={PlatformMonitorPage} />
-      <Route path="/admin/observer" component={PlatformMonitorPage} />
+      {/* Admin */}
       <Route path="/admin/readiness" component={ReadinessPage} />
-      <Route path="/admin/platform-monitor" component={PlatformMonitorPage} />
+      <Route path="/admin/platform" component={PlatformOwner} />
 
       {/* 404 */}
       <Route component={NotFound} />

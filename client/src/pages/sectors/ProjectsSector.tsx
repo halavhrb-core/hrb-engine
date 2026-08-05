@@ -144,12 +144,12 @@ export default function ProjectsSector() {
       {/* Tabs */}
       <div className="flex gap-2 px-4 pb-2">
         {([["projects","المشاريع",FolderOpen],["tasks","المهام",ListTodo]] as [string,string,React.ElementType][]).map(([key,label,Icon])=>(
-          <button key={key as string} onClick={()=>setTab(key as any)}
+          <button key={String(key)} onClick={()=>setTab(key as any)}
             className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
             style={tab===key
               ?{background:"oklch(0.42 0.22 264)",color:"white"}
               :{background:"oklch(0.13 0.03 255)",color:"oklch(0.60 0.01 240)",border:"1px solid oklch(0.22 0.04 255)"}}>
-            <Icon className="w-4 h-4"/>{label as string}
+            <Icon className="w-4 h-4"/>{String(label)}
           </button>
         ))}
       </div>

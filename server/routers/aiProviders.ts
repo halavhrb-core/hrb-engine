@@ -47,11 +47,12 @@ export const aiProvidersRouter = router({
       last_test_status: string; last_test_message: string; last_tested_at: string;
       total_requests: number; monthly_budget_sar: number; monthly_spent_sar: number;
       cost_per_1k_tokens: number; max_tokens: number; temperature: number;
-    }>(
+    } & { api_key_hint: string | null; connection_status: string }>(
       `SELECT id, name, provider_type, display_name, model_name, is_active, is_default,
        last_test_status, last_test_message, last_tested_at,
        total_requests, monthly_budget_sar, monthly_spent_sar,
-       cost_per_1k_tokens, max_tokens, temperature
+       cost_per_1k_tokens, max_tokens, temperature,
+       api_key_hint, COALESCE(connection_status, 'NOT_CONFIGURED') as connection_status
        FROM ai_providers WHERE tenant_id=1 ORDER BY is_default DESC, is_active DESC, id ASC`
     );
   }),
@@ -129,27 +130,27 @@ export const aiProvidersRouter = router({
 
   // اختبار الاتصال (يُسجل النتيجة بدون استدعاء API مدفوع)
   testConnection: protectedProcedure.input(z.object({
-    id: z.number().int().positive(),
+    providerId: z.number().int().positive(),
   })).mutation(async ({ input }) => {
     // نتحقق من وجود الإعداد فقط — لا نستدعي API خارجي
     const [provider] = await q<{ provider_type: string; api_endpoint: string; model_name: string }>(
       `SELECT provider_type, api_endpoint, model_name FROM ai_providers WHERE id=? AND tenant_id=1`,
-      [input.id]
+      [input.providerId]
     );
     if (!provider) return { success: false, message: 'المزود غير موجود' };
-    
+
     // فحص الإعداد الأساسي فقط
     const isConfigured = !!(provider.api_endpoint || provider.provider_type !== 'custom');
-    const status = isConfigured ? 'success' : 'failed';
+    const newStatus = isConfigured ? 'ACTIVE' : 'NOT_CONFIGURED';
     const message = isConfigured
       ? `الإعداد مكتمل — يتطلب مفتاح API لاختبار الاتصال الفعلي`
       : 'الإعداد غير مكتمل — أدخل endpoint المزود';
-    
+
     await qExec(
-      `UPDATE ai_providers SET last_test_status=?, last_test_message=?, last_tested_at=NOW() WHERE id=? AND tenant_id=1`,
-      [status, message, input.id]
+      `UPDATE ai_providers SET last_test_status=?, last_test_message=?, last_tested_at=NOW(), connection_status=? WHERE id=? AND tenant_id=1`,
+      [isConfigured ? 'success' : 'failed', message, newStatus, input.providerId]
     );
-    return { success: isConfigured, status, message };
+    return { success: isConfigured, status: newStatus, message };
   }),
 
   // إحصائيات الاستخدام (بدون استدعاء API)

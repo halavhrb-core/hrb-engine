@@ -1,8 +1,9 @@
 # Current state
 
-Updated: 2026-08-05T04:04:00.000Z
+Updated: 2026-08-05T05:01:00.000Z
 
 ## Verified
+- Standing owner authorization is active for automatic verified production deployment from the canonical branch to HRB705 and https://hrb.it.com, with mandatory automatic rollback on failure (task HRB-APPROVAL-20260805-007).
 - PostgreSQL foundation committed: pg-core schema, node-postgres driver, ON CONFLICT upsert, pg dependency/lockfile, repaired wouter patch, and an 18-table Drizzle baseline (task HRB-AUTO-20260805-006).
 - Focused verification passed three consecutive runs: PostgreSQL contract, schema/database TypeScript, and Drizzle migration checks.
 - Canonical branch-wide CI and PostgreSQL contract gate are committed (task HRB-AUTO-20260805-005); detector tests passed three consecutive local runs (9/9), and workflow YAML parsed three times.
@@ -25,10 +26,11 @@ Updated: 2026-08-05T04:04:00.000Z
 - Microsoft login end-to-end verification: NOT_STARTED
 - UI/route/API integration inventory: NOT_STARTED
 - HRB705 inventory: WAITING_EXTERNAL (execution 12126)
-- Production deployment: BLOCKED_APPROVAL
+- Production deployment: APPROVED_CONTINUOUS_AFTER_GATES
 - Legacy service/file deletion: CANDIDATE_REMOVAL only
 
 ## Evidence
+- Standing deployment authorization: commit 8e790368; ledger task HRB-APPROVAL-20260805-007.
 - PostgreSQL head before state updates: 220b0bf9; Actions run 30975151595 ended startup_failure before jobs.
 - Canonical CI commits: ce91057b, 80d3bc36, a8869cb4; Actions run: https://github.com/halavhrb-core/hrb-engine/actions/runs/30971953176
 - HRB Monitor commits: 64c68e44, ac1301fec, e7e8905b, cf7f6374, 532a2a88.

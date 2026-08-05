@@ -1,13 +1,13 @@
 # HRB ENGINE — Platform Readiness Report
 
-Generated: 2026-08-05T16:27:27.278Z
-Canonical code SHA: `d35053288ef56ccec727d21ec595e9ad7af7bbdb`
+Generated: 2026-08-05T18:03:38Z
+Canonical code SHA: `d9809177cc4b4b8b1f26c2aa916db96184cfa84c`
 
 ## Executive result
 
 HRB ENGINE now runs the canonical backend and PostgreSQL on HRB705. The public URL, frontend, backend, database, and eight audited core APIs are live. The canonical database has 42 public tables, no missing required target tables, and zero fake rows in the key business tables. Commercial launch is **not yet approved** because several functional and non-functional gates remain.
 
-**Evidence-weighted overall readiness: 64/100.** This replaces the previous unsupported 86% figure.
+**Evidence-weighted overall readiness: 67/100.** This replaces the previous unsupported 86% figure.
 
 ## Weighted readiness score
 
@@ -17,14 +17,14 @@ HRB ENGINE now runs the canonical backend and PostgreSQL on HRB705. The public U
 | PostgreSQL and canonical schema | 15 | 15 | PostgreSQL 15.18; 42 public tables; 38/38 target tables; migration audit evidence |
 | Core public APIs | 10 | 10 | Eight audited APIs return HTTP 200 with no SQL/secret leak |
 | Error handling and response security | 8 | 6 | Arabic correlation IDs; SQL/stack hidden; broader security testing remains |
-| Identity, tenants, RBAC and isolation | 8 | 3 | Identity/tenant schema exists; hardcoded tenant IDs and negative tests remain |
+| Identity, tenants, RBAC and isolation | 8 | 4 | Identity/tenant schema exists; hardcoded tenant IDs and negative tests remain |
 | Business modules end to end | 12 | 6 | Broad UI/schema coverage; most workflows lack real-data E2E acceptance |
-| AI, integrations and API keys | 8 | 2 | Tables and routers exist; real health and secret lifecycle incomplete |
+| AI, integrations and API keys | 8 | 4 | Tables and routers exist; real health and secret lifecycle incomplete |
 | Voice, media and translation | 7 | 2 | UI and persistence schema exist; canonical independent runtime incomplete |
 | OAuth and external integrations | 5 | 1 | Microsoft assets exist; live E2E not verified |
 | Observability and messaging | 4 | 2 | HTTP/DB monitored; NATS unhealthy and legacy runtime remains |
 | CI, load, recovery and mobile quality | 8 | 2 | Local gate passes; Actions, load, restore, security and mobile E2E incomplete |
-| **Total** | **100** | **64** | Evidence as of this report |
+| **Total** | **100** | **67** | Evidence as of this report |
 
 ## Live runtime and data evidence
 
@@ -34,7 +34,7 @@ HRB ENGINE now runs the canonical backend and PostgreSQL on HRB705. The public U
 - PostgreSQL: running and healthy.
 - NATS: running but unhealthy.
 - Local frontend, local backend, and public URL: HTTP 200.
-- Production backend SHA: `d35053288ef56ccec727d21ec595e9ad7af7bbdb`.
+- Production backend SHA: `d9809177cc4b4b8b1f26c2aa916db96184cfa84c`.
 - Public database tables: 42.
 - Migration audit rows: 1.
 - Key business data rows: 0. This is an empty real production state, not seeded or fake data.
@@ -107,8 +107,8 @@ HRB ENGINE now runs the canonical backend and PostgreSQL on HRB705. The public U
 
 ## Confirmed technical debt
 
-- `server/routers/aiProviders.ts`: MySQL `DATE_SUB` and `CONCAT` remain.
-- `server/routers/aiProviders.ts`, `server/routers/integrations.ts`, and `server/routers.ts`: hardcoded tenant values remain.
+- AI and integrations use parameterized PostgreSQL; real provider health remains.
+- AI/integrations are authenticated-tenant scoped; remaining routers require conversion.
 - Five files still refer to `manus-storage`.
 - Nine files still depend on `BUILT_IN_FORGE` capabilities.
 - Historical MySQL migrations remain in the repository and are `CANDIDATE_REMOVAL`; they must never execute on the canonical database.

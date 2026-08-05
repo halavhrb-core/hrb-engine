@@ -38,13 +38,13 @@ export default function AIProvidersPage() {
     onSuccess: () => { refetch(); toast.success('تم التحديث'); }
   });
   const deleteMut = trpc.aiProviders.delete.useMutation({
-    onSuccess: () => { refetch(); toast.success('تم الحذف'); }
+    onSuccess: () => { refetch(); toast.success('تم تعطيل المزود'); }
   });
   const testMut = trpc.aiProviders.testConnection.useMutation({
-    onSuccess: (r) => { refetch(); if (r.success) r.success ? toast.success(r.message) : toast.error(r.message); else toast.error(r.message); }
+    onSuccess: (r) => { refetch(); if (r.success) toast.success(r.message); else toast.error(r.message); }
   });
   const saveKeyMut = trpc.aiProviders.saveApiKey.useMutation({
-    onSuccess: (r) => { refetch(); setShowKeyInput(null); setApiKey(''); toast.success(r.message); }
+    onSuccess: (r) => { refetch(); if (r.success) { setShowKeyInput(null); setApiKey(''); toast.success(r.message); } else toast.error(r.message); }
   });
 
   const statusIcon = (s: string) =>

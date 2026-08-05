@@ -1,6 +1,6 @@
 {
   "version": 2,
-  "updated_at": "2026-08-05T16:27:27.278Z",
+  "updated_at": "2026-08-05T18:03:38Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -9,7 +9,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "b74b42d",
-      "expected_sha": "d35053288ef56ccec727d21ec595e9ad7af7bbdb",
+      "expected_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
       "assigned_executor": "Codex",
       "connector": "GitHub+n8n/SSH",
       "status": "VERIFYING",
@@ -19,7 +19,7 @@
       "idempotency_key": "hrb-p0-postgresql-canonical-20260805",
       "created_at": "2026-08-05T03:00:00+03:00",
       "started_at": "2026-08-05T03:00:00+03:00",
-      "heartbeat_at": "2026-08-05T16:27:27.278Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
       "finished_at": null,
       "completed_steps": [
         "Verified GitHub branch",
@@ -46,17 +46,20 @@
         "Verified PostgreSQL 15.18 and 42 public tables",
         "Switched hrb-platform runtime from legacy Manus export to canonical dist/index.js",
         "Verified dashboard, shipments, vehicles, customers, employees, spare parts, invoices, and trips APIs with HTTP 200 and no SQL leak",
-        "Verified key business tables contain zero rows and no fake production data"
+        "Verified key business tables contain zero rows and no fake production data",
+        "Deployed authenticated tenant context and PostgreSQL-safe AI/integrations",
+        "Passed migration dry-run/apply, DB smoke, source contract, TypeScript, tests, build and public health"
       ],
       "remaining_steps": [
-        "Remove remaining MySQL SQL syntax from AI provider router",
-        "Remove hardcoded tenant identifiers and enforce authenticated tenant context",
-        "Complete real AI, API-key, voice/media, OAuth, CI, pressure, backup/restore, and launch gates"
+        "Apply tenant context to remaining routers and run cross-tenant negative tests",
+        "Configure production secret-encryption key through the approval gate",
+        "Verify real AI provider health requests",
+        "Complete media, OAuth, NATS, CI, pressure, recovery and launch gates"
       ],
       "blockers": [
-        "GitHub Actions startup_failure before jobs",
-        "NATS container is unhealthy",
-        "Functional E2E coverage is incomplete"
+        "GitHub Actions startup_failure",
+        "NATS unhealthy",
+        "Real provider and cross-tenant E2E incomplete"
       ],
       "result": "Canonical PostgreSQL runtime and eight public core APIs are live and verified; product and launch gates remain.",
       "evidence_links": [
@@ -68,7 +71,7 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/30975151595"
       ],
       "rollback_reference": null,
-      "progress_percent": 95,
+      "progress_percent": 96,
       "blocked_reason": null
     },
     {
@@ -161,7 +164,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "9ed523e50215def84180bee7208da1a92cdef624",
-      "expected_sha": "d35053288ef56ccec727d21ec595e9ad7af7bbdb",
+      "expected_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
       "assigned_executor": "Codex",
       "connector": "GitHub+HRB Monitor",
       "status": "VERIFYING",
@@ -171,9 +174,9 @@
       "idempotency_key": "hrb-owner-deep-audit-v1-20260805",
       "created_at": "2026-08-05T02:59:30.226Z",
       "started_at": "2026-08-05T02:59:30.226Z",
-      "heartbeat_at": "2026-08-05T16:27:27.278Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
       "finished_at": null,
-      "progress_percent": 82,
+      "progress_percent": 85,
       "completed_steps": [
         "Added owner error-report button",
         "Added GitHub/HRB705/release SHA comparison",
@@ -187,7 +190,8 @@
         "Ran full source/runtime readiness matrix",
         "Verified 8 public APIs after canonical backend refresh",
         "Confirmed zero fake rows in key business tables",
-        "Identified remaining Forge, hardcoded tenant, MySQL SQL, NATS, OAuth, CI and pressure-test gaps"
+        "Identified remaining Forge, hardcoded tenant, MySQL SQL, NATS, OAuth, CI and pressure-test gaps",
+        "Verified P0 tenant/AI/integration runtime on HRB705"
       ],
       "remaining_steps": [
         "Real provider health and encrypted API-key flow",
@@ -487,21 +491,22 @@
       "max_attempts": 3,
       "created_at": "2026-08-05T16:27:27.278Z",
       "started_at": null,
-      "heartbeat_at": "2026-08-05T16:27:27.278Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
       "finished_at": null,
       "completed_steps": [
-        "AI provider, usage, API key and integration tables exist"
+        "AI provider, usage, API key and integration tables exist",
+        "Removed MySQL SQL and fixed tenant values",
+        "Added parameterized PostgreSQL and AES-256-GCM secret path",
+        "Prevented fake ACTIVE and changed deletion to soft disable"
       ],
       "remaining_steps": [
-        "Remove DATE_SUB and CONCAT MySQL syntax",
-        "Remove hardcoded tenant IDs",
-        "Implement encrypted server-side key storage",
-        "Implement real provider request and seven-state health",
-        "Verify sector assistants E2E"
+        "Configure HRB_SECRET_ENCRYPTION_KEY",
+        "Implement provider-specific health requests",
+        "Verify assistants E2E"
       ],
       "blockers": [
-        "Provider credentials must remain server-side",
-        "No real provider E2E result exists"
+        "Production encryption key not verified",
+        "No external provider E2E evidence"
       ],
       "result": "Schema exists; real provider operation is not complete.",
       "evidence_links": [],
@@ -510,12 +515,12 @@
       "parent_task_id": "HRB-QA-20260805-004",
       "objective": "Replace fake AI/API-key status with encrypted secrets and real provider health",
       "base_sha": "d35053288ef56ccec727d21ec595e9ad7af7bbdb",
-      "expected_sha": null,
+      "expected_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
       "assigned_executor": "Codex",
       "connector": "GitHub+HRB705",
-      "status": "NOT_STARTED",
+      "status": "IN_PROGRESS",
       "idempotency_key": "hrb-real-ai-provider-health-20260805",
-      "progress_percent": 20
+      "progress_percent": 50
     },
     {
       "repository": "halavhrb-core/hrb-engine",
@@ -561,19 +566,21 @@
       "max_attempts": 3,
       "created_at": "2026-08-05T16:27:27.278Z",
       "started_at": null,
-      "heartbeat_at": "2026-08-05T16:27:27.278Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
       "finished_at": null,
       "completed_steps": [
-        "Tenant columns and identity/audit tables exist"
+        "Tenant columns and identity/audit tables exist",
+        "Added users.tenant_id migration",
+        "AI/integrations derive tenant from authenticated user",
+        "Added rejection tests for missing/legacy tenant"
       ],
       "remaining_steps": [
-        "Remove tenant_id=1 and tenantId:1",
-        "Derive tenant from authenticated context",
-        "Add RLS or equivalent repository-wide policy",
-        "Run cross-tenant negative tests"
+        "Convert remaining routers",
+        "Run cross-tenant negative tests",
+        "Evaluate PostgreSQL RLS"
       ],
       "blockers": [
-        "Hardcoded tenant identifiers remain in AI, integrations and core router"
+        "Repository-wide tenant conversion remains"
       ],
       "result": "Foundation exists; repository-wide enforcement is incomplete.",
       "evidence_links": [],
@@ -582,12 +589,12 @@
       "parent_task_id": "HRB-P0-20260805-001",
       "objective": "Enforce tenant isolation and RBAC across every service",
       "base_sha": "d35053288ef56ccec727d21ec595e9ad7af7bbdb",
-      "expected_sha": null,
+      "expected_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
       "assigned_executor": "Codex",
       "connector": "GitHub+PostgreSQL",
       "status": "IN_PROGRESS",
       "idempotency_key": "hrb-tenant-isolation-rbac-20260805",
-      "progress_percent": 35
+      "progress_percent": 55
     },
     {
       "repository": "halavhrb-core/hrb-engine",
@@ -710,7 +717,7 @@
       "max_attempts": 3,
       "created_at": "2026-08-05T16:27:27.278Z",
       "started_at": null,
-      "heartbeat_at": "2026-08-05T16:27:27.278Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
       "finished_at": null,
       "completed_steps": [
         "Canonical runtime, PostgreSQL, schema, error safety and core read APIs verified"
@@ -724,19 +731,56 @@
       "blockers": [
         "Functional and non-functional gates listed in PLATFORM_READINESS_REPORT.md"
       ],
-      "result": "Evidence-weighted overall readiness is 64%; commercial launch is not yet approved.",
+      "result": "Evidence-weighted readiness is 67%; launch remains blocked by recorded gates.",
       "evidence_links": [],
       "rollback_reference": null,
       "task_id": "HRB-LAUNCH-20260805-017",
       "parent_task_id": null,
       "objective": "Reach commercial launch and sales readiness for Saudi Arabia and GCC",
-      "base_sha": "d35053288ef56ccec727d21ec595e9ad7af7bbdb",
+      "base_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
       "expected_sha": null,
       "assigned_executor": "HRB Product and Engineering",
       "connector": "All canonical services",
       "status": "BLOCKED",
       "idempotency_key": "hrb-commercial-launch-readiness-20260805",
-      "progress_percent": 64
+      "progress_percent": 67
+    },
+    {
+      "task_id": "HRB-P0-20260805-018",
+      "parent_task_id": "HRB-P0-20260805-001",
+      "objective": "Authenticated tenant context and PostgreSQL-safe AI/integration persistence",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "3b75761131ab0fdd74590877a2ecaed825e3c0eb",
+      "expected_sha": "d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
+      "assigned_executor": "ChatGPT+n8n HRB705 Agent",
+      "connector": "GitHub+n8n→SSH→HRB705",
+      "status": "COMPLETED",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 3,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-p0-tenant-ai-postgresql-20260805",
+      "created_at": "2026-08-05T17:52:00Z",
+      "started_at": "2026-08-05T17:52:00Z",
+      "heartbeat_at": "2026-08-05T18:03:38Z",
+      "finished_at": "2026-08-05T18:03:38Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Code remediation",
+        "Focused tests",
+        "Build",
+        "Migration dry-run/apply",
+        "DB smoke",
+        "Deploy and public HTTP 200"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "P0 deployed and verified on HRB705.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/d9809177cc4b4b8b1f26c2aa916db96184cfa84c",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5195400299"
+      ],
+      "rollback_reference": "/var/backups/hrb/p0-tenant-ai-pre-d9809177cc4b4b8b1f26c2aa916db96184cfa84c-20260805T175837Z.schema.json"
     }
   ]
 }

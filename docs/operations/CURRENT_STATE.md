@@ -1,9 +1,10 @@
 # Current state
 
-Updated: 2026-08-05T16:27:27.278Z
+Updated: 2026-08-05T18:03:38Z
 
 ## Verified
-- Canonical deployed code SHA: `d35053288ef56ccec727d21ec595e9ad7af7bbdb`.
+- P0 tenant/AI/integrations remediation deployed at `d9809177cc4b4b8b1f26c2aa916db96184cfa84c`; migration, DB smoke and public health passed.
+- Canonical deployed code SHA: `d9809177cc4b4b8b1f26c2aa916db96184cfa84c`.
 - `hrb-platform` and `hrb-frontend` are active; local frontend, local backend, and https://hrb.it.com return HTTP 200.
 - Production backend runs `/opt/hrb-engine-current/dist/index.js`, not the legacy Manus export.
 - Runtime database is PostgreSQL 15.18 on HRB705; MySQL/TiDB is not used by the canonical runtime.
@@ -15,15 +16,15 @@ Updated: 2026-08-05T16:27:27.278Z
 - Rollback reference for the current backend deployment: `/opt/hrb-engine-releases/44c057b2015298b97b2201017030310a61467f4d`.
 
 ## Readiness
-- Overall evidence-weighted commercial readiness: **64/100**.
+- Overall evidence-weighted commercial readiness: **67/100**.
 - Completed foundation: canonical runtime, PostgreSQL, canonical schema, safe error handling, and eight core public read APIs.
 - The old 86% figure is superseded because it was not evidence-based.
 
 ## Active gaps
-- AI provider router still contains `DATE_SUB`, `CONCAT`, hardcoded tenant identifiers, and no verified real provider health request.
-- API-key security is partial; encrypted server-side secret lifecycle and real connection testing remain.
+- AI/integrations SQL and fixed tenant values are corrected; real external provider health remains unverified.
+- API keys use SHA-256 hashing and provider keys have an AES-256-GCM path; production encryption-key configuration and real connection tests remain.
 - Voice/file/image flows still depend partly on Manus storage/Forge and are not persisted end to end through the canonical media tables.
-- Tenant isolation/RBAC is partial; hardcoded tenant values remain and cross-tenant negative tests are absent.
+- AI and integrations derive tenant from the authenticated user; remaining routers and cross-tenant tests are incomplete.
 - Microsoft OAuth implementation exists, but live callback/login/logout/audit E2E is not verified.
 - NATS is running but unhealthy; `hrb-ui-lab` remains a legacy activating service.
 - GitHub Actions still fails before jobs start; only four test files exist and pressure/security/recovery/mobile E2E are incomplete.

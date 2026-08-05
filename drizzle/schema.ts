@@ -1,4 +1,4 @@
-import { boolean, bigint, numeric, integer, jsonb, pgTable, text, timestamp, varchar } from "drizzle-orm/pg-core";
+import { boolean, bigint, numeric, integer, jsonb, pgTable, text, timestamp, uniqueIndex, varchar } from "drizzle-orm/pg-core";
 
 // ── Users (auth) ──
 export const users = pgTable("users", {
@@ -14,6 +14,40 @@ export const users = pgTable("users", {
 });
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+// ── Tenant-scoped identity provider settings (secrets remain in runtime env) ──
+export const oauthProviders = pgTable("oauth_providers", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull().default("default"),
+  provider: varchar("provider", { length: 32 }).notNull(),
+  clientId: varchar("client_id", { length: 64 }).notNull(),
+  tenantAzureId: varchar("tenant_azure_id", { length: 64 }).notNull(),
+  redirectUri: varchar("redirect_uri", { length: 512 }).notNull(),
+  scopes: text("scopes").notNull().default("openid profile email User.Read"),
+  isEnabled: boolean("is_enabled").notNull().default(false),
+  allowPersonalAccounts: boolean("allow_personal_accounts").notNull().default(false),
+  allowOrgAccounts: boolean("allow_org_accounts").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("oauth_providers_tenant_provider_uq").on(table.tenantId, table.provider),
+]);
+export type OAuthProvider = typeof oauthProviders.$inferSelect;
+export type InsertOAuthProvider = typeof oauthProviders.$inferInsert;
+
+// ── Immutable identity configuration and login audit evidence ──
+export const identityAuditEvents = pgTable("identity_audit_events", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull().default("default"),
+  actorOpenId: varchar("actor_open_id", { length: 256 }).notNull(),
+  action: varchar("action", { length: 96 }).notNull(),
+  outcome: varchar("outcome", { length: 16, enum: ["success", "failure"] }).notNull(),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+export type IdentityAuditEvent = typeof identityAuditEvents.$inferSelect;
+
 
 // ── Vehicles ──
 export const vehicles = pgTable("vehicles", {

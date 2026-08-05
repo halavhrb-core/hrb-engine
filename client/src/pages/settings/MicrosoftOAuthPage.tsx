@@ -13,13 +13,14 @@ export default function MicrosoftOAuthPage() {
   const [showGuide, setShowGuide] = useState(false);
 
   const { data: config, refetch } = trpc.msOAuth.getConfig.useQuery();
-  const { data: status } = trpc.msOAuth.status.useQuery();
+  const { data: status, refetch: refetchStatus } = trpc.msOAuth.status.useQuery();
   const saveMut = trpc.msOAuth.saveConfig.useMutation({
-    onSuccess: () => { refetch(); toast.success('تم حفظ إعدادات Microsoft OAuth'); },
+    onSuccess: () => { refetch(); refetchStatus(); toast.success('تم حفظ الإعدادات والتحقق من PostgreSQL'); },
     onError: (e) => toast.error(e.message),
   });
   const toggleMut = trpc.msOAuth.toggleEnabled.useMutation({
-    onSuccess: () => { refetch(); toast.success('تم تحديث الحالة'); }
+    onSuccess: () => { refetch(); refetchStatus(); toast.success('تم تحديث الحالة والتحقق من PostgreSQL'); },
+    onError: (e) => toast.error(e.message),
   });
 
   const copyToClipboard = (text: string) => {
@@ -44,8 +45,10 @@ export default function MicrosoftOAuthPage() {
           {[
             { label: 'Client ID', ok: status?.has_client_id },
             { label: 'Tenant ID', ok: status?.has_tenant_id },
+            { label: 'Client Secret على الخادم', ok: status?.has_client_secret },
             { label: 'مُهيَّأ', ok: status?.configured },
             { label: 'مُفعَّل', ok: status?.enabled },
+            { label: 'جاهز طرفياً', ok: status?.ready },
           ].map(item => (
             <div key={item.label} className="flex items-center gap-2 p-2 rounded-lg" style={{ background: 'oklch(0.18 0.03 255)' }}>
               {item.ok ? <CheckCircle className="w-4 h-4 text-green-400 shrink-0" /> : <XCircle className="w-4 h-4 text-red-400 shrink-0" />}
@@ -53,6 +56,11 @@ export default function MicrosoftOAuthPage() {
             </div>
           ))}
         </div>
+        {!!status?.blockers?.length && (
+          <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-2 text-xs text-red-300 font-mono" dir="ltr">
+            {status.blockers.join(' · ')}
+          </div>
+        )}
         {status?.configured && (
           <button onClick={() => toggleMut.mutate({ enabled: !status.enabled })}
             className="mt-3 w-full py-2 rounded-xl text-sm font-bold border"
@@ -116,7 +124,7 @@ export default function MicrosoftOAuthPage() {
           <div>
             <label className="text-xs text-gray-400 block mb-1">Redirect URI</label>
             <div className="flex gap-2">
-              <input value={form.redirect_uri} onChange={e => setForm(f => ({ ...f, redirect_uri: e.target.value }))}
+              <input value={form.redirect_uri} readOnly aria-readonly="true"
                 className="flex-1 rounded-lg px-3 py-2 text-sm text-white border font-mono"
                 style={{ background: 'oklch(0.18 0.03 255)', borderColor: 'oklch(0.22 0.04 255)' }} />
               <button onClick={() => copyToClipboard(form.redirect_uri)} className="px-3 py-2 rounded-lg border text-gray-400"
@@ -131,13 +139,11 @@ export default function MicrosoftOAuthPage() {
           </div>
           <div className="flex gap-4">
             <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-              <input type="checkbox" checked={form.allow_personal_accounts}
-                onChange={e => setForm(f => ({ ...f, allow_personal_accounts: e.target.checked }))} />
-              حسابات شخصية (outlook.com)
+              <input type="checkbox" checked={false} disabled />
+              حسابات شخصية (غير مدعومة في المسار المؤسسي الآمن)
             </label>
             <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-              <input type="checkbox" checked={form.allow_org_accounts}
-                onChange={e => setForm(f => ({ ...f, allow_org_accounts: e.target.checked }))} />
+              <input type="checkbox" checked={true} disabled />
               حسابات مؤسسية
             </label>
           </div>

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T02:29:29.789Z",
+  "updated_at": "2026-08-05T02:59:30.226Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -124,6 +124,58 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/532a2a887d5a55e8232ce6820ca70bf7030997ec"
       ],
       "rollback_reference": "Revert commits 532a2a88, cf7f6374, e7e8905b, ac1301fe, and 64c68e44"
+    },
+    {
+      "task_id": "HRB-QA-20260805-004",
+      "parent_task_id": "HRB-OPS-20260805-003",
+      "objective": "Audit AI assistants, API configuration, voice, media, accounting persistence, and GitHub/HRB705/release parity",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "9ed523e50215def84180bee7208da1a92cdef624",
+      "expected_sha": null,
+      "assigned_executor": "Codex",
+      "connector": "GitHub+HRB Monitor",
+      "status": "VERIFYING",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-owner-deep-audit-v1-20260805",
+      "created_at": "2026-08-05T02:59:30.226Z",
+      "started_at": "2026-08-05T02:59:30.226Z",
+      "heartbeat_at": "2026-08-05T02:59:30.226Z",
+      "finished_at": null,
+      "progress_percent": 70,
+      "completed_steps": [
+        "Added owner error-report button",
+        "Added GitHub/HRB705/release SHA comparison",
+        "Added AI/assistant audit",
+        "Added voice persistence audit",
+        "Added image/media persistence audit",
+        "Added full platform report",
+        "Detected fake API-key save and fake connection success",
+        "Detected journal entry UI is a non-persistent placeholder",
+        "Checked commit status for all three implementation commits"
+      ],
+      "remaining_steps": [
+        "Obtain CI execution result",
+        "Complete PostgreSQL migration",
+        "Replace API key hint with real server secret integration",
+        "Implement actual provider health calls",
+        "Implement and verify voice/media/accounting persistence",
+        "Deploy only after explicit production approval"
+      ],
+      "blockers": [
+        "GitHub returned no workflow run or commit status for the three commits",
+        "HRB705 runtime SHA and canonical release SHA must be injected for live parity",
+        "Production verification requires deployment approval"
+      ],
+      "result": "Deep audit controls committed; critical non-functional paths identified; runtime verification pending",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/2be0d21d93cad3d859f4bfb2a59fe25e6d280bad",
+        "https://github.com/halavhrb-core/hrb-engine/commit/ce3136b712aa9cae7f09884aba1f4934591eb0fc",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9ed523e50215def84180bee7208da1a92cdef624"
+      ],
+      "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d"
     }
   ]
 }

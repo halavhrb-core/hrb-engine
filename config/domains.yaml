@@ -1,0 +1,16 @@
+canonical:
+  platform: https://hrb.it.com
+  organization: halavhrb.com
+server:
+  name: HRB705
+repository:
+  name: halavhrb-core/hrb-engine
+  branch: hrb-phase3-orchestration
+database:
+  engine: postgresql
+prohibited:
+  - mysql
+  - alternate_platform_domain
+  - alternate_delivery_branch
+legacy_addresses:
+  policy: diagnostics_only

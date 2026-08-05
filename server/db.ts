@@ -134,11 +134,11 @@ export async function getShipmentById(id: number) {
 // ===== VEHICLES =====
 export async function getVehicles(page = 1, limit = 20, search = '', status = '') {
   const offset = (page - 1) * limit;
-  const searchCond = search ? sql`AND (v.plateNumber ILIKE ${`%${search}%`} OR v.brand ILIKE ${`%${search}%`} OR v.model ILIKE ${`%${search}%`})` : sql``;
+  const searchCond = search ? sql`AND (v.plateNumber ILIKE ${`%${search}%`} OR v.model ILIKE ${`%${search}%`})` : sql``;
   const statusCond = status ? sql`AND v.status = ${status}` : sql``;
   const data = await rawQuery(sql`
-    SELECT v.*, e.name AS "driverName", e.phone AS "driverPhone"
-    FROM vehicles v LEFT JOIN employees e ON v.assignedDriverId = e.id
+    SELECT v.*, NULL::text AS brand, e.name AS "driverName", e.phone AS "driverPhone"
+    FROM vehicles v LEFT JOIN employees e ON v.assigned_driver_id = e.id
     WHERE 1=1 ${searchCond} ${statusCond}
     ORDER BY v.createdAt DESC LIMIT ${limit} OFFSET ${offset}`);
   const [countRow] = await rawQuery<{total:number}>(sql`SELECT COUNT(*) as total FROM vehicles v WHERE 1=1 ${searchCond} ${statusCond}`);
@@ -200,7 +200,7 @@ export async function getInvoices(page = 1, limit = 20, search = '', status = ''
 export async function getTrips(page = 1, limit = 20) {
   const offset = (page - 1) * limit;
   const data = await rawQuery(sql`
-    SELECT t.*, v.plateNumber, v.brand, e.name AS "driverName" FROM trips t
+    SELECT t.*, v.plateNumber, NULL::text AS brand, e.name AS "driverName" FROM trips t
     LEFT JOIN vehicles v ON t.vehicleId = v.id
     LEFT JOIN employees e ON t.driverId = e.id
     ORDER BY t.createdAt DESC LIMIT ${limit} OFFSET ${offset}`);

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T03:22:00.000Z",
+  "updated_at": "2026-08-05T04:03:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -9,39 +9,56 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "b74b42d",
-      "expected_sha": null,
+      "expected_sha": "220b0bf996605b0e0b75f356e88694fd8d1eaf44",
       "assigned_executor": "Codex",
       "connector": "GitHub+n8n/SSH",
-      "status": "RUNNING",
+      "status": "VERIFYING",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 3,
       "idempotency_key": "hrb-p0-postgresql-canonical-20260805",
       "created_at": "2026-08-05T03:00:00+03:00",
       "started_at": "2026-08-05T03:00:00+03:00",
-      "heartbeat_at": "2026-08-05T03:00:00+03:00",
+      "heartbeat_at": "2026-08-05T04:03:00.000Z",
       "finished_at": null,
       "completed_steps": [
         "Verified GitHub branch",
         "Verified MySQL remnants",
         "Started HRB705 inventory execution 12126",
-        "Established operating source files"
+        "Established operating source files",
+        "Converted Drizzle schema from mysql-core to pg-core",
+        "Converted database driver to drizzle-orm/node-postgres and pg Pool",
+        "Converted user upsert to PostgreSQL ON CONFLICT",
+        "Converted dashboard date functions and query result handling",
+        "Replaced mysql2 with pg and regenerated pnpm lockfile",
+        "Repaired malformed wouter patch required by frozen install",
+        "Generated and checked PostgreSQL baseline for 18 tables",
+        "Passed PostgreSQL contract three times",
+        "Passed focused schema/database TypeScript checks three times",
+        "Passed Drizzle migration checks three times"
       ],
       "remaining_steps": [
-        "Convert Drizzle schema",
-        "Convert SQL dialect-specific queries",
-        "Update dependencies and lockfile",
-        "Run typecheck/tests/build/PostgreSQL gate",
-        "Push and update draft PR"
+        "Rebuild accounting raw SQL with PostgreSQL parameterized queries and explicit file-egress policy",
+        "Run full repository typecheck/tests/build after GitHub Actions startup is restored",
+        "Run baseline migration against a disposable PostgreSQL database",
+        "Apply migration to HRB705 only after deployment/migration approval"
       ],
       "blockers": [
-        "Local checkout unavailable; GitHub connector and HRB705 executor paths in use"
+        "GitHub Actions run 30975151595 concluded startup_failure before creating jobs",
+        "Accounting router update was rejected because current code composes SQL from user input and sends Base64 files externally; safe parameterization and file-egress controls are required",
+        "Production/HRB705 migration requires explicit approval"
       ],
-      "result": null,
+      "result": "PostgreSQL foundation, dependency graph, lockfile, and 18-table baseline committed; accounting safety rewrite and remote runtime verification remain",
       "evidence_links": [
-        "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration"
+        "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration",
+        "https://github.com/halavhrb-core/hrb-engine/commit/2487f2da13bf30688b12a94dd10ce09ba8b350fa",
+        "https://github.com/halavhrb-core/hrb-engine/commit/cba87c6270587341f46e7e56ba4b7ddff4d104cd",
+        "https://github.com/halavhrb-core/hrb-engine/commit/b61ccc61adf0faf8657eb8d478ebfd1b76cd7db6",
+        "https://github.com/halavhrb-core/hrb-engine/commit/220b0bf996605b0e0b75f356e88694fd8d1eaf44",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/30975151595"
       ],
-      "rollback_reference": null
+      "rollback_reference": null,
+      "progress_percent": 80
     },
     {
       "task_id": "HRB-OPS-20260805-002",
@@ -224,6 +241,50 @@
         "https://github.com/halavhrb-core/hrb-engine/actions/runs/30971953176"
       ],
       "rollback_reference": "Revert commits a8869cb4, 80d3bc36, and ce91057b"
+    },
+    {
+      "task_id": "HRB-AUTO-20260805-006",
+      "parent_task_id": "HRB-P0-20260805-001",
+      "objective": "Convert the canonical database foundation, dependency lock, and migration baseline to PostgreSQL",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "b4e45d16c63c01b5d22eee24a7a1f6775a605a1f",
+      "expected_sha": "220b0bf996605b0e0b75f356e88694fd8d1eaf44",
+      "assigned_executor": "Codex Automation",
+      "connector": "GitHub App",
+      "status": "VERIFYING",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-auto-hour-02-postgresql-foundation-20260805",
+      "created_at": "2026-08-05T04:03:00.000Z",
+      "started_at": "2026-08-05T04:03:00.000Z",
+      "heartbeat_at": "2026-08-05T04:03:00.000Z",
+      "finished_at": null,
+      "progress_percent": 85,
+      "completed_steps": [
+        "Converted schema, driver, upsert, PostgreSQL date functions, package dependencies, and lockfile",
+        "Repaired malformed wouter dependency patch",
+        "Generated PostgreSQL baseline for 18 tables",
+        "PostgreSQL contract passed three consecutive runs",
+        "Focused TypeScript checks passed three consecutive runs",
+        "Drizzle migration check passed three consecutive runs"
+      ],
+      "remaining_steps": [
+        "Safe accounting query and file-egress rewrite",
+        "Disposable PostgreSQL integration test",
+        "Full remote CI verification"
+      ],
+      "blockers": [
+        "GitHub Actions startup_failure before jobs",
+        "Unsafe accounting SQL/file path rejected from write"
+      ],
+      "result": "PostgreSQL foundation committed and locally verified; runtime integration remains",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/220b0bf996605b0e0b75f356e88694fd8d1eaf44",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/30975151595"
+      ],
+      "rollback_reference": "Revert PostgreSQL conversion commits from 220b0bf9 through 2487f2da"
     }
   ]
 }

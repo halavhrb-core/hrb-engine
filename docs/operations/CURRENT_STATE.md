@@ -1,8 +1,9 @@
 # Current state
 
-Updated: 2026-08-05T03:00:00+03:00
+Updated: 2026-08-05T01:57:29.157Z
 
 ## Verified
+- HRB Execution Pulse is installed on the canonical branch: every push generates an Arabic Actions summary plus JSON/Markdown evidence artifact; local generator smoke test passed.
 - Repository and branch exist and are writable through the GitHub connector.
 - n8n HRB Server Agent is connected to HRB705; manual inventory execution 12126 started.
 - The application branch still uses MySQL: `mysql2`, `drizzle-orm/mysql2`, `mysqlTable`, `mysqlEnum`, and `dialect: mysql`.
@@ -10,6 +11,7 @@ Updated: 2026-08-05T03:00:00+03:00
 - The current n8n workflow named “HRB Unification — One Time 20260805” is a release-health probe, not a source unification/build implementation.
 
 ## Status
+- Owner-visible execution reporting: COMPLETED (task HRB-OPS-20260805-002)
 - P0 PostgreSQL conversion: IN_PROGRESS
 - Microsoft login end-to-end verification: NOT_STARTED
 - UI/route/API integration inventory: NOT_STARTED

@@ -1,136 +1,212 @@
-/**
- * Microsoft OAuth/OIDC Configuration Router
- * يدير إعدادات تسجيل الدخول عبر Microsoft Azure AD
- * لا يحفظ client_secret في DB — يُخزن في متغيرات البيئة فقط
- */
+/** Microsoft OAuth/OIDC owner configuration. Secrets stay in HRB705 environment variables. */
+import { TRPCError } from "@trpc/server";
+import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { sql } from "drizzle-orm";
-import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, publicProcedure, router } from "../_core/trpc";
+import { ENV } from "../_core/env";
+import {
+  canonicalMicrosoftRedirectUri,
+  MICROSOFT_DEFAULT_SCOPES,
+  type MicrosoftProviderConfig,
+  validateMicrosoftProviderConfig,
+} from "../_core/microsoftOAuthPolicy";
 import { getDb } from "../db";
 
-async function q<T = Record<string, unknown>>(query: string, params: (string | number | null | boolean)[] = []): Promise<T[]> {
-  const db = await getDb();
-  if (!db) return [];
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'boolean') return val ? '1' : '0';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  const result = await db.execute(sql.raw(raw)) as unknown as [T[], unknown];
-  return result[0] ?? [];
+type ProviderRow = {
+  id: number;
+  client_id: string;
+  tenant_azure_id: string;
+  redirect_uri: string;
+  scopes: string;
+  is_enabled: boolean;
+  allow_personal_accounts: boolean;
+  allow_org_accounts: boolean;
+};
+
+async function requireDb() {
+  const database = await getDb();
+  if (!database) {
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "PostgreSQL is unavailable" });
+  }
+  return database;
 }
 
-async function qExec(query: string, params: (string | number | null | boolean)[] = []): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'boolean') return val ? '1' : '0';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  await db.execute(sql.raw(raw));
+async function rows<T>(statement: SQL): Promise<T[]> {
+  const database = await requireDb();
+  const result = await database.execute(statement);
+  return result.rows as T[];
+}
+
+async function getProvider(): Promise<ProviderRow | null> {
+  const [provider] = await rows<ProviderRow>(sql`
+    SELECT id, client_id, tenant_azure_id, redirect_uri, scopes, is_enabled,
+      allow_personal_accounts, allow_org_accounts
+    FROM oauth_providers
+    WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft'
+    LIMIT 1
+  `);
+  return provider ?? null;
+}
+
+function asPolicyConfig(provider: ProviderRow): MicrosoftProviderConfig {
+  return {
+    clientId: provider.client_id,
+    tenantAzureId: provider.tenant_azure_id,
+    redirectUri: provider.redirect_uri,
+    scopes: provider.scopes,
+    isEnabled: provider.is_enabled,
+  };
+}
+
+async function audit(
+  actorOpenId: string,
+  action: string,
+  outcome: "success" | "failure",
+  ipAddress: string | null,
+  metadata: Record<string, unknown> = {},
+) {
+  const database = await requireDb();
+  await database.execute(sql`
+    INSERT INTO identity_audit_events
+      (tenant_id, actor_open_id, action, outcome, ip_address, metadata)
+    VALUES
+      (${ENV.defaultTenantId}, ${actorOpenId}, ${action}, ${outcome}, ${ipAddress}, ${JSON.stringify(metadata)}::jsonb)
+  `);
 }
 
 export const msOAuthRouter = router({
-  // جلب إعدادات Microsoft OAuth (بدون secret)
-  getConfig: protectedProcedure.query(async () => {
-    const [config] = await q<{
-      id: number; client_id: string; tenant_azure_id: string;
-      redirect_uri: string; scopes: string; is_enabled: boolean;
-      allow_personal_accounts: boolean; allow_org_accounts: boolean;
-    }>(
-      `SELECT id, client_id, tenant_azure_id, redirect_uri, scopes, is_enabled,
-       allow_personal_accounts, allow_org_accounts
-       FROM oauth_providers WHERE tenant_id=1 AND provider='microsoft' LIMIT 1`
-    );
-    // إرجاع client_id مخفي جزئياً
-    if (config?.client_id) {
-      config.client_id = config.client_id.substring(0, 8) + '****' + config.client_id.slice(-4);
+  getConfig: adminProcedure.query(async () => {
+    const provider = await getProvider();
+    if (!provider) return null;
+    return {
+      ...provider,
+      client_id: `${provider.client_id.slice(0, 8)}****${provider.client_id.slice(-4)}`,
+    };
+  }),
+
+  saveConfig: adminProcedure
+    .input(
+      z.object({
+        client_id: z.string().uuid(),
+        tenant_azure_id: z.string().uuid(),
+        redirect_uri: z.string().url(),
+        scopes: z.string().default(MICROSOFT_DEFAULT_SCOPES),
+        allow_personal_accounts: z.boolean().default(false),
+        allow_org_accounts: z.boolean().default(true),
+      }),
+    )
+    .mutation(async ({ input, ctx }) => {
+      const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
+      if (input.redirect_uri !== canonicalRedirect) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Microsoft redirect URI must be ${canonicalRedirect}`,
+        });
+      }
+      const blockers = validateMicrosoftProviderConfig(
+        {
+          clientId: input.client_id,
+          tenantAzureId: input.tenant_azure_id,
+          redirectUri: input.redirect_uri,
+          scopes: input.scopes,
+          isEnabled: false,
+        },
+        ENV.publicAppUrl,
+        true,
+      );
+      if (blockers.length) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: blockers.join(",") });
+      }
+
+      const database = await requireDb();
+      await database.execute(sql`
+        INSERT INTO oauth_providers
+          (tenant_id, provider, client_id, tenant_azure_id, redirect_uri, scopes,
+           allow_personal_accounts, allow_org_accounts, updated_at)
+        VALUES
+          (${ENV.defaultTenantId}, 'microsoft', ${input.client_id}, ${input.tenant_azure_id},
+           ${input.redirect_uri}, ${input.scopes}, ${input.allow_personal_accounts},
+           ${input.allow_org_accounts}, now())
+        ON CONFLICT (tenant_id, provider) DO UPDATE SET
+          client_id = EXCLUDED.client_id,
+          tenant_azure_id = EXCLUDED.tenant_azure_id,
+          redirect_uri = EXCLUDED.redirect_uri,
+          scopes = EXCLUDED.scopes,
+          allow_personal_accounts = EXCLUDED.allow_personal_accounts,
+          allow_org_accounts = EXCLUDED.allow_org_accounts,
+          updated_at = now()
+      `);
+      const saved = await getProvider();
+      if (!saved || saved.client_id !== input.client_id || saved.redirect_uri !== input.redirect_uri) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Microsoft configuration was not persisted" });
+      }
+      await audit(ctx.user.openId, "microsoft_config_saved", "success", ctx.req.ip ?? null);
+      return { success: true, persisted: true };
+    }),
+
+  toggleEnabled: adminProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const provider = await getProvider();
+      if (!provider) throw new TRPCError({ code: "NOT_FOUND", message: "Microsoft configuration is missing" });
+      if (input.enabled) {
+        const blockers = validateMicrosoftProviderConfig(
+          asPolicyConfig(provider),
+          ENV.publicAppUrl,
+          Boolean(ENV.microsoftClientSecret),
+        );
+        if (blockers.length) {
+          await audit(ctx.user.openId, "microsoft_enabled", "failure", ctx.req.ip ?? null, { blockers });
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: blockers.join(",") });
+        }
+      }
+      const database = await requireDb();
+      const result = await database.execute(sql`
+        UPDATE oauth_providers
+        SET is_enabled = ${input.enabled}, updated_at = now()
+        WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft'
+        RETURNING is_enabled
+      `);
+      if (result.rows.length !== 1) {
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Microsoft enable state was not persisted" });
+      }
+      await audit(ctx.user.openId, input.enabled ? "microsoft_enabled" : "microsoft_disabled", "success", ctx.req.ip ?? null);
+      return { success: true, persisted: true, enabled: input.enabled };
+    }),
+
+  getLoginUrl: publicProcedure.query(async () => {
+    const provider = await getProvider();
+    if (!provider || !provider.is_enabled) {
+      return { url: null, enabled: false, message: "Microsoft login is disabled" };
     }
-    return config ?? null;
+    const blockers = validateMicrosoftProviderConfig(
+      asPolicyConfig(provider),
+      ENV.publicAppUrl,
+      Boolean(ENV.microsoftClientSecret),
+    );
+    return blockers.length
+      ? { url: null, enabled: false, message: "Microsoft login is not ready" }
+      : { url: "/api/auth/oauth/microsoft", enabled: true, message: null };
   }),
 
-  // حفظ إعدادات Microsoft OAuth
-  saveConfig: protectedProcedure.input(z.object({
-    client_id: z.string().min(10).max(500),
-    tenant_azure_id: z.string().min(10).max(500),
-    redirect_uri: z.string().url(),
-    scopes: z.string().default('openid profile email User.Read'),
-    allow_personal_accounts: z.boolean().default(false),
-    allow_org_accounts: z.boolean().default(true),
-  })).mutation(async ({ input }) => {
-    // التحقق من صحة Client ID (UUID format)
-    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    if (!uuidRegex.test(input.client_id)) {
-      throw new Error('Client ID يجب أن يكون بصيغة UUID صحيحة');
+  status: adminProcedure.query(async () => {
+    const provider = await getProvider();
+    if (!provider) {
+      return { configured: false, enabled: false, ready: false, blockers: ["MISSING_CONFIGURATION"] };
     }
-    await qExec(
-      `INSERT INTO oauth_providers (tenant_id, provider, client_id, tenant_azure_id, redirect_uri, scopes, allow_personal_accounts, allow_org_accounts)
-       VALUES (1,'microsoft',?,?,?,?,?,?)
-       ON DUPLICATE KEY UPDATE client_id=VALUES(client_id), tenant_azure_id=VALUES(tenant_azure_id),
-       redirect_uri=VALUES(redirect_uri), scopes=VALUES(scopes),
-       allow_personal_accounts=VALUES(allow_personal_accounts), allow_org_accounts=VALUES(allow_org_accounts)`,
-      [input.client_id, input.tenant_azure_id, input.redirect_uri, input.scopes,
-       input.allow_personal_accounts, input.allow_org_accounts]
-    );
-    return { success: true, message: 'تم حفظ إعدادات Microsoft OAuth' };
-  }),
-
-  // تفعيل/تعطيل Microsoft OAuth
-  toggleEnabled: protectedProcedure.input(z.object({
-    enabled: z.boolean(),
-  })).mutation(async ({ input }) => {
-    await qExec(
-      `UPDATE oauth_providers SET is_enabled=? WHERE tenant_id=1 AND provider='microsoft'`,
-      [input.enabled]
-    );
-    return { success: true };
-  }),
-
-  // الحصول على رابط تسجيل الدخول (PKCE flow)
-  getLoginUrl: publicProcedure.input(z.object({
-    redirect_uri: z.string().url().optional(),
-    account_type: z.enum(['personal', 'org', 'any']).default('any'),
-  })).query(async ({ input }) => {
-    const [config] = await q<{ client_id: string; tenant_azure_id: string; scopes: string; is_enabled: boolean }>(
-      `SELECT client_id, tenant_azure_id, scopes, is_enabled FROM oauth_providers WHERE tenant_id=1 AND provider='microsoft' LIMIT 1`
-    );
-    if (!config?.is_enabled) {
-      return { url: null, enabled: false, message: 'تسجيل الدخول عبر Microsoft غير مفعّل' };
-    }
-    // بناء رابط PKCE
-    const tenantId = input.account_type === 'personal' ? 'consumers'
-      : input.account_type === 'org' ? config.tenant_azure_id
-      : 'common';
-    const params = new URLSearchParams({
-      client_id: config.client_id,
-      response_type: 'code',
-      redirect_uri: input.redirect_uri || `${process.env.OAUTH_SERVER_URL || ''}/api/auth/microsoft/callback`,
-      scope: config.scopes || 'openid profile email',
-      response_mode: 'query',
-      code_challenge_method: 'S256',
-    });
-    const url = `https://login.microsoftonline.com/${tenantId}/oauth2/v2.0/authorize?${params.toString()}`;
-    return { url, enabled: true, tenant_id: tenantId };
-  }),
-
-  // فحص حالة OAuth
-  status: protectedProcedure.query(async () => {
-    const [config] = await q<{ is_enabled: boolean; client_id: string; tenant_azure_id: string }>(
-      `SELECT is_enabled, client_id, tenant_azure_id FROM oauth_providers WHERE tenant_id=1 AND provider='microsoft' LIMIT 1`
+    const blockers = validateMicrosoftProviderConfig(
+      asPolicyConfig(provider),
+      ENV.publicAppUrl,
+      Boolean(ENV.microsoftClientSecret),
     );
     return {
-      configured: !!(config?.client_id),
-      enabled: config?.is_enabled ?? false,
-      has_client_id: !!(config?.client_id),
-      has_tenant_id: !!(config?.tenant_azure_id),
-      // لا نكشف القيم الكاملة
+      configured: true,
+      enabled: provider.is_enabled,
+      ready: provider.is_enabled && blockers.length === 0,
+      blockers,
+      has_client_id: true,
+      has_tenant_id: true,
+      has_client_secret: Boolean(ENV.microsoftClientSecret),
     };
   }),
 });

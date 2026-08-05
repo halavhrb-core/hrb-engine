@@ -1,0 +1,51 @@
+name: HRB Execution Pulse
+
+on:
+  push:
+    branches: [hrb-phase3-orchestration]
+  workflow_dispatch:
+    inputs:
+      executor:
+        description: "Executor: Codex, Claude, Manus, n8n, HRB705, or Human"
+        required: true
+        default: "Codex"
+      command_summary:
+        description: "Short description of the executed command/result"
+        required: true
+        default: "Manual HRB status verification"
+
+permissions:
+  contents: read
+
+jobs:
+  pulse:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Collect changed files
+        id: changes
+        shell: bash
+        run: |
+          if git rev-parse HEAD^ >/dev/null 2>&1; then
+            git diff --name-only HEAD^ HEAD | jq -R -s -c 'split("\n") | map(select(length > 0))' > /tmp/hrb_changed_files.json
+          else
+            git ls-files | jq -R -s -c 'split("\n") | map(select(length > 0))' > /tmp/hrb_changed_files.json
+          fi
+      - name: Generate Arabic execution pulse
+        env:
+          HRB_EXECUTOR: ${{ inputs.executor || 'Codex/GitHub' }}
+          HRB_COMMAND_SUMMARY: ${{ inputs.command_summary || github.event.head_commit.message }}
+        run: |
+          export HRB_CHANGED_FILES="$(cat /tmp/hrb_changed_files.json)"
+          node scripts/hrb-execution-pulse.mjs
+      - name: Upload readable status report
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrb-execution-pulse-${{ github.run_number }}
+          path: artifacts/execution-pulse/
+          retention-days: 90

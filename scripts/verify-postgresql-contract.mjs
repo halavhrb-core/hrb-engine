@@ -45,6 +45,7 @@ export function inspectRepository(root) {
 
   return candidates
     .filter((file) => EXTENSIONS.has(extname(file)))
+    .filter((file) => !/\.test\.[cm]?[jt]sx?$/.test(file))
     .flatMap((file) => inspectContent(readFileSync(file, "utf8"), relative(root, file)));
 }
 

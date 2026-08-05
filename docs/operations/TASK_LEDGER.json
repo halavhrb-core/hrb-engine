@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T03:00:00+03:00",
+  "updated_at": "2026-08-05T01:57:09.427Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -42,6 +42,43 @@
         "https://github.com/halavhrb-core/hrb-engine/tree/hrb-phase3-orchestration"
       ],
       "rollback_reference": null
+    },
+    {
+      "task_id": "HRB-OPS-20260805-002",
+      "parent_task_id": null,
+      "objective": "Provide owner-visible evidence and completion percentage after every HRB update",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "de64fab80fa79a69428a0fc6231816e076c2701c",
+      "expected_sha": "8dbfa22b4a8801007459db5446275131771aafc6",
+      "assigned_executor": "Codex",
+      "connector": "GitHub Actions",
+      "status": "COMPLETED",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-execution-pulse-v1-20260805",
+      "created_at": "2026-08-05T04:50:00+03:00",
+      "started_at": "2026-08-05T04:50:00+03:00",
+      "heartbeat_at": "2026-08-05T01:57:09.427Z",
+      "finished_at": "2026-08-05T01:57:09.427Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added canonical ledger parser and progress calculator",
+        "Added Arabic GitHub Actions summary after every branch push",
+        "Added JSON/Markdown evidence artifact with 90-day retention",
+        "Added manual executor/result input for Codex, Claude, Manus, n8n, HRB705, and human work",
+        "Ran local generator smoke test successfully"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "HRB Execution Pulse installed on the canonical branch",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/ffab145d33125e9484fcecf812953430fa1df5cf",
+        "https://github.com/halavhrb-core/hrb-engine/commit/7a1e306656243833d671de636d9da09eea610770",
+        "https://github.com/halavhrb-core/hrb-engine/commit/8dbfa22b4a8801007459db5446275131771aafc6"
+      ],
+      "rollback_reference": "Revert commits 8dbfa22b, 7a1e3066, and ffab145d"
     }
   ]
 }

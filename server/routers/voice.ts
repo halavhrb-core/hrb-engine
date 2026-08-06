@@ -25,7 +25,8 @@ export const voiceRouter = router({
       recordingConsent: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {
-      await assertUserConsent(ctx.tenantId, ctx.user.id, "voice_recording");
+      const user = ctx.user!;
+      await assertUserConsent(ctx.tenantId, user.id, "voice_recording");
       assertRecordingConsent(input.recordingConsent);
       const db = await getDb();
       if (!db) dbUnavailable();
@@ -35,7 +36,7 @@ export const voiceRouter = router({
         : input.mimeType === "audio/mp4" ? "m4a"
           : input.mimeType === "audio/mpeg" ? "mp3"
             : input.mimeType === "audio/wav" ? "wav" : "ogg";
-      const storageKey = `tenants/${ctx.tenantId}/voice/${ctx.user.id}/${input.sessionId}/${correlationId}.${extension}`;
+      const storageKey = `tenants/${ctx.tenantId}/voice/${user.id}/${input.sessionId}/${correlationId}.${extension}`;
       const presigned = await createPresignedUpload({
         key: storageKey,
         contentType: input.mimeType,
@@ -47,7 +48,7 @@ export const voiceRouter = router({
           (tenant_id, user_id, session_id, storage_key, mime_type, file_size_bytes,
            duration_ms, status, correlation_id, recording_consent_at, created_at)
         VALUES
-          (${ctx.tenantId}, ${ctx.user.id}, ${input.sessionId}, ${storageKey}, ${input.mimeType},
+          (${ctx.tenantId}, ${user.id}, ${input.sessionId}, ${storageKey}, ${input.mimeType},
            ${input.fileSizeBytes}, ${input.durationMs ?? null}, 'uploading', ${correlationId}, NOW(), ${Date.now()})
       `);
 
@@ -65,6 +66,7 @@ export const voiceRouter = router({
   confirmUpload: admittedTenantProcedure
     .input(z.object({ correlationId: z.string().length(16), storageKey: z.string().min(1).max(500) }))
     .mutation(async ({ ctx, input }) => {
+      const user = ctx.user!;
       const db = await getDb();
       if (!db) dbUnavailable();
 
@@ -72,7 +74,7 @@ export const voiceRouter = router({
         SELECT storage_key, mime_type, file_size_bytes
         FROM voice_recordings
         WHERE tenant_id = ${ctx.tenantId}
-          AND user_id = ${ctx.user.id}
+          AND user_id = ${user.id}
           AND correlation_id = ${input.correlationId}
           AND storage_key = ${input.storageKey}
           AND status = 'uploading'
@@ -91,7 +93,7 @@ export const voiceRouter = router({
         UPDATE voice_recordings
         SET status = 'uploaded'
         WHERE tenant_id = ${ctx.tenantId}
-          AND user_id = ${ctx.user.id}
+          AND user_id = ${user.id}
           AND correlation_id = ${input.correlationId}
       `);
       return { status: "uploaded" as const, correlationId: input.correlationId };
@@ -100,7 +102,8 @@ export const voiceRouter = router({
   transcribe: admittedTenantProcedure
     .input(z.object({ correlationId: z.string().length(16), allowExternalProcessing: z.literal(true) }))
     .mutation(async ({ ctx, input }) => {
-      await assertUserConsent(ctx.tenantId, ctx.user.id, "voice_external_processing");
+      const user = ctx.user!;
+      await assertUserConsent(ctx.tenantId, user.id, "voice_external_processing");
       assertVoiceExternalProcessingAllowed(input.allowExternalProcessing);
       const db = await getDb();
       if (!db) dbUnavailable();
@@ -115,7 +118,7 @@ export const voiceRouter = router({
         SELECT storage_key, mime_type
         FROM voice_recordings
         WHERE tenant_id = ${ctx.tenantId}
-          AND user_id = ${ctx.user.id}
+          AND user_id = ${user.id}
           AND correlation_id = ${input.correlationId}
           AND status = 'uploaded'
           AND recording_consent_at IS NOT NULL
@@ -128,7 +131,7 @@ export const voiceRouter = router({
         UPDATE voice_recordings
         SET status = 'transcribing', external_processing_consent_at = NOW()
         WHERE tenant_id = ${ctx.tenantId}
-          AND user_id = ${ctx.user.id}
+          AND user_id = ${user.id}
           AND correlation_id = ${input.correlationId}
       `);
 
@@ -157,7 +160,7 @@ export const voiceRouter = router({
           UPDATE voice_recordings
           SET status = 'completed', transcript = ${transcript}, transcript_lang = ${language}, error_detail = NULL
           WHERE tenant_id = ${ctx.tenantId}
-            AND user_id = ${ctx.user.id}
+            AND user_id = ${user.id}
             AND correlation_id = ${input.correlationId}
         `);
         return { status: "completed" as const, correlationId: input.correlationId, transcript, language };
@@ -166,7 +169,7 @@ export const voiceRouter = router({
           UPDATE voice_recordings
           SET status = 'failed', error_detail = 'TRANSCRIPTION_FAILED'
           WHERE tenant_id = ${ctx.tenantId}
-            AND user_id = ${ctx.user.id}
+            AND user_id = ${user.id}
             AND correlation_id = ${input.correlationId}
         `).catch(() => undefined);
         throw new TRPCError({ code: "BAD_GATEWAY", message: `تعذر تحويل التسجيل إلى نص [${input.correlationId}]` });
@@ -179,6 +182,7 @@ export const voiceRouter = router({
       limit: z.number().int().min(1).max(50).default(20),
     }))
     .query(async ({ ctx, input }) => {
+      const user = ctx.user!;
       const db = await getDb();
       if (!db) dbUnavailable();
       const result = input.sessionId
@@ -186,7 +190,7 @@ export const voiceRouter = router({
             SELECT id, session_id, duration_ms, mime_type, file_size_bytes, transcript,
                    transcript_lang, status, correlation_id, created_at
             FROM voice_recordings
-            WHERE tenant_id = ${ctx.tenantId} AND user_id = ${ctx.user.id}
+            WHERE tenant_id = ${ctx.tenantId} AND user_id = ${user.id}
               AND session_id = ${input.sessionId}
             ORDER BY created_at DESC LIMIT ${input.limit}
           `)
@@ -194,7 +198,7 @@ export const voiceRouter = router({
             SELECT id, session_id, duration_ms, mime_type, file_size_bytes, transcript,
                    transcript_lang, status, correlation_id, created_at
             FROM voice_recordings
-            WHERE tenant_id = ${ctx.tenantId} AND user_id = ${ctx.user.id}
+            WHERE tenant_id = ${ctx.tenantId} AND user_id = ${user.id}
             ORDER BY created_at DESC LIMIT ${input.limit}
           `);
       return { recordings: result.rows, total: result.rows.length };

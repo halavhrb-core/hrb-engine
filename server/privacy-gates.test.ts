@@ -42,7 +42,8 @@ describe("HRB privacy, admission, and isolation gates", () => {
 
   it("compiles all legacy business-data routes closed", () => {
     const content = fs.readFileSync(path.join(process.cwd(), "server/_core/trpc.ts"), "utf8");
-    expect(content).toContain(LEGAL_DATA_GATE_NAME_AR);
+    expect(LEGAL_DATA_GATE_NAME_AR).toBe("بوابة القبول النظامي للبيانات الحقيقية");
+    expect(content).toContain("LEGAL_DATA_GATE_NAME_AR");
     expect(content).toContain("REAL_DATA_PATH_PREFIXES");
     expect(content).toContain("admittedTenantProcedure");
     expect(content).toContain('"accounting."');

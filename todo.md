@@ -137,3 +137,18 @@
 - [x] TypeScript: 0 errors
 - [x] pnpm build: ✓ 154.8kb
 - [ ] bnd30-45 tests: BLOCKED_CONNECTOR (PostgreSQL DATABASE_URL مطلوب)
+
+## 2026-08-05 — Security + Migration Session
+- [x] error.cause مشخّص: SSL error على mysql:// URL مع pg driver
+- [x] drizzle/0003_phase3_tables.sql: 15 جدول Phase 3، idempotent، BEGIN/COMMIT، IF NOT EXISTS
+- [x] server/_core/errorHandler.ts: رسائل عربية + correlation_id + لا SQL leak للمستخدم
+- [x] server/_core/trpc.ts: errorFormatter يخفي stack trace من response
+- [x] server/_core/index.ts: hrbErrorMiddleware + onError handler
+- [x] API error response: {"message":"خطأ في قاعدة البيانات [CID]","data":{"stack":null}}
+- [x] TypeScript: 0 errors | pnpm build: 161.1kb
+- [x] Tests: 16/27 pass (11 BLOCKED_CONNECTOR)
+- [x] docs/operations/CURRENT_STATE.md: محدّث
+- [x] docs/operations/TASK_LEDGER.json: BLOCKED_CONNECTOR + task HRB-P3-20260805-002
+- [x] GitHub: b2b69401 → hrb-phase3-orchestration
+- [x] Checkpoint: b2b69401
+- [ ] BLOCKED_CONNECTOR: PostgreSQL DATABASE_URL — يحتاج n8n→SSH→HRB705 من Codex

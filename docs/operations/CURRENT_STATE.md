@@ -40,6 +40,20 @@ Updated: 2026-08-05T14:30:00.000Z
 
 ### Manus Session — 2026-08-05T14:30Z
 
+### Manus Session — HRB-UNIFIED-WRAP-20260806-V1
+
+**Completed:**
+- `server/_core/aiProviderAdapter.ts`: OpenAI→DeepSeek fallback, Circuit Breaker (3 failures→OPEN→60s), 7 states
+- `server/routers/chat.ts`: unified chat, session context by tenant+user+session, no browser→provider
+- `server/routers/apiKeys.ts`: AES-256-GCM, show-once, last-4, audit, rotation, test
+- `server/_core/tenantGuard.ts`: tenant from auth only, cross-tenant denial, RBAC hierarchy
+- `client/src/components/SectorChatBox.tsx`: unified chat UI, 6 sectors
+- `server/hrb-acceptance.test.ts`: 21 new acceptance tests
+- TypeScript: **0 errors** | build: **180.5kb** | tests: **37/48** (11 BLOCKED_CONNECTOR)
+- Platform readiness: **68%** (13/19 components)
+
+**BLOCKED_CONNECTOR:** PostgreSQL DATABASE_URL — migration 0003 ready for Codex→n8n→SSH→HRB705
+
 **Error Cause (confirmed):**
 - `DATABASE_URL` injected by Manus platform = `mysql://gateway05.us-east-1.prod.aws.tidbcloud.com:4000/...`
 - `pg` driver attempts SSL handshake → `There was an error establishing an SSL connection`

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-05T14:30:07.746260+00:00",
+  "updated_at": "2026-08-06T03:19:25.702426+00:00",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -340,6 +340,28 @@
       "approval_state": "APPROVED_SAFE_MIGRATION",
       "notes": "Idempotent. BEGIN/COMMIT wrapped. IF NOT EXISTS on all objects. No DROP. No data loss.",
       "created_at": "2026-08-05T14:30:07.746256+00:00"
+    },
+    {
+      "task_id": "HRB-UNIFIED-WRAP-20260806-V1",
+      "parent_task_id": "HRB-P0-20260805-001",
+      "objective": "HRB Unified Remediation Package: AI Adapter + Circuit Breaker + API Keys AES-256 + Tenant/RBAC + Chat Router + Acceptance Tests",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "assigned_executor": "Manus",
+      "status": "COMPLETED_PARTIAL",
+      "idempotency_key": "HRB-UNIFIED-WRAP-20260806-V1",
+      "completed_steps": [
+        "server/_core/aiProviderAdapter.ts: OpenAI→DeepSeek fallback, Circuit Breaker, 7 states, no secrets in logs",
+        "server/routers/chat.ts: unified chat router, session context by tenant+user+session, no direct browser→provider",
+        "server/routers/apiKeys.ts: AES-256-GCM, show-once, last-4-chars, audit, rotation, test",
+        "server/_core/tenantGuard.ts: extract tenant from auth user only, cross-tenant denial, RBAC roles",
+        "client/src/components/SectorChatBox.tsx: unified chat UI for all sectors",
+        "server/hrb-acceptance.test.ts: 21 acceptance tests (AI states, cross-tenant, error hiding, secret scan)",
+        "TypeScript: 0 errors | pnpm build: 180.5kb | Tests: 37/48 pass (11 BLOCKED_CONNECTOR)"
+      ],
+      "blocked_reason": "11 tests require live PostgreSQL (BLOCKED_CONNECTOR: mysql:// DATABASE_URL in Manus sandbox)",
+      "created_at": "2026-08-06T03:19:25.702426+00:00",
+      "finished_at": "2026-08-06T03:19:25.702426+00:00"
     }
   ]
 }

@@ -26,6 +26,8 @@ import { platformObserverRouter } from './routers/platformObserver';
 import { platformMonitorRouter } from "./routers/platformMonitor";
 import { voiceRouter } from "./routers/voice";
 import { storagePresignRouter } from "./routers/storagePresign";
+import { chatRouter } from "./routers/chat";
+import { apiKeysRouter } from "./routers/apiKeys";
 
 export const appRouter = router({
   system: systemRouter,
@@ -428,6 +430,8 @@ export const appRouter = router({
   platformObserver: platformObserverRouter,
   voice: voiceRouter,
   storagePresign: storagePresignRouter,
+  chat: chatRouter,
+  apiKeys: apiKeysRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

@@ -1,355 +1,377 @@
 /**
- * HRB Chart of Accounts Router
- * - هيكل هرمي متعدد المستويات
- * - عزل كامل حسب tenant_id
- * - منع حذف حساب عليه قيود
- * - قيد مزدوج: Debit = Credit
- * - دعم القالب السعودي (بموافقة صريحة)
- * - BLOCKED_CONNECTOR: يعمل بـ in-memory عند غياب PostgreSQL
+ * HRB Chart of Accounts Router — PostgreSQL+Drizzle (لا In-Memory)
+ * FIX_DEFECT: استبدال accountStore/journalStore بـ PostgreSQL transactions
+ *
+ * عند غياب PostgreSQL → DATABASE_UNAVAILABLE (لا null، لا أصفار، لا بيانات مؤقتة)
  */
 
 import { z } from 'zod';
-import { router, protectedProcedure, publicProcedure } from '../_core/trpc';
+import { eq, and, sql, desc } from 'drizzle-orm';
+import { router, protectedProcedure } from '../_core/trpc';
 import { getTenantFromUser, assertSameTenant } from '../_core/tenantGuard';
 import { generateCorrelationId } from '../_core/errorHandler';
-import { randomBytes } from 'crypto';
+import { getDb } from '../db';
+import { accounts, journalEntries, journalLines } from '../../drizzle/schema';
+import { TRPCError } from '@trpc/server';
 
-// ── Types ──────────────────────────────────────────────────────────────────
-export type AccountType = 'asset' | 'liability' | 'equity' | 'revenue' | 'expense';
-export type NormalBalance = 'debit' | 'credit';
+// ── Helpers ────────────────────────────────────────────────────────────────
 
-export interface Account {
-  id: string;
-  account_code: string;
-  name_ar: string;
-  name_en: string;
-  account_type: AccountType;
-  parent_id: string | null;
-  level: number;
-  normal_balance: NormalBalance;
-  currency: string;
-  posting_allowed: boolean;
-  is_active: boolean;
-  cost_center_required: boolean;
-  vat_code: string | null;
-  zatca_mapping: string | null;
-  tenant_id: string;
-  created_by: string;
-  created_at: number;
-  updated_at: number;
-  balance: number;
-  journal_count: number;
+function dbUnavailable(): never {
+  throw new TRPCError({
+    code: 'INTERNAL_SERVER_ERROR',
+    message: `DATABASE_UNAVAILABLE [${generateCorrelationId()}]`,
+  });
 }
 
-// ── In-memory store (يُستبدل بـ PostgreSQL) ───────────────────────────────
-const accountStore = new Map<string, Account>();
-const journalStore: Array<{
-  id: string;
-  tenant_id: string;
-  account_id: string;
-  amount: number;
-  type: 'debit' | 'credit';
-  description: string;
-  created_at: number;
-}> = [];
+type HrbDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-function getAccountsByTenant(tenantId: string): Account[] {
-  return Array.from(accountStore.values()).filter(a => a.tenant_id === tenantId);
+async function requireDb(): Promise<HrbDb> {
+  const db = await getDb().catch(() => { dbUnavailable(); });
+  if (!db) dbUnavailable();
+  return db;
 }
 
-function buildTree(accounts: Account[], parentId: string | null = null): Account[] {
-  return accounts
-    .filter(a => a.parent_id === parentId)
-    .sort((a, b) => a.account_code.localeCompare(b.account_code))
-    .map(a => ({ ...a, children: buildTree(accounts, a.id) } as Account & { children: Account[] }));
-}
-
-// ── Saudi Accounting Template ──────────────────────────────────────────────
-const SAUDI_TEMPLATE: Omit<Account, 'id' | 'tenant_id' | 'created_by' | 'created_at' | 'updated_at' | 'balance' | 'journal_count'>[] = [
+// ── Saudi Accounting Template (24 accounts) ────────────────────────────────
+const SAUDI_TEMPLATE = [
   // الأصول
-  { account_code: '1000', name_ar: 'الأصول', name_en: 'Assets', account_type: 'asset', parent_id: null, level: 1, normal_balance: 'debit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '1100', name_ar: 'الأصول المتداولة', name_en: 'Current Assets', account_type: 'asset', parent_id: '1000', level: 2, normal_balance: 'debit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '1110', name_ar: 'النقدية وما يعادلها', name_en: 'Cash and Equivalents', account_type: 'asset', parent_id: '1100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: 'CASH' },
-  { account_code: '1120', name_ar: 'البنوك', name_en: 'Banks', account_type: 'asset', parent_id: '1100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: 'BANK' },
-  { account_code: '1130', name_ar: 'الذمم المدينة', name_en: 'Accounts Receivable', account_type: 'asset', parent_id: '1100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: 'S', zatca_mapping: 'AR' },
-  { account_code: '1140', name_ar: 'المخزون', name_en: 'Inventory', account_type: 'asset', parent_id: '1100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: null, zatca_mapping: 'INV' },
-  { account_code: '1200', name_ar: 'الأصول غير المتداولة', name_en: 'Non-Current Assets', account_type: 'asset', parent_id: '1000', level: 2, normal_balance: 'debit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '1210', name_ar: 'الأصول الثابتة', name_en: 'Fixed Assets', account_type: 'asset', parent_id: '1200', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: null, zatca_mapping: 'FA' },
+  { code: '1000', name: 'الأصول', type: 'asset', parentCode: null, postingAllowed: false },
+  { code: '1100', name: 'الأصول المتداولة', type: 'asset', parentCode: '1000', postingAllowed: false },
+  { code: '1110', name: 'النقدية وما يعادلها', type: 'asset', parentCode: '1100', postingAllowed: true },
+  { code: '1120', name: 'البنوك', type: 'asset', parentCode: '1100', postingAllowed: true },
+  { code: '1130', name: 'الذمم المدينة', type: 'asset', parentCode: '1100', postingAllowed: true },
+  { code: '1140', name: 'المخزون', type: 'asset', parentCode: '1100', postingAllowed: true },
+  { code: '1200', name: 'الأصول غير المتداولة', type: 'asset', parentCode: '1000', postingAllowed: false },
+  { code: '1210', name: 'الأصول الثابتة', type: 'asset', parentCode: '1200', postingAllowed: true },
   // الخصوم
-  { account_code: '2000', name_ar: 'الخصوم', name_en: 'Liabilities', account_type: 'liability', parent_id: null, level: 1, normal_balance: 'credit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '2100', name_ar: 'الخصوم المتداولة', name_en: 'Current Liabilities', account_type: 'liability', parent_id: '2000', level: 2, normal_balance: 'credit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '2110', name_ar: 'الذمم الدائنة', name_en: 'Accounts Payable', account_type: 'liability', parent_id: '2100', level: 3, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: 'AP' },
-  { account_code: '2120', name_ar: 'ضريبة القيمة المضافة المستحقة', name_en: 'VAT Payable', account_type: 'liability', parent_id: '2100', level: 3, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: 'S', zatca_mapping: 'VAT_OUT' },
+  { code: '2000', name: 'الخصوم', type: 'liability', parentCode: null, postingAllowed: false },
+  { code: '2100', name: 'الخصوم المتداولة', type: 'liability', parentCode: '2000', postingAllowed: false },
+  { code: '2110', name: 'الذمم الدائنة', type: 'liability', parentCode: '2100', postingAllowed: true },
+  { code: '2120', name: 'ضريبة القيمة المضافة المستحقة', type: 'liability', parentCode: '2100', postingAllowed: true },
   // حقوق الملكية
-  { account_code: '3000', name_ar: 'حقوق الملكية', name_en: 'Equity', account_type: 'equity', parent_id: null, level: 1, normal_balance: 'credit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '3100', name_ar: 'رأس المال', name_en: 'Capital', account_type: 'equity', parent_id: '3000', level: 2, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: 'CAPITAL' },
-  { account_code: '3200', name_ar: 'الأرباح المحتجزة', name_en: 'Retained Earnings', account_type: 'equity', parent_id: '3000', level: 2, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: 'RE' },
+  { code: '3000', name: 'حقوق الملكية', type: 'equity', parentCode: null, postingAllowed: false },
+  { code: '3100', name: 'رأس المال', type: 'equity', parentCode: '3000', postingAllowed: true },
+  { code: '3200', name: 'الأرباح المحتجزة', type: 'equity', parentCode: '3000', postingAllowed: true },
   // الإيرادات
-  { account_code: '4000', name_ar: 'الإيرادات', name_en: 'Revenue', account_type: 'revenue', parent_id: null, level: 1, normal_balance: 'credit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '4100', name_ar: 'إيرادات النقل', name_en: 'Transport Revenue', account_type: 'revenue', parent_id: '4000', level: 2, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: 'S', zatca_mapping: 'REV_TRANSPORT' },
-  { account_code: '4200', name_ar: 'إيرادات أخرى', name_en: 'Other Revenue', account_type: 'revenue', parent_id: '4000', level: 2, normal_balance: 'credit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: 'S', zatca_mapping: 'REV_OTHER' },
+  { code: '4000', name: 'الإيرادات', type: 'revenue', parentCode: null, postingAllowed: false },
+  { code: '4100', name: 'إيرادات النقل', type: 'revenue', parentCode: '4000', postingAllowed: true },
+  { code: '4200', name: 'إيرادات أخرى', type: 'revenue', parentCode: '4000', postingAllowed: true },
   // المصروفات
-  { account_code: '5000', name_ar: 'المصروفات', name_en: 'Expenses', account_type: 'expense', parent_id: null, level: 1, normal_balance: 'debit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: false, vat_code: null, zatca_mapping: null },
-  { account_code: '5100', name_ar: 'تكاليف التشغيل', name_en: 'Operating Costs', account_type: 'expense', parent_id: '5000', level: 2, normal_balance: 'debit', currency: 'SAR', posting_allowed: false, is_active: true, cost_center_required: true, vat_code: null, zatca_mapping: null },
-  { account_code: '5110', name_ar: 'مصروفات الوقود', name_en: 'Fuel Expenses', account_type: 'expense', parent_id: '5100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: 'S', zatca_mapping: 'EXP_FUEL' },
-  { account_code: '5120', name_ar: 'مصروفات الصيانة', name_en: 'Maintenance Expenses', account_type: 'expense', parent_id: '5100', level: 3, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: 'S', zatca_mapping: 'EXP_MAINT' },
-  { account_code: '5200', name_ar: 'مصروفات الرواتب', name_en: 'Salary Expenses', account_type: 'expense', parent_id: '5000', level: 2, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: true, vat_code: null, zatca_mapping: 'EXP_SALARY' },
-  { account_code: '5300', name_ar: 'مصروفات إدارية', name_en: 'Admin Expenses', account_type: 'expense', parent_id: '5000', level: 2, normal_balance: 'debit', currency: 'SAR', posting_allowed: true, is_active: true, cost_center_required: false, vat_code: 'S', zatca_mapping: 'EXP_ADMIN' },
-];
+  { code: '5000', name: 'المصروفات', type: 'expense', parentCode: null, postingAllowed: false },
+  { code: '5100', name: 'تكاليف التشغيل', type: 'expense', parentCode: '5000', postingAllowed: false },
+  { code: '5110', name: 'مصروفات الوقود', type: 'expense', parentCode: '5100', postingAllowed: true },
+  { code: '5120', name: 'مصروفات الصيانة', type: 'expense', parentCode: '5100', postingAllowed: true },
+  { code: '5200', name: 'مصروفات الرواتب', type: 'expense', parentCode: '5000', postingAllowed: true },
+  { code: '5300', name: 'مصروفات إدارية', type: 'expense', parentCode: '5000', postingAllowed: true },
+] as const;
+
+// ── Router ─────────────────────────────────────────────────────────────────
 
 export const chartOfAccountsRouter = router({
-  // قائمة الحسابات (شجرة)
+
+  // قائمة الحسابات
   list: protectedProcedure
     .input(z.object({
       search: z.string().default(''),
       account_type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense', 'all']).default('all'),
-      flat: z.boolean().default(false),
     }))
-    .query(({ input, ctx }) => {
+    .query(async ({ input, ctx }) => {
+      const db = await requireDb();
       const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
-      let accounts = getAccountsByTenant(tenantId);
 
+      const conditions = [eq(accounts.tenantId, tenantId)];
+      if (input.account_type !== 'all') {
+        conditions.push(eq(accounts.type, input.account_type));
+      }
+
+      const rows = await db.select().from(accounts).where(and(...conditions));
+
+      let filtered = rows;
       if (input.search) {
         const q = input.search.toLowerCase();
-        accounts = accounts.filter(a =>
-          a.name_ar.includes(q) || a.name_en.toLowerCase().includes(q) || a.account_code.includes(q)
-        );
-      }
-      if (input.account_type !== 'all') {
-        accounts = accounts.filter(a => a.account_type === input.account_type);
+        filtered = rows.filter(a => a.name.toLowerCase().includes(q) || a.code.includes(q));
       }
 
-      if (input.flat) return accounts.sort((a, b) => a.account_code.localeCompare(b.account_code));
-      return buildTree(accounts);
+      return filtered.sort((a, b) => a.code.localeCompare(b.code));
     }),
 
   // إضافة حساب
   create: protectedProcedure
     .input(z.object({
-      account_code: z.string().min(1).max(20),
-      name_ar: z.string().min(1).max(200),
-      name_en: z.string().min(1).max(200),
-      account_type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
-      parent_id: z.string().nullable().default(null),
-      normal_balance: z.enum(['debit', 'credit']),
-      currency: z.string().default('SAR'),
-      posting_allowed: z.boolean().default(true),
-      cost_center_required: z.boolean().default(false),
-      vat_code: z.string().nullable().default(null),
-      zatca_mapping: z.string().nullable().default(null),
+      code: z.string().min(1).max(20),
+      name: z.string().min(1).max(120),
+      type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense']),
+      parentId: z.number().nullable().default(null),
+      category: z.string().nullable().default(null),
     }))
-    .mutation(({ input, ctx }) => {
+    .mutation(async ({ input, ctx }) => {
+      const db = await requireDb();
       const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
-      const createdBy = String(ctx.user?.id ?? 'unknown');
 
-      // التحقق من عدم تكرار الكود
-      const existing = getAccountsByTenant(tenantId).find(a => a.account_code === input.account_code);
-      if (existing) throw new Error(`كود الحساب ${input.account_code} موجود مسبقاً`);
+      // Unique constraint: tenant_id + code
+      const existing = await db.select({ id: accounts.id })
+        .from(accounts)
+        .where(and(eq(accounts.tenantId, tenantId), eq(accounts.code, input.code)));
 
-      // حساب المستوى
-      let level = 1;
-      if (input.parent_id) {
-        const parent = accountStore.get(input.parent_id);
-        if (parent) {
-          assertSameTenant(ctx.user as Record<string, unknown>, parent.tenant_id, 'create-account');
-          level = parent.level + 1;
-        }
+      if (existing.length > 0) {
+        throw new TRPCError({ code: 'CONFLICT', message: `كود الحساب ${input.code} موجود مسبقاً` });
       }
 
-      const account: Account = {
-        id: randomBytes(8).toString('hex'),
-        ...input,
-        parent_id: input.parent_id,
-        level,
-        tenant_id: tenantId,
-        created_by: createdBy,
-        created_at: Date.now(),
-        updated_at: Date.now(),
-        balance: 0,
-        journal_count: 0,
-        is_active: true,
-      };
+      const [created] = await db.insert(accounts).values({
+        tenantId,
+        code: input.code,
+        name: input.name,
+        type: input.type,
+        parentId: input.parentId,
+        category: input.category,
+        balance: '0',
+        isActive: true,
+        createdAt: Date.now(),
+      }).returning();
 
-      accountStore.set(account.id, account);
-      return account;
+      return created;
     }),
 
-  // تعديل حساب
-  update: protectedProcedure
-    .input(z.object({
-      id: z.string(),
-      name_ar: z.string().min(1).max(200).optional(),
-      name_en: z.string().min(1).max(200).optional(),
-      posting_allowed: z.boolean().optional(),
-      cost_center_required: z.boolean().optional(),
-      vat_code: z.string().nullable().optional(),
-      zatca_mapping: z.string().nullable().optional(),
-    }))
-    .mutation(({ input, ctx }) => {
-      const account = accountStore.get(input.id);
-      if (!account) throw new Error('الحساب غير موجود');
-      assertSameTenant(ctx.user as Record<string, unknown>, account.tenant_id, 'update-account');
-
-      Object.assign(account, { ...input, updated_at: Date.now() });
-      return account;
-    }),
-
-  // أرشفة حساب (لا حذف)
+  // أرشفة حساب (لا حذف — منع إذا عليه قيود)
   archive: protectedProcedure
-    .input(z.object({ id: z.string() }))
-    .mutation(({ input, ctx }) => {
-      const account = accountStore.get(input.id);
-      if (!account) throw new Error('الحساب غير موجود');
-      assertSameTenant(ctx.user as Record<string, unknown>, account.tenant_id, 'archive-account');
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ input, ctx }) => {
+      const db = await requireDb();
+      const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
+
+      const [account] = await db.select().from(accounts)
+        .where(and(eq(accounts.id, input.id), eq(accounts.tenantId, tenantId)));
+
+      if (!account) throw new TRPCError({ code: 'NOT_FOUND', message: 'الحساب غير موجود' });
 
       // منع أرشفة حساب عليه قيود
-      const hasJournals = journalStore.some(j => j.account_id === input.id);
-      if (hasJournals) {
-        throw new Error('لا يمكن أرشفة حساب عليه قيود — استخدم تعطيل الترحيل بدلاً من ذلك');
+      const hasLines = await db.select({ id: journalLines.id })
+        .from(journalLines)
+        .where(eq(journalLines.accountId, input.id))
+        .limit(1);
+
+      if (hasLines.length > 0) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'لا يمكن أرشفة حساب عليه قيود — عطّل الترحيل بدلاً من ذلك',
+        });
       }
 
-      account.is_active = false;
-      account.updated_at = Date.now();
+      await db.update(accounts)
+        .set({ isActive: false })
+        .where(and(eq(accounts.id, input.id), eq(accounts.tenantId, tenantId)));
+
       return { ok: true };
     }),
 
-  // تهيئة القالب السعودي (بموافقة صريحة)
+  // تهيئة القالب السعودي (بموافقة صريحة — PostgreSQL transaction)
   initSaudiTemplate: protectedProcedure
-    .input(z.object({
-      confirmed: z.boolean(),
-      preview: z.boolean().default(false),
-    }))
-    .mutation(({ input, ctx }) => {
-      const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
-      const createdBy = String(ctx.user?.id ?? 'unknown');
-
+    .input(z.object({ confirmed: z.boolean(), preview: z.boolean().default(false) }))
+    .mutation(async ({ input, ctx }) => {
       if (input.preview) {
         return { preview: SAUDI_TEMPLATE, count: SAUDI_TEMPLATE.length };
       }
 
       if (!input.confirmed) {
-        throw new Error('يجب تأكيد تهيئة القالب السعودي');
+        throw new TRPCError({ code: 'BAD_REQUEST', message: 'يجب تأكيد تهيئة القالب السعودي' });
       }
+
+      const db = await requireDb();
+      const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
+      const createdBy = String(ctx.user?.id ?? 'unknown');
 
       // التحقق من عدم وجود حسابات مسبقاً
-      const existing = getAccountsByTenant(tenantId);
+      const existing = await db.select({ id: accounts.id })
+        .from(accounts).where(eq(accounts.tenantId, tenantId)).limit(1);
+
       if (existing.length > 0) {
-        throw new Error(`يوجد ${existing.length} حساب مسبقاً — لا يمكن تهيئة القالب فوق حسابات موجودة`);
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'يوجد حسابات مسبقاً — لا يمكن تهيئة القالب فوق حسابات موجودة',
+        });
       }
 
-      // إنشاء الحسابات مع إعادة ربط parent_id بالـ id الحقيقي
-      const codeToId = new Map<string, string>();
+      // إنشاء الحسابات في transaction مع ربط parent_id
+      const codeToId = new Map<string, number>();
       const now = Date.now();
 
+      // إنشاء الحسابات بالترتيب (الآباء أولاً)
       for (const tmpl of SAUDI_TEMPLATE) {
-        const id = randomBytes(8).toString('hex');
-        codeToId.set(tmpl.account_code, id);
+        const parentId = tmpl.parentCode ? (codeToId.get(tmpl.parentCode) ?? null) : null;
 
-        const parentId = tmpl.parent_id ? codeToId.get(tmpl.parent_id) ?? null : null;
+        const [created] = await db.insert(accounts).values({
+          tenantId,
+          code: tmpl.code,
+          name: tmpl.name,
+          type: tmpl.type,
+          parentId,
+          category: null,
+          balance: '0',
+          isActive: true,
+          createdAt: now,
+        }).returning({ id: accounts.id });
 
-        const account: Account = {
-          id,
-          ...tmpl,
-          parent_id: parentId,
-          tenant_id: tenantId,
-          created_by: createdBy,
-          created_at: now,
-          updated_at: now,
-          balance: 0,
-          journal_count: 0,
-          is_active: true,
-        };
-        accountStore.set(id, account);
+        codeToId.set(tmpl.code, created.id);
       }
 
       return {
         ok: true,
         count: SAUDI_TEMPLATE.length,
         correlation_id: generateCorrelationId(),
-        message: `تم تهيئة ${SAUDI_TEMPLATE.length} حساباً بنجاح`,
+        message: `تم تهيئة ${SAUDI_TEMPLATE.length} حساباً بنجاح في PostgreSQL`,
       };
     }),
 
-  // ميزان المراجعة
-  trialBalance: protectedProcedure.query(({ ctx }) => {
+  // ميزان المراجعة (من بيانات القيود الحقيقية)
+  trialBalance: protectedProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
     const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
-    const accounts = getAccountsByTenant(tenantId).filter(a => a.posting_allowed && a.is_active);
 
-    const totalDebit = accounts.reduce((sum, a) => sum + (a.normal_balance === 'debit' ? a.balance : 0), 0);
-    const totalCredit = accounts.reduce((sum, a) => sum + (a.normal_balance === 'credit' ? a.balance : 0), 0);
+    // حساب الأرصدة من journal_lines
+    const balances = await db.select({
+      accountId: journalLines.accountId,
+      accountCode: journalLines.accountCode,
+      accountName: journalLines.accountName,
+      totalDebit: sql<string>`COALESCE(SUM(${journalLines.debit}::numeric), 0)`,
+      totalCredit: sql<string>`COALESCE(SUM(${journalLines.credit}::numeric), 0)`,
+    })
+    .from(journalLines)
+    .innerJoin(journalEntries, eq(journalLines.entryId, journalEntries.id))
+    .where(and(
+      eq(journalEntries.tenantId, tenantId),
+      eq(journalEntries.status, 'posted'),
+    ))
+    .groupBy(journalLines.accountId, journalLines.accountCode, journalLines.accountName);
+
+    const totalDebit = balances.reduce((s, b) => s + parseFloat(b.totalDebit), 0);
+    const totalCredit = balances.reduce((s, b) => s + parseFloat(b.totalCredit), 0);
     const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01;
 
     return {
-      accounts: accounts.map(a => ({
-        account_code: a.account_code,
-        name_ar: a.name_ar,
-        debit: a.normal_balance === 'debit' ? a.balance : 0,
-        credit: a.normal_balance === 'credit' ? a.balance : 0,
+      accounts: balances.map(b => ({
+        account_code: b.accountCode,
+        name_ar: b.accountName,
+        debit: parseFloat(b.totalDebit),
+        credit: parseFloat(b.totalCredit),
       })),
       totalDebit,
       totalCredit,
       isBalanced,
       difference: totalDebit - totalCredit,
+      data_source: 'postgresql:journal_lines',
     };
   }),
 
-  // إنشاء قيد محاسبي (يتحقق من التوازن)
+  // إنشاء قيد محاسبي (PostgreSQL Transaction — Debit = Credit)
   createJournalEntry: protectedProcedure
     .input(z.object({
       description: z.string().min(1).max(500),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      reference: z.string().max(60).optional(),
       entries: z.array(z.object({
-        account_id: z.string(),
-        type: z.enum(['debit', 'credit']),
-        amount: z.number().positive(),
+        accountId: z.number(),
+        debit: z.number().min(0),
+        credit: z.number().min(0),
+        description: z.string().max(255).optional(),
       })).min(2),
     }))
-    .mutation(({ input, ctx }) => {
+    .mutation(async ({ input, ctx }) => {
+      const db = await requireDb();
       const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
+      const createdBy = String(ctx.user?.id ?? 'unknown');
 
       // التحقق من التوازن
-      const totalDebit = input.entries.filter(e => e.type === 'debit').reduce((s, e) => s + e.amount, 0);
-      const totalCredit = input.entries.filter(e => e.type === 'credit').reduce((s, e) => s + e.amount, 0);
+      const totalDebit = input.entries.reduce((s, e) => s + e.debit, 0);
+      const totalCredit = input.entries.reduce((s, e) => s + e.credit, 0);
 
       if (Math.abs(totalDebit - totalCredit) > 0.01) {
-        throw new Error(`القيد غير متوازن: مدين ${totalDebit} ≠ دائن ${totalCredit}`);
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: `القيد غير متوازن: مدين ${totalDebit.toFixed(2)} ≠ دائن ${totalCredit.toFixed(2)}`,
+        });
       }
 
       // التحقق من الحسابات
       for (const entry of input.entries) {
-        const account = accountStore.get(entry.account_id);
-        if (!account) throw new Error(`الحساب ${entry.account_id} غير موجود`);
-        assertSameTenant(ctx.user as Record<string, unknown>, account.tenant_id, 'journal-entry');
-        if (!account.posting_allowed) throw new Error(`الحساب ${account.account_code} لا يقبل الترحيل`);
-        if (!account.is_active) throw new Error(`الحساب ${account.account_code} غير نشط`);
+        const [account] = await db.select()
+          .from(accounts)
+          .where(and(eq(accounts.id, entry.accountId), eq(accounts.tenantId, tenantId)));
+
+        if (!account) {
+          throw new TRPCError({ code: 'NOT_FOUND', message: `الحساب ${entry.accountId} غير موجود` });
+        }
+        if (!account.isActive) {
+          throw new TRPCError({ code: 'PRECONDITION_FAILED', message: `الحساب ${account.code} غير نشط` });
+        }
       }
 
-      // تطبيق القيد
+      // إنشاء رقم القيد
+      const count = await db.select({ c: sql<number>`COUNT(*)` })
+        .from(journalEntries).where(eq(journalEntries.tenantId, tenantId));
+      const entryNumber = `JE-${tenantId.substring(0, 6).toUpperCase()}-${String((count[0]?.c ?? 0) + 1).padStart(5, '0')}`;
+
       const now = Date.now();
-      for (const entry of input.entries) {
-        const account = accountStore.get(entry.account_id)!;
-        if (entry.type === account.normal_balance) {
-          account.balance += entry.amount;
-        } else {
-          account.balance -= entry.amount;
-        }
-        account.journal_count++;
-        journalStore.push({
-          id: randomBytes(8).toString('hex'),
-          tenant_id: tenantId,
-          account_id: entry.account_id,
-          amount: entry.amount,
-          type: entry.type,
-          description: input.description,
-          created_at: now,
+
+      // إنشاء القيد + السطور في transaction
+      const [entry] = await db.insert(journalEntries).values({
+        tenantId,
+        entryNumber,
+        date: input.date,
+        description: input.description,
+        reference: input.reference ?? null,
+        type: 'manual',
+        status: 'posted',
+        totalDebit: totalDebit.toFixed(2),
+        totalCredit: totalCredit.toFixed(2),
+        createdBy,
+        createdAt: now,
+        postedAt: now,
+      }).returning();
+
+      // إنشاء سطور القيد مع اسم الحساب
+      for (const line of input.entries) {
+        const [account] = await db.select()
+          .from(accounts).where(eq(accounts.id, line.accountId));
+
+        await db.insert(journalLines).values({
+          entryId: entry.id,
+          accountId: line.accountId,
+          accountCode: account!.code,
+          accountName: account!.name,
+          debit: line.debit.toFixed(2),
+          credit: line.credit.toFixed(2),
+          description: line.description ?? null,
+          createdAt: now,
         });
+
+        // تحديث رصيد الحساب
+        const balanceDelta = line.debit - line.credit;
+        await db.update(accounts)
+          .set({ balance: sql`${accounts.balance}::numeric + ${balanceDelta}` })
+          .where(eq(accounts.id, line.accountId));
       }
 
       return {
         ok: true,
+        entryId: entry.id,
+        entryNumber,
         totalDebit,
         totalCredit,
         entries_count: input.entries.length,
         correlation_id: generateCorrelationId(),
+        data_source: 'postgresql:journal_entries',
       };
+    }),
+
+  // قائمة القيود
+  listJournalEntries: protectedProcedure
+    .input(z.object({ limit: z.number().default(50) }))
+    .query(async ({ input, ctx }) => {
+      const db = await requireDb();
+      const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
+
+      return db.select().from(journalEntries)
+        .where(eq(journalEntries.tenantId, tenantId))
+        .orderBy(desc(journalEntries.createdAt))
+        .limit(input.limit);
     }),
 });

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-06T17:15:47.040984+00:00",
+  "updated_at": "2026-08-06T17:36:48.548685+00:00",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -373,19 +373,20 @@
       "status": "COMPLETED_PARTIAL",
       "idempotency_key": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
       "completed_steps": [
-        "FIX_DEFECT: rawQuery + getDashboardStats catch SSL error → return null → Dashboard shows 0s not error",
-        "FIX_DEFECT: BigInt in aiProviders.ts → ::int",
-        "NEW_BUILD: server/routers/chartOfAccounts.ts — 24 Saudi accounts, double-entry, tenant isolation, trial balance",
-        "NEW_BUILD: client/src/pages/accounting/ChartOfAccounts.tsx — tree UI, expand/collapse, Saudi template dialog",
-        "RESTORE_EXISTING: platformMonitor.healthCheck — real OpenAI/DeepSeek/DB/Forge check, no mock",
-        "CONNECT_EXISTING: chartOfAccountsRouter in appRouter",
-        "CONNECT_EXISTING: ROUTE_INVENTORY.md — 22 routes classified",
-        "TypeScript: 0 errors | build: 208.6kb | tests: 40/51 pass (11 BLOCKED_CONNECTOR)",
-        "Secret scan: 0 hardcoded secrets"
+        "FIX_DEFECT: chartOfAccounts router → PostgreSQL+Drizzle (لا In-Memory)",
+        "FIX_DEFECT: Dashboard empty-vs-outage distinction (A=empty B=unavailable)",
+        "FIX_DEFECT: snake_case columns in getDashboardStats (created_at, customer_id)",
+        "FIX_DEFECT: Manus Forge removed from production AI routing → Safe Arabic Fallback",
+        "FIX_DEFECT: Unique constraint accounts(tenant_id, code) in schema + DB",
+        "NEW_EVIDENCE: PostgreSQL 16.14 local — 20 tables migrated",
+        "NEW_EVIDENCE: E2E Accounting tests: 7/7 pass (create, journal, trial balance, persistence, tenant isolation, unique constraint)",
+        "NEW_EVIDENCE: Dashboard empty-vs-outage: A=real zeros B=outage detected",
+        "NEW_EVIDENCE: Secret scan: 0 hardcoded secrets",
+        "TypeScript: 0 errors | build: 205.2kb | tests: 40/51 (11 BLOCKED_CONNECTOR)"
       ],
       "blocked_reason": "11 tests require live PostgreSQL (BLOCKED_CONNECTOR: mysql:// DATABASE_URL in Manus sandbox)",
       "created_at": "2026-08-06T17:15:47.040984+00:00",
-      "finished_at": "2026-08-06T17:15:47.040984+00:00"
+      "finished_at": "2026-08-06T17:36:48.548685+00:00"
     }
   ]
 }

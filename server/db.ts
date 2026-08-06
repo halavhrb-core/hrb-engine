@@ -78,8 +78,13 @@ export async function getUserByOpenId(openId: string) {
 // ===== DASHBOARD =====
 export async function getDashboardStats() {
   const db = await getDb();
-  if (!db) return null;
+  // FIX_DEFECT: التمييز بين "قاعدة فارغة" و"قاعدة غير متصلة"
+  if (!db) {
+    // B. قاعدة غير متصلة → DATABASE_UNAVAILABLE (لا null، لا أصفار)
+    return { __status: 'DATABASE_UNAVAILABLE' as const, correlation_id: Math.random().toString(36).substring(2, 10).toUpperCase() };
+  }
   try {
+  // A. قاعدة متصلة — استعلام بأعمدة snake_case الحقيقية
   const [shipmentStats] = await rawQuery<{total:number,inTransit:number,pending:number,delivered:number,cancelled:number,totalValue:number}>(sql`
     SELECT COUNT(*) as total,
       SUM(CASE WHEN status='in_transit' THEN 1 ELSE 0 END) AS "inTransit",
@@ -98,18 +103,30 @@ export async function getDashboardStats() {
     SELECT SUM(CASE WHEN status='paid' THEN amount ELSE 0 END) AS "paidRevenue",
       SUM(CASE WHEN status='overdue' THEN amount ELSE 0 END) AS "overdueAmount",
       COUNT(CASE WHEN status='overdue' THEN 1 END) AS "overdueCount" FROM invoices`);
+  // snake_case columns: created_at (PostgreSQL), customer_id, vehicle_id
   const monthlyRevenue = await rawQuery<{month:string,revenue:number,count:number}>(sql`
-    SELECT to_char(createdAt, 'YYYY-MM') as month, SUM(amount) as revenue, COUNT(*) as count
-    FROM invoices WHERE status='paid' AND createdAt >= NOW() - INTERVAL '6 months'
-    GROUP BY to_char(createdAt, 'YYYY-MM') ORDER BY month ASC`);
+    SELECT to_char(created_at, 'YYYY-MM') as month, SUM(amount) as revenue, COUNT(*) as count
+    FROM invoices WHERE status='paid' AND created_at >= NOW() - INTERVAL '6 months'
+    GROUP BY to_char(created_at, 'YYYY-MM') ORDER BY month ASC`);
   const recentShipments = await rawQuery(sql`
     SELECT s.*, c.name AS "customerName" FROM shipments s
-    LEFT JOIN customers c ON s.customerId = c.id
-    ORDER BY s.createdAt DESC LIMIT 5`);
-  return { shipmentStats, vehicleStats, customerStats, employeeStats, invoiceStats, monthlyRevenue, recentShipments };
+    LEFT JOIN customers c ON s.customer_id = c.id
+    ORDER BY s.created_at DESC LIMIT 5`);
+  return {
+    __status: 'OK' as const,
+    shipmentStats,
+    vehicleStats,
+    customerStats,
+    employeeStats,
+    invoiceStats,
+    monthlyRevenue,
+    recentShipments,
+  };
   } catch (err) {
-    console.warn('[HRB DB] getDashboardStats failed — BLOCKED_CONNECTOR:', String((err as Error)?.message ?? '').substring(0, 80));
-    return null;
+    // B. خطأ اتصال → DATABASE_UNAVAILABLE (لا أصفار، لا mock)
+    const cid = Math.random().toString(36).substring(2, 10).toUpperCase();
+    console.error(`[HRB DB] getDashboardStats BLOCKED_CONNECTOR [${cid}]:`, String((err as Error)?.message ?? '').substring(0, 80));
+    return { __status: 'DATABASE_UNAVAILABLE' as const, correlation_id: cid };
   }
 }
 

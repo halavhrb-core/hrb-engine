@@ -200,8 +200,25 @@ export async function hrbChatCompletion(
   if (deepseekKey) providers.push({ name: 'deepseek', key: deepseekKey });
 
   if (providers.length === 0) {
-    // Manus Forge fallback (dev only)
-    return manusForgeCall(request, correlationId, startTime);
+    // Safe Arabic Fallback — لا Manus Forge في production
+    const cid = correlationId;
+    console.error(`[HRB AI] All providers failed [${cid}]: OpenAI+DeepSeek exhausted`);
+    return {
+      id: `hrb-fallback-${cid}`,
+      object: 'chat.completion',
+      created: Math.floor(Date.now() / 1000),
+      model: 'safe-fallback',
+      choices: [{
+        index: 0,
+        message: {
+          role: 'assistant',
+          content: `خدمة الذكاء الاصطناعي غير متاحة حالياً. يرجى المحاولة لاحقاً. [${cid}]`,
+        },
+        finish_reason: 'stop' as const,
+      }],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+      _hrb: { provider_used: 'safe-arabic-fallback', attempts: 0, latency_ms: Date.now() - startTime, correlation_id: cid },
+    };
   }
 
   let totalAttempts = 0;

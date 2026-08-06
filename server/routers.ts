@@ -43,7 +43,21 @@ export const appRouter = router({
 
   dashboard: router({
     stats: publicProcedure.query(async () => {
-      return await getDashboardStats();
+      const result = await getDashboardStats();
+      // FIX_DEFECT: التمييز بين "قاعدة فارغة" و"قاعدة غير متصلة"
+      if (!result) {
+        // لا يجب الوصول هنا بعد الإصلاح — لكن احتياطياً
+        throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'DATABASE_UNAVAILABLE' });
+      }
+      if (result.__status === 'DATABASE_UNAVAILABLE') {
+        // B. قاعدة غير متصلة → Service Unavailable آمن
+        throw new TRPCError({
+          code: 'SERVICE_UNAVAILABLE',
+          message: `قاعدة البيانات غير متاحة [${result.correlation_id}]`,
+        });
+      }
+      // A. قاعدة متصلة — قد تكون فارغة (أصفار حقيقية)
+      return result;
     }),
   }),
 

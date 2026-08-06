@@ -1,5 +1,7 @@
 # HRB Platform Readiness Report
 
+> **SUPERSEDED** — انظر `docs/operations/PLATFORM_READINESS_REPORT.md` للنسخة الرسمية الحالية
+
 **Generated:** 2026-08-06T03:20:00Z
 **Branch:** hrb-phase3-orchestration
 **Idempotency Key:** HRB-UNIFIED-WRAP-20260806-V1

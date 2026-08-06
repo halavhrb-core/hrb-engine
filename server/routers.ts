@@ -28,6 +28,7 @@ import { voiceRouter } from "./routers/voice";
 import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
+import { chartOfAccountsRouter } from "./routers/chartOfAccounts";
 
 export const appRouter = router({
   system: systemRouter,
@@ -432,6 +433,7 @@ export const appRouter = router({
   storagePresign: storagePresignRouter,
   chat: chatRouter,
   apiKeys: apiKeysRouter,
+  chartOfAccounts: chartOfAccountsRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

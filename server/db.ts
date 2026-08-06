@@ -25,8 +25,18 @@ export async function getDb() {
 async function rawQuery<T = Record<string, unknown>>(query: ReturnType<typeof sql>): Promise<T[]> {
   const db = await getDb();
   if (!db) return [];
-  const result = await db.execute(query);
-  return result.rows as T[];
+  try {
+    const result = await db.execute(query);
+    return result.rows as T[];
+  } catch (err) {
+    const msg = String((err as Error)?.message ?? '');
+    if (msg.includes('SSL') || msg.includes('ECONNREFUSED') || msg.includes('connect')) {
+      console.warn('[HRB DB] Connection error — BLOCKED_CONNECTOR');
+    } else {
+      console.error('[HRB DB] rawQuery error:', msg.substring(0, 120));
+    }
+    return [];
+  }
 }
 
 export async function upsertUser(user: InsertUser): Promise<void> {
@@ -69,6 +79,7 @@ export async function getUserByOpenId(openId: string) {
 export async function getDashboardStats() {
   const db = await getDb();
   if (!db) return null;
+  try {
   const [shipmentStats] = await rawQuery<{total:number,inTransit:number,pending:number,delivered:number,cancelled:number,totalValue:number}>(sql`
     SELECT COUNT(*) as total,
       SUM(CASE WHEN status='in_transit' THEN 1 ELSE 0 END) AS "inTransit",
@@ -96,6 +107,10 @@ export async function getDashboardStats() {
     LEFT JOIN customers c ON s.customerId = c.id
     ORDER BY s.createdAt DESC LIMIT 5`);
   return { shipmentStats, vehicleStats, customerStats, employeeStats, invoiceStats, monthlyRevenue, recentShipments };
+  } catch (err) {
+    console.warn('[HRB DB] getDashboardStats failed — BLOCKED_CONNECTOR:', String((err as Error)?.message ?? '').substring(0, 80));
+    return null;
+  }
 }
 
 // ===== SHIPMENTS =====

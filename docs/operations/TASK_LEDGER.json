@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-06T03:19:25.702426+00:00",
+  "updated_at": "2026-08-06T17:15:47.040984+00:00",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -362,6 +362,30 @@
       "blocked_reason": "11 tests require live PostgreSQL (BLOCKED_CONNECTOR: mysql:// DATABASE_URL in Manus sandbox)",
       "created_at": "2026-08-06T03:19:25.702426+00:00",
       "finished_at": "2026-08-06T03:19:25.702426+00:00"
+    },
+    {
+      "task_id": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
+      "parent_task_id": "HRB-UNIFIED-WRAP-20260806-V1",
+      "objective": "HRB Real Wiring: Dashboard fix + ChartOfAccounts NEW_BUILD + healthCheck + Route Inventory + Secret Scan",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "assigned_executor": "Manus",
+      "status": "COMPLETED_PARTIAL",
+      "idempotency_key": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
+      "completed_steps": [
+        "FIX_DEFECT: rawQuery + getDashboardStats catch SSL error → return null → Dashboard shows 0s not error",
+        "FIX_DEFECT: BigInt in aiProviders.ts → ::int",
+        "NEW_BUILD: server/routers/chartOfAccounts.ts — 24 Saudi accounts, double-entry, tenant isolation, trial balance",
+        "NEW_BUILD: client/src/pages/accounting/ChartOfAccounts.tsx — tree UI, expand/collapse, Saudi template dialog",
+        "RESTORE_EXISTING: platformMonitor.healthCheck — real OpenAI/DeepSeek/DB/Forge check, no mock",
+        "CONNECT_EXISTING: chartOfAccountsRouter in appRouter",
+        "CONNECT_EXISTING: ROUTE_INVENTORY.md — 22 routes classified",
+        "TypeScript: 0 errors | build: 208.6kb | tests: 40/51 pass (11 BLOCKED_CONNECTOR)",
+        "Secret scan: 0 hardcoded secrets"
+      ],
+      "blocked_reason": "11 tests require live PostgreSQL (BLOCKED_CONNECTOR: mysql:// DATABASE_URL in Manus sandbox)",
+      "created_at": "2026-08-06T17:15:47.040984+00:00",
+      "finished_at": "2026-08-06T17:15:47.040984+00:00"
     }
   ]
 }

@@ -176,7 +176,7 @@ export const aiProvidersRouter = router({
   usageStats: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     return q(sql`SELECT provider_id, COUNT(*)::int AS total,
-      COALESCE(SUM(total_tokens), 0)::bigint AS tokens,
+      COALESCE(SUM(total_tokens), 0)::int AS tokens,
       COALESCE(SUM(cost_sar), 0) AS cost
       FROM ai_usage_log
       WHERE tenant_id = ${tenantId} AND created_at >= NOW() - INTERVAL '30 days'

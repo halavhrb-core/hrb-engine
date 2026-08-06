@@ -101,4 +101,77 @@ export const platformMonitorRouter = router({
   ask: adminProcedure
     .input(z.object({ question: z.string().trim().min(3).max(500) }))
     .mutation(({ input }) => answerQuestion(input.question)),
+
+  // Health aggregation حقيقي — لا mock، لا أرقام افتراضية
+  healthCheck: adminProcedure.mutation(async () => {
+    const results: Record<string, { status: string; latency_ms?: number; detail?: string }> = {};
+    const start = Date.now();
+
+    // 1. Database
+    const dbUrl = process.env.DATABASE_URL ?? '';
+    if (!dbUrl) {
+      results.database = { status: 'NOT_CONFIGURED' };
+    } else if (dbUrl.startsWith('mysql://') || dbUrl.startsWith('mysql2://')) {
+      results.database = { status: 'BLOCKED_CONNECTOR', detail: 'mysql:// — PostgreSQL required' };
+    } else {
+      const t0 = Date.now();
+      try {
+        const { Pool } = await import('pg');
+        const pool = new Pool({ connectionString: dbUrl, connectionTimeoutMillis: 3000 });
+        const res = await pool.query('SELECT current_database()');
+        await pool.end().catch(() => {});
+        results.database = { status: 'ACTIVE', latency_ms: Date.now() - t0, detail: `db=${res.rows[0]?.current_database}` };
+      } catch (err) {
+        results.database = { status: 'DEGRADED', latency_ms: Date.now() - t0, detail: String((err as Error).message).substring(0, 60) };
+      }
+    }
+
+    // 2. OpenAI
+    const openaiKey = process.env.OPENAI_API_KEY ?? '';
+    if (!openaiKey) {
+      results.openai = { status: 'NOT_CONFIGURED' };
+    } else {
+      const t0 = Date.now();
+      try {
+        const res = await fetch('https://api.openai.com/v1/models', { headers: { Authorization: `Bearer ${openaiKey}` }, signal: AbortSignal.timeout(5000) });
+        results.openai = { status: res.ok ? 'ACTIVE' : res.status === 401 ? 'AUTH_FAILED' : 'DEGRADED', latency_ms: Date.now() - t0 };
+      } catch { results.openai = { status: 'DEGRADED', latency_ms: Date.now() - t0 }; }
+    }
+
+    // 3. DeepSeek
+    const deepseekKey = process.env.DEEPSEEK_API_KEY ?? '';
+    if (!deepseekKey) {
+      results.deepseek = { status: 'NOT_CONFIGURED' };
+    } else {
+      const t0 = Date.now();
+      try {
+        const res = await fetch('https://api.deepseek.com/v1/models', { headers: { Authorization: `Bearer ${deepseekKey}` }, signal: AbortSignal.timeout(5000) });
+        results.deepseek = { status: res.ok ? 'ACTIVE' : res.status === 401 ? 'AUTH_FAILED' : 'DEGRADED', latency_ms: Date.now() - t0 };
+      } catch { results.deepseek = { status: 'DEGRADED', latency_ms: Date.now() - t0 }; }
+    }
+
+    // 4. Manus Forge
+    const forgeUrl = process.env.BUILT_IN_FORGE_API_URL ?? '';
+    const forgeKey = process.env.BUILT_IN_FORGE_API_KEY ?? '';
+    if (!forgeUrl || !forgeKey) {
+      results.manus_forge = { status: 'NOT_CONFIGURED' };
+    } else {
+      const t0 = Date.now();
+      try {
+        const res = await fetch(`${forgeUrl}/v1/models`, { headers: { Authorization: `Bearer ${forgeKey}` }, signal: AbortSignal.timeout(5000) });
+        results.manus_forge = { status: res.ok ? 'ACTIVE' : 'DEGRADED', latency_ms: Date.now() - t0 };
+      } catch { results.manus_forge = { status: 'DEGRADED', latency_ms: Date.now() - t0 }; }
+    }
+
+    return {
+      checked_at: new Date().toISOString(),
+      total_latency_ms: Date.now() - start,
+      services: results,
+      summary: {
+        active: Object.values(results).filter(r => r.status === 'ACTIVE').length,
+        degraded: Object.values(results).filter(r => r.status === 'DEGRADED').length,
+        blocked: Object.values(results).filter(r => ['BLOCKED_CONNECTOR', 'NOT_CONFIGURED', 'AUTH_FAILED'].includes(r.status)).length,
+      },
+    };
+  }),
 });

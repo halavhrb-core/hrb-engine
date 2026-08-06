@@ -38,7 +38,26 @@ const REAL_DATA_PATH_PREFIXES = [
   "spareParts.",
   "invoices.",
   "trips.",
+  "accounting.",
+  "chartOfAccounts.",
+  "inventory.",
+  "hr.",
+  "projects.",
+  "appModules.",
+  "integrations.",
+  "aiProviders.",
+  "aiOrchestrator.",
+  "apiKeys.",
 ];
+
+function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {
+  if (!REAL_DATA_PATH_PREFIXES.some(prefix => path.startsWith(prefix))) return;
+  resolveTenantId(user);
+  throw new TRPCError({
+    code: "PRECONDITION_FAILED",
+    message: "بوابة البيانات الحقيقية مغلقة مؤقتاً حتى اكتمال عزل الاستعلامات واختبارات المستأجرين",
+  });
+}
 
 /**
  * Legacy routes that still import `publicProcedure` are no longer public.
@@ -53,13 +72,7 @@ const publicPolicy = t.middleware(async opts => {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
 
-  if (REAL_DATA_PATH_PREFIXES.some(prefix => path.startsWith(prefix))) {
-    resolveTenantId(opts.ctx.user);
-    throw new TRPCError({
-      code: "PRECONDITION_FAILED",
-      message: "بوابة البيانات الحقيقية مغلقة مؤقتاً حتى اكتمال عزل الاستعلامات واختبارات المستأجرين",
-    });
-  }
+  assertLegacyBusinessRouteClosed(path, opts.ctx.user);
 
   return opts.next({
     ctx: {
@@ -75,6 +88,9 @@ const requireUser = t.middleware(async opts => {
   if (!opts.ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
+
+  assertLegacyBusinessRouteClosed(opts.path ?? "", opts.ctx.user);
+
   return opts.next({
     ctx: {
       ...opts.ctx,
@@ -97,7 +113,7 @@ const requireTenant = t.middleware(async opts => {
   });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser);
+export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
 
 export const adminProcedure = t.procedure.use(

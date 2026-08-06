@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
+const CONSENT_POLICY_VERSION = "HRB-PDPL-2026-08-07-v1" as const;
+
 const LABELS: Record<string, { title: string; description: string }> = {
   ai_external_processing: {
     title: "المستشار الذكي الخارجي",
@@ -92,7 +94,7 @@ export default function PrivacyCenter() {
                   <Button
                     className="w-full"
                     disabled={!policy.data?.version || grant.isPending}
-                    onClick={() => policy.data?.version && grant.mutate({ purpose, policyVersion: policy.data.version })}
+                    onClick={() => grant.mutate({ purpose, policyVersion: CONSENT_POLICY_VERSION })}
                   >
                     أوافق على هذا الغرض
                   </Button>

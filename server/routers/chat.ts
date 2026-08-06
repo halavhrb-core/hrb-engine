@@ -65,10 +65,11 @@ export const chatRouter = router({
       allowExternalProcessing: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {
-      await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
+      const userId = ctx.user!.id;
+      await assertUserConsent(ctx.tenantId, userId, "ai_external_processing");
       assertExternalTextAllowed(input.message, input.allowExternalProcessing);
       const correlationId = randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
-      const history = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
+      const history = await loadSession(ctx.tenantId, userId, input.sessionId);
 
       const messages: ChatMessage[] = [
         {
@@ -83,7 +84,7 @@ export const chatRouter = router({
         const result = await hrbChatCompletion({
           messages,
           tenant_id: ctx.tenantId,
-          user_id: String(ctx.user.id),
+          user_id: String(userId),
           session_id: input.sessionId,
           external_processing_approved: true,
         });
@@ -91,7 +92,7 @@ export const chatRouter = router({
 
         await saveMessage({
           tenantId: ctx.tenantId,
-          userId: ctx.user.id,
+          userId,
           sessionId: input.sessionId,
           sector: input.sector,
           role: "user",
@@ -100,7 +101,7 @@ export const chatRouter = router({
         });
         await saveMessage({
           tenantId: ctx.tenantId,
-          userId: ctx.user.id,
+          userId,
           sessionId: input.sessionId,
           sector: input.sector,
           role: "assistant",
@@ -124,7 +125,7 @@ export const chatRouter = router({
       limit: z.number().int().min(1).max(50).default(20),
     }))
     .query(async ({ ctx, input }) => {
-      const messages = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
+      const messages = await loadSession(ctx.tenantId, ctx.user!.id, input.sessionId);
       return { messages: messages.slice(-input.limit) };
     }),
 

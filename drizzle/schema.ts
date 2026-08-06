@@ -438,3 +438,38 @@ export const branches = pgTable('branches', {
   isActive: boolean('is_active').notNull().default(true),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
+
+// ── تسجيلات صوتية ──────────────────────────────────────────────────────────
+export const voiceRecordings = pgTable('voice_recordings', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  userId: integer('user_id').notNull(),
+  sessionId: varchar('session_id', { length: 64 }).notNull(),
+  storageKey: varchar('storage_key', { length: 255 }).notNull(),
+  storageUrl: varchar('storage_url', { length: 500 }),
+  durationMs: integer('duration_ms'),
+  mimeType: varchar('mime_type', { length: 50 }).default('audio/webm'),
+  fileSizeBytes: integer('file_size_bytes'),
+  transcript: text('transcript'),
+  transcriptLang: varchar('transcript_lang', { length: 10 }),
+  status: varchar('status', { length: 30 }).notNull().default('pending'), // pending, uploading, transcribing, completed, failed
+  correlationId: varchar('correlation_id', { length: 20 }),
+  errorDetail: text('error_detail'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── جلسات المحادثة ──────────────────────────────────────────────────────────
+export const chatSessions = pgTable('chat_sessions', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  userId: integer('user_id').notNull(),
+  sessionId: varchar('session_id', { length: 64 }).notNull(),
+  sector: varchar('sector', { length: 50 }),
+  role: varchar('role', { length: 20 }).notNull(), // user | assistant | system
+  content: text('content').notNull(),
+  provider: varchar('provider', { length: 30 }),
+  model: varchar('model', { length: 50 }),
+  tokensUsed: integer('tokens_used'),
+  correlationId: varchar('correlation_id', { length: 20 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});

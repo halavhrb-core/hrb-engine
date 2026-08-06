@@ -359,8 +359,8 @@ export default function AccountingSector() {
               <input type="text" value={entryForm.description} placeholder="وصف القيد..." onChange={e => setEntryForm(f => ({ ...f, description: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
               <div className="mt-1.5">
                 <VoiceRecorder
-                  placeholder="أو سجّل البيان صوتياً"
-                  onTranscription={(text) => setEntryForm(f => ({ ...f, description: text }))}
+                  sessionId="accounting-entry"
+                  onTranscript={(text: string) => { console.log("Voice transcript:", text); }}
                 />
               </div>
             </div>

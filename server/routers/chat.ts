@@ -1,125 +1,112 @@
 /**
- * HRB Chat Router — موحد لجميع مساعدي القطاعات
- * - يستخدم hrbChatCompletion (OpenAI → DeepSeek → Manus Forge)
- * - يحفظ سياق المحادثة حسب tenant_id + user_id + session_id
- * - لا يرسل الطلب من المتصفح مباشرة إلى أي مزود
- * - لا يكشف اسم المزود أو الخطأ التقني للعميل
+ * HRB Chat Router — PostgreSQL session persistence
+ * - يحفظ سياق المحادثة في chat_sessions (PostgreSQL)
+ * - يستخدم hrbChatCompletion (OpenAI → DeepSeek → Arabic fallback)
+ * - لا Map ولا In-Memory session store في production
+ * - tenant isolation عبر resolveTenantId
  */
-
 import { z } from 'zod';
-import { router, protectedProcedure, publicProcedure } from '../_core/trpc';
+import { router, protectedProcedure } from '../_core/trpc';
 import { hrbChatCompletion, aiErrorToArabic, getProviderState } from '../_core/aiProviderAdapter';
 import type { ChatMessage } from '../_core/aiProviderAdapter';
-import { resolveTenantId } from "../_core/tenant";
+import { resolveTenantId } from '../_core/tenant';
+import { getDb } from '../db';
+import { randomUUID } from 'crypto';
 
-// In-memory session store (يُستبدل بـ PostgreSQL عند توفر الاتصال)
-const sessionStore = new Map<string, ChatMessage[]>();
+/** Load session history from PostgreSQL */
+async function loadSession(tenantId: string, userId: number, sessionId: string): Promise<ChatMessage[]> {
+  const db = await getDb();
+  if (!db) return [];
+  try {
+    const result = await db.execute({
+      sql: `SELECT role, content FROM chat_sessions
+            WHERE tenant_id = $1 AND user_id = $2 AND session_id = $3
+            ORDER BY created_at ASC LIMIT 50`,
+      params: [tenantId, userId, sessionId],
+    } as any);
+    return (result.rows ?? []).map((r: any) => ({ role: r.role, content: r.content }));
+  } catch { return []; }
+}
 
-const SECTOR_SYSTEM_PROMPTS: Record<string, string> = {
-  logistics: 'أنت مساعد لوجستي متخصص في إدارة الشحنات والأساطيل والسائقين. أجب باللغة العربية بشكل مختصر ومفيد.',
-  accounting: 'أنت مساعد محاسبي متخصص في القيود والفواتير وZATCA والتقارير المالية. أجب باللغة العربية.',
-  hr: 'أنت مساعد موارد بشرية متخصص في الموظفين والرواتب والإجازات. أجب باللغة العربية.',
-  legal: 'أنت مستشار قانوني متخصص في الأنظمة السعودية والعقود التجارية. أجب باللغة العربية.',
-  reports: 'أنت محلل بيانات متخصص في تقارير الأعمال والإحصاءات. أجب باللغة العربية.',
-  sales: 'أنت مساعد مبيعات متخصص في العروض والعملاء والعقود. أجب باللغة العربية.',
-  general: 'أنت مساعد HRB الذكي لإدارة الأعمال. أجب باللغة العربية بشكل مختصر ومفيد.',
-};
+/** Save a message to PostgreSQL */
+async function saveMessage(tenantId: string, userId: number, sessionId: string, msg: ChatMessage & { sector?: string; provider?: string; model?: string; tokensUsed?: number; correlationId?: string }) {
+  const db = await getDb();
+  if (!db) return;
+  try {
+    await db.execute({
+      sql: `INSERT INTO chat_sessions (tenant_id, user_id, session_id, sector, role, content, provider, model, tokens_used, correlation_id, created_at)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+      params: [tenantId, userId, sessionId, msg.sector ?? null, msg.role, msg.content, msg.provider ?? null, msg.model ?? null, msg.tokensUsed ?? null, msg.correlationId ?? null, Date.now()],
+    } as any);
+  } catch { /* log silently */ }
+}
 
 export const chatRouter = router({
-  // حالة المزودين
-  providerStatus: publicProcedure.query(() => {
-    return {
-      openai: getProviderState('openai'),
-      deepseek: getProviderState('deepseek'),
-      manus_forge: getProviderState('manus-forge'),
-    };
-  }),
-
-  // إرسال رسالة
+  /** Send a message and get AI response */
   send: protectedProcedure
     .input(z.object({
-      sector: z.enum(['logistics', 'accounting', 'hr', 'legal', 'reports', 'sales', 'general']).default('general'),
       message: z.string().min(1).max(4000),
-      session_id: z.string().default('default'),
+      sessionId: z.string().min(1),
+      sector: z.string().optional(),
     }))
-    .mutation(async ({ input, ctx }) => {
-      const userId = ctx.user?.id ?? 'anonymous';
+    .mutation(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user as any);
-      const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
+      const userId = ctx.user!.id;
+      const correlationId = randomUUID().substring(0, 8).toUpperCase();
 
-      // استرجاع سياق المحادثة
-      const history = sessionStore.get(sessionKey) ?? [];
+      // Load history from PostgreSQL
+      const history = await loadSession(tenantId, userId, input.sessionId);
 
-      // بناء الرسائل
-      const systemPrompt = SECTOR_SYSTEM_PROMPTS[input.sector] ?? SECTOR_SYSTEM_PROMPTS.general;
-      const messages: ChatMessage[] = [
-        { role: 'system', content: systemPrompt },
-        ...history.slice(-10), // آخر 10 رسائل للسياق
-        { role: 'user', content: input.message },
-      ];
+      // Save user message
+      await saveMessage(tenantId, userId, input.sessionId, {
+        role: 'user', content: input.message, sector: input.sector, correlationId,
+      });
+
+      // Build messages for AI
+      const systemPrompt: ChatMessage = {
+        role: 'system',
+        content: `أنت مساعد منصة HRB لقطاع ${input.sector ?? 'عام'}. أجب بالعربية بإيجاز ودقة. لا تكشف تفاصيل تقنية أو أسماء مزودين.`,
+      };
+      const messages: ChatMessage[] = [systemPrompt, ...history.slice(-10), { role: 'user', content: input.message }];
 
       try {
-        const result = await hrbChatCompletion({
-          messages,
-          tenant_id: tenantId,
-          user_id: String(userId),
-          session_id: input.session_id,
+        const result = await hrbChatCompletion({ messages, tenant_id: tenantId, user_id: String(userId), session_id: input.sessionId });
+        const reply = result.choices[0]?.message?.content ?? 'لم أتمكن من المعالجة';
+
+        // Save assistant reply
+        await saveMessage(tenantId, userId, input.sessionId, {
+          role: 'assistant', content: reply, sector: input.sector,
+          provider: result._hrb.provider_used, model: "gpt-4o-mini",
+          tokensUsed: result.usage?.total_tokens, correlationId,
         });
 
-        const assistantMessage = result.choices[0]?.message?.content ?? '';
-
-        // حفظ السياق (user + assistant)
-        const updatedHistory: ChatMessage[] = [
-          ...history,
-          { role: 'user', content: input.message },
-          { role: 'assistant', content: assistantMessage },
-        ];
-        // احتفظ بآخر 20 رسالة فقط
-        sessionStore.set(sessionKey, updatedHistory.slice(-20));
-
-        return {
-          ok: true,
-          message: assistantMessage,
-          session_id: input.session_id,
-          // لا نُرسل _hrb للعميل
-        };
+        return { reply, correlationId, status: 'success' as const };
       } catch (err) {
-        const { message, correlation_id } = aiErrorToArabic(err);
-        return {
-          ok: false,
-          message,
-          correlation_id,
-          session_id: input.session_id,
-        };
+        const arabicErr = aiErrorToArabic(err);
+        return { reply: arabicErr, correlationId, status: 'error' as const };
       }
     }),
 
-  // مسح سياق المحادثة
-  clearSession: protectedProcedure
+  /** Get session history */
+  history: protectedProcedure
     .input(z.object({
-      sector: z.string().default('general'),
-      session_id: z.string().default('default'),
+      sessionId: z.string().min(1),
+      limit: z.number().min(1).max(50).default(20),
     }))
-    .mutation(({ input, ctx }) => {
-      const userId = ctx.user?.id ?? 'anonymous';
+    .query(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user as any);
-      const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
-      sessionStore.delete(sessionKey);
-      return { ok: true };
+      const messages = await loadSession(tenantId, ctx.user!.id, input.sessionId);
+      return { messages: messages.slice(-input.limit) };
     }),
 
-  // استرجاع سياق المحادثة
-  getHistory: protectedProcedure
-    .input(z.object({
-      sector: z.string().default('general'),
-      session_id: z.string().default('default'),
-    }))
-    .query(({ input, ctx }) => {
-      const userId = ctx.user?.id ?? 'anonymous';
-      const tenantId = resolveTenantId(ctx.user as any);
-      const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
-      const history = sessionStore.get(sessionKey) ?? [];
-      // نُرجع فقط user/assistant (لا system)
-      return history.filter(m => m.role !== 'system');
-    }),
+  /** Get AI provider status (safe for frontend) */
+  providerStatus: protectedProcedure.query(() => {
+    const openaiState = getProviderState('openai');
+    const deepseekState = getProviderState('deepseek');
+    const bestState = openaiState === 'ACTIVE' ? 'ACTIVE' : deepseekState === 'ACTIVE' ? 'ACTIVE' : openaiState;
+    return {
+      available: bestState === 'ACTIVE',
+      status: bestState,
+    };
+  }),
 });

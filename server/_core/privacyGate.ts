@@ -14,7 +14,7 @@ export function detectSensitiveData(text: string): string[] {
     item.pattern.lastIndex = 0;
     if (item.pattern.test(text)) findings.add(item.label);
   }
-  return [...findings];
+  return Array.from(findings);
 }
 
 export function assertExternalTextAllowed(text: string, consent: boolean): void {

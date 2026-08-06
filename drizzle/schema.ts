@@ -139,17 +139,7 @@ export const invoices = pgTable("invoices", {
 export type Invoice = typeof invoices.$inferSelect;
 
 // ── Spare Parts ──
-export const spareParts = pgTable("spareparts", {
-  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
-  name: varchar("name", { length: 100 }).notNull(),
-  partNumber: varchar("partnumber", { length: 30 }),
-  category: varchar("category", { length: 50 }),
-  quantity: integer("quantity").default(0),
-  unitPrice: numeric("unitprice", { precision: 10, scale: 2 }),
-  minStock: integer("minstock").default(5),
-  createdAt: timestamp("createdat").defaultNow().notNull(),
-});
-export type SparePart = typeof spareParts.$inferSelect;
+// [SUPERSEDED] spareParts moved to spare_parts table below with full schema
 
 // ── Dead Letter Queue — BND-36 ──
 export const deadLetterQueue = pgTable("dead_letter_queue", {
@@ -314,3 +304,137 @@ export const drivers = pgTable('drivers', {
 export type Driver = typeof drivers.$inferSelect;
 export type InsertDriver = typeof drivers.$inferInsert;
 
+
+// ══════════════════════════════════════════════════════════════════════════════
+// قوالب العميل التجريبي — قطع الغيار والسوبرماركت
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── قطع الغيار (Spare Parts) ──────────────────────────────────────────────
+export const spareParts = pgTable('spare_parts', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  sku: varchar('sku', { length: 50 }).notNull(),
+  barcode: varchar('barcode', { length: 50 }),
+  originalPartNumber: varchar('original_part_number', { length: 100 }),
+  alternatePartNumber: varchar('alternate_part_number', { length: 100 }),
+  name: varchar('name', { length: 255 }).notNull(),
+  nameEn: varchar('name_en', { length: 255 }),
+  brand: varchar('brand', { length: 100 }),
+  category: varchar('category', { length: 100 }),
+  // التوافق
+  compatibleMake: varchar('compatible_make', { length: 100 }),
+  compatibleModel: varchar('compatible_model', { length: 100 }),
+  compatibleYearFrom: integer('compatible_year_from'),
+  compatibleYearTo: integer('compatible_year_to'),
+  compatibleEngine: varchar('compatible_engine', { length: 100 }),
+  // التسعير
+  costPrice: numeric('cost_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  sellPrice: numeric('sell_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  vatRate: numeric('vat_rate', { precision: 5, scale: 2 }).default('15'),
+  // المخزون
+  warehouseId: integer('warehouse_id'),
+  branchId: integer('branch_id'),
+  quantity: integer('quantity').notNull().default(0),
+  minQuantity: integer('min_quantity').default(0),
+  reorderPoint: integer('reorder_point').default(0),
+  // التتبع
+  serialNumber: varchar('serial_number', { length: 100 }),
+  batchNumber: varchar('batch_number', { length: 100 }),
+  warrantyMonths: integer('warranty_months').default(0),
+  supplierId: integer('supplier_id'),
+  // الحالة
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── حركات قطع الغيار ──────────────────────────────────────────────────────
+export const sparePartMovements = pgTable('spare_part_movements', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  partId: integer('part_id').notNull(),
+  movementType: varchar('movement_type', { length: 30 }).notNull(), // purchase, sale, return_purchase, return_sale, damage, adjustment, transfer
+  quantity: integer('quantity').notNull(),
+  unitCost: numeric('unit_cost', { precision: 12, scale: 2 }),
+  unitPrice: numeric('unit_price', { precision: 12, scale: 2 }),
+  referenceNumber: varchar('reference_number', { length: 50 }),
+  journalEntryId: integer('journal_entry_id'), // ربط بشجرة الحسابات
+  notes: text('notes'),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── السوبرماركت (Grocery Items) ──────────────────────────────────────────
+export const groceryItems = pgTable('grocery_items', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  barcode: varchar('barcode', { length: 50 }).notNull(),
+  plu: varchar('plu', { length: 20 }),
+  name: varchar('name', { length: 255 }).notNull(),
+  nameEn: varchar('name_en', { length: 255 }),
+  category: varchar('category', { length: 100 }),
+  unit: varchar('unit', { length: 20 }).notNull().default('piece'), // piece, kg, liter, box
+  weight: numeric('weight', { precision: 10, scale: 3 }),
+  // التسعير
+  costPrice: numeric('cost_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  sellPrice: numeric('sell_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  vatRate: numeric('vat_rate', { precision: 5, scale: 2 }).default('15'),
+  // المخزون والصلاحية
+  quantity: integer('quantity').notNull().default(0),
+  minQuantity: integer('min_quantity').default(0),
+  batchNumber: varchar('batch_number', { length: 100 }),
+  expiryDate: varchar('expiry_date', { length: 10 }), // YYYY-MM-DD
+  expiryAlertDays: integer('expiry_alert_days').default(30),
+  // الفرع والمخزن
+  warehouseId: integer('warehouse_id'),
+  branchId: integer('branch_id'),
+  supplierId: integer('supplier_id'),
+  // الحالة
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── حركات السوبرماركت ──────────────────────────────────────────────────────
+export const groceryMovements = pgTable('grocery_movements', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  itemId: integer('item_id').notNull(),
+  movementType: varchar('movement_type', { length: 30 }).notNull(), // purchase, sale, return, waste, adjustment, transfer
+  quantity: integer('quantity').notNull(),
+  unitCost: numeric('unit_cost', { precision: 12, scale: 2 }),
+  unitPrice: numeric('unit_price', { precision: 12, scale: 2 }),
+  discount: numeric('discount', { precision: 12, scale: 2 }).default('0'),
+  referenceNumber: varchar('reference_number', { length: 50 }),
+  journalEntryId: integer('journal_entry_id'),
+  notes: text('notes'),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── الموردون ──────────────────────────────────────────────────────────────
+export const suppliers = pgTable('suppliers', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  phone: varchar('phone', { length: 20 }),
+  email: varchar('email', { length: 255 }),
+  address: text('address'),
+  taxNumber: varchar('tax_number', { length: 30 }),
+  commercialReg: varchar('commercial_reg', { length: 30 }),
+  paymentTerms: varchar('payment_terms', { length: 50 }),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── الفروع ──────────────────────────────────────────────────────────────────
+export const branches = pgTable('branches', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  address: text('address'),
+  phone: varchar('phone', { length: 20 }),
+  managerId: integer('manager_id'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});

@@ -10,6 +10,7 @@ import { z } from 'zod';
 import { router, protectedProcedure, publicProcedure } from '../_core/trpc';
 import { hrbChatCompletion, aiErrorToArabic, getProviderState } from '../_core/aiProviderAdapter';
 import type { ChatMessage } from '../_core/aiProviderAdapter';
+import { resolveTenantId } from "../_core/tenant";
 
 // In-memory session store (يُستبدل بـ PostgreSQL عند توفر الاتصال)
 const sessionStore = new Map<string, ChatMessage[]>();
@@ -43,7 +44,7 @@ export const chatRouter = router({
     }))
     .mutation(async ({ input, ctx }) => {
       const userId = ctx.user?.id ?? 'anonymous';
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
 
       // استرجاع سياق المحادثة
@@ -101,7 +102,7 @@ export const chatRouter = router({
     }))
     .mutation(({ input, ctx }) => {
       const userId = ctx.user?.id ?? 'anonymous';
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
       sessionStore.delete(sessionKey);
       return { ok: true };
@@ -115,7 +116,7 @@ export const chatRouter = router({
     }))
     .query(({ input, ctx }) => {
       const userId = ctx.user?.id ?? 'anonymous';
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const sessionKey = `${tenantId}:${userId}:${input.session_id}:${input.sector}`;
       const history = sessionStore.get(sessionKey) ?? [];
       // نُرجع فقط user/assistant (لا system)

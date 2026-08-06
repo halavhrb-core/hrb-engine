@@ -9,6 +9,7 @@
 
 import { z } from 'zod';
 import { router, protectedProcedure } from '../_core/trpc';
+import { resolveTenantId } from '../_core/tenant';
 import { createHash, createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 import { generateCorrelationId } from '../_core/errorHandler';
 
@@ -92,7 +93,7 @@ export const apiKeysRouter = router({
       external_key: z.string().optional(), // مفتاح مزود خارجي
     }))
     .mutation(({ input, ctx }) => {
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const actor = String(ctx.user?.id ?? 'unknown');
 
       const rawKey = input.external_key ?? generateApiKey();
@@ -138,7 +139,7 @@ export const apiKeysRouter = router({
 
   // قائمة المفاتيح (بدون المفتاح الخام)
   list: protectedProcedure.query(({ ctx }) => {
-    const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+    const tenantId = resolveTenantId(ctx.user as any);
     const now = Date.now();
     return Array.from(keyStore.values())
       .filter(k => k.tenant_id === tenantId)
@@ -162,7 +163,7 @@ export const apiKeysRouter = router({
   disable: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(({ input, ctx }) => {
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const key = keyStore.get(input.id);
       if (!key || key.tenant_id !== tenantId) throw new Error('NOT_FOUND');
       key.is_active = false;
@@ -174,7 +175,7 @@ export const apiKeysRouter = router({
   rotate: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(({ input, ctx }) => {
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const key = keyStore.get(input.id);
       if (!key || key.tenant_id !== tenantId) throw new Error('NOT_FOUND');
 
@@ -198,7 +199,7 @@ export const apiKeysRouter = router({
   test: protectedProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ input, ctx }) => {
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       const key = keyStore.get(input.id);
       if (!key || key.tenant_id !== tenantId) throw new Error('NOT_FOUND');
       if (!key.encrypted_key) return { ok: true, message: 'مفتاح HRB داخلي — لا يحتاج اختبار اتصال.' };
@@ -222,7 +223,7 @@ export const apiKeysRouter = router({
   auditLog: protectedProcedure
     .input(z.object({ key_id: z.string().optional() }))
     .query(({ input, ctx }) => {
-      const tenantId = (ctx.user as Record<string, unknown>)?.tenantId as string ?? 'default';
+      const tenantId = resolveTenantId(ctx.user as any);
       return auditLog
         .filter(e => e.tenant_id === tenantId && (!input.key_id || e.key_id === input.key_id))
         .slice(-50)

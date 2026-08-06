@@ -137,9 +137,11 @@ export const voiceRouter = router({
 
       try {
         const audio = await getStoredObjectBuffer(row.storage_key);
+        const arrayBuffer = new ArrayBuffer(audio.byteLength);
+        new Uint8Array(arrayBuffer).set(audio);
         const form = new FormData();
         form.append("model", model);
-        form.append("file", new Blob([audio], { type: row.mime_type }), `recording-${input.correlationId}.webm`);
+        form.append("file", new Blob([arrayBuffer], { type: row.mime_type }), `recording-${input.correlationId}.webm`);
         form.append("response_format", "json");
 
         const response = await fetch("https://api.openai.com/v1/audio/transcriptions", {

@@ -19,7 +19,7 @@ const PROVIDER_META: Record<ProviderType, ProviderMeta> = {
 export default function AIProvidersPage() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showKeyInput, setShowKeyInput] = useState<number | null>(null);
-  const [keyHint, setKeyHint] = useState('');
+  const [apiKey, setApiKey] = useState('');
   const [newProvider, setNewProvider] = useState<{
     name: string; provider_type: ProviderType; display_name: string;
     api_endpoint: string; model_name: string; max_tokens: number;
@@ -38,13 +38,13 @@ export default function AIProvidersPage() {
     onSuccess: () => { refetch(); toast.success('تم التحديث'); }
   });
   const deleteMut = trpc.aiProviders.delete.useMutation({
-    onSuccess: () => { refetch(); toast.success('تم الحذف'); }
+    onSuccess: () => { refetch(); toast.success('تم تعطيل المزود'); }
   });
   const testMut = trpc.aiProviders.testConnection.useMutation({
     onSuccess: (r) => { refetch(); if (r.success) toast.success(r.message); else toast.error(r.message); }
   });
   const saveKeyMut = trpc.aiProviders.saveApiKey.useMutation({
-    onSuccess: (r) => { refetch(); setShowKeyInput(null); setKeyHint(''); toast.success(r.message); }
+    onSuccess: (r) => { refetch(); if (r.success) { setShowKeyInput(null); setApiKey(''); toast.success(r.message); } else toast.error(r.message); }
   });
 
   const statusIcon = (s: string) =>
@@ -87,7 +87,7 @@ export default function AIProvidersPage() {
         style={{ background: 'oklch(0.65 0.15 75 / 0.08)', borderColor: 'oklch(0.65 0.15 75 / 0.3)' }}>
         <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0" style={{ color: 'oklch(0.65 0.15 75)' }} />
         <p className="text-xs" style={{ color: 'oklch(0.75 0.12 75)' }}>
-          <strong>قاعدة التكلفة:</strong> لا يُستدعى أي API مدفوع تلقائياً. المفاتيح تُحفظ في متغيرات البيئة فقط — لا في قاعدة البيانات ولا في Git.
+          <strong>قاعدة التكلفة:</strong> لا يُستدعى أي API مدفوع تلقائياً. المفاتيح تُشفّر على الخادم ولا يظهر منها بعد الحفظ إلا آخر أربعة أحرف.
         </p>
       </div>
 
@@ -240,7 +240,7 @@ export default function AIProvidersPage() {
                   style={{ borderColor: 'oklch(0.22 0.04 255)', color: p.is_active ? 'oklch(0.58 0.22 25)' : 'oklch(0.55 0.18 145)' }}>
                   {p.is_active ? 'تعطيل' : 'تفعيل'}
                 </button>
-                <button onClick={() => { if (confirm('حذف المزود؟')) deleteMut.mutate({ id: p.id }); }}
+                <button onClick={() => { if (confirm('تعطيل المزود؟')) deleteMut.mutate({ id: p.id }); }}
                   className="px-2 py-1.5 rounded-lg border"
                   style={{ borderColor: 'oklch(0.22 0.04 255)', color: 'oklch(0.58 0.22 25)' }}>
                   <Trash2 className="w-3 h-3" />
@@ -248,14 +248,14 @@ export default function AIProvidersPage() {
               </div>
               {showKeyInput === p.id && (
                 <div className="mt-3 p-3 rounded-xl border" style={{ background: 'oklch(0.09 0.025 255)', borderColor: 'oklch(0.65 0.15 75 / 0.3)' }}>
-                  <p className="text-xs text-yellow-400 mb-2">⚠️ المفتاح لا يُحفظ في قاعدة البيانات — يُخزن في متغيرات البيئة فقط</p>
+                  <p className="text-xs text-yellow-400 mb-2">🔐 أدخل المفتاح الكامل؛ سيُشفّر على الخادم ويظهر آخر 4 أحرف فقط</p>
                   <div className="flex gap-2">
-                    <input type="password" value={keyHint} onChange={e => setKeyHint(e.target.value.slice(-8))}
-                      placeholder="أدخل آخر 4-8 أحرف من المفتاح للتأكيد"
+                    <input type="password" value={apiKey} onChange={e => setApiKey(e.target.value)}
+                      placeholder="أدخل مفتاح API الكامل"
                       className="flex-1 rounded-lg px-3 py-2 text-sm text-white border font-mono"
                       style={{ background: 'oklch(0.13 0.03 255)', borderColor: 'oklch(0.22 0.04 255)' }} />
-                    <button onClick={() => saveKeyMut.mutate({ provider_id: p.id, key_hint: keyHint })}
-                      disabled={keyHint.length < 4 || saveKeyMut.isPending}
+                    <button onClick={() => saveKeyMut.mutate({ provider_id: p.id, api_key: apiKey })}
+                      disabled={apiKey.length < 8 || saveKeyMut.isPending}
                       className="px-3 py-2 rounded-lg text-xs font-bold text-white disabled:opacity-50"
                       style={{ background: 'oklch(0.42 0.22 264)' }}>تأكيد</button>
                   </div>

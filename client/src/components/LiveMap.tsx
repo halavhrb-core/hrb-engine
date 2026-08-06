@@ -48,12 +48,12 @@ export default function LiveMap({
   zoom?: number;
 }) {
   const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.marker.AdvancedMarkerElement[]>([]);
+  const markersRef = useRef<google.maps.Marker[]>([]);
   const circlesRef = useRef<google.maps.Circle[]>([]);
   const defaultCenter = { lat: center?.[0] ?? 24.7136, lng: center?.[1] ?? 46.6753 };
 
   const clearOverlays = useCallback(() => {
-    markersRef.current.forEach(marker => { marker.map = null; });
+    markersRef.current.forEach(marker => marker.setMap(null));
     markersRef.current = [];
     circlesRef.current.forEach(circle => circle.setMap(null));
     circlesRef.current = [];
@@ -66,23 +66,17 @@ export default function LiveMap({
 
     for (const vehicle of vehicles) {
       if (!Number.isFinite(vehicle.lat) || !Number.isFinite(vehicle.lng)) continue;
-      const label = document.createElement("span");
-      label.textContent = String(vehicle.plate || vehicle.label || vehicle.id).slice(0, 40);
-      label.style.cssText = [
-        `background:${vehicle.status === "active" ? "#16a34a" : vehicle.status === "idle" ? "#ca8a04" : "#4b5563"}`,
-        "color:#fff",
-        "padding:4px 8px",
-        "border-radius:12px",
-        "font-size:11px",
-        "font-weight:600",
-        "box-shadow:0 2px 6px rgba(0,0,0,.3)",
-        "white-space:nowrap",
-      ].join(";");
-      const marker = new google.maps.marker.AdvancedMarkerElement({
+      const title = String(vehicle.driver || vehicle.plate || vehicle.label || vehicle.id).slice(0, 80);
+      const marker = new window.google.maps.Marker({
         map,
         position: { lat: vehicle.lat, lng: vehicle.lng },
-        content: label,
-        title: String(vehicle.driver || vehicle.plate || vehicle.id).slice(0, 80),
+        title,
+        label: {
+          text: String(vehicle.plate || vehicle.label || vehicle.id).slice(0, 12),
+          color: "#ffffff",
+          fontSize: "11px",
+          fontWeight: "600",
+        },
       });
       if (onVehicleClick) marker.addListener("click", () => onVehicleClick(vehicle));
       markersRef.current.push(marker);
@@ -90,7 +84,7 @@ export default function LiveMap({
 
     for (const geofence of geofences) {
       if (!Number.isFinite(geofence.lat) || !Number.isFinite(geofence.lng)) continue;
-      const circle = new google.maps.Circle({
+      const circle = new window.google.maps.Circle({
         map,
         center: { lat: geofence.lat, lng: geofence.lng },
         radius: Math.min(Math.max(geofence.radius || 500, 10), 100_000),

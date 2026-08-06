@@ -1,99 +1,100 @@
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/NotFound";
+import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
-// ── Layer 1: Home (Marketing / Landing) ──
-import LandingPage from "./pages/LandingPage";
+// Route-level code splitting keeps the landing page and each business sector isolated.
+// Large reporting, PDF and spreadsheet dependencies are downloaded only when needed.
+const LandingPage = lazy(() => import("./pages/LandingPage"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const SectorHub = lazy(() => import("./pages/SectorHub"));
 
-// ── Layer 2: Dashboard (Command Center) ──
-import Dashboard from "./pages/Dashboard";
+const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
+const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
+const HRSector = lazy(() => import("./pages/sectors/HRSector"));
+const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
+const InventorySector = lazy(() => import("./pages/sectors/InventorySector"));
+const ProjectsSector = lazy(() => import("./pages/sectors/ProjectsSector"));
+const CRMSector = lazy(() => import("./pages/sectors/CRMSector"));
+const MonitoringSector = lazy(() => import("./pages/sectors/MonitoringSector"));
+const IntegrationsSector = lazy(() => import("./pages/sectors/IntegrationsSector"));
+const AISector = lazy(() => import("./pages/sectors/AISector"));
+const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
 
-// ── Layer 2.5: Sector Hub (Sector Selector) ──
-import SectorHub from "./pages/SectorHub";
+const ReadinessPage = lazy(() => import("./pages/ReadinessPage"));
+const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
+const PaymentMethodsPage = lazy(() => import("./pages/settings/PaymentMethodsPage"));
+const PrintTemplatesPage = lazy(() => import("./pages/settings/PrintTemplatesPage"));
+const ActivityLogPage = lazy(() => import("./pages/settings/ActivityLogPage"));
+const SystemSettingsPage = lazy(() => import("./pages/settings/SystemSettingsPage"));
+const AIProvidersPage = lazy(() => import("./pages/settings/AIProvidersPage"));
+const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPage"));
+const NotFound = lazy(() => import("@/pages/NotFound"));
 
-// ── Layer 3: Business Sectors (Isolated) ──
-import LogisticsSector from "./pages/sectors/LogisticsSector";
-import AccountingSector from "./pages/sectors/AccountingSector";
-import HRSector from "./pages/sectors/HRSector";
-import RetailSector from "./pages/sectors/RetailSector";
-import InventorySector from "./pages/sectors/InventorySector";
-import ProjectsSector from "./pages/sectors/ProjectsSector";
-import CRMSector from "./pages/sectors/CRMSector";
-import MonitoringSector from "./pages/sectors/MonitoringSector";
-import IntegrationsSector from "./pages/sectors/IntegrationsSector";
-import AISector from "./pages/sectors/AISector";
-import MaintenanceSector from "./pages/sectors/MaintenanceSector";
-
-// ── Legacy / Admin ──
-import ReadinessPage from "./pages/ReadinessPage";
-import PlatformOwner from "./pages/admin/PlatformOwner";
-import PaymentMethodsPage from './pages/settings/PaymentMethodsPage';
-import PrintTemplatesPage from './pages/settings/PrintTemplatesPage';
-import ActivityLogPage from './pages/settings/ActivityLogPage';
-import SystemSettingsPage from './pages/settings/SystemSettingsPage';
-import AIProvidersPage from './pages/settings/AIProvidersPage';
-import MicrosoftOAuthPage from './pages/settings/MicrosoftOAuthPage';
+function RouteLoading() {
+  return (
+    <main
+      className="min-h-screen flex items-center justify-center bg-background px-6"
+      dir="rtl"
+      role="status"
+      aria-live="polite"
+      aria-label="جاري تحميل الصفحة"
+    >
+      <div className="flex flex-col items-center gap-4 text-center">
+        <div
+          className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin"
+          aria-hidden="true"
+        />
+        <div>
+          <p className="font-semibold text-foreground">جاري تحميل القسم</p>
+          <p className="mt-1 text-sm text-muted-foreground">يتم تحميل الأدوات المطلوبة فقط</p>
+        </div>
+      </div>
+    </main>
+  );
+}
 
 function Router() {
   return (
     <Switch>
-      {/* Layer 1: Home */}
       <Route path="/" component={LandingPage} />
-
-      {/* Layer 2: Dashboard */}
       <Route path="/dashboard" component={Dashboard} />
-
-      {/* Layer 2.5: Sector Hub */}
       <Route path="/hub" component={SectorHub} />
 
-      {/* Layer 3: Sectors — each isolated */}
       <Route path="/sectors/logistics" component={LogisticsSector} />
       <Route path="/sectors/logistics/:rest*" component={LogisticsSector} />
-
       <Route path="/sectors/accounting" component={AccountingSector} />
       <Route path="/sectors/accounting/:rest*" component={AccountingSector} />
-
       <Route path="/sectors/hr" component={HRSector} />
       <Route path="/sectors/hr/:rest*" component={HRSector} />
-
       <Route path="/sectors/retail" component={RetailSector} />
       <Route path="/sectors/retail/:rest*" component={RetailSector} />
-
       <Route path="/sectors/inventory" component={InventorySector} />
       <Route path="/sectors/inventory/:rest*" component={InventorySector} />
-
       <Route path="/sectors/projects" component={ProjectsSector} />
       <Route path="/sectors/projects/:rest*" component={ProjectsSector} />
-
       <Route path="/sectors/crm" component={CRMSector} />
       <Route path="/sectors/crm/:rest*" component={CRMSector} />
-
       <Route path="/sectors/monitoring" component={MonitoringSector} />
       <Route path="/sectors/monitoring/:rest*" component={MonitoringSector} />
-
       <Route path="/sectors/integrations" component={IntegrationsSector} />
       <Route path="/sectors/integrations/:rest*" component={IntegrationsSector} />
-
       <Route path="/sectors/ai" component={AISector} />
       <Route path="/sectors/ai/:rest*" component={AISector} />
-      
-        <Route path="/settings/payment-methods" component={PaymentMethodsPage} />
-        <Route path="/settings/print-templates" component={PrintTemplatesPage} />
-        <Route path="/settings/activity-log" component={ActivityLogPage} />
-        <Route path="/settings" component={SystemSettingsPage} />
-        <Route path="/settings/ai-providers" component={AIProvidersPage} />
-        <Route path="/settings/microsoft-oauth" component={MicrosoftOAuthPage} />
-        <Route path="/sectors/maintenance" component={MaintenanceSector} />
+      <Route path="/sectors/maintenance" component={MaintenanceSector} />
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
-      {/* Admin */}
+      <Route path="/settings/payment-methods" component={PaymentMethodsPage} />
+      <Route path="/settings/print-templates" component={PrintTemplatesPage} />
+      <Route path="/settings/activity-log" component={ActivityLogPage} />
+      <Route path="/settings/ai-providers" component={AIProvidersPage} />
+      <Route path="/settings/microsoft-oauth" component={MicrosoftOAuthPage} />
+      <Route path="/settings" component={SystemSettingsPage} />
+
       <Route path="/admin/readiness" component={ReadinessPage} />
       <Route path="/admin/platform" component={PlatformOwner} />
-
-      {/* 404 */}
       <Route component={NotFound} />
     </Switch>
   );
@@ -102,9 +103,11 @@ function Router() {
 export default function App() {
   return (
     <ErrorBoundary>
-        <ThemeProvider defaultTheme="dark">
+      <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
-          <Router />
+          <Suspense fallback={<RouteLoading />}>
+            <Router />
+          </Suspense>
           <Toaster />
         </TooltipProvider>
       </ThemeProvider>

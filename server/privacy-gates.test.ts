@@ -1,10 +1,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { CONSENT_POLICY_VERSION, LEGAL_DATA_GATE_NAME_AR } from "./_core/legalDataAdmission";
 import { detectSensitiveData } from "./_core/privacyGate";
 import { resolveTenantId } from "./_core/tenant";
 
-describe("HRB privacy and isolation gates", () => {
+describe("HRB privacy, admission, and isolation gates", () => {
   it("rejects missing, default, and numeric fallback tenants", () => {
     expect(() => resolveTenantId(null)).toThrow();
     expect(() => resolveTenantId({ tenantId: "" } as any)).toThrow();
@@ -39,9 +40,39 @@ describe("HRB privacy and isolation gates", () => {
     }
   });
 
-  it("compiles legacy business data routes closed", () => {
+  it("compiles all legacy business-data routes closed", () => {
     const content = fs.readFileSync(path.join(process.cwd(), "server/_core/trpc.ts"), "utf8");
-    expect(content).toContain("بوابة البيانات الحقيقية مغلقة مؤقتاً");
+    expect(content).toContain(LEGAL_DATA_GATE_NAME_AR);
     expect(content).toContain("REAL_DATA_PATH_PREFIXES");
+    expect(content).toContain("admittedTenantProcedure");
+    expect(content).toContain('"accounting."');
+    expect(content).toContain('"integrations."');
+  });
+
+  it("requires a versioned and revocable consent model", () => {
+    expect(CONSENT_POLICY_VERSION).toMatch(/^HRB-PDPL-/);
+    const content = fs.readFileSync(path.join(process.cwd(), "server/_core/systemRouter.ts"), "utf8");
+    expect(content).toContain("grantConsent");
+    expect(content).toContain("revokeConsent");
+    expect(content).toContain("ownerActivationIsNotUserConsent");
+  });
+
+  it("uses direct restricted Google Maps configuration without Forge proxy", () => {
+    const clientMap = fs.readFileSync(path.join(process.cwd(), "client/src/components/Map.tsx"), "utf8");
+    const serverMap = fs.readFileSync(path.join(process.cwd(), "server/_core/map.ts"), "utf8");
+    expect(clientMap).toContain("VITE_GOOGLE_MAPS_BROWSER_KEY");
+    expect(clientMap).toContain("auth_referrer_policy=origin");
+    expect(clientMap).not.toContain("BUILT_IN_FORGE");
+    expect(serverMap).toContain("GOOGLE_MAPS_SERVER_API_KEY");
+    expect(serverMap).not.toContain("BUILT_IN_FORGE");
+  });
+
+  it("keeps legal-data admission migration non-destructive and fail-closed", () => {
+    const migration = fs.readFileSync(path.join(process.cwd(), "drizzle/0005_legal_data_admission.sql"), "utf8");
+    expect(migration).toContain("legal_data_admissions");
+    expect(migration).toContain("consent_events");
+    expect(migration).toContain("DEFAULT 'LOCKED'");
+    expect(migration).not.toMatch(/\bDROP\b/i);
+    expect(migration).not.toMatch(/\bTRUNCATE\b/i);
   });
 });

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
-import { CheckCircle2, Loader2, Mic, Square, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, Mic, ShieldCheck, Square, XCircle } from "lucide-react";
+import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
 
@@ -21,21 +21,23 @@ const MIME_CANDIDATES = ["audio/webm", "audio/mp4", "audio/ogg"] as const;
 export default function VoiceRecorder({ sessionId, onTranscript }: { sessionId: string; onTranscript?: (text: string) => void }) {
   const [state, setState] = useState<RecordingState>("idle");
   const [transcript, setTranscript] = useState("");
-  const [recordingConsent, setRecordingConsent] = useState(false);
-  const [externalConsent, setExternalConsent] = useState(false);
   const mediaRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const startedAtRef = useRef<number>(0);
 
+  const consent = trpc.system.consentStatus.useQuery(undefined, { retry: false });
   const uploadMutation = trpc.voice.getUploadUrl.useMutation();
   const confirmMutation = trpc.voice.confirmUpload.useMutation();
   const transcribeMutation = trpc.voice.transcribe.useMutation();
 
+  const recordingApproved = consent.data?.purposes.voice_recording === true;
+  const externalApproved = consent.data?.purposes.voice_external_processing === true;
+  const voiceReady = recordingApproved && externalApproved;
   const supportedMimeType = () => MIME_CANDIDATES.find(type => MediaRecorder.isTypeSupported(type)) ?? "audio/webm";
 
   const startRecording = async () => {
-    if (!recordingConsent || !externalConsent) {
-      toast.error("يلزم اعتماد إقراري التسجيل والمعالجة قبل البدء");
+    if (!voiceReady) {
+      toast.error("اعتمد موافقات الصوت من مركز الخصوصية أولاً");
       return;
     }
     try {
@@ -79,31 +81,18 @@ export default function VoiceRecorder({ sessionId, onTranscript }: { sessionId: 
         recordingConsent: true,
       });
 
-      const response = await fetch(upload.uploadUrl, {
-        method: "PUT",
-        body: blob,
-        headers: upload.requiredHeaders,
-      });
+      const response = await fetch(upload.uploadUrl, { method: "PUT", body: blob, headers: upload.requiredHeaders });
       if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
-
-      await confirmMutation.mutateAsync({
-        correlationId: upload.correlationId,
-        storageKey: upload.storageKey,
-      });
+      await confirmMutation.mutateAsync({ correlationId: upload.correlationId, storageKey: upload.storageKey });
 
       setState("transcribing");
-      const result = await transcribeMutation.mutateAsync({
-        correlationId: upload.correlationId,
-        allowExternalProcessing: true,
-      });
+      const result = await transcribeMutation.mutateAsync({ correlationId: upload.correlationId, allowExternalProcessing: true });
       setTranscript(result.transcript);
       onTranscript?.(result.transcript);
       setState("completed");
-      setRecordingConsent(false);
-      setExternalConsent(false);
       toast.success("تم حفظ التسجيل وتحويله إلى نص");
     } catch (error) {
-      console.error(import.meta.env.DEV ? error : "VOICE_FLOW_FAILED");
+      if (import.meta.env.DEV) console.error(error);
       setState("failed");
       toast.error("تعذر حفظ التسجيل أو تحويله");
     }
@@ -119,7 +108,7 @@ export default function VoiceRecorder({ sessionId, onTranscript }: { sessionId: 
           size="sm"
           variant={state === "recording" ? "destructive" : "outline"}
           onClick={state === "recording" ? stopRecording : startRecording}
-          disabled={busy || (!recordingConsent || !externalConsent)}
+          disabled={busy || !voiceReady}
           className="shrink-0"
         >
           {state === "recording" ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -131,14 +120,12 @@ export default function VoiceRecorder({ sessionId, onTranscript }: { sessionId: 
         <StateIcon className={`h-5 w-5 shrink-0 ${state === "completed" ? "text-green-500" : state === "failed" ? "text-red-500" : state === "recording" ? "animate-pulse text-red-500" : state === "idle" ? "text-gray-400" : "animate-spin text-blue-500"}`} />
       </div>
 
-      <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-300">
-        <Checkbox checked={recordingConsent} onCheckedChange={value => setRecordingConsent(value === true)} />
-        <span>أوافق على تسجيل صوتي وحفظه في تخزين HRB المشفر ضمن مؤسستي.</span>
-      </label>
-      <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-300">
-        <Checkbox checked={externalConsent} onCheckedChange={value => setExternalConsent(value === true)} />
-        <span>أوافق على إرسال التسجيل إلى مزود تحويل صوت خارجي، وأقر أنه خالٍ من بيانات لا يلزم معالجتها.</span>
-      </label>
+      {!voiceReady && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-200">
+          <span>موافقات التسجيل والمعالجة الخارجية غير مكتملة.</span>
+          <Link href="/privacy"><Button size="sm" variant="outline"><ShieldCheck className="ml-1 h-4 w-4" />مركز الخصوصية</Button></Link>
+        </div>
+      )}
     </div>
   );
 }

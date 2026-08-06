@@ -2,8 +2,9 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { assertUserConsent } from "../_core/legalDataAdmission";
 import { assertRecordingConsent, assertVoiceExternalProcessingAllowed } from "../_core/privacyGate";
-import { router, tenantProcedure } from "../_core/trpc";
+import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { createPresignedUpload, getStoredObjectBuffer, verifyStoredObject } from "../storage";
 
@@ -15,7 +16,7 @@ function dbUnavailable(): never {
 }
 
 export const voiceRouter = router({
-  getUploadUrl: tenantProcedure
+  getUploadUrl: admittedTenantProcedure
     .input(z.object({
       sessionId: z.string().min(1).max(64),
       mimeType: z.enum(ALLOWED_AUDIO_TYPES),
@@ -24,6 +25,7 @@ export const voiceRouter = router({
       recordingConsent: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {
+      await assertUserConsent(ctx.tenantId, ctx.user.id, "voice_recording");
       assertRecordingConsent(input.recordingConsent);
       const db = await getDb();
       if (!db) dbUnavailable();
@@ -60,11 +62,8 @@ export const voiceRouter = router({
       };
     }),
 
-  confirmUpload: tenantProcedure
-    .input(z.object({
-      correlationId: z.string().length(16),
-      storageKey: z.string().min(1).max(500),
-    }))
+  confirmUpload: admittedTenantProcedure
+    .input(z.object({ correlationId: z.string().length(16), storageKey: z.string().min(1).max(500) }))
     .mutation(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) dbUnavailable();
@@ -98,12 +97,10 @@ export const voiceRouter = router({
       return { status: "uploaded" as const, correlationId: input.correlationId };
     }),
 
-  transcribe: tenantProcedure
-    .input(z.object({
-      correlationId: z.string().length(16),
-      allowExternalProcessing: z.literal(true),
-    }))
+  transcribe: admittedTenantProcedure
+    .input(z.object({ correlationId: z.string().length(16), allowExternalProcessing: z.literal(true) }))
     .mutation(async ({ ctx, input }) => {
+      await assertUserConsent(ctx.tenantId, ctx.user.id, "voice_external_processing");
       assertVoiceExternalProcessingAllowed(input.allowExternalProcessing);
       const db = await getDb();
       if (!db) dbUnavailable();
@@ -172,14 +169,11 @@ export const voiceRouter = router({
             AND user_id = ${ctx.user.id}
             AND correlation_id = ${input.correlationId}
         `).catch(() => undefined);
-        throw new TRPCError({
-          code: "BAD_GATEWAY",
-          message: `تعذر تحويل التسجيل إلى نص [${input.correlationId}]`,
-        });
+        throw new TRPCError({ code: "BAD_GATEWAY", message: `تعذر تحويل التسجيل إلى نص [${input.correlationId}]` });
       }
     }),
 
-  list: tenantProcedure
+  list: admittedTenantProcedure
     .input(z.object({
       sessionId: z.string().max(64).optional(),
       limit: z.number().int().min(1).max(50).default(20),

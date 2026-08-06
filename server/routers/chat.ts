@@ -3,8 +3,9 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { aiErrorToArabic, getProviderState, hrbChatCompletion, type ChatMessage } from "../_core/aiProviderAdapter";
+import { assertUserConsent } from "../_core/legalDataAdmission";
 import { assertExternalTextAllowed } from "../_core/privacyGate";
-import { router, tenantProcedure } from "../_core/trpc";
+import { admittedTenantProcedure, router, tenantProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 
 async function requireDb() {
@@ -56,7 +57,7 @@ async function saveMessage(input: {
 }
 
 export const chatRouter = router({
-  send: tenantProcedure
+  send: admittedTenantProcedure
     .input(z.object({
       message: z.string().trim().min(1).max(4000),
       sessionId: z.string().min(1).max(64),
@@ -64,6 +65,7 @@ export const chatRouter = router({
       allowExternalProcessing: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {
+      await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
       assertExternalTextAllowed(input.message, input.allowExternalProcessing);
       const correlationId = randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
       const history = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
@@ -116,7 +118,7 @@ export const chatRouter = router({
       }
     }),
 
-  history: tenantProcedure
+  history: admittedTenantProcedure
     .input(z.object({
       sessionId: z.string().min(1).max(64),
       limit: z.number().int().min(1).max(50).default(20),

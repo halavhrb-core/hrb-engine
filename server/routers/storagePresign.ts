@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { tenantProcedure, router } from "../_core/trpc";
+import { admittedTenantProcedure, router } from "../_core/trpc";
 import { createPresignedDownload, createPresignedUpload } from "../storage";
 
 const SAFE_CONTENT_TYPES = new Set([
@@ -23,7 +23,7 @@ function safeRelativeKey(value: string): string {
 }
 
 export const storagePresignRouter = router({
-  put: tenantProcedure
+  put: admittedTenantProcedure
     .input(z.object({
       key: z.string().min(1).max(300),
       contentType: z.string().min(1).max(100),
@@ -45,7 +45,7 @@ export const storagePresignRouter = router({
       };
     }),
 
-  get: tenantProcedure
+  get: admittedTenantProcedure
     .input(z.object({ key: z.string().min(1).max(500) }))
     .query(async ({ ctx, input }) => {
       const prefix = `tenants/${ctx.tenantId}/`;

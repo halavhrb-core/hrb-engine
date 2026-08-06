@@ -26,7 +26,13 @@ async function findAvailablePort(startPort = 3000): Promise<number> {
 }
 
 function securityHeaders(req: express.Request, res: express.Response, next: express.NextFunction) {
-  const connectSources = ["'self'", "https://api.openai.com", "https://api.deepseek.com"];
+  const connectSources = [
+    "'self'",
+    "https://api.openai.com",
+    "https://api.deepseek.com",
+    "https://maps.googleapis.com",
+    "https://maps.gstatic.com",
+  ];
   const storageEndpoint = process.env.HRB_S3_ENDPOINT?.trim();
   if (storageEndpoint) {
     try { connectSources.push(new URL(storageEndpoint).origin); } catch { /* invalid config fails in storage gate */ }
@@ -44,12 +50,13 @@ function securityHeaders(req: express.Request, res: express.Response, next: expr
       "object-src 'none'",
       "frame-ancestors 'none'",
       "form-action 'self'",
-      "script-src 'self'",
+      "script-src 'self' https://maps.googleapis.com https://maps.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com data:",
-      "img-src 'self' data: blob: https:",
+      "img-src 'self' data: blob: https://maps.googleapis.com https://maps.gstatic.com https:",
       `connect-src ${connectSources.join(" ")}`,
       "media-src 'self' blob: https:",
+      "worker-src 'self' blob:",
     ].join("; "),
   );
   if (process.env.NODE_ENV === "production") {

@@ -1,0 +1,75 @@
+version: 1
+policy:
+  mode: fail_closed
+  tenant_scoped: true
+  default_direction: import_read_only
+  credentials_in_repository: prohibited
+  real_data_gate: Legal Data Admission Gate
+  dry_run_required: true
+  reconciliation_required: true
+  audit_required: true
+  cross_border_review_required: true
+
+canonical_methods:
+  - api_oauth2
+  - api_service_account
+  - webhook_signed
+  - sftp_encrypted_csv
+  - scheduled_csv_import
+  - read_only_database_replica
+  - event_bus
+  - manual_controlled_import
+
+connectors:
+  - id: alshamel-enterprises
+    name_ar: الشامل للمؤسسات
+    category: accounting_erp
+    status: BLOCKED_VENDOR_DOCUMENTATION
+    enabled: false
+    supported_methods: [api_oauth2, sftp_encrypted_csv, scheduled_csv_import, manual_controlled_import]
+    activation_requirements: [official_api_contract, sandbox, tenant_mapping, field_mapping, reconciliation_tests, dpa]
+  - id: alshamel-companies
+    name_ar: الشامل للشركات
+    category: accounting_erp
+    status: BLOCKED_VENDOR_DOCUMENTATION
+    enabled: false
+    supported_methods: [api_oauth2, sftp_encrypted_csv, scheduled_csv_import, manual_controlled_import]
+    activation_requirements: [official_api_contract, sandbox, tenant_mapping, field_mapping, reconciliation_tests, dpa]
+  - id: odoo
+    name_ar: Odoo
+    category: accounting_erp
+    status: ADAPTER_PLANNED
+    enabled: false
+    supported_methods: [api_service_account, webhook_signed, scheduled_csv_import]
+  - id: microsoft-dynamics
+    name_ar: Microsoft Dynamics 365
+    category: accounting_erp
+    status: ADAPTER_PLANNED
+    enabled: false
+    supported_methods: [api_oauth2, webhook_signed]
+  - id: sap
+    name_ar: SAP
+    category: accounting_erp
+    status: ADAPTER_PLANNED
+    enabled: false
+    supported_methods: [api_oauth2, event_bus, sftp_encrypted_csv]
+  - id: oracle-fusion
+    name_ar: Oracle Fusion
+    category: accounting_erp
+    status: ADAPTER_PLANNED
+    enabled: false
+    supported_methods: [api_oauth2, event_bus, sftp_encrypted_csv]
+  - id: google-maps-web
+    name_ar: خرائط Google للويب
+    category: maps_tracking
+    status: CODE_READY_CONFIGURATION_REQUIRED
+    enabled: false
+    supported_methods: [api_service_account]
+    activation_requirements: [restricted_browser_key, maps_javascript_api, billing_quota_alerts, hrb_domain_restriction]
+  - id: google-maps-server
+    name_ar: خدمات Google Maps الخادمية
+    category: maps_tracking
+    status: CODE_READY_CONFIGURATION_REQUIRED
+    enabled: false
+    supported_methods: [api_service_account]
+    activation_requirements: [separate_server_key, server_ip_restriction, api_allowlist, quota_alerts, location_consent]

@@ -3,6 +3,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
+import { assertLegalDataAdmission, LEGAL_DATA_GATE_NAME_AR } from "./legalDataAdmission";
 import { resolveTenantId } from "./tenant";
 
 const t = initTRPC.context<TrpcContext>().create({
@@ -27,7 +28,14 @@ const t = initTRPC.context<TrpcContext>().create({
 export const router = t.router;
 export const openProcedure = t.procedure;
 
-const OPEN_PATHS = new Set(["system.health", "auth.me", "auth.logout"]);
+const OPEN_PATHS = new Set([
+  "system.health",
+  "system.subscriptionPolicy",
+  "system.legalPolicy",
+  "auth.me",
+  "auth.logout",
+]);
+
 const REAL_DATA_PATH_PREFIXES = [
   "dashboard.",
   "shipments.",
@@ -55,14 +63,14 @@ function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcCon
   resolveTenantId(user);
   throw new TRPCError({
     code: "PRECONDITION_FAILED",
-    message: "بوابة البيانات الحقيقية مغلقة مؤقتاً حتى اكتمال عزل الاستعلامات واختبارات المستأجرين",
+    message: `${LEGAL_DATA_GATE_NAME_AR} مغلقة دائماً لهذا المسار حتى اكتمال عزل استعلاماته واختبارات منع العبور بين المؤسسات`,
   });
 }
 
 /**
- * Legacy routes that still import `publicProcedure` are no longer public.
- * Business-data routes are compiled closed until their SQL is tenant-scoped
- * and the isolation revision is explicitly advanced in a later verified commit.
+ * Legacy imports named `publicProcedure` are authenticated by default.
+ * Business data remains fail-closed until each route is tenant-scoped and
+ * explicitly removed from REAL_DATA_PATH_PREFIXES after verified tests.
  */
 const publicPolicy = t.middleware(async opts => {
   const path = opts.path ?? "";
@@ -73,13 +81,7 @@ const publicPolicy = t.middleware(async opts => {
   }
 
   assertLegacyBusinessRouteClosed(path, opts.ctx.user);
-
-  return opts.next({
-    ctx: {
-      ...opts.ctx,
-      user: opts.ctx.user,
-    },
-  });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
 });
 
 export const publicProcedure = t.procedure.use(publicPolicy);
@@ -88,15 +90,8 @@ const requireUser = t.middleware(async opts => {
   if (!opts.ctx.user) {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
-
   assertLegacyBusinessRouteClosed(opts.path ?? "", opts.ctx.user);
-
-  return opts.next({
-    ctx: {
-      ...opts.ctx,
-      user: opts.ctx.user,
-    },
-  });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
 });
 
 const requireTenant = t.middleware(async opts => {
@@ -104,28 +99,27 @@ const requireTenant = t.middleware(async opts => {
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   }
   const tenantId = resolveTenantId(opts.ctx.user);
-  return opts.next({
-    ctx: {
-      ...opts.ctx,
-      user: opts.ctx.user,
-      tenantId,
-    },
-  });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
+});
+
+const requireLegalAdmission = t.middleware(async opts => {
+  const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
+  if (!tenantId) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
+  }
+  await assertLegalDataAdmission(tenantId);
+  return opts.next({ ctx: opts.ctx });
 });
 
 export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
+export const admittedTenantProcedure = t.procedure.use(requireUser).use(requireTenant).use(requireLegalAdmission);
 
 export const adminProcedure = t.procedure.use(
   t.middleware(async opts => {
     if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
-    return opts.next({
-      ctx: {
-        ...opts.ctx,
-        user: opts.ctx.user,
-      },
-    });
+    return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
   }),
 );

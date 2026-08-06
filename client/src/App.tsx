@@ -3,13 +3,14 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { lazy, Suspense } from "react";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
+import OwnerQuickAccess from "./components/OwnerQuickAccess";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
-// Route-level code splitting keeps the landing page and each business sector isolated.
-// Large reporting, PDF and spreadsheet dependencies are downloaded only when needed.
 const LandingPage = lazy(() => import("./pages/LandingPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SectorHub = lazy(() => import("./pages/SectorHub"));
+const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
+const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
@@ -25,6 +26,7 @@ const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector")
 
 const ReadinessPage = lazy(() => import("./pages/ReadinessPage"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
+const CapabilityMatrix = lazy(() => import("./pages/admin/CapabilityMatrix"));
 const PaymentMethodsPage = lazy(() => import("./pages/settings/PaymentMethodsPage"));
 const PrintTemplatesPage = lazy(() => import("./pages/settings/PrintTemplatesPage"));
 const ActivityLogPage = lazy(() => import("./pages/settings/ActivityLogPage"));
@@ -35,18 +37,9 @@ const NotFound = lazy(() => import("@/pages/NotFound"));
 
 function RouteLoading() {
   return (
-    <main
-      className="min-h-screen flex items-center justify-center bg-background px-6"
-      dir="rtl"
-      role="status"
-      aria-live="polite"
-      aria-label="جاري تحميل الصفحة"
-    >
+    <main className="min-h-screen flex items-center justify-center bg-background px-6" dir="rtl" role="status" aria-live="polite" aria-label="جاري تحميل الصفحة">
       <div className="flex flex-col items-center gap-4 text-center">
-        <div
-          className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin"
-          aria-hidden="true"
-        />
+        <div className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" aria-hidden="true" />
         <div>
           <p className="font-semibold text-foreground">جاري تحميل القسم</p>
           <p className="mt-1 text-sm text-muted-foreground">يتم تحميل الأدوات المطلوبة فقط</p>
@@ -62,6 +55,8 @@ function Router() {
       <Route path="/" component={LandingPage} />
       <Route path="/dashboard" component={Dashboard} />
       <Route path="/hub" component={SectorHub} />
+      <Route path="/subscription" component={SubscriberDashboard} />
+      <Route path="/privacy" component={PrivacyCenter} />
 
       <Route path="/sectors/logistics" component={LogisticsSector} />
       <Route path="/sectors/logistics/:rest*" component={LogisticsSector} />
@@ -95,6 +90,7 @@ function Router() {
 
       <Route path="/admin/readiness" component={ReadinessPage} />
       <Route path="/admin/platform" component={PlatformOwner} />
+      <Route path="/admin/capabilities" component={CapabilityMatrix} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -105,9 +101,8 @@ export default function App() {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark">
         <TooltipProvider>
-          <Suspense fallback={<RouteLoading />}>
-            <Router />
-          </Suspense>
+          <Suspense fallback={<RouteLoading />}><Router /></Suspense>
+          <OwnerQuickAccess />
           <Toaster />
         </TooltipProvider>
       </ThemeProvider>

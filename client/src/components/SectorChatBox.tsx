@@ -1,26 +1,25 @@
-/**
- * SectorChatBox — مساعد القطاع الموحد
- * يستخدم trpc.chat.send (PostgreSQL session persistence)
- */
-import { useState, useRef, useEffect } from "react";
-import { trpc } from "@/lib/trpc";
+import { useEffect, useRef, useState } from "react";
+import { AlertTriangle, Loader2, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { Send, Loader2, Trash2 } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
 type Message = { role: "user" | "assistant"; content: string };
 
 export default function SectorChatBox({ sector, sessionId }: { sector: string; sessionId: string }) {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
+  const [consent, setConsent] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
-  const sendMut = trpc.chat.send.useMutation({
+  const sendMutation = trpc.chat.send.useMutation({
     onSuccess(data) {
-      setMessages(prev => [...prev, { role: "assistant", content: typeof data.reply === "string" ? data.reply : String(data.reply) }]);
+      setMessages(previous => [...previous, { role: "assistant", content: data.reply }]);
+      setConsent(false);
     },
-    onError(err) {
-      setMessages(prev => [...prev, { role: "assistant", content: `خطأ: ${err.message}` }]);
+    onError(error) {
+      setMessages(previous => [...previous, { role: "assistant", content: error.message }]);
     },
   });
 
@@ -28,52 +27,73 @@ export default function SectorChatBox({ sector, sessionId }: { sector: string; s
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [messages]);
 
-  const handleSend = () => {
-    const msg = input.trim();
-    if (!msg || sendMut.isPending) return;
+  const send = () => {
+    const message = input.trim();
+    if (!message || !consent || sendMutation.isPending) return;
     setInput("");
-    setMessages(prev => [...prev, { role: "user", content: msg }]);
-    sendMut.mutate({ message: msg, sessionId, sector });
+    setMessages(previous => [...previous, { role: "user", content: message }]);
+    sendMutation.mutate({
+      message,
+      sessionId,
+      sector,
+      allowExternalProcessing: true,
+    });
   };
 
   return (
-    <div className="flex flex-col h-full bg-[oklch(0.1_0.02_255)] rounded-lg border border-[oklch(0.2_0.03_255)]">
-      <div className="flex items-center justify-between px-4 py-2 border-b border-[oklch(0.2_0.03_255)]">
+    <div className="flex h-full flex-col rounded-lg border border-[oklch(0.2_0.03_255)] bg-[oklch(0.1_0.02_255)]" dir="rtl">
+      <div className="flex items-center justify-between border-b border-[oklch(0.2_0.03_255)] px-4 py-2">
         <span className="text-sm font-semibold text-[oklch(0.7_0.12_85)]">مساعد {sector}</span>
-        <Button variant="ghost" size="sm" onClick={() => setMessages([])}>
-          <Trash2 className="w-4 h-4" />
+        <Button variant="ghost" size="sm" onClick={() => setMessages([])} aria-label="مسح المحادثة من الشاشة">
+          <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 space-y-3 min-h-[200px] max-h-[400px]" dir="rtl">
-        {messages.length === 0 && <p className="text-gray-500 text-sm text-center">اكتب سؤالك...</p>}
-        {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${
-              m.role === "user" ? "bg-[oklch(0.35_0.15_255)] text-white" : "bg-[oklch(0.15_0.02_255)] text-gray-200"
-            }`}>
-              {m.content}
+
+      <div className="flex items-start gap-2 border-b border-amber-900/40 bg-amber-950/20 px-3 py-2 text-xs text-amber-200">
+        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+        <p>لا تكتب أسماء أشخاص أو أرقام هوية أو جوال أو مواقع دقيقة أو بيانات شحن حقيقية في هذه الخدمة.</p>
+      </div>
+
+      <div ref={scrollRef} className="min-h-[200px] max-h-[400px] flex-1 space-y-3 overflow-y-auto p-4">
+        {messages.length === 0 && <p className="text-center text-sm text-gray-500">اكتب سؤالاً عاماً خالياً من البيانات الشخصية.</p>}
+        {messages.map((message, index) => (
+          <div key={`${message.role}-${index}`} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
+            <div className={`max-w-[80%] rounded-lg px-3 py-2 text-sm ${message.role === "user" ? "bg-[oklch(0.35_0.15_255)] text-white" : "bg-[oklch(0.15_0.02_255)] text-gray-200"}`}>
+              {message.content}
             </div>
           </div>
         ))}
-        {sendMut.isPending && (
+        {sendMutation.isPending && (
           <div className="flex justify-start">
-            <div className="bg-[oklch(0.15_0.02_255)] rounded-lg px-3 py-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[oklch(0.7_0.12_85)]" />
+            <div className="rounded-lg bg-[oklch(0.15_0.02_255)] px-3 py-2">
+              <Loader2 className="h-4 w-4 animate-spin text-[oklch(0.7_0.12_85)]" />
             </div>
           </div>
         )}
       </div>
-      <div className="flex gap-2 p-3 border-t border-[oklch(0.2_0.03_255)]">
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="اكتب رسالتك..."
-          className="bg-[oklch(0.08_0.02_255)] border-[oklch(0.2_0.03_255)] text-white resize-none h-10 min-h-[40px]"
-          onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-        />
-        <Button onClick={handleSend} disabled={sendMut.isPending} size="sm" className="bg-[oklch(0.35_0.15_255)]">
-          <Send className="w-4 h-4" />
-        </Button>
+
+      <div className="space-y-3 border-t border-[oklch(0.2_0.03_255)] p-3">
+        <label className="flex cursor-pointer items-start gap-2 text-xs text-gray-300">
+          <Checkbox checked={consent} onCheckedChange={value => setConsent(value === true)} />
+          <span>أقر أن السؤال خالٍ من البيانات الشخصية، وأوافق على إرساله إلى مزود ذكاء اصطناعي خارجي للمعالجة.</span>
+        </label>
+        <div className="flex gap-2">
+          <Textarea
+            value={input}
+            onChange={event => setInput(event.target.value)}
+            placeholder="اكتب رسالة عامة دون بيانات شخصية..."
+            className="h-10 min-h-[40px] resize-none border-[oklch(0.2_0.03_255)] bg-[oklch(0.08_0.02_255)] text-white"
+            onKeyDown={event => {
+              if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                send();
+              }
+            }}
+          />
+          <Button onClick={send} disabled={!consent || !input.trim() || sendMutation.isPending} size="sm" className="bg-[oklch(0.35_0.15_255)]">
+            <Send className="h-4 w-4" />
+          </Button>
+        </div>
       </div>
     </div>
   );

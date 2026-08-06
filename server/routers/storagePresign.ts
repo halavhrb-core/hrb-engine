@@ -1,44 +1,55 @@
 import { z } from "zod";
-import { router, protectedProcedure } from "../_core/trpc";
-import { ENV } from "../_core/env";
+import { tenantProcedure, router } from "../_core/trpc";
+import { createPresignedDownload, createPresignedUpload } from "../storage";
 
-/**
- * Storage presign router — يُصدر presigned PUT URLs للرفع المباشر من المتصفح
- * لا يخزن بيانات، لا يستدعي API مدفوع، يتحقق فقط من الـ forge credentials
- */
+const SAFE_CONTENT_TYPES = new Set([
+  "application/pdf",
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "audio/webm",
+  "audio/mp4",
+  "audio/mpeg",
+  "audio/wav",
+  "audio/ogg",
+]);
+
+function safeRelativeKey(value: string): string {
+  const normalized = value.replace(/^\/+/, "").replace(/\\/g, "/");
+  if (!normalized || normalized.includes("..") || normalized.length > 300) {
+    throw new Error("INVALID_STORAGE_KEY");
+  }
+  return normalized;
+}
+
 export const storagePresignRouter = router({
-  put: protectedProcedure
+  put: tenantProcedure
     .input(z.object({
-      key: z.string().min(1).max(500),
+      key: z.string().min(1).max(300),
       contentType: z.string().min(1).max(100),
+      contentLength: z.number().int().positive().max(16 * 1024 * 1024),
     }))
-    .mutation(async ({ input }) => {
-      const { forgeApiUrl, forgeApiKey } = { forgeApiUrl: ENV.forgeApiUrl, forgeApiKey: ENV.forgeApiKey };
-      if (!forgeApiUrl || !forgeApiKey) {
-        throw new Error("Storage service not configured (BUILT_IN_FORGE_API_URL missing)");
-      }
-      const presignUrl = new URL("v1/storage/presign/put", forgeApiUrl.replace(/\/+$/, "") + "/");
-      presignUrl.searchParams.set("path", input.key);
-      const resp = await fetch(presignUrl.toString(), {
-        headers: { Authorization: `Bearer ${forgeApiKey}` },
+    .mutation(async ({ ctx, input }) => {
+      if (!SAFE_CONTENT_TYPES.has(input.contentType)) throw new Error("UNSUPPORTED_CONTENT_TYPE");
+      const key = `tenants/${ctx.tenantId}/files/${safeRelativeKey(input.key)}`;
+      const result = await createPresignedUpload({
+        key,
+        contentType: input.contentType,
+        contentLength: input.contentLength,
       });
-      if (!resp.ok) throw new Error(`Presign failed: ${resp.status} ${resp.statusText}`);
-      const { url } = await resp.json() as { url: string };
-      return { uploadUrl: url, storageKey: input.key, storageUrl: `/manus-storage/${input.key}` };
+      return {
+        uploadUrl: result.uploadUrl,
+        storageKey: result.key,
+        requiredHeaders: result.requiredHeaders,
+        expiresInSeconds: result.expiresInSeconds,
+      };
     }),
 
-  get: protectedProcedure
-    .input(z.object({ key: z.string().min(1) }))
-    .query(async ({ input }) => {
-      const { forgeApiUrl, forgeApiKey } = { forgeApiUrl: ENV.forgeApiUrl, forgeApiKey: ENV.forgeApiKey };
-      if (!forgeApiUrl || !forgeApiKey) throw new Error("Storage not configured");
-      const presignUrl = new URL("v1/storage/presign/get", forgeApiUrl.replace(/\/+$/, "") + "/");
-      presignUrl.searchParams.set("path", input.key);
-      const resp = await fetch(presignUrl.toString(), {
-        headers: { Authorization: `Bearer ${forgeApiKey}` },
-      });
-      if (!resp.ok) throw new Error(`Presign GET failed: ${resp.status}`);
-      const { url } = await resp.json() as { url: string };
-      return { downloadUrl: url };
+  get: tenantProcedure
+    .input(z.object({ key: z.string().min(1).max(500) }))
+    .query(async ({ ctx, input }) => {
+      const prefix = `tenants/${ctx.tenantId}/`;
+      if (!input.key.startsWith(prefix) || input.key.includes("..")) throw new Error("FORBIDDEN_STORAGE_KEY");
+      return { downloadUrl: await createPresignedDownload(input.key) };
     }),
 });

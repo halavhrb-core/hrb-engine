@@ -1,112 +1,142 @@
-/**
- * HRB Chat Router — PostgreSQL session persistence
- * - يحفظ سياق المحادثة في chat_sessions (PostgreSQL)
- * - يستخدم hrbChatCompletion (OpenAI → DeepSeek → Arabic fallback)
- * - لا Map ولا In-Memory session store في production
- * - tenant isolation عبر resolveTenantId
- */
-import { z } from 'zod';
-import { router, protectedProcedure } from '../_core/trpc';
-import { hrbChatCompletion, aiErrorToArabic, getProviderState } from '../_core/aiProviderAdapter';
-import type { ChatMessage } from '../_core/aiProviderAdapter';
-import { resolveTenantId } from '../_core/tenant';
-import { getDb } from '../db';
-import { randomUUID } from 'crypto';
+import { randomUUID } from "node:crypto";
+import { sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import { aiErrorToArabic, getProviderState, hrbChatCompletion, type ChatMessage } from "../_core/aiProviderAdapter";
+import { assertExternalTextAllowed } from "../_core/privacyGate";
+import { router, tenantProcedure } from "../_core/trpc";
+import { getDb } from "../db";
 
-/** Load session history from PostgreSQL */
-async function loadSession(tenantId: string, userId: number, sessionId: string): Promise<ChatMessage[]> {
+async function requireDb() {
   const db = await getDb();
-  if (!db) return [];
-  try {
-    const result = await db.execute({
-      sql: `SELECT role, content FROM chat_sessions
-            WHERE tenant_id = $1 AND user_id = $2 AND session_id = $3
-            ORDER BY created_at ASC LIMIT 50`,
-      params: [tenantId, userId, sessionId],
-    } as any);
-    return (result.rows ?? []).map((r: any) => ({ role: r.role, content: r.content }));
-  } catch { return []; }
+  if (!db) {
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "حفظ المحادثات غير متاح مؤقتاً" });
+  }
+  return db;
 }
 
-/** Save a message to PostgreSQL */
-async function saveMessage(tenantId: string, userId: number, sessionId: string, msg: ChatMessage & { sector?: string; provider?: string; model?: string; tokensUsed?: number; correlationId?: string }) {
-  const db = await getDb();
-  if (!db) return;
-  try {
-    await db.execute({
-      sql: `INSERT INTO chat_sessions (tenant_id, user_id, session_id, sector, role, content, provider, model, tokens_used, correlation_id, created_at)
-            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
-      params: [tenantId, userId, sessionId, msg.sector ?? null, msg.role, msg.content, msg.provider ?? null, msg.model ?? null, msg.tokensUsed ?? null, msg.correlationId ?? null, Date.now()],
-    } as any);
-  } catch { /* log silently */ }
+async function loadSession(tenantId: string, userId: number, sessionId: string): Promise<ChatMessage[]> {
+  const db = await requireDb();
+  const result = await db.execute(sql`
+    SELECT role, content
+    FROM chat_sessions
+    WHERE tenant_id = ${tenantId}
+      AND user_id = ${userId}
+      AND session_id = ${sessionId}
+    ORDER BY created_at ASC
+    LIMIT 50
+  `);
+  return result.rows
+    .filter((row: any) => ["user", "assistant", "system"].includes(String(row.role)))
+    .map((row: any) => ({ role: row.role as ChatMessage["role"], content: String(row.content) }));
+}
+
+async function saveMessage(input: {
+  tenantId: string;
+  userId: number;
+  sessionId: string;
+  sector?: string;
+  role: ChatMessage["role"];
+  content: string;
+  provider?: string;
+  model?: string;
+  tokensUsed?: number;
+  correlationId: string;
+}): Promise<void> {
+  const db = await requireDb();
+  await db.execute(sql`
+    INSERT INTO chat_sessions
+      (tenant_id, user_id, session_id, sector, role, content, provider, model,
+       tokens_used, correlation_id, external_processing_consent_at, created_at)
+    VALUES
+      (${input.tenantId}, ${input.userId}, ${input.sessionId}, ${input.sector ?? null},
+       ${input.role}, ${input.content}, ${input.provider ?? null}, ${input.model ?? null},
+       ${input.tokensUsed ?? null}, ${input.correlationId}, NOW(), ${Date.now()})
+  `);
 }
 
 export const chatRouter = router({
-  /** Send a message and get AI response */
-  send: protectedProcedure
+  send: tenantProcedure
     .input(z.object({
-      message: z.string().min(1).max(4000),
-      sessionId: z.string().min(1),
-      sector: z.string().optional(),
+      message: z.string().trim().min(1).max(4000),
+      sessionId: z.string().min(1).max(64),
+      sector: z.string().max(50).optional(),
+      allowExternalProcessing: z.literal(true),
     }))
     .mutation(async ({ ctx, input }) => {
-      const tenantId = resolveTenantId(ctx.user as any);
-      const userId = ctx.user!.id;
-      const correlationId = randomUUID().substring(0, 8).toUpperCase();
+      assertExternalTextAllowed(input.message, input.allowExternalProcessing);
+      const correlationId = randomUUID().replace(/-/g, "").slice(0, 16).toUpperCase();
+      const history = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
 
-      // Load history from PostgreSQL
-      const history = await loadSession(tenantId, userId, input.sessionId);
-
-      // Save user message
-      await saveMessage(tenantId, userId, input.sessionId, {
-        role: 'user', content: input.message, sector: input.sector, correlationId,
-      });
-
-      // Build messages for AI
-      const systemPrompt: ChatMessage = {
-        role: 'system',
-        content: `أنت مساعد منصة HRB لقطاع ${input.sector ?? 'عام'}. أجب بالعربية بإيجاز ودقة. لا تكشف تفاصيل تقنية أو أسماء مزودين.`,
-      };
-      const messages: ChatMessage[] = [systemPrompt, ...history.slice(-10), { role: 'user', content: input.message }];
+      const messages: ChatMessage[] = [
+        {
+          role: "system",
+          content: `أنت مساعد منصة HRB لقطاع ${input.sector ?? "عام"}. أجب بالعربية بإيجاز ودقة. لا تطلب أو تعرض بيانات شخصية أو أسراراً أو أسماء مزودي الخدمة.`,
+        },
+        ...history.slice(-10),
+        { role: "user", content: input.message },
+      ];
 
       try {
-        const result = await hrbChatCompletion({ messages, tenant_id: tenantId, user_id: String(userId), session_id: input.sessionId });
-        const reply = result.choices[0]?.message?.content ?? 'لم أتمكن من المعالجة';
+        const result = await hrbChatCompletion({
+          messages,
+          tenant_id: ctx.tenantId,
+          user_id: String(ctx.user.id),
+          session_id: input.sessionId,
+          external_processing_approved: true,
+        });
+        const reply = result.choices[0]?.message?.content?.trim() || "تعذر إنشاء الإجابة";
 
-        // Save assistant reply
-        await saveMessage(tenantId, userId, input.sessionId, {
-          role: 'assistant', content: reply, sector: input.sector,
-          provider: result._hrb.provider_used, model: "gpt-4o-mini",
-          tokensUsed: result.usage?.total_tokens, correlationId,
+        await saveMessage({
+          tenantId: ctx.tenantId,
+          userId: ctx.user.id,
+          sessionId: input.sessionId,
+          sector: input.sector,
+          role: "user",
+          content: input.message,
+          correlationId,
+        });
+        await saveMessage({
+          tenantId: ctx.tenantId,
+          userId: ctx.user.id,
+          sessionId: input.sessionId,
+          sector: input.sector,
+          role: "assistant",
+          content: reply,
+          provider: result._hrb.provider_used,
+          model: result.model,
+          tokensUsed: result.usage?.total_tokens,
+          correlationId,
         });
 
-        return { reply, correlationId, status: 'success' as const };
-      } catch (err) {
-        const arabicErr = aiErrorToArabic(err);
-        return { reply: arabicErr, correlationId, status: 'error' as const };
+        return { reply, correlationId, status: "success" as const };
+      } catch (error) {
+        const safe = aiErrorToArabic(error);
+        return { reply: safe.message, correlationId: safe.correlation_id || correlationId, status: "error" as const };
       }
     }),
 
-  /** Get session history */
-  history: protectedProcedure
+  history: tenantProcedure
     .input(z.object({
-      sessionId: z.string().min(1),
-      limit: z.number().min(1).max(50).default(20),
+      sessionId: z.string().min(1).max(64),
+      limit: z.number().int().min(1).max(50).default(20),
     }))
     .query(async ({ ctx, input }) => {
-      const tenantId = resolveTenantId(ctx.user as any);
-      const messages = await loadSession(tenantId, ctx.user!.id, input.sessionId);
+      const messages = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
       return { messages: messages.slice(-input.limit) };
     }),
 
-  /** Get AI provider status (safe for frontend) */
-  providerStatus: protectedProcedure.query(() => {
-    const openaiState = getProviderState('openai');
-    const deepseekState = getProviderState('deepseek');
-    const bestState = openaiState === 'ACTIVE' ? 'ACTIVE' : deepseekState === 'ACTIVE' ? 'ACTIVE' : openaiState;
-    return {
-      available: bestState === 'ACTIVE',
-      status: bestState,
-    };
+  providerStatus: tenantProcedure.query(() => {
+    if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") {
+      return { available: false, status: "DISABLED" as const };
+    }
+    const openaiState = getProviderState("openai");
+    const deepseekState = getProviderState("deepseek");
+    const status = openaiState === "ACTIVE" || deepseekState === "ACTIVE"
+      ? "ACTIVE"
+      : openaiState === "NOT_CONFIGURED" && deepseekState === "NOT_CONFIGURED"
+        ? "NOT_CONFIGURED"
+        : "DEGRADED";
+    return { available: status === "ACTIVE", status };
   }),
 });

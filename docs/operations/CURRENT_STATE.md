@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-08-07T04:18:00+03:00
+Updated: 2026-08-07T06:30:00+03:00
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
@@ -14,7 +14,7 @@ Draft PR: `#7` — open, unmerged
 - Real customer data remains `LOCKED` by the **Legal Data Admission Gate / بوابة القبول النظامي للبيانات الحقيقية**.
 - No owner, Manus, agent, client, header, or UI action may bypass the gate.
 - ZATCA and banking production integrations are excluded from the first-customer pilot.
-- Private owner agents use baseline policy `HRB_SOURCE_BOUND_V1`: source-only by default, public web/model general knowledge denied, and no verified evidence means refusal.
+- Private owner agents use policy `HRB_SOURCE_BOUND_V1`: source-only by default, public web/model general knowledge denied, and no verified evidence means refusal.
 
 ## Verified implementation
 
@@ -55,8 +55,22 @@ Draft PR: `#7` — open, unmerged
 - Five mandatory gates are defined: G1 ingestion/identity, G2 freshness, G3 authority, G4 consistency/provenance, and G5 purpose fit.
 - Deterministic baseline reads only registered HRB sources, computes SHA-256 evidence, returns source excerpts, and refuses unsupported requests with `REFUSED_NO_VERIFIED_SOURCE`.
 - Baseline restrictions are `external_web=DENY`, `external_knowledge=DENY`, and `model_synthesis=NOT_USED`.
-- First four tasks of the ten-task source-agent rollout are completed and verified; Claude review tasks 5-6 and Manus implementation tasks 7-10 remain.
-- Exact task packs are stored in `docs/operations/CLAUDE_PRIVATE_AGENTS_TASKS.md` and `docs/operations/MANUS_PRIVATE_AGENTS_TASKS.md`.
+- Tasks 1-4 and Manus implementation tasks 7-10 are implemented. Claude ontology/red-team review tasks 5-6 remain independent review work.
+- PostgreSQL source registry/version/gate/audit store, refresh pipeline, owner source manager, and source-grounded agent runtime are present.
+- Owner agent console route `/admin/agents` provides explicit agent selection or automatic routing, shows each agent's purpose, and displays evidence/refusal status.
+- Platform admin can use canonical file sources without an attached tenant. Tenant PostgreSQL sources are added only when the authenticated session already carries a server-verified tenant membership.
+
+### AI provider and orchestration control plane
+
+- n8n workflow `BioPezOcHGJVfapm` (`HRB — Unified AI Task Router — OpenAI DeepSeek Claude + Codex/Gemini Ready`) is active as an **internal same-owner subworkflow**.
+- Its public webhook entry is disabled; `callerPolicy=workflowsFromSameOwner` prevents exposing an unauthenticated provider gateway.
+- OpenAI is wired using the existing usable n8n-managed OpenAI credential and `gpt-5-mini` profile.
+- DeepSeek is wired using the existing DeepSeek credential and `deepseek-reasoner` profile.
+- Anthropic Claude is wired using the existing Anthropic credential; credential-backed model discovery succeeded and the workflow contains Claude review nodes.
+- Codex nodes are present but disabled because the currently usable OpenAI credential does not expose a Codex model through n8n model discovery. Stored alternative OpenAI credentials tested during this task returned authentication failure and are not used.
+- Gemini remains a prepared provider slot only; no Gemini credential is currently present in n8n.
+- The expanded three-provider generation smoke is still `VERIFYING`: n8n execution-read/search operations currently return tool-not-found and no new final PR smoke receipt was observed yet. Do not claim Claude generation E2E from the platform until a final receipt is captured.
+- n8n is the orchestration layer, not a language model. ChatGPT product access is not treated as an API credential; HRB uses OpenAI API-compatible provider access when available.
 
 ### Customer and owner screens
 
@@ -65,7 +79,8 @@ Draft PR: `#7` — open, unmerged
 - Privacy and consent route: `/privacy`.
 - Owner route: `/admin/platform`, visible only to authenticated `admin` role.
 - Owner capability matrix: `/admin/capabilities`.
-- Owner diagnostic agent is evidence-backed and read/diagnostic oriented; source-ingestion/versioning UI and fully source-grounded specialist runtime remain part of Manus tasks 7-10.
+- Owner source manager: `/admin/sources`.
+- Owner selectable agent console: `/admin/agents`.
 
 ### Architecture baselines
 
@@ -76,14 +91,12 @@ Draft PR: `#7` — open, unmerged
 
 ## Latest verified gates
 
-- Private-agent implementation SHA: `6929ccf7df9e8b4297c546010e601b81dbc4efe9`.
-- TypeScript: PASS.
-- Production build: PASS.
-- Focused privacy/source/admission/isolation tests: 12/12 PASS.
-- Focused authentication test: 1/1 PASS.
-- Focused total: 13/13 PASS.
+- Source-ingestion/runtime implementation SHA: `c27f4149f9af496c58199f5feafe60643b46cffe`.
+- Selectable owner agent console SHA: `c58b66dbd443408ad4b5c0abae7af3bad917d1df`.
+- Canonical HRB705 deployment for `c58b66dbd443408ad4b5c0abae7af3bad917d1df`: PASS, exit code 0, `VERIFIED_AT=2026-08-07T03:25:39+00:00`.
+- The canonical deployment gate runs TypeScript check, focused privacy/auth tests, production build, applicable migrations, atomic switch and public health verification before reporting success.
+- Source-bound test suite at the TASKS 7-10 implementation point: 11/11 PASS.
 - Migration `0005_legal_data_admission.sql`: applied successfully and idempotently on HRB705.
-- Canonical deployment verification for the implementation SHA: PASS.
 
 ## Remaining P0/P1 work
 
@@ -93,7 +106,7 @@ Draft PR: `#7` — open, unmerged
 2. Tenant-scope every business router and remove it from the permanent lock list only after cross-tenant denial tests pass.
 3. Publish approved privacy notice, DPA, retention/deletion policy, incident response, processor register, and data-residency/cross-border assessment.
 4. Configure HRB-owned production object storage and run upload/download/delete/restore tests.
-5. Configure project-owned OpenAI/DeepSeek credentials and run tenant-scoped AI/voice E2E; do not rely on a managed test credential.
+5. Configure project-owned production OpenAI/DeepSeek/Claude credentials as applicable and run tenant-scoped AI/voice E2E; do not rely on a managed test credential for customer production traffic.
 6. Configure restricted Google browser/server keys and run map/location E2E without collecting location before consent/lawful basis.
 7. Complete official organization onboarding/login, role invitation, trial activation/expiry, and subscription suspension E2E.
 8. Complete backup/restore, load, mobile, audit, incident, consent-revocation, rollback, and deployed-SHA parity evidence.
@@ -101,10 +114,10 @@ Draft PR: `#7` — open, unmerged
 ### P1 source-bound private agents
 
 - Claude tasks 5-6: ontology/source-authority/conflict audit and hallucination/compliance red-team matrix.
-- Manus task 7: PostgreSQL-backed source ingestion/version/approval/revocation and HRB-owned storage.
-- Manus task 8: owner-only Agent & Source Manager UI.
-- Manus task 9: source refresh/version/conflict/quarantine/approval pipeline.
-- Manus task 10: source-grounded agent runtime E2E with citations, restart persistence, cross-tenant denial, prompt-injection, stale/conflict/revoked/no-source tests.
+- Capture final generation E2E evidence for the expanded OpenAI + DeepSeek + Claude internal n8n route.
+- Add authenticated platform-to-orchestrator invocation only when an approved server-to-n8n credential/channel is available; keep the unauthenticated webhook disabled.
+- Activate Gemini only after a Google Gemini credential is added securely.
+- Activate Codex only after the selected OpenAI API project exposes a currently supported Codex model; do not use the disabled stale model slot as evidence.
 
 ### P1 after protected pilot admission
 
@@ -115,19 +128,21 @@ Draft PR: `#7` — open, unmerged
 ## Known platform blockers
 
 - Google Maps keys/billing/API restrictions require Google Cloud account access.
-- Production AI, voice transcription, and object storage require project-owned secrets/configuration; secret rotation or activation requires the applicable external-account action and approval.
+- Production AI, voice transcription, and object storage require project-owned production secrets/configuration; secret rotation or activation requires the applicable external-account action and approval.
 - Official Barq Ghaith registration facts, authorized administrator, commercial-registration verification evidence, retention decisions, processor contracts, and existing accounting-system specifications must come from the organization or approved provider records.
-- Arbitrary Claude coding execution is not connected in the current control plane; Claude tasks are prepared as a review-only copy pack.
-- The installed Manus connector in this ChatGPT session exposes content/research builders rather than arbitrary repository coding; Manus coding tasks are prepared as an exact resume pack for the environment where Manus has repository access.
+- Gemini credential is not present in the current n8n credential store.
+- Current usable n8n OpenAI credential exposes general OpenAI models but no Codex model in model discovery; alternative stored OpenAI credentials tested in this task returned authentication failure.
+- n8n execution-read/search connector operations currently return tool-not-found, limiting direct retrieval of the latest provider smoke execution result.
+- Arbitrary Claude repository coding execution is not connected; Claude is wired as an internal n8n review provider, not as an unrestricted repository executor.
 - GitHub Actions startup/billing issue remains separate from the HRB705 canonical deployment gate.
 
 ## Prohibited claims
 
 - A UI card or agent name is not evidence of a production-ready service.
+- Provider credential presence or model discovery is not proof of customer-chat E2E.
 - A local or n8n connector smoke test is not proof of customer-chat E2E.
-- A deterministic source-only baseline is not the same as the full PostgreSQL source/version/update runtime in Manus tasks 7-10.
 - Remediation does not erase a historical privacy or security incident.
-- No real data may be requested or entered before the official organization registration/login and admission status are verified.
+- No real data may be requested or entered before official organization registration/login and admission status are verified.
 
 ## Manus Session 2026-08-07: TASKS 7-10
 
@@ -153,11 +168,11 @@ Draft PR: `#7` — open, unmerged
 ### TASK 10: Source-Grounded Agent Runtime E2E
 - **Status:** COMPLETED
 - **Router:** `server/routers/sourceAgent.ts` — ask, listAgents, agentHealth
-- **Runtime:** deterministic source retrieval + PostgreSQL VERIFIED sources
+- **Runtime:** deterministic source retrieval + PostgreSQL VERIFIED sources when a server-verified tenant is attached
 - **Refusal:** REFUSED_NO_VERIFIED_SOURCE when no evidence
-- **Tests:** 11/11 pass
+- **Tests:** 11/11 pass at implementation point
 
-### Test Results
+### Test Results at TASKS 7-10 implementation point
 - **TypeScript:** 0 errors
 - **Build:** 267.4kb
 - **Tests:** 58/78 pass (20 failed = 18 BLOCKED_CONNECTOR + 2 AI provider state mismatch)

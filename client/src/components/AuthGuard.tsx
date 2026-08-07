@@ -1,19 +1,16 @@
 /**
  * AuthGuard — حارس المصادقة المركزي
- * 
- * يعتمد على الجلسة الفعلية /api/trpc/auth.me (cookie-based)
- * غير المصادق → startLogin() مباشرة (لا يعرض رسالة تسجيل دخول داخل الصفحة)
- * بعد Logout → يمنع فوراً جميع المسارات المحمية
+ *
+ * يعتمد على الجلسة الفعلية /api/trpc/auth.me (cookie-based).
+ * لا يسمح لفشل إعداد OAuth أن يُسقط React tree بالكامل في الإنتاج.
  */
 import { useAuth } from "@/_core/hooks/useAuth";
 import { startLogin } from "@/const";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 
 interface AuthGuardProps {
   children: React.ReactNode;
-  /** Required permission module name for RBAC (optional) */
   requiredPermission?: string;
-  /** Required role: 'admin' | 'owner' | 'user' (optional) */
   requiredRole?: string;
 }
 
@@ -23,6 +20,20 @@ function AuthLoading() {
       <div className="flex flex-col items-center gap-4">
         <div className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
         <p className="text-sm text-muted-foreground">جاري التحقق من الجلسة...</p>
+      </div>
+    </main>
+  );
+}
+
+function LoginUnavailable() {
+  return (
+    <main className="min-h-screen flex items-center justify-center bg-background px-6" dir="rtl">
+      <div className="flex flex-col items-center gap-4 text-center max-w-md">
+        <h1 className="text-xl font-bold text-foreground">تسجيل الدخول غير متاح حالياً</h1>
+        <p className="text-sm leading-7 text-muted-foreground">
+          إعداد خدمة المصادقة غير مكتمل على هذه البيئة. لم يتم كشف أي تفاصيل تقنية أو بيانات حساسة.
+        </p>
+        <a href="/" className="text-sm text-primary hover:underline">العودة للصفحة الرئيسية</a>
       </div>
     </main>
   );
@@ -47,22 +58,22 @@ function AccessDenied({ reason }: { reason: string }) {
 
 export default function AuthGuard({ children, requiredPermission, requiredRole }: AuthGuardProps) {
   const { user, loading, isAuthenticated } = useAuth();
+  const [loginUnavailable, setLoginUnavailable] = useState(false);
 
-  // If not authenticated and not loading → redirect to login immediately
   useEffect(() => {
-    if (loading) return;
-    if (!isAuthenticated) {
-      startLogin();
+    if (loading || isAuthenticated) {
+      setLoginUnavailable(false);
+      return;
     }
+    const started = startLogin();
+    if (!started) setLoginUnavailable(true);
   }, [loading, isAuthenticated]);
 
-  // Show loading while checking session
   if (loading) return <AuthLoading />;
+  if (!isAuthenticated || !user) {
+    return loginUnavailable ? <LoginUnavailable /> : <AuthLoading />;
+  }
 
-  // Not authenticated → show nothing (startLogin will redirect)
-  if (!isAuthenticated || !user) return <AuthLoading />;
-
-  // RBAC: Check role
   if (requiredRole) {
     const userRole = (user as any).role || "user";
     const roleHierarchy: Record<string, number> = { user: 1, admin: 2, owner: 3 };
@@ -73,7 +84,6 @@ export default function AuthGuard({ children, requiredPermission, requiredRole }
     }
   }
 
-  // RBAC: Check permission module
   if (requiredPermission) {
     const perms: string[] = (user as any).permissions || [];
     const hasAccess = perms.includes("*") || perms.includes(requiredPermission);
@@ -85,16 +95,10 @@ export default function AuthGuard({ children, requiredPermission, requiredRole }
   return <>{children}</>;
 }
 
-/**
- * AdminGuard — يتطلب صلاحية admin أو owner
- */
 export function AdminGuard({ children }: { children: React.ReactNode }) {
   return <AuthGuard requiredRole="admin">{children}</AuthGuard>;
 }
 
-/**
- * OwnerGuard — يتطلب صلاحية owner فقط
- */
 export function OwnerGuard({ children }: { children: React.ReactNode }) {
   return <AuthGuard requiredRole="owner">{children}</AuthGuard>;
 }

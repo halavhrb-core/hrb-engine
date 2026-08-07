@@ -1,0 +1,51 @@
+{
+  "task_id": "HRB-PRIVATE-SOURCE-AGENTS-20260807-001",
+  "parent_task_id": null,
+  "objective": "Build owner-only HRB private agents that answer only from approved, current, verified HRB/owner/tenant sources and refuse unsupported answers",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "base_sha": "d20afe75ddc26d063c6e1f873781ebcadc4eba5e",
+  "expected_sha": null,
+  "assigned_executor": "HRB Central + Claude Review + Manus Implementation",
+  "connector": "GitHub+n8n/SSH; Claude external review pack; Manus repo-capable environment",
+  "status": "IN_PROGRESS",
+  "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+  "attempt": 1,
+  "max_attempts": 3,
+  "idempotency_key": "HRB-PRIVATE-SOURCE-AGENTS-20260807-V1",
+  "created_at": "2026-08-07T04:12:00+03:00",
+  "started_at": "2026-08-07T04:12:00+03:00",
+  "heartbeat_at": "2026-08-07T04:19:00+03:00",
+  "finished_at": null,
+  "completed_steps": [
+    "Task 1: owner-only specialist agent registry created",
+    "Task 2: five source verification gates and fail-closed policy created",
+    "Task 3: deterministic source-only routing/evidence/refusal engine created",
+    "Task 4: TypeScript, focused tests, production build and deployment gate verified at implementation SHA 6929ccf7df9e8b4297c546010e601b81dbc4efe9",
+    "Exact Claude tasks 5-6 pack stored in repository",
+    "Exact Manus tasks 7-10 pack stored in repository"
+  ],
+  "remaining_steps": [
+    "Task 5: Claude ontology/source-authority/conflict audit",
+    "Task 6: Claude hallucination/compliance red-team suite",
+    "Task 7: Manus PostgreSQL source ingestion/version store",
+    "Task 8: Manus owner Agent & Source Manager UI",
+    "Task 9: Manus refresh/version/conflict/quarantine verification pipeline",
+    "Task 10: Manus source-grounded private agent runtime E2E",
+    "Verify final post-review and post-Manus SHA parity and update canonical ledger"
+  ],
+  "blockers": [
+    "No arbitrary Claude coding connector in current control plane; exact review pack prepared",
+    "Current installed Manus connector in this session does not expose arbitrary repository coding; exact implementation pack prepared for repo-capable Manus environment"
+  ],
+  "result": "Tasks 1-4 implemented and verified; tasks 5-10 assigned with fail-closed source-only requirements",
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/pull/7",
+    "https://github.com/halavhrb-core/hrb-engine/commit/6929ccf7df9e8b4297c546010e601b81dbc4efe9",
+    "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/PRIVATE_SOURCE_AGENTS_PLAN.md",
+    "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/CLAUDE_PRIVATE_AGENTS_TASKS.md",
+    "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/MANUS_PRIVATE_AGENTS_TASKS.md"
+  ],
+  "rollback_reference": "Revert source-bound-agent commits after d20afe75ddc26d063c6e1f873781ebcadc4eba5e if required",
+  "progress_percent": 40
+}

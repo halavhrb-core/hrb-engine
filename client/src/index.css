@@ -1,3 +1,11 @@
+
+/* HRB Royal Blue Theme — توحيد الهوية البصرية */
+:root {
+  --primary-royal-blue: #1e40af;
+  --border-blue: #3b82f6;
+  --bg-neutral: #f8fafc;
+  --accent-gold: #c9a84c;
+}
 @import "tailwindcss";
 @import "tw-animate-css";
 

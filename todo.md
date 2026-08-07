@@ -54,11 +54,11 @@
 - [x] AISector — 6 مساعدين متخصصين + Model Routing
 
 ### المستقبل
-- [ ] Microsoft Azure AD authentication
-- [ ] n8n webhook لأتمتة التأمين (Carrier's Liability 1M SAR)
-- [ ] OTP SMS لتوقيع استلام الشحنات
-- [ ] ZATCA Phase 2 full integration
-- [ ] Monsha'at SME support integration
+- [ ] Microsoft Azure AD authentication [BLOCKED_CONNECTOR: Azure App Registration required]
+- [ ] n8n webhook لأتمتة التأمين [BLOCKED_CONNECTOR: n8n instance + insurance API]
+- [ ] OTP SMS لتوقيع استلام الشحنات [BLOCKED_CONNECTOR: SMS provider API key]
+- [ ] ZATCA Phase 2 full integration [BLOCKED_CONNECTOR: ZATCA digital certificate]
+- [ ] Monsha'at SME support integration [BLOCKED_CONNECTOR: Monsha'at API access]
 
 ### فحص القبول — نتائج 2026-08-02 ✅
 - [x] TypeScript: 0 errors
@@ -111,10 +111,10 @@
 - [x] فترات محاسبية + مراكز تكلفة + سجل تدقيق
 - [x] مصفوفة التحقق: PHASE3_VERIFICATION_MATRIX.md
 - [x] TypeScript: 0 errors
-- [ ] Microsoft OAuth فعلي (يحتاج Azure App Registration من المسؤول)
-- [ ] مفاتيح AI Providers (تُضاف في Secrets بموافقة صريحة)
-- [ ] إقفال الفترات المحاسبية (Phase 4)
-- [ ] Tenant isolation متعدد (Phase 4)
+- [ ] Microsoft OAuth فعلي [BLOCKED_CONNECTOR: Azure App Registration]
+- [ ] مفاتيح AI Providers [BLOCKED_CONNECTOR: Owner approval + API keys]
+- [ ] إقفال الفترات المحاسبية [Phase 4 — not in current scope]
+- [ ] Tenant isolation متعدد [Phase 4 — not in current scope]
 
 ### استعادة الخدمات + توحيد الـ sectors — 2026-08-05
 - [x] استعادة PlatformOwner.tsx (/admin/platform) — لوحة مالك HRB بإحصائيات DB حقيقية

@@ -27,6 +27,7 @@ import { platformMonitorRouter } from "./routers/platformMonitor";
 import { voiceRouter } from "./routers/voice";
 import { sourceStoreRouter, refreshPipelineRouter } from "./routers/sourceStore";
 import { sourceAgentRouter } from "./routers/sourceAgent";
+import { logisticsAccountingRouter } from "./routers/logisticsAccounting";
 import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
@@ -447,6 +448,7 @@ export const appRouter = router({
   platformObserver: platformObserverRouter,
   voice: voiceRouter,
     sourceStore: sourceStoreRouter,
+  logisticsAccounting: logisticsAccountingRouter,
     refreshPipeline: refreshPipelineRouter,
     sourceAgent: sourceAgentRouter,
   storagePresign: storagePresignRouter,

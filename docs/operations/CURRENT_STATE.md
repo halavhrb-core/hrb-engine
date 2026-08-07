@@ -128,3 +128,38 @@ Draft PR: `#7` — open, unmerged
 - A deterministic source-only baseline is not the same as the full PostgreSQL source/version/update runtime in Manus tasks 7-10.
 - Remediation does not erase a historical privacy or security incident.
 - No real data may be requested or entered before the official organization registration/login and admission status are verified.
+
+## Manus Session 2026-08-07: TASKS 7-10
+
+### TASK 7: Source Ingestion & Version Store
+- **Status:** COMPLETED
+- **Schema:** `sourceRegistry`, `sourceVersions`, `sourceGateResults`, `sourceAuditLog` in `drizzle/schema.ts`
+- **Migration:** `drizzle/0006_source_ingestion_version_store.sql` (idempotent, BEGIN/COMMIT)
+- **Router:** `server/routers/sourceStore.ts` — 8 states, G1-G5 gates, tenant isolation
+- **PostgreSQL test:** 4 tables created on PostgreSQL 16.14 local
+
+### TASK 8: Owner Agent & Source Manager
+- **Status:** COMPLETED
+- **UI:** `client/src/pages/admin/SourceManager.tsx` — agents, sources, register, detail tabs
+- **Route:** `/admin/sources` (admin-only RBAC)
+- **Features:** G1-G5 gate results, version history, audit log, approve/reject/revoke
+
+### TASK 9: Refresh & Verification Pipeline
+- **Status:** COMPLETED
+- **Router:** `refreshPipelineRouter` — newVersion, expire, quarantine
+- **Versioning:** Non-destructive, SUPERSEDED previous, SHA-256 per version
+- **Conflict:** REVIEW_REQUIRED on SHA conflict, QUARANTINED on prompt injection
+
+### TASK 10: Source-Grounded Agent Runtime E2E
+- **Status:** COMPLETED
+- **Router:** `server/routers/sourceAgent.ts` — ask, listAgents, agentHealth
+- **Runtime:** deterministic source retrieval + PostgreSQL VERIFIED sources
+- **Refusal:** REFUSED_NO_VERIFIED_SOURCE when no evidence
+- **Tests:** 11/11 pass
+
+### Test Results
+- **TypeScript:** 0 errors
+- **Build:** 267.4kb
+- **Tests:** 58/78 pass (20 failed = 18 BLOCKED_CONNECTOR + 2 AI provider state mismatch)
+- **Source-bound tests:** 11/11 pass
+- **Secret scan:** 0 hardcoded secrets

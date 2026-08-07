@@ -25,6 +25,8 @@ import { msOAuthRouter } from './routers/msOAuth';
 import { platformObserverRouter } from './routers/platformObserver';
 import { platformMonitorRouter } from "./routers/platformMonitor";
 import { voiceRouter } from "./routers/voice";
+import { sourceStoreRouter, refreshPipelineRouter } from "./routers/sourceStore";
+import { sourceAgentRouter } from "./routers/sourceAgent";
 import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
@@ -444,6 +446,9 @@ export const appRouter = router({
   platformMonitor: platformMonitorRouter,
   platformObserver: platformObserverRouter,
   voice: voiceRouter,
+    sourceStore: sourceStoreRouter,
+    refreshPipeline: refreshPipelineRouter,
+    sourceAgent: sourceAgentRouter,
   storagePresign: storagePresignRouter,
   chat: chatRouter,
   apiKeys: apiKeysRouter,

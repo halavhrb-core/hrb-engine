@@ -473,3 +473,67 @@ export const chatSessions = pgTable('chat_sessions', {
   correlationId: varchar('correlation_id', { length: 20 }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
+
+// ── TASK 7: Source Ingestion & Version Store ────────────────────────────────
+export const sourceRegistry = pgTable('source_registry', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull().unique(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  ownerId: integer('owner_id').notNull(),
+  classification: varchar('classification', { length: 50 }).notNull(), // CANONICAL_RUNTIME_EVIDENCE, CANONICAL_REPOSITORY_SOURCE, OWNER_APPROVED_SOURCE, TENANT_APPROVED_SOURCE
+  purpose: text('purpose').notNull(),
+  tags: text('tags').notNull(), // JSON array stored as text
+  currentVersion: integer('current_version').default(0),
+  status: varchar('status', { length: 30 }).notNull().default('PENDING'), // PENDING, QUARANTINED, REJECTED, VERIFIED, EXPIRED, REVOKED, SUPERSEDED, REVIEW_REQUIRED
+  storagePath: varchar('storage_path', { length: 500 }), // tenant-prefixed HRB storage
+  mimeType: varchar('mime_type', { length: 100 }),
+  fileSizeBytes: integer('file_size_bytes'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  verifiedAt: bigint('verified_at', { mode: 'number' }),
+  revokedAt: bigint('revoked_at', { mode: 'number' }),
+  expiresAt: bigint('expires_at', { mode: 'number' }),
+});
+
+export const sourceVersions = pgTable('source_versions', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  version: integer('version').notNull(),
+  sha256: varchar('sha256', { length: 64 }).notNull(),
+  storagePath: varchar('storage_path', { length: 500 }).notNull(),
+  fileSizeBytes: integer('file_size_bytes'),
+  status: varchar('status', { length: 30 }).notNull().default('PENDING'),
+  changeDescription: text('change_description'),
+  createdBy: integer('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  verifiedAt: bigint('verified_at', { mode: 'number' }),
+  verifiedBy: integer('verified_by'),
+  rejectedAt: bigint('rejected_at', { mode: 'number' }),
+  rejectionReason: text('rejection_reason'),
+  supersededAt: bigint('superseded_at', { mode: 'number' }),
+  supersededBy: integer('superseded_by_version'),
+});
+
+export const sourceGateResults = pgTable('source_gate_results', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  version: integer('version').notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  gateId: varchar('gate_id', { length: 30 }).notNull(), // G1_INGESTION, G2_FRESHNESS, G3_AUTHORITY, G4_CONSISTENCY, G5_PURPOSE_FIT
+  status: varchar('status', { length: 10 }).notNull(), // PASS, FAIL
+  detail: text('detail'),
+  evaluatedAt: bigint('evaluated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  evaluatedBy: varchar('evaluated_by', { length: 50 }).notNull(), // system, owner_id
+});
+
+export const sourceAuditLog = pgTable('source_audit_log', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  action: varchar('action', { length: 30 }).notNull(), // CREATED, UPLOADED, VERIFIED, REJECTED, REVOKED, EXPIRED, SUPERSEDED, QUARANTINED, REFRESHED
+  version: integer('version'),
+  performedBy: integer('performed_by').notNull(),
+  detail: text('detail'),
+  correlationId: varchar('correlation_id', { length: 20 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});

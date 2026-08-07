@@ -408,6 +408,56 @@
         "drizzle/schema.ts: voice_recordings + chat_sessions + spare_parts + grocery_items + suppliers + branches",
         "TypeScript: 0 errors | Build: 211.7kb | Tests: 40/51 pass (11 BLOCKED_CONNECTOR)"
       ]
+    },
+    {
+      "id": "HRB-P3-20260807-T7",
+      "title": "Source Ingestion & Version Store",
+      "status": "COMPLETED",
+      "classification": "NEW_BUILD",
+      "evidence": {
+        "schema": "drizzle/schema.ts (sourceRegistry, sourceVersions, sourceGateResults, sourceAuditLog)",
+        "migration": "drizzle/0006_source_ingestion_version_store.sql (idempotent, BEGIN/COMMIT)",
+        "router": "server/routers/sourceStore.ts (220 lines, 8 states, G1-G5, tenant isolation)",
+        "postgresql_test": "4 tables created on PostgreSQL 16.14 local",
+        "tests": "11/11 pass (source-tasks-7-10.test.ts)"
+      }
+    },
+    {
+      "id": "HRB-P3-20260807-T8",
+      "title": "Owner Agent & Source Manager",
+      "status": "COMPLETED",
+      "classification": "NEW_BUILD",
+      "evidence": {
+        "ui": "client/src/pages/admin/SourceManager.tsx (268 lines)",
+        "route": "/admin/sources (App.tsx)",
+        "rbac": "admin-only check, non-admin sees DENIED",
+        "features": "agents tab, sources tab, register tab, detail tab with gates/versions/audit"
+      }
+    },
+    {
+      "id": "HRB-P3-20260807-T9",
+      "title": "Refresh & Verification Pipeline",
+      "status": "COMPLETED",
+      "classification": "NEW_BUILD",
+      "evidence": {
+        "router": "server/routers/sourceStore.ts refreshPipelineRouter (newVersion, expire, quarantine)",
+        "versioning": "non-destructive, SUPERSEDED previous, SHA-256 per version",
+        "conflict": "REVIEW_REQUIRED on SHA conflict, QUARANTINED on prompt injection",
+        "audit": "full audit trail with correlation_id"
+      }
+    },
+    {
+      "id": "HRB-P3-20260807-T10",
+      "title": "Source-Grounded Agent Runtime E2E",
+      "status": "COMPLETED",
+      "classification": "CONNECT_EXISTING",
+      "evidence": {
+        "router": "server/routers/sourceAgent.ts (165 lines)",
+        "runtime": "answerFromPrivateSources + PostgreSQL VERIFIED sources",
+        "gates": "G1-G5 enforced on every source",
+        "refusal": "REFUSED_NO_VERIFIED_SOURCE when no evidence",
+        "tests": "11/11 pass: routing, SHA-256, refusal, prompt injection, migration idempotency, secret scan"
+      }
     }
   ]
 }

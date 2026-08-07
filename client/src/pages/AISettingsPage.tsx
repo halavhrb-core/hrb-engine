@@ -103,7 +103,7 @@ export default function AISettingsPage() {
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={e => setApiKey(e.target.value)}
-                placeholder="sk-... أو أي مفتاح API"
+                placeholder="أدخل مفتاح API الخاص بك"
                 className="w-full border border-border rounded-lg px-4 py-3 pr-12 text-sm bg-background text-foreground focus:ring-2 focus:ring-primary/30 outline-none transition-all"
                 dir="ltr"
               />

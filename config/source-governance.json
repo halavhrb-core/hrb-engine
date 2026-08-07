@@ -1,0 +1,99 @@
+{
+  "version": 1,
+  "policy": "HRB_SOURCE_BOUND_V1",
+  "default_decision": "DENY",
+  "external_web": "DENY",
+  "external_knowledge": "DENY",
+  "answer_without_verified_sources": "DENY",
+  "gates": [
+    {
+      "id": "G1_INGESTION",
+      "name_ar": "بوابة الإدخال والتعريف",
+      "rule": "المصدر يجب أن يكون مسجلاً بمسار وهوية ونوع ومالك ونطاق استخدام واضح."
+    },
+    {
+      "id": "G2_FRESHNESS",
+      "name_ar": "بوابة التحديث والحداثة",
+      "rule": "يقرأ المصدر من نسخته الحالية وقت الطلب؛ المصادر ذات تاريخ صلاحية منتهي تُرفض."
+    },
+    {
+      "id": "G3_AUTHORITY",
+      "name_ar": "بوابة الموثوقية والسلطة",
+      "rule": "المصدر يجب أن يكون من مصدر حقيقة HRB أو مادة مالك/عميل معتمدة صراحةً للنطاق المحدد."
+    },
+    {
+      "id": "G4_CONSISTENCY",
+      "name_ar": "بوابة الاتساق والتعارض",
+      "rule": "عند التعارض يعتمد المصدر الأعلى أولوية والأحدث المثبت، ويُظهر التعارض بدل اختلاق تسوية."
+    },
+    {
+      "id": "G5_PURPOSE_FIT",
+      "name_ar": "بوابة الهدف والفائدة",
+      "rule": "لا يستخدم المصدر إلا إذا كان يخدم السؤال والغرض المصرح به للوكيل دون تجاوز نطاقه أو كشف بيانات محظورة."
+    }
+  ],
+  "source_priority": [
+    "CANONICAL_RUNTIME_EVIDENCE",
+    "CANONICAL_REPOSITORY_SOURCE",
+    "OWNER_APPROVED_SOURCE",
+    "TENANT_APPROVED_SOURCE"
+  ],
+  "canonical_sources": [
+    {
+      "id": "agents-rules",
+      "path": "AGENTS.md",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["operations", "repository", "governance"],
+      "owner": "HRB"
+    },
+    {
+      "id": "current-state",
+      "path": "docs/operations/CURRENT_STATE.md",
+      "type": "CANONICAL_RUNTIME_EVIDENCE",
+      "tags": ["operations", "runtime", "deployment", "privacy", "maps", "ai"],
+      "owner": "HRB"
+    },
+    {
+      "id": "operating-source",
+      "path": "docs/operations/HRB_OPERATING_SOURCE.md",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["operations", "repository", "deployment"],
+      "owner": "HRB"
+    },
+    {
+      "id": "task-ledger",
+      "path": "docs/operations/TASK_LEDGER.json",
+      "type": "CANONICAL_RUNTIME_EVIDENCE",
+      "tags": ["operations", "runtime", "evidence", "deployment"],
+      "owner": "HRB"
+    },
+    {
+      "id": "domains",
+      "path": "config/domains.yaml",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["operations", "repository", "domain"],
+      "owner": "HRB"
+    },
+    {
+      "id": "saudi-real-data-gate",
+      "path": "docs/compliance/SAUDI_REAL_DATA_GO_LIVE_GATE.md",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["compliance", "privacy", "security", "real-data-gate"],
+      "owner": "HRB"
+    },
+    {
+      "id": "accounting-integration",
+      "path": "docs/integrations/ACCOUNTING_INTEGRATION_CONTRACT.md",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["accounting", "integration", "canonical-data"],
+      "owner": "HRB"
+    },
+    {
+      "id": "intelligence-layer",
+      "path": "docs/architecture/HRB_INTELLIGENCE_LAYER.md",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["canonical-data", "integration", "ai", "operations"],
+      "owner": "HRB"
+    }
+  ]
+}

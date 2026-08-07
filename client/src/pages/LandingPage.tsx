@@ -49,8 +49,8 @@ function LiveTicker() {
   const s = (data?.shipmentStats as any);
   const v = (data?.vehicleStats as any);
   const items = [
-    `📦 ${s?.total ?? 150} شحنة — ${s?.inTransit ?? 12} قيد التنفيذ`,
-    `🚛 ${v?.active ?? 35} مركبة نشطة من ${v?.total ?? 50}`,
+    ...(s?.total != null ? [`📦 ${s.total} شحنة — ${s.inTransit || 0} قيد التنفيذ`] : []),
+    ...(v?.total != null ? [`🚛 ${v.active || 0} مركبة نشطة من ${v.total}`] : []),
     "🔒 متوافق مع PDPL",
     "📍 حي السلي — الرياض",
   ];

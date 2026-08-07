@@ -139,8 +139,8 @@ export default function Dashboard() {
               sub={`${s?.inTransit || 0} قيد التنفيذ`}
               icon={Package}
               color="from-blue-500 to-blue-700"
-              trend="up"
-              trendValue="+12%"
+              trend={s?.total > 0 ? "up" : "neutral"}
+              trendValue={s?.total > 0 ? "نشط" : "لا بيانات"}
               onClick={() => navigate("/sectors/logistics/shipments")}
             />
             <KPICard
@@ -159,8 +159,8 @@ export default function Dashboard() {
               sub="عميل نشط"
               icon={Users}
               color="from-purple-500 to-purple-700"
-              trend="up"
-              trendValue="+3"
+              trend={c?.total > 0 ? "up" : "neutral"}
+              trendValue={c?.total > 0 ? "نشط" : "لا بيانات"}
               onClick={() => navigate("/sectors/logistics/customers")}
             />
             <KPICard
@@ -257,20 +257,22 @@ export default function Dashboard() {
           {/* System Health */}
           <div className="p-5 rounded-2xl border border-border bg-card">
             <div className="flex items-center gap-2 mb-4">
-              <Activity size={16} className="text-green-500" />
+              <Activity size={16} className={isLoading ? "text-muted-foreground" : "text-green-500"} />
               <h3 className="font-bold text-foreground">صحة النظام</h3>
-              <span className="mr-auto text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full">نشط</span>
+              <span className={`mr-auto text-xs px-2 py-0.5 rounded-full ${isLoading ? "bg-muted text-muted-foreground" : "bg-green-500/10 text-green-500"}`}>
+                {isLoading ? "جاري الفحص..." : data ? "نشط" : "غير متصل"}
+              </span>
             </div>
             <div className="space-y-3">
-              <SystemHealthBar label="قاعدة البيانات" value={98} color="bg-green-500" />
-              <SystemHealthBar label="الخادم" value={95} color="bg-blue-500" />
-              <SystemHealthBar label="تكامل ZATCA" value={100} color="bg-amber-500" />
-              <SystemHealthBar label="AI Engine" value={92} color="bg-violet-500" />
+              <SystemHealthBar label="قاعدة البيانات" value={data ? 100 : 0} color={data ? "bg-green-500" : "bg-red-500"} />
+              <SystemHealthBar label="الخادم" value={100} color="bg-green-500" />
+              <SystemHealthBar label="تكامل ZATCA" value={data ? 100 : 0} color={data ? "bg-amber-500" : "bg-muted"} />
+              <SystemHealthBar label="AI Engine" value={data ? 100 : 0} color={data ? "bg-violet-500" : "bg-muted"} />
             </div>
             <div className="mt-4 pt-3 border-t border-border">
               <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Shield size={12} className="text-green-500" />
-                <span>جميع الخدمات تعمل بشكل طبيعي</span>
+                <Shield size={12} className={data ? "text-green-500" : "text-red-500"} />
+                <span>{data ? "جميع الخدمات تعمل بشكل طبيعي" : "قاعدة البيانات غير متصلة"}</span>
               </div>
             </div>
           </div>

@@ -13,17 +13,8 @@ interface ActivityEntry {
   type: "login" | "create" | "edit" | "delete" | "settings";
 }
 
-const mockActivities: ActivityEntry[] = [
-  { id: 1, user: "حسين علي", userInitial: "ح", userColor: "bg-pink-500", action: "سجل الدخول للنظام", target: "", time: "15:33:01", date: "اليوم", type: "login" },
-  { id: 2, user: "حسين علي", userInitial: "ح", userColor: "bg-pink-500", action: "أضاف فاتورة جديدة", target: "#INV-0042", time: "14:22:15", date: "اليوم", type: "create" },
-  { id: 3, user: "حسين علي", userInitial: "ح", userColor: "bg-pink-500", action: "عدّل بيانات عميل", target: "شركة برق غيث", time: "13:10:44", date: "اليوم", type: "edit" },
-  { id: 4, user: "أحمد محمد", userInitial: "أ", userColor: "bg-blue-500", action: "أضاف منتجاً جديداً", target: "إطار 17 بوصة", time: "11:05:30", date: "اليوم", type: "create" },
-  { id: 5, user: "أحمد محمد", userInitial: "أ", userColor: "bg-blue-500", action: "حذف سجل مخزون", target: "مستودع السلي", time: "10:44:12", date: "اليوم", type: "delete" },
-  { id: 6, user: "سارة العمري", userInitial: "س", userColor: "bg-purple-500", action: "سجل الدخول للنظام", target: "", time: "09:15:00", date: "اليوم", type: "login" },
-  { id: 7, user: "حسين علي", userInitial: "ح", userColor: "bg-pink-500", action: "عدّل إعدادات الضرائب", target: "ضريبة القيمة المضافة", time: "17:30:00", date: "أمس", type: "settings" },
-  { id: 8, user: "أحمد محمد", userInitial: "أ", userColor: "bg-blue-500", action: "أضاف موظفاً جديداً", target: "خالد الغامدي", time: "16:00:00", date: "أمس", type: "create" },
-  { id: 9, user: "سارة العمري", userInitial: "س", userColor: "bg-purple-500", action: "أصدرت تقرير المبيعات", target: "يوليو 2026", time: "14:20:00", date: "أمس", type: "create" },
-];
+// CANDIDATE_REMOVAL: Mock data removed — will be populated from real audit log API
+const mockActivities: ActivityEntry[] = [];
 
 const typeConfig = {
   login: { icon: LogIn, color: "text-blue-600", bg: "bg-blue-100", label: "دخول" },

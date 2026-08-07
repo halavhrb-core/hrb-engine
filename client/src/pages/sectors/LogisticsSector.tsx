@@ -1,6 +1,6 @@
 import { useLocation } from "wouter";
 import SectorLayout from "@/components/SectorLayout";
-import { Truck, Package, MapPin, Users, User, Navigation, DollarSign, FileText } from "lucide-react";
+import { Truck, Package, MapPin, Users, User, Navigation, DollarSign, FileText, ArrowLeftRight } from "lucide-react";
 import Fleet from "@/pages/logistics/Fleet";
 import LogisticsShipments from "@/pages/logistics/Shipments";
 import LogisticsTrips from "@/pages/logistics/Trips";
@@ -9,6 +9,7 @@ import Drivers from "@/pages/logistics/Drivers";
 import Tracking from "@/pages/logistics/Tracking";
 import TransportRequests from "@/pages/logistics/TransportRequests";
 import Expenses from "@/pages/logistics/Expenses";
+import LinkedTransactions from "@/pages/logistics/LinkedTransactions";
 
 const NAV_ITEMS = [
   { path: "/sectors/logistics", label: "الرحلات", icon: MapPin },
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { path: "/sectors/logistics/drivers", label: "السائقون", icon: User },
   { path: "/sectors/logistics/expenses", label: "المصروفات", icon: DollarSign },
   { path: "/sectors/logistics/requests", label: "طلبات النقل", icon: FileText },
+  { path: "/sectors/logistics/linked", label: "الحركات المرتبطة", icon: ArrowLeftRight },
 ];
 
 function LogisticsOverview() {
@@ -66,6 +68,7 @@ export default function LogisticsSector() {
     if (location === "/sectors/logistics/tracking") return <Tracking />;
     if (location === "/sectors/logistics/requests") return <TransportRequests />;
     if (location === "/sectors/logistics/expenses") return <Expenses />;
+    if (location === "/sectors/logistics/linked") return <LinkedTransactions />;
     return <LogisticsOverview />;
   };
   return (

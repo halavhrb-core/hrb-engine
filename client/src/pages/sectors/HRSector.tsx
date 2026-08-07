@@ -240,7 +240,8 @@ export default function HRSector() {
           {leaves.isLoading && <HRBLoadingState message="جاري تحميل الإجازات..."/>}
           {leaves.isError && <HRBErrorState onRetry={()=>utils.hr.listLeaves.invalidate()}/>}
           {!leaves.isLoading && !leaves.isError && filteredLeave.length===0 && (
-            <HRBEmptyState icon="📅" title="لا توجد طلبات إجازة" description="لم يتم تسجيل أي طلبات إجازة بعد"/>
+            <HRBEmptyState icon="📅" title="لا توجد طلبات إجازة" description="لم يتم تسجيل أي طلبات إجازة بعد"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenLeave(true)}>تسجيل إجازة</button>}/>
           )}
           <div className="px-4 pb-4 space-y-2">
             {filteredLeave.map((l:any)=>{
@@ -286,7 +287,8 @@ export default function HRSector() {
           {attendance.isLoading && <HRBLoadingState message="جاري تحميل سجل الحضور..."/>}
           {attendance.isError && <HRBErrorState onRetry={()=>utils.hr.listAttendance.invalidate()}/>}
           {!attendance.isLoading && !attendance.isError && filteredAtt.length===0 && (
-            <HRBEmptyState icon="⏰" title="لا توجد سجلات حضور" description="سجّل حضور الموظفين يومياً"/>
+            <HRBEmptyState icon="⏰" title="لا توجد سجلات حضور" description="سجّل حضور الموظفين يومياً"
+              action={<button className="px-4 py-2 rounded-xl text-sm font-bold text-white" style={BTN_PRIMARY} onClick={()=>setOpenAtt(true)}>تسجيل حضور</button>}/>
           )}
           <div className="px-4 pb-4 space-y-2">
             {filteredAtt.map((a:any)=>(

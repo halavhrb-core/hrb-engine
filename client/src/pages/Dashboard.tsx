@@ -11,6 +11,7 @@ import {
   AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell
 } from "recharts";
+import { InventoryValueCard } from "@/components/InventoryValueCard";
 
 const SECTOR_SHORTCUTS = [
   { label: "اللوجستيات", path: "/sectors/logistics", color: "from-blue-500 to-blue-700", icon: Truck },
@@ -131,7 +132,7 @@ export default function Dashboard() {
         {/* KPIs */}
         <div>
           <h2 className="text-lg font-bold text-foreground mb-4">مؤشرات الأداء الرئيسية</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
             <KPICard
               title="إجمالي الشحنات"
               value={isLoading ? "—" : (s?.total || 0)}
@@ -172,6 +173,7 @@ export default function Dashboard() {
               trendValue={inv?.overdueCount > 0 ? `${inv.overdueCount} متأخرة` : "جيد"}
               onClick={() => navigate("/sectors/accounting")}
             />
+            <InventoryValueCard />
           </div>
         </div>
 

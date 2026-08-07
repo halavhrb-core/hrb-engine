@@ -12,6 +12,14 @@ const SectorHub = lazy(() => import("./pages/SectorHub"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 
+// ─── Unified Workspace Pages ───
+const UnifiedWorkspace = lazy(() => import("./pages/UnifiedWorkspace"));
+const CommandCenter = lazy(() => import("./pages/CommandCenter"));
+const TaskCenter = lazy(() => import("./pages/TaskCenter"));
+const LiveOperations = lazy(() => import("./pages/LiveOperations"));
+const ReportsCenter = lazy(() => import("./pages/ReportsCenter"));
+
+// ─── Sector Pages ───
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
 const HRSector = lazy(() => import("./pages/sectors/HRSector"));
@@ -24,11 +32,15 @@ const IntegrationsSector = lazy(() => import("./pages/sectors/IntegrationsSector
 const AISector = lazy(() => import("./pages/sectors/AISector"));
 const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
 
+// ─── Admin Pages ───
 const ReadinessPage = lazy(() => import("./pages/ReadinessPage"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
 const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
 const CapabilityMatrix = lazy(() => import("./pages/admin/CapabilityMatrix"));
+const ServiceTemplateWizard = lazy(() => import("./pages/admin/ServiceTemplateWizard"));
+
+// ─── Settings Pages ───
 const PaymentMethodsPage = lazy(() => import("./pages/settings/PaymentMethodsPage"));
 const PrintTemplatesPage = lazy(() => import("./pages/settings/PrintTemplatesPage"));
 const ActivityLogPage = lazy(() => import("./pages/settings/ActivityLogPage"));
@@ -60,6 +72,14 @@ function Router() {
       <Route path="/subscription" component={SubscriberDashboard} />
       <Route path="/privacy" component={PrivacyCenter} />
 
+      {/* ─── Unified Workspace Routes ─── */}
+      <Route path="/workspace" component={UnifiedWorkspace} />
+      <Route path="/command" component={CommandCenter} />
+      <Route path="/tasks" component={TaskCenter} />
+      <Route path="/live" component={LiveOperations} />
+      <Route path="/reports" component={ReportsCenter} />
+
+      {/* ─── Sector Routes ─── */}
       <Route path="/sectors/logistics" component={LogisticsSector} />
       <Route path="/sectors/logistics/:rest*" component={LogisticsSector} />
       <Route path="/sectors/accounting" component={AccountingSector} />
@@ -83,6 +103,7 @@ function Router() {
       <Route path="/sectors/maintenance" component={MaintenanceSector} />
       <Route path="/sectors/maintenance/:rest*" component={MaintenanceSector} />
 
+      {/* ─── Settings Routes ─── */}
       <Route path="/settings/payment-methods" component={PaymentMethodsPage} />
       <Route path="/settings/print-templates" component={PrintTemplatesPage} />
       <Route path="/settings/activity-log" component={ActivityLogPage} />
@@ -90,11 +111,13 @@ function Router() {
       <Route path="/settings/microsoft-oauth" component={MicrosoftOAuthPage} />
       <Route path="/settings" component={SystemSettingsPage} />
 
+      {/* ─── Admin Routes ─── */}
       <Route path="/admin/readiness" component={ReadinessPage} />
       <Route path="/admin/platform" component={PlatformOwner} />
       <Route path="/admin/agents" component={AgentConsole} />
       <Route path="/admin/sources" component={SourceManager} />
       <Route path="/admin/capabilities" component={CapabilityMatrix} />
+      <Route path="/admin/new-service" component={ServiceTemplateWizard} />
       <Route component={NotFound} />
     </Switch>
   );

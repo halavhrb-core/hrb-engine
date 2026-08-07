@@ -175,6 +175,6 @@ Draft PR: `#7` — open, unmerged
 ### Test Results at TASKS 7-10 implementation point
 - **TypeScript:** 0 errors
 - **Build:** 267.4kb
-- **Tests:** 58/78 pass (20 failed = 18 BLOCKED_CONNECTOR + 2 AI provider state mismatch)
+- **Tests:** 65/78 pass (13 failed = 13 BLOCKED_CONNECTOR/DB unavailable)
 - **Source-bound tests:** 11/11 pass
 - **Secret scan:** 0 hardcoded secrets

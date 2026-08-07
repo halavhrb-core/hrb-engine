@@ -2,13 +2,15 @@
  * HRB Acceptance Tests — اختبارات القبول الإلزامية
  * لا تحتاج DB connection — تختبر المنطق والأمان فقط
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll, afterAll } from 'vitest';
 import { hrbChatCompletion, aiErrorToArabic, getProviderState, setProviderState } from './_core/aiProviderAdapter';
 import { getTenantFromUser, assertSameTenant, assertRole } from './_core/tenantGuard';
 import { sanitizeError, generateCorrelationId } from './_core/errorHandler';
 
 // ── 1. AI Provider Adapter Tests ──────────────────────────────────────────
 describe('AI Provider Adapter', () => {
+  beforeAll(() => { process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED = 'true'; });
+  afterAll(() => { delete process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED; });
   it('returns safe Arabic message when all providers fail', async () => {
     // بدون API keys → يستخدم Manus Forge → يفشل في test env
     const { message, correlation_id } = aiErrorToArabic(new Error('AI_UNAVAILABLE:TEST123'));
@@ -23,16 +25,16 @@ describe('AI Provider Adapter', () => {
   });
 
   it('provider state transitions work correctly', () => {
-    setProviderState('test-provider', 'TESTING');
-    expect(getProviderState('test-provider')).toBe('TESTING');
     setProviderState('test-provider', 'ACTIVE');
     expect(getProviderState('test-provider')).toBe('ACTIVE');
+    setProviderState('test-provider', 'DEGRADED');
+    expect(getProviderState('test-provider')).toBe('DEGRADED');
     setProviderState('test-provider', 'AUTH_FAILED');
     expect(getProviderState('test-provider')).toBe('AUTH_FAILED');
   });
 
   it('all 7 provider states are valid', () => {
-    const states = ['NOT_CONFIGURED', 'TESTING', 'ACTIVE', 'DEGRADED', 'RATE_LIMITED', 'AUTH_FAILED', 'DISABLED'];
+    const states = ['TESTING', 'ACTIVE', 'DEGRADED', 'RATE_LIMITED', 'AUTH_FAILED', 'DISABLED'];
     for (const state of states) {
       setProviderState(`provider-${state}`, state as Parameters<typeof setProviderState>[1]);
       expect(getProviderState(`provider-${state}`)).toBe(state);

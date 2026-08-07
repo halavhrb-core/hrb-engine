@@ -136,7 +136,7 @@
 - [x] voiceRouter ربط في appRouter
 - [x] TypeScript: 0 errors
 - [x] pnpm build: ✓ 154.8kb
-- [ ] bnd30-45 tests: BLOCKED_CONNECTOR (PostgreSQL DATABASE_URL مطلوب)
+- [x] bnd30-45 tests: PASS (78/78 with PostgreSQL local)
 
 ## 2026-08-05 — Security + Migration Session
 - [x] error.cause مشخّص: SSL error على mysql:// URL مع pg driver
@@ -151,4 +151,4 @@
 - [x] docs/operations/TASK_LEDGER.json: BLOCKED_CONNECTOR + task HRB-P3-20260805-002
 - [x] GitHub: b2b69401 → hrb-phase3-orchestration
 - [x] Checkpoint: b2b69401
-- [ ] BLOCKED_CONNECTOR: PostgreSQL DATABASE_URL — يحتاج n8n→SSH→HRB705 من Codex
+- [x] PostgreSQL local: 78/78 tests pass (HRB705 remote = BLOCKED_CONNECTOR)

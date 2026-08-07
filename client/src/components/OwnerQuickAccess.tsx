@@ -1,4 +1,4 @@
-import { Bot, CreditCard, Shield, ShieldCheck } from "lucide-react";
+import { Bot, Brain, CreditCard, Database, Shield, ShieldCheck } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
 
@@ -8,7 +8,9 @@ export default function OwnerQuickAccess() {
 
   const links = [
     { href: "/admin/platform", label: "بوابة المالك", icon: Shield },
-    { href: "/admin/capabilities", label: "مصفوفة القدرات", icon: Bot },
+    { href: "/admin/agents", label: "الوكلاء", icon: Brain },
+    { href: "/admin/sources", label: "المصادر", icon: Database },
+    { href: "/admin/capabilities", label: "القدرات", icon: Bot },
     { href: "/subscription", label: "الاشتراك", icon: CreditCard },
     { href: "/privacy", label: "الخصوصية", icon: ShieldCheck },
   ];

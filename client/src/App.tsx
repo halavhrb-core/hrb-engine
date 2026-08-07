@@ -26,7 +26,8 @@ const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector")
 
 const ReadinessPage = lazy(() => import("./pages/ReadinessPage"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
-const SourceManager = lazy(() => import('./pages/admin/SourceManager'));
+const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
+const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
 const CapabilityMatrix = lazy(() => import("./pages/admin/CapabilityMatrix"));
 const PaymentMethodsPage = lazy(() => import("./pages/settings/PaymentMethodsPage"));
 const PrintTemplatesPage = lazy(() => import("./pages/settings/PrintTemplatesPage"));
@@ -91,6 +92,7 @@ function Router() {
 
       <Route path="/admin/readiness" component={ReadinessPage} />
       <Route path="/admin/platform" component={PlatformOwner} />
+      <Route path="/admin/agents" component={AgentConsole} />
       <Route path="/admin/sources" component={SourceManager} />
       <Route path="/admin/capabilities" component={CapabilityMatrix} />
       <Route component={NotFound} />

@@ -81,11 +81,14 @@ function loadJson<T>(filePath: string): T {
 }
 
 function normalizeToken(token: string): string {
-  return token.trim().toLocaleLowerCase("ar").replace(/[^\p{L}\p{N}_-]+/gu, "");
+  return token
+    .trim()
+    .toLocaleLowerCase("ar")
+    .replace(/[^A-Za-z0-9_\-\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+/g, "");
 }
 
 function tokens(text: string): string[] {
-  return text.split(/\s+/u).map(normalizeToken).filter(token => token.length >= 2);
+  return text.split(/\s+/).map(normalizeToken).filter(token => token.length >= 2);
 }
 
 function safeAbsolutePath(relativePath: string): string | null {

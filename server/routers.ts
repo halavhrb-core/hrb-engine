@@ -31,7 +31,8 @@ import { logisticsAccountingRouter } from "./routers/logisticsAccounting";
 import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
-import { chartOfAccountsRouter } from "./routers/chartOfAccounts";
+import { chartOfAccountsRouter } from './routers/chartOfAccounts';
+import { auditLogRouter } from './routers/auditLog';
 
 export const appRouter = router({
   system: systemRouter,
@@ -455,6 +456,7 @@ export const appRouter = router({
   chat: chatRouter,
   apiKeys: apiKeysRouter,
   chartOfAccounts: chartOfAccountsRouter,
+  auditLog: auditLogRouter,
 });
 
 // ── BND-30→45: Owner/Admin procedures ──

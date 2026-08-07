@@ -1,9 +1,10 @@
 # HRB Private Source-Bound Agents — 10 Task Rollout
 
-Status: IN_PROGRESS
+Status: BASELINE_COMPLETED_TASKS_1_TO_4
 Policy: `HRB_SOURCE_BOUND_V1`
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
+Verified baseline SHA: `6929ccf7df9e8b4297c546010e601b81dbc4efe9`
 
 ## Definition of "free private agent"
 
@@ -26,7 +27,7 @@ The default decision is DENY. No verified evidence means no answer.
 1. **Private Agent Registry** — define specialized owner agents and their domains, keywords, source tags, and source-only restrictions. **COMPLETED**.
 2. **Five-Gate Source Governance** — canonical sources, source priorities, fail-closed rules, external-web deny, external-knowledge deny. **COMPLETED**.
 3. **Deterministic Source-Only Enforcement Engine** — route questions, read live approved sources, compute source SHA-256, extract direct evidence, refuse when unsupported. **COMPLETED**.
-4. **Deployment Gate Tests and Evidence** — add tests for owner-only agents, routing, five verified gates, and unsupported-answer refusal; verify build/deployment. **VERIFYING**.
+4. **Deployment Gate Tests and Evidence** — source-bound/privacy/admission/auth tests plus TypeScript/build/deployment verification. **COMPLETED** at SHA `6929ccf7df9e8b4297c546010e601b81dbc4efe9`; focused tests **13/13 PASS**, TypeScript and production build PASS, verified deployment completed.
 
 ### Claude — 2 tasks
 

@@ -112,10 +112,15 @@ export const chatRouter = router({
           correlationId,
         });
 
-        return { reply, correlationId, status: "success" as const };
+        return { reply, correlationId, status: "success" as const, provider: result._hrb.provider_used };
       } catch (error) {
         const safe = aiErrorToArabic(error);
-        return { reply: safe.message, correlationId: safe.correlation_id || correlationId, status: "error" as const };
+        return {
+          reply: safe.message,
+          correlationId: safe.correlation_id || correlationId,
+          status: "error" as const,
+          provider: "unavailable",
+        };
       }
     }),
 
@@ -131,15 +136,25 @@ export const chatRouter = router({
 
   providerStatus: tenantProcedure.query(() => {
     if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") {
-      return { available: false, status: "DISABLED" as const };
+      return {
+        available: false,
+        status: "DISABLED" as const,
+        providers: { n8n: "DISABLED", openai: "DISABLED", deepseek: "DISABLED" },
+      };
     }
+    const n8nState = getProviderState("n8n");
     const openaiState = getProviderState("openai");
     const deepseekState = getProviderState("deepseek");
-    const status = openaiState === "ACTIVE" || deepseekState === "ACTIVE"
+    const states = [n8nState, openaiState, deepseekState];
+    const status = states.includes("ACTIVE")
       ? "ACTIVE"
-      : openaiState === "NOT_CONFIGURED" && deepseekState === "NOT_CONFIGURED"
+      : states.every(value => value === "NOT_CONFIGURED")
         ? "NOT_CONFIGURED"
         : "DEGRADED";
-    return { available: status === "ACTIVE", status };
+    return {
+      available: status === "ACTIVE",
+      status,
+      providers: { n8n: n8nState, openai: openaiState, deepseek: deepseekState },
+    };
   }),
 });

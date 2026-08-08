@@ -52,6 +52,8 @@ interface CircuitBreakerState {
 
 const CIRCUIT_BREAKER_THRESHOLD = 3;
 const CIRCUIT_BREAKER_TIMEOUT_MS = 60_000;
+const N8N_ROUTER_URL = process.env.HRB_N8N_AI_ROUTER_URL?.trim()
+  || "https://hrb-smart-business-house.app.n8n.cloud/webhook/hrb-ai-task-router";
 const circuitBreakers = new Map<string, CircuitBreakerState>();
 const providerStates = new Map<string, { state: ProviderState; lastChecked: number }>();
 
@@ -92,6 +94,85 @@ export function getProviderState(provider: string): ProviderState {
 
 export function setProviderState(provider: string, state: ProviderState): void {
   providerStates.set(provider, { state, lastChecked: Date.now() });
+}
+
+function latestUserMessage(request: ChatCompletionRequest): string {
+  for (let index = request.messages.length - 1; index >= 0; index -= 1) {
+    const message = request.messages[index];
+    if (message?.role === "user") return message.content.trim();
+  }
+  return "";
+}
+
+async function callN8nRouter(
+  request: ChatCompletionRequest,
+  correlationId: string,
+): Promise<ChatCompletionResponse> {
+  const provider = "n8n";
+  if (isCircuitOpen(provider)) throw new Error("CIRCUIT_OPEN:n8n");
+  const task = latestUserMessage(request);
+  if (!task) throw new Error("EMPTY_N8N_TASK");
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90_000);
+  try {
+    setProviderState(provider, "TESTING");
+    const response = await fetch(N8N_ROUTER_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        request_id: correlationId,
+        task,
+        data_classification: "INTERNAL_SANITIZED",
+        approval_scope: "APPROVED_SANITIZED_AI_TASK",
+      }),
+      signal: controller.signal,
+    });
+    if (response.status === 401 || response.status === 403) {
+      setProviderState(provider, "AUTH_FAILED");
+      recordFailure(provider);
+      throw new Error("AUTH_FAILED:n8n");
+    }
+    if (response.status === 429) {
+      setProviderState(provider, "RATE_LIMITED");
+      recordFailure(provider);
+      throw new Error("RATE_LIMITED:n8n");
+    }
+    if (!response.ok) {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error(`HTTP_${response.status}:n8n`);
+    }
+
+    const data = await response.json() as Record<string, unknown>;
+    const answerCandidates = [data.answer, data.claude_result, data.openai_result, data.deepseek_result];
+    const answer = answerCandidates.find(value => typeof value === "string" && value.trim().length > 0);
+    if (typeof answer !== "string") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error("INVALID_RESPONSE:n8n");
+    }
+
+    recordSuccess(provider);
+    setProviderState(provider, "ACTIVE");
+    return {
+      id: `hrb-n8n-${correlationId}`,
+      object: "chat.completion",
+      created: Math.floor(Date.now() / 1000),
+      model: "hrb-n8n-multi-provider",
+      choices: [{ index: 0, message: { role: "assistant", content: answer.trim() }, finish_reason: "stop" }],
+      usage: { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 },
+    };
+  } catch (error) {
+    if ((error as Error).name === "AbortError") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error("TIMEOUT:n8n");
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
 async function callProvider(
@@ -167,6 +248,23 @@ export async function hrbChatCompletion(
     throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId}`);
   }
 
+  let attempts = 0;
+  try {
+    attempts += 1;
+    const routed = await callN8nRouter(request, correlationId);
+    return {
+      ...routed,
+      _hrb: {
+        provider_used: "n8n-router",
+        attempts,
+        latency_ms: Date.now() - startedAt,
+        correlation_id: correlationId,
+      },
+    };
+  } catch {
+    // Fail closed on privacy upstream, but fail over on provider/router availability.
+  }
+
   const providers: Array<{ name: "openai" | "deepseek"; key: string }> = [];
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
   const deepseekKey = process.env.DEEPSEEK_API_KEY?.trim();
@@ -174,7 +272,6 @@ export async function hrbChatCompletion(
   if (deepseekKey) providers.push({ name: "deepseek", key: deepseekKey });
   if (providers.length === 0) throw new Error(`AI_NOT_CONFIGURED:${correlationId}`);
 
-  let attempts = 0;
   for (const provider of providers) {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       attempts += 1;

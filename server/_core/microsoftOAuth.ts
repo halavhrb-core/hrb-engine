@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parse as parseCookieHeader } from "cookie";
 import type { Express, Request, Response } from "express";
-import { createRemoteJWKSet, jwtVerify, SignJWT } from "jose";
+import { createRemoteJWKSet, decodeJwt, jwtVerify, SignJWT } from "jose";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import * as db from "../db";
@@ -9,8 +9,11 @@ import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import {
   buildMicrosoftAuthorizationUrl,
+  microsoftAuthority,
+  MICROSOFT_CONSUMER_TENANT_ID,
   type MicrosoftProviderConfig,
   validateMicrosoftProviderConfig,
+  validateMicrosoftTokenTenant,
 } from "./microsoftOAuthPolicy";
 import { sdk } from "./sdk";
 
@@ -24,6 +27,8 @@ type ProviderRow = {
   redirect_uri: string;
   scopes: string;
   is_enabled: boolean;
+  allow_personal_accounts: boolean;
+  allow_org_accounts: boolean;
 };
 
 type Transaction = {
@@ -33,18 +38,15 @@ type Transaction = {
   clientId: string;
   tenantAzureId: string;
   redirectUri: string;
+  allowPersonalAccounts: boolean;
+  allowOrgAccounts: boolean;
 };
 
-const transactionCookieName = () =>
-  ENV.isProduction ? "__Host-ms_oauth_tx" : "ms_oauth_tx";
-
+const transactionCookieName = () => ENV.isProduction ? "__Host-ms_oauth_tx" : "ms_oauth_tx";
 const secretKey = () => {
-  if (ENV.cookieSecret.length < 32) {
-    throw new Error("JWT_SECRET must contain at least 32 characters");
-  }
+  if (ENV.cookieSecret.length < 32) throw new Error("JWT_SECRET must contain at least 32 characters");
   return new TextEncoder().encode(ENV.cookieSecret);
 };
-
 const sameValue = (left: string, right: string) => {
   const a = Buffer.from(left);
   const b = Buffer.from(right);
@@ -55,29 +57,25 @@ async function getProvider(): Promise<MicrosoftProviderConfig | null> {
   const database = await db.getDb();
   if (!database) return null;
   const result = await database.execute(sql<ProviderRow>`
-    SELECT client_id, tenant_azure_id, redirect_uri, scopes, is_enabled
+    SELECT client_id, tenant_azure_id, redirect_uri, scopes, is_enabled,
+      allow_personal_accounts, allow_org_accounts
     FROM oauth_providers
     WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft'
     LIMIT 1
   `);
   const row = result.rows[0] as ProviderRow | undefined;
-  return row
-    ? {
-        clientId: row.client_id,
-        tenantAzureId: row.tenant_azure_id,
-        redirectUri: row.redirect_uri,
-        scopes: row.scopes,
-        isEnabled: row.is_enabled,
-      }
-    : null;
+  return row ? {
+    clientId: row.client_id,
+    tenantAzureId: row.tenant_azure_id,
+    redirectUri: row.redirect_uri,
+    scopes: row.scopes,
+    isEnabled: row.is_enabled,
+    allowPersonalAccounts: row.allow_personal_accounts,
+    allowOrgAccounts: row.allow_org_accounts,
+  } : null;
 }
 
-async function recordAudit(
-  action: string,
-  outcome: "success" | "failure",
-  req: Request,
-  metadata: Record<string, unknown> = {},
-) {
+async function recordAudit(action: string, outcome: "success" | "failure", req: Request, metadata: Record<string, unknown> = {}) {
   try {
     const database = await db.getDb();
     if (!database) return;
@@ -104,55 +102,65 @@ async function signTransaction(transaction: Transaction) {
 
 async function verifyTransaction(value: string): Promise<Transaction> {
   const { payload } = await jwtVerify(value, secretKey(), {
-    algorithms: ["HS256"],
-    issuer: TRANSACTION_ISSUER,
-    audience: TRANSACTION_AUDIENCE,
+    algorithms: ["HS256"], issuer: TRANSACTION_ISSUER, audience: TRANSACTION_AUDIENCE,
   });
   const transaction = payload as Partial<Transaction>;
   for (const key of ["state", "nonce", "codeVerifier", "clientId", "tenantAzureId", "redirectUri"] as const) {
-    if (typeof transaction[key] !== "string" || !transaction[key]) {
-      throw new Error(`Missing OAuth transaction field: ${key}`);
-    }
+    if (typeof transaction[key] !== "string" || !transaction[key]) throw new Error(`Missing OAuth transaction field: ${key}`);
+  }
+  if (typeof transaction.allowPersonalAccounts !== "boolean" || typeof transaction.allowOrgAccounts !== "boolean") {
+    throw new Error("Missing Microsoft account policy in OAuth transaction");
   }
   return transaction as Transaction;
+}
+
+function tokenEmail(payload: Record<string, unknown>): string | null {
+  const candidate = typeof payload.preferred_username === "string"
+    ? payload.preferred_username
+    : typeof payload.email === "string" ? payload.email : "";
+  return candidate.includes("@") ? candidate.trim().toLowerCase() : null;
+}
+
+async function shouldLinkOwnerAdmin(email: string | null): Promise<boolean> {
+  if (!email) return false;
+  if (ENV.ownerMicrosoftEmails.includes(email)) return true;
+  const database = await db.getDb();
+  if (!database) return false;
+  const result = await database.execute(sql`
+    SELECT id FROM users
+    WHERE role = 'admin' AND email IS NOT NULL AND lower(email) = lower(${email})
+    LIMIT 1
+  `);
+  return result.rows.length === 1;
+}
+
+function microsoftOpenId(microsoftTenant: string, objectId: string) {
+  const digest = createHash("sha256").update(`${microsoftTenant.toLowerCase()}:${objectId}`).digest("base64url");
+  return `ms:${digest}`;
 }
 
 export function registerMicrosoftOAuthRoutes(app: Express) {
   app.get("/api/auth/oauth/microsoft", async (req: Request, res: Response) => {
     try {
       const config = await getProvider();
-      if (!config || !config.isEnabled) {
-        res.status(503).json({ error: "MICROSOFT_OAUTH_DISABLED" });
-        return;
-      }
-      const blockers = validateMicrosoftProviderConfig(
-        config,
-        ENV.publicAppUrl,
-        Boolean(ENV.microsoftClientSecret),
-      );
-      if (blockers.length) {
-        res.status(503).json({ error: "MICROSOFT_OAUTH_NOT_READY", blockers });
-        return;
-      }
+      if (!config || !config.isEnabled) return void res.status(503).json({ error: "MICROSOFT_OAUTH_DISABLED" });
+      const blockers = validateMicrosoftProviderConfig(config, ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
+      if (blockers.length) return void res.status(503).json({ error: "MICROSOFT_OAUTH_NOT_READY", blockers });
 
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
       const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
       const token = await signTransaction({
-        state,
-        nonce,
-        codeVerifier,
+        state, nonce, codeVerifier,
         clientId: config.clientId,
         tenantAzureId: config.tenantAzureId,
         redirectUri: config.redirectUri,
+        allowPersonalAccounts: config.allowPersonalAccounts ?? false,
+        allowOrgAccounts: config.allowOrgAccounts ?? true,
       });
       res.cookie(transactionCookieName(), token, {
-        httpOnly: true,
-        secure: ENV.isProduction,
-        sameSite: "lax",
-        path: "/",
-        maxAge: TRANSACTION_TTL_MS,
+        httpOnly: true, secure: ENV.isProduction, sameSite: "lax", path: "/", maxAge: TRANSACTION_TTL_MS,
       });
       res.redirect(302, buildMicrosoftAuthorizationUrl(config, { state, nonce, codeChallenge }));
     } catch (error) {
@@ -163,93 +171,78 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
 
   app.get("/api/auth/microsoft/callback", async (req: Request, res: Response) => {
     const transactionValue = parseCookieHeader(req.headers.cookie ?? "")[transactionCookieName()];
-    res.clearCookie(transactionCookieName(), {
-      httpOnly: true,
-      secure: ENV.isProduction,
-      sameSite: "lax",
-      path: "/",
-    });
+    res.clearCookie(transactionCookieName(), { httpOnly: true, secure: ENV.isProduction, sameSite: "lax", path: "/" });
     try {
-      if (typeof req.query.error === "string") {
-        throw new Error(`Microsoft returned ${req.query.error}`);
-      }
+      if (typeof req.query.error === "string") throw new Error(`Microsoft returned ${req.query.error}`);
       const code = typeof req.query.code === "string" ? req.query.code : "";
       const state = typeof req.query.state === "string" ? req.query.state : "";
       if (!code || !state || !transactionValue) throw new Error("Missing code, state, or transaction");
-
       const transaction = await verifyTransaction(transactionValue);
       if (!sameValue(state, transaction.state)) throw new Error("OAuth state mismatch");
 
       const config = await getProvider();
-      if (
-        !config ||
-        !config.isEnabled ||
-        config.clientId !== transaction.clientId ||
-        config.tenantAzureId !== transaction.tenantAzureId ||
-        config.redirectUri !== transaction.redirectUri
-      ) {
+      if (!config || !config.isEnabled || config.clientId !== transaction.clientId ||
+          config.tenantAzureId !== transaction.tenantAzureId || config.redirectUri !== transaction.redirectUri ||
+          (config.allowPersonalAccounts ?? false) !== transaction.allowPersonalAccounts ||
+          (config.allowOrgAccounts ?? true) !== transaction.allowOrgAccounts) {
         throw new Error("OAuth provider configuration changed during login");
       }
 
-      const tokenResponse = await fetch(
-        `https://login.microsoftonline.com/${encodeURIComponent(config.tenantAzureId)}/oauth2/v2.0/token`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/x-www-form-urlencoded" },
-          body: new URLSearchParams({
-            client_id: config.clientId,
-            client_secret: ENV.microsoftClientSecret,
-            grant_type: "authorization_code",
-            code,
-            code_verifier: transaction.codeVerifier,
-            redirect_uri: config.redirectUri,
-            scope: config.scopes,
-          }),
-        },
-      );
-      const tokenBody = (await tokenResponse.json()) as { id_token?: string; error?: string };
-      if (!tokenResponse.ok || !tokenBody.id_token) {
-        throw new Error(`Microsoft token exchange failed: ${tokenBody.error ?? tokenResponse.status}`);
-      }
+      const authority = microsoftAuthority(config);
+      const tokenResponse = await fetch(`https://login.microsoftonline.com/${encodeURIComponent(authority)}/oauth2/v2.0/token`, {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: config.clientId,
+          client_secret: ENV.microsoftClientSecret,
+          grant_type: "authorization_code",
+          code,
+          code_verifier: transaction.codeVerifier,
+          redirect_uri: config.redirectUri,
+          scope: config.scopes,
+        }),
+      });
+      const tokenBody = await tokenResponse.json() as { id_token?: string; error?: string };
+      if (!tokenResponse.ok || !tokenBody.id_token) throw new Error(`Microsoft token exchange failed: ${tokenBody.error ?? tokenResponse.status}`);
 
-      const issuer = `https://login.microsoftonline.com/${config.tenantAzureId}/v2.0`;
-      const jwks = createRemoteJWKSet(
-        new URL(`https://login.microsoftonline.com/${config.tenantAzureId}/discovery/v2.0/keys`),
-      );
+      const decoded = decodeJwt(tokenBody.id_token);
+      const microsoftTenant = typeof decoded.tid === "string" ? decoded.tid : "";
+      const tenantBlocker = validateMicrosoftTokenTenant(config, microsoftTenant);
+      if (tenantBlocker) throw new Error(tenantBlocker);
+
+      const issuer = `https://login.microsoftonline.com/${microsoftTenant}/v2.0`;
+      const jwks = createRemoteJWKSet(new URL(`https://login.microsoftonline.com/${encodeURIComponent(microsoftTenant)}/discovery/v2.0/keys`));
       const { payload } = await jwtVerify(tokenBody.id_token, jwks, {
-        algorithms: ["RS256"],
-        audience: config.clientId,
-        issuer,
+        algorithms: ["RS256"], audience: config.clientId, issuer,
       });
       if (payload.nonce !== transaction.nonce) throw new Error("OIDC nonce mismatch");
+      if (payload.tid !== microsoftTenant) throw new Error("Microsoft tenant claim changed during verification");
       const objectId = typeof payload.oid === "string" ? payload.oid : payload.sub;
       if (!objectId) throw new Error("Microsoft identity is missing oid/sub");
-      const microsoftTenant = typeof payload.tid === "string" ? payload.tid : config.tenantAzureId;
-      if (microsoftTenant !== config.tenantAzureId) throw new Error("Microsoft tenant mismatch");
+      const email = tokenEmail(payload as Record<string, unknown>);
+      const openId = microsoftOpenId(microsoftTenant, objectId);
+      const ownerLinked = await shouldLinkOwnerAdmin(email);
 
-      const openId = `microsoft:${microsoftTenant}:${objectId}`;
       await db.upsertUser({
         openId,
         name: typeof payload.name === "string" ? payload.name : null,
-        email:
-          typeof payload.preferred_username === "string"
-            ? payload.preferred_username
-            : typeof payload.email === "string"
-              ? payload.email
-              : null,
+        email,
         loginMethod: "microsoft",
         lastSignedIn: new Date(),
+        ...(ownerLinked ? { role: "admin" as const } : {}),
       });
+      const user = await db.getUserByOpenId(openId);
       const sessionToken = await sdk.createSessionToken(openId, {
         name: typeof payload.name === "string" ? payload.name : "Microsoft user",
         expiresInMs: ONE_YEAR_MS,
       });
-      res.cookie(COOKIE_NAME, sessionToken, {
-        ...getSessionCookieOptions(req),
-        maxAge: ONE_YEAR_MS,
+      res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
+      await recordAudit("microsoft_oauth_callback", "success", req, {
+        microsoftTenant,
+        accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",
+        ownerLinked: user?.role === "admin",
       });
-      await recordAudit("microsoft_oauth_callback", "success", req, { microsoftTenant });
-      res.redirect(302, "/dashboard");
+      res.redirect(302, user?.role === "admin" ? "/admin/platform" : "/dashboard");
     } catch (error) {
       await recordAudit("microsoft_oauth_callback", "failure", req, { reason: String(error) });
       res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });

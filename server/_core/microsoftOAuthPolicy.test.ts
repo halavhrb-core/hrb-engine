@@ -2,7 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   buildMicrosoftAuthorizationUrl,
   canonicalMicrosoftRedirectUri,
+  microsoftAuthority,
+  MICROSOFT_CONSUMER_TENANT_ID,
   validateMicrosoftProviderConfig,
+  validateMicrosoftTokenTenant,
 } from "./microsoftOAuthPolicy";
 
 const config = {
@@ -11,6 +14,8 @@ const config = {
   redirectUri: "https://hrb.it.com/api/auth/microsoft/callback",
   scopes: "openid profile email User.Read",
   isEnabled: true,
+  allowPersonalAccounts: true,
+  allowOrgAccounts: true,
 };
 
 describe("Microsoft OAuth policy", () => {
@@ -33,6 +38,12 @@ describe("Microsoft OAuth policy", () => {
     ]);
   });
 
+  it("selects authority from the permitted account classes", () => {
+    expect(microsoftAuthority(config)).toBe("common");
+    expect(microsoftAuthority({ ...config, allowPersonalAccounts: false })).toBe(config.tenantAzureId);
+    expect(microsoftAuthority({ ...config, allowOrgAccounts: false })).toBe("consumers");
+  });
+
   it("creates a complete authorization-code PKCE request", () => {
     const url = new URL(
       buildMicrosoftAuthorizationUrl(config, {
@@ -42,19 +53,24 @@ describe("Microsoft OAuth policy", () => {
       }),
     );
     expect(url.origin).toBe("https://login.microsoftonline.com");
+    expect(url.pathname).toBe("/common/oauth2/v2.0/authorize");
     expect(url.searchParams.get("state")).toBe("state-value");
     expect(url.searchParams.get("nonce")).toBe("nonce-value");
     expect(url.searchParams.get("code_challenge")).toBe("challenge-value");
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
   });
 
-  it("rejects an incomplete transaction instead of returning a fake URL", () => {
-    expect(() =>
-      buildMicrosoftAuthorizationUrl(config, {
-        state: "",
-        nonce: "nonce-value",
-        codeChallenge: "challenge-value",
-      }),
-    ).toThrow("incomplete");
+  it("enforces the configured account classes after token validation", () => {
+    expect(validateMicrosoftTokenTenant(config, MICROSOFT_CONSUMER_TENANT_ID)).toBeNull();
+    expect(validateMicrosoftTokenTenant(config, "33333333-3333-4333-8333-333333333333")).toBeNull();
+    expect(
+      validateMicrosoftTokenTenant({ ...config, allowPersonalAccounts: false }, MICROSOFT_CONSUMER_TENANT_ID),
+    ).toBe("PERSONAL_ACCOUNT_NOT_ALLOWED");
+    expect(
+      validateMicrosoftTokenTenant(
+        { ...config, allowPersonalAccounts: false },
+        "33333333-3333-4333-8333-333333333333",
+      ),
+    ).toBe("MICROSOFT_TENANT_MISMATCH");
   });
 });

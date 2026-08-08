@@ -1,4 +1,5 @@
 export const MICROSOFT_DEFAULT_SCOPES = "openid profile email User.Read";
+export const MICROSOFT_CONSUMER_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad";
 
 export type MicrosoftProviderConfig = {
   clientId: string;
@@ -6,6 +7,8 @@ export type MicrosoftProviderConfig = {
   redirectUri: string;
   scopes: string;
   isEnabled: boolean;
+  allowPersonalAccounts?: boolean;
+  allowOrgAccounts?: boolean;
 };
 
 export type MicrosoftOAuthTransaction = {
@@ -16,12 +19,26 @@ export type MicrosoftOAuthTransaction = {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
+function accountAccess(config: MicrosoftProviderConfig) {
+  return {
+    allowPersonalAccounts: config.allowPersonalAccounts ?? false,
+    allowOrgAccounts: config.allowOrgAccounts ?? true,
+  };
+}
+
 export function canonicalMicrosoftRedirectUri(publicAppUrl: string): string {
   const origin = new URL(publicAppUrl);
   origin.pathname = "/api/auth/microsoft/callback";
   origin.search = "";
   origin.hash = "";
   return origin.toString();
+}
+
+export function microsoftAuthority(config: MicrosoftProviderConfig): string {
+  const { allowPersonalAccounts, allowOrgAccounts } = accountAccess(config);
+  if (allowPersonalAccounts && allowOrgAccounts) return "common";
+  if (allowPersonalAccounts) return "consumers";
+  return config.tenantAzureId;
 }
 
 export function validateMicrosoftProviderConfig(
@@ -35,12 +52,30 @@ export function validateMicrosoftProviderConfig(
   if (config.redirectUri !== canonicalMicrosoftRedirectUri(publicAppUrl)) {
     blockers.push("INVALID_REDIRECT_URI");
   }
+  const { allowPersonalAccounts, allowOrgAccounts } = accountAccess(config);
+  if (!allowPersonalAccounts && !allowOrgAccounts) blockers.push("NO_ACCOUNT_TYPES_ENABLED");
   const scopes = new Set(config.scopes.trim().split(/\s+/).filter(Boolean));
   for (const required of ["openid", "profile", "email"]) {
     if (!scopes.has(required)) blockers.push(`MISSING_SCOPE_${required.toUpperCase()}`);
   }
   if (!hasClientSecret) blockers.push("MISSING_MICROSOFT_CLIENT_SECRET");
   return blockers;
+}
+
+export function validateMicrosoftTokenTenant(
+  config: MicrosoftProviderConfig,
+  tokenTenantId: string,
+): string | null {
+  if (!UUID.test(tokenTenantId)) return "INVALID_TOKEN_TENANT";
+  const { allowPersonalAccounts, allowOrgAccounts } = accountAccess(config);
+  const tokenTenant = tokenTenantId.toLowerCase();
+  const isPersonal = tokenTenant === MICROSOFT_CONSUMER_TENANT_ID;
+  if (isPersonal && !allowPersonalAccounts) return "PERSONAL_ACCOUNT_NOT_ALLOWED";
+  if (!isPersonal && !allowOrgAccounts) return "ORGANIZATION_ACCOUNT_NOT_ALLOWED";
+  if (!allowPersonalAccounts && allowOrgAccounts && tokenTenant !== config.tenantAzureId.toLowerCase()) {
+    return "MICROSOFT_TENANT_MISMATCH";
+  }
+  return null;
 }
 
 export function buildMicrosoftAuthorizationUrl(
@@ -61,5 +96,5 @@ export function buildMicrosoftAuthorizationUrl(
     code_challenge: transaction.codeChallenge,
     code_challenge_method: "S256",
   });
-  return `https://login.microsoftonline.com/${encodeURIComponent(config.tenantAzureId)}/oauth2/v2.0/authorize?${params.toString()}`;
+  return `https://login.microsoftonline.com/${encodeURIComponent(microsoftAuthority(config))}/oauth2/v2.0/authorize?${params.toString()}`;
 }

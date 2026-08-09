@@ -2,11 +2,10 @@
  * AuthGuard — حارس المصادقة المركزي
  *
  * يعتمد على الجلسة الفعلية /api/trpc/auth.me (cookie-based).
- * لا يسمح لفشل إعداد OAuth أن يُسقط React tree بالكامل في الإنتاج.
+ * المستخدم غير المسجل يذهب إلى /login أولاً حتى لا يُعرض له خطأ OAuth خام أو 404.
  */
 import { useAuth } from "@/_core/hooks/useAuth";
-import { startLogin } from "@/const";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -20,20 +19,6 @@ function AuthLoading() {
       <div className="flex flex-col items-center gap-4">
         <div className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
         <p className="text-sm text-muted-foreground">جاري التحقق من الجلسة...</p>
-      </div>
-    </main>
-  );
-}
-
-function LoginUnavailable() {
-  return (
-    <main className="min-h-screen flex items-center justify-center bg-background px-6" dir="rtl">
-      <div className="flex flex-col items-center gap-4 text-center max-w-md">
-        <h1 className="text-xl font-bold text-foreground">تسجيل الدخول غير متاح حالياً</h1>
-        <p className="text-sm leading-7 text-muted-foreground">
-          إعداد خدمة المصادقة غير مكتمل على هذه البيئة. لم يتم كشف أي تفاصيل تقنية أو بيانات حساسة.
-        </p>
-        <a href="/" className="text-sm text-primary hover:underline">العودة للصفحة الرئيسية</a>
       </div>
     </main>
   );
@@ -58,21 +43,16 @@ function AccessDenied({ reason }: { reason: string }) {
 
 export default function AuthGuard({ children, requiredPermission, requiredRole }: AuthGuardProps) {
   const { user, loading, isAuthenticated } = useAuth();
-  const [loginUnavailable, setLoginUnavailable] = useState(false);
 
   useEffect(() => {
-    if (loading || isAuthenticated) {
-      setLoginUnavailable(false);
-      return;
-    }
-    const started = startLogin();
-    if (!started) setLoginUnavailable(true);
+    if (loading || isAuthenticated || typeof window === "undefined") return;
+    if (window.location.pathname === "/login") return;
+    const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    window.location.replace(`/login?next=${encodeURIComponent(next)}`);
   }, [loading, isAuthenticated]);
 
   if (loading) return <AuthLoading />;
-  if (!isAuthenticated || !user) {
-    return loginUnavailable ? <LoginUnavailable /> : <AuthLoading />;
-  }
+  if (!isAuthenticated || !user) return <AuthLoading />;
 
   if (requiredRole) {
     const userRole = (user as any).role || "user";

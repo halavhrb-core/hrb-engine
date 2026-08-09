@@ -8,6 +8,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import AuthGuard, { AdminGuard } from "./components/AuthGuard";
 
 const LandingPage = lazy(() => import("./pages/LandingPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const SectorHub = lazy(() => import("./pages/SectorHub"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
@@ -79,6 +80,7 @@ function Router() {
     <Switch>
       {/* ─── Public Routes ─── */}
       <Route path="/" component={LandingPage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/privacy" component={PrivacyCenter} />
 
       {/* ─── Protected: Core Dashboard ─── */}

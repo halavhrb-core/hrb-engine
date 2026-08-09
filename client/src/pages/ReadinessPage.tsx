@@ -20,6 +20,16 @@ function statusLabel(status?: string) {
   return labels[status || ""] || status || "غير محدد";
 }
 
+type ObserverTask = {
+  task_id?: unknown;
+  objective?: unknown;
+  assigned_executor?: unknown;
+  status?: unknown;
+  progress_percent: number;
+  blockers?: unknown[];
+  evidence_links?: unknown[];
+};
+
 export default function ReadinessPage() {
   const overview = trpc.platformObserver.overview.useQuery(undefined, {
     retry: false,
@@ -55,7 +65,7 @@ export default function ReadinessPage() {
     );
   }
 
-  const tasks = overview.data.tasks ?? [];
+  const tasks = (overview.data.tasks ?? []) as ObserverTask[];
   const completed = tasks.filter(task => task.status === "COMPLETED").length;
   const blocked = tasks.filter(task => String(task.status || "").startsWith("BLOCKED")).length;
   const verifying = tasks.filter(task => task.status === "VERIFYING" || task.status === "IN_PROGRESS").length;

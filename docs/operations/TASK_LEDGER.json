@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-09T12:48:51Z",
+  "updated_at": "2026-08-09T14:45:18Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -563,6 +563,54 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/bdfc4ec8cffbb4e092bad909949369f05a217596"
       ],
       "rollback_reference": "/opt/hrb-engine-releases/hrb-unified-20260809T124132Z-7d4e96230c16"
+    },
+    {
+      "task_id": "HRB-FIN-20260809-ISOLATED-RUNTIME",
+      "parent_task_id": null,
+      "objective": "Add and verify an isolated financial API, Web, Worker, PostgreSQL recovery matrix, container images, and empty-data staging gate without wiring the HRB production runtime",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "b9ab0c5cfd97d6b945c9d1c7d804cd0bb1ff3133",
+      "expected_sha": "69259207e35640d0a0001139fb584bd817858094",
+      "assigned_executor": "ChatGPT",
+      "connector": "GitHub App",
+      "status": "VERIFYING",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-financial-isolated-runtime-20260809",
+      "created_at": "2026-08-09T14:00:00Z",
+      "started_at": "2026-08-09T14:00:00Z",
+      "heartbeat_at": "2026-08-09T14:45:18Z",
+      "finished_at": null,
+      "progress_percent": 90,
+      "completed_steps": [
+        "Audited main, PR 3, PR 7, PR 8, PR 9, Actions startup failures, repository instructions, and the non-negotiable financial isolation gate",
+        "Reconstructed 113 financial files from GitHub and matched every Git blob SHA",
+        "Implemented a fail-closed PostgreSQL-aware API, Arabic status Web, and database-watchdog Worker",
+        "Added multi-stage non-root images and an empty-data staging stack using file-backed database credentials",
+        "Added a SHA-pinned financial workflow for quality, PostgreSQL 15.1/16/17 recovery, image build, and staging smoke",
+        "Passed TypeScript, architecture, governance, database, supply-chain, and 76 of 76 tests",
+        "Passed stress with zero errors and audited dependencies with zero vulnerabilities",
+        "Produced the same 121-file release SHA twice and published code commit 69259207e35640d0a0001139fb584bd817858094 without force"
+      ],
+      "remaining_steps": [
+        "Obtain GitHub Actions jobs for the exact code SHA",
+        "Pass PostgreSQL 15.1, 16, and 17 migration plus backup/restore remotely",
+        "Pass image build and isolated staging smoke remotely",
+        "Record the final CI run and release SHA evidence; keep production disabled"
+      ],
+      "blockers": [
+        "GitHub Actions has repeatedly concluded startup_failure before creating jobs; current exact-SHA run must prove whether billing or repository policy is still blocking execution",
+        "Docker and PostgreSQL executables are unavailable in the local automation environment, so container and recovery evidence must come from GitHub Actions",
+        "Production financial, government, bank, ZATCA, secret-rotation, and real-data actions remain outside this task"
+      ],
+      "result": "Code and local gates passed; remote recovery and isolated staging are pending and no production-readiness claim is made.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/69259207e35640d0a0001139fb584bd817858094",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+      ],
+      "rollback_reference": "Revert commit 69259207e35640d0a0001139fb584bd817858094"
     }
   ]
 }

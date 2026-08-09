@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-08-09T15:48:51+03:00
+Updated: 2026-08-09T17:45:18+03:00
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
@@ -30,7 +30,18 @@ Draft PR: `#7` — open, unmerged
 - Implementation chain: `611a8c4a9780e02830ef63edc3237534a13ded45`, `340efdfa449c1fc60433cf9a3424e0b414a2db96`, `f11542015eebf1786755f060602759cccf43a9d0`.
 - Deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T124818Z-f11542015eeb`.
 - Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; focused auth/privacy/source/readiness tests PASS; production build PASS; local/public health PASS; asset MIME PASS; public/local index SHA parity PASS.
-- This was a selective capability integration only. No financial-system parallel runtime, database, branch history, production integration, or secret was imported.
+- At that earlier selective integration point, no financial runtime, database, branch history, production integration, or secret was imported.
+
+## Isolated financial runtime candidate 2026-08-09
+
+- Owner instruction explicitly approved executing the previously recorded CI, runtime, image, and staging sequence with progress evidence.
+- Added the financial package only under `platform/financial-system`; no import or dependency was added to the canonical HRB server, client, database, or production deployment.
+- Code evidence: `69259207e35640d0a0001139fb584bd817858094` — 122 added files and no deletion.
+- Runtime scope: read-only health/readiness/capability API, Arabic staging status Web, and PostgreSQL watchdog Worker. Financial posting by the Worker is prohibited.
+- Production, ZATCA trust, cloud models, and outbound integrations are rejected by runtime configuration.
+- Local gates: TypeScript PASS; architecture/governance/database/supply-chain PASS; tests 76/76 PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit 0 vulnerabilities.
+- Deterministic release package: 121 files; repeated SHA-256 `18d0c6a24c236fe696027420920702f91828083bc87bc5f424cb0db1bb2ac40f` using a local placeholder source SHA. CI must regenerate it with the exact commit SHA.
+- Remote PostgreSQL 15.1/16/17 recovery, image build, and staging smoke remain `VERIFYING` until GitHub Actions produces jobs. No financial production deployment is authorized or claimed.
 
 ## Current operating decision
 

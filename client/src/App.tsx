@@ -9,6 +9,7 @@ import Login from './pages/Login';
 import LandingPage from './pages/LandingPage';
 
 import RouteGuard from './components/RouteGuard';
+import { fastapiAuth } from './services/fastapiAuth';
 
 const DriverView = lazy(() => import('./pages/mobile/DriverView'));
 const ClientView = lazy(() => import('./pages/mobile/ClientView'));
@@ -182,6 +183,21 @@ function AppContent() {
   useEffect(() => {
     const token = localStorage.getItem('hrb_token');
     if (token && token !== 'session_active') {
+      if (localStorage.getItem('hrb_auth_backend') === 'fastapi') {
+        fastapiAuth.me(token)
+          .then(user => {
+            sessionStorage.setItem('hrb_role', user.role);
+            sessionStorage.setItem('hrb_company', user.full_name || 'برق غيث');
+          })
+          .catch(() => {
+            localStorage.removeItem('hrb_token');
+            localStorage.removeItem('hrb_auth_backend');
+            sessionStorage.clear();
+            setIsLoggedIn(false);
+            setShowLanding(true);
+          });
+        return;
+      }
       fetch('/api/auth/me', { headers: { Authorization: `Bearer ${token}` } })
         .then(r => {
           if (!r.ok) {

@@ -1,7 +1,8 @@
 import { Loader2, Truck, Users, Package, MapPin, DollarSign, BarChart3, Shield, Activity } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
+import FastApiDashboard from '@/components/FastApiDashboard';
 
-export default function Dashboard() {
+function NodeDashboard() {
   const { data: kpis, isLoading } = trpc.dashboard.kpis.useQuery();
   const { data: recentShipments } = trpc.dashboard.recentShipments.useQuery();
 
@@ -48,3 +49,7 @@ export default function Dashboard() {
   );
 }
 
+export default function Dashboard() {
+  if (localStorage.getItem('hrb_auth_backend') === 'fastapi') return <FastApiDashboard />;
+  return <NodeDashboard />;
+}

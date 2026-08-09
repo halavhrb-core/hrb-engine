@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-09T15:52:57Z",
+  "updated_at": "2026-08-09T15:57:28Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -571,7 +571,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "b9ab0c5cfd97d6b945c9d1c7d804cd0bb1ff3133",
-      "expected_sha": "69259207e35640d0a0001139fb584bd817858094",
+      "expected_sha": "23035c953ec8393839d477c951d8ed58998c2ce2",
       "assigned_executor": "ChatGPT",
       "connector": "GitHub App",
       "status": "VERIFYING",
@@ -581,9 +581,9 @@
       "idempotency_key": "hrb-financial-isolated-runtime-20260809",
       "created_at": "2026-08-09T14:00:00Z",
       "started_at": "2026-08-09T14:00:00Z",
-      "heartbeat_at": "2026-08-09T14:50:02Z",
+      "heartbeat_at": "2026-08-09T15:57:28Z",
       "finished_at": null,
-      "progress_percent": 92,
+      "progress_percent": 96,
       "completed_steps": [
         "Audited main, PR 3, PR 7, PR 8, PR 9, Actions startup failures, repository instructions, and the non-negotiable financial isolation gate",
         "Reconstructed 113 financial files from GitHub and matched every Git blob SHA",
@@ -593,27 +593,37 @@
         "Passed TypeScript, architecture, governance, database, supply-chain, and 76 of 76 tests",
         "Passed stress with zero errors and audited dependencies with zero vulnerabilities",
         "Produced the same 121-file release SHA twice and published code commit 69259207e35640d0a0001139fb584bd817858094 without force",
-        "Recorded state commit 2735055ffccdcadce910acbf0adbce798d531bd7 and PR progress comment 5232107829"
+        "Recorded state commit 2735055ffccdcadce910acbf0adbce798d531bd7 and PR progress comment 5232107829",
+        "Added a locked-by-default Ed25519-authenticated accounting API for scoped accounts, reports, and the controlled journal lifecycle",
+        "Added PostgreSQL role checks, a draft-insert authorization trigger, atomic actor-scoped idempotency receipts, audit writes, row locks, and parameterized SQL",
+        "Added exact request schemas, 64 KiB and 1,000-line ceilings, bigint minor-unit validation, duplicate-query rejection, and a 366-day report ceiling",
+        "Added an inactive manual-only n8n staging verification asset with no webhook, credentials, write path, or production target",
+        "Passed TypeScript, architecture, governance, database, supply-chain, YAML/JSON parsing, and 84 of 84 tests",
+        "Passed stress with zero errors, audited dependencies with zero vulnerabilities, and reproduced the 128-file release SHA cc57cd5e573d7dfa30952178c07c885cdf00b406d7d209991883424b293a32bd",
+        "Published code commit 23035c953ec8393839d477c951d8ed58998c2ce2 without force while preserving concurrent auth incident work"
       ],
       "remaining_steps": [
-        "Obtain GitHub Actions jobs for the exact code SHA",
-        "Pass PostgreSQL 15.1, 16, and 17 migration plus backup/restore remotely",
+        "Obtain GitHub Actions jobs for exact code SHA 23035c953ec8393839d477c951d8ed58998c2ce2",
+        "Pass PostgreSQL 15.1, 16, and 17 migration 0010 plus backup/restore remotely",
         "Pass image build and isolated staging smoke remotely",
-        "Record the final CI run and release SHA evidence; keep production disabled"
+        "Import and manually execute the tracked n8n read-only verification against an approved isolated staging target, then capture the PASS receipt",
+        "Record the final CI run and exact-SHA release evidence; keep production disabled"
       ],
       "blockers": [
-        "GitHub Actions has repeatedly concluded startup_failure before creating jobs; current exact-SHA run must prove whether billing or repository policy is still blocking execution",
-        "Docker and PostgreSQL executables are unavailable in the local automation environment, so container and recovery evidence must come from GitHub Actions",
+        "GitHub Actions has repeatedly concluded startup_failure before creating jobs; repository billing or Actions policy must be restored externally",
+        "Docker and PostgreSQL executables are unavailable in the local automation environment, so container and recovery evidence must come from GitHub Actions or an approved server runner",
+        "The n8n cloud session requires owner sign-in and execution-read connector operations are unavailable; no live workflow receipt is claimed",
         "Production financial, government, bank, ZATCA, secret-rotation, and real-data actions remain outside this task"
       ],
-      "result": "Code and local gates passed; remote recovery and isolated staging are pending and no production-readiness claim is made.",
+      "result": "Authenticated accounting source, database controls, tests, documentation, and a tracked n8n verification asset are complete locally; remote CI, isolated staging, and a live n8n receipt remain verifying, with financial production disabled.",
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/commit/69259207e35640d0a0001139fb584bd817858094",
         "https://github.com/halavhrb-core/hrb-engine/commit/2735055ffccdcadce910acbf0adbce798d531bd7",
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5232107829",
-        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+        "https://github.com/halavhrb-core/hrb-engine/pull/7",
+        "https://github.com/halavhrb-core/hrb-engine/commit/23035c953ec8393839d477c951d8ed58998c2ce2"
       ],
-      "rollback_reference": "Revert commit 69259207e35640d0a0001139fb584bd817858094"
+      "rollback_reference": "Revert commit 23035c953ec8393839d477c951d8ed58998c2ce2, then revert 69259207e35640d0a0001139fb584bd817858094 if the entire isolated runtime must be removed"
     },
     {
       "task_id": "HRB-AUTH-20260809-001",

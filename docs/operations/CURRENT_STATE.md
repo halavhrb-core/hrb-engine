@@ -1,12 +1,25 @@
 # Current state
 
-Updated: 2026-08-09T17:45:18+03:00
+Updated: 2026-08-09T18:57:28+03:00
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
 Server: `HRB705`
 Database: PostgreSQL
 Draft PR: `#7` — open, unmerged
+
+## Isolated financial accounting API and n8n verification candidate 2026-08-09
+
+- This section supersedes the earlier read-only financial runtime scope summary below.
+- Code evidence: `23035c953ec8393839d477c951d8ed58998c2ce2` — 25 tracked files changed, including nine new files; no canonical HRB runtime import or production financial wiring was added.
+- API candidate: scoped accounts, trial balance, general ledger, journal draft, submit, independent approve/reject, and finance-manager posting.
+- Authentication fails closed without an Ed25519 public verification key. Verified claims bind issuer, audience, tenant, legal entity, branch scope, actor, session, token ID, issue time, expiry, and a five-minute maximum lifetime.
+- PostgreSQL remains authoritative: transaction-local RLS context, active actor scope, per-command role checks, draft-insert authorization trigger, journal lifecycle triggers, atomic audit, actor-scoped idempotency receipts, and parameterized SQL.
+- Request controls: exact JSON media type, 64 KiB body ceiling, 1,000-line journal ceiling, bigint minor units, duplicate-query rejection, and a 366-day report ceiling.
+- Tracked n8n evidence: an inactive manual-only staging verification workflow with no webhook, credential node, write command, or production target. Live import/execution is not claimed because the n8n browser session requires owner sign-in and execution-read tooling is unavailable.
+- Local gates: TypeScript, architecture, governance, database, supply-chain, YAML/JSON parsing, and 84/84 tests PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit reports 0 vulnerabilities.
+- Deterministic release package: 128 files; repeated SHA-256 `cc57cd5e573d7dfa30952178c07c885cdf00b406d7d209991883424b293a32bd` using source commit `2f0774bf34e653fdca3a2152f20a639734ea771a` for local determinism. CI must regenerate against the exact published code SHA.
+- Remote PostgreSQL 15.1/16/17 recovery, image build, isolated staging smoke, and live n8n receipt remain `VERIFYING`. Financial production, customer data, ZATCA, bank connections, and secret rotation remain prohibited.
 
 ## Incident 2026-08-09 — public landing auto-redirect to disabled Microsoft OAuth
 
@@ -46,10 +59,10 @@ Draft PR: `#7` — open, unmerged
 - Owner instruction explicitly approved executing the previously recorded CI, runtime, image, and staging sequence with progress evidence.
 - Added the financial package only under `platform/financial-system`; no import or dependency was added to the canonical HRB server, client, database, or production deployment.
 - Code evidence: `69259207e35640d0a0001139fb584bd817858094` — 122 added files and no deletion.
-- Runtime scope: read-only health/readiness/capability API, Arabic staging status Web, and PostgreSQL watchdog Worker. Financial posting by the Worker is prohibited.
+- Initial runtime scope at commit `69259207e35640d0a0001139fb584bd817858094` was read-only health/readiness/capability API, Arabic staging status Web, and PostgreSQL watchdog Worker. Financial posting by the Worker remains prohibited.
 - Production, ZATCA trust, cloud models, and outbound integrations are rejected by runtime configuration.
-- Local gates: TypeScript PASS; architecture/governance/database/supply-chain PASS; tests 76/76 PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit 0 vulnerabilities.
-- Deterministic release package: 121 files; repeated SHA-256 `18d0c6a24c236fe696027420920702f91828083bc87bc5f424cb0db1bb2ac40f` using a local placeholder source SHA. CI must regenerate it with the exact commit SHA.
+- Initial local gates at that commit: TypeScript PASS; architecture/governance/database/supply-chain PASS; tests 76/76 PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit 0 vulnerabilities.
+- Initial deterministic release package at that commit: 121 files; repeated SHA-256 `18d0c6a24c236fe696027420920702f91828083bc87bc5f424cb0db1bb2ac40f` using a local placeholder source SHA.
 - Remote PostgreSQL 15.1/16/17 recovery, image build, and staging smoke remain `VERIFYING` until GitHub Actions produces jobs. No financial production deployment is authorized or claimed.
 
 ## Current operating decision

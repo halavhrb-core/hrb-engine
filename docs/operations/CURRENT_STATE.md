@@ -8,6 +8,15 @@ Server: `HRB705`
 Database: PostgreSQL
 Draft PR: `#7` — open, unmerged
 
+## Incident 2026-08-09 — public landing auto-redirect to disabled Microsoft OAuth
+
+- User evidence: the public landing page rendered normally, then within roughly three seconds switched to raw `{"error":"MICROSOFT_OAUTH_DISABLED"}` without a tap; pressing the platform login button produced the same raw endpoint.
+- Root cause: `client/src/main.tsx` globally converted any unauthenticated React Query failure into `startLogin()`, while the public `LandingPage` executed protected `dashboard.stats` in `LiveTicker`; the login button also targeted protected `/hub`.
+- Fix chain: `f19ebee5e95d39864788d0a9a4f4402d68632e78` removed global background-error OAuth navigation; `5a5c68ab1d05e9d604a7eeb9d870b380f0b49ef8` removed the protected query from the public landing and routed the login button to `/login`; `c1d6737b05e581cc6e7c10b86e113d58db5e3119` added regression coverage.
+- Gates on HRB705: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; focused auth/Microsoft tests PASS; production build PASS; static redirect assertions PASS.
+- Production deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T155224Z-c1d6737b05e5`; deployed SHA `c1d6737b05e581cc6e7c10b86e113d58db5e3119`. Backend/frontend active; local backend/frontend HTTP 200; public `/` HTTP 200; public `/login` HTTP 200; index SHA parity PASS; JavaScript HTTP 200 with correct MIME.
+- Microsoft OAuth itself remains disabled (`/api/auth/oauth/microsoft` HTTP 503) and is not claimed as E2E complete. The public page no longer has an automatic code path to that raw endpoint; Microsoft activation remains a separate external-configuration task.
+
 ## Incident 2026-08-09 — stable login fallback
 
 - User symptom: the public page rendered briefly and then changed to the in-app 404 after React hydration.

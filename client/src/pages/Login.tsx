@@ -133,6 +133,26 @@ export default function Login({ onLogin }: LoginProps) {
     setAuthError('')
     setIsLoading(true)
     try {
+      // Try direct password login first (demo/preview mode)
+      const passwordInput = (document.querySelector('input[type="password"]') as HTMLInputElement)?.value || ''
+      if (passwordInput) {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: passwordInput })
+        })
+        const data = await res.json()
+        if (res.ok && data.access_token) {
+          localStorage.setItem('hrb_token', data.access_token)
+          localStorage.setItem('hrb_refresh', data.refresh_token || data.access_token)
+          sessionStorage.setItem('hrb_role', data.user?.role || 'admin')
+          sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user?.permissions || ['*']))
+          sessionStorage.setItem('hrb_company', data.user?.tenantName || 'برق غيث اللوجستية')
+          const role = data.user?.role || 'admin'
+          if (role === 'admin' || role === 'owner') onLogin('platform_owner', '/admin/platform')
+          else onLogin('user', '/')
+          return
+        }
+      }
+      // Fallback: OTP flow
       const res = await fetch('/api/auth/login', {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
       })

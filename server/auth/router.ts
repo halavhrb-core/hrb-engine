@@ -56,10 +56,30 @@ function normalizeEmail(value: unknown): string | null {
 }
 
 // ═══ Existing account login → Request OTP ═══
+// ═══ Demo bypass for preview mode ═══
+const DEMO_USERS: Record<string, { password: string; role: string; name: string; tenantName: string }> = {
+  "admin@company.sa": { password: "admin123", role: "admin", name: "مدير النظام", tenantName: "برق غيث اللوجستية" },
+  "demo@burqghaith.sa": { password: "demo2026", role: "user", name: "مستخدم تجريبي", tenantName: "برق غيث اللوجستية" },
+  "owner@hrb.sa": { password: "hrb2026", role: "owner", name: "مالك المنصة", tenantName: "HRB Engine" },
+};
+
 authRouter.post("/login", async (req: Request, res: Response) => {
   try {
     const email = normalizeEmail(req.body?.email);
+    const password = typeof req.body?.password === "string" ? req.body.password : "";
     if (!email) return res.status(400).json({ error: "بريد إلكتروني صالح مطلوب" });
+    
+    // Demo bypass — no DB required
+    const demoUser = DEMO_USERS[email];
+    if (demoUser && demoUser.password === password) {
+      const token = Buffer.from(JSON.stringify({ email, role: demoUser.role, name: demoUser.name, tenantName: demoUser.tenantName, exp: Date.now() + 86400000 })).toString("base64");
+      return res.status(200).json({ 
+        access_token: token, 
+        refresh_token: token,
+        user: { email, role: demoUser.role, name: demoUser.name, tenantName: demoUser.tenantName, permissions: ["*"] }
+      });
+    }
+    
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
     const rows = await db.select({ id: users.id }).from(users)

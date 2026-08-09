@@ -115,6 +115,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "tracking", path: "/logistics/tracking", label: "التتبع", requiredModule: "logistics", requiredPermissions: ["tracking"] },
       { id: "incidents", path: "/logistics/incidents", label: "الحوادث", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "expenses", path: "/logistics/expenses", label: "مصروفات التشغيل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "insurance", path: "/insurance", label: "التأمين الذكي 🛡️", requiredModule: "logistics", requiredPermissions: ["fleet"] },
     ],
   },
   {
@@ -140,6 +141,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "users", path: "/admin/users", label: "المستخدمون", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "roles", path: "/admin/roles", label: "الأدوار والصلاحيات", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "audit", path: "/admin/audit-log", label: "سجل التدقيق", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "command-center", path: "/admin/command-center", label: "غرفة القيادة ⚡", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "settings", path: "/settings", label: "الإعدادات", requiredModule: "settings", requiredPermissions: ["settings"] },
     ],
   },

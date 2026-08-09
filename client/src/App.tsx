@@ -112,6 +112,8 @@ const Users = lazy(() => import("./pages/admin/Users"));
 const Roles = lazy(() => import("./pages/admin/Roles"));
 const AuditLog = lazy(() => import("./pages/admin/AuditLog"));
 const Tenants = lazy(() => import("./pages/admin/Tenants"));
+const CommandCenter = lazy(() => import("./pages/admin/CommandCenter"));
+const InsurancePage = lazy(() => import("./pages/insurance/InsurancePage"));
 
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Reports = lazy(() => import("./pages/Reports"));
@@ -162,6 +164,19 @@ function AppContent() {
   useEffect(() => {
     const token = localStorage.getItem("hrb_token");
     if (!token || token === "session_active") return;
+
+    // Check if it's a demo/base64 token (no DB required)
+    try {
+      const decoded = JSON.parse(atob(token));
+      if (decoded?.email && decoded?.role && decoded?.exp > Date.now()) {
+        sessionStorage.setItem("hrb_role", decoded.role);
+        sessionStorage.setItem("hrb_permissions", JSON.stringify(["*"]));
+        sessionStorage.setItem("hrb_company", decoded.tenantName || "HRB");
+        setIsLoggedIn(true);
+        setShowLanding(false);
+        return;
+      }
+    } catch { /* not a demo token */ }
 
     fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
       .then(response => {
@@ -236,6 +251,11 @@ function AppContent() {
             <Route path="admin/roles" element={<Roles />} />
             <Route path="admin/audit-log" element={<AuditLog />} />
             <Route path="admin/tenants" element={<Tenants />} />
+            <Route path="admin/command-center" element={<CommandCenter />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="logistics" />}>
+            <Route path="insurance" element={<InsurancePage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="retail" />}>

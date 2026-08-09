@@ -1,0 +1,86 @@
+{
+  "platform_key": "office_services",
+  "name_ar": "منصة الخدمات المكتبية",
+  "name_en": "Office Services Platform",
+  "version": "0.1.0",
+  "status": "internal",
+  "description_ar": "تمكين مكاتب ومقدمي الخدمات من عرض خدماتهم واستقبال طلبات العملاء والمستندات والموافقات والتسليم عبر بوابة آمنة.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "crm",
+    "service_requests",
+    "documents",
+    "approvals",
+    "accounting",
+    "notifications",
+    "audit",
+    "reporting",
+    "integrations",
+    "compliance"
+  ],
+  "entities": [
+    "office_service_categories",
+    "office_service_requirements",
+    "office_request_extensions",
+    "document_checklists",
+    "completion_deliverables",
+    "appointment_slots"
+  ],
+  "permissions": [
+    "office_services:view",
+    "office_services:manage_catalog",
+    "office_services:create_request",
+    "office_services:review_documents",
+    "office_services:quote",
+    "office_services:execute",
+    "office_services:deliver",
+    "office_services:request_completion"
+  ],
+  "routes": [
+    {"path": "/office-services", "permission": "office_services:view", "customer_visible": false},
+    {"path": "/customer/services", "permission": "office_services:create_request", "customer_visible": true},
+    {"path": "/office-services/requests", "permission": "office_services:execute", "customer_visible": false}
+  ],
+  "events_published": [
+    "office_services.request_submitted",
+    "office_services.documents_incomplete",
+    "office_services.quote_ready",
+    "office_services.work_completed",
+    "office_services.deliverable_released"
+  ],
+  "events_consumed": [
+    "core.customer_verified",
+    "core.document_uploaded",
+    "core.customer_approved",
+    "accounting.payment_recorded"
+  ],
+  "optional_connectors": ["email", "sms", "whatsapp", "payment", "government_service"],
+  "required_country_packs": ["SA"],
+  "regulated_features": ["payment_collection", "government_submission", "identity_verification"],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "المستأجر ينشئ خدمة ومتطلباتها دون تدخل مالك المنصة",
+    "العميل يدخل عبر دعوة محددة وينشئ طلباً داخل مستأجر واحد",
+    "المستند الناقص يفتح طلب استكمال ولا يضيع الطلب",
+    "العميل لا يرى مهام المكتب الداخلية أو عملاء آخرين",
+    "تسليم النتيجة وتأكيد الاستلام يسجلان كدليلين منفصلين",
+    "أي إرسال حكومي أو دفع يبقى معطلاً حتى اجتياز الامتثال"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "MASTER_BLUEPRINT.md; CORE_SCHEMA_CONTRACT.md; ACCESS_GOVERNANCE.md",
+      "decision": "MERGE"
+    },
+    {
+      "repository": "halavhrb-core/hrb-backend",
+      "commit_sha": "pending-on-review-branch",
+      "path": "docs/knowledge/claude/UNIFIED_KNOWLEDGE_BASE.md; docs/CUSTOMER_SERVICE_PORTAL.md",
+      "decision": "ACCEPT"
+    }
+  ]
+}

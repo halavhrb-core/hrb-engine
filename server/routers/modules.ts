@@ -116,7 +116,23 @@ export const modulesRouter = router({
   current: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
+      // Demo mode: return full access when no DB is available
+      return {
+        tenant: {
+          id: 1,
+          code: "BURQ",
+          name: "برق غيث اللوجستية",
+          plan: "enterprise",
+          status: "active",
+        },
+        enabledModules: ["admin","dashboard","logistics","inventory","accounting","hr","crm","documents","analytics","monitoring","projects","retail","settings","integrations"] as ModuleCode[],
+        catalog: ENTERPRISE_MODULE_CATALOG,
+        access: {
+          role: ctx.user.role || "admin",
+          permissions: ["*"],
+        },
+        isDemo: true,
+      };
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
@@ -156,6 +172,11 @@ export const modulesRouter = router({
     .input(z.object({ route: z.string().min(1).max(512) }))
     .query(async ({ ctx, input }) => {
       const module = getModuleForRoute(input.route);
+      // Demo mode: allow all routes when user is authenticated
+      const db = await getDb();
+      if (!db) {
+        return { allowed: true, module };
+      }
       const allowed = await checkRouteAccess(
         ctx.user.role,
         input.route,

@@ -9,6 +9,7 @@ import { shipmentsRouter } from "./routers/shipments";
 import { tripsRouter } from "./routers/trips";
 import { locationsRouter } from "./routers/locations";
 import { dashboardRouter } from "./routers/dashboard";
+import { modulesRouter } from "./routers/modules";
 
 export const appRouter = router({
   system: systemRouter,
@@ -20,6 +21,7 @@ export const appRouter = router({
       return { success: true } as const;
     }),
   }),
+  modules: modulesRouter,
   vehicles: vehiclesRouter,
   drivers: driversRouter,
   customers: customersRouter,

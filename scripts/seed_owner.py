@@ -3,8 +3,7 @@ import os
 
 import asyncpg
 
-from app.security import get_password_hash
-
+from app.core.security import get_password_hash
 
 DATABASE_URL = os.getenv(
     "DATABASE_URL",

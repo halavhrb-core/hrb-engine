@@ -4,7 +4,6 @@ from pathlib import Path
 
 import asyncpg
 
-
 DATABASE_URL = os.getenv(
     "SYNC_DATABASE_URL",
     "postgresql://postgres:postgres@localhost:5432/hrb",

@@ -1,34 +1,19 @@
-# ═══════════════════════════════════════════════════════════════
-# HRB ENGINE — Unified Production Docker Compose
-# Server: 209.74.88.63
-# Public Port: 8081 (Caddy → Frontend + Backend)
-# Internal: PostgreSQL 5432, Redis 6379, NATS 4222
-# ═══════════════════════════════════════════════════════════════
-#
-# Usage:
-#   docker compose -f docker-compose.yml up -d
-#
-# This file orchestrates the full HRB stack from the project root.
-# For Python-backend-only development, use python-backend/docker-compose.yml
-# ═══════════════════════════════════════════════════════════════
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:16
     container_name: hrb-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-hrb_db}
-      POSTGRES_USER: ${POSTGRES_USER:-hrb}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD required}
-    volumes:
-      - pgdata:/var/lib/postgresql/data:Z
+      POSTGRES_DB: hrb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
     ports:
-      - "127.0.0.1:5432:5432"
-    networks:
-      - internal
+      - "5432:5432"
+    volumes:
+      - hrb_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hrb}"]
-      interval: 5s
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 3s
       timeout: 3s
       retries: 10
 
@@ -36,102 +21,33 @@ services:
     image: redis:7-alpine
     container_name: hrb-redis
     restart: unless-stopped
-    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD:?REDIS_PASSWORD required}", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
-    volumes:
-      - redisdata:/data:Z
-    networks:
-      - internal
-    healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
-
-  nats:
-    image: nats:2-alpine
-    container_name: hrb-nats
-    restart: unless-stopped
-    command: ["--jetstream", "--store_dir", "/data", "--port", "4222"]
     ports:
-      - "127.0.0.1:4222:4222"
-      - "127.0.0.1:8222:8222"
-    volumes:
-      - natsdata:/data:Z
-    networks:
-      - internal
+      - "6379:6379"
     healthcheck:
-      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8222/healthz"]
-      interval: 5s
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 3s
       timeout: 3s
       retries: 10
 
-  hrb-python-backend:
-    build:
-      context: ./python-backend
-      dockerfile: Dockerfile
-    container_name: hrb-python-backend
+  api:
+    build: .
+    container_name: hrb-api
     restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-      nats:
-        condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-hrb}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hrb_db}
-      ASYNC_DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hrb}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-hrb_db}
-      REDIS_URL: redis://:${REDIS_PASSWORD}@redis:6379/0
-      NATS_URL: nats://nats:4222
-      SECRET_KEY: ${SECRET_KEY:?SECRET_KEY required}
-      ENVIRONMENT: production
-      ZATCA_ENABLED: "false"
-      GOV_INTEGRATION_ENABLED: "false"
-      ALLOW_REAL_CUSTOMERS: "false"
-    networks:
-      - internal
-
-  hrb-frontend:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: hrb-frontend
-    restart: unless-stopped
-    depends_on:
-      - hrb-python-backend
-    environment:
-      NODE_ENV: production
-      PORT: "3000"
-      DATABASE_URL: ${DATABASE_URL:?DATABASE_URL required}
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET required}
-      NATS_URL: nats://nats:4222
-    networks:
-      - internal
-
-  caddy:
-    image: caddy:2-alpine
-    container_name: hrb-caddy
-    restart: unless-stopped
+      APP_NAME: HRB Smart Business House Backend
+      ENVIRONMENT: development
+      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/hrb
+      ASYNC_DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/hrb
+      REDIS_URL: redis://redis:6379/0
+      SECRET_KEY: change-this-secret-key-before-production
+      ACCESS_TOKEN_EXPIRE_MINUTES: "30"
     ports:
-      - "8081:8081"
-    volumes:
-      - ./python-backend/Caddyfile:/etc/caddy/Caddyfile:ro,Z
-      - caddy_data:/data:Z
-      - caddy_config:/config:Z
-    networks:
-      - internal
-      - default
-    depends_on:
-      - hrb-frontend
-      - hrb-python-backend
+      - "8000:8000"
 
 volumes:
-  pgdata:
-  redisdata:
-  natsdata:
-  caddy_data:
-  caddy_config:
-
-networks:
-  internal:
-    internal: true
+  hrb_postgres_data:

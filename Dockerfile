@@ -1,12 +1,28 @@
-FROM golang:1.23-alpine AS builder
-WORKDIR /build
-COPY go.mod go.sum* ./
-RUN go mod download
-COPY main.go .
-RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /bridge main.go
+FROM python:3.12-slim AS builder
 
-FROM alpine:3.20
-RUN apk add --no-cache ca-certificates && adduser -u 10007 -D platform
-COPY --from=builder /bridge /usr/local/bin/bridge
-USER platform
-CMD ["bridge"]
+WORKDIR /build
+COPY requirements.txt .
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.12-slim
+
+RUN groupadd -r hrb && useradd -r -g hrb -d /app -s /sbin/nologin hrb
+
+COPY --from=builder /install /usr/local
+
+WORKDIR /app
+COPY app/ ./app/
+COPY migrations/ ./migrations/
+COPY scripts/ ./scripts/
+
+RUN python -m compileall -q app/ scripts/ && \
+    chown -R hrb:hrb /app
+
+USER hrb
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD python -c "import urllib.request; r=urllib.request.urlopen('http://127.0.0.1:8000/health'); exit(0 if r.status==200 else 1)"
+
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2"]

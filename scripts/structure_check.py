@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 REQUIRED_PATHS = [
     "README.md",
     "requirements.txt",

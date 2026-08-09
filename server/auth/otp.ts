@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { eq, and, gt } from "drizzle-orm";
+import { and, desc, eq, gt } from "drizzle-orm";
 import { getDb } from "../db";
 import { otpCodes, auditLogs } from "../../drizzle/schema";
 
@@ -26,7 +26,10 @@ function checkIpRateLimit(ip: string): boolean {
 }
 
 function hmacCode(code: string): string {
-  const secret = process.env.JWT_SECRET || "hrb-default-secret";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
   return crypto.createHmac("sha256", secret).update(code).digest("hex");
 }
 
@@ -48,7 +51,7 @@ export async function requestOtp(
       action: "otp_ip_rate_limited",
       entityType: "otp",
       ipAddress,
-      metadata: { email },
+      metadata: { email, purpose },
       auditStatus: "blocked",
     });
     return { success: false, message: "تم تجاوز الحد المسموح. يرجى المحاولة لاحقاً" };
@@ -104,12 +107,11 @@ export async function requestOtp(
   });
 
   if (!sent) {
-    // In dev mode, return the code for testing
-    const isDev = process.env.NODE_ENV !== "production";
+    // Fail closed: a code that was not delivered must never authorize a login.
+    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.codeHash, codeHash));
     return {
-      success: true,
-      message: isDev ? "OTP generated (dev mode — check console)" : "تم إرسال رمز التحقق",
-      code: isDev ? code : undefined,
+      success: false,
+      message: "تعذر إرسال رمز التحقق. تحقق من إعدادات البريد ثم أعد المحاولة",
     };
   }
 
@@ -119,7 +121,8 @@ export async function requestOtp(
 export async function verifyOtp(
   email: string,
   code: string,
-  ipAddress?: string
+  purpose: "login" | "password_reset" | "email_verify",
+  ipAddress?: string,
 ): Promise<{ valid: boolean; message: string }> {
   const db = await getDb();
   if (!db) return { valid: false, message: "Database unavailable" };
@@ -133,11 +136,12 @@ export async function verifyOtp(
     .where(
       and(
         eq(otpCodes.email, email),
+        eq(otpCodes.purpose, purpose),
         eq(otpCodes.used, false),
         gt(otpCodes.expiresAt, new Date())
       )
     )
-    .orderBy(otpCodes.createdAt)
+    .orderBy(desc(otpCodes.createdAt))
     .limit(1);
 
   if (records.length === 0) {
@@ -145,7 +149,7 @@ export async function verifyOtp(
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email, reason: "no_valid_otp" },
+      metadata: { email, purpose, reason: "no_valid_otp" },
       auditStatus: "failure",
     });
     return { valid: false, message: "رمز التحقق منتهي الصلاحية أو غير صالح" };
@@ -178,7 +182,7 @@ export async function verifyOtp(
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
+      metadata: { email, purpose, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
       auditStatus: "failure",
     });
     return { valid: false, message: "رمز التحقق غير صحيح" };
@@ -191,7 +195,7 @@ export async function verifyOtp(
     action: "otp_verified",
     entityType: "otp",
     ipAddress,
-    metadata: { email },
+    metadata: { email, purpose },
     auditStatus: "success",
   });
 
@@ -206,8 +210,7 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
   const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
 
   if (!smtpHost || !smtpUser || !smtpPass) {
-    console.log(`[OTP-DEV] Email: ${email}, Code: ${code}`);
-    return false; // Configuration Required — SMTP not configured
+    return false; // Configuration required — never log or expose OTP values.
   }
 
   try {

@@ -1,14 +1,27 @@
 import crypto from "crypto";
-import { eq, and } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
+import { SignJWT, jwtVerify, type JWTPayload } from "jose";
+import { auditLogs, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { sessions, auditLogs, users } from "../../drizzle/schema";
-import { SignJWT, jwtVerify } from "jose";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
+const TOKEN_ISSUER = "hrb-engine";
+const TOKEN_AUDIENCE = "hrb-api";
+
+export interface AccessTokenClaims {
+  userId: number;
+  role: string;
+  tenantId: string;
+  sid: number;
+  jti: string;
+}
 
 function getSecret(): Uint8Array {
-  const secret = process.env.JWT_SECRET || "dev-secret-change-me";
+  const secret = process.env.JWT_SECRET;
+  if (!secret || secret.length < 32) {
+    throw new Error("JWT_SECRET must be configured with at least 32 characters");
+  }
   return new TextEncoder().encode(secret);
 }
 
@@ -16,23 +29,100 @@ function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
 }
 
-export async function createAccessToken(userId: number, role: string, tenantId: string): Promise<string> {
-  return new SignJWT({ userId, role, tenantId })
-    .setProtectedHeader({ alg: "HS256" })
+/** Parse only the signed claims required by the session-backed authorization contract. */
+export function validateAccessTokenPayload(payload: JWTPayload): AccessTokenClaims | null {
+  if (
+    !Number.isSafeInteger(payload.userId)
+    || (payload.userId as number) <= 0
+    || typeof payload.role !== "string"
+    || payload.role.length === 0
+    || typeof payload.tenantId !== "string"
+    || payload.tenantId.trim().length === 0
+    || !Number.isSafeInteger(payload.sid)
+    || (payload.sid as number) <= 0
+    || typeof payload.jti !== "string"
+    || payload.jti.length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    userId: payload.userId as number,
+    role: payload.role,
+    tenantId: payload.tenantId.trim(),
+    sid: payload.sid as number,
+    jti: payload.jti,
+  };
+}
+
+export async function createAccessToken(
+  userId: number,
+  role: string,
+  tenantId: string,
+  sessionId: number,
+): Promise<string> {
+  if (!Number.isSafeInteger(sessionId) || sessionId <= 0) {
+    throw new Error("A valid session id is required for every access token");
+  }
+
+  return new SignJWT({ userId, role, tenantId, sid: sessionId })
+    .setProtectedHeader({ alg: "HS256", typ: "JWT" })
+    .setJti(crypto.randomUUID())
     .setIssuedAt()
     .setExpirationTime(ACCESS_TOKEN_EXPIRY)
-    .setIssuer("hrb-engine")
+    .setIssuer(TOKEN_ISSUER)
+    .setAudience(TOKEN_AUDIENCE)
     .sign(getSecret());
 }
 
-export async function verifyAccessToken(token: string): Promise<{ userId: number; role: string; tenantId: string } | null> {
+/**
+ * Verifies the signature and then checks the server-side session and current user state.
+ * Logout, session revocation, tenant movement and role/status changes therefore fail closed.
+ */
+export async function verifyAccessToken(token: string): Promise<AccessTokenClaims | null> {
   try {
-    const { payload } = await jwtVerify(token, getSecret(), { issuer: "hrb-engine" });
-    return {
-      userId: payload.userId as number,
-      role: payload.role as string,
-      tenantId: payload.tenantId as string,
-    };
+    const { payload } = await jwtVerify(token, getSecret(), {
+      issuer: TOKEN_ISSUER,
+      audience: TOKEN_AUDIENCE,
+    });
+    const claims = validateAccessTokenPayload(payload);
+    if (!claims) return null;
+
+    const db = await getDb();
+    if (!db) return null;
+
+    const activeSessions = await db
+      .select({ id: sessions.id })
+      .from(sessions)
+      .where(and(
+        eq(sessions.id, claims.sid),
+        eq(sessions.userId, claims.userId),
+        eq(sessions.revoked, false),
+        gt(sessions.expiresAt, new Date()),
+      ))
+      .limit(1);
+    if (activeSessions.length !== 1) return null;
+
+    const userRows = await db
+      .select({
+        role: users.role,
+        tenantId: users.tenantId,
+        status: users.status,
+      })
+      .from(users)
+      .where(eq(users.id, claims.userId))
+      .limit(1);
+    const user = userRows[0];
+    if (
+      !user
+      || user.status !== "active"
+      || user.role !== claims.role
+      || (user.tenantId || "default") !== claims.tenantId
+    ) {
+      return null;
+    }
+
+    return claims;
   } catch {
     return null;
   }
@@ -41,38 +131,49 @@ export async function verifyAccessToken(token: string): Promise<{ userId: number
 export async function createSession(
   userId: number,
   ipAddress?: string,
-  deviceInfo?: string
+  deviceInfo?: string,
 ): Promise<{ accessToken: string; refreshToken: string }> {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
 
-  // Get user for claims
   const userRows = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (userRows.length === 0) throw new Error("User not found");
+  if (userRows.length === 0 || userRows[0].status !== "active") {
+    throw new Error("Active user not found");
+  }
   const user = userRows[0];
 
   const refreshToken = crypto.randomBytes(64).toString("hex");
   const refreshTokenHash = hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1000);
 
-  await db.insert(sessions).values({
+  const inserted = await db.insert(sessions).values({
     userId,
-    refreshToken,
+    // Never persist the bearer credential itself. Keep only its one-way hash.
+    refreshToken: refreshTokenHash,
     refreshTokenHash,
     deviceInfo: deviceInfo || null,
     ipAddress: ipAddress || null,
     expiresAt,
     revoked: false,
-  });
+  }).$returningId();
+  const sessionId = inserted[0]?.id;
+  if (!sessionId) {
+    throw new Error("Session creation did not return an id");
+  }
 
-  const accessToken = await createAccessToken(userId, user.role, user.tenantId || "default");
+  const accessToken = await createAccessToken(
+    userId,
+    user.role,
+    user.tenantId || "default",
+    sessionId,
+  );
 
-  // Audit
   await db.insert(auditLogs).values({
     userId,
     tenantId: user.tenantId,
     action: "session_created",
     entityType: "session",
+    entityId: String(sessionId),
     ipAddress,
     auditStatus: "success",
   });
@@ -82,30 +183,22 @@ export async function createSession(
 
 export async function refreshSession(
   oldRefreshToken: string,
-  ipAddress?: string
+  ipAddress?: string,
 ): Promise<{ accessToken: string; refreshToken: string } | null> {
   const db = await getDb();
   if (!db) return null;
 
   const oldHash = hashToken(oldRefreshToken);
-
-  // Find session by hash (including revoked for reuse detection)
   const sessionRows = await db
     .select()
     .from(sessions)
     .where(eq(sessions.refreshTokenHash, oldHash))
     .limit(1);
 
-  if (sessionRows.length === 0) {
-    // Token not found at all
-    return null;
-  }
-
+  if (sessionRows.length === 0) return null;
   const session = sessionRows[0];
 
-  // REUSE DETECTION: If token was already revoked, this is a potential theft
   if (session.revoked) {
-    // Revoke ALL sessions for this user (security breach)
     await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.userId));
     await db.insert(auditLogs).values({
       userId: session.userId,
@@ -118,7 +211,6 @@ export async function refreshSession(
     return null;
   }
 
-  // Check expiry
   if (new Date() > session.expiresAt) {
     await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
     await db.insert(auditLogs).values({
@@ -131,19 +223,16 @@ export async function refreshSession(
     return null;
   }
 
-  // Revoke old token (rotation)
   await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
-
-  // Audit successful refresh
   await db.insert(auditLogs).values({
     userId: session.userId,
     action: "token_refreshed",
     entityType: "session",
+    entityId: String(session.id),
     ipAddress,
     auditStatus: "success",
   });
 
-  // Create new session
   return createSession(session.userId, ipAddress, session.deviceInfo || undefined);
 }
 
@@ -152,7 +241,7 @@ export async function revokeSession(refreshToken: string): Promise<boolean> {
   if (!db) return false;
 
   const hash = hashToken(refreshToken);
-  const result = await db
+  await db
     .update(sessions)
     .set({ revoked: true })
     .where(eq(sessions.refreshTokenHash, hash));
@@ -165,7 +254,6 @@ export async function revokeAllUserSessions(userId: number, ipAddress?: string):
   if (!db) return;
 
   await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId));
-
   await db.insert(auditLogs).values({
     userId,
     action: "all_sessions_revoked",

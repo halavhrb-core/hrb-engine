@@ -1,14 +1,28 @@
-import { Cog } from 'lucide-react'
+import { Construction } from "lucide-react";
 
-export default function InDevelopment({ module }: { module: string }) {
+interface Props {
+  module: string;
+  description?: string;
+}
+
+/**
+ * Fail-honest placeholder for modules that have no verified operational flow yet.
+ * Legacy descriptions are accepted for compatibility but intentionally not rendered,
+ * because many asserted a backend connection that has not been proven.
+ */
+export default function InDevelopment({ module }: Props) {
   return (
-    <div className="flex flex-col items-center justify-center min-h-[60vh] text-center">
-      <div className="w-16 h-16 bg-blue-50 rounded-full flex items-center justify-center mb-4">
-        <Cog className="w-8 h-8 text-blue-400 animate-spin" style={{ animationDuration: '3s' }} />
-      </div>
-      <h2 className="text-xl font-bold text-gray-800 mb-2">{module}</h2>
-      <p className="text-gray-500 text-sm">In Development</p>
-      <p className="text-gray-400 text-xs mt-1">هذه المنصة قيد التطوير</p>
+    <div className="flex min-h-[60vh] items-center justify-center p-6" dir="rtl">
+      <section className="w-full max-w-xl rounded-2xl border border-amber-200 bg-white p-8 text-center shadow-sm">
+        <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-50 text-amber-700">
+          <Construction className="h-8 w-8" />
+        </div>
+        <h1 className="text-xl font-bold text-gray-900">{module}</h1>
+        <p className="mt-3 text-sm font-semibold text-amber-800">الوحدة غير جاهزة للتشغيل</p>
+        <p className="mt-2 text-sm leading-7 text-gray-600">
+          لا تعرض هذه الشاشة بيانات تشغيلية، ولا تنفذ أزرارًا أو إجراءات، ولا تُعد متصلة بواجهة خلفية معتمدة حتى يكتمل نموذج البيانات والـAPI والاختبارات الخاصة بها.
+        </p>
+      </section>
     </div>
-  )
+  );
 }

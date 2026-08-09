@@ -16,6 +16,9 @@ async def require_same_tenant(
     tenant_id: uuid.UUID = Depends(get_tenant_id),
     payload: dict[str, Any] = Depends(get_current_token_payload),
 ) -> uuid.UUID:
+    if payload.get("is_owner") is True:
+        return tenant_id
+
     token_tenant_id = payload.get("tenant_id")
 
     if token_tenant_id is None:
@@ -32,22 +35,13 @@ async def require_same_tenant(
             detail="Invalid tenant claim",
         ) from exc
 
-    enforce_tenant_scope(
-        requested_tenant_id=tenant_id,
-        authorized_tenant_id=parsed_token_tenant_id,
-    )
-    return tenant_id
-
-
-def enforce_tenant_scope(
-    requested_tenant_id: uuid.UUID,
-    authorized_tenant_id: uuid.UUID,
-) -> None:
-    if requested_tenant_id != authorized_tenant_id:
+    if parsed_token_tenant_id != tenant_id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Tenant access denied",
         )
+
+    return tenant_id
 
 
 async def require_owner(

@@ -1,0 +1,191 @@
+[
+  {
+    "path": "/.env",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/.env.production",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/.git/config",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/.git/HEAD",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/package.json",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/drizzle.config.ts",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/vite.config.ts",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/server/routers.ts",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/.well-known/security.txt",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/api/trpc/auth.me",
+    "status": 200,
+    "content_type": "application/json",
+    "risk": "review",
+    "note": "متاح: {\"result\":{\"data\":{\"json\":null}}}"
+  },
+  {
+    "path": "/api/trpc/employees.list",
+    "status": 401,
+    "content_type": "application/json",
+    "risk": "ok",
+    "note": "محمي (يتطلب مصادقة)"
+  },
+  {
+    "path": "/api/trpc/accounting.ledger.list",
+    "status": 404,
+    "content_type": "application/json",
+    "risk": "ok",
+    "note": "غير موجود"
+  },
+  {
+    "path": "/api/trpc/drivers.list",
+    "status": 401,
+    "content_type": "application/json",
+    "risk": "ok",
+    "note": "محمي (يتطلب مصادقة)"
+  },
+  {
+    "path": "/api/trpc/shipments.list",
+    "status": 401,
+    "content_type": "application/json",
+    "risk": "ok",
+    "note": "محمي (يتطلب مصادقة)"
+  },
+  {
+    "path": "/api/health",
+    "status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/api/healthz",
+    "status": 200,
+    "content_type": "text/html; charset=UTF-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/dashboard",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/sectors",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/hr/employees",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/hr/payroll",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/accounting/ledger",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/settings",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/ai-settings",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/readiness",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/admin",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/debug",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  },
+  {
+    "path": "/__manus__/logs",
+    "status": 200,
+    "content_type": "text/html; charset=utf-8",
+    "risk": "ok-spa",
+    "note": "SPA fallback (يعيد HTML — الحماية تتم في الواجهة/الـ API)"
+  }
+]

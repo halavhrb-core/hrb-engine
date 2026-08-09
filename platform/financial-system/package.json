@@ -21,6 +21,8 @@
     "test": "npm run build && node --test tests/**/*.test.mjs",
     "test:postgres-target": "node --test tests/database/postgres15-recovery.integration.mjs",
     "test:stress": "npm run build && node tests/performance/delivery-packages.stress.mjs",
+    "package:release": "node tools/release.mjs",
+    "verify": "npm run check && npm test && npm run package:release",
     "clean": "tsc -b --clean"
   },
   "devDependencies": {

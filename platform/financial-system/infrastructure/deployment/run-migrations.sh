@@ -3,8 +3,16 @@ set -eu
 
 owner_credential_value="$(tr -d '\r\n' < /run/secrets/db_owner_credential)"
 app_credential_value="$(tr -d '\r\n' < /run/secrets/db_app_credential)"
-if [ -z "$owner_credential_value" ] || [ -z "$app_credential_value" ]; then
+worker_credential_value="$(tr -d '\r\n' < /run/secrets/db_worker_credential)"
+if [ -z "$owner_credential_value" ] || [ -z "$app_credential_value" ] \
+  || [ -z "$worker_credential_value" ]; then
   echo "database credentials must not be empty" >&2
+  exit 1
+fi
+if [ "$owner_credential_value" = "$app_credential_value" ] \
+  || [ "$owner_credential_value" = "$worker_credential_value" ] \
+  || [ "$app_credential_value" = "$worker_credential_value" ]; then
+  echo "database credentials must be distinct" >&2
   exit 1
 fi
 
@@ -53,7 +61,9 @@ if [ "$found_migration" != true ]; then
   exit 1
 fi
 
-$psql_base --set app_credential_value="$app_credential_value" <<'SQL'
+$psql_base \
+  --set app_credential_value="$app_credential_value" \
+  --set worker_credential_value="$worker_credential_value" <<'SQL'
 SELECT format(
   'CREATE ROLE hrb_financial_app LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS',
   :'app_credential_value'
@@ -68,7 +78,32 @@ SELECT format(
 \gexec
 
 SELECT format(
+  'CREATE ROLE hrb_financial_worker LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS',
+  :'worker_credential_value'
+)
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'hrb_financial_worker')
+\gexec
+
+SELECT format(
+  'ALTER ROLE hrb_financial_worker PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOBYPASSRLS',
+  :'worker_credential_value'
+)
+\gexec
+
+SELECT format(
+  'REVOKE CONNECT ON DATABASE %I FROM PUBLIC',
+  current_database()
+)
+\gexec
+
+SELECT format(
   'GRANT CONNECT ON DATABASE %I TO hrb_financial_app',
+  current_database()
+)
+\gexec
+
+SELECT format(
+  'GRANT CONNECT ON DATABASE %I TO hrb_financial_worker',
   current_database()
 )
 \gexec
@@ -90,9 +125,17 @@ TO hrb_financial_app;
 GRANT UPDATE (status, posted_at) ON public.journal_entries TO hrb_financial_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO hrb_financial_app;
 
+REVOKE ALL ON SCHEMA public, app FROM hrb_financial_worker;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hrb_financial_worker;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM hrb_financial_worker;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA app FROM hrb_financial_worker;
+
 ALTER ROLE hrb_financial_app SET statement_timeout = '15s';
 ALTER ROLE hrb_financial_app SET lock_timeout = '5s';
 ALTER ROLE hrb_financial_app SET idle_in_transaction_session_timeout = '15s';
+ALTER ROLE hrb_financial_worker SET statement_timeout = '5s';
+ALTER ROLE hrb_financial_worker SET lock_timeout = '2s';
+ALTER ROLE hrb_financial_worker SET idle_in_transaction_session_timeout = '5s';
 SQL
 
-unset PGPASSWORD owner_credential_value app_credential_value
+unset PGPASSWORD owner_credential_value app_credential_value worker_credential_value

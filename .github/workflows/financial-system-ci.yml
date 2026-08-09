@@ -120,11 +120,13 @@ jobs:
         env:
           FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
           FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
           FINANCIAL_WEB_PORT: "18080"
           FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
         run: |
           printf '%s\n' 'ci-only-financial-owner-value' > "$FINANCIAL_DB_OWNER_CREDENTIAL_FILE"
           printf '%s\n' 'ci-only-financial-app-value' > "$FINANCIAL_DB_APP_CREDENTIAL_FILE"
+          printf '%s\n' 'ci-only-financial-worker-value' > "$FINANCIAL_DB_WORKER_CREDENTIAL_FILE"
           docker compose --file infrastructure/deployment/compose.yaml up --build --detach --wait --wait-timeout 180
           node tools/staging-smoke.mjs "http://127.0.0.1:18080"
 
@@ -133,6 +135,7 @@ jobs:
         env:
           FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
           FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
           FINANCIAL_WEB_PORT: "18080"
           FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
         run: docker compose --file infrastructure/deployment/compose.yaml logs --no-color
@@ -142,6 +145,7 @@ jobs:
         env:
           FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
           FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
           FINANCIAL_WEB_PORT: "18080"
           FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
         run: docker compose --file infrastructure/deployment/compose.yaml down --volumes --remove-orphans

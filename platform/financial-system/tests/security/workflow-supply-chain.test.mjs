@@ -46,14 +46,16 @@ test("workflows use explicit least privilege and avoid unsafe PR checkout", asyn
   }
 });
 
-test("staging separates the migration owner from the RLS-bound runtime role", async () => {
+test("staging separates migration, API, and read-only Worker database roles", async () => {
   const compose = await readFile(new URL("compose.yaml", deployment), "utf8");
   const runner = await readFile(new URL("run-migrations.sh", deployment), "utf8");
 
   assert.match(compose, /POSTGRES_USER:\s*hrb_financial_owner/);
   assert.match(compose, /DATABASE_USER:\s*hrb_financial_app/);
+  assert.match(compose, /DATABASE_USER:\s*hrb_financial_worker/);
   assert.match(compose, /db_owner_credential/);
   assert.match(compose, /db_app_credential/);
+  assert.match(compose, /db_worker_credential/);
   assert.doesNotMatch(
     compose,
     new RegExp(`^\\s*${["POSTGRES", "PASSWORD"].join("_")}\\s*:`, "im")
@@ -66,5 +68,12 @@ test("staging separates the migration owner from the RLS-bound runtime role", as
   assert.match(runner, /NOBYPASSRLS/);
   assert.match(runner, /GRANT SELECT ON ALL TABLES IN SCHEMA public/);
   assert.match(runner, /GRANT UPDATE \(status, posted_at\) ON public\.journal_entries/);
+  assert.match(runner, /database credentials must be distinct/);
+  assert.match(runner, /GRANT CONNECT ON DATABASE %I TO hrb_financial_worker/);
+  assert.match(runner, /REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hrb_financial_worker/);
+  assert.doesNotMatch(
+    runner,
+    /GRANT (?:SELECT|INSERT|UPDATE)[^;]* TO hrb_financial_worker/is
+  );
   assert.doesNotMatch(runner, /GRANT ALL/i);
 });

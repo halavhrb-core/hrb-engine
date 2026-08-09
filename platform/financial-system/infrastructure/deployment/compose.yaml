@@ -33,6 +33,7 @@ services:
     secrets:
       - db_owner_credential
       - db_app_credential
+      - db_worker_credential
     volumes:
       - ../database/migrations:/migrations:ro
       - ./run-migrations.sh:/deployment/run-migrations.sh:ro
@@ -92,8 +93,10 @@ services:
     environment:
       <<: *runtime_environment
       WORKER_HTTP_PORT: "3001"
+      DATABASE_USER: hrb_financial_worker
+      DATABASE_PASSWORD_FILE: /run/secrets/db_worker_credential
     secrets:
-      - db_app_credential
+      - db_worker_credential
     healthcheck:
       test: ["CMD", "node", "-e", "fetch('http:'+'//127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
       interval: 10s
@@ -146,6 +149,8 @@ secrets:
     file: ${FINANCIAL_DB_OWNER_CREDENTIAL_FILE:?FINANCIAL_DB_OWNER_CREDENTIAL_FILE is required}
   db_app_credential:
     file: ${FINANCIAL_DB_APP_CREDENTIAL_FILE:?FINANCIAL_DB_APP_CREDENTIAL_FILE is required}
+  db_worker_credential:
+    file: ${FINANCIAL_DB_WORKER_CREDENTIAL_FILE:?FINANCIAL_DB_WORKER_CREDENTIAL_FILE is required}
 
 volumes:
   financial_postgres_data:

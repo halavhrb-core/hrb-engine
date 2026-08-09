@@ -7,7 +7,9 @@ Required input:
 - `FINANCIAL_DB_OWNER_CREDENTIAL_FILE`: absolute path to a generated,
   staging-only credential used only by PostgreSQL initialization and migrations.
 - `FINANCIAL_DB_APP_CREDENTIAL_FILE`: absolute path to a different generated,
-  staging-only credential used by API and Worker.
+  staging-only credential used only by API.
+- `FINANCIAL_DB_WORKER_CREDENTIAL_FILE`: absolute path to a third generated,
+  staging-only credential used only by the read-only Worker readiness probe.
 
 Optional inputs:
 
@@ -37,5 +39,7 @@ secret. Production and all outbound integrations remain rejected.
 startup skips an identical migration and fails closed if an already-applied file
 changes. After migration it provisions `hrb_financial_app` as a non-owner,
 non-superuser role with `NOBYPASSRLS`, read access under RLS, and only the insert
-and journal-status update grants required by the isolated API. The migration
-owner credential is never mounted into API or Worker.
+and journal-status update grants required by the isolated API. A separate
+`hrb_financial_worker` role receives database connection only, with no schema,
+table, sequence, or function privilege. The three credential values must be
+distinct, and the migration owner credential is never mounted into API or Worker.

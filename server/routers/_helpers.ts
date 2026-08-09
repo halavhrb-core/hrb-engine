@@ -1,19 +1,16 @@
 import { TRPCError } from "@trpc/server";
 import type { User } from "../../drizzle/schema";
 
-const LEGACY_DEFAULT_TENANT_ID = 1;
-
 /**
- * Resolve the numeric tenant ID only from the trusted authenticated user context.
- * The explicit legacy value "default" remains temporarily mapped to BURQ tenant 1.
- * Missing, malformed, negative, fractional, injected, or unsafe values fail closed.
+ * Resolve the numeric tenant ID exclusively from the trusted authenticated user
+ * context. Tenant-less and legacy "default" sessions fail closed: assigning a
+ * tenant is an explicit administrative/migration operation, never an implicit
+ * fallback to another organisation.
  */
 export function resolveTenantId(user: User): number {
   const tenantRef = user.tenantId?.trim();
 
-  if (tenantRef === "default") return LEGACY_DEFAULT_TENANT_ID;
-
-  if (!tenantRef || !/^[1-9]\d*$/.test(tenantRef)) {
+  if (!tenantRef || tenantRef === "default" || !/^[1-9]\d*$/.test(tenantRef)) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "مرجع المؤسسة في الجلسة غير صالح",

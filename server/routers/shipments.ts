@@ -5,17 +5,22 @@ import { shipments } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
+import { shipmentListInputSchema } from "./shipment-input";
 
 export const shipmentsRouter = router({
-  list: protectedProcedure.input(z.object({
-    status: z.string().optional(),
-    limit: z.number().default(50),
-  }).optional()).query(async ({ ctx, input }) => {
+  list: protectedProcedure.input(shipmentListInputSchema).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return [];
     const tenantId = resolveTenantId(ctx.user);
-    let query = db.select().from(shipments).where(eq(shipments.tenantId, tenantId)).orderBy(desc(shipments.createdAt)).limit(input?.limit ?? 50);
-    return query;
+    const where = input?.status
+      ? and(eq(shipments.tenantId, tenantId), eq(shipments.status, input.status))
+      : eq(shipments.tenantId, tenantId);
+    return db
+      .select()
+      .from(shipments)
+      .where(where)
+      .orderBy(desc(shipments.createdAt))
+      .limit(input?.limit ?? 50);
   }),
 
   get: protectedProcedure.input(z.object({ id: z.number() })).query(async ({ ctx, input }) => {

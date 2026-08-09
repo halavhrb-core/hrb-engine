@@ -1,152 +1,174 @@
 # MANUS_EXPORT_MANIFEST.md
 
+## معلومات السيرفر الحقيقي
+
+| البيان | القيمة |
+|--------|--------|
+| IP | `209.74.88.63` |
+| المنفذ الرئيسي (Caddy) | `8081` |
+| رابط المنصة | `http://209.74.88.63:8081` |
+| PostgreSQL | `127.0.0.1:5432` (داخلي) |
+| Redis | `127.0.0.1:6379` (داخلي) |
+| NATS (JetStream) | `127.0.0.1:4222` (داخلي) |
+| NATS Monitoring | `127.0.0.1:8222` (داخلي) |
+
 ## تاريخ التصدير
-2026-07-26T22:00:00Z (UTC)
+2026-07-31T12:00:00Z (UTC)
 
 ## اسم الفرع
 `manus/full-working-export-hrb`
 
 ## آخر Commit
-14f435d02aab17952da2c4afbab050c80480ee66
+سيُحدَّث بعد الرفع.
+
+---
+
+## البنية المعمارية
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    209.74.88.63:8081                         │
+│                      (Caddy)                                │
+├─────────────────────────────────────────────────────────────┤
+│                         │                                   │
+│         ┌───────────────┴───────────────┐                   │
+│         ▼                               ▼                   │
+│   hrb-frontend:3000              hrb-python-backend:8000    │
+│   (React + tRPC)                 (FastAPI + SQLAlchemy)     │
+│         │                               │                   │
+│         └───────────────┬───────────────┘                   │
+│                         │                                   │
+│              ┌──────────┼──────────┐                        │
+│              ▼          ▼          ▼                        │
+│        PostgreSQL    Redis      NATS                        │
+│         :5432       :6379      :4222                        │
+└─────────────────────────────────────────────────────────────┘
+```
 
 ## المجلدات الرئيسية
 
 ```
-hrb-export/
+/
 ├── client/                    ← Frontend React 19 + Vite + Tailwind 4
-│   ├── src/
-│   │   ├── pages/            ← صفحات المنصة (Dashboard, Logistics, Retail, HR, etc.)
-│   │   ├── components/       ← مكونات UI مشتركة (shadcn/ui)
-│   │   ├── contexts/         ← React Contexts (Auth, Theme, etc.)
-│   │   ├── hooks/            ← Custom hooks
-│   │   └── lib/              ← tRPC client + utilities
-│   └── public/               ← Static assets (favicon, robots.txt)
+│   └── src/
+│       ├── pages/             ← صفحات المنصة (15+ صفحة)
+│       ├── components/        ← مكونات UI (shadcn/ui)
+│       ├── contexts/          ← React Contexts (Auth, Theme)
+│       ├── hooks/             ← Custom hooks
+│       └── lib/               ← tRPC client + utilities
 ├── server/                    ← Backend Express + tRPC 11
-│   ├── _core/                ← Framework plumbing (OAuth, context, Vite bridge)
-│   ├── auth/                 ← Authentication (OTP, JWT, sessions)
-│   ├── routers/              ← tRPC routers (logistics, retail, HR, etc.)
-│   └── integrations/         ← External service integrations
-├── shared/                    ← Shared types and constants (frontend + backend)
+│   ├── _core/                 ← Framework (OAuth, context, Vite bridge)
+│   ├── auth/                  ← Authentication (OTP, JWT, RBAC)
+│   ├── routers/               ← tRPC routers (shipments, trips, drivers, etc.)
+│   └── integrations/          ← GPS, insurance, ZATCA, WhatsApp (stubs)
+├── shared/                    ← Shared types and constants
 ├── drizzle/                   ← Database schema and migrations (TiDB/MySQL)
 ├── python-backend/            ← FastAPI Python Backend
-│   ├── app/                  ← Main application code
-│   │   ├── api/              ← API routers (health, auth, CRUD)
-│   │   ├── core/             ← Config, security, constants
-│   │   ├── db/               ← Database session and models
-│   │   ├── models/           ← SQLAlchemy models
-│   │   ├── schemas/          ← Pydantic schemas
-│   │   └── services/         ← Business logic (audit, RBAC, approval)
-│   ├── tests/                ← pytest tests (20 passing)
-│   ├── scripts/              ← Utility scripts
-│   ├── docs/                 ← Architecture and governance docs
-│   ├── platforms/            ← Multi-platform configs (logistics, farm, grocery, etc.)
-│   ├── migrations/           ← PostgreSQL migrations
-│   ├── Dockerfile            ← Production Docker image
-│   ├── docker-compose.yml    ← Dev environment (PostgreSQL + Redis)
-│   ├── docker-compose.prod.yml ← Production environment
-│   ├── Caddyfile             ← Reverse proxy config
-│   └── requirements.txt      ← Python dependencies (pinned)
-├── patches/                   ← pnpm patches
+│   ├── app/                   ← Main app (API, models, services, RBAC, audit)
+│   ├── tests/                 ← pytest tests (20 passing)
+│   ├── platforms/             ← Multi-platform configs (9 sectors)
+│   ├── docs/                  ← Architecture and governance docs
+│   ├── Dockerfile             ← Production image
+│   ├── docker-compose.prod.yml ← Production compose (full stack)
+│   ├── Caddyfile              ← Reverse proxy (port 8081)
+│   └── requirements.txt       ← Python deps (pinned)
+├── docker-compose.yml         ← Unified production compose (root)
+├── Dockerfile                 ← Node.js frontend image
 ├── package.json               ← Node.js dependencies
 ├── pnpm-lock.yaml             ← Lock file
-├── vite.config.ts             ← Vite configuration
-├── docker-compose.yml         ← Dev compose (Node.js app)
-└── .env.example               ← Environment variables template (NO secrets)
+└── .env.example               ← Environment template (NO secrets)
 ```
 
-## طريقة التشغيل محلياً
+---
 
-### Frontend + Backend (Node.js/TypeScript)
+## طريقة النشر على السيرفر
+
+### الخطوة 1: سحب الكود
 ```bash
-# 1. Install dependencies
-pnpm install
+git clone --branch manus/full-working-export-hrb --single-branch \
+  https://github.com/halavhrb-core/hrb-engine.git /opt/hrb
+cd /opt/hrb
+```
 
-# 2. Copy environment template
+### الخطوة 2: إعداد المتغيرات
+```bash
 cp .env.example .env
-# Fill in real values in .env
-
-# 3. Generate and apply database migrations
-pnpm db:push
-
-# 4. Start development server
-pnpm dev
-# Server runs on http://localhost:3000
+# تعبئة القيم الحقيقية في .env
 ```
 
-### Python Backend (FastAPI)
+### الخطوة 3: تشغيل الخدمات
 ```bash
-cd python-backend/
-
-# 1. Install dependencies
-pip install -r requirements.txt
-
-# 2. Start PostgreSQL + Redis
 docker compose up -d
-
-# 3. Apply migrations
-psql -U hrb -d hrb_db -f migrations/001_initial_schema.sql
-
-# 4. Start server
-uvicorn app.main:app --host 0.0.0.0 --port 8001
-# Health: http://localhost:8001/health
-# Docs: http://localhost:8001/docs (OpenAPI)
 ```
 
-### Production Deployment
+### الخطوة 4: التحقق
 ```bash
-cd python-backend/
-
-# 1. Prepare server
-bash 00-server-prep.sh
-
-# 2. Generate secrets
-bash 01-gen-secrets.sh
-
-# 3. Deploy with Docker Compose
-bash deploy.sh
+# فحص الصحة
+curl http://localhost:8081/health/python
+# فحص الواجهة
+curl -I http://localhost:8081/
+# فحص NATS
+curl http://localhost:8222/healthz
 ```
+
+---
 
 ## المنافذ المطلوبة
 
-| المنفذ | الخدمة |
-|--------|--------|
-| 3000 | Frontend + tRPC Backend (Node.js) |
-| 8001 | Python FastAPI Backend |
-| 5432 | PostgreSQL |
-| 6379 | Redis |
-| 443 | Caddy (HTTPS reverse proxy - production) |
-| 80 | Caddy (HTTP redirect - production) |
+| المنفذ | الخدمة | الوصول |
+|--------|--------|--------|
+| 8081 | Caddy (reverse proxy) | عام (public) |
+| 3000 | Node.js Frontend + tRPC | داخلي (internal) |
+| 8000 | Python FastAPI | داخلي (internal) |
+| 5432 | PostgreSQL | localhost فقط |
+| 6379 | Redis | داخلي (internal) |
+| 4222 | NATS (JetStream) | localhost فقط |
+| 8222 | NATS Monitoring | localhost فقط |
 
-## ما تم استبعاده بسبب الأسرار
+---
+
+## توجيه الطلبات (Caddy Routing)
+
+| المسار | الوجهة |
+|--------|--------|
+| `/*` (افتراضي) | `hrb-frontend:3000` (React + tRPC) |
+| `/api/v2/*` | `hrb-python-backend:8000` (FastAPI) |
+| `/health/python` | `hrb-python-backend:8000/health` |
+
+---
+
+## ما تم استبعاده (لا يُرفع إلى Git)
 
 | الملف/المجلد | السبب |
 |--------------|-------|
-| `.env` | يحتوي مفاتيح API وكلمات مرور حقيقية |
-| `.env.local` | متغيرات بيئة محلية |
-| `.env.production` | أسرار الإنتاج |
-| `node_modules/` | تبعيات قابلة لإعادة التثبيت |
-| `dist/` / `build/` | مخرجات بناء مؤقتة |
-| `__pycache__/` | ملفات Python المترجمة |
-| `.manus-logs/` | سجلات التطوير المؤقتة |
-| `client/public/__manus__/` | ملفات Manus الداخلية |
+| `.env` | أسرار حقيقية |
+| `.env.local` / `.env.production` | أسرار |
+| `node_modules/` | قابل لإعادة التثبيت |
+| `dist/` / `build/` | مخرجات بناء |
+| `__pycache__/` | ملفات مترجمة |
+| `.manus-logs/` | سجلات مؤقتة |
 
-## تأكيد أن البيانات اختبارية فقط
+---
 
-**تأكيد:** جميع البيانات الموجودة في هذا التصدير هي بيانات اختبار موسومة بوضوح.
-- لا توجد بيانات عملاء حقيقيين
-- لا توجد مفاتيح API حقيقية
-- لا توجد كلمات مرور حقيقية
+## تأكيد البيانات الاختبارية
+
+- لا بيانات عملاء حقيقيين
+- لا مفاتيح API حقيقية
+- لا كلمات مرور حقيقية في الكود
 - حساب المعاينة: `preview@hrb.local` (اختبار فقط)
-- لم يتم ربط أي خدمات خارجية حقيقية (ZATCA, GPS, دفع)
+- التكاملات الخارجية (ZATCA, GPS, دفع): معطلة عمداً (`ZATCA_ENABLED=false`)
 
-## المجلدات غير الموجودة
+---
 
-المجلدات التالية **غير موجودة** في هذا التصدير (لم تُبنَ بعد):
+## المجلدات غير الموجودة (لم تُبنَ بعد)
+
 - `kernel/` — لم يُنشأ
 - `ops_room/` — لم يُنشأ
 - `bridges/grpc/` — لم يُنشأ
 - `bridges/nats/` — لم يُنشأ
 - `bridges/arrow/` — لم يُنشأ
+
+---
 
 ## الاختبارات
 
@@ -155,9 +177,14 @@ bash deploy.sh
 | hrb-engine (TypeScript/Vitest) | 24 | PASSED |
 | python-backend (pytest) | 20 | PASSED |
 | TypeScript Compiler | - | 0 errors |
+| Ruff (Python linter) | - | 0 errors |
+| Bandit (security) | - | 0 issues |
 
-## ملاحظات
+---
 
-- نسخة Manus **لم تُحذف** — لا تزال تعمل على رابط المعاينة
-- هذا التصدير مخصص للنقل إلى الخادم الحقيقي
-- لا يتم دمجه في `main` — يبقى في فرع مستقل
+## ملاحظات مهمة
+
+1. **لم يتم لمس السيرفر** — هذا التحديث على GitHub فقط
+2. نسخة Manus لا تزال تعمل على رابط المعاينة المؤقت
+3. الفرع مستقل — لا يُدمج في `main`
+4. النشر الفعلي يتطلب أمراً صريحاً في مهمة مستقلة

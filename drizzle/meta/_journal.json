@@ -1,19 +1,26 @@
 {
   "version": "7",
-  "dialect": "postgresql",
+  "dialect": "mysql",
   "entries": [
     {
       "idx": 0,
-      "version": "7",
-      "when": 1785903866696,
-      "tag": "0000_postgresql_baseline",
+      "version": "5",
+      "when": 1784832172050,
+      "tag": "0000_fancy_iceman",
       "breakpoints": true
     },
     {
       "idx": 1,
-      "version": "7",
-      "when": 1785907507107,
-      "tag": "0001_identity_oauth_security",
+      "version": "5",
+      "when": 1784832379646,
+      "tag": "0001_orange_gideon",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "5",
+      "when": 1784868263714,
+      "tag": "0002_shiny_callisto",
       "breakpoints": true
     }
   ]

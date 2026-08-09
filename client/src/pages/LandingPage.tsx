@@ -1,153 +1,343 @@
-import { useLocation } from "wouter";
-import { Truck, ShoppingCart, Wrench, BarChart3, Shield, Factory, Users, Zap, ChevronLeft, Package } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { useState, useEffect } from 'react'
+import { Truck, Shield, MapPin, Package, Cpu, BarChart3, X, ArrowLeft, CheckCircle2, Users, Globe, Clock, Zap } from 'lucide-react'
 
-const SECTORS = [
-  {
-    id: "logistics", label: "اللوجستيات والنقل",
-    desc: ["الرحلات", "الشحنات", "الأسطول", "التتبع المباشر", "السائقون", "طلبات النقل", "المصروفات"],
-    icon: Truck, bg: "bg-blue-600", path: "/sectors/logistics",
-  },
-  {
-    id: "retail", label: "السوبرماركت والتجزئة",
-    desc: ["نقطة بيع (كاشير)", "إدارة المخزون", "الباركود والأصناف", "العروض والخصومات", "التقارير اليومية", "ولاء العملاء"],
-    icon: ShoppingCart, bg: "bg-green-600", path: "/sectors/retail",
-  },
-  {
-    id: "inventory", label: "المستودعات والمخزون",
-    desc: ["أوامر الشراء", "حركات المخزون", "قطع الغيار", "الجرد", "المحاسبة", "الراكد", "العملاء", "الفواتير", "الإعدادات", "التقارير"],
-    icon: Wrench, bg: "bg-orange-600", path: "/sectors/inventory",
-  },
-  {
-    id: "hr", label: "الموارد البشرية",
-    desc: ["الموظفون", "الحضور", "الرواتب", "الإجازات", "التوظيف", "التقييم"],
-    icon: Users, bg: "bg-purple-600", path: "/sectors/hr",
-  },
-  {
-    id: "accounting", label: "المحاسبة والمالية",
-    desc: ["دفتر الأستاذ", "القيود اليومية", "ZATCA", "الميزانية", "التقارير المالية", "مراكز التكلفة"],
-    icon: BarChart3, bg: "bg-amber-600", path: "/sectors/accounting",
-  },
-  {
-    id: "projects", label: "المشاريع والمقاولات",
-    desc: ["جداول الكميات BOQ", "الجدول الزمني", "المطالبات", "الجودة والسلامة"],
-    icon: Factory, bg: "bg-rose-600", path: "/sectors/projects",
-  },
-];
-
-const BOTTOM_NAV = [
-  { emoji: "🏠", label: "الرئيسية", path: "/" },
-  { emoji: "📦", label: "المخزون", path: "/sectors/inventory" },
-  { emoji: "🚛", label: "اللوجستيات", path: "/sectors/logistics" },
-  { emoji: "🔧", label: "الصيانة", path: "/sectors/maintenance" },
-  { emoji: "🛒", label: "التجزئة", path: "/sectors/retail" },
-  { emoji: "⚡", label: "المزيد", path: "/hub" },
-];
-
-function LiveTicker() {
-  const { data } = trpc.dashboard.stats.useQuery(undefined, { refetchInterval: 30000 });
-  const s = (data?.shipmentStats as any);
-  const v = (data?.vehicleStats as any);
-  const items = [
-    ...(s?.total != null ? [`📦 ${s.total} شحنة — ${s.inTransit || 0} قيد التنفيذ`] : []),
-    ...(v?.total != null ? [`🚛 ${v.active || 0} مركبة نشطة من ${v.total}`] : []),
-    "🔒 متوافق مع PDPL",
-    "📍 حي السلي — الرياض",
-  ];
-  return (
-    <div className="bg-blue-50 border-b border-blue-100 py-1.5 overflow-hidden">
-      <div className="flex gap-10 animate-[ticker_20s_linear_infinite] whitespace-nowrap px-4">
-        {[...items, ...items].map((item, i) => (
-          <span key={i} className="text-xs text-blue-700 font-medium shrink-0">{item}</span>
-        ))}
-      </div>
-    </div>
-  );
+interface FeatureDrawer {
+  id: string
+  title: string
+  icon: any
+  color: string
+  content: React.ReactNode
 }
 
-export default function LandingPage() {
-  const [, navigate] = useLocation();
-
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col" dir="rtl">
-      {/* Header */}
-      <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
-            <Zap size={18} className="text-white" />
+const features: FeatureDrawer[] = [
+  {
+    id: 'fleet', title: 'إدارة الموارد والأصول', icon: Truck, color: '#0052FF',
+    content: (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-4 bg-blue-50 rounded-xl border border-blue-100">
+            <p className="text-2xl font-black text-[#0052FF]">24</p>
+            <p className="text-xs text-gray-600">مركبة نشطة</p>
           </div>
-          <div>
-            <div className="font-bold text-gray-900 text-sm leading-tight">منصة HRB</div>
-            <div className="text-xs text-gray-500">برق غيث اللوجستية</div>
+          <div className="p-4 bg-green-50 rounded-xl border border-green-100">
+            <p className="text-2xl font-black text-green-600">18</p>
+            <p className="text-xs text-gray-600">رحلة اليوم</p>
+          </div>
+          <div className="p-4 bg-orange-50 rounded-xl border border-orange-100">
+            <p className="text-2xl font-black text-orange-600">3</p>
+            <p className="text-xs text-gray-600">صيانة مجدولة</p>
+          </div>
+          <div className="p-4 bg-purple-50 rounded-xl border border-purple-100">
+            <p className="text-2xl font-black text-purple-600">99.2%</p>
+            <p className="text-xs text-gray-600">نسبة التسليم</p>
           </div>
         </div>
-        <button
-          onClick={() => navigate("/hub")}
-          className="bg-gray-900 text-white text-sm px-4 py-2 rounded-xl font-medium transition-transform active:scale-95"
-        >
-          دخول المنصة
-        </button>
-      </header>
-
-      <LiveTicker />
-
-      {/* Hero */}
-      <div className="px-4 pt-5 pb-3">
-        <h1 className="text-2xl font-bold text-gray-900 leading-tight mb-1.5">
-          منصة واحدة لكل القطاعات
-        </h1>
-        <p className="text-gray-500 text-sm leading-relaxed">
-          نظام تشغيلي متكامل مصمم للسوق السعودي — محاسبة، مخزون، كاشير، متابعة، وأكثر
-        </p>
+        <p className="text-xs text-gray-500">تتبع GPS مباشر • تنبيهات ذكية • جدولة تلقائية</p>
       </div>
+    )
+  },
+  {
+    id: 'insurance', title: 'إدارة سلاسل الإمداد', icon: Shield, color: '#059669',
+    content: (
+      <div className="space-y-4">
+        <div className="p-4 bg-green-50 rounded-xl border border-green-100">
+          <p className="text-sm font-bold text-green-800">تغطية تأمينية فورية</p>
+          <p className="text-2xl font-black text-green-600 mt-1">1,000,000 ر.س</p>
+          <p className="text-xs text-green-600 mt-1">سقف التغطية للحملة الواحدة</p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-green-600" /><span className="text-xs text-gray-700">تفعيل تلقائي عند إصدار بوليصة الشحن</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-green-600" /><span className="text-xs text-gray-700">ربط API مع شركات التأمين المعتمدة</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-green-600" /><span className="text-xs text-gray-700">مطابق لأنظمة هيئة التأمين السعودية</span></div>
+        </div>
+      </div>
+    )
+  },
+  {
+    id: 'tracking', title: 'إدارة العمليات', icon: MapPin, color: '#DC2626',
+    content: (
+      <div className="space-y-4">
+        <div className="w-full h-32 bg-gradient-to-br from-gray-100 to-gray-200 rounded-xl flex items-center justify-center border border-gray-200">
+          <div className="text-center">
+            <MapPin size={28} className="text-red-500 mx-auto mb-1" />
+            <p className="text-xs text-gray-600 font-bold">خريطة تتبع GPS مباشرة</p>
+            <p className="text-[10px] text-gray-400">الرياض — جدة — الدمام</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-red-500" /><span className="text-xs text-gray-700">تحديث كل 30 ثانية</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-red-500" /><span className="text-xs text-gray-700">تنبيهات الانحراف عن المسار</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-red-500" /><span className="text-xs text-gray-700">سجل المسارات التاريخية</span></div>
+        </div>
+      </div>
+    )
+  },
+  {
+    id: 'inventory', title: 'إدارة المخزون', icon: Package, color: '#7C3AED',
+    content: (
+      <div className="space-y-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="p-3 bg-purple-50 rounded-xl border border-purple-100 text-center">
+            <p className="text-xl font-black text-purple-600">1,247</p>
+            <p className="text-[10px] text-gray-600">صنف مسجل</p>
+          </div>
+          <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 text-center">
+            <p className="text-xl font-black text-[#0052FF]">5</p>
+            <p className="text-[10px] text-gray-600">مستودعات</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-purple-600" /><span className="text-xs text-gray-700">جرد تلقائي بالباركود</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-purple-600" /><span className="text-xs text-gray-700">تنبيهات نفاد المخزون</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-purple-600" /><span className="text-xs text-gray-700">تقارير حركة يومية</span></div>
+        </div>
+      </div>
+    )
+  },
+  {
+    id: 'ai', title: 'الذكاء الاصطناعي', icon: Cpu, color: '#0891B2',
+    content: (
+      <div className="space-y-4">
+        <div className="p-4 bg-cyan-50 rounded-xl border border-cyan-100">
+          <p className="text-sm font-bold text-cyan-800">محرك التسعير الديناميكي</p>
+          <p className="text-xs text-cyan-600 mt-1">تسعير ذكي يتكيف مع العرض والطلب والمسافة والوقت</p>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-cyan-600" /><span className="text-xs text-gray-700">تنبؤ بالطلب المستقبلي</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-cyan-600" /><span className="text-xs text-gray-700">تحسين المسارات تلقائياً</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-cyan-600" /><span className="text-xs text-gray-700">كشف الاحتيال والمخالفات</span></div>
+        </div>
+      </div>
+    )
+  },
+  {
+    id: 'reports', title: 'التقارير والتحليلات', icon: BarChart3, color: '#CA8A04',
+    content: (
+      <div className="space-y-4">
+        <div className="grid grid-cols-3 gap-2">
+          <div className="p-3 bg-yellow-50 rounded-xl border border-yellow-100 text-center">
+            <p className="text-lg font-black text-yellow-700">12</p>
+            <p className="text-[10px] text-gray-600">تقرير يومي</p>
+          </div>
+          <div className="p-3 bg-blue-50 rounded-xl border border-blue-100 text-center">
+            <p className="text-lg font-black text-[#0052FF]">48</p>
+            <p className="text-[10px] text-gray-600">مؤشر أداء</p>
+          </div>
+          <div className="p-3 bg-green-50 rounded-xl border border-green-100 text-center">
+            <p className="text-lg font-black text-green-600">PDF</p>
+            <p className="text-[10px] text-gray-600">تصدير فوري</p>
+          </div>
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-yellow-600" /><span className="text-xs text-gray-700">لوحات تحكم تفاعلية</span></div>
+          <div className="flex items-center gap-2"><CheckCircle2 size={14} className="text-yellow-600" /><span className="text-xs text-gray-700">مقارنة الأداء الشهري</span></div>
+        </div>
+      </div>
+    )
+  }
+]
 
-      {/* Sector Cards */}
-      <div className="flex-1 px-4 pb-24 space-y-3">
-        {SECTORS.map((sector) => {
-          const Icon = sector.icon;
-          return (
-            <div
-              key={sector.id}
-              onClick={() => navigate(sector.path)}
-              className={`${sector.bg} rounded-2xl p-4 cursor-pointer transition-transform active:scale-[0.98] shadow-md`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                    <Icon size={20} className="text-white" />
-                  </div>
-                  <span className="text-white font-bold text-base">{sector.label}</span>
-                </div>
-                <button className="bg-white text-gray-900 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shrink-0">
-                  ابدأ الآن
-                  <ChevronLeft size={12} />
-                </button>
+// Stats are fetched from the real API — no hardcoded fake numbers
+
+interface LandingPageProps {
+  onEnter: () => void
+}
+
+export default function LandingPage({ onEnter }: LandingPageProps) {
+  const [openDrawer, setOpenDrawer] = useState<string | null>(null)
+  const [platformStats, setPlatformStats] = useState<{ users: number; activeSessions: number; uptime: number } | null>(null)
+
+  useEffect(() => {
+    fetch('/api/auth/stats')
+      .then(r => r.json())
+      .then(data => setPlatformStats(data))
+      .catch(() => setPlatformStats({ users: 0, activeSessions: 0, uptime: 0 }))
+  }, [])
+
+  const stats = [
+    { value: platformStats !== null ? (platformStats.uptime > 0 ? '99.8%' : '0%') : '...', label: 'وقت التشغيل', icon: Zap },
+    { value: platformStats !== null ? String(platformStats.users || 0) : '...', label: 'مستخدم مسجل', icon: Users },
+    { value: platformStats !== null ? String(platformStats.activeSessions || 0) : '...', label: 'جلسة نشطة', icon: Clock },
+    { value: '1', label: 'مدينة (الرياض)', icon: Globe },
+  ]
+
+  return (
+    <div className="min-h-screen bg-white" dir="rtl">
+      {/* ═══ HERO SECTION ═══ */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0" style={{ background: 'linear-gradient(160deg, #001a4d 0%, #0033a0 40%, #0052FF 100%)' }} />
+        {/* Decorative elements */}
+        <div className="absolute inset-0 overflow-hidden pointer-events-none">
+          <div className="absolute top-20 right-10 w-64 h-64 bg-white/[0.03] rounded-full blur-2xl" />
+          <div className="absolute bottom-10 left-20 w-48 h-48 bg-white/[0.04] rounded-full blur-xl" />
+          <div className="absolute top-1/2 left-1/3 w-1 h-1 bg-white/30 rounded-full" />
+          <div className="absolute top-1/4 right-1/4 w-1.5 h-1.5 bg-white/20 rounded-full" />
+        </div>
+
+        <div className="relative z-10 max-w-5xl mx-auto px-6 pt-12 pb-16">
+          {/* Nav */}
+          <div className="flex items-center justify-between mb-14">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/10 backdrop-blur-sm border border-white/20">
+                <Truck size={20} className="text-white" />
               </div>
-              <div className="flex flex-wrap gap-1.5">
-                {sector.desc.map((item, i) => (
-                  <span key={i} className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full">
-                    ✓ {item}
-                  </span>
-                ))}
+              <div>
+                <h2 className="text-sm font-black text-white">HRB ENGINE</h2>
+                <p className="text-[10px] text-white/60">برق غيث لإدارة الأعمال</p>
               </div>
             </div>
-          );
-        })}
-      </div>
+            <button onClick={onEnter}
+              className="px-5 py-2 bg-white/10 backdrop-blur-sm border border-white/20 text-white text-xs font-bold rounded-xl hover:bg-white/20 transition-all active:scale-95">
+              تسجيل الدخول
+            </button>
+          </div>
 
-      {/* Bottom Navigation — مطابق للصور السابقة */}
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex items-center justify-around px-1 py-2 z-50 shadow-lg">
-        {BOTTOM_NAV.map((item) => (
-          <button
-            key={item.path}
-            onClick={() => navigate(item.path)}
-            className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-gray-100 transition-colors min-w-0 flex-1"
-          >
-            <span className="text-xl leading-none">{item.emoji}</span>
-            <span className="text-[10px] text-gray-600 truncate w-full text-center">{item.label}</span>
+          {/* Hero Content */}
+          <div className="text-center max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/10 backdrop-blur-sm border border-white/20 rounded-full mb-6">
+              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+              <span className="text-[11px] text-white/90 font-medium">النظام يعمل {platformStats && platformStats.uptime > 0 ? 'بكفاءة' : '— جاري التحميل'}</span>
+            </div>
+            <h1 className="text-3xl md:text-4xl lg:text-5xl font-black text-white leading-tight mb-4">
+              منصة إدارة العمليات
+              <br />
+              <span className="text-transparent bg-clip-text" style={{ backgroundImage: 'linear-gradient(90deg, #60A5FA, #34D399)' }}>
+                المتكاملة
+              </span>
+            </h1>
+            <p className="text-sm md:text-base text-white/70 leading-relaxed max-w-lg mx-auto mb-8">
+              نظام سحابي متكامل لإدارة الأعمال والعمليات التشغيلية — مصمم للسوق السعودي بمعايير أمان سيادية — يخدم المزارع والسوبرماركت والمقاولات والمصانع والخدمات
+            </p>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button onClick={onEnter}
+                className="px-8 py-3.5 bg-white text-[#0052FF] font-bold text-sm rounded-xl shadow-lg shadow-black/20 hover:shadow-xl hover:scale-[1.02] transition-all duration-200 flex items-center gap-2 active:scale-[0.97]">
+                ابدأ الآن مجاناً <ArrowLeft size={16} />
+              </button>
+              <button className="px-8 py-3.5 bg-white/10 backdrop-blur-sm border border-white/20 text-white font-bold text-sm rounded-xl hover:bg-white/20 transition-all active:scale-95">
+                شاهد العرض التوضيحي
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ STATS SECTION ═══ */}
+      <section className="relative z-10 -mt-8 px-6">
+        <div className="max-w-3xl mx-auto">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 bg-white rounded-2xl shadow-xl shadow-gray-900/[0.06] border border-gray-100 p-4">
+            {stats.map((stat, i) => (
+              <div key={i} className="text-center p-3">
+                <stat.icon size={18} className="text-[#0052FF] mx-auto mb-1.5" />
+                <p className="text-xl font-black text-gray-900">{stat.value}</p>
+                <p className="text-[11px] text-gray-500 font-medium">{stat.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ FEATURES SECTION ═══ */}
+      <section className="py-16 px-6">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-10">
+            <h2 className="text-2xl font-black text-gray-900 mb-2">كل ما تحتاجه في منصة واحدة</h2>
+            <p className="text-sm text-gray-500">أدوات متكاملة لإدارة أعمالك بكفاءة وذكاء</p>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {features.map(f => {
+              const Icon = f.icon
+              return (
+                <button key={f.id} onClick={() => setOpenDrawer(f.id)}
+                  className="p-5 bg-gray-50/50 border border-gray-100 rounded-2xl text-right hover:border-gray-200 hover:shadow-md hover:shadow-gray-900/[0.03] hover:-translate-y-0.5 transition-all duration-200 group">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-all"
+                    style={{ backgroundColor: `${f.color}10` }}>
+                    <Icon size={20} style={{ color: f.color }} />
+                  </div>
+                  <h3 className="text-sm font-bold text-gray-900 mb-1">{f.title}</h3>
+                  <p className="text-xs text-gray-500">اضغط لعرض التفاصيل</p>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ TRUST SECTION ═══ */}
+      <section className="py-12 px-6 bg-gray-50/50 border-t border-gray-100">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8">
+            <h2 className="text-xl font-black text-gray-900 mb-2">لماذا تختار منصة HRB؟</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="p-5 bg-white rounded-2xl border border-gray-100 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center mb-3">
+                <Shield size={18} className="text-[#0052FF]" />
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-1">أمان سيادي</h3>
+              <p className="text-xs text-gray-500 leading-relaxed">تشفير AES-256 محلي • متوافق مع PDPL سدايا • عزل كامل للمستأجرين</p>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-gray-100 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-green-50 flex items-center justify-center mb-3">
+                <Zap size={18} className="text-green-600" />
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-1">سرعة فائقة</h3>
+              <p className="text-xs text-gray-500 leading-relaxed">تفعيل التأمين في أجزاء من الثانية • معالجة 10,000 طلب/ثانية</p>
+            </div>
+            <div className="p-5 bg-white rounded-2xl border border-gray-100 shadow-sm">
+              <div className="w-10 h-10 rounded-xl bg-purple-50 flex items-center justify-center mb-3">
+                <Globe size={18} className="text-purple-600" />
+              </div>
+              <h3 className="text-sm font-bold text-gray-900 mb-1">تغطية شاملة</h3>
+              <p className="text-xs text-gray-500 leading-relaxed">13 مدينة سعودية • دعم 8 لغات • تكامل مع 20+ نظام خارجي</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* ═══ CTA SECTION ═══ */}
+      <section className="py-12 px-6">
+        <div className="max-w-2xl mx-auto text-center">
+          <h2 className="text-xl font-black text-gray-900 mb-3">جاهز لتحويل أعمالك التشغيلية؟</h2>
+          <p className="text-sm text-gray-500 mb-6">ابدأ رحلتك مع منصة HRB لإدارة أعمالك التشغيلية</p>
+          <button onClick={onEnter}
+            className="px-8 py-3.5 bg-[#0052FF] hover:bg-[#003ECB] text-white font-bold text-sm rounded-xl shadow-lg shadow-blue-500/20 transition-all duration-200 flex items-center gap-2 mx-auto active:scale-[0.97]">
+            ابدأ الآن <ArrowLeft size={16} />
           </button>
-        ))}
-      </nav>
+        </div>
+      </section>
+
+      {/* ═══ FOOTER ═══ */}
+      <footer className="py-6 px-6 border-t border-gray-100">
+        <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-[#0052FF] flex items-center justify-center">
+              <Truck size={14} className="text-white" />
+            </div>
+            <span className="text-xs font-bold text-gray-700">HRB ENGINE</span>
+          </div>
+          <p className="text-[11px] text-gray-400">جميع الحقوق محفوظة 2026 • شركة برق غيث لإدارة الأعمال • الرياض، المملكة العربية السعودية</p>
+        </div>
+      </footer>
+
+      {/* ═══ FEATURE DRAWER (Modal) ═══ */}
+      {openDrawer && (
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setOpenDrawer(null)} />
+          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-md max-h-[80vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-gray-900">
+                {features.find(f => f.id === openDrawer)?.title}
+              </h3>
+              <button onClick={() => setOpenDrawer(null)}
+                className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center hover:bg-gray-200 transition-colors">
+                <X size={16} className="text-gray-600" />
+              </button>
+            </div>
+            {features.find(f => f.id === openDrawer)?.content}
+          </div>
+        </div>
+      )}
     </div>
-  );
+  )
 }

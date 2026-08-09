@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-09T14:45:18Z",
+  "updated_at": "2026-08-09T14:50:02Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -581,9 +581,9 @@
       "idempotency_key": "hrb-financial-isolated-runtime-20260809",
       "created_at": "2026-08-09T14:00:00Z",
       "started_at": "2026-08-09T14:00:00Z",
-      "heartbeat_at": "2026-08-09T14:45:18Z",
+      "heartbeat_at": "2026-08-09T14:50:02Z",
       "finished_at": null,
-      "progress_percent": 90,
+      "progress_percent": 92,
       "completed_steps": [
         "Audited main, PR 3, PR 7, PR 8, PR 9, Actions startup failures, repository instructions, and the non-negotiable financial isolation gate",
         "Reconstructed 113 financial files from GitHub and matched every Git blob SHA",
@@ -592,7 +592,8 @@
         "Added a SHA-pinned financial workflow for quality, PostgreSQL 15.1/16/17 recovery, image build, and staging smoke",
         "Passed TypeScript, architecture, governance, database, supply-chain, and 76 of 76 tests",
         "Passed stress with zero errors and audited dependencies with zero vulnerabilities",
-        "Produced the same 121-file release SHA twice and published code commit 69259207e35640d0a0001139fb584bd817858094 without force"
+        "Produced the same 121-file release SHA twice and published code commit 69259207e35640d0a0001139fb584bd817858094 without force",
+        "Recorded state commit 2735055ffccdcadce910acbf0adbce798d531bd7 and PR progress comment 5232107829"
       ],
       "remaining_steps": [
         "Obtain GitHub Actions jobs for the exact code SHA",
@@ -608,6 +609,8 @@
       "result": "Code and local gates passed; remote recovery and isolated staging are pending and no production-readiness claim is made.",
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/commit/69259207e35640d0a0001139fb584bd817858094",
+        "https://github.com/halavhrb-core/hrb-engine/commit/2735055ffccdcadce910acbf0adbce798d531bd7",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5232107829",
         "https://github.com/halavhrb-core/hrb-engine/pull/7"
       ],
       "rollback_reference": "Revert commit 69259207e35640d0a0001139fb584bd817858094"

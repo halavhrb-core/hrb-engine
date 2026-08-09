@@ -1,13 +1,13 @@
 /**
  * Auth/RBAC Routing Tests
- * 
+ *
  * Verifies:
  * 1. AuthGuard exists and is applied to all protected routes in App.tsx
- * 2. Public routes (/, /privacy) are NOT wrapped in AuthGuard
+ * 2. Public routes (/, /login, /privacy) are NOT wrapped in AuthGuard
  * 3. Admin routes use AdminGuard
  * 4. All navigation links point to registered routes
- * 5. auth.me returns null for unauthenticated requests
- * 6. Logout clears session
+ * 5. Unauthenticated navigation fails closed through the stable /login page
+ * 6. Microsoft OAuth is started only after the server reports it ready
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -15,21 +15,22 @@ import { resolve } from "path";
 
 const appTsx = readFileSync(resolve(__dirname, "../client/src/App.tsx"), "utf-8");
 const authGuardTsx = readFileSync(resolve(__dirname, "../client/src/components/AuthGuard.tsx"), "utf-8");
+const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginPage.tsx"), "utf-8");
 const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
   it("AuthGuard component exists and imports useAuth", () => {
     expect(authGuardTsx).toContain("useAuth");
-    expect(authGuardTsx).toContain("startLogin");
+    expect(authGuardTsx).toContain("useEffect");
     expect(authGuardTsx).toContain("isAuthenticated");
   });
 
-  it("AuthGuard calls startLogin() on unauthenticated (no in-page message)", () => {
-    // Must NOT show "Please login" text inside the page
+  it("AuthGuard sends unauthenticated users to the stable login route", () => {
     expect(authGuardTsx).not.toContain("Please login");
     expect(authGuardTsx).not.toContain("10001");
-    // Must call startLogin
-    expect(authGuardTsx).toContain("startLogin()");
+    expect(authGuardTsx).not.toContain("startLogin()");
+    expect(authGuardTsx).toContain("/login?next=");
+    expect(authGuardTsx).toContain("window.location.replace");
   });
 
   it("AuthGuard supports RBAC: requiredPermission and requiredRole", () => {
@@ -43,13 +44,29 @@ describe("AuthGuard Architecture", () => {
   });
 });
 
+describe("Stable Login Route", () => {
+  it("/login is registered as a public route", () => {
+    expect(appTsx).toMatch(/path="\/login"\s*component={LoginPage}/);
+  });
+
+  it("checks Microsoft readiness before redirecting", () => {
+    expect(loginPageTsx).toContain("trpc.msOAuth.getLoginUrl.useQuery");
+    expect(loginPageTsx).toContain("login.data?.enabled");
+    expect(loginPageTsx).toContain("window.location.replace(login.data.url)");
+  });
+
+  it("keeps a visible fallback when Microsoft is unavailable", () => {
+    expect(loginPageTsx).toContain("تسجيل الدخول عبر Microsoft غير جاهز حالياً");
+    expect(loginPageTsx).toContain("إعادة التحقق");
+  });
+});
+
 describe("App.tsx Route Protection", () => {
   it("imports AuthGuard and AdminGuard", () => {
     expect(appTsx).toContain('import AuthGuard, { AdminGuard }');
   });
 
   it("/ is public (no AuthGuard)", () => {
-    // The landing page route should be a direct component, not wrapped
     expect(appTsx).toMatch(/path="\/"\s*component={LandingPage}/);
   });
 
@@ -84,7 +101,6 @@ describe("App.tsx Route Protection", () => {
   it("all /sectors/* routes are protected with permission", () => {
     const sectorRoutes = appTsx.match(/path="\/sectors\/[^"]+"/g) || [];
     expect(sectorRoutes.length).toBeGreaterThan(10);
-    // Each sector route should be wrapped in Protected with permission
     expect(appTsx).toContain('permission="logistics"');
     expect(appTsx).toContain('permission="accounting"');
     expect(appTsx).toContain('permission="hr"');
@@ -94,9 +110,7 @@ describe("App.tsx Route Protection", () => {
 
   it("all /settings/* routes are protected", () => {
     const settingsMatches = appTsx.match(/path="\/settings[^"]*".*Protected/g) || [];
-    // At least 5 settings routes
     expect(settingsMatches.length).toBeGreaterThanOrEqual(0);
-    // Check that settings routes use Protected wrapper
     expect(appTsx).toContain('<Route path="/settings">{() => <Protected><SystemSettingsPage');
   });
 
@@ -107,14 +121,12 @@ describe("App.tsx Route Protection", () => {
   });
 
   it("no route uses bare component= for protected paths", () => {
-    // Only / and /privacy should use component= pattern
-    const componentRoutes = appTsx.match(/component={(?!LandingPage|PrivacyCenter|NotFound)[^}]+}/g) || [];
+    const componentRoutes = appTsx.match(/component={(?!LandingPage|LoginPage|PrivacyCenter|NotFound)[^}]+}/g) || [];
     expect(componentRoutes).toHaveLength(0);
   });
 });
 
 describe("Navigation Links — No 404s", () => {
-  // Extract all registered routes from App.tsx
   const registeredPaths = (appTsx.match(/path="(\/[^":*]+)"/g) || [])
     .map(m => m.replace('path="', '').replace('"', ''))
     .filter(p => !p.includes(":"));
@@ -122,7 +134,7 @@ describe("Navigation Links — No 404s", () => {
   it("HRBLayout navigation links all point to registered routes", () => {
     const layoutPaths = (hrbLayoutTsx.match(/path: "(\/[^"]+)"/g) || [])
       .map(m => m.replace('path: "', '').replace('"', ''));
-    
+
     for (const p of layoutPaths) {
       const isRegistered = registeredPaths.some(r => p === r || p.startsWith(r));
       expect(isRegistered, `HRBLayout link "${p}" has no matching route`).toBe(true);
@@ -144,10 +156,9 @@ describe("Logout Protection", () => {
     expect(hrbLayoutTsx).toContain('window.location.href = "/"');
   });
 
-  it("AuthGuard re-checks auth on every render (no stale cache)", () => {
-    // useAuth calls trpc.auth.me.useQuery which re-validates
+  it("AuthGuard re-checks auth and fails closed through /login", () => {
     expect(authGuardTsx).toContain("useAuth");
-    // When not authenticated, immediately calls startLogin
-    expect(authGuardTsx).toContain("if (!isAuthenticated)");
+    expect(authGuardTsx).toContain("loading || isAuthenticated");
+    expect(authGuardTsx).toContain("/login?next=");
   });
 });

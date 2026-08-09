@@ -1,0 +1,37 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+const routerSource = readFileSync(new URL("./router.ts", import.meta.url), "utf8");
+const otpSource = readFileSync(new URL("./otp.ts", import.meta.url), "utf8");
+
+describe("auth route security invariants", () => {
+  it("forbids public account creation from OTP or OAuth callbacks", () => {
+    expect(routerSource).not.toContain("db.insert(users).values");
+    expect(routerSource).toContain("account_not_provisioned");
+  });
+
+  it("keeps refresh credentials out of JSON and redirect URLs", () => {
+    expect(routerSource).not.toContain("refreshToken: session.refreshToken");
+    expect(routerSource).not.toContain("?access_token=");
+    expect(routerSource).not.toContain("devCode");
+    expect(routerSource).toContain("req.cookies?.[REFRESH_COOKIE_NAME]");
+    expect(routerSource).toContain("httpOnly: true");
+  });
+
+  it("uses the canonical fail-closed route permission resolver", () => {
+    expect(routerSource).toContain("checkRouteAccess(payload.role, route, payload.tenantId)");
+    expect(routerSource).not.toContain('permissions.includes("*")');
+  });
+
+  it("binds OTP verification to login purpose and the newest code", () => {
+    expect(routerSource).toContain('verifyOtp(email, code, "login"');
+    expect(otpSource).toContain("eq(otpCodes.purpose, purpose)");
+    expect(otpSource).toContain("orderBy(desc(otpCodes.createdAt))");
+  });
+
+  it("keeps platform statistics behind the platform-owner boundary", () => {
+    expect(routerSource).toContain('authRouter.get("/stats", async (req: Request');
+    expect(routerSource).toContain('payload.role !== "admin" || payload.tenantId !== "default"');
+    expect(routerSource).toContain('Platform owner access required');
+  });
+});

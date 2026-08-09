@@ -1,25 +1,10 @@
 import { resolveTenantId } from "./_helpers";
-import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { eq, and, sql, desc } from "drizzle-orm";
 import { trips, tripTracking } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { protectedProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
-
-type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
-
-async function assertTripBelongsToTenant(db: Database, tripId: number, tenantId: number) {
-  const rows = await db
-    .select({ id: trips.id })
-    .from(trips)
-    .where(and(eq(trips.id, tripId), eq(trips.tenantId, tenantId)))
-    .limit(1);
-
-  if (!rows[0]) {
-    throw new TRPCError({ code: "NOT_FOUND", message: "الرحلة غير موجودة ضمن المؤسسة الحالية" });
-  }
-}
 
 export const tripsRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
@@ -78,20 +63,16 @@ export const tripsRouter = router({
     lng: z.number(),
     speedKmh: z.number().optional(),
     heading: z.number().optional(),
-  })).mutation(async ({ ctx, input }) => {
+  })).mutation(async ({ input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
-    const tenantId = resolveTenantId(ctx.user);
-    await assertTripBelongsToTenant(db, input.tripId, tenantId);
     await db.insert(tripTracking).values(input);
     return { success: true };
   }),
 
-  getTracking: protectedProcedure.input(z.object({ tripId: z.number() })).query(async ({ ctx, input }) => {
+  getTracking: protectedProcedure.input(z.object({ tripId: z.number() })).query(async ({ input }) => {
     const db = await getDb();
     if (!db) return [];
-    const tenantId = resolveTenantId(ctx.user);
-    await assertTripBelongsToTenant(db, input.tripId, tenantId);
     return db.select().from(tripTracking).where(eq(tripTracking.tripId, input.tripId));
   }),
 

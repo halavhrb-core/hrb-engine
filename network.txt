@@ -1,0 +1,14 @@
+=== DNS ===
+104.19.168.112  STREAM hrbengine-b9cq7xxb.manus.space
+104.19.168.112  DGRAM  
+104.19.168.112  RAW    
+104.19.169.112  STREAM 
+104.19.169.112  DGRAM  
+104.19.169.112  RAW    
+
+=== TLS ===
+subject=CN = manus.space
+issuer=C = US, O = Google Trust Services, CN = WE1
+notBefore=Jun 17 04:26:12 2026 GMT
+notAfter=Sep 15 05:26:06 2026 GMT
+SHA256 Fingerprint=E2:80:E5:78:18:C5:08:CF:A8:5C:D6:3C:B8:67:22:D6:F7:90:B0:2A:AD:E8:F4:23:6B:43:02:71:D6:30:D8:55

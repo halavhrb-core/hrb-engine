@@ -11,6 +11,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
+import { adminRouter } from "../admin/router";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -47,6 +48,8 @@ async function startServer() {
 
   // Integrations status API
   app.use("/api/integrations", integrationsRouter);
+  // Admin API (readiness, system health)
+  app.use("/api/admin", adminRouter);
 
   // tRPC API
   app.use(

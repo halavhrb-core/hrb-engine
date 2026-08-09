@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Settings, Key, CheckCircle, XCircle, Loader2, Brain, Zap, Eye, EyeOff } from 'lucide-react';
-import HRBLayout from '@/components/HRBLayout';
+;
 import { trpc } from '@/lib/trpc';
 
 const AI_MODELS = [
@@ -51,7 +51,7 @@ export default function AISettingsPage() {
   };
 
   return (
-    <HRBLayout>
+    
       <div className="max-w-2xl mx-auto p-4 md:p-6 space-y-6" dir="rtl">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -103,7 +103,7 @@ export default function AISettingsPage() {
                 type={showKey ? 'text' : 'password'}
                 value={apiKey}
                 onChange={e => setApiKey(e.target.value)}
-                placeholder="أدخل مفتاح API الخاص بك"
+                placeholder="sk-... أو أي مفتاح API"
                 className="w-full border border-border rounded-lg px-4 py-3 pr-12 text-sm bg-background text-foreground focus:ring-2 focus:ring-primary/30 outline-none transition-all"
                 dir="ltr"
               />
@@ -184,7 +184,7 @@ export default function AISettingsPage() {
           </div>
         </div>
       </div>
-    </HRBLayout>
+    
   );
 }
 

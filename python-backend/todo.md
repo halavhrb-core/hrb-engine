@@ -1,0 +1,37 @@
+# Project TODO
+
+- [x] Basic homepage layout
+- [x] Navigation menu
+- [x] Landing page redesign (Hero + Stats + Trust)
+- [x] Login page redesign (OTP boxes + password strength + forgot password)
+- [x] Upgrade to full-stack (web-db-user)
+- [x] Fix fake statistics in Landing Page — fetch from API or show zero/no-data
+- [x] Backend: OAuth adapters (Google/Microsoft/Apple) with PKCE, state validation, callbacks
+- [x] Backend: OTP service with hash storage, expiry, rate limiting, retry limits, audit log
+- [x] Backend: Session management with access/refresh tokens, rotation, revocation
+- [x] Backend: RBAC middleware — 3 roles (مدير مفوض شامل, مدير تشغيلي, مدير شاشات رجعية)
+- [x] Backend: Audit log for every auth event
+- [x] Backend: Protected routes — server rejects unauthorized API calls
+- [x] Frontend: Connect OAuth buttons to real backend endpoints
+- [x] Frontend: Connect OTP flow to real backend
+- [x] Frontend: Connect login to real session/token management
+- [x] Frontend: Protected routes with session verification
+- [x] Frontend: Redirect to existing Dashboard after successful auth
+- [x] Tests: Auth flow tests (login, OTP, OAuth callbacks, session, RBAC)
+- [x] V6.5: Drizzle schema — 16 business tables (tenants, vehicles, drivers, customers, shipments, trips, tracking, incidents, expenses, invoices, locations, devices, transport_requests, notifications, documents, role_permissions)
+- [x] V6.5: tRPC feature routers — vehicles, drivers, customers, shipments, trips, locations, dashboard (full CRUD + tenant isolation)
+- [x] V6.5: Auth bridge — context.ts supports both Manus OAuth AND custom JWT
+- [x] V6.5: Tenant isolation — resolveTenantId helper enforced in all routers
+- [x] V6.5: Clean 39 files from fake data — EmptyState + tRPC integration for core pages
+- [x] V6.5: Core logistics pages rewritten — Fleet, Drivers, Customers, Shipments, Trips, Dashboard (real tRPC data)
+- [x] V6.5: Route Guards — RouteGuard + useRBAC hook for frontend RBAC enforcement
+- [x] V6.5: OTP upgraded to HMAC-SHA-256 + IP-based rate limiting (10 req/5min)
+- [x] V6.5: Refresh token reuse detection — revokes ALL sessions on reuse
+- [x] V6.5: Google Maps real integration — LiveMap uses MapView with vehicle markers + geofences
+- [x] V6.5: PWA manifest + meta tags for mobile installability
+- [x] V6.5: Mobile views — /m/driver + /m/client with real API data
+- [x] V6.5: Integration adapters (8 total, all disabled) — ZATCA, TGA, SMTP, GPS, WhatsApp, Insurance, ELM, Nafath
+- [x] V6.5: /api/integrations/status endpoint for adapter monitoring
+- [x] V6.5: Fix stats COUNT(*) query — now shows real user/session counts
+- [x] V6.5: 24 tests passing (auth, RBAC, integrations, tenant isolation, PWA)
+- [x] V6.5: GitHub branch hrb-phase3-orchestration pushed

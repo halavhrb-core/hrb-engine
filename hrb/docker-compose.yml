@@ -1,0 +1,243 @@
+name: hrb
+x-base: &base
+  restart: unless-stopped
+  security_opt: [no-new-privileges:true]
+  logging: { driver: "json-file", options: { max-size: "10m", max-file: "5" } }
+
+services:
+  # ── L1 KERNEL DATA ────────────────────────────────────────────
+  postgres:
+    image: postgres:16.4-alpine
+    <<: *base
+    container_name: hrb_postgres
+    environment:
+      POSTGRES_USER: hrb
+      POSTGRES_DB: hrb_kernel
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_INITDB_ARGS: "--auth-host=scram-sha-256"
+    secrets: [postgres_password]
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./init/postgres_init.sql:/docker-entrypoint-initdb.d/00_init.sql:ro
+    networks: [kernel_net]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrb -d hrb_kernel"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  nats:
+    image: nats:2.10-alpine
+    <<: *base
+    container_name: hrb_nats
+    command:
+      - "--jetstream"
+      - "--store_dir=/data"
+      - "--http_port=8222"
+      - "--auth_required=true"
+      - "--config=/etc/nats/nats.conf"
+    volumes:
+      - ./data/nats:/data
+      - ./init/nats.conf:/etc/nats/nats.conf:ro
+      - ./secrets/nats_password:/run/secrets/nats_password:ro
+    networks: [bridge_net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://localhost:8222/healthz"]
+      interval: 5s
+      retries: 20
+
+  openbao:
+    image: openbao/openbao:latest
+    <<: *base
+    container_name: hrb_openbao
+    cap_add: [IPC_LOCK]
+    environment:
+      BAO_ADDR: http://0.0.0.0:8200
+      BAO_API_ADDR: http://openbao:8200
+    volumes:
+      - ./data/openbao:/openbao/file
+      - ./init/openbao.hcl:/openbao/config/openbao.hcl:ro
+    command: server -config=/openbao/config/openbao.hcl
+    networks: [vault_net]
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8200/v1/sys/health?standbyok=true&sealedcode=200&uninitcode=200"]
+      interval: 5s
+      retries: 30
+
+  openbao_init:
+    image: openbao/openbao:latest
+    container_name: hrb_openbao_init
+    depends_on: { openbao: { condition: service_healthy } }
+    entrypoint: ["/bin/sh", "/init/openbao_init.sh"]
+    environment:
+      BAO_ADDR: http://openbao:8200
+    volumes:
+      - ./init/openbao_init.sh:/init/openbao_init.sh:ro
+      - ./secrets:/secrets
+    networks: [vault_net]
+    restart: "no"
+
+  # ── L2 BRIDGES ────────────────────────────────────────────────
+  grpc_bridge:
+    build: ./bridges/grpc
+    <<: *base
+    container_name: hrb_grpc_bridge
+    environment:
+      GRPC_PORT: 50051
+      GRPC_TLS_CERT: /tls/grpc_bridge.crt
+      GRPC_TLS_KEY: /tls/grpc_bridge.key
+      GRPC_TLS_CA: /tls/grpc_ca.crt
+      KERNEL_URL: http://kernel:8080
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+    secrets: [openbao_root_token]
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/grpc_bridge.crt:/tls/grpc_bridge.crt:ro
+      - ./secrets/grpc_bridge.key:/tls/grpc_bridge.key:ro
+    networks: [bridge_net, kernel_net, vault_net]
+    depends_on:
+      openbao: { condition: service_healthy }
+
+  nats_bridge:
+    build: ./bridges/nats
+    <<: *base
+    container_name: hrb_nats_bridge
+    environment:
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      KERNEL_URL: http://kernel:8080
+    secrets: [nats_password]
+    networks: [bridge_net, kernel_net]
+    depends_on:
+      nats: { condition: service_healthy }
+
+  arrow_bridge:
+    build: ./bridges/arrow
+    <<: *base
+    container_name: hrb_arrow_bridge
+    environment:
+      ARROW_PORT: 8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      POSTGRES_DSN_FILE: /run/secrets/postgres_dsn
+    secrets:
+      - arrow_token
+      - postgres_dsn
+    networks: [bridge_net, kernel_net]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # ── L3 KERNEL ─────────────────────────────────────────────────
+  kernel:
+    build: ./kernel
+    <<: *base
+    container_name: hrb_kernel
+    environment:
+      KERNEL_PORT: 8080
+      POSTGRES_DSN_FILE: /run/secrets/postgres_dsn
+      JWT_SIGNING_KEY_FILE: /run/secrets/kernel_jwt_signing_key
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      GRPC_BRIDGE: grpc_bridge:50051
+      ARROW_BRIDGE: arrow_bridge:8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      TLS_CA: /tls/grpc_ca.crt
+      TLS_CERT: /tls/kernel.crt
+      TLS_KEY: /tls/kernel.key
+    secrets:
+      - postgres_dsn
+      - kernel_jwt_signing_key
+      - openbao_root_token
+      - nats_password
+      - arrow_token
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/kernel.crt:/tls/kernel.crt:ro
+      - ./secrets/kernel.key:/tls/kernel.key:ro
+    networks: [kernel_net, bridge_net, vault_net]
+    depends_on:
+      postgres: { condition: service_healthy }
+      nats: { condition: service_healthy }
+      openbao: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:8080/healthz"]
+      interval: 5s
+      retries: 20
+
+  # ── L4 OPS ROOM ───────────────────────────────────────────────
+  ops_room:
+    build: ./ops_room
+    <<: *base
+    container_name: hrb_ops_room
+    environment:
+      OPS_PORT: 9090
+      KERNEL_GRPC: grpc_bridge:50051
+      KERNEL_HTTP: http://kernel:8080
+      NATS_URL: nats://nats:4222
+      NATS_USER: hrb
+      NATS_PASSWORD_FILE: /run/secrets/nats_password
+      ARROW_BRIDGE: arrow_bridge:8815
+      ARROW_TOKEN_FILE: /run/secrets/arrow_token
+      OPENBAO_ADDR: http://openbao:8200
+      OPENBAO_TOKEN_FILE: /run/secrets/openbao_root_token
+      ADMIN_PASSWORD_FILE: /run/secrets/ops_room_admin_password
+      JWT_SIGNING_KEY_FILE: /run/secrets/kernel_jwt_signing_key
+      TLS_CA: /tls/grpc_ca.crt
+      TLS_CERT: /tls/ops_room.crt
+      TLS_KEY: /tls/ops_room.key
+    secrets:
+      - nats_password
+      - arrow_token
+      - openbao_root_token
+      - ops_room_admin_password
+      - kernel_jwt_signing_key
+    volumes:
+      - ./secrets/grpc_ca.crt:/tls/grpc_ca.crt:ro
+      - ./secrets/ops_room.crt:/tls/ops_room.crt:ro
+      - ./secrets/ops_room.key:/tls/ops_room.key:ro
+    networks: [bridge_net, kernel_net, vault_net, edge_net]
+    depends_on:
+      kernel: { condition: service_healthy }
+      grpc_bridge: { condition: service_started }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O-", "http://127.0.0.1:9090/healthz"]
+      interval: 5s
+      retries: 20
+
+  # ── L5 EDGE ───────────────────────────────────────────────────
+  caddy:
+    image: caddy:2.8-alpine
+    <<: *base
+    container_name: hrb_caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      HRB_DOMAIN: ${HRB_DOMAIN}
+      HRB_EMAIL: ${HRB_EMAIL}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+    networks: [edge_net]
+    depends_on:
+      kernel: { condition: service_healthy }
+      ops_room: { condition: service_healthy }
+
+networks:
+  kernel_net:   { driver: bridge, internal: true }
+  vault_net:    { driver: bridge, internal: true }
+  bridge_net:   { driver: bridge, internal: true }
+  edge_net:     { driver: bridge }
+
+secrets:
+  postgres_password:           { file: ./secrets/postgres_password }
+  postgres_dsn:                { file: ./secrets/postgres_dsn }
+  nats_password:               { file: ./secrets/nats_password }
+  kernel_jwt_signing_key:      { file: ./secrets/kernel_jwt_signing_key }
+  openbao_root_token:          { file: ./secrets/openbao_root_token }
+  ops_room_admin_password:     { file: ./secrets/ops_room_admin_password }
+  arrow_token:                 { file: ./secrets/arrow_token }

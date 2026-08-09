@@ -1,0 +1,84 @@
+{
+  "platform_key": "spare_parts",
+  "name_ar": "منصة قطع الغيار",
+  "name_en": "Spare Parts Platform",
+  "version": "0.1.0",
+  "status": "draft",
+  "description_ar": "إدارة كتالوج القطع والتوافق والمخزون والموردين والحجز والطلبات والضمان والربط بالصيانة.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "crm",
+    "service_requests",
+    "documents",
+    "approvals",
+    "accounting",
+    "inventory",
+    "notifications",
+    "audit",
+    "reporting"
+  ],
+  "entities": [
+    "parts_catalog",
+    "part_numbers",
+    "part_compatibility",
+    "part_alternatives",
+    "part_suppliers",
+    "part_reservations",
+    "part_orders",
+    "part_returns",
+    "part_warranties"
+  ],
+  "permissions": [
+    "spare_parts:view",
+    "spare_parts:search",
+    "spare_parts:quote",
+    "spare_parts:reserve",
+    "spare_parts:sell",
+    "spare_parts:return",
+    "spare_parts:manage_catalog"
+  ],
+  "routes": [
+    {"path": "/spare-parts", "permission": "spare_parts:view", "customer_visible": false},
+    {"path": "/customer/spare-parts", "permission": "spare_parts:search", "customer_visible": true},
+    {"path": "/spare-parts/catalog", "permission": "spare_parts:manage_catalog", "customer_visible": false}
+  ],
+  "events_published": [
+    "spare_parts.quote_created",
+    "spare_parts.part_reserved",
+    "spare_parts.order_confirmed",
+    "spare_parts.return_requested"
+  ],
+  "events_consumed": [
+    "maintenance.parts_requested",
+    "warehouse.stock_changed",
+    "core.customer_approved"
+  ],
+  "optional_connectors": ["supplier_catalog", "barcode_scanner", "vehicle_catalog"],
+  "required_country_packs": [],
+  "regulated_features": [],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "توافق القطعة يظهر مصدر المطابقة ولا يدعي اليقين دون دليل",
+    "الحجز يخفض المتاح ولا يغير الرصيد الفعلي قبل الصرف",
+    "طلب الصيانة يستخدم نفس سجل القطعة ولا ينشئ نسخة مكررة",
+    "عميل المستأجر يرى عرضه وطلبه فقط",
+    "المرتجع والضمان يحتفظان بالمستندات والأسباب"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/hrb-engine",
+      "commit_sha": "7291074b8f068cc3ccc0066fd1f2890909ab3653",
+      "path": "client/src/pages/inventory/SpareParts.tsx; inventory features",
+      "decision": "ADAPT"
+    },
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "MASTER_BLUEPRINT.md; FOUNDATION_ROADMAP.md",
+      "decision": "MERGE"
+    }
+  ]
+}

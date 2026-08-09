@@ -9,7 +9,6 @@ import {
 import { RevenueExpenseChart, NetProfitChart } from './AccountingCharts';
 import { ExportButtons } from './AccountingExport';
 import { AccountingAIUpload } from './AccountingAIUpload';
-import VoiceRecorder from '@/components/VoiceRecorder';
 
 type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
 
@@ -357,12 +356,6 @@ export default function AccountingSector() {
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">البيان *</label>
               <input type="text" value={entryForm.description} placeholder="وصف القيد..." onChange={e => setEntryForm(f => ({ ...f, description: e.target.value }))} className="w-full border rounded-lg px-3 py-2 text-sm" />
-              <div className="mt-1.5">
-                <VoiceRecorder
-                  sessionId="accounting-entry"
-                  onTranscript={(text: string) => { console.log("Voice transcript:", text); }}
-                />
-              </div>
             </div>
             <div>
               <label className="text-xs font-medium text-gray-600 block mb-1">المرجع</label>

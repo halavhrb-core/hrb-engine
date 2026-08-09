@@ -1,6 +1,6 @@
 # Current state
 
-Updated: 2026-08-09T15:38:48+03:00
+Updated: 2026-08-09T15:48:51+03:00
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
@@ -20,6 +20,17 @@ Draft PR: `#7` — open, unmerged
 - Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; 7 focused auth/privacy/source suites PASS; production build PASS; login build assertions PASS.
 - Runtime verification: backend active; frontend active; local backend/frontend HTTP 200; public root HTTP 200; public `/login` HTTP 200; public/local index SHA match; JS/CSS HTTP 200 with correct MIME.
 - Microsoft remains `EXTERNAL_INPUT_REQUIRED`; HTTP 503 is expected until the exact Application (client) ID and the remaining external credential/configuration are supplied and verified. Do not claim Microsoft E2E complete.
+
+## Selective integration 2026-08-09 — evidence-backed readiness
+
+- Reviewed the isolated financial branch capability without bulk-merging its unrelated history. The isolated branch explicitly has no common ancestor with the canonical runtime branch, so only the reusable readiness principle was adopted.
+- The previous canonical `/admin/readiness` page contained hardcoded sector percentages and fixed integration states; those values were not runtime evidence and could create misleading readiness claims.
+- Replaced the hardcoded launch dashboard with the existing owner-only `platformObserver.overview` / `TASK_LEDGER.json` evidence path. The page now shows recorded task progress, blockers, executor, and evidence links and explicitly states that task progress is not production launch approval.
+- Added `server/readiness-ui.test.ts` to prevent restoration of hardcoded readiness inventories or unsupported launch claims.
+- Implementation chain: `611a8c4a9780e02830ef63edc3237534a13ded45`, `340efdfa449c1fc60433cf9a3424e0b414a2db96`, `f11542015eebf1786755f060602759cccf43a9d0`.
+- Deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T124818Z-f11542015eeb`.
+- Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; focused auth/privacy/source/readiness tests PASS; production build PASS; local/public health PASS; asset MIME PASS; public/local index SHA parity PASS.
+- This was a selective capability integration only. No financial-system parallel runtime, database, branch history, production integration, or secret was imported.
 
 ## Current operating decision
 

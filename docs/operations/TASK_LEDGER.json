@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-09T12:38:48Z",
+  "updated_at": "2026-08-09T12:48:51Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -520,6 +520,49 @@
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5231563071"
       ],
       "rollback_reference": "/opt/hrb-engine-releases/hrb-unified-20260808T221702Z"
+    },
+    {
+      "task_id": "HRB-MERGE-20260809-EVIDENCE-READINESS",
+      "parent_task_id": null,
+      "objective": "Selectively integrate evidence-backed readiness into the canonical HRB UI without bulk-merging the isolated financial branch",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "7d4e96230c167faeec0e160133258747a71077ab",
+      "expected_sha": "f11542015eebf1786755f060602759cccf43a9d0",
+      "assigned_executor": "ChatGPT",
+      "connector": "GitHub+n8n/SSH",
+      "status": "COMPLETED",
+      "approval_state": "STANDING_PRODUCTION_AUTHORIZATION",
+      "attempt": 2,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-selective-evidence-readiness-20260809",
+      "created_at": "2026-08-09T12:44:00Z",
+      "started_at": "2026-08-09T12:44:00Z",
+      "heartbeat_at": "2026-08-09T12:48:51Z",
+      "finished_at": "2026-08-09T12:48:51Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Compared the isolated financial readiness capability with the canonical readiness screen",
+        "Rejected bulk merge because the histories have no common ancestor and the financial runtime is parallel",
+        "Identified hardcoded sector scores and integration states in the canonical readiness page as unsupported claims",
+        "Replaced the page with owner-only TASK_LEDGER/platformObserver evidence",
+        "Added evidence/blocker/executor display and explicit non-launch disclaimer",
+        "Added a regression test preventing restoration of hardcoded readiness inventories",
+        "Fixed TypeScript task typing discovered by the first fail-closed deployment gate",
+        "Passed install, TypeScript, PostgreSQL contract, focused tests, build, runtime health, MIME and SHA parity gates",
+        "Deployed the selective readiness integration to HRB705"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "Canonical readiness now reflects recorded execution evidence instead of hardcoded launch percentages; no parallel financial runtime was imported.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/611a8c4a9780e02830ef63edc3237534a13ded45",
+        "https://github.com/halavhrb-core/hrb-engine/commit/340efdfa449c1fc60433cf9a3424e0b414a2db96",
+        "https://github.com/halavhrb-core/hrb-engine/commit/f11542015eebf1786755f060602759cccf43a9d0",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5231601622",
+        "https://github.com/halavhrb-core/hrb-engine/commit/bdfc4ec8cffbb4e092bad909949369f05a217596"
+      ],
+      "rollback_reference": "/opt/hrb-engine-releases/hrb-unified-20260809T124132Z-7d4e96230c16"
     }
   ]
 }

@@ -8,6 +8,7 @@
  * 4. All navigation links point to registered routes
  * 5. Unauthenticated navigation fails closed through the stable /login page
  * 6. Microsoft OAuth is started only after the server reports it ready
+ * 7. Public/background query failures never launch Microsoft OAuth directly
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -16,6 +17,8 @@ import { resolve } from "path";
 const appTsx = readFileSync(resolve(__dirname, "../client/src/App.tsx"), "utf-8");
 const authGuardTsx = readFileSync(resolve(__dirname, "../client/src/components/AuthGuard.tsx"), "utf-8");
 const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginPage.tsx"), "utf-8");
+const landingPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LandingPage.tsx"), "utf-8");
+const mainTsx = readFileSync(resolve(__dirname, "../client/src/main.tsx"), "utf-8");
 const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
@@ -58,6 +61,24 @@ describe("Stable Login Route", () => {
   it("keeps a visible fallback when Microsoft is unavailable", () => {
     expect(loginPageTsx).toContain("تسجيل الدخول عبر Microsoft غير جاهز حالياً");
     expect(loginPageTsx).toContain("إعادة التحقق");
+  });
+});
+
+describe("Public landing auth isolation", () => {
+  it("global query errors never launch Microsoft OAuth", () => {
+    expect(mainTsx).not.toContain('import { startLogin } from "./const"');
+    expect(mainTsx).not.toContain("redirectToLoginIfUnauthorized");
+    expect(mainTsx).not.toContain("UNAUTHED_ERR_MSG");
+  });
+
+  it("public landing page makes no protected dashboard stats query", () => {
+    expect(landingPageTsx).not.toContain("trpc.dashboard.stats.useQuery");
+    expect(landingPageTsx).not.toContain('from "@/lib/trpc"');
+  });
+
+  it("login button opens stable /login instead of a protected route", () => {
+    expect(landingPageTsx).toContain('navigate("/login")');
+    expect(landingPageTsx).not.toContain('onClick={() => navigate("/hub")}');
   });
 });
 

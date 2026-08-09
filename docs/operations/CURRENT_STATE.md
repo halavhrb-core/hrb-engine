@@ -1,12 +1,25 @@
 # Current state
 
-Updated: 2026-08-07T06:30:00+03:00
+Updated: 2026-08-09T15:38:48+03:00
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
 Server: `HRB705`
 Database: PostgreSQL
 Draft PR: `#7` — open, unmerged
+
+## Incident 2026-08-09 — stable login fallback
+
+- User symptom: the public page rendered briefly and then changed to the in-app 404 after React hydration.
+- Live audit proved five consecutive public root responses were HTTP 200 with identical index SHA; JavaScript and CSS were also HTTP 200 with correct MIME types.
+- Root cause: the SPA had no registered `/login` route while protected pages sent unauthenticated users directly toward Microsoft OAuth. Server-side SPA fallback therefore returned HTML first, then Wouter rendered `NotFound` after hydration.
+- Microsoft was not the completed login path at the time of the incident: `/api/auth/oauth/microsoft` remained HTTP 503 and `MICROSOFT_CLIENT_SECRET` was absent from the live service environment.
+- Fix: add a public stable `/login` route, query Microsoft readiness before redirecting, and route unauthenticated protected navigation through `/login?next=...` rather than exposing the raw OAuth failure.
+- Code SHA: `8fa2e86d6bccee302318bf564aca33fbe187de39` (includes test update following the intentional auth-flow change).
+- Deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T123813Z-8fa2e86d6bcc`.
+- Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; 7 focused auth/privacy/source suites PASS; production build PASS; login build assertions PASS.
+- Runtime verification: backend active; frontend active; local backend/frontend HTTP 200; public root HTTP 200; public `/login` HTTP 200; public/local index SHA match; JS/CSS HTTP 200 with correct MIME.
+- Microsoft remains `EXTERNAL_INPUT_REQUIRED`; HTTP 503 is expected until the exact Application (client) ID and the remaining external credential/configuration are supplied and verified. Do not claim Microsoft E2E complete.
 
 ## Current operating decision
 

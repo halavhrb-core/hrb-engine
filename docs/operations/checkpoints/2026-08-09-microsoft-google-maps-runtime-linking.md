@@ -5,7 +5,7 @@
 **Branch:** `hrb-phase3-orchestration`  
 **Production:** `https://hrb.it.com`  
 **Server:** `HRB705`  
-**Status:** `INCOMPLETE — CREDENTIAL VALUES COLLECTED, RUNTIME APPLICATION NOT YET VERIFIED`
+**Status:** `PARTIAL — LOGIN STABILITY DEPLOYED; MICROSOFT/MAPS EXTERNAL INPUT STILL BLOCKED`
 
 ## 1. Objective reconstructed
 
@@ -181,3 +181,11 @@ Do not mark complete until all are true:
 `INCOMPLETE`
 
 The product code for Microsoft canonical login, owner mobile access, and the real map view is present on the canonical branch. External credentials were collected, but the runtime application stopped safely because the browser Maps value was missing or empty. The next action is a targeted repair of that one value followed by clean build/deploy and end-to-end proof. No reconstruction from zero is required.
+
+## 11. Runtime login-disappearance incident — 2026-08-09
+
+A live audit showed that the public HTML and static assets were stable; the disappearing page was a client-routing defect, not an intermittent origin failure. The SPA did not register `/login`, so server fallback returned the app shell and Wouter rendered `NotFound` after hydration. Protected navigation also attempted the Microsoft entrypoint before the provider was ready.
+
+The fix is deployed at Git SHA `8fa2e86d6bccee302318bf564aca33fbe187de39` in release `/opt/hrb-engine-releases/hrb-unified-20260809T123813Z-8fa2e86d6bcc`. Frozen install, TypeScript, PostgreSQL contract, focused tests, build, local/public health, index hash parity, and JS/CSS MIME checks all passed. Public `/login` returns HTTP 200.
+
+Microsoft OAuth is still not live: the start endpoint remains HTTP 503 and the required production external configuration is incomplete. This is intentionally fail-closed and must not be reported as Microsoft E2E success.

@@ -1,0 +1,75 @@
+{
+  "url": "https://hrb.it.com/",
+  "status": 200,
+  "headers": {
+    "alt-svc": "h3=\":443\"; ma=2592000",
+    "cache-control": "no-store",
+    "content-type": "text/html; charset=utf-8",
+    "cross-origin-opener-policy": "same-origin",
+    "date": "Sun, 09 Aug 2026 13:03:55 GMT",
+    "permissions-policy": "geolocation=(), microphone=(), camera=(), payment=()",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "server": "Caddy",
+    "x-content-type-options": "nosniff",
+    "x-frame-options": "SAMEORIGIN",
+    "connection": "close",
+    "transfer-encoding": "chunked"
+  },
+  "present": [
+    {
+      "header": "x-frame-options",
+      "desc": "منع التأطير (Clickjacking)",
+      "value": "SAMEORIGIN"
+    },
+    {
+      "header": "x-content-type-options",
+      "desc": "منع تخمين نوع المحتوى",
+      "value": "nosniff"
+    },
+    {
+      "header": "referrer-policy",
+      "desc": "سياسة المُحيل",
+      "value": "strict-origin-when-cross-origin"
+    },
+    {
+      "header": "permissions-policy",
+      "desc": "سياسة الأذونات",
+      "value": "geolocation=(), microphone=(), camera=(), payment=()"
+    },
+    {
+      "header": "cross-origin-opener-policy",
+      "desc": "عزل نافذة المصدر",
+      "value": "same-origin"
+    },
+    {
+      "header": "cache-control",
+      "desc": "التحكم في التخزين المؤقت",
+      "value": "no-store"
+    }
+  ],
+  "missing": [
+    {
+      "header": "strict-transport-security",
+      "desc": "HSTS — إلزام HTTPS",
+      "severity": "حرج"
+    },
+    {
+      "header": "content-security-policy",
+      "desc": "CSP — سياسة أمن المحتوى",
+      "severity": "حرج"
+    },
+    {
+      "header": "cross-origin-embedder-policy",
+      "desc": "عزل تضمين المصدر",
+      "severity": "منخفض"
+    },
+    {
+      "header": "cross-origin-resource-policy",
+      "desc": "حماية موارد المصدر",
+      "severity": "منخفض"
+    }
+  ],
+  "leaky": {
+    "server": "Caddy"
+  }
+}

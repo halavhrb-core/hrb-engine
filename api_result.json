@@ -1,0 +1,138 @@
+[
+  {
+    "proc": "auth.me",
+    "desc": "بيانات المستخدم الحالي",
+    "status": 200,
+    "risk": "ok",
+    "verdict": "يعيد null (لا بيانات دون جلسة)",
+    "raw": "[{\"result\":{\"data\":{\"json\":null}}}]"
+  },
+  {
+    "proc": "employees.list",
+    "desc": "الموظفون - موارد بشرية",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"employees.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "drivers.list",
+    "desc": "السائقون - لوجستيات",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"drivers.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "shipments.list",
+    "desc": "الشحنات - لوجستيات",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"shipments.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "trips.list",
+    "desc": "الرحلات - لوجستيات",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"trips.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "fleet.list",
+    "desc": "الأسطول - لوجستيات",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"fleet.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"fleet.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "customers.list",
+    "desc": "العملاء",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"customers.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "invoices.list",
+    "desc": "الفواتير",
+    "status": 401,
+    "risk": "ok",
+    "verdict": "محمي — UNAUTHORIZED",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"Please login (10001)\",\"code\":-32001,\"data\":{\"code\":\"UNAUTHORIZED\",\"httpStatus\":401,\"path\":\"invoices.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "products.list",
+    "desc": "الأصناف - تجزئة",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"products.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"products.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "inventory.list",
+    "desc": "المخزون",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"inventory.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"inventory.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "payroll.list",
+    "desc": "الرواتب - حساس",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"payroll.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"payroll.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "ledger.list",
+    "desc": "دفتر الأستاذ - مالي",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"ledger.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"ledger.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "journal.list",
+    "desc": "القيود اليومية - مالي",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"journal.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"journal.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "aiOrchestrator.listModels",
+    "desc": "إعدادات الذكاء الاصطناعي",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"aiOrchestrator.listModels\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"aiOrchestrator.listModels\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "aiOrchestrator.getSettings",
+    "desc": "مفاتيح الذكاء الاصطناعي - حساس جداً",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"aiOrchestrator.getSettings\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"aiOrchestrator.getSettings\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "settings.get",
+    "desc": "إعدادات النظام",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"settings.get\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"settings.get\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  },
+  {
+    "proc": "users.list",
+    "desc": "المستخدمون - حساس",
+    "status": 404,
+    "risk": "na",
+    "verdict": "غير موجود",
+    "raw": "[{\"error\":{\"json\":{\"message\":\"No procedure found on path \\\"users.list\\\"\",\"code\":-32004,\"data\":{\"code\":\"NOT_FOUND\",\"httpStatus\":404,\"path\":\"users.list\",\"stack\":null}},\"meta\":{\"values\":{\"data.stack\":[\"undefined\"]}}}}]"
+  }
+]

@@ -1,0 +1,195 @@
+{
+  "name": "HRB Financial — Isolated Staging Verification",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "11111111-1111-4111-8111-111111111111",
+      "name": "Manual verification only",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -720,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "22222222-2222-4222-8222-222222222222",
+              "name": "baseUrl",
+              "value": "={{ $vars.HRB_FINANCIAL_STAGING_URL }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "33333333-3333-4333-8333-333333333333",
+      "name": "Load approved staging target",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -496,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = String($json.baseUrl ?? '').trim().replace(/\\/+$/, '');\nif (!raw) throw new Error('HRB_FINANCIAL_STAGING_URL_REQUIRED');\nconst target = new URL(raw);\nconst loopback = target.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(target.hostname);\nif (target.protocol !== 'https:' && !loopback) throw new Error('ISOLATED_HTTPS_OR_LOOPBACK_REQUIRED');\nif (target.hostname === 'hrb.it.com') throw new Error('FINANCIAL_PRODUCTION_TARGET_PROHIBITED');\nif (target.username || target.password || target.search || target.hash) throw new Error('CREDENTIALS_AND_QUERY_PROHIBITED');\nreturn [{ json: { baseUrl: target.toString().replace(/\\/$/, '') } }];"
+      },
+      "id": "44444444-4444-4444-8444-444444444444",
+      "name": "Validate isolated target",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Validate isolated target').first().json.baseUrl + '/health' }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "55555555-5555-4555-8555-555555555555",
+      "name": "Read health",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -48,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Validate isolated target').first().json.baseUrl + '/ready' }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "66666666-6666-4666-8666-666666666666",
+      "name": "Read readiness",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        176,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $('Validate isolated target').first().json.baseUrl + '/v1/capabilities' }}",
+        "options": {
+          "timeout": 5000
+        }
+      },
+      "id": "77777777-7777-4777-8777-777777777777",
+      "name": "Read capabilities",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const health = $('Read health').first().json;\nconst readiness = $('Read readiness').first().json;\nconst capabilities = $('Read capabilities').first().json;\nif (health.service !== 'hrb-financial-api' || health.mode !== 'isolated' || health.externalIntegrationsEnabled !== false) throw new Error('HEALTH_POLICY_FAILED');\nif (readiness.status !== 'ready' || readiness.checks?.database !== 'ready' || readiness.externalIntegrationsEnabled !== false) throw new Error('READINESS_POLICY_FAILED');\nif (capabilities.outboundIntegrations !== 'disabled' || !['locked', 'configured'].includes(capabilities.authenticatedAccounting)) throw new Error('CAPABILITY_POLICY_FAILED');\nreturn [{ json: { result: 'PASS', mode: 'isolated', database: readiness.checks.database, accounting: capabilities.authenticatedAccounting, externalIntegrations: 'disabled', verifiedAt: new Date().toISOString() } }];"
+      },
+      "id": "88888888-8888-4888-8888-888888888888",
+      "name": "Verify fail-closed receipt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        0
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual verification only": {
+      "main": [
+        [
+          {
+            "node": "Load approved staging target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Load approved staging target": {
+      "main": [
+        [
+          {
+            "node": "Validate isolated target",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate isolated target": {
+      "main": [
+        [
+          {
+            "node": "Read health",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read health": {
+      "main": [
+        [
+          {
+            "node": "Read readiness",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read readiness": {
+      "main": [
+        [
+          {
+            "node": "Read capabilities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read capabilities": {
+      "main": [
+        [
+          {
+            "node": "Verify fail-closed receipt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "99999999-9999-4999-8999-999999999999",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

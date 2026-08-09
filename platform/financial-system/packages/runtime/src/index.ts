@@ -1,5 +1,6 @@
 import { Pool, type PoolConfig } from "pg";
 import { readFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 
 export type AppEnvironment = "development" | "test" | "staging";
 
@@ -17,6 +18,11 @@ export interface RuntimeConfig {
   readonly externalIntegrationsEnabled: false;
   readonly zatcaMode: "disabled";
   readonly cloudModelEnabled: false;
+  readonly financialAuthPublicKeyFile?: string;
+  readonly financialAuthIssuer: string;
+  readonly financialAuthAudience: "hrb-financial-api";
+  readonly financialAuthMaxTokenTtlSeconds: 300;
+  readonly financialAuthClockSkewSeconds: 30;
 }
 
 export interface DatabaseStatus {
@@ -100,6 +106,21 @@ export function loadRuntimeConfig(
     throw new Error("INCOMPLETE_DATABASE_CONFIGURATION");
   }
 
+  const financialAuthPublicKeyFile =
+    environment.FINANCIAL_AUTH_PUBLIC_KEY_FILE?.trim();
+  if (
+    financialAuthPublicKeyFile !== undefined
+    && financialAuthPublicKeyFile !== ""
+    && !isAbsolute(financialAuthPublicKeyFile)
+  ) {
+    throw new Error("FINANCIAL_AUTH_PUBLIC_KEY_FILE_MUST_BE_ABSOLUTE");
+  }
+  const financialAuthIssuer =
+    environment.FINANCIAL_AUTH_ISSUER?.trim() || "hrb-financial-auth";
+  if (financialAuthIssuer.length > 128) {
+    throw new Error("FINANCIAL_AUTH_ISSUER_INVALID");
+  }
+
   return {
     appEnvironment: appEnvironment as AppEnvironment,
     host: environment.HTTP_HOST?.trim() || "127.0.0.1",
@@ -121,8 +142,46 @@ export function loadRuntimeConfig(
     ),
     externalIntegrationsEnabled: false,
     zatcaMode: "disabled",
-    cloudModelEnabled: false
+    cloudModelEnabled: false,
+    ...(financialAuthPublicKeyFile ? { financialAuthPublicKeyFile } : {}),
+    financialAuthIssuer,
+    financialAuthAudience: "hrb-financial-api",
+    financialAuthMaxTokenTtlSeconds: 300,
+    financialAuthClockSkewSeconds: 30
   };
+}
+
+export function createDatabasePool(
+  config: RuntimeConfig,
+  applicationName = "hrb-financial-runtime"
+): Pool | undefined {
+  if (config.databaseUrl === undefined && config.databasePasswordFile === undefined) {
+    return undefined;
+  }
+
+  const poolConfiguration: PoolConfig = {
+    connectionTimeoutMillis: config.databaseConnectTimeoutMs,
+    idleTimeoutMillis: 10_000,
+    max: 4,
+    application_name: applicationName
+  };
+  if (config.databaseUrl !== undefined) {
+    poolConfiguration.connectionString = config.databaseUrl;
+  } else {
+    poolConfiguration.host = config.databaseHost;
+    poolConfiguration.port = config.databasePort;
+    poolConfiguration.database = config.databaseName;
+    poolConfiguration.user = config.databaseUser;
+    poolConfiguration["password"] = readFileSync(
+      config.databasePasswordFile!,
+      "utf8"
+    ).trim();
+  }
+  const pool = new Pool(poolConfiguration);
+  pool.on("error", () => {
+    // Runtime errors are surfaced only through closed readiness or command responses.
+  });
+  return pool;
 }
 
 export function createDatabaseProbe(config: RuntimeConfig): DatabaseProbe {
@@ -137,28 +196,7 @@ export function createDatabaseProbe(config: RuntimeConfig): DatabaseProbe {
 
   let pool: Pool;
   try {
-    const poolConfiguration: PoolConfig = {
-      connectionTimeoutMillis: config.databaseConnectTimeoutMs,
-      idleTimeoutMillis: 10_000,
-      max: 2,
-      application_name: "hrb-financial-runtime"
-    };
-    if (config.databaseUrl !== undefined) {
-      poolConfiguration.connectionString = config.databaseUrl;
-    } else {
-      poolConfiguration.host = config.databaseHost;
-      poolConfiguration.port = config.databasePort;
-      poolConfiguration.database = config.databaseName;
-      poolConfiguration.user = config.databaseUser;
-      poolConfiguration["password"] = readFileSync(
-        config.databasePasswordFile!,
-        "utf8"
-      ).trim();
-    }
-    pool = new Pool(poolConfiguration);
-    pool.on("error", () => {
-      // Readiness probes remain the only public database signal; errors never expose credentials.
-    });
+    pool = createDatabasePool(config, "hrb-financial-readiness")!;
   } catch {
     return {
       async check() { return { status: "unavailable" }; },

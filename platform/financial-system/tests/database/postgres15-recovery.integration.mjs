@@ -36,6 +36,7 @@ const ids = Object.freeze({
   branchBEntry: "60000000-0000-4000-8000-000000000004",
   approvalProbe: "60000000-0000-4000-8000-000000000005",
   badDate: "60000000-0000-4000-8000-000000000006",
+  unauthorizedDraft: "60000000-0000-4000-8000-000000000007",
   evidence: "70000000-0000-4000-8000-000000000001",
   deliveryEvidence: "70000000-0000-4000-8000-000000000002",
   audit: "80000000-0000-4000-8000-000000000001",
@@ -244,7 +245,8 @@ function readLegacyMigration(name) {
 function populateRecoveryProbe(database) {
   executeSql(
     database,
-    `INSERT INTO organizations (id, legal_name, base_currency)
+    `BEGIN;
+     INSERT INTO organizations (id, legal_name, base_currency)
        VALUES ('${ids.tenant}', 'CI recovery tenant', 'SAR');
      INSERT INTO legal_entities (id, tenant_id, code, legal_name, base_currency, status)
        VALUES ('${ids.entity}', '${ids.tenant}', 'CI-ENTITY', 'CI recovery entity', 'SAR', 'active');
@@ -270,6 +272,7 @@ function populateRecoveryProbe(database) {
        tenant_id, user_id, role, legal_entity_id, branch_id, scope_type
      ) VALUES
          ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchA}', 'branch'),
+         ('${ids.tenant}', '${ids.initiator}', 'accountant', '${ids.entity}', '${ids.branchB}', 'branch'),
          ('${ids.tenant}', '${ids.approver}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
          ('${ids.tenant}', '${ids.financeManager}', 'finance_manager', '${ids.entity}', '${ids.branchA}', 'branch'),
          ('${ids.tenant}', '${ids.deliveryReviewer}', 'approver', '${ids.entity}', '${ids.branchA}', 'branch'),
@@ -287,6 +290,7 @@ function populateRecoveryProbe(database) {
      ) VALUES
          ('${ids.cash}', '${ids.tenant}', '${ids.entity}', '1100', 'CI cash', 'asset', true, false, 'debit', true),
          ('${ids.revenue}', '${ids.tenant}', '${ids.entity}', '4100', 'CI revenue', 'revenue', true, false, 'credit', true);
+     SELECT set_config('app.actor_id', '${ids.initiator}', true);
      INSERT INTO journal_entries (
        id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
        description, initiator_id, source_type, source_reason
@@ -300,7 +304,8 @@ function populateRecoveryProbe(database) {
        debit_minor, credit_minor
      ) VALUES
          ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}', '${ids.cash}', 'SAR', 10000, 0),
-         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}', '${ids.revenue}', 'SAR', 0, 10000);`
+         ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.original}', '${ids.revenue}', 'SAR', 0, 10000);
+     COMMIT;`
   );
 
   asActor(
@@ -333,8 +338,9 @@ function populateRecoveryProbe(database) {
      WHERE id = '${ids.original}';`
   );
 
-  executeSql(
+  asActor(
     database,
+    ids.initiator,
     `INSERT INTO journal_entries (
        id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
        description, initiator_id, source_type, source_reason, reversal_of_id
@@ -365,8 +371,9 @@ function populateRecoveryProbe(database) {
     /reversal lines must exactly invert the original journal entry/i
   );
 
-  executeSql(
+  asActor(
     database,
+    ids.initiator,
     `INSERT INTO journal_entries (
        id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
        description, initiator_id, source_type, source_reason, reversal_of_id
@@ -416,8 +423,9 @@ function populateRecoveryProbe(database) {
     "reversed"
   );
 
-  executeSql(
+  asActor(
     database,
+    ids.initiator,
     `INSERT INTO journal_entries (
        id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
        description, initiator_id, source_type, source_reason
@@ -445,6 +453,21 @@ function populateRecoveryProbe(database) {
          ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.approvalProbe}', '${ids.revenue}', 'SAR', 0, 20000),
          ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}', '${ids.cash}', 'SAR', 30000, 0),
          ('${ids.tenant}', '${ids.entity}', '${ids.branchA}', '${ids.badDate}', '${ids.revenue}', 'SAR', 0, 30000);`
+  );
+  expectSqlFailure(
+    database,
+    `BEGIN;
+     SELECT set_config('app.actor_id', '${ids.financeManager}', true);
+     INSERT INTO journal_entries (
+       id, tenant_id, legal_entity_id, branch_id, period_id, status, occurred_on,
+       description, initiator_id, source_type, source_reason
+     ) VALUES (
+       '${ids.unauthorizedDraft}', '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       '${ids.period}', 'draft', DATE '2026-02-06', 'CI unauthorized draft probe',
+       '${ids.financeManager}', 'manual', 'CI authorization verification'
+     );
+     COMMIT;`,
+    /journal initiator lacks the accountant role and financial scope/i
   );
   asActor(
     database,
@@ -938,6 +961,21 @@ function rlsEntryCount(database, branchId) {
   );
 }
 
+function rlsReceiptCount(database, actorId, branchId) {
+  return query(
+    database,
+    `SET ROLE hrb_rls_probe;
+     WITH context AS MATERIALIZED (
+       SELECT
+         set_config('app.tenant_id', '${ids.tenant}', false),
+         set_config('app.legal_entity_id', '${ids.entity}', false),
+         set_config('app.branch_id', '${branchId}', false),
+         set_config('app.actor_id', '${actorId}', false)
+     )
+     SELECT count(*) FROM accounting_command_receipts, context;`
+  );
+}
+
 test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-format backup and restore`, async () => {
   const binaryVersion = runInContainer("postgres", ["--version"]);
   assert.match(
@@ -957,7 +995,8 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     "0006_multi_entity_accounting.sql",
     "0007_security_and_recovery_hardening.sql",
     "0008_delivery_package_foundations.sql",
-    "0009_guarantee_risk_foundation.sql"
+    "0009_guarantee_risk_foundation.sql",
+    "0010_accounting_api_idempotency.sql"
   ]);
   for (const name of names) {
     const sql = await readFile(new URL(name, migrations), "utf8");
@@ -976,7 +1015,7 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
     );
   }
 
-  assert.equal(catalogCounts(sourceDatabase), "22|22|20|28|22");
+  assert.equal(catalogCounts(sourceDatabase), "23|23|22|29|23");
   const tableNames = query(
     sourceDatabase,
     "SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY tablename;"
@@ -1020,6 +1059,27 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
   );
 
   populateRecoveryProbe(sourceDatabase);
+  executeSql(
+    sourceDatabase,
+    `INSERT INTO accounting_command_receipts (
+       tenant_id, legal_entity_id, branch_id, idempotency_key, request_hash,
+       command_type, actor_id, resource_id, response_status, response_body
+     ) VALUES (
+       '${ids.tenant}', '${ids.entity}', '${ids.branchA}',
+       'ci-journal-create-0001', repeat('a', 64), 'journal.create',
+       '${ids.initiator}', '${ids.original}', 201,
+       jsonb_build_object('id', '${ids.original}', 'status', 'draft')
+     );`
+  );
+  assert.equal(rlsReceiptCount(sourceDatabase, ids.initiator, ids.branchA), "1");
+  assert.equal(rlsReceiptCount(sourceDatabase, ids.approver, ids.branchA), "0");
+  expectSqlFailure(
+    sourceDatabase,
+    `UPDATE accounting_command_receipts
+     SET response_status = 200
+     WHERE idempotency_key = 'ci-journal-create-0001';`,
+    /append-only table/i
+  );
   exerciseDeliveryPackages(sourceDatabase);
   exerciseGuaranteeFoundation(sourceDatabase);
   assert.equal(
@@ -1200,7 +1260,8 @@ test(`PostgreSQL ${expectedServerVersion} migrations survive a full custom-forma
       publishedV6UpgradeVerified: true,
       deliveryPackageForwardMigrationVerified: true,
       deliveryPackageLifecycleVerified: true,
-      guaranteeLifecycleVerified: true
+      guaranteeLifecycleVerified: true,
+      accountingCommandReceiptVerified: true
     })
   );
 });

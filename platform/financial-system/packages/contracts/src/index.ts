@@ -23,6 +23,7 @@ export interface CapabilityResponse {
   readonly modules: readonly string[];
   readonly outboundIntegrations: "disabled";
   readonly financialPosting: "domain-controlled" | "prohibited";
+  readonly authenticatedAccounting: "configured" | "locked";
 }
 
 export interface TenantContext {
@@ -81,4 +82,73 @@ export interface FinancialCommandEnvelope<TPayload> {
   readonly context: FinancialContext;
   readonly idempotency: IdempotencyMetadata;
   readonly payload: TPayload;
+}
+
+export interface AccountRecord {
+  readonly id: string;
+  readonly code: string;
+  readonly name: string;
+  readonly kind: "asset" | "liability" | "equity" | "revenue" | "expense";
+  readonly normalBalance: "debit" | "credit";
+  readonly isContra: boolean;
+  readonly postingAllowed: boolean;
+  readonly active: boolean;
+  readonly parentAccountId?: string;
+}
+
+export interface JournalDraftLineInput {
+  readonly accountId: string;
+  readonly debitMinor: string;
+  readonly creditMinor: string;
+  readonly currency: string;
+  readonly costCenterId?: string;
+}
+
+export type JournalDraftSourceInput =
+  | {
+      readonly kind: "document";
+      readonly evidenceId: string;
+      readonly sourceReference: string;
+    }
+  | {
+      readonly kind: "manual" | "adjustment";
+      readonly reason: string;
+    };
+
+export interface JournalDraftCommand {
+  readonly periodId: string;
+  readonly occurredOn: string;
+  readonly description: string;
+  readonly source: JournalDraftSourceInput;
+  readonly lines: readonly JournalDraftLineInput[];
+}
+
+export interface JournalCommandResponse {
+  readonly id: string;
+  readonly status: "draft" | "submitted" | "approved" | "posted" | "rejected";
+  readonly recordedAt?: string;
+  readonly correlationId: string;
+  readonly replayed: boolean;
+}
+
+export interface TrialBalanceRow {
+  readonly accountId: string;
+  readonly accountCode: string;
+  readonly accountName: string;
+  readonly currency: string;
+  readonly debitMinor: string;
+  readonly creditMinor: string;
+  readonly balanceMinor: string;
+}
+
+export interface GeneralLedgerRow {
+  readonly entryId: string;
+  readonly occurredOn: string;
+  readonly recordedAt: string;
+  readonly description: string;
+  readonly status: "posted" | "reversed";
+  readonly currency: string;
+  readonly debitMinor: string;
+  readonly creditMinor: string;
+  readonly runningBalanceMinor: string;
 }

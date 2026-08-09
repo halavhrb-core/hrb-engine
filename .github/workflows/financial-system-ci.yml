@@ -5,6 +5,13 @@ on:
     branches: [hrb-phase3-orchestration]
     paths:
       - platform/financial-system/**
+      - integrations/n8n/**
+      - .github/workflows/financial-system-ci.yml
+  pull_request:
+    branches: [main]
+    paths:
+      - platform/financial-system/**
+      - integrations/n8n/**
       - .github/workflows/financial-system-ci.yml
   workflow_dispatch:
 

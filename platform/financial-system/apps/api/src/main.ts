@@ -1,7 +1,13 @@
+import { randomUUID } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import type { CapabilityResponse, HealthResponse, ReadinessResponse } from "@hrb/contracts";
+import type {
+  CapabilityResponse,
+  FinancialContext,
+  HealthResponse,
+  ReadinessResponse
+} from "@hrb/contracts";
 import {
   createDatabaseProbe,
   jsonHeaders,
@@ -9,6 +15,26 @@ import {
   type DatabaseProbe,
   type RuntimeConfig
 } from "@hrb/runtime";
+import {
+  AccountingStoreError,
+  createAccountingStore,
+  type AccountingStore,
+  type JournalLifecycleAction
+} from "./accounting.js";
+import {
+  AuthenticationError,
+  createFinancialAuthenticator,
+  type FinancialAuthenticator,
+  type FinancialIdentity
+} from "./auth.js";
+import {
+  ApiInputError,
+  parseGeneralLedgerQuery,
+  parseJournalDraftRequest,
+  parseLifecycleRequest,
+  parseReportRange,
+  requireUuid
+} from "./input.js";
 
 const capabilityModules = Object.freeze([
   "accounting",
@@ -21,9 +47,29 @@ const capabilityModules = Object.freeze([
   "reporting"
 ]);
 
-function writeJson(response: ServerResponse, statusCode: number, body: unknown): void {
-  response.writeHead(statusCode, jsonHeaders());
-  response.end(JSON.stringify(body));
+function writeJson(
+  request: IncomingMessage,
+  response: ServerResponse,
+  statusCode: number,
+  body: unknown,
+  extraHeaders: Readonly<Record<string, string>> = {}
+): void {
+  response.writeHead(statusCode, { ...jsonHeaders(), ...extraHeaders });
+  response.end(request.method === "HEAD" ? undefined : JSON.stringify(body));
+}
+
+function methodNotAllowed(
+  request: IncomingMessage,
+  response: ServerResponse,
+  allowed: readonly string[]
+): void {
+  writeJson(
+    request,
+    response,
+    405,
+    { error: "METHOD_NOT_ALLOWED" },
+    { allow: allowed.join(", ") }
+  );
 }
 
 export function health(config: RuntimeConfig): HealthResponse {
@@ -42,52 +88,246 @@ export interface FinancialApi {
   close(): Promise<void>;
 }
 
+function toFinancialContext(
+  identity: FinancialIdentity,
+  requestId: string
+): FinancialContext {
+  return {
+    tenantId: identity.tenantId,
+    legalEntityId: identity.legalEntityId,
+    ...(identity.branchId ? { branchId: identity.branchId } : {}),
+    actorId: identity.actorId,
+    sessionId: identity.sessionId,
+    requestId,
+    correlationId: randomUUID()
+  };
+}
+
+async function handleAccountingRequest(
+  request: IncomingMessage,
+  response: ServerResponse,
+  url: URL,
+  requestId: string,
+  authenticator: FinancialAuthenticator,
+  accountingStore: AccountingStore
+): Promise<boolean> {
+  if (!url.pathname.startsWith("/v1/accounting/")) return false;
+  const identity = await authenticator.authenticate(request);
+  const context = toFinancialContext(identity, requestId);
+
+  if (url.pathname === "/v1/accounting/accounts") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      methodNotAllowed(request, response, ["GET", "HEAD"]);
+      return true;
+    }
+    const accounts = await accountingStore.listAccounts(context);
+    writeJson(request, response, 200, {
+      data: accounts,
+      context: {
+        legalEntityId: context.legalEntityId,
+        branchScope: identity.branchScope,
+        ...(context.branchId ? { branchId: context.branchId } : {})
+      },
+      requestId
+    });
+    return true;
+  }
+
+  if (url.pathname === "/v1/accounting/reports/trial-balance") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      methodNotAllowed(request, response, ["GET", "HEAD"]);
+      return true;
+    }
+    const data = await accountingStore.trialBalance(
+      context,
+      parseReportRange(url)
+    );
+    writeJson(request, response, 200, { data, requestId });
+    return true;
+  }
+
+  if (url.pathname === "/v1/accounting/reports/general-ledger") {
+    if (request.method !== "GET" && request.method !== "HEAD") {
+      methodNotAllowed(request, response, ["GET", "HEAD"]);
+      return true;
+    }
+    const data = await accountingStore.generalLedger(
+      context,
+      parseGeneralLedgerQuery(url)
+    );
+    writeJson(request, response, 200, { data, requestId });
+    return true;
+  }
+
+  if (url.pathname === "/v1/accounting/journal-entries") {
+    if (request.method !== "POST") {
+      methodNotAllowed(request, response, ["POST"]);
+      return true;
+    }
+    const parsed = await parseJournalDraftRequest(request);
+    const result = await accountingStore.createJournalDraft(
+      context,
+      parsed.command,
+      parsed.idempotency
+    );
+    writeJson(
+      request,
+      response,
+      result.replayed ? 200 : 201,
+      result,
+      { "idempotency-replayed": String(result.replayed) }
+    );
+    return true;
+  }
+
+  const lifecycleMatch = url.pathname.match(
+    /^\/v1\/accounting\/journal-entries\/([^/]+)\/(submit|approve|reject|post)$/
+  );
+  if (lifecycleMatch !== null) {
+    if (request.method !== "POST") {
+      methodNotAllowed(request, response, ["POST"]);
+      return true;
+    }
+    const entryId = requireUuid(lifecycleMatch[1]);
+    const action = lifecycleMatch[2] as JournalLifecycleAction;
+    const parsed = await parseLifecycleRequest(request, action);
+    const result = await accountingStore.transitionJournal(
+      context,
+      entryId,
+      action,
+      parsed.reason,
+      parsed.idempotency
+    );
+    writeJson(
+      request,
+      response,
+      200,
+      result,
+      { "idempotency-replayed": String(result.replayed) }
+    );
+    return true;
+  }
+
+  writeJson(request, response, 404, { error: "NOT_FOUND", requestId });
+  return true;
+}
+
+function handleError(
+  request: IncomingMessage,
+  response: ServerResponse,
+  error: unknown,
+  requestId: string
+): void {
+  if (error instanceof AuthenticationError) {
+    writeJson(
+      request,
+      response,
+      error.statusCode,
+      { error: error.code, requestId },
+      error.statusCode === 401
+        ? { "www-authenticate": 'Bearer realm="hrb-financial-api"' }
+        : {}
+    );
+    return;
+  }
+  if (error instanceof ApiInputError || error instanceof AccountingStoreError) {
+    writeJson(
+      request,
+      response,
+      error.statusCode,
+      { error: error.code, requestId }
+    );
+    return;
+  }
+  process.stderr.write(`${JSON.stringify({
+    event: "financial_api_request_failed",
+    requestId,
+    error: "INTERNAL_ERROR"
+  })}\n`);
+  writeJson(request, response, 500, { error: "INTERNAL_ERROR", requestId });
+}
+
 export function createFinancialApi(options: {
   readonly environment?: NodeJS.ProcessEnv;
   readonly databaseProbe?: DatabaseProbe;
+  readonly authenticator?: FinancialAuthenticator;
+  readonly accountingStore?: AccountingStore;
 } = {}): FinancialApi {
   const config = loadRuntimeConfig(options.environment);
   const databaseProbe = options.databaseProbe ?? createDatabaseProbe(config);
+  const authenticator =
+    options.authenticator ?? createFinancialAuthenticator(config);
+  const accountingStore =
+    options.accountingStore ?? createAccountingStore(config);
 
   const server = createServer(async (request: IncomingMessage, response: ServerResponse) => {
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      writeJson(response, 405, { error: "METHOD_NOT_ALLOWED" });
-      return;
-    }
+    const requestId = randomUUID();
+    try {
+      const url = new URL(request.url ?? "/", "http:" + "//localhost");
+      if (url.pathname === "/health") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          methodNotAllowed(request, response, ["GET", "HEAD"]);
+          return;
+        }
+        writeJson(request, response, 200, health(config));
+        return;
+      }
 
-    const path = new URL(request.url ?? "/", "http:" + "//localhost").pathname;
-    if (path === "/health") {
-      writeJson(response, 200, health(config));
-      return;
-    }
+      if (url.pathname === "/ready") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          methodNotAllowed(request, response, ["GET", "HEAD"]);
+          return;
+        }
+        const database = await databaseProbe.check();
+        const ready = database.status === "ready";
+        const body: ReadinessResponse = {
+          service: "hrb-financial-api",
+          status: ready ? "ready" : "not_ready",
+          environment: config.appEnvironment,
+          checks: { configuration: "ready", database: database.status },
+          externalIntegrationsEnabled: false
+        };
+        writeJson(request, response, ready ? 200 : 503, body);
+        return;
+      }
 
-    if (path === "/ready") {
-      const database = await databaseProbe.check();
-      const ready = database.status === "ready";
-      const body: ReadinessResponse = {
-        service: "hrb-financial-api",
-        status: ready ? "ready" : "not_ready",
-        environment: config.appEnvironment,
-        checks: { configuration: "ready", database: database.status },
-        externalIntegrationsEnabled: false
-      };
-      writeJson(response, ready ? 200 : 503, body);
-      return;
-    }
+      if (url.pathname === "/v1/capabilities") {
+        if (request.method !== "GET" && request.method !== "HEAD") {
+          methodNotAllowed(request, response, ["GET", "HEAD"]);
+          return;
+        }
+        const body: CapabilityResponse = {
+          service: "hrb-financial-api",
+          mode: "isolated",
+          modules: capabilityModules,
+          outboundIntegrations: "disabled",
+          financialPosting: authenticator.configured
+            ? "domain-controlled"
+            : "prohibited",
+          authenticatedAccounting: authenticator.configured
+            ? "configured"
+            : "locked"
+        };
+        writeJson(request, response, 200, body);
+        return;
+      }
 
-    if (path === "/v1/capabilities") {
-      const body: CapabilityResponse = {
-        service: "hrb-financial-api",
-        mode: "isolated",
-        modules: capabilityModules,
-        outboundIntegrations: "disabled",
-        financialPosting: "domain-controlled"
-      };
-      writeJson(response, 200, body);
-      return;
+      if (
+        await handleAccountingRequest(
+          request,
+          response,
+          url,
+          requestId,
+          authenticator,
+          accountingStore
+        )
+      ) {
+        return;
+      }
+      writeJson(request, response, 404, { error: "NOT_FOUND", requestId });
+    } catch (error) {
+      handleError(request, response, error, requestId);
     }
-
-    writeJson(response, 404, { error: "NOT_FOUND" });
   });
 
   return {
@@ -99,7 +339,14 @@ export function createFinancialApi(options: {
           server.close((error) => error ? reject(error) : resolveClose());
         });
       }
-      await databaseProbe.close();
+      const closed = await Promise.allSettled([
+        databaseProbe.close(),
+        accountingStore.close()
+      ]);
+      const failure = closed.find(
+        (result): result is PromiseRejectedResult => result.status === "rejected"
+      );
+      if (failure !== undefined) throw failure.reason;
     }
   };
 }
@@ -112,7 +359,10 @@ async function start(): Promise<void> {
       environment: api.config.appEnvironment,
       host: api.config.host,
       port: api.config.port,
-      integrations: "disabled"
+      integrations: "disabled",
+      authenticatedAccounting: api.config.financialAuthPublicKeyFile
+        ? "configured"
+        : "locked"
     })}\n`);
   });
 

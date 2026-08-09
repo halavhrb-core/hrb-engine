@@ -571,7 +571,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "b9ab0c5cfd97d6b945c9d1c7d804cd0bb1ff3133",
-      "expected_sha": "23035c953ec8393839d477c951d8ed58998c2ce2",
+      "expected_sha": "6fcf42b211ded8f81560a442892e9bfd934fb584",
       "assigned_executor": "ChatGPT",
       "connector": "GitHub App",
       "status": "VERIFYING",
@@ -581,9 +581,9 @@
       "idempotency_key": "hrb-financial-isolated-runtime-20260809",
       "created_at": "2026-08-09T14:00:00Z",
       "started_at": "2026-08-09T14:00:00Z",
-      "heartbeat_at": "2026-08-09T15:57:28Z",
+      "heartbeat_at": "2026-08-09T16:22:54Z",
       "finished_at": null,
-      "progress_percent": 96,
+      "progress_percent": 98,
       "completed_steps": [
         "Audited main, PR 3, PR 7, PR 8, PR 9, Actions startup failures, repository instructions, and the non-negotiable financial isolation gate",
         "Reconstructed 113 financial files from GitHub and matched every Git blob SHA",
@@ -600,30 +600,39 @@
         "Added an inactive manual-only n8n staging verification asset with no webhook, credentials, write path, or production target",
         "Passed TypeScript, architecture, governance, database, supply-chain, YAML/JSON parsing, and 84 of 84 tests",
         "Passed stress with zero errors, audited dependencies with zero vulnerabilities, and reproduced the 128-file release SHA cc57cd5e573d7dfa30952178c07c885cdf00b406d7d209991883424b293a32bd",
-        "Published code commit 23035c953ec8393839d477c951d8ed58998c2ce2 without force while preserving concurrent auth incident work"
+        "Published code commit 23035c953ec8393839d477c951d8ed58998c2ce2 without force while preserving concurrent auth incident work",
+        "Published accounting and isolated-target hardening commit 9a08cd762e018a8553353c4b950701e6f00760e4 without force, preserving the prior authenticated accounting foundation",
+        "Separated migration owner, RLS-bound API, and connect-only Worker database roles with three distinct file-backed credentials in 6fcf42b211ded8f81560a442892e9bfd934fb584",
+        "Passed TypeScript, architecture, governance, database, supply-chain, shell, JSON, YAML, and 86 of 86 tests",
+        "Passed stress with 25,000 iterations per engine and 600,000 lease lines at zero errors; dependency audit reported zero vulnerabilities",
+        "Reproduced the exact-SHA 129-file release SHA 101928dc4bae7cdbdd7a1738531d30f68e5c4d8155b94dfad4f772c075733064 twice for 6fcf42b211ded8f81560a442892e9bfd934fb584",
+        "Confirmed the exact code SHA currently has no visible GitHub Actions workflow run or combined status; no remote recovery or staging claim was made"
       ],
       "remaining_steps": [
-        "Obtain GitHub Actions jobs for exact code SHA 23035c953ec8393839d477c951d8ed58998c2ce2",
-        "Pass PostgreSQL 15.1, 16, and 17 migration 0010 plus backup/restore remotely",
-        "Pass image build and isolated staging smoke remotely",
+        "Obtain GitHub Actions jobs for exact code SHA 6fcf42b211ded8f81560a442892e9bfd934fb584",
+        "Pass PostgreSQL 15.1, 16, and 17 migrations plus backup/restore remotely",
+        "Pass image build and isolated empty-data staging smoke remotely",
         "Import and manually execute the tracked n8n read-only verification against an approved isolated staging target, then capture the PASS receipt",
-        "Record the final CI run and exact-SHA release evidence; keep production disabled"
+        "Record the final remote CI and n8n receipts; keep financial production disabled"
       ],
       "blockers": [
-        "GitHub Actions has repeatedly concluded startup_failure before creating jobs; repository billing or Actions policy must be restored externally",
-        "Docker and PostgreSQL executables are unavailable in the local automation environment, so container and recovery evidence must come from GitHub Actions or an approved server runner",
-        "The n8n cloud session requires owner sign-in and execution-read connector operations are unavailable; no live workflow receipt is claimed",
+        "No GitHub Actions workflow run or combined status is visible for exact code SHA 6fcf42b211ded8f81560a442892e9bfd934fb584; repository billing or Actions policy must be restored externally if jobs remain absent",
+        "Docker and PostgreSQL executables are unavailable in the local automation environment, so container and recovery evidence must come from GitHub Actions or an approved isolated server runner",
+        "The n8n cloud session requires owner sign-in and no n8n execution connector is available; the workflow asset is tracked but no live PASS receipt is claimed",
         "Production financial, government, bank, ZATCA, secret-rotation, and real-data actions remain outside this task"
       ],
-      "result": "Authenticated accounting source, database controls, tests, documentation, and a tracked n8n verification asset are complete locally; remote CI, isolated staging, and a live n8n receipt remain verifying, with financial production disabled.",
+      "result": "Accounting and isolated staging source are complete and locally verified at 98%; remote PostgreSQL/container CI and a live owner-run n8n receipt remain VERIFYING, with the financial package disconnected from production.",
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/commit/69259207e35640d0a0001139fb584bd817858094",
         "https://github.com/halavhrb-core/hrb-engine/commit/2735055ffccdcadce910acbf0adbce798d531bd7",
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5232107829",
         "https://github.com/halavhrb-core/hrb-engine/pull/7",
-        "https://github.com/halavhrb-core/hrb-engine/commit/23035c953ec8393839d477c951d8ed58998c2ce2"
+        "https://github.com/halavhrb-core/hrb-engine/commit/23035c953ec8393839d477c951d8ed58998c2ce2",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9a08cd762e018a8553353c4b950701e6f00760e4",
+        "https://github.com/halavhrb-core/hrb-engine/commit/6fcf42b211ded8f81560a442892e9bfd934fb584",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5232518974"
       ],
-      "rollback_reference": "Revert commit 23035c953ec8393839d477c951d8ed58998c2ce2, then revert 69259207e35640d0a0001139fb584bd817858094 if the entire isolated runtime must be removed"
+      "rollback_reference": "Revert 6fcf42b211ded8f81560a442892e9bfd934fb584, then 9a08cd762e018a8553353c4b950701e6f00760e4, then 23035c953ec8393839d477c951d8ed58998c2ce2 if the complete authenticated accounting continuation must be removed"
     },
     {
       "task_id": "HRB-AUTH-20260809-001",

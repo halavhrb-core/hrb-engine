@@ -56,15 +56,20 @@ Draft PR: `#7` — open, unmerged
 
 ## Isolated financial runtime candidate 2026-08-09
 
-- Owner instruction explicitly approved executing the previously recorded CI, runtime, image, and staging sequence with progress evidence.
-- Added the financial package only under `platform/financial-system`; no import or dependency was added to the canonical HRB server, client, database, or production deployment.
-- Code evidence: `69259207e35640d0a0001139fb584bd817858094` — 122 added files and no deletion.
-- Initial runtime scope at commit `69259207e35640d0a0001139fb584bd817858094` was read-only health/readiness/capability API, Arabic staging status Web, and PostgreSQL watchdog Worker. Financial posting by the Worker remains prohibited.
-- Production, ZATCA trust, cloud models, and outbound integrations are rejected by runtime configuration.
-- Initial local gates at that commit: TypeScript PASS; architecture/governance/database/supply-chain PASS; tests 76/76 PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit 0 vulnerabilities.
-- Initial deterministic release package at that commit: 121 files; repeated SHA-256 `18d0c6a24c236fe696027420920702f91828083bc87bc5f424cb0db1bb2ac40f` using a local placeholder source SHA.
-- Remote PostgreSQL 15.1/16/17 recovery, image build, and staging smoke remain `VERIFYING` until GitHub Actions produces jobs. No financial production deployment is authorized or claimed.
-
+- Owner instruction approved completing the isolated financial build with repository, server, and n8n evidence while preserving all production gates.
+- The package remains confined to `platform/financial-system`; it is not imported by the canonical HRB server, client, database, or production deployment.
+- Authenticated accounting foundation: `23035c953ec8393839d477c951d8ed58998c2ce2`.
+- Accounting/report/idempotency and staging-target hardening: `9a08cd762e018a8553353c4b950701e6f00760e4`.
+- Database least-privilege continuation: `6fcf42b211ded8f81560a442892e9bfd934fb584` separates migration owner, RLS-bound API, and connect-only Worker credentials; equal credential values fail closed.
+- Ed25519 access tokens remain locked by default and bind tenant, entity, branch, actor, session, issuer, audience, token ID, and a maximum five-minute lifetime.
+- Accounts, trial balance, general ledger with opening balance, and the controlled journal lifecycle require scoped database roles; writes remain transactional, parameterized, audited, and idempotent.
+- The tracked n8n verifier remains inactive, manual-only, credential-free, read-only, and pinned to an explicitly approved staging host; it rejects the financial production host and non-loopback IP literals.
+- Local exact-source gates: TypeScript, architecture, governance, database, supply-chain, shell, JSON, and YAML PASS; tests 86/86 PASS; dependency audit 0 vulnerabilities.
+- Stress PASS: 25,000 iterations per engine, 600,000 lease lines, and 0 errors.
+- Deterministic exact-SHA release for `6fcf42b211ded8f81560a442892e9bfd934fb584`: 129 files; repeated SHA-256 `101928dc4bae7cdbdd7a1738531d30f68e5c4d8155b94dfad4f772c075733064`.
+- GitHub currently exposes no Actions workflow run or combined status for `6fcf42b211ded8f81560a442892e9bfd934fb584`. Docker and PostgreSQL executables are unavailable locally, so PostgreSQL 15.1/16/17 recovery and the container staging smoke remain `VERIFYING`.
+- n8n owner sign-in/import/manual execution is still required and no live PASS receipt is claimed.
+- No financial production deployment, canonical-runtime wiring, ZATCA/bank/government connection, real-data transfer, secret rotation, destructive migration, force push, or merge is authorized or claimed.
 ## Current operating decision
 
 - Production runtime is healthy and served from the canonical branch.

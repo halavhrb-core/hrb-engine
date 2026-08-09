@@ -1,0 +1,16 @@
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.env
+.env.*
+!.env.example
+.git
+.github
+docs
+tests
+releases
+artifacts
+*.log
+*.tar
+*.tar.gz

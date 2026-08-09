@@ -1,0 +1,155 @@
+name: hrb-financial-staging
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: hrb_financial
+      POSTGRES_USER: hrb_financial
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_credential
+    secrets:
+      - db_credential
+    volumes:
+      - financial_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready --username=hrb_financial --dbname=hrb_financial"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+
+  migrate:
+    image: postgres:17-alpine
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: hrb_financial
+      PGUSER: hrb_financial
+    secrets:
+      - db_credential
+    volumes:
+      - ../database/migrations:/migrations:ro
+    entrypoint: ["/bin/sh", "-ec"]
+    command: |
+      credential="$$(cat /run/secrets/db_credential)"
+      printf '*:*:*:*:%s\n' "$$credential" > /tmp/pgpass
+      chmod 600 /tmp/pgpass
+      export PGPASSFILE=/tmp/pgpass
+      for file in /migrations/*.sql; do
+        psql --no-psqlrc --set ON_ERROR_STOP=1 --file "$$file"
+      done
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=0700
+    security_opt:
+      - no-new-privileges:true
+
+  api:
+    image: hrb-financial-api:${FINANCIAL_IMAGE_TAG:-staging}
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile
+      target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment: &runtime_environment
+      APP_ENV: staging
+      HTTP_HOST: 0.0.0.0
+      HTTP_PORT: "3000"
+      DATABASE_HOST: postgres
+      DATABASE_PORT: "5432"
+      DATABASE_NAME: hrb_financial
+      DATABASE_USER: hrb_financial
+      DATABASE_PASSWORD_FILE: /run/secrets/db_credential
+      EXTERNAL_INTEGRATIONS_ENABLED: "false"
+      HRB_TRUST_ZATCA: "0"
+      HRB_ZATCA_MODE: "disabled"
+      HRB_ENABLE_CLOUD_MODEL: "0"
+    secrets:
+      - db_credential
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http:'+'//127.0.0.1:3000/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  worker:
+    image: hrb-financial-worker:${FINANCIAL_IMAGE_TAG:-staging}
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile
+      target: worker
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      <<: *runtime_environment
+      WORKER_HTTP_PORT: "3001"
+    secrets:
+      - db_credential
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http:'+'//127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  web:
+    image: hrb-financial-web:${FINANCIAL_IMAGE_TAG:-staging}
+    build:
+      context: ../..
+      dockerfile: infrastructure/deployment/Dockerfile
+      target: web
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      APP_ENV: staging
+      HTTP_HOST: 0.0.0.0
+      WEB_HTTP_PORT: "8080"
+      FINANCIAL_API_HOST: api
+      FINANCIAL_API_PORT: "3000"
+      EXTERNAL_INTEGRATIONS_ENABLED: "false"
+      HRB_TRUST_ZATCA: "0"
+      HRB_ZATCA_MODE: "disabled"
+      HRB_ENABLE_CLOUD_MODEL: "0"
+    ports:
+      - "${FINANCIAL_BIND_ADDRESS:-127.0.0.1}:${FINANCIAL_WEB_PORT:-18080}:8080"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http:'+'//127.0.0.1:8080/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m,mode=1777
+    cap_drop: ["ALL"]
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+secrets:
+  db_credential:
+    file: ${FINANCIAL_DB_CREDENTIAL_FILE:?FINANCIAL_DB_CREDENTIAL_FILE is required}
+
+volumes:
+  financial_postgres_data:

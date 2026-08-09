@@ -4,8 +4,10 @@ This stack is for empty-data staging verification only.
 
 Required input:
 
-- `FINANCIAL_DB_CREDENTIAL_FILE`: absolute path to a local file containing a
-  generated staging-only PostgreSQL value.
+- `FINANCIAL_DB_OWNER_CREDENTIAL_FILE`: absolute path to a generated,
+  staging-only credential used only by PostgreSQL initialization and migrations.
+- `FINANCIAL_DB_APP_CREDENTIAL_FILE`: absolute path to a different generated,
+  staging-only credential used by API and Worker.
 
 Optional inputs:
 
@@ -30,3 +32,10 @@ The compose topology does not publish PostgreSQL, API, or Worker ports. Only Web
 is bound, to loopback by default. App containers run read-only, drop Linux
 capabilities, use a non-root user, and receive the database value as a file-backed
 secret. Production and all outbound integrations remain rejected.
+
+`run-migrations.sh` records the SHA-256 of every applied migration. A repeated
+startup skips an identical migration and fails closed if an already-applied file
+changes. After migration it provisions `hrb_financial_app` as a non-owner,
+non-superuser role with `NOBYPASSRLS`, read access under RLS, and only the insert
+and journal-status update grants required by the isolated API. The migration
+owner credential is never mounted into API or Worker.

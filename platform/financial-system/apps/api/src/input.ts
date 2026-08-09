@@ -11,6 +11,8 @@ import type {
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const idempotencyPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{15,127}$/;
+const jsonContentTypePattern =
+  /^\s*application\/json(?:\s*;\s*charset\s*=\s*(?:utf-8|"utf-8"))?\s*$/i;
 const maximumMinorUnits = 9_223_372_036_854_775_807n;
 const maximumReportRangeDays = 366;
 const millisecondsPerDay = 86_400_000;
@@ -100,12 +102,7 @@ function requireMinorUnits(value: unknown): string {
 
 async function readJsonBody(request: IncomingMessage): Promise<BodyResult> {
   const contentType = request.headers["content-type"];
-  const mediaType = typeof contentType === "string"
-    ? contentType.split(";", 1)[0]?.trim().toLowerCase()
-    : undefined;
-  if (
-    mediaType !== "application/json"
-  ) {
+  if (typeof contentType !== "string" || !jsonContentTypePattern.test(contentType)) {
     throw new ApiInputError("CONTENT_TYPE_REQUIRED", 415);
   }
   const declaredLength = request.headers["content-length"];
@@ -135,7 +132,13 @@ async function readJsonBody(request: IncomingMessage): Promise<BodyResult> {
   }
   return {
     value,
-    requestHash: createHash("sha256").update(raw, "utf8").digest("hex")
+    requestHash: createHash("sha256")
+      .update(request.method ?? "", "utf8")
+      .update("\n", "utf8")
+      .update(request.url ?? "", "utf8")
+      .update("\n", "utf8")
+      .update(raw, "utf8")
+      .digest("hex")
   };
 }
 
@@ -240,10 +243,12 @@ export async function parseLifecycleRequest(
 export function parseReportRange(url: URL): ReportRange {
   const from = requireDate(url.searchParams.get("from"));
   const to = requireDate(url.searchParams.get("to"));
+  const inclusiveDays =
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`))
+      / millisecondsPerDay + 1;
   if (
     from > to
-    || (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`))
-      / millisecondsPerDay > maximumReportRangeDays
+    || inclusiveDays > maximumReportRangeDays
     || url.searchParams.getAll("from").length !== 1
     || url.searchParams.getAll("to").length !== 1
     || [...url.searchParams.keys()].some((key) => !["from", "to"].includes(key))
@@ -258,13 +263,15 @@ export function parseGeneralLedgerQuery(url: URL): GeneralLedgerQuery {
   const from = requireDate(url.searchParams.get("from"));
   const to = requireDate(url.searchParams.get("to"));
   const rawLimit = url.searchParams.get("limit") ?? "200";
+  const inclusiveDays =
+    (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`))
+      / millisecondsPerDay + 1;
   if (
     !/^\d+$/.test(rawLimit)
     || Number(rawLimit) < 1
     || Number(rawLimit) > 500
     || from > to
-    || (Date.parse(`${to}T00:00:00.000Z`) - Date.parse(`${from}T00:00:00.000Z`))
-      / millisecondsPerDay > maximumReportRangeDays
+    || inclusiveDays > maximumReportRangeDays
     || url.searchParams.getAll("accountId").length !== 1
     || url.searchParams.getAll("from").length !== 1
     || url.searchParams.getAll("to").length !== 1

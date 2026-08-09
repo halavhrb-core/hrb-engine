@@ -231,6 +231,53 @@ test("authenticated accounting routes derive scope from the verified identity", 
   assert.equal(Object.hasOwn(createCall[2], "tenantId"), false);
 });
 
+test("idempotency digest binds the HTTP method, target resource, action, and body", async () => {
+  const hashes = [];
+  const api = createFinancialApi({
+    environment: { ...baseEnvironment },
+    authenticator: {
+      configured: true,
+      async authenticate() { return identity; }
+    },
+    accountingStore: makeStore({
+      async transitionJournal(context, entryId, action, _reason, idempotency) {
+        hashes.push({ action, hash: idempotency.requestHash });
+        return {
+          id: entryId,
+          status: action === "submit" ? "submitted" : "approved",
+          correlationId: context.correlationId,
+          replayed: false
+        };
+      }
+    }),
+    databaseProbe: {
+      async check() { return { status: "ready", serverMajor: "17" }; },
+      async close() {}
+    }
+  });
+  const url = await listen(api.server);
+  try {
+    for (const action of ["submit", "approve"]) {
+      const response = await fetch(
+        `${url}/v1/accounting/journal-entries/${ids.entry}/${action}`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json; charset=utf-8",
+            "idempotency-key": "same-key-different-route-0001"
+          },
+          body: "{}"
+        }
+      );
+      assert.equal(response.status, 200);
+    }
+  } finally {
+    await api.close();
+  }
+  assert.equal(hashes.length, 2);
+  assert.notEqual(hashes[0].hash, hashes[1].hash);
+});
+
 test("accounting commands reject client scope, malformed money, and missing idempotency", async () => {
   let writes = 0;
   const api = createFinancialApi({
@@ -306,6 +353,16 @@ test("accounting commands reject client scope, malformed money, and missing idem
     });
     assert.equal(wrongMediaType.status, 415);
 
+    const ambiguousMediaType = await fetch(`${url}/v1/accounting/journal-entries`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json; charset=utf-8; boundary=unexpected",
+        "idempotency-key": "journal-create-0005"
+      },
+      body: JSON.stringify(validDraft())
+    });
+    assert.equal(ambiguousMediaType.status, 415);
+
     const duplicateRange = await fetch(
       `${url}/v1/accounting/reports/trial-balance?from=2026-01-01&from=2026-02-01&to=2026-12-31`
     );
@@ -315,6 +372,11 @@ test("accounting commands reject client scope, malformed money, and missing idem
       `${url}/v1/accounting/reports/trial-balance?from=2020-01-01&to=2026-12-31`
     );
     assert.equal(excessiveRange.status, 400);
+
+    const inclusiveDayOverflow = await fetch(
+      `${url}/v1/accounting/reports/trial-balance?from=2024-01-01&to=2025-01-01`
+    );
+    assert.equal(inclusiveDayOverflow.status, 400);
   } finally {
     await api.close();
   }
@@ -472,6 +534,8 @@ test("PostgreSQL store parameterizes authority context and report filters", asyn
   }
   assert.ok(calls.some((call) => call.values.includes(ids.tenant)));
   assert.ok(calls.some((call) => call.values.includes(ids.debit)));
+  assert.match(sql, /WITH opening/i);
+  assert.match(sql, /entry\.occurred_on < \$5::date/i);
   assert.ok(calls.every((call) => !call.text.includes("mysql")));
 });
 
@@ -488,7 +552,7 @@ test("PostgreSQL journal command is atomic, parameterized, and replay-safe", asy
         return { rows: [{ allowed: true }] };
       }
       if (
-        text.includes("SELECT request_hash, response_body")
+        text.includes("SELECT request_hash, command_type, response_body")
         && text.includes("accounting_command_receipts")
       ) {
         return { rows: receiptRows };
@@ -533,6 +597,7 @@ test("PostgreSQL journal command is atomic, parameterized, and replay-safe", asy
   calls.length = 0;
   receiptRows = [{
     request_hash: idempotency.requestHash,
+    command_type: "journal.create",
     response_body: {
       id: ids.entry,
       status: "draft",
@@ -550,7 +615,24 @@ test("PostgreSQL journal command is atomic, parameterized, and replay-safe", asy
   );
 
   receiptRows = [{
+    request_hash: idempotency.requestHash,
+    command_type: "journal.submit",
+    response_body: {
+      id: ids.entry,
+      status: "submitted",
+      correlationId: ids.entry,
+      replayed: false
+    }
+  }];
+  await assert.rejects(
+    () => store.createJournalDraft(context, command, idempotency),
+    (error) => error instanceof AccountingStoreError
+      && error.code === "ACCOUNTING_IDEMPOTENCY_CONFLICT"
+  );
+
+  receiptRows = [{
     request_hash: "b".repeat(64),
+    command_type: "journal.create",
     response_body: {
       id: ids.entry,
       status: "draft",
@@ -605,4 +687,27 @@ test("PostgreSQL journal commands deny actors without the required role", async 
   const sql = calls.map((call) => call.text).join("\n");
   assert.doesNotMatch(sql, /INSERT INTO journal_entries/);
   assert.match(sql, /ROLLBACK/);
+
+  calls.length = 0;
+  await assert.rejects(
+    () => store.trialBalance(
+      {
+        tenantId: ids.tenant,
+        legalEntityId: ids.entity,
+        branchId: ids.branch,
+        actorId: ids.actor,
+        sessionId: ids.session,
+        requestId: ids.accessId,
+        correlationId: ids.entry
+      },
+      { from: "2026-01-01", to: "2026-12-31" }
+    ),
+    (error) => error instanceof AccountingStoreError
+      && error.code === "ACCOUNTING_CONTEXT_DENIED"
+      && error.statusCode === 403
+  );
+  assert.equal(
+    calls.some((call) => call.text.includes("FROM journal_lines line")),
+    false
+  );
 });

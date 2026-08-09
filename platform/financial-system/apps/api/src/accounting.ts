@@ -85,6 +85,7 @@ interface StoredCommandResponse {
 
 interface ReceiptRow {
   readonly request_hash: string;
+  readonly command_type: string;
   readonly response_body: StoredCommandResponse;
 }
 
@@ -96,7 +97,20 @@ interface ContextResult {
   readonly allowed: boolean;
 }
 
-type AccountingRole = "accountant" | "approver" | "finance_manager";
+type AccountingRole =
+  | "accountant"
+  | "approver"
+  | "auditor"
+  | "branch_manager"
+  | "finance_manager";
+
+const reportingRoles: readonly AccountingRole[] = Object.freeze([
+  "accountant",
+  "approver",
+  "auditor",
+  "branch_manager",
+  "finance_manager"
+]);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -137,13 +151,25 @@ export class PostgresAccountingStore implements AccountingStore {
     context: FinancialContext,
     role: AccountingRole
   ): Promise<void> {
+    await this.assertAnyRole(client, context, [role]);
+  }
+
+  private async assertAnyRole(
+    client: PoolClient,
+    context: FinancialContext,
+    roles: readonly AccountingRole[]
+  ): Promise<void> {
     const result = await client.query<ContextResult>(
-      `SELECT app.actor_has_role_scope(
-         $1::uuid, $2, $3::uuid, $4::uuid, $5::uuid
+      `SELECT EXISTS (
+         SELECT 1
+         FROM unnest($2::text[]) AS requested(role_name)
+         WHERE app.actor_has_role_scope(
+           $1::uuid, requested.role_name, $3::uuid, $4::uuid, $5::uuid
+         )
        ) AS allowed`,
       [
         context.actorId,
-        role,
+        roles,
         context.tenantId,
         context.legalEntityId,
         context.branchId ?? null
@@ -215,7 +241,7 @@ export class PostgresAccountingStore implements AccountingStore {
       [lockKey]
     );
     const existing = await client.query<ReceiptRow>(
-      `SELECT request_hash, response_body
+      `SELECT request_hash, command_type, response_body
        FROM accounting_command_receipts
        WHERE tenant_id = $1::uuid
          AND legal_entity_id = $2::uuid
@@ -230,7 +256,10 @@ export class PostgresAccountingStore implements AccountingStore {
     );
     const receipt = existing.rows[0];
     if (receipt !== undefined) {
-      if (receipt.request_hash !== idempotency.requestHash) {
+      if (
+        receipt.request_hash !== idempotency.requestHash
+        || receipt.command_type !== commandType
+      ) {
         throw new AccountingStoreError("ACCOUNTING_IDEMPOTENCY_CONFLICT", 409);
       }
       return { ...receipt.response_body, replayed: true };
@@ -264,6 +293,7 @@ export class PostgresAccountingStore implements AccountingStore {
 
   async listAccounts(context: FinancialContext): Promise<readonly AccountRecord[]> {
     return this.withContext(context, async (client) => {
+      await this.assertAnyRole(client, context, reportingRoles);
       const result = await client.query<{
         id: string;
         code: string;
@@ -302,6 +332,7 @@ export class PostgresAccountingStore implements AccountingStore {
     range: ReportRange
   ): Promise<readonly TrialBalanceRow[]> {
     return this.withContext(context, async (client) => {
+      await this.assertAnyRole(client, context, reportingRoles);
       const result = await client.query<{
         account_id: string;
         account_code: string;
@@ -364,6 +395,7 @@ export class PostgresAccountingStore implements AccountingStore {
     query: GeneralLedgerQuery
   ): Promise<readonly GeneralLedgerRow[]> {
     return this.withContext(context, async (client) => {
+      await this.assertAnyRole(client, context, reportingRoles);
       const result = await client.query<{
         entry_id: string;
         occurred_on: string;
@@ -375,41 +407,85 @@ export class PostgresAccountingStore implements AccountingStore {
         credit_minor: string;
         running_balance_minor: string;
       }>(
-        `SELECT
-           entry.id AS entry_id,
-           entry.occurred_on::text,
-           entry.recorded_at::text,
-           entry.description,
-           entry.status,
-           line.currency,
-           line.debit_minor::text,
-           line.credit_minor::text,
-           sum(
-             CASE account.normal_balance
-               WHEN 'debit' THEN line.debit_minor - line.credit_minor
-               ELSE line.credit_minor - line.debit_minor
-             END
-           ) OVER (
-             PARTITION BY line.account_id, line.currency
-             ORDER BY entry.occurred_on, entry.recorded_at, entry.id, line.id
-             ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+        `WITH opening AS (
+           SELECT
+             line.currency,
+             sum(
+               CASE account.normal_balance
+                 WHEN 'debit' THEN line.debit_minor - line.credit_minor
+                 ELSE line.credit_minor - line.debit_minor
+               END
+             ) AS opening_balance_minor
+           FROM journal_lines line
+           JOIN journal_entries entry
+             ON entry.tenant_id = line.tenant_id
+            AND entry.legal_entity_id = line.legal_entity_id
+            AND entry.id = line.entry_id
+           JOIN accounts account
+             ON account.tenant_id = line.tenant_id
+            AND account.legal_entity_id = line.legal_entity_id
+            AND account.id = line.account_id
+           WHERE entry.tenant_id = $1::uuid
+             AND entry.legal_entity_id = $2::uuid
+             AND ($3::uuid IS NULL OR entry.branch_id = $3::uuid)
+             AND line.account_id = $4::uuid
+             AND entry.occurred_on < $5::date
+             AND entry.status IN ('posted', 'reversed')
+           GROUP BY line.currency
+         ), period_lines AS (
+           SELECT
+             entry.id AS entry_id,
+             entry.occurred_on,
+             entry.recorded_at,
+             entry.description,
+             entry.status,
+             line.id AS line_id,
+             line.currency,
+             line.debit_minor,
+             line.credit_minor,
+             sum(
+               CASE account.normal_balance
+                 WHEN 'debit' THEN line.debit_minor - line.credit_minor
+                 ELSE line.credit_minor - line.debit_minor
+               END
+             ) OVER (
+               PARTITION BY line.account_id, line.currency
+               ORDER BY entry.occurred_on, entry.recorded_at, entry.id, line.id
+               ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+             ) AS period_balance_minor
+           FROM journal_lines line
+           JOIN journal_entries entry
+             ON entry.tenant_id = line.tenant_id
+            AND entry.legal_entity_id = line.legal_entity_id
+            AND entry.id = line.entry_id
+           JOIN accounts account
+             ON account.tenant_id = line.tenant_id
+            AND account.legal_entity_id = line.legal_entity_id
+            AND account.id = line.account_id
+           WHERE entry.tenant_id = $1::uuid
+             AND entry.legal_entity_id = $2::uuid
+             AND ($3::uuid IS NULL OR entry.branch_id = $3::uuid)
+             AND line.account_id = $4::uuid
+             AND entry.occurred_on BETWEEN $5::date AND $6::date
+             AND entry.status IN ('posted', 'reversed')
+         )
+         SELECT
+           period_lines.entry_id,
+           period_lines.occurred_on::text,
+           period_lines.recorded_at::text,
+           period_lines.description,
+           period_lines.status,
+           period_lines.currency,
+           period_lines.debit_minor::text,
+           period_lines.credit_minor::text,
+           (
+             COALESCE(opening.opening_balance_minor, 0)
+             + period_lines.period_balance_minor
            )::text AS running_balance_minor
-         FROM journal_lines line
-         JOIN journal_entries entry
-           ON entry.tenant_id = line.tenant_id
-          AND entry.legal_entity_id = line.legal_entity_id
-          AND entry.id = line.entry_id
-         JOIN accounts account
-           ON account.tenant_id = line.tenant_id
-          AND account.legal_entity_id = line.legal_entity_id
-          AND account.id = line.account_id
-         WHERE entry.tenant_id = $1::uuid
-           AND entry.legal_entity_id = $2::uuid
-           AND ($3::uuid IS NULL OR entry.branch_id = $3::uuid)
-           AND line.account_id = $4::uuid
-           AND entry.occurred_on BETWEEN $5::date AND $6::date
-           AND entry.status IN ('posted', 'reversed')
-         ORDER BY entry.occurred_on, entry.recorded_at, entry.id, line.id
+         FROM period_lines
+         LEFT JOIN opening ON opening.currency = period_lines.currency
+         ORDER BY period_lines.occurred_on, period_lines.recorded_at,
+                  period_lines.entry_id, period_lines.line_id
          LIMIT $7`,
         [
           context.tenantId,

@@ -37,5 +37,50 @@ test("tracked n8n financial verification is manual, read-only, and inactive", as
   assert.doesNotMatch(requestDefinitions, /journal|invoice|webhook/i);
   assert.match(raw, /FINANCIAL_PRODUCTION_TARGET_PROHIBITED/);
   assert.match(raw, /HRB_FINANCIAL_STAGING_URL/);
+  assert.match(raw, /HRB_FINANCIAL_STAGING_HOST/);
+  assert.match(raw, /STAGING_HOST_MISMATCH/);
+  assert.match(raw, /IP_LITERAL_TARGET_PROHIBITED/);
   assert.doesNotMatch(raw, /authorization|bearer|api[_-]?key/i);
+
+  const validationNode = workflow.nodes.find(
+    (node) => node.name === "Validate isolated target"
+  );
+  assert.ok(validationNode);
+  const validate = new Function("$json", validationNode.parameters.jsCode);
+  assert.equal(
+    validate({
+      baseUrl: ["https:", "//financial-staging.example.test"].join(""),
+      approvedHost: "financial-staging.example.test"
+    })[0].json.baseUrl,
+    ["https:", "//financial-staging.example.test"].join("")
+  );
+  assert.equal(
+    validate({
+      baseUrl: ["http:", "//localhost:18080"].join(""),
+      approvedHost: "localhost"
+    })[0]
+      .json.baseUrl,
+    ["http:", "//localhost:18080"].join("")
+  );
+  assert.throws(
+    () => validate({
+      baseUrl: ["https:", "//other.example.test"].join(""),
+      approvedHost: "financial-staging.example.test"
+    }),
+    /STAGING_HOST_MISMATCH/
+  );
+  assert.throws(
+    () => validate({
+      baseUrl: ["https:", "//10.0.0.5"].join(""),
+      approvedHost: "10.0.0.5"
+    }),
+    /IP_LITERAL_TARGET_PROHIBITED/
+  );
+  assert.throws(
+    () => validate({
+      baseUrl: ["https:", "//hrb.it.com./"].join(""),
+      approvedHost: "hrb.it.com"
+    }),
+    /FINANCIAL_PRODUCTION_TARGET_PROHIBITED/
+  );
 });

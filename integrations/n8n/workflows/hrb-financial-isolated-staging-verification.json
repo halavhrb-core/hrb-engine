@@ -21,6 +21,12 @@
               "name": "baseUrl",
               "value": "={{ $vars.HRB_FINANCIAL_STAGING_URL }}",
               "type": "string"
+            },
+            {
+              "id": "22222222-2222-4222-8222-222222222223",
+              "name": "approvedHost",
+              "value": "={{ $vars.HRB_FINANCIAL_STAGING_HOST }}",
+              "type": "string"
             }
           ]
         },
@@ -37,7 +43,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const raw = String($json.baseUrl ?? '').trim().replace(/\\/+$/, '');\nif (!raw) throw new Error('HRB_FINANCIAL_STAGING_URL_REQUIRED');\nconst target = new URL(raw);\nconst loopback = target.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(target.hostname);\nif (target.protocol !== 'https:' && !loopback) throw new Error('ISOLATED_HTTPS_OR_LOOPBACK_REQUIRED');\nif (target.hostname === 'hrb.it.com') throw new Error('FINANCIAL_PRODUCTION_TARGET_PROHIBITED');\nif (target.username || target.password || target.search || target.hash) throw new Error('CREDENTIALS_AND_QUERY_PROHIBITED');\nreturn [{ json: { baseUrl: target.toString().replace(/\\/$/, '') } }];"
+        "jsCode": "const raw = String($json.baseUrl ?? '').trim().replace(/\\/+$/, '');\nconst approvedHost = String($json.approvedHost ?? '').trim().toLowerCase();\nif (!raw) throw new Error('HRB_FINANCIAL_STAGING_URL_REQUIRED');\nif (!approvedHost || approvedHost.endsWith('.')) throw new Error('HRB_FINANCIAL_STAGING_HOST_REQUIRED');\nconst target = new URL(raw);\nconst hostname = target.hostname.toLowerCase().replace(/\\.$/, '');\nconst loopbackHost = ['127.0.0.1', 'localhost'].includes(hostname);\nconst loopback = target.protocol === 'http:' && loopbackHost;\nif (target.protocol !== 'https:' && !loopback) throw new Error('ISOLATED_HTTPS_OR_LOOPBACK_REQUIRED');\nif (hostname === 'hrb.it.com') throw new Error('FINANCIAL_PRODUCTION_TARGET_PROHIBITED');\nif (hostname !== approvedHost) throw new Error('STAGING_HOST_MISMATCH');\nif ((/^\\d{1,3}(?:\\.\\d{1,3}){3}$/.test(hostname) || hostname.includes(':')) && !loopbackHost) throw new Error('IP_LITERAL_TARGET_PROHIBITED');\nif (target.username || target.password || target.search || target.hash) throw new Error('CREDENTIALS_AND_QUERY_PROHIBITED');\nreturn [{ json: { baseUrl: target.toString().replace(/\\/$/, '') } }];"
       },
       "id": "44444444-4444-4444-8444-444444444444",
       "name": "Validate isolated target",

@@ -1,82 +1,121 @@
+import { createHash, randomBytes } from "node:crypto";
 import { z } from "zod";
-import { sql } from "drizzle-orm";
+import { sql, type SQL } from "drizzle-orm";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { resolveTenantId } from "../_core/tenant";
 
-async function q<T = Record<string, unknown>>(query: string, params: (string | number | null)[] = []): Promise<T[]> {
+type IntegrationRow = {
+  id: number;
+  tenant_id: string;
+  name: string;
+  integration_type: string;
+  category: string | null;
+  status: string;
+  config: unknown;
+  last_checked_at: Date | string | null;
+  last_check_result: string | null;
+  is_enabled: boolean;
+  created_at: Date | string;
+  updated_at: Date | string;
+};
+type ApiKeyListRow = {
+  id: number;
+  name: string;
+  key_prefix: string;
+  key_hint: string | null;
+  scopes: string[];
+  rate_limit: number;
+  last_used_at: Date | string | null;
+  expires_at: Date | string | null;
+  is_active: boolean;
+  created_at: Date | string;
+};
+
+async function q<T = Record<string, unknown>>(statement: SQL): Promise<T[]> {
   const db = await getDb();
-  if (!db) return [];
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  const result = await db.execute(sql.raw(raw)) as unknown as [T[], unknown];
-  return result[0] ?? [];
+  if (!db) throw new Error("Database unavailable");
+  const result = await db.execute(statement);
+  return result.rows as T[];
+}
+async function exec(statement: SQL): Promise<void> {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  await db.execute(statement);
+}
+async function audit(tenantId: string, actorId: string, action: string, entityId: string, value?: unknown) {
+  await exec(sql`INSERT INTO audit_trail
+    (tenant_id, actor_id, action, entity_type, entity_id, new_value)
+    VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
 
-async function qExec(query: string, params: (string | number | null)[] = []): Promise<void> {
-  const db = await getDb();
-  if (!db) return;
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  await db.execute(sql.raw(raw));
-}
+const connectionStatus = z.enum(["NOT_CONFIGURED", "TESTING", "ACTIVE", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
 
 export const integrationsRouter = router({
-  list: protectedProcedure.query(async () => {
-    return q("SELECT * FROM integration_registry ORDER BY category, name");
+  list: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    return q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY category, name`);
   }),
 
-  updateStatus: protectedProcedure.input(z.object({
-    id: z.number(),
-    status: z.string(),
-  })).mutation(async ({ input }) => {
-    const db = await getDb();
-    if (db) await db.execute(sql.raw(`UPDATE integration_registry SET status='${input.status}', last_checked_at=NOW() WHERE id=${input.id}`));
+  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: connectionStatus })).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const status = input.status === "INACTIVE" ? "DISABLED" : input.status;
+    await exec(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
+      last_check_result = ${status}, updated_at = NOW()
+      WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+    await audit(tenantId, ctx.user.openId, "INTEGRATION_STATUS_UPDATED", String(input.id), { status });
     return { success: true };
   }),
 
-  listApiKeys: protectedProcedure.query(async () => {
-    return q("SELECT id,name,key_prefix,scopes,rate_limit,last_used_at,expires_at,is_active,created_at FROM api_keys WHERE tenant_id=1 ORDER BY created_at DESC");
+  listApiKeys: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    return q<ApiKeyListRow>(sql`SELECT id, name, key_prefix, key_hint, scopes, rate_limit,
+      last_used_at, expires_at, is_active, created_at
+      FROM api_keys WHERE tenant_id = ${tenantId} ORDER BY created_at DESC`);
   }),
 
   createApiKey: protectedProcedure.input(z.object({
-    name: z.string().min(2),
-    scopes: z.array(z.string()).default([]),
-    rateLimit: z.number().default(1000),
-    expiresAt: z.string().optional(),
-  })).mutation(async ({ input }) => {
-    const rawKey = `hrb_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+    name: z.string().min(2).max(128),
+    scopes: z.array(z.string().min(1).max(128)).max(50).default([]),
+    rateLimit: z.number().int().min(1).max(1000000).default(1000),
+    expiresAt: z.string().datetime().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const rawKey = `hrb_${randomBytes(32).toString("base64url")}`;
     const prefix = rawKey.slice(0, 12);
-    const hash = Buffer.from(rawKey).toString("base64");
-    const scopesJson = JSON.stringify(input.scopes).replace(/'/g, "''");
-    await qExec(
-      `INSERT INTO api_keys (tenant_id,name,key_hash,key_prefix,scopes,rate_limit,expires_at) VALUES (1,'${input.name.replace(/'/g,"''")}','${hash}','${prefix}','${scopesJson}',${input.rateLimit},${input.expiresAt ? `'${input.expiresAt}'` : 'NULL'})`
-    );
-    return { success: true, key: rawKey, prefix };
+    const hint = rawKey.slice(-4);
+    const hash = createHash("sha256").update(rawKey, "utf8").digest("hex");
+    const rows = await q<{ id: number }>(sql`INSERT INTO api_keys
+      (tenant_id, name, key_hash, key_prefix, key_hint, scopes, rate_limit,
+       expires_at, created_by, is_active)
+      VALUES (${tenantId}, ${input.name}, ${hash}, ${prefix}, ${hint},
+        ${JSON.stringify(input.scopes)}::jsonb, ${input.rateLimit},
+        ${input.expiresAt ? new Date(input.expiresAt) : null}, ${ctx.user.openId}, true)
+      RETURNING id`);
+    const id = rows[0]?.id;
+    if (!id) throw new Error("API key insert failed");
+    await audit(tenantId, ctx.user.openId, "API_KEY_CREATED", String(id), { prefix, scopes: input.scopes });
+    return { success: true, id, key: rawKey, prefix, hint };
   }),
 
-  revokeApiKey: protectedProcedure.input(z.object({ id: z.number() })).mutation(async ({ input }) => {
-    const db = await getDb();
-    if (db) await db.execute(sql.raw(`UPDATE api_keys SET is_active=0 WHERE id=${input.id}`));
+  revokeApiKey: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    await exec(sql`UPDATE api_keys SET is_active = false WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+    await audit(tenantId, ctx.user.openId, "API_KEY_REVOKED", String(input.id));
     return { success: true };
   }),
 
-  getStats: protectedProcedure.query(async () => {
-    const ir = await q<{ total: number; active: number; not_configured: number }>(
-      "SELECT COUNT(*) as total, SUM(CASE WHEN status='ACTIVE' THEN 1 ELSE 0 END) as active, SUM(CASE WHEN status='NOT_CONFIGURED' THEN 1 ELSE 0 END) as not_configured FROM integration_registry WHERE tenant_id=1"
-    );
-    const ak = await q<{ total_keys: number; active_keys: number }>(
-      "SELECT COUNT(*) as total_keys, SUM(CASE WHEN is_active=1 THEN 1 ELSE 0 END) as active_keys FROM api_keys WHERE tenant_id=1"
-    );
-    return { ...(ir[0] ?? {}), ...(ak[0] ?? {}) };
+  getStats: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const integrations = await q<{ total: number; active: number; not_configured: number }>(sql`SELECT
+      COUNT(*)::int AS total,
+      COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
+      COUNT(*) FILTER (WHERE status = 'NOT_CONFIGURED')::int AS not_configured
+      FROM integration_registry WHERE tenant_id = ${tenantId}`);
+    const keys = await q<{ total_keys: number; active_keys: number }>(sql`SELECT
+      COUNT(*)::int AS total_keys,
+      COUNT(*) FILTER (WHERE is_active = true)::int AS active_keys
+      FROM api_keys WHERE tenant_id = ${tenantId}`);
+    return { ...(integrations[0] ?? {}), ...(keys[0] ?? {}) };
   }),
 });

@@ -1,0 +1,238 @@
+=== HRB SECURITY INSPECTION ===
+DATE: 2026-07-13T22:04:22+00:00
+
+=== EXACT OPERATING SYSTEM ===
+NAME="AlmaLinux"
+VERSION="8.10 (Cerulean Leopard)"
+ID="almalinux"
+VERSION_ID="8.10"
+PRETTY_NAME="AlmaLinux 8.10 (Cerulean Leopard)"
+
+=== FIREWALL ACTIVE ZONES ===
+docker
+  interfaces: docker0
+public
+  interfaces: eth0
+
+=== FIREWALL COMPLETE RULES ===
+block
+  target: %%REJECT%%
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+dmz
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: ssh
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+docker (active)
+  target: ACCEPT
+  icmp-block-inversion: no
+  interfaces: docker0
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+drop
+  target: DROP
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+external
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: ssh
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: yes
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+home
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+internal
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client mdns samba-client ssh
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+nm-shared
+  target: ACCEPT
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: dhcp dns ssh
+  ports: 
+  protocols: icmp ipv6-icmp
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+	rule priority="32767" reject
+
+public (active)
+  target: default
+  icmp-block-inversion: no
+  interfaces: eth0
+  sources: 
+  services: cockpit dhcpv6-client http https ssh
+  ports: 8000/tcp 8800/tcp 9443/tcp 19999/tcp 80/tcp 8200/tcp 9090/tcp 54678/tcp
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+trusted
+  target: ACCEPT
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: 
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+work
+  target: default
+  icmp-block-inversion: no
+  interfaces: 
+  sources: 
+  services: cockpit dhcpv6-client ssh
+  ports: 
+  protocols: 
+  forward: no
+  masquerade: no
+  forward-ports: 
+  source-ports: 
+  icmp-blocks: 
+  rich rules: 
+
+
+=== FAIL2BAN GENERAL STATUS ===
+Status
+|- Number of jail:	1
+`- Jail list:	sshd
+
+=== FAIL2BAN SSHD STATUS ===
+Status for the jail: sshd
+|- Filter
+|  |- Currently failed:	0
+|  |- Total failed:	480
+|  `- Journal matches:	_SYSTEMD_UNIT=sshd.service + _COMM=sshd
+`- Actions
+   |- Currently banned:	1
+   |- Total banned:	4
+   `- Banned IP list:	189.190.244.176
+
+=== LISTENING SERVICES WITH PROGRAM NAMES ===
+Netid State  Recv-Q Send-Q Local Address:Port  Peer Address:PortProcess                             
+udp   UNCONN 0      0          127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=132))
+udp   UNCONN 0      0              [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=119))
+tcp   LISTEN 0      128          0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1800,fd=3))     
+tcp   LISTEN 0      2048       127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=157))
+tcp   LISTEN 0      2048       127.0.0.1:19999      0.0.0.0:*    users:(("netdata",pid=1072,fd=7))  
+tcp   LISTEN 0      128             [::]:22            [::]:*    users:(("sshd",pid=1800,fd=4))     
+tcp   LISTEN 0      2048           [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=139))
+tcp   LISTEN 0      2048           [::1]:19999         [::]:*    users:(("netdata",pid=1072,fd=6))  
+
+=== DOCKER PUBLISHED PORTS ===
+NAMES     IMAGE     STATUS    PORTS
+
+=== RECENT SUCCESSFUL LOGINS ===
+root     pts/0        64.65.104.179    Mon Jul 13 22:00:08 2026   still logged in
+root     pts/0        64.65.104.179    Mon Jul 13 21:51:07 2026 - Mon Jul 13 21:58:51 2026  (00:07)
+root     pts/0        151.255.0.161    Mon Jul 13 20:36:15 2026 - Mon Jul 13 20:42:03 2026  (00:05)
+root     pts/0        151.255.0.161    Mon Jul 13 20:35:51 2026 - Mon Jul 13 20:35:59 2026  (00:00)
+root     tty1                          Mon Jul 13 20:14:26 2026   still logged in
+reboot   system boot  4.18.0-553.137.1 Mon Jul 13 16:07:55 2026   still running
+reboot   system boot  4.18.0-553.137.1 Mon Jul 13 19:54:57 2026 - Mon Jul 13 19:55:33 2026  (00:00)
+reboot   system boot  4.18.0-553.137.1 Mon Jul 13 19:47:19 2026 - Mon Jul 13 19:50:39 2026  (00:03)
+reboot   system boot  4.18.0-553.137.1 Mon Jul 13 19:46:33 2026 - Mon Jul 13 19:47:11 2026  (00:00)
+reboot   system boot  4.18.0-553.137.1 Mon Jul 13 06:38:25 2026 - Mon Jul 13 19:46:26 2026  (13:08)
+
+wtmp begins Wed Jun 24 08:45:05 2026
+
+=== ROOT AUTHORIZED KEYS COUNT ===
+0 - NO ROOT SSH KEY FILE
+
+=== PRIVILEGED USERS ===
+root
+
+=== SSH CONFIGURATION VALIDATION ===
+SSHD_CONFIG_VALID
+
+HRB_SECURITY_INSPECTION_COMPLETE

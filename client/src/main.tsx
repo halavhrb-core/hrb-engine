@@ -15,7 +15,6 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
   if (typeof window === "undefined") return;
 
   const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
-
   if (!isUnauthorized) return;
 
   startLogin();
@@ -43,23 +42,28 @@ const trpcClient = trpc.createClient({
       url: "/api/trpc",
       transformer: superjson,
       headers() {
-        // Preview auto-login fallback: when the browser blocks iframe cookies
-        // (Safari ITP / private browsing / WebView), the runtime mirrors the
-        // session into sessionStorage so we can forward it as a Bearer token.
-        // The regular OAuth cookie flow keeps working and takes priority server-side.
         try {
+          // HRB OTP/OAuth sessions are stored as explicit access tokens.
+          // Sending this token fixes the previous split where REST auth worked
+          // but tRPC data calls silently fell back to an unrelated preview cookie.
+          const accessToken = localStorage.getItem("hrb_token");
+          if (accessToken && accessToken !== "session_active") {
+            return { Authorization: `Bearer ${accessToken}` };
+          }
+
+          // Preview compatibility: when Safari/WebView blocks iframe cookies,
+          // the runtime mirrors the Manus session cookie into sessionStorage.
           const raw = sessionStorage.getItem("manus-cookie");
           if (raw) {
             const prefix = `${COOKIE_NAME}=`;
             const pair = raw.split(";").find(s => s.trim().startsWith(prefix));
             const token = pair?.trim().slice(prefix.length);
-            if (token) {
-              return { Authorization: `Bearer ${token}` };
-            }
+            if (token) return { Authorization: `Bearer ${token}` };
           }
         } catch {
-          // sessionStorage unavailable
+          // Browser storage can be unavailable in locked-down contexts.
         }
+
         return {};
       },
       fetch(input, init) {

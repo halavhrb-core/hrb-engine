@@ -1,0 +1,9 @@
+{
+  "name": "@hrb/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hrb/contracts": "0.1.0"
+  }
+}

@@ -2,12 +2,15 @@ import "dotenv/config";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
+import cookieParser from "cookie-parser";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerStorageProxy } from "./storageProxy";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { authRouter } from "../auth/router";
+import { integrationsRouter } from "../integrations/router";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -34,8 +37,17 @@ async function startServer() {
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
+  app.use(cookieParser());
+
   registerStorageProxy(app);
   registerOAuthRoutes(app);
+
+  // HRB Auth API (OAuth callbacks, OTP, sessions, RBAC)
+  app.use("/api/auth", authRouter);
+
+  // Integrations status API
+  app.use("/api/integrations", integrationsRouter);
+
   // tRPC API
   app.use(
     "/api/trpc",

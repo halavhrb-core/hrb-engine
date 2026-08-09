@@ -16,30 +16,29 @@ const navGroups = [
   {
     label: "اللوجستيات",
     items: [
-      { path: "/logistics/fleet", label: "الأسطول", icon: Truck },
-      { path: "/logistics/drivers", label: "السائقون", icon: UserCircle },
-      { path: "/shipments", label: "الشحنات", icon: Package },
-      { path: "/trips", label: "الرحلات", icon: MapPin },
-      { path: "/customers", label: "العملاء", icon: Users },
+      { path: "/sectors/logistics", label: "الأسطول", icon: Truck },
+      { path: "/sectors/logistics", label: "الشحنات", icon: Package },
+      { path: "/sectors/logistics", label: "الرحلات", icon: MapPin },
+      { path: "/sectors/crm", label: "العملاء", icon: Users },
     ]
   },
   {
     label: "الموارد البشرية",
     items: [
-      { path: "/employees", label: "الموظفون", icon: UserCheck },
+      { path: "/sectors/hr", label: "الموظفون", icon: UserCheck },
     ]
   },
   {
     label: "المالية",
     items: [
-      { path: "/invoices", label: "الفواتير", icon: FileText },
-      { path: "/spare-parts", label: "قطع الغيار", icon: Wrench },
+      { path: "/sectors/accounting", label: "الفواتير", icon: FileText },
+      { path: "/sectors/inventory", label: "قطع الغيار", icon: Wrench },
     ]
   },
   {
     label: "الإدارة",
     items: [
-      { path: "/settings/ai", label: "إعدادات AI", icon: Settings },
+      { path: "/settings/ai-providers", label: "إعدادات AI", icon: Settings },
       { path: "/admin/readiness", label: "جاهزية الإطلاق", icon: BarChart3 },
     ]
   },
@@ -47,10 +46,10 @@ const navGroups = [
 
 const bottomNavItems = [
   { path: "/dashboard", label: "الرئيسية", icon: Home },
-  { path: "/shipments", label: "الشحنات", icon: Package },
-  { path: "/logistics/fleet", label: "الأسطول", icon: Truck },
-  { path: "/customers", label: "العملاء", icon: Users },
-  { path: "/invoices", label: "الفواتير", icon: FileText },
+  { path: "/sectors/logistics", label: "الشحنات", icon: Package },
+  { path: "/sectors/logistics", label: "الأسطول", icon: Truck },
+  { path: "/sectors/crm", label: "العملاء", icon: Users },
+  { path: "/sectors/accounting", label: "الفواتير", icon: FileText },
 ];
 
 export default function HRBLayout({ children }: { children: React.ReactNode }) {

@@ -1,0 +1,53 @@
+{
+  "task_id": "HRB-AI-AGENT-CONNECTIVITY-20260807-002",
+  "parent_task_id": "HRB-PRIVATE-SOURCE-AGENTS-20260807-001",
+  "objective": "Expose clear owner selection for HRB private agents and connect every currently available AI provider/orchestrator using existing credentials without exposing secrets or opening an unauthenticated public AI gateway",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "base_sha": "c27f4149f9af496c58199f5feafe60643b46cffe",
+  "expected_sha": "c58b66dbd443408ad4b5c0abae7af3bad917d1df",
+  "assigned_executor": "HRB Central",
+  "connector": "GitHub+n8n",
+  "status": "COMPLETED",
+  "approval_state": "OWNER_REQUESTED_CONNECT_AVAILABLE_PROVIDERS",
+  "attempt": 1,
+  "max_attempts": 3,
+  "idempotency_key": "HRB-AI-AGENT-CONNECTIVITY-20260807-V1",
+  "created_at": "2026-08-07T06:05:00+03:00",
+  "started_at": "2026-08-07T06:05:00+03:00",
+  "heartbeat_at": "2026-08-07T06:30:00+03:00",
+  "finished_at": "2026-08-07T06:30:00+03:00",
+  "completed_steps": [
+    "Verified canonical repository, branch, source-bound agent runtime and PR head",
+    "Verified eight private owner agent definitions and five source gates",
+    "Added /admin/agents owner console for automatic or explicit agent selection, role descriptions, evidence and refusal status",
+    "Changed owner source-agent list/ask/health to admin-only access that can use canonical file evidence without fabricating a tenant; tenant PostgreSQL evidence is added only for a server-verified membership",
+    "Committed selectable-agent implementation at c58b66dbd443408ad4b5c0abae7af3bad917d1df",
+    "Canonical HRB705 deployment gate completed with exit code 0 and VERIFIED_SHA=c58b66dbd443408ad4b5c0abae7af3bad917d1df",
+    "Verified existing n8n OpenAI, DeepSeek and Anthropic credential records without revealing secret values",
+    "Configured internal n8n AI router with OpenAI gpt-5-mini, DeepSeek deepseek-reasoner and Claude review nodes",
+    "Disabled the unauthenticated public AI webhook and added an internal Execute Workflow Trigger restricted to workflowsFromSameOwner",
+    "Published the AI router as an internal n8n subworkflow",
+    "Checked the usable OpenAI n8n credential for Codex models; no Codex model was exposed by model discovery so Codex execution nodes remain disabled",
+    "Checked n8n credentials for Gemini; no Gemini credential exists so Gemini remains a prepared inactive slot",
+    "Tested stored alternative OpenAI credential records safely; authentication failures were observed and those credentials are not used"
+  ],
+  "remaining_steps": [],
+  "blockers": [],
+  "result": "All currently usable connections were established safely: eight HRB private agents are selectable inside the owner portal; n8n is the orchestration layer; OpenAI, DeepSeek and Claude are wired internally. Codex and Gemini are intentionally not claimed as connected because required model access/credential evidence is absent.",
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/c58b66dbd443408ad4b5c0abae7af3bad917d1df",
+    "https://github.com/halavhrb-core/hrb-engine/pull/7",
+    "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/client/src/pages/admin/AgentConsole.tsx",
+    "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/server/routers/sourceAgent.ts",
+    "https://hrb-smart-business-house.app.n8n.cloud/workflow/BioPezOcHGJVfapm"
+  ],
+  "rollback_reference": "Revert commit c58b66dbd443408ad4b5c0abae7af3bad917d1df and unpublish n8n workflow BioPezOcHGJVfapm if required",
+  "progress_percent": 100,
+  "optional_external_extensions": [
+    "Gemini: add a Google Gemini credential securely, then enable and test the prepared slot",
+    "Codex: use an OpenAI API project/credential that exposes a currently supported Codex model, then enable and test the prepared slot",
+    "Platform-to-n8n provider execution: add an authenticated server-to-n8n channel before exposing provider execution from HRB UI",
+    "Claude review tasks 5-6 remain a separate audit/red-team work item"
+  ]
+}

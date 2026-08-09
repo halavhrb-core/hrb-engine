@@ -1,0 +1,554 @@
+===== HRB SERVER AUDIT =====
+DATE: Thu Jul 16 21:19:01 UTC 2026
+
+===== USER =====
+root
+uid=0(root) gid=0(root) groups=0(root)
+
+===== SYSTEM =====
+Linux HRB705 4.18.0-553.137.1.el8_10.x86_64 #1 SMP Mon Jun 22 07:09:26 EDT 2026 x86_64 x86_64 x86_64 GNU/Linux
+NAME="AlmaLinux"
+VERSION="8.10 (Cerulean Leopard)"
+ID="almalinux"
+ID_LIKE="rhel centos fedora"
+VERSION_ID="8.10"
+PLATFORM_ID="platform:el8"
+PRETTY_NAME="AlmaLinux 8.10 (Cerulean Leopard)"
+ANSI_COLOR="0;34"
+LOGO="fedora-logo-icon"
+CPE_NAME="cpe:/o:almalinux:almalinux:8::baseos"
+HOME_URL="https://almalinux.org/"
+DOCUMENTATION_URL="https://wiki.almalinux.org/"
+BUG_REPORT_URL="https://bugs.almalinux.org/"
+
+ALMALINUX_MANTISBT_PROJECT="AlmaLinux-8"
+ALMALINUX_MANTISBT_PROJECT_VERSION="8.10"
+REDHAT_SUPPORT_PRODUCT="AlmaLinux"
+REDHAT_SUPPORT_PRODUCT_VERSION="8.10"
+SUPPORT_END=2029-06-01
+
+===== STORAGE =====
+Filesystem      Size  Used Avail Use% Mounted on
+devtmpfs        5.9G     0  5.9G   0% /dev
+tmpfs           5.9G  556K  5.9G   1% /dev/shm
+tmpfs           5.9G  106M  5.8G   2% /run
+tmpfs           5.9G     0  5.9G   0% /sys/fs/cgroup
+/dev/sda2       237G   19G  206G   9% /
+tmpfs           1.2G     0  1.2G   0% /run/user/0
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/6a68ae18aafa4fdf9eefaffe6004bb8f28daafaccab4604ad81369310d7e6ff1
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/0ca732a5a6e7055efe6a769e2e2e6beda4fb006e33d148057ddd1be3e125dcef
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/1758d937ee86500412afe9b7fa0eeaf348362d9e95bd08ad6cff95868ba6ea3b
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/cea192db40622fdd23e37b20adc441283a3e2e276eb39e1cf753eaaec33a0547
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/a379099c5eee460581961954356799a47fdda992c42dc343e25017cc46f02402
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/5144a010a2de6ff86ed07485cd034a929d33af478ba9fc701a883c3c8cc6895d
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/7e2fcc913366eb1ccf0c3d7d1c3f08010837132d208b42b5fd0a01c06322086e
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/027a9ec3c020dca5d4a48dbb74e5245036241f86f16149696f9477af4ae6bbd0
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/839b245099212ba97563ad7cb2b233fae03a0c606d4bde396b52850d3e360f92
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/e583edbdbd547a8e41156ebf7b20d3b2fc6e90531de23652e92c7a159c7a03ee
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/6067e1f5fb99c2393dc159aae4f6866e1466d21919c08ac4e8f8f2c001156f8d
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/36935c19553b1ce53371affe6d9b2fd633299666734a8e7b05898cb897d6bb63
+overlay         237G   19G  206G   9% /var/lib/docker/rootfs/overlayfs/6f4679c336295f637adb61d40446dc12afbcf96f2f05486d6ddc96ebe7c4b134
+
+===== MEMORY =====
+              total        used        free      shared  buff/cache   available
+Mem:          11984        3379         219         232        8384        8058
+Swap:             0           0           0
+
+===== NETWORK =====
+1: lo: <LOOPBACK,UP,LOWER_UP> mtu 65536 qdisc noqueue state UNKNOWN group default qlen 1000
+    link/loopback 00:00:00:00:00:00 brd 00:00:00:00:00:00
+    inet 127.0.0.1/8 scope host lo
+       valid_lft forever preferred_lft forever
+    inet6 ::1/128 scope host 
+       valid_lft forever preferred_lft forever
+2: eth0: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc fq_codel state UP group default qlen 1000
+    link/ether 00:16:3c:fe:f5:d8 brd ff:ff:ff:ff:ff:ff
+    altname enp0s3
+    altname ens3
+    inet 209.74.88.63/24 brd 209.74.88.255 scope global noprefixroute eth0
+       valid_lft forever preferred_lft forever
+    inet6 fe80::216:3cff:fefe:f5d8/64 scope link 
+       valid_lft forever preferred_lft forever
+3: docker0: <NO-CARRIER,BROADCAST,MULTICAST,UP> mtu 1500 qdisc noqueue state DOWN group default 
+    link/ether 4e:e4:cb:22:f1:d8 brd ff:ff:ff:ff:ff:ff
+    inet 172.17.0.1/16 brd 172.17.255.255 scope global docker0
+       valid_lft forever preferred_lft forever
+5: br-104142a1c138: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether e6:0e:27:78:c2:45 brd ff:ff:ff:ff:ff:ff
+    inet 172.18.0.1/16 brd 172.18.255.255 scope global br-104142a1c138
+       valid_lft forever preferred_lft forever
+    inet6 fe80::e40e:27ff:fe78:c245/64 scope link 
+       valid_lft forever preferred_lft forever
+6: vethb6b1b28@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-104142a1c138 state UP group default 
+    link/ether fe:3a:90:1f:93:cb brd ff:ff:ff:ff:ff:ff link-netnsid 0
+    inet6 fe80::fc3a:90ff:fe1f:93cb/64 scope link 
+       valid_lft forever preferred_lft forever
+8: tailscale0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1280 qdisc fq_codel state UNKNOWN group default qlen 500
+    link/none 
+    inet 100.116.246.46/32 scope global tailscale0
+       valid_lft forever preferred_lft forever
+    inet6 fd7a:115c:a1e0::de01:f6b2/128 scope global 
+       valid_lft forever preferred_lft forever
+    inet6 fe80::a22:ea6d:e442:a211/64 scope link stable-privacy 
+       valid_lft forever preferred_lft forever
+9: br-8aa39eef05df: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue state UP group default 
+    link/ether 72:4b:32:a4:c6:ab brd ff:ff:ff:ff:ff:ff
+    inet 172.19.0.1/16 brd 172.19.255.255 scope global br-8aa39eef05df
+       valid_lft forever preferred_lft forever
+    inet6 fe80::704b:32ff:fea4:c6ab/64 scope link 
+       valid_lft forever preferred_lft forever
+10: vethd052567@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 8a:3f:45:7f:89:d3 brd ff:ff:ff:ff:ff:ff link-netnsid 2
+    inet6 fe80::883f:45ff:fe7f:89d3/64 scope link 
+       valid_lft forever preferred_lft forever
+11: veth9159953@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether c2:97:47:f6:84:84 brd ff:ff:ff:ff:ff:ff link-netnsid 3
+    inet6 fe80::c097:47ff:fef6:8484/64 scope link 
+       valid_lft forever preferred_lft forever
+12: veth8d44e80@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 8a:33:70:88:6c:82 brd ff:ff:ff:ff:ff:ff link-netnsid 4
+    inet6 fe80::8833:70ff:fe88:6c82/64 scope link 
+       valid_lft forever preferred_lft forever
+13: veth45e984c@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 2e:79:61:77:88:24 brd ff:ff:ff:ff:ff:ff link-netnsid 5
+    inet6 fe80::2c79:61ff:fe77:8824/64 scope link 
+       valid_lft forever preferred_lft forever
+14: veth9c00103@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 4a:95:af:16:8a:8f brd ff:ff:ff:ff:ff:ff link-netnsid 6
+    inet6 fe80::4895:afff:fe16:8a8f/64 scope link 
+       valid_lft forever preferred_lft forever
+15: veth58f12cc@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether d2:7f:e1:3d:20:49 brd ff:ff:ff:ff:ff:ff link-netnsid 7
+    inet6 fe80::d07f:e1ff:fe3d:2049/64 scope link 
+       valid_lft forever preferred_lft forever
+16: vetha2fafc9@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 56:27:77:6e:21:bd brd ff:ff:ff:ff:ff:ff link-netnsid 8
+    inet6 fe80::5427:77ff:fe6e:21bd/64 scope link 
+       valid_lft forever preferred_lft forever
+17: vethc016101@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 16:68:de:92:c2:59 brd ff:ff:ff:ff:ff:ff link-netnsid 9
+    inet6 fe80::1468:deff:fe92:c259/64 scope link 
+       valid_lft forever preferred_lft forever
+18: veth58b3f93@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 76:d5:11:52:03:78 brd ff:ff:ff:ff:ff:ff link-netnsid 10
+    inet6 fe80::74d5:11ff:fe52:378/64 scope link 
+       valid_lft forever preferred_lft forever
+19: veth173cd14@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether fe:4c:8b:be:1f:8f brd ff:ff:ff:ff:ff:ff link-netnsid 11
+    inet6 fe80::fc4c:8bff:febe:1f8f/64 scope link 
+       valid_lft forever preferred_lft forever
+20: veth620a331@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-8aa39eef05df state UP group default 
+    link/ether 92:5a:0f:75:dc:20 brd ff:ff:ff:ff:ff:ff link-netnsid 12
+    inet6 fe80::905a:fff:fe75:dc20/64 scope link 
+       valid_lft forever preferred_lft forever
+22: vethf05087a@if2: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500 qdisc noqueue master br-104142a1c138 state UP group default 
+    link/ether 82:c4:99:b4:d1:a8 brd ff:ff:ff:ff:ff:ff link-netnsid 1
+    inet6 fe80::80c4:99ff:feb4:d1a8/64 scope link 
+       valid_lft forever preferred_lft forever
+
+===== OPEN PORTS =====
+Netid State  Recv-Q Send-Q               Local Address:Port  Peer Address:PortProcess                                  
+udp   UNCONN 0      0                          0.0.0.0:41641      0.0.0.0:*    users:(("tailscaled",pid=84536,fd=22))  
+udp   UNCONN 0      0                        127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=132))     
+udp   UNCONN 0      0                        127.0.0.1:323        0.0.0.0:*    users:(("chronyd",pid=703,fd=5))        
+udp   UNCONN 0      0                             [::]:41641         [::]:*    users:(("tailscaled",pid=84536,fd=21))  
+udp   UNCONN 0      0                            [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=119))     
+udp   UNCONN 0      0                            [::1]:323           [::]:*    users:(("chronyd",pid=703,fd=6))        
+tcp   LISTEN 0      128                        0.0.0.0:22         0.0.0.0:*    users:(("sshd",pid=1800,fd=3))          
+tcp   LISTEN 0      2048                100.116.246.46:8443       0.0.0.0:*    users:(("tailscaled",pid=84536,fd=31))  
+tcp   LISTEN 0      2048                100.116.246.46:443        0.0.0.0:*    users:(("tailscaled",pid=84536,fd=24))  
+tcp   LISTEN 0      2048                     127.0.0.1:8443       0.0.0.0:*    users:(("docker-proxy",pid=87950,fd=9)) 
+tcp   LISTEN 0      2048                     127.0.0.1:8125       0.0.0.0:*    users:(("netdata",pid=1072,fd=157))     
+tcp   LISTEN 0      2048                     127.0.0.1:19999      0.0.0.0:*    users:(("netdata",pid=1072,fd=7))       
+tcp   LISTEN 0      2048                     127.0.0.1:8000       0.0.0.0:*    users:(("docker-proxy",pid=87924,fd=9)) 
+tcp   LISTEN 0      2048                100.116.246.46:53866      0.0.0.0:*    users:(("tailscaled",pid=84536,fd=26))  
+tcp   LISTEN 0      2048                     127.0.0.1:5678       0.0.0.0:*    users:(("docker-proxy",pid=159880,fd=9))
+tcp   LISTEN 0      128                           [::]:22            [::]:*    users:(("sshd",pid=1800,fd=4))          
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:8443          [::]:*    users:(("tailscaled",pid=84536,fd=29))  
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:443           [::]:*    users:(("tailscaled",pid=84536,fd=28))  
+tcp   LISTEN 0      2048                         [::1]:8125          [::]:*    users:(("netdata",pid=1072,fd=139))     
+tcp   LISTEN 0      2048   [fd7a:115c:a1e0::de01:f6b2]:42942         [::]:*    users:(("tailscaled",pid=84536,fd=27))  
+tcp   LISTEN 0      2048                         [::1]:19999         [::]:*    users:(("netdata",pid=1072,fd=6))       
+
+===== WEB PROCESSES =====
+root         711  0.0  0.4 673436 59388 ?        Ssl  Jul13   0:01 /usr/libexec/platform-python -s /usr/sbin/firewalld --nofork --nopid
+root         732  0.2  0.2 620216 30716 ?        Ssl  Jul13   9:22 /usr/libexec/platform-python -Es /usr/sbin/tuned -l -P
+root         739  0.2  0.5 839108 69712 ?        Ssl  Jul13  11:42 /usr/bin/python3.6 -s /usr/bin/fail2ban-server -xf start
+apache     64273  0.0  0.1 548172 12848 ?        S    Jul14   0:00 php-fpm: pool www
+apache     64274  0.0  0.1 548172 12848 ?        S    Jul14   0:00 php-fpm: pool www
+apache     64275  0.0  0.1 548172 12848 ?        S    Jul14   0:00 php-fpm: pool www
+apache     64276  0.0  0.1 548172 12848 ?        S    Jul14   0:00 php-fpm: pool www
+apache     64277  0.0  0.1 548172 12848 ?        S    Jul14   0:00 php-fpm: pool www
+root       64802  1.0  2.2 3437072 277080 ?      Ssl  Jul14  42:21 /usr/bin/dockerd -H fd:// --containerd=/run/containerd/containerd.sock
+root       87495  0.3  1.0 22650644 132628 ?     Ssl  Jul14  14:44 node dist/server/server.js
+1001       87523  0.0  0.3 395744 43004 ?        Ss   Jul14   0:00 nginx: master process /usr/local/openresty/nginx/sbin/nginx -p /usr/local/kong -c nginx.conf
+root       87924  0.0  0.0 1753204 12196 ?       Sl   Jul14   0:00 /usr/bin/docker-proxy -proto tcp -host-ip 127.0.0.1 -host-port 8000 -container-ip 172.19.0.10 -container-port 8000 -use-listen-fd
+root       87950  0.0  0.1 1753204 12420 ?       Sl   Jul14   0:00 /usr/bin/docker-proxy -proto tcp -host-ip 127.0.0.1 -host-port 8443 -container-ip 172.19.0.10 -container-port 8443 -use-listen-fd
+root       88467  0.0  1.7 1786972 217204 ?      Ssl  Jul14   0:48 node dist/start/server.js
+1001       89566  0.1  1.0 2583380 124764 ?      S    Jul14   5:02 nginx: worker process
+1001       89567  0.1  0.9 2581192 122104 ?      S    Jul14   4:55 nginx: worker process
+1001       89568  0.1  0.9 2581320 121992 ?      S    Jul14   4:47 nginx: worker process
+1001       89570  0.1  0.9 2581320 122148 ?      S    Jul14   4:49 nginx: worker process
+1001       89571  0.1  0.9 2581252 122140 ?      S    Jul14   4:51 nginx: worker process
+1001       89572  0.1  0.9 2581384 122200 ?      S    Jul14   4:46 nginx: worker process
+1001       89573  0.1  0.9 2581384 122232 ?      S    Jul14   4:43 nginx: worker process
+1001       89574  0.1  0.9 2581452 122612 ?      S    Jul14   4:47 nginx: worker process
+root       89777  0.5  1.9 3196164 234984 ?      Sl   Jul14  21:19 /app/erts-15.2.1/bin/beam.smp -P 1000000 -zdbbl 2097151 -e 65536 -JPperf true -- -root /app -bindir /app/erts-15.2.1/bin -progname erl -- -home /root -- -proto_dist inet_tcp -- -noshell -s elixir start_cli -mode embedded -setcookie 5mafYHEIKeDrIJBGwpHoLivmNL43MsUXpbY73lzq -name supavisor@027a9ec3c020 -config /app/releases/2.9.5/sys -boot /app/releases/2.9.5/start -boot_var RELEASE_LIB /app/lib -kernel inet_dist_listen_min 20000 -kernel inet_dist_listen_max 21000 -kernel inet_dist_connect_options [{sndbuf,256000},{recbuf,512000},{buffer,512000},{nodelay,true}] -kernel inet_dist_listen_options [{sndbuf,256000},{recbuf,512000},{buffer,512000},{nodelay,true}] -- -- -- -- -extra --no-halt
+hrbadmin  159830  0.0  0.0    864     4 ?        Ss   Jul14   0:06 tini -- /docker-entrypoint.sh
+root      159880  0.0  0.0 1753204 12208 ?       Sl   Jul14   0:00 /usr/bin/docker-proxy -proto tcp -host-ip 127.0.0.1 -host-port 5678 -container-ip 172.18.0.3 -container-port 5678 -use-listen-fd
+hrbadmin  159894  0.0  2.4 18644860 303560 ?     Sl   Jul14   3:25 node /usr/local/bin/n8n
+hrbadmin  160213  0.0  1.0 9534460 133060 ?      Sl   Jul14   2:38 node --disallow-code-generation-from-strings --disable-proto=delete /usr/local/lib/node_modules/n8n/node_modules/.pnpm/@n8n+task-runner@file+packages+@n8n+task-runner_@opentelemetry+api@1.9.0_@opentelemetry_bd25ea1f047b3163759a25985b9c52da/node_modules/@n8n/task-runner/dist/start.js
+systemd+ 2383489  0.0  0.1 219532 19652 ?        Ss   20:33   0:00 postgres: n8n n8n 172.18.0.3(58952) idle
+
+===== DOCKER =====
+CONTAINER ID   IMAGE                                    COMMAND                  CREATED      STATUS                PORTS                                                                              NAMES
+6f4679c33629   docker.n8n.io/n8nio/n8n:latest           "tini -- /docker-ent…"   2 days ago   Up 2 days             127.0.0.1:5678->5678/tcp                                                           hrb-n8n
+6067e1f5fb99   supabase/storage-api:v1.60.4             "docker-entrypoint.s…"   2 days ago   Up 2 days (healthy)   5000/tcp                                                                           supabase-storage
+36935c19553b   supabase/edge-runtime:v1.74.0            "edge-runtime start …"   2 days ago   Up 2 days (healthy)                                                                                      supabase-edge-functions
+7e2fcc913366   supabase/realtime:v2.102.3               "/usr/bin/tini -s -g…"   2 days ago   Up 2 days (healthy)                                                                                      realtime-dev.supabase-realtime
+a379099c5eee   supabase/postgres-meta:v0.96.6           "docker-entrypoint.s…"   2 days ago   Up 2 days (healthy)   8080/tcp                                                                           supabase-meta
+027a9ec3c020   supabase/supavisor:2.9.5                 "/usr/bin/tini -s -g…"   2 days ago   Up 2 days (healthy)                                                                                      supabase-pooler
+5144a010a2de   supabase/gotrue:v2.189.0                 "auth"                   2 days ago   Up 2 days (healthy)                                                                                      supabase-auth
+839b24509921   postgrest/postgrest:v14.12               "postgrest"              2 days ago   Up 2 days (healthy)   3000/tcp                                                                           supabase-rest
+e583edbdbd54   kong/kong:3.9.1                          "/bin/sh /home/kong/…"   2 days ago   Up 2 days (healthy)   127.0.0.1:8000->8000/tcp, 8001-8004/tcp, 127.0.0.1:8443->8443/tcp, 8444-8447/tcp   supabase-kong
+1758d937ee86   supabase/postgres:17.6.1.136             "docker-entrypoint.s…"   2 days ago   Up 2 days (healthy)   5432/tcp                                                                           supabase-db
+0ca732a5a6e7   supabase/studio:2026.07.07-sha-a6a04f2   "docker-entrypoint.s…"   2 days ago   Up 2 days (healthy)   3000/tcp                                                                           supabase-studio
+cea192db4062   darthsim/imgproxy:v3.30.1                "entrypoint.sh imgpr…"   2 days ago   Up 2 days (healthy)   8080/tcp                                                                           supabase-imgproxy
+6a68ae18aafa   postgres:16                              "docker-entrypoint.s…"   2 days ago   Up 2 days (healthy)   5432/tcp                                                                           hrb-postgres
+IMAGE                                    ID             DISK USAGE   CONTENT SIZE   EXTRA
+darthsim/imgproxy:v3.30.1                3b709e4a0e5e        315MB           80MB   U    
+docker.n8n.io/n8nio/n8n:latest           9cb60554716a       2.47GB          384MB   U    
+kong/kong:3.9.1                          6addf50e6bd8        496MB          109MB   U    
+postgres:16                              be01cf82fc7d        642MB          166MB   U    
+postgrest/postgrest:v14.12               54000f24847d       27.4MB          6.3MB   U    
+supabase/edge-runtime:v1.74.0            2781daf92394       1.12GB          391MB   U    
+supabase/gotrue:v2.189.0                 385184459f57       81.8MB         26.3MB   U    
+supabase/postgres-meta:v0.96.6           a84cc713585e        504MB         99.2MB   U    
+supabase/postgres:17.6.1.136             f371b5f3f2ac       1.69GB          367MB   U    
+supabase/realtime:v2.102.3               aa1c92c0cf32        528MB          123MB   U    
+supabase/storage-api:v1.60.4             c8eb9858eafe       1.41GB          244MB   U    
+supabase/studio:2026.07.07-sha-a6a04f2   c93ea0e057db       1.63GB          325MB   U    
+supabase/supavisor:2.9.5                 31c2f05b13b1       1.45GB          327MB   U    
+
+===== FRONTEND FILES =====
+4947 bytes | 2026-07-14 05:04 | /opt/hrb-stack/supabase-project/volumes/functions/main/index.ts
+498 bytes | 2026-07-14 05:04 | /opt/hrb-stack/supabase-project/volumes/functions/hello/index.ts
+63 bytes | 2026-06-25 07:27 | /var/www/logistics.brqghaith.com/index.html
+55 bytes | 2026-06-25 07:27 | /var/www/store.brqghaith.com/index.html
+54 bytes | 2026-06-27 21:16 | /var/www/brqghaith.com/index.html
+
+===== HRB AND MANUS FILES =====
+/var/www/brqghaith.com/index.html
+/root/docs/PROJECT_STATE.md
+/root/hrb_audit.sh
+
+===== GIT REPOSITORIES =====
+
+===== DEPLOYMENT FILES =====
+/opt/hrb-stack/n8n/.env
+/opt/hrb-stack/n8n/compose.yml
+/opt/hrb-stack/supabase-project/.env
+/opt/hrb-stack/supabase-project/docker-compose.yml
+/opt/hrb-stack/supabase-project/volumes/proxy/caddy/Caddyfile
+
+===== RECENT FILES =====
+2026-07-16 21:19 | 21009 bytes | /root/hrb_server_report.txt
+2026-07-16 21:19 | 2087 bytes | /root/hrb_audit.sh
+2026-07-16 21:19 | 16777216 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_wal/000000010000000000000002
+2026-07-16 21:18 | 139264 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_notify/00000000000001A
+2026-07-16 21:14 | 8 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_logical/replorigin_checkpoint
+2026-07-16 21:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/pg_control
+2026-07-16 21:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_xact/0000
+2026-07-16 20:19 | 114688 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_subtrans/0001
+2026-07-15 06:55 | 57 bytes | /home/hrbadmin/.lesshsQ
+2026-07-15 06:55 | 37817 bytes | /root/.bash_history
+2026-07-15 06:55 | 1692 bytes | /home/hrbadmin/.bash_history
+2026-07-15 06:39 | 2127 bytes | /home/hrbadmin/tatus verbose
+2026-07-14 15:33 | 16777216 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_wal/000000010000000000000003
+2026-07-14 05:33 | 249 bytes | /opt/hrb-stack/n8n/compose.tailscale.yml
+2026-07-14 05:14 | 98304 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2690
+2026-07-14 05:14 | 98304 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2606
+2026-07-14 05:14 | 90112 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2610
+2026-07-14 05:14 | 90112 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2673
+2026-07-14 05:14 | 90112 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2659
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2964
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1261
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1260
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1214_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6104
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3501
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3350
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2840_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2836_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2619_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2615
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2611
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2608_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17653
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17392
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17387
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17255
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17246
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17236
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/16496
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2620
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2610_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2608_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2606_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17327
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17319
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17241
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2840_vm
+2026-07-14 05:14 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2619_vm
+2026-07-14 05:14 | 81920 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2836
+2026-07-14 05:14 | 65536 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2663
+2026-07-14 05:14 | 65536 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2674
+2026-07-14 05:14 | 57344 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2704
+2026-07-14 05:14 | 524288 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2838
+2026-07-14 05:14 | 49152 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2704
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1232
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2703
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2696
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2664
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2662
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2604
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2663
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2606
+2026-07-14 05:14 | 40960 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2696
+2026-07-14 05:14 | 376832 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2609
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3455
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2840
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2665
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17025
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17024
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2703
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2662
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2610
+2026-07-14 05:14 | 32768 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2840
+2026-07-14 05:14 | 294912 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2691
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1214_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2840_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2836_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2620_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2620
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2619_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2610_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2609_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2608_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2606_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2604_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2610_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2608_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2606_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2840_fsm
+2026-07-14 05:14 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2619_fsm
+2026-07-14 05:14 | 229376 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2619
+2026-07-14 05:14 | 229376 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2608
+2026-07-14 05:14 | 221184 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2675
+2026-07-14 05:14 | 212992 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2619
+2026-07-14 05:14 | 196608 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2658
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6303
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6302
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2695
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2694
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2677
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2676
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1233
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/5002
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3534
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3503
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3502
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3351
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2841
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2837
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2702
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2701
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2699
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2680
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2679
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2678
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2667
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2666
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2657
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2656
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17398
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17396
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17390
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17298
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17267
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17260
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17254
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17252
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17239
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/16499
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/3455
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2702
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2701
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2699
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2679
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2678
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2667
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2666
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2665
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2664
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2657
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2656
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17386
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17340
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17333
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17326
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17324
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/17244
+2026-07-14 05:14 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2841
+2026-07-14 05:14 | 155648 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2673
+2026-07-14 05:14 | 131072 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2659
+2026-07-14 05:14 | 131072 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2658
+2026-07-14 05:14 | 122880 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2674
+2026-07-14 05:14 | 122880 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2618
+2026-07-14 05:14 | 122880 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2608
+2026-07-14 05:13 | 974848 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1255
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_multixact/offsets/0000
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/826
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2224
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1259_vm
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2604
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1259_vm
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1249_vm
+2026-07-14 05:13 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1247_vm
+2026-07-14 05:13 | 761856 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1249
+2026-07-14 05:13 | 49152 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1214
+2026-07-14 05:13 | 466944 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1249
+2026-07-14 05:13 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1259_fsm
+2026-07-14 05:13 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1255_fsm
+2026-07-14 05:13 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1249_fsm
+2026-07-14 05:13 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1247_fsm
+2026-07-14 05:13 | 24576 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1249_fsm
+2026-07-14 05:13 | 196608 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1259
+2026-07-14 05:13 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2579
+2026-07-14 05:13 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2187
+2026-07-14 05:13 | 16384 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2579
+2026-07-14 05:13 | 163840 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/1247
+2026-07-14 05:13 | 122880 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1247
+2026-07-14 05:13 | 114688 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/1259
+2026-07-14 05:13 | 114688 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/1259
+2026-07-14 05:11 | 28724 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/pg_internal.init
+2026-07-14 05:11 | 158340 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/pg_internal.init
+2026-07-14 05:10 | 158340 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/pg_internal.init
+2026-07-14 05:09 | 412144 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_stat_tmp/pgss_query_texts.stat
+2026-07-14 05:08 | 98304 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/4/2690
+2026-07-14 05:08 | 98304 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/16734/2690
+2026-07-14 05:08 | 98304 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2690
+2026-07-14 05:08 | 94 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/postmaster.pid
+2026-07-14 05:08 | 90112 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/4/2659
+2026-07-14 05:08 | 90112 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/1/2659
+2026-07-14 05:08 | 88 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/postgresql.auto.conf
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/pg_multixact/members/0000
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6247
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6246
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6245
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6115
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6114
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6002
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/6001
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4186
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4184
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4182
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4178
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4176
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/4061
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/3593
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2967
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2847
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2396_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/2396
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1262_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1262
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1261_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1260_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1213_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/global/1213
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6239
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6238
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6229
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6176
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6117
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6116
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6113
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/6112
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/549
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/548
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4174
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4172
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4170
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4168
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4166
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4164
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4160
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4158
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4156
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4154
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4152
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4150
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4148
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4146
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/4144
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3997
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3764_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3764
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3603_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3602_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3602
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3601_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3601
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3600_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3600
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3599
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3597
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3575
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3574
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3541_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3541
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3466
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3456_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3440
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3433
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3431
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3394_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3380
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3379
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3258
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3257
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3119
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3079_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/3079
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2996
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2838_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2835
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2833
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2831
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2753_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2683
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2618_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2617_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2616_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2615_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2612_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2612
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2610_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2609_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2607_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2606_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2605_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2603_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2602_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2601_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2601
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2600_vm
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/2337
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17887
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17885
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17883
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17874
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17872
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17870
+2026-07-14 05:08 | 8192 bytes | /opt/hrb-stack/supabase-project/volumes/db/data/base/5/17861

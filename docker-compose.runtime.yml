@@ -1,0 +1,37 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hrb_manus_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: hrb
+      POSTGRES_PASSWORD: hrb_local_runtime_password
+      POSTGRES_DB: hrb
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - hrb_manus_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hrb -d hrb"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    container_name: hrb_manus_redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:56379:6379"
+    volumes:
+      - hrb_manus_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  hrb_manus_pgdata:
+  hrb_manus_redisdata:

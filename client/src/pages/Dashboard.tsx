@@ -1,323 +1,241 @@
-import { useState, useMemo } from "react";
-import { useLocation } from "wouter";
-import { trpc } from "@/lib/trpc";
 import {
-  Package, Truck, Users, DollarSign, TrendingUp, AlertCircle,
-  CheckCircle, Clock, Bell, Grid3X3, Zap, ChevronLeft,
-  Activity, Shield, Brain, ArrowUpRight, ArrowDownRight,
-  LogOut, Settings, BarChart3, RefreshCw
+  Activity,
+  BarChart3,
+  Building2,
+  DollarSign,
+  FileText,
+  Loader2,
+  MapPin,
+  Package,
+  Truck,
+  Users,
 } from "lucide-react";
-import {
-  AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar, PieChart, Pie, Cell
-} from "recharts";
+import { trpc } from "@/lib/trpc";
 
-const SECTOR_SHORTCUTS = [
-  { label: "اللوجستيات", path: "/sectors/logistics", color: "from-blue-500 to-blue-700", icon: Truck },
-  { label: "المحاسبة", path: "/sectors/accounting", color: "from-amber-500 to-amber-700", icon: DollarSign },
-  { label: "الموارد البشرية", path: "/sectors/hr", color: "from-purple-500 to-purple-700", icon: Users },
-  { label: "التجزئة", path: "/sectors/retail", color: "from-green-500 to-green-700", icon: Package },
-  { label: "المخزون", path: "/sectors/inventory", color: "from-cyan-500 to-cyan-700", icon: Package },
-  { label: "المشاريع", path: "/sectors/projects", color: "from-orange-500 to-orange-700", icon: BarChart3 },
-  { label: "CRM", path: "/sectors/crm", color: "from-rose-500 to-rose-700", icon: Users },
-  { label: "AI", path: "/sectors/ai", color: "from-violet-500 to-violet-700", icon: Brain },
-];
+const numberFormatter = new Intl.NumberFormat("ar-SA");
+const currencyFormatter = new Intl.NumberFormat("ar-SA", {
+  style: "currency",
+  currency: "SAR",
+  maximumFractionDigits: 0,
+});
 
-function KPICard({
-  title, value, sub, icon: Icon, color, trend, trendValue, onClick
-}: {
-  title: string; value: string | number; sub?: string;
-  icon: React.ElementType; color: string; trend?: "up" | "down" | "neutral";
-  trendValue?: string; onClick?: () => void;
-}) {
-  return (
-    <div
-      onClick={onClick}
-      className={`p-5 rounded-2xl border border-border bg-card transition-all duration-200 ${onClick ? "cursor-pointer hover:shadow-md hover:-translate-y-0.5" : ""}`}
-    >
-      <div className="flex items-start justify-between mb-3">
-        <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center shrink-0`}>
-          <Icon size={18} className="text-white" />
-        </div>
-        {trend && trendValue && (
-          <div className={`flex items-center gap-1 text-xs font-medium ${
-            trend === "up" ? "text-green-500" : trend === "down" ? "text-red-500" : "text-muted-foreground"
-          }`}>
-            {trend === "up" ? <ArrowUpRight size={12} /> : trend === "down" ? <ArrowDownRight size={12} /> : null}
-            {trendValue}
-          </div>
-        )}
-      </div>
-      <p className="text-2xl font-bold text-foreground mb-1">{value}</p>
-      <p className="text-sm font-medium text-foreground/80">{title}</p>
-      {sub && <p className="text-xs text-muted-foreground mt-1">{sub}</p>}
-    </div>
-  );
-}
+function statusLabel(status: string | null) {
+  const labels: Record<string, string> = {
+    draft: "مسودة",
+    pending_approval: "بانتظار الموافقة",
+    approved: "معتمدة",
+    assigned: "مسندة",
+    in_transit: "في الطريق",
+    delivered: "تم التسليم",
+    pod_confirmed: "تم إثبات التسليم",
+    invoiced: "مفوترة",
+    closed: "مغلقة",
+    cancelled: "ملغاة",
+  };
 
-function SystemHealthBar({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="space-y-1">
-      <div className="flex justify-between text-xs">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="font-medium text-foreground">{value}%</span>
-      </div>
-      <div className="h-1.5 bg-secondary rounded-full overflow-hidden">
-        <div className={`h-full rounded-full ${color} transition-all duration-500`} style={{ width: `${value}%` }} />
-      </div>
-    </div>
-  );
+  return status ? labels[status] ?? status : "—";
 }
 
 export default function Dashboard() {
-  const [, navigate] = useLocation();
-  const { data, isLoading, refetch } = trpc.dashboard.stats.useQuery(undefined, { refetchInterval: 60000 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
+  const moduleData = modulesQuery.data;
+  const permissions = moduleData?.access.permissions ?? [];
+  const hasPermission = (permission: string) => permissions.includes("*") || permissions.includes(permission);
+  const canViewDashboard = hasPermission("dashboard");
+  const canViewCrm = hasPermission("crm");
+  const canViewAccounting = hasPermission("accounting");
+  const canViewLocations = hasPermission("locations");
+  const canViewFleet = hasPermission("fleet");
+  const showLogistics = canViewDashboard
+    && (moduleData?.enabledModules.includes("logistics") ?? false)
+    && canViewFleet;
 
-  const chartData = useMemo(() => {
-    if (!data?.monthlyRevenue) return [];
-    return (data.monthlyRevenue as any[]).map((r: any) => ({
-      month: r.month,
-      revenue: Number(r.revenue) / 1000,
-      count: Number(r.count),
-    }));
-  }, [data]);
+  const kpisQuery = trpc.dashboard.kpis.useQuery(undefined, {
+    enabled: canViewDashboard,
+    retry: 1,
+  });
+  const recentShipmentsQuery = trpc.dashboard.recentShipments.useQuery(undefined, {
+    enabled: showLogistics,
+    retry: 1,
+  });
 
-  const s = data?.shipmentStats as any;
-  const v = data?.vehicleStats as any;
-  const c = data?.customerStats as any;
-  const inv = data?.invoiceStats as any;
+  const hasError = modulesQuery.isError
+    || (canViewDashboard && kpisQuery.isError)
+    || (showLogistics && recentShipmentsQuery.isError);
+  const isLoading = modulesQuery.isLoading
+    || (canViewDashboard && kpisQuery.isLoading)
+    || (showLogistics && recentShipmentsQuery.isLoading);
+  const kpis = kpisQuery.data;
 
-  const shipmentPieData = s ? [
-    { name: "قيد التنفيذ", value: s.inTransit || 0, color: "#3b82f6" },
-    { name: "مكتملة", value: s.delivered || 0, color: "#22c55e" },
-    { name: "معلقة", value: s.pending || 0, color: "#f59e0b" },
-    { name: "ملغاة", value: s.cancelled || 0, color: "#ef4444" },
-  ].filter(d => d.value > 0) : [];
+  const cards = [
+    ...(canViewCrm
+      ? [{ id: "customers", label: "العملاء", value: numberFormatter.format(kpis?.customers ?? 0), icon: Users }]
+      : []),
+    ...(canViewAccounting
+      ? [
+          { id: "invoices", label: "الفواتير", value: numberFormatter.format(kpis?.invoices ?? 0), icon: FileText },
+          { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(kpis?.invoicedTotal ?? 0), icon: DollarSign },
+        ]
+      : []),
+    ...(canViewLocations
+      ? [{ id: "locations", label: "المواقع والأصول", value: numberFormatter.format(kpis?.locations ?? 0), icon: Building2 }]
+      : []),
+    ...(showLogistics
+      ? [
+          { id: "shipments", label: "الشحنات", value: numberFormatter.format(kpis?.shipments ?? 0), icon: Package },
+          { id: "trips", label: "الرحلات", value: numberFormatter.format(kpis?.trips ?? 0), icon: MapPin },
+          { id: "vehicles", label: "المركبات", value: numberFormatter.format(kpis?.vehicles ?? 0), icon: Truck },
+          { id: "drivers", label: "السائقون", value: numberFormatter.format(kpis?.drivers ?? 0), icon: Users },
+        ]
+      : []),
+  ];
+
+  const operatingModules = moduleData
+    ? moduleData.catalog.filter(
+        module => module.kind !== "core" && moduleData.enabledModules.includes(module.id),
+      )
+    : [];
+
+  const retry = () => {
+    modulesQuery.refetch();
+    if (canViewDashboard) kpisQuery.refetch();
+    if (showLogistics) recentShipmentsQuery.refetch();
+  };
+
+  if (!modulesQuery.isLoading && !modulesQuery.isError && moduleData && !canViewDashboard) {
+    return (
+      <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
+        <section className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
+          <h1 className="text-lg font-bold text-gray-900">غير مصرح بعرض مركز القيادة</h1>
+          <p className="mt-2 text-sm leading-6 text-gray-500">
+            لا يملك حسابك صلاحية لوحة التحكم، ولم تُطلب أي مؤشرات تشغيلية من الخادم.
+          </p>
+        </section>
+      </div>
+    );
+  }
 
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
-      {/* Top Bar */}
-      <header className="sticky top-0 z-40 bg-background/95 backdrop-blur border-b border-border">
-        <div className="max-w-screen-2xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center">
-              <Zap className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="font-bold text-sm text-foreground">HRB Engine</p>
-              <p className="text-xs text-muted-foreground">مركز القيادة</p>
-            </div>
+    <div className="space-y-6 p-4 md:p-6" dir="rtl">
+      <section className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-700 to-blue-900 p-5 text-white">
+        <div className="flex flex-col gap-4 md:flex-row md:items-center">
+          <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10">
+            <Building2 className="h-6 w-6" />
           </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => refetch()}
-              className="p-2 rounded-lg hover:bg-secondary transition-colors text-muted-foreground"
-              title="تحديث البيانات"
-            >
-              <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
-            </button>
-            <button
-              onClick={() => navigate("/hub")}
-              className="flex items-center gap-2 px-3 py-2 rounded-lg bg-secondary hover:bg-secondary/80 text-sm font-medium transition-colors"
-            >
-              <Grid3X3 size={15} />
-              <span className="hidden sm:inline">القطاعات</span>
-            </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs text-blue-200">مركز القيادة المؤسسي</p>
+            <h1 className="truncate text-xl font-bold">{moduleData?.tenant.name || "المؤسسة الحالية"}</h1>
+            <p className="mt-1 text-xs text-blue-200">
+              كل مؤشر أدناه مرتبط ببيانات المؤسسة وبصلاحية مجاله، وليس بمجرد فتح الصفحة.
+            </p>
+          </div>
+          <div className="rounded-xl bg-white/10 px-4 py-3 text-center">
+            <p className="text-2xl font-bold">{moduleData?.enabledModules.length ?? 0}</p>
+            <p className="text-xs text-blue-200">وحدة مفعلة</p>
           </div>
         </div>
-      </header>
+      </section>
 
-      <main className="max-w-screen-2xl mx-auto px-4 sm:px-6 py-6 space-y-6">
-        {/* KPIs */}
-        <div>
-          <h2 className="text-lg font-bold text-foreground mb-4">مؤشرات الأداء الرئيسية</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <KPICard
-              title="إجمالي الشحنات"
-              value={isLoading ? "—" : (s?.total || 0)}
-              sub={`${s?.inTransit || 0} قيد التنفيذ`}
-              icon={Package}
-              color="from-blue-500 to-blue-700"
-              trend="up"
-              trendValue="+12%"
-              onClick={() => navigate("/sectors/logistics/shipments")}
-            />
-            <KPICard
-              title="المركبات النشطة"
-              value={isLoading ? "—" : `${v?.active || 0}/${v?.total || 0}`}
-              sub={`${v?.maintenance || 0} في الصيانة`}
-              icon={Truck}
-              color="from-green-500 to-green-700"
-              trend="neutral"
-              trendValue="مستقر"
-              onClick={() => navigate("/sectors/logistics/fleet")}
-            />
-            <KPICard
-              title="العملاء المسجلون"
-              value={isLoading ? "—" : (c?.total || 0)}
-              sub="عميل نشط"
-              icon={Users}
-              color="from-purple-500 to-purple-700"
-              trend="up"
-              trendValue="+3"
-              onClick={() => navigate("/sectors/logistics/customers")}
-            />
-            <KPICard
-              title="الإيرادات المحصّلة"
-              value={isLoading ? "—" : `${((Number(inv?.paidRevenue) || 0) / 1000).toFixed(0)}K ر.س`}
-              sub={`${inv?.overdueCount || 0} فاتورة متأخرة`}
-              icon={DollarSign}
-              color="from-amber-500 to-amber-700"
-              trend={inv?.overdueCount > 0 ? "down" : "up"}
-              trendValue={inv?.overdueCount > 0 ? `${inv.overdueCount} متأخرة` : "جيد"}
-              onClick={() => navigate("/sectors/accounting")}
-            />
-          </div>
+      <div className="flex items-center gap-2">
+        <BarChart3 className="h-6 w-6 text-blue-600" />
+        <h2 className="text-2xl font-bold text-gray-900">لوحة التحكم العامة</h2>
+      </div>
+
+      {hasError && (
+        <section className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center">
+          <h3 className="font-bold text-red-800">تعذر تحميل البيانات التشغيلية</h3>
+          <p className="mt-1 text-sm text-red-600">لم تُعرض أي أرقام بديلة أو بيانات وهمية.</p>
+          <button type="button" onClick={retry} className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">
+            إعادة المحاولة
+          </button>
+        </section>
+      )}
+
+      {isLoading ? (
+        <div className="flex justify-center py-12">
+          <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
         </div>
-
-        {/* Charts Row */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* Revenue Chart */}
-          <div className="lg:col-span-2 p-5 rounded-2xl border border-border bg-card">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-foreground">الإيرادات الشهرية</h3>
-              <span className="text-xs text-muted-foreground">آخر 6 أشهر</span>
-            </div>
-            {chartData.length > 0 ? (
-              <ResponsiveContainer width="100%" height={200}>
-                <AreaChart data={chartData}>
-                  <defs>
-                    <linearGradient id="revGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-                  <XAxis dataKey="month" tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                  <YAxis tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} />
-                  <Tooltip
-                    contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }}
-                    formatter={(v: any) => [`${v}K ر.س`, "الإيرادات"]}
-                  />
-                  <Area type="monotone" dataKey="revenue" stroke="#3b82f6" fill="url(#revGrad)" strokeWidth={2} />
-                </AreaChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="h-[200px] flex items-center justify-center text-muted-foreground text-sm">
-                <div className="text-center">
-                  <BarChart3 size={32} className="mx-auto mb-2 opacity-30" />
-                  <p>لا توجد بيانات إيرادات بعد</p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Shipment Status Pie */}
-          <div className="p-5 rounded-2xl border border-border bg-card">
-            <h3 className="font-bold text-foreground mb-4">حالة الشحنات</h3>
-            {shipmentPieData.length > 0 ? (
-              <>
-                <ResponsiveContainer width="100%" height={150}>
-                  <PieChart>
-                    <Pie data={shipmentPieData} cx="50%" cy="50%" innerRadius={40} outerRadius={65} dataKey="value">
-                      {shipmentPieData.map((entry, i) => (
-                        <Cell key={i} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip contentStyle={{ background: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "8px", fontSize: "12px" }} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="space-y-1.5 mt-2">
-                  {shipmentPieData.map((d) => (
-                    <div key={d.name} className="flex items-center justify-between text-xs">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2.5 h-2.5 rounded-full" style={{ background: d.color }} />
-                        <span className="text-muted-foreground">{d.name}</span>
-                      </div>
-                      <span className="font-medium text-foreground">{d.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <div className="h-[150px] flex items-center justify-center text-muted-foreground text-sm">
-                <div className="text-center">
-                  <Package size={28} className="mx-auto mb-2 opacity-30" />
-                  <p>لا توجد شحنات بعد</p>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Bottom Row: System Health + Sector Shortcuts */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-          {/* System Health */}
-          <div className="p-5 rounded-2xl border border-border bg-card">
-            <div className="flex items-center gap-2 mb-4">
-              <Activity size={16} className="text-green-500" />
-              <h3 className="font-bold text-foreground">صحة النظام</h3>
-              <span className="mr-auto text-xs bg-green-500/10 text-green-500 px-2 py-0.5 rounded-full">نشط</span>
-            </div>
-            <div className="space-y-3">
-              <SystemHealthBar label="قاعدة البيانات" value={98} color="bg-green-500" />
-              <SystemHealthBar label="الخادم" value={95} color="bg-blue-500" />
-              <SystemHealthBar label="تكامل ZATCA" value={100} color="bg-amber-500" />
-              <SystemHealthBar label="AI Engine" value={92} color="bg-violet-500" />
-            </div>
-            <div className="mt-4 pt-3 border-t border-border">
-              <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                <Shield size={12} className="text-green-500" />
-                <span>جميع الخدمات تعمل بشكل طبيعي</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Sector Shortcuts */}
-          <div className="lg:col-span-2 p-5 rounded-2xl border border-border bg-card">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="font-bold text-foreground">الوصول السريع للقطاعات</h3>
-              <button
-                onClick={() => navigate("/hub")}
-                className="text-xs text-primary hover:underline flex items-center gap-1"
-              >
-                عرض الكل <ChevronLeft size={12} />
-              </button>
-            </div>
-            <div className="grid grid-cols-4 gap-2">
-              {SECTOR_SHORTCUTS.map((s) => {
-                const Icon = s.icon;
+      ) : !hasError ? (
+        <>
+          {cards.length > 0 ? (
+            <section className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {cards.map(card => {
+                const CardIcon = card.icon;
                 return (
-                  <button
-                    key={s.path}
-                    onClick={() => navigate(s.path)}
-                    className="flex flex-col items-center gap-2 p-3 rounded-xl hover:bg-secondary transition-colors group"
-                  >
-                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${s.color} flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                      <Icon className="w-5 h-5 text-white" />
+                  <article key={card.id} className="rounded-xl border border-gray-100 bg-white p-4 shadow-sm transition-shadow hover:shadow-md">
+                    <div className="flex items-start gap-3">
+                      <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-700">
+                        <CardIcon className="h-5 w-5" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs text-gray-500">{card.label}</p>
+                        <p className="mt-1 break-words text-lg font-bold text-gray-900">{card.value}</p>
+                      </div>
                     </div>
-                    <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors text-center leading-tight">{s.label}</span>
-                  </button>
+                  </article>
                 );
               })}
-            </div>
-          </div>
-        </div>
+            </section>
+          ) : (
+            <section className="rounded-xl border border-gray-100 bg-white p-6 text-center text-sm text-gray-500 shadow-sm">
+              لا توجد مؤشرات متاحة ضمن صلاحيات الحساب الحالية.
+            </section>
+          )}
 
-        {/* Pending Approvals / Tasks */}
-        <div className="p-5 rounded-2xl border border-border bg-card">
-          <div className="flex items-center gap-2 mb-4">
-            <Bell size={16} className="text-amber-500" />
-            <h3 className="font-bold text-foreground">المهام والموافقات المعلقة</h3>
-          </div>
-          <div className="flex items-center justify-center py-8 text-muted-foreground text-sm">
-            <div className="text-center">
-              <CheckCircle size={28} className="mx-auto mb-2 opacity-30" />
-              <p>لا توجد مهام معلقة — كل شيء محدّث</p>
-            </div>
-          </div>
-        </div>
-      </main>
+          {showLogistics ? (
+            <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
+              <div className="flex items-center gap-2 border-b border-gray-100 p-4">
+                <Activity className="h-4 w-4 text-blue-600" />
+                <h3 className="font-bold text-gray-900">آخر الشحنات</h3>
+              </div>
+              {(recentShipmentsQuery.data ?? []).length === 0 ? (
+                <p className="px-4 py-10 text-center text-sm text-gray-400">لا توجد بيانات تشغيلية حتى الآن</p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[620px] text-sm">
+                    <thead className="bg-gray-50">
+                      <tr>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">الرقم</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">من</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">إلى</th>
+                        <th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(recentShipmentsQuery.data ?? []).slice(0, 5).map(shipment => (
+                        <tr key={shipment.id} className="border-t border-gray-100 hover:bg-gray-50">
+                          <td className="px-4 py-3 font-mono text-xs">{shipment.shipmentNumber}</td>
+                          <td className="px-4 py-3">{shipment.originCity || "—"}</td>
+                          <td className="px-4 py-3">{shipment.destinationCity || "—"}</td>
+                          <td className="px-4 py-3 text-xs">{statusLabel(shipment.status)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+              <div className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-blue-600" />
+                <h3 className="font-bold text-gray-900">الحزم التشغيلية المفعلة</h3>
+              </div>
+              {operatingModules.length === 0 ? (
+                <p className="py-8 text-center text-sm text-gray-400">لا توجد حزم قطاعية أو خدمية مفعلة لهذه المؤسسة حتى الآن</p>
+              ) : (
+                <div className="mt-4 flex flex-wrap gap-2">
+                  {operatingModules.map(module => (
+                    <span key={module.id} className="rounded-full border border-blue-100 bg-blue-50 px-3 py-1.5 text-xs font-medium text-blue-800">
+                      {module.labelAr}
+                    </span>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </>
+      ) : null}
     </div>
   );
 }

@@ -1,0 +1,193 @@
+# Current state
+
+Updated: 2026-08-09T15:38:48+03:00
+Repository: `halavhrb-core/hrb-engine`
+Branch: `hrb-phase3-orchestration`
+Platform: `https://hrb.it.com`
+Server: `HRB705`
+Database: PostgreSQL
+Draft PR: `#7` — open, unmerged
+
+## Incident 2026-08-09 — stable login fallback
+
+- User symptom: the public page rendered briefly and then changed to the in-app 404 after React hydration.
+- Live audit proved five consecutive public root responses were HTTP 200 with identical index SHA; JavaScript and CSS were also HTTP 200 with correct MIME types.
+- Root cause: the SPA had no registered `/login` route while protected pages sent unauthenticated users directly toward Microsoft OAuth. Server-side SPA fallback therefore returned HTML first, then Wouter rendered `NotFound` after hydration.
+- Microsoft was not the completed login path at the time of the incident: `/api/auth/oauth/microsoft` remained HTTP 503 and `MICROSOFT_CLIENT_SECRET` was absent from the live service environment.
+- Fix: add a public stable `/login` route, query Microsoft readiness before redirecting, and route unauthenticated protected navigation through `/login?next=...` rather than exposing the raw OAuth failure.
+- Code SHA: `8fa2e86d6bccee302318bf564aca33fbe187de39` (includes test update following the intentional auth-flow change).
+- Deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T123813Z-8fa2e86d6bcc`.
+- Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; 7 focused auth/privacy/source suites PASS; production build PASS; login build assertions PASS.
+- Runtime verification: backend active; frontend active; local backend/frontend HTTP 200; public root HTTP 200; public `/login` HTTP 200; public/local index SHA match; JS/CSS HTTP 200 with correct MIME.
+- Microsoft remains `EXTERNAL_INPUT_REQUIRED`; HTTP 503 is expected until the exact Application (client) ID and the remaining external credential/configuration are supplied and verified. Do not claim Microsoft E2E complete.
+
+## Current operating decision
+
+- Production runtime is healthy and served from the canonical branch.
+- Real customer data remains `LOCKED` by the **Legal Data Admission Gate / بوابة القبول النظامي للبيانات الحقيقية**.
+- No owner, Manus, agent, client, header, or UI action may bypass the gate.
+- ZATCA and banking production integrations are excluded from the first-customer pilot.
+- Private owner agents use policy `HRB_SOURCE_BOUND_V1`: source-only by default, public web/model general knowledge denied, and no verified evidence means refusal.
+
+## Verified implementation
+
+### Isolation and admission
+
+- Tenant identity is attached from one active server-side membership; client-supplied/default tenants are rejected.
+- Legacy business-data routes are fail-closed until each router becomes tenant-scoped and passes negative cross-tenant tests.
+- `legal_data_admissions`, `tenant_registrations`, `tenant_subscriptions`, and `consent_events` were added through non-destructive PostgreSQL migration `0005_legal_data_admission.sql`.
+- Admission defaults to `LOCKED` and requires verified organization registration, active entitlement, isolation evidence, privacy/DPA/retention/incident versions, and data-residency review.
+
+### Privacy and consent
+
+- Consent policy version: `HRB-PDPL-2026-08-07-v1`.
+- Implemented purposes: external AI processing, voice recording, external transcription, and precise location.
+- Consent is per authenticated user, tenant, purpose, and policy version; it is recorded and revocable.
+- Owner activation is explicitly not treated as the affected user's consent.
+- Sensitive identifiers, Saudi mobile numbers, emails, precise coordinates, and payment-card patterns are blocked from external AI text requests.
+
+### Voice and files
+
+- Voice and file paths use tenant-prefixed HRB-owned S3-compatible storage.
+- Presigned URLs, 16 MB limit, type/size verification, AES-256 server-side encryption, and HTTPS/endpoint checks are implemented.
+- Manus/Forge storage is prohibited for these production paths.
+- Voice upload requires recording consent and admitted tenant status; external transcription requires a separate recorded consent and environment gate.
+
+### Google Maps
+
+- Browser map loads directly from Google Maps JavaScript API using `VITE_GOOGLE_MAPS_BROWSER_KEY` and optional `VITE_GOOGLE_MAPS_MAP_ID`.
+- No automatic device-geolocation request is performed.
+- Server Maps adapter is endpoint-whitelisted and gated by `HRB_GOOGLE_MAPS_SERVER_ENABLED` with a separate `GOOGLE_MAPS_SERVER_API_KEY`.
+- CSP and Permissions Policy permit approved Google map resources while keeping camera disabled and location/microphone origin-scoped.
+- Stable markers and geofences are implemented.
+- External configuration remains required: billing, approved Maps APIs, restricted browser/server keys, quotas, budgets, alerts, and environment values.
+
+### Private source-bound owner agents
+
+- Registry contains eight owner-only specialist agents: platform maintenance, accounting, Saudi compliance/privacy, logistics/fleet, spare parts/inventory, integrations/connectors, market/price research, and customer onboarding/subscriptions.
+- Five mandatory gates are defined: G1 ingestion/identity, G2 freshness, G3 authority, G4 consistency/provenance, and G5 purpose fit.
+- Deterministic baseline reads only registered HRB sources, computes SHA-256 evidence, returns source excerpts, and refuses unsupported requests with `REFUSED_NO_VERIFIED_SOURCE`.
+- Baseline restrictions are `external_web=DENY`, `external_knowledge=DENY`, and `model_synthesis=NOT_USED`.
+- Tasks 1-4 and Manus implementation tasks 7-10 are implemented. Claude ontology/red-team review tasks 5-6 remain independent review work.
+- PostgreSQL source registry/version/gate/audit store, refresh pipeline, owner source manager, and source-grounded agent runtime are present.
+- Owner agent console route `/admin/agents` provides explicit agent selection or automatic routing, shows each agent's purpose, and displays evidence/refusal status.
+- Platform admin can use canonical file sources without an attached tenant. Tenant PostgreSQL sources are added only when the authenticated session already carries a server-verified tenant membership.
+
+### AI provider and orchestration control plane
+
+- n8n workflow `BioPezOcHGJVfapm` (`HRB — Unified AI Task Router — OpenAI DeepSeek Claude + Codex/Gemini Ready`) is active as an **internal same-owner subworkflow**.
+- Its public webhook entry is disabled; `callerPolicy=workflowsFromSameOwner` prevents exposing an unauthenticated provider gateway.
+- OpenAI is wired using the existing usable n8n-managed OpenAI credential and `gpt-5-mini` profile.
+- DeepSeek is wired using the existing DeepSeek credential and `deepseek-reasoner` profile.
+- Anthropic Claude is wired using the existing Anthropic credential; credential-backed model discovery succeeded and the workflow contains Claude review nodes.
+- Codex nodes are present but disabled because the currently usable OpenAI credential does not expose a Codex model through n8n model discovery. Stored alternative OpenAI credentials tested during this task returned authentication failure and are not used.
+- Gemini remains a prepared provider slot only; no Gemini credential is currently present in n8n.
+- The expanded three-provider generation smoke is still `VERIFYING`: n8n execution-read/search operations currently return tool-not-found and no new final PR smoke receipt was observed yet. Do not claim Claude generation E2E from the platform until a final receipt is captured.
+- n8n is the orchestration layer, not a language model. ChatGPT product access is not treated as an API credential; HRB uses OpenAI API-compatible provider access when available.
+
+### Customer and owner screens
+
+- Customer subscription route: `/subscription`.
+- Default trial policy: 90 days after official organization verification; full-platform trial, no automatic charge or renewal; paid subscription required after expiry.
+- Privacy and consent route: `/privacy`.
+- Owner route: `/admin/platform`, visible only to authenticated `admin` role.
+- Owner capability matrix: `/admin/capabilities`.
+- Owner source manager: `/admin/sources`.
+- Owner selectable agent console: `/admin/agents`.
+
+### Architecture baselines
+
+- `docs/architecture/HRB_INTELLIGENCE_LAYER.md` defines the Canonical Data Model, Knowledge Graph, Event Bus, Integration Hub, agent runtime, feature flags, Capability Matrix, analytics, marketplace, and extension layers.
+- `docs/integrations/ACCOUNTING_INTEGRATION_CONTRACT.md` defines protected read-only-first integration for customer accounting/ERP systems, including Al-Shamel as a candidate only after official specifications and permissions.
+- `docs/compliance/SAUDI_REAL_DATA_GO_LIVE_GATE.md` defines the permanent Saudi real-data release invariant.
+- `docs/operations/PRIVATE_SOURCE_AGENTS_PLAN.md` defines the 4/2/4 agent rollout and source-only answer contract.
+
+## Latest verified gates
+
+- Source-ingestion/runtime implementation SHA: `c27f4149f9af496c58199f5feafe60643b46cffe`.
+- Selectable owner agent console SHA: `c58b66dbd443408ad4b5c0abae7af3bad917d1df`.
+- Canonical HRB705 deployment for `c58b66dbd443408ad4b5c0abae7af3bad917d1df`: PASS, exit code 0, `VERIFIED_AT=2026-08-07T03:25:39+00:00`.
+- The canonical deployment gate runs TypeScript check, focused privacy/auth tests, production build, applicable migrations, atomic switch and public health verification before reporting success.
+- Source-bound test suite at the TASKS 7-10 implementation point: 11/11 PASS.
+- Migration `0005_legal_data_admission.sql`: applied successfully and idempotently on HRB705.
+
+## Remaining P0/P1 work
+
+### P0 before real customer data
+
+1. Create and verify the official Barq Ghaith tenant registration and owner/admin account.
+2. Tenant-scope every business router and remove it from the permanent lock list only after cross-tenant denial tests pass.
+3. Publish approved privacy notice, DPA, retention/deletion policy, incident response, processor register, and data-residency/cross-border assessment.
+4. Configure HRB-owned production object storage and run upload/download/delete/restore tests.
+5. Configure project-owned production OpenAI/DeepSeek/Claude credentials as applicable and run tenant-scoped AI/voice E2E; do not rely on a managed test credential for customer production traffic.
+6. Configure restricted Google browser/server keys and run map/location E2E without collecting location before consent/lawful basis.
+7. Complete official organization onboarding/login, role invitation, trial activation/expiry, and subscription suspension E2E.
+8. Complete backup/restore, load, mobile, audit, incident, consent-revocation, rollback, and deployed-SHA parity evidence.
+
+### P1 source-bound private agents
+
+- Claude tasks 5-6: ontology/source-authority/conflict audit and hallucination/compliance red-team matrix.
+- Capture final generation E2E evidence for the expanded OpenAI + DeepSeek + Claude internal n8n route.
+- Add authenticated platform-to-orchestrator invocation only when an approved server-to-n8n credential/channel is available; keep the unauthenticated webhook disabled.
+- Activate Gemini only after a Google Gemini credential is added securely.
+- Activate Codex only after the selected OpenAI API project exposes a currently supported Codex model; do not use the disabled stale model slot as evidence.
+
+### P1 after protected pilot admission
+
+- Read-only accounting/ERP connector discovery and canonical mapping for Barq Ghaith's existing systems.
+- Reconciliation before any bidirectional write.
+- Canonical data model implementation, knowledge graph, event bus, feature flags, plugin SDK, marketplaces, workflow store, and governed analytics.
+
+## Known platform blockers
+
+- Google Maps keys/billing/API restrictions require Google Cloud account access.
+- Production AI, voice transcription, and object storage require project-owned production secrets/configuration; secret rotation or activation requires the applicable external-account action and approval.
+- Official Barq Ghaith registration facts, authorized administrator, commercial-registration verification evidence, retention decisions, processor contracts, and existing accounting-system specifications must come from the organization or approved provider records.
+- Gemini credential is not present in the current n8n credential store.
+- Current usable n8n OpenAI credential exposes general OpenAI models but no Codex model in model discovery; alternative stored OpenAI credentials tested in this task returned authentication failure.
+- n8n execution-read/search connector operations currently return tool-not-found, limiting direct retrieval of the latest provider smoke execution result.
+- Arbitrary Claude repository coding execution is not connected; Claude is wired as an internal n8n review provider, not as an unrestricted repository executor.
+- GitHub Actions startup/billing issue remains separate from the HRB705 canonical deployment gate.
+
+## Prohibited claims
+
+- A UI card or agent name is not evidence of a production-ready service.
+- Provider credential presence or model discovery is not proof of customer-chat E2E.
+- A local or n8n connector smoke test is not proof of customer-chat E2E.
+- Remediation does not erase a historical privacy or security incident.
+- No real data may be requested or entered before official organization registration/login and admission status are verified.
+
+## Manus Session 2026-08-07: TASKS 7-10
+
+### TASK 7: Source Ingestion & Version Store
+- **Status:** COMPLETED
+- **Schema:** `sourceRegistry`, `sourceVersions`, `sourceGateResults`, `sourceAuditLog` in `drizzle/schema.ts`
+- **Migration:** `drizzle/0006_source_ingestion_version_store.sql` (idempotent, BEGIN/COMMIT)
+- **Router:** `server/routers/sourceStore.ts` — 8 states, G1-G5 gates, tenant isolation
+- **PostgreSQL test:** 4 tables created on PostgreSQL 16.14 local
+
+### TASK 8: Owner Agent & Source Manager
+- **Status:** COMPLETED
+- **UI:** `client/src/pages/admin/SourceManager.tsx` — agents, sources, register, detail tabs
+- **Route:** `/admin/sources` (admin-only RBAC)
+- **Features:** G1-G5 gate results, version history, audit log, approve/reject/revoke
+
+### TASK 9: Refresh & Verification Pipeline
+- **Status:** COMPLETED
+- **Router:** `refreshPipelineRouter` — newVersion, expire, quarantine
+- **Versioning:** Non-destructive, SUPERSEDED previous, SHA-256 per version
+- **Conflict:** REVIEW_REQUIRED on SHA conflict, QUARANTINED on prompt injection
+
+### TASK 10: Source-Grounded Agent Runtime E2E
+- **Status:** COMPLETED
+- **Router:** `server/routers/sourceAgent.ts` — ask, listAgents, agentHealth
+- **Runtime:** deterministic source retrieval + PostgreSQL VERIFIED sources when a server-verified tenant is attached
+- **Refusal:** REFUSED_NO_VERIFIED_SOURCE when no evidence
+- **Tests:** 11/11 pass at implementation point
+
+### Test Results at TASKS 7-10 implementation point
+- **TypeScript:** 0 errors
+- **Build:** 267.4kb
+- **Tests:** 65/78 pass (13 failed = 13 BLOCKED_CONNECTOR/DB unavailable)
+- **Source-bound tests:** 11/11 pass
+- **Secret scan:** 0 hardcoded secrets

@@ -1,0 +1,41 @@
+{
+  "task_id": "HRB-SECURITY-GATES-20260807-001",
+  "parent_task_id": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
+  "objective": "Close tenant-isolation, privacy, voice, storage, and external-integration gates before Barq Ghaith real-data onboarding",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "base_sha": "52e004caac421cab02b93e4ac2903fb6f472b2bc",
+  "expected_sha": null,
+  "assigned_executor": "ChatGPT/Codex Connector",
+  "connector": "GitHub+n8n/SSH+HRB705",
+  "status": "VERIFYING",
+  "approval_state": "APPROVED_SAFE_BRANCH_WORK_AND_VERIFIED_DEPLOYMENT",
+  "attempt": 1,
+  "max_attempts": 3,
+  "idempotency_key": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
+  "created_at": "2026-08-07T00:05:00+03:00",
+  "started_at": "2026-08-07T00:05:00+03:00",
+  "heartbeat_at": "2026-08-07T00:05:00+03:00",
+  "finished_at": null,
+  "completed_steps": [
+    "Prepared strict server-side tenant membership resolution with no default or client fallback",
+    "Prepared fail-closed public business-data route policy",
+    "Prepared explicit AI and voice consent gates and sensitive-data detection",
+    "Prepared HRB-owned encrypted S3 adapter with no Manus Forge production path",
+    "Prepared PostgreSQL migration for tenant memberships, chat consent, and voice consent metadata",
+    "Prepared owner portal service-gate visibility and evidence-backed diagnostic agent"
+  ],
+  "remaining_steps": [
+    "Commit and push",
+    "Run TypeScript, privacy tests, full build, and PostgreSQL contract",
+    "Apply non-destructive migration to HRB705",
+    "Deploy through official gate and verify remote/deployed SHA",
+    "Record exact test and runtime evidence"
+  ],
+  "blockers": [],
+  "result": null,
+  "evidence_links": [
+    "docs/operations/PRIVACY_AND_ISOLATION_GATES.md"
+  ],
+  "rollback_reference": "Revert the final security-gates commit and restore the prior verified release"
+}

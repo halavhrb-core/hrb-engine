@@ -1,0 +1,91 @@
+{
+  "platform_key": "accounting",
+  "name_ar": "منصة المحاسبة وإدارة المالية",
+  "name_en": "Accounting and Finance Platform",
+  "version": "0.1.0",
+  "status": "draft",
+  "description_ar": "واجهة ومنتج محاسبي فوق خدمات دفتر الأستاذ السيادية في النواة، يشمل الفواتير والمصروفات والضرائب والتقارير والمطابقة.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "crm",
+    "service_requests",
+    "documents",
+    "approvals",
+    "accounting",
+    "notifications",
+    "audit",
+    "reporting",
+    "integrations",
+    "compliance"
+  ],
+  "entities": [
+    "accounting_workspaces",
+    "accounting_periods",
+    "cost_centers",
+    "reconciliation_jobs",
+    "financial_review_cases",
+    "report_templates"
+  ],
+  "permissions": [
+    "accounting:view",
+    "accounting:create_draft_entry",
+    "accounting:approve_entry",
+    "accounting:issue_invoice",
+    "accounting:record_payment",
+    "accounting:reconcile",
+    "accounting:view_reports",
+    "accounting:manage_periods"
+  ],
+  "routes": [
+    {"path": "/accounting", "permission": "accounting:view", "customer_visible": false},
+    {"path": "/accounting/invoices", "permission": "accounting:issue_invoice", "customer_visible": false},
+    {"path": "/customer/invoices", "permission": "accounting:view", "customer_visible": true}
+  ],
+  "events_published": [
+    "accounting.invoice_issued",
+    "accounting.entry_approved",
+    "accounting.payment_recorded",
+    "accounting.reconciliation_flagged",
+    "accounting.period_closed"
+  ],
+  "events_consumed": [
+    "core.document_approved",
+    "core.service_request_delivered",
+    "warehouse.goods_received",
+    "logistics.delivery_confirmed"
+  ],
+  "optional_connectors": ["zatca", "banking", "payment", "erp"],
+  "required_country_packs": ["SA"],
+  "regulated_features": ["zatca_e_invoicing", "bank_sync", "payment_collection"],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "لا يحذف قيد مالي معتمد حذفاً نهائياً",
+    "تصحيح القيد المعتمد يتم بقيد عكسي أو إجراء نظامي",
+    "عميل المستأجر يرى فواتيره فقط دون دفتر الأستاذ الداخلي",
+    "ZATCA والبنك والدفع تبقى معطلة عند غياب اعتماد وبيانات اعتماد",
+    "كل اعتماد وتصدير مالي حساس مسجل"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/hrb-backend",
+      "commit_sha": "c6e2261917e2fd0f7f67f39ba749dfa3ec181e0c",
+      "path": "app; database/migrations",
+      "decision": "ACCEPT"
+    },
+    {
+      "repository": "halavhrb-core/hrb-engine",
+      "commit_sha": "7291074b8f068cc3ccc0066fd1f2890909ab3653",
+      "path": "client/src/pages/accounting; drizzle/schema.ts",
+      "decision": "ADAPT"
+    },
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "MASTER_BLUEPRINT.md; CORE_SCHEMA_CONTRACT.md; COMPLIANCE_GATE.md",
+      "decision": "MERGE"
+    }
+  ]
+}

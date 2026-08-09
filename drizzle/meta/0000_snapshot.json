@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "df6f883f-efc5-4e2e-90c8-7a36ae2d77a5",
+  "id": "8aebb9f3-f520-48c3-8215-49375b6d7c29",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "users": {

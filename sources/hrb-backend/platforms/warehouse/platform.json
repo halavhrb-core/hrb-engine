@@ -1,0 +1,86 @@
+{
+  "platform_key": "warehouse",
+  "name_ar": "منصة المستودعات والمخزون",
+  "name_en": "Warehouse and Inventory Platform",
+  "version": "0.1.0",
+  "status": "internal",
+  "description_ar": "إدارة المواقع التخزينية والأصناف والدفعات والاستلام والصرف والتحويل والجرد والتجهيز.",
+  "core_dependencies": [
+    "identity",
+    "tenant",
+    "access",
+    "crm",
+    "service_requests",
+    "documents",
+    "approvals",
+    "accounting",
+    "inventory",
+    "notifications",
+    "audit",
+    "reporting",
+    "integrations"
+  ],
+  "entities": [
+    "warehouses",
+    "storage_zones",
+    "storage_bins",
+    "inventory_items",
+    "inventory_batches",
+    "inventory_movements",
+    "stock_counts",
+    "fulfillment_tasks",
+    "barcode_scans"
+  ],
+  "permissions": [
+    "warehouse:view",
+    "warehouse:receive",
+    "warehouse:issue",
+    "warehouse:transfer",
+    "warehouse:count",
+    "warehouse:approve_adjustment",
+    "warehouse:manage_locations"
+  ],
+  "routes": [
+    {"path": "/warehouse", "permission": "warehouse:view", "customer_visible": false},
+    {"path": "/warehouse/receipts", "permission": "warehouse:receive", "customer_visible": false},
+    {"path": "/warehouse/counts", "permission": "warehouse:count", "customer_visible": false}
+  ],
+  "events_published": [
+    "warehouse.goods_received",
+    "warehouse.stock_issued",
+    "warehouse.stock_transferred",
+    "warehouse.count_difference_detected",
+    "warehouse.fulfillment_completed"
+  ],
+  "events_consumed": [
+    "core.document_approved",
+    "core.service_request_approved",
+    "logistics.delivery_confirmed"
+  ],
+  "optional_connectors": ["barcode_scanner", "scale", "temperature_sensor", "erp"],
+  "required_country_packs": [],
+  "regulated_features": [],
+  "tenant_seed_policy": "structure_only",
+  "acceptance_tests": [
+    "كل حركة مخزون تحمل سبباً ومصدراً ومستأجراً",
+    "فرق الجرد يفتح حالة مراجعة ولا يعتمد آلياً",
+    "لا يستطيع فرع رؤية مخزون فرع آخر دون تفويض",
+    "لا ينخفض المخزون تحت الصفر دون سياسة واعتماد صريح",
+    "فشل جهاز الباركود لا يفقد أمر الاستلام"
+  ],
+  "rollback_plan_ref": null,
+  "source_provenance": [
+    {
+      "repository": "halavhrb-core/hrb-engine",
+      "commit_sha": "7291074b8f068cc3ccc0066fd1f2890909ab3653",
+      "path": "client/src/pages/inventory; client/src/pages/locations; drizzle/schema.ts",
+      "decision": "ADAPT"
+    },
+    {
+      "repository": "halavhrb-core/grab-master-blueprint-",
+      "commit_sha": "9f9146deb010b20b204396d3fca0bbc57f75f09b",
+      "path": "CORE_SCHEMA_CONTRACT.md; MASTER_BLUEPRINT.md",
+      "decision": "MERGE"
+    }
+  ]
+}

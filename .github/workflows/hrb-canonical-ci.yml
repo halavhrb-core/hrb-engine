@@ -1,0 +1,56 @@
+name: HRB Canonical CI
+
+on:
+  push:
+    branches: [hrb-phase3-orchestration]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrb-canonical-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  postgresql-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Test PostgreSQL contract detector
+        run: node --test scripts/verify-postgresql-contract.test.mjs
+      - name: Enforce PostgreSQL-only contract
+        run: node scripts/verify-postgresql-contract.mjs
+      - name: Upload contract evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: postgresql-contract-${{ github.run_number }}
+          path: artifacts/postgresql-contract.json
+          retention-days: 90
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.4.1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm check
+      - name: Unit and integration tests
+        run: pnpm test
+      - name: Production build
+        run: pnpm build

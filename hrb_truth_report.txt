@@ -1,0 +1,340 @@
+
+═══ 3.1 الخادم ═══
+HRB705
+NAME="AlmaLinux"
+VERSION="8.10 (Cerulean Leopard)"
+/dev/sda2       237G   23G  202G  10% /
+root
+2026-07-28T15:26:04+00:00
+
+═══ 3.2 الإصدارات (النظام ثم الحاويات) ═══
+--- node -v
+v20.20.2
+--- python3 -V
+Python 3.6.8
+--- go version
+go version go1.25.10 (Red Hat 1.25.10-1.module_el8.10.0+4187+c45165c4) linux/amd64
+--- php -v
+PHP 8.2.31 (cli) (built: May  5 2026 13:59:08) (NTS gcc x86_64)
+--- java -version
+openjdk version "1.8.0_492"
+--- docker -v
+Docker version 29.6.1, build 8900f1d
+--- Python داخل venv المنصة:
+Python 3.11.13
+
+═══ 3.3 مسارات /opt و/root (وجود + حجم + آخر تعديل — لا محتوى) ═══
+/opt/hrb-manus-export-20260726T221551Z            580M  2026-07-28 11:41:35
+/opt/hrb-ui-lab                                    88M  2026-07-17 05:42:27
+/opt/hrb-stack                                     70M  2026-07-22 15:39:32
+/opt/hrb-python-venv                               12M  2026-07-14 03:47:51
+/opt/hrb-backups                                  4.0M  2026-07-28 11:45:46
+/opt/hrb-transfer                                  52K  2026-07-17 05:37:54
+/opt/platform                                      36K  2026-06-28 20:56:49
+/opt/hrb-control                                   32K  2026-07-19 12:56:48
+/opt/hrb-source                                   4.0K  2026-07-19 18:54:17
+/opt/hrb-backendcd                                4.0K  2026-06-24 16:51:23
+/opt/hrb                                          4.0K  2026-07-19 12:34:33
+drwxr-xr-x   7 root root     4096 Jul 26 19:34 ai_production_app
+-rwxr-xr-x   1 root root     1886 Jul 26 19:28 create_ai_production_app.sh
+drwxr-xr-x   2 root root     4096 Jun 28 07:18 docs
+-rwxr-xr-x   1 root root     3970 Jul 28 13:58 generate_report.sh
+drwxr-xr-x   4 root root     4096 Jul 13 23:29 hrb-access-backup-20260713-232935
+-rwxr-xr-x   1 root root     2087 Jul 16 21:19 hrb_audit.sh
+-rw-r--r--   1 root root        0 Jun 24 13:33 hrb-backend.zip
+drwxr-xr-x   3 root root     4096 Jul 19 12:56 hrb-control-security-backups
+-rw-r--r--   1 root root     5362 Jul 16 22:49 hrb-frontend-deploy.zip
+-rw-------   1 root root   103941 Jul 21 17:33 hrb_full_inventory_20260721_173348.txt
+drwxr-xr-x   3 root root     4096 Jul 21 17:47 HRB_MASTER_INVENTORY
+-rw-r--r--   1 root root    10910 Jul 18 03:29 hrb-merge-source.tar.gz
+drwx------   2 root root     4096 Jul 19 12:34 hrb-n8n-ssh
+-rw-r--r--   1 root root     5584 Jul 13 22:04 hrb-security-inspection.txt
+-rw-r--r--   1 root root     2347 Jul 13 22:00 hrb-server-audit.txt
+-rw-------   1 root root    49171 Jul 16 21:19 hrb_server_report.txt
+-rw-r--r--   1 root root 14491595 Jul 22 15:15 hrb-stack-backup-20260707.tar.gz
+-rw-r--r--   1 root root     1568 Jul 28 15:26 hrb_truth_report.txt
+-rw-r--r--   1 root root      207 Jun 28 04:05 server.py
+-rw-r--r--   1 root root     7504 Jul 28 13:58 server_report.txt
+-rwxr-xr-x   1 root root     4547 Jul 28 15:26 source_of_truth_audit.sh
+
+═══ 3.4 مواقع الويب /var/www — ماذا تحوي فعلاً ═══
+--- /var/www/admin.brqghaith.com/  (1 ملفاً)
+/var/www/admin.brqghaith.com/index.html#
+--- /var/www/brqghaith.com/  (1 ملفاً)
+/var/www/brqghaith.com/index.html
+--- /var/www/cgi-bin/  (0 ملفاً)
+--- /var/www/html/  (0 ملفاً)
+--- /var/www/logistics.brqghaith.com/  (1 ملفاً)
+/var/www/logistics.brqghaith.com/index.html
+--- /var/www/store.brqghaith.com/  (1 ملفاً)
+/var/www/store.brqghaith.com/index.html
+
+═══ 3.5 Git لكل مستودع محلي ═══
+--- /opt/hrb-manus-export-20260726T221551Z
+origin	https://github.com/halavhrb-core/hrb-engine.git (fetch)
+origin	https://github.com/halavhrb-core/hrb-engine.git (push)
+manus/full-working-export-hrb
+آخر commit: 170f0dc 2026-07-26 chore: export full working HRB Manus source for server deployment
+ملفات غير محفوظة: 2
+* manus/full-working-export-hrb
+  remotes/origin/manus/full-working-export-hrb
+
+═══ 3.6 Docker — الحاويات والمنافذ والشبكات ومصدر الصور ═══
+NAMES                            STATUS                  PORTS                                                                                                     IMAGE
+hrb_postgres                     Up 33 hours (healthy)   5432/tcp                                                                                                  postgres:16.4-alpine
+hrb_openbao                      Up 4 hours (healthy)    127.0.0.1:8200->8200/tcp                                                                                  openbao/openbao:latest
+hrb_nats                         Up 33 hours             127.0.0.1:4222->4222/tcp, 127.0.0.1:8222->8222/tcp, 6222/tcp                                              nats:2.10-alpine
+hrb_caddy                        Up 35 hours             443/udp, 2019/tcp, 0.0.0.0:8081->80/tcp, [::]:8081->80/tcp, 0.0.0.0:18443->443/tcp, [::]:18443->443/tcp   caddy:2.8-alpine
+hrb_manus_postgres               Up 36 hours (healthy)   127.0.0.1:55432->5432/tcp                                                                                 postgres:16-alpine
+hrb_manus_redis                  Up 36 hours (healthy)   127.0.0.1:56379->6379/tcp                                                                                 redis:7-alpine
+hrb-redis                        Up 36 hours             0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp                                                               redis:7-alpine
+hrb-n8n                          Up 36 hours             127.0.0.1:5678->5678/tcp                                                                                  docker.n8n.io/n8nio/n8n:latest
+supabase-pooler                  Up 36 hours (healthy)   0.0.0.0:5432->5432/tcp, [::]:5432->5432/tcp, 0.0.0.0:6543->6543/tcp, [::]:6543->6543/tcp                  supabase/supavisor:2.9.5
+supabase-storage                 Up 36 hours (healthy)   5000/tcp                                                                                                  supabase/storage-api:v1.60.4
+supabase-edge-functions          Up 36 hours (healthy)                                                                                                             supabase/edge-runtime:v1.74.0
+realtime-dev.supabase-realtime   Up 36 hours (healthy)                                                                                                             supabase/realtime:v2.102.3
+supabase-meta                    Up 36 hours (healthy)   8080/tcp                                                                                                  supabase/postgres-meta:v0.96.6
+supabase-auth                    Up 36 hours (healthy)                                                                                                             supabase/gotrue:v2.189.0
+supabase-rest                    Up 36 hours (healthy)   3000/tcp                                                                                                  postgrest/postgrest:v14.12
+supabase-db                      Up 36 hours (healthy)   5432/tcp                                                                                                  supabase/postgres:17.6.1.136
+supabase-studio                  Up 36 hours (healthy)   3000/tcp                                                                                                  supabase/studio:2026.07.07-sha-a6a04f2
+supabase-imgproxy                Up 36 hours (healthy)   8080/tcp                                                                                                  darthsim/imgproxy:v3.30.1
+hrb-postgres                     Up 36 hours (healthy)   5432/tcp                                                                                                  postgres:16
+--- Volumes:
+2a0f5c71fe0307b809f43fc38bdddee1c1e487b8235f6a5d1cb3a09f5a23a6e3
+2a22d9e56fa157746f1dbc12a31720e97bd2c79b965ff0aa6ae693df3dac6696
+13c7e8224e2b0340da644d5feb22b10230b52b7b5f939bdb95ddbe14f026aea7
+40b242026b0163d1b6d5d1d0b9c16d0d67fef5e59f12d269e2701c618b22aec4
+61c013cb3172791be0fc0b9d5e51da44726856c7ae3fc9bdcf0d5e6c03136045
+81f1e4fe3d6bd180bc6e2c267abfacd7c66b05f44e4432151909838b10bffa15
+ai_production_app_caddy_config
+ai_production_app_caddy_data
+ai_production_app_postgres_data
+ai_production_app_redis_data
+b21644231df18dab15aee0c9f20b73f77cc16f32c69db7cb0f325eb842102537
+barq_bao_data
+barq_caddy_data
+ccab0317210d5e5c1da2a94853dbe9c30f61cf17d0bffdee7cb23626a60a63f7
+d62effa25687b57fa89ba02fdf30484e9077af741b81ea63108fb2e0037f8001
+f858a1186e2a6dd66ba195cf2181f2ea91fc5701691b94be60406defa2c85c0e
+fb0c3333d8810312a0d2cd613f918fea552505c324f28d7a06205870d222b047
+hrb-manus-export-20260726t221551z_hrb_manus_pgdata
+hrb-manus-export-20260726t221551z_hrb_manus_redisdata
+n8n_n8n_data
+n8n_postgres_data
+portainer_data
+supabase_db-config
+supabase_deno-cache
+--- Compose files:
+/opt/hrb-backups/hrb-frontend-20260718-030342/compose.yml
+/opt/hrb-backups/frontend-20260718-030106/compose.yml
+/opt/hrb-backups/frontend-20260718-030018/compose.yml
+/opt/hrb-backups/frontend-20260718-030052/compose.yml
+/opt/hrb-backups/frontend-20260718-030041/compose.yml
+/opt/hrb-manus-export-20260726T221551Z/docker-compose.runtime.yml
+/opt/hrb-manus-export-20260726T221551Z/docker-compose.yml
+/opt/hrb-manus-export-20260726T221551Z/python-backend/docker-compose.prod.yml
+/opt/hrb-manus-export-20260726T221551Z/python-backend/docker-compose.yml
+/opt/hrb-stack/n8n/compose.yml
+/opt/hrb-stack/n8n/compose.tailscale.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg17.yml
+/opt/hrb-stack/supabase-project/docker-compose.nginx.yml
+/opt/hrb-stack/supabase-project/docker-compose.private.yml
+/opt/hrb-stack/supabase-project/docker-compose.yml
+/opt/hrb-stack/supabase-project/docker-compose.logs.yml
+/opt/hrb-stack/supabase-project/docker-compose.envoy.yml
+/opt/hrb-stack/supabase-project/docker-compose.caddy.yml
+/opt/hrb-stack/supabase-project/docker-compose.rustfs.yml
+/opt/hrb-stack/supabase-project/docker-compose.s3.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg15.yml
+/root/ai_production_app/docker-compose.yml
+
+═══ 3.7 من يستمع على المنافذ فعلاً ═══
+State  Recv-Q Send-Q               Local Address:Port  Peer Address:PortProcess                                   
+LISTEN 0      2048                     127.0.0.1:8200       0.0.0.0:*    users:(("docker-proxy",pid=1684632,fd=9))
+LISTEN 0      2048                     127.0.0.1:55432      0.0.0.0:*    users:(("docker-proxy",pid=3789033,fd=9))
+LISTEN 0      2048                       0.0.0.0:18443      0.0.0.0:*    users:(("docker-proxy",pid=3954114,fd=9))
+LISTEN 0      2048                       0.0.0.0:6379       0.0.0.0:*    users:(("docker-proxy",pid=3789122,fd=9))
+LISTEN 0      2048                     127.0.0.1:5678       0.0.0.0:*    users:(("docker-proxy",pid=3788801,fd=9))
+LISTEN 0      2048                       0.0.0.0:6543       0.0.0.0:*    users:(("docker-proxy",pid=3789520,fd=9))
+LISTEN 0      2048                       0.0.0.0:8081       0.0.0.0:*    users:(("docker-proxy",pid=3954088,fd=9))
+LISTEN 0      2048                       0.0.0.0:5432       0.0.0.0:*    users:(("docker-proxy",pid=3789433,fd=9))
+LISTEN 0      2048                     127.0.0.1:56379      0.0.0.0:*    users:(("docker-proxy",pid=3789170,fd=9))
+LISTEN 0      2048                     127.0.0.1:8222       0.0.0.0:*    users:(("docker-proxy",pid=69649,fd=9))  
+LISTEN 0      2048                     127.0.0.1:4222       0.0.0.0:*    users:(("docker-proxy",pid=69633,fd=9))  
+LISTEN 0      2048                          [::]:18443         [::]:*    users:(("docker-proxy",pid=3954121,fd=9))
+LISTEN 0      2048                          [::]:6379          [::]:*    users:(("docker-proxy",pid=3789130,fd=9))
+LISTEN 0      2048                          [::]:6543          [::]:*    users:(("docker-proxy",pid=3789527,fd=9))
+LISTEN 0      2048                          [::]:8081          [::]:*    users:(("docker-proxy",pid=3954095,fd=9))
+LISTEN 0      2048                          [::]:5432          [::]:*    users:(("docker-proxy",pid=3789442,fd=9))
+LISTEN 0      511                              *:3101             *:*    users:(("node",pid=1738336,fd=26))       
+
+═══ 4 n8n (بلا كشف بيانات دخول) ═══
+2.29.10
+DB_POSTGRESDB_DATABASE
+DB_POSTGRESDB_HOST
+DB_POSTGRESDB_PASSWORD
+DB_POSTGRESDB_PORT
+DB_POSTGRESDB_USER
+DB_TYPE
+HOSTNAME
+
+═══ 5 OpenAI/المزودون — أسماء متغيرات وملفات فقط، لا قيم أبداً ═══
+/opt/hrb-stack/supabase-project/.env.old
+/opt/hrb-stack/supabase-project/.env
+/opt/hrb-stack/supabase-project/.env.example
+/opt/hrb-stack/supabase-project/docker-compose.yml
+/opt/hrb-manus-export-20260726T221551Z/.env.runtime
+/opt/hrb-manus-export-20260726T221551Z/python-backend/tests/test_build_consolidation_inventory.py
+/opt/hrb-manus-export-20260726T221551Z/python-backend/server/_core/llm.ts
+/opt/hrb-manus-export-20260726T221551Z/server/_core/llm.ts
+--- /opt/hrb-backups/hrb-frontend-20260718-030342/.env.example (أسماء فقط):
+PORT
+VITE_API_URL
+VITE_APP_TITLE
+--- /opt/hrb-backups/frontend-20260718-030106/.env.example (أسماء فقط):
+PORT
+VITE_API_URL
+VITE_APP_TITLE
+--- /opt/hrb-backups/frontend-20260718-030018/.env.example (أسماء فقط):
+PORT
+VITE_API_URL
+VITE_APP_TITLE
+--- /opt/hrb-backups/frontend-20260718-030052/.env.example (أسماء فقط):
+PORT
+VITE_API_URL
+VITE_APP_TITLE
+--- /opt/hrb-backups/frontend-20260718-030041/.env.example (أسماء فقط):
+PORT
+VITE_API_URL
+VITE_APP_TITLE
+--- /opt/hrb-manus-export-20260726T221551Z/.env.example (أسماء فقط):
+BUILT_IN_FORGE_API_KEY
+BUILT_IN_FORGE_API_URL
+DATABASE_URL
+ENVIRONMENT
+JWT_SECRET
+OAUTH_SERVER_URL
+OWNER_NAME
+OWNER_OPEN_ID
+PORT
+PREVIEW_PASS
+PYTHON_DATABASE_URL
+REDIS_URL
+SECRET_KEY
+VITE_ANALYTICS_ENDPOINT
+VITE_ANALYTICS_WEBSITE_ID
+VITE_APP_ID
+VITE_APP_LOGO
+VITE_APP_TITLE
+VITE_FRONTEND_FORGE_API_KEY
+VITE_FRONTEND_FORGE_API_URL
+--- /opt/hrb-manus-export-20260726T221551Z/.env.runtime (أسماء فقط):
+API_BASE_URL
+DATABASE_URL
+FRONTEND_PORT
+HOST
+JWT_SECRET
+NODE_ENV
+OPENAI_API_KEY
+OPENAI_MODEL
+PGDATABASE
+PGHOST
+PGPASSWORD
+PGPORT
+PGUSER
+PORT
+POSTGRES_DB
+POSTGRES_PASSWORD
+POSTGRES_USER
+PYTHON_BACKEND_PORT
+PYTHON_BACKEND_URL
+REDIS_URL
+--- /opt/hrb-manus-export-20260726T221551Z/python-backend/.env.example (أسماء فقط):
+ACCESS_TOKEN_EXPIRE_MINUTES
+ALLOW_REAL_CUSTOMERS
+BASIC_AUTH_HASH
+BASIC_AUTH_USER
+ENVIRONMENT
+GOV_INTEGRATION_ENABLED
+HRB_DOMAIN
+POSTGRES_DB
+POSTGRES_PASSWORD
+POSTGRES_USER
+REDIS_PASSWORD
+SECRET_KEY
+ZATCA_ENABLED
+--- /opt/hrb-stack/n8n/.env (أسماء فقط):
+N8N_ENCRYPTION_KEY
+POSTGRES_PASSWORD
+--- /opt/hrb-stack/supabase-project/.env.old (أسماء فقط):
+ADDITIONAL_REDIRECT_URLS
+ANON_KEY
+ANON_KEY_ASYMMETRIC
+API_EXTERNAL_URL
+CERTBOT_EMAIL
+COMPOSE_FILE
+DASHBOARD_PASSWORD
+DASHBOARD_USERNAME
+DISABLE_SIGNUP
+DOCKER_SOCKET_LOCATION
+ENABLE_ANONYMOUS_USERS
+ENABLE_EMAIL_AUTOCONFIRM
+ENABLE_EMAIL_SIGNUP
+ENABLE_PHONE_AUTOCONFIRM
+ENABLE_PHONE_SIGNUP
+FUNCTIONS_VERIFY_JWT
+GLOBAL_S3_BUCKET
+GOOGLE_PROJECT_ID
+GOOGLE_PROJECT_NUMBER
+IMGPROXY_AUTO_WEBP
+
+═══ 6 نسخة Manus — مقارنة أولية ═══
+المسار: /opt/hrb-manus-export-20260726T221551Z
+170f0dc chore: export full working HRB Manus source for server deployment
+ملفات لم تُرفع (untracked):
+2
+أكبر 5 ملفات:
+/opt/hrb-manus-export-20260726T221551Z/node_modules/.pnpm/@esbuild+linux-x64@0.18.20/node_modules/@esbuild/linux-x64/bin/esbuild
+/opt/hrb-manus-export-20260726T221551Z/node_modules/.pnpm/lucide-react@0.542.0_react@19.2.1/node_modules/lucide-react/dist/umd/lucide-react.js.map
+/opt/hrb-manus-export-20260726T221551Z/node_modules/.pnpm/lucide-react@0.542.0_react@19.2.1/node_modules/lucide-react/dist/cjs/lucide-react.js.map
+/opt/hrb-manus-export-20260726T221551Z/node_modules/.pnpm/@esbuild+linux-x64@0.28.1/node_modules/@esbuild/linux-x64/bin/esbuild
+/opt/hrb-manus-export-20260726T221551Z/node_modules/.pnpm/mermaid@11.12.0/node_modules/mermaid/dist/mermaid.min.js.map
+
+═══ 7 Caddy والدومينات ═══
+/opt/hrb-manus-export-20260726T221551Z/python-backend/Caddyfile
+--- /opt/hrb-manus-export-20260726T221551Z/python-backend/Caddyfile:
+{
+    admin off
+}
+:80 {
+    redir https://{host}{uri} permanent
+}
+{$HRB_DOMAIN:localhost} {
+    basicauth /api/* {
+        {$BASIC_AUTH_USER:admin} {$BASIC_AUTH_HASH}
+    }
+    reverse_proxy app:8000 {
+        health_uri /health
+        health_interval 30s
+    }
+    header {
+        X-Content-Type-Options nosniff
+        X-Frame-Options DENY
+        Referrer-Policy strict-origin-when-cross-origin
+        Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+        -Server
+    }
+    log {
+        output stdout
+        format json
+    }
+}
+--- store.brghaith.com → 
+--- logistics.brghaith.com → 
+--- brghaith.com → 
+--- admin.brghaith.com → 
+
+═══ أمن: أثر المفتاح المسرّب (وجود الكوميت فقط — لا محتواه) ═══
+
+═══ اكتمل الجمع — الصق هذا التقرير في جلسة Claude لإكمال تقرير الحقيقة ═══

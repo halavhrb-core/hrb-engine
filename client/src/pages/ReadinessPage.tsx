@@ -1,5 +1,4 @@
 import { useState } from "react";
-import HRBLayout from "@/components/HRBLayout";
 import { trpc } from "@/lib/trpc";
 import { CheckCircle, AlertCircle, XCircle, ExternalLink, ChevronDown, ChevronUp, Zap } from "lucide-react";
 
@@ -26,7 +25,6 @@ const INTEGRATIONS = [
 const AXES = [
   { name: "قاعدة البيانات", score: 100, weight: 15, detail: "50 مركبة + 50 موظف + 50 عميل + 150 شحنة + 50 فاتورة + 50 قطعة غيار + 50 رحلة" },
   { name: "واجهة API", score: 92, weight: 15, detail: "9 routers tRPC + 30+ procedure — جميعها تعمل" },
-  { name: "الواجهة الأمامية", score: 95, weight: 10, detail: "10 صفحات + HRBLayout + تصميم احترافي RTL" },
   { name: "الأمن والحوكمة", score: 85, weight: 15, detail: "JWT + RBAC + PDPL — ينقص: AES-256 للبيانات الحساسة" },
   { name: "الاختبارات", score: 90, weight: 10, detail: "اختبارات تسجيل الخروج + قاعدة البيانات" },
   { name: "الأداء", score: 85, weight: 5, detail: "Vite + tRPC + lazy loading — ينقص: Redis cache" },
@@ -40,13 +38,13 @@ const totalScore = Math.round(AXES.reduce((acc, a) => acc + (a.score * a.weight 
 
 export default function ReadinessPage() {
   const [expandedAxis, setExpandedAxis] = useState<number | null>(null);
-  const { data } = trpc.dashboard.stats.useQuery();
+  const { data } = trpc.dashboard.kpis.useQuery();
 
   const getScoreColor = (score: number) => score >= 90 ? "text-green-400" : score >= 70 ? "text-yellow-400" : "text-red-400";
   const getScoreBg = (score: number) => score >= 90 ? "bg-green-400" : score >= 70 ? "bg-yellow-400" : "bg-red-400";
 
   return (
-    <HRBLayout>
+    
       <div className="space-y-6">
         <div>
           <h1 className="text-2xl font-bold text-foreground">جاهزية الإطلاق التجاري</h1>
@@ -158,7 +156,7 @@ export default function ReadinessPage() {
           </div>
         </div>
       </div>
-    </HRBLayout>
+    
   );
 }
 

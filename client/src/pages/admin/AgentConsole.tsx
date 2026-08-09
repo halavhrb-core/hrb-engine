@@ -1,0 +1,188 @@
+import { useMemo, useState } from "react";
+import { Bot, Boxes, Calculator, CheckCircle2, Database, Loader2, Plug, Search, Send, Settings, Shield, Truck, Users, XCircle } from "lucide-react";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { trpc } from "@/lib/trpc";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+
+const AGENT_META: Record<string, { purpose: string; examples: string; icon: typeof Bot }> = {
+  "platform-maintenance": {
+    purpose: "الخادم، PostgreSQL، GitHub، n8n، النشر، الاختبارات وحالة المنصة.",
+    examples: "مثال: افحص حالة النشر أو ما العائق التشغيلي الحالي؟",
+    icon: Settings,
+  },
+  accounting: {
+    purpose: "الحسابات والقيود والفواتير والتكامل المالي وربط أنظمة ERP.",
+    examples: "مثال: ما متطلبات ربط النظام المحاسبي بهذا المصدر؟",
+    icon: Calculator,
+  },
+  "saudi-compliance": {
+    purpose: "الخصوصية والامتثال السعودي وبوابات قبول البيانات والسياسات المعتمدة.",
+    examples: "مثال: ما شروط إدخال بيانات حقيقية وفق مصادر HRB المعتمدة؟",
+    icon: Shield,
+  },
+  logistics: {
+    purpose: "الشحنات والأسطول والرحلات والمركبات وGPS والخرائط والتشغيل اللوجستي.",
+    examples: "مثال: ما المتطلبات المثبتة لتتبع الرحلة؟",
+    icon: Truck,
+  },
+  "spare-parts": {
+    purpose: "قطع الغيار والمخزون والمستودعات وحركة الأصناف والشراء والبيع.",
+    examples: "مثال: ما قواعد إدارة مخزون قطع الغيار المسجلة؟",
+    icon: Boxes,
+  },
+  integrations: {
+    purpose: "API وOAuth وWebhooks والمفاتيح والموصلات وربط مزودي الخدمات.",
+    examples: "مثال: ما حالة ربط Google أو Microsoft أو مزود AI؟",
+    icon: Plug,
+  },
+  "market-research": {
+    purpose: "المقارنات والأسعار والسوق من المصادر التي اعتمدها المالك فقط.",
+    examples: "مثال: قارن العروض الموجودة في المصادر المعتمدة.",
+    icon: Search,
+  },
+  "customer-onboarding": {
+    purpose: "تسجيل المؤسسات والعضويات والصلاحيات والتجربة والاشتراكات والدخول.",
+    examples: "مثال: ما خطوات تسجيل مؤسسة وتشغيل التجربة؟",
+    icon: Users,
+  },
+};
+
+export default function AgentConsole() {
+  const { user, loading } = useAuth();
+  const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
+  const [question, setQuestion] = useState("");
+
+  const agentsQ = trpc.sourceAgent.listAgents.useQuery(undefined, {
+    enabled: Boolean(user?.role === "admin"),
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const askMut = trpc.sourceAgent.ask.useMutation();
+
+  const agents = agentsQ.data?.agents ?? [];
+  const selectedAgent = useMemo(
+    () => agents.find(agent => agent.id === selectedAgentId),
+    [agents, selectedAgentId],
+  );
+  const result = askMut.data as any;
+
+  if (loading) {
+    return <div className="flex min-h-screen items-center justify-center bg-[oklch(0.09_0.025_255)]"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+  if (!user || user.role !== "admin") {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-[oklch(0.09_0.025_255)] text-white" dir="rtl">
+        <Shield className="h-14 w-14 text-red-500" />
+        <h1 className="text-xl font-bold">ممنوع الوصول</h1>
+        <p className="text-sm text-gray-400">وحدة الوكلاء الخاصة مخصصة لمالك HRB فقط.</p>
+      </div>
+    );
+  }
+
+  const submit = () => {
+    const value = question.trim();
+    if (!value || askMut.isPending) return;
+    askMut.mutate({ question: value, agentId: selectedAgentId === "auto" ? undefined : selectedAgentId });
+  };
+
+  return (
+    <main className="min-h-screen bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6" dir="rtl">
+      <div className="mx-auto max-w-7xl space-y-5">
+        <div>
+          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />غرفة الوكلاء الخاصة</h1>
+          <p className="mt-1 text-sm text-gray-400">اختر الوكيل بنفسك أو اترك HRB يوجه السؤال تلقائياً. كل وكيل يعمل بسياسة HRB_SOURCE_BOUND_V1 ولا يجيب بلا مصدر مجتاز للبوابات الخمس.</p>
+        </div>
+
+        <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
+          <CardHeader><CardTitle className="text-base">اختيار الوكيل</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <button
+              type="button"
+              onClick={() => setSelectedAgentId("auto")}
+              className={`w-full rounded-xl border p-3 text-right transition ${selectedAgentId === "auto" ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10"}`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold">توجيه تلقائي من HRB</p>
+                  <p className="text-xs text-gray-400">يختار الوكيل بحسب موضوع السؤال والكلمات المفتاحية، مع بقاء المصادر والبوابات إلزامية.</p>
+                </div>
+                {selectedAgentId === "auto" && <CheckCircle2 className="h-5 w-5 text-cyan-400" />}
+              </div>
+            </button>
+
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+              {agents.map(agent => {
+                const meta = AGENT_META[agent.id] ?? { purpose: agent.domain, examples: "", icon: Bot };
+                const Icon = meta.icon;
+                const selected = selectedAgentId === agent.id;
+                return (
+                  <button key={agent.id} type="button" onClick={() => setSelectedAgentId(agent.id)}
+                    className={`rounded-xl border p-3 text-right transition ${selected ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800 bg-black/10 hover:border-gray-700"}`}>
+                    <div className="mb-2 flex items-start justify-between gap-2">
+                      <Icon className="h-5 w-5 text-cyan-400" />
+                      {selected && <CheckCircle2 className="h-4 w-4 text-green-400" />}
+                    </div>
+                    <p className="text-sm font-bold">{agent.name_ar}</p>
+                    <p className="mt-1 text-xs leading-5 text-gray-400">{meta.purpose}</p>
+                    <p className="mt-2 text-[11px] leading-5 text-gray-500">{meta.examples}</p>
+                    <div className="mt-2 flex flex-wrap gap-1">
+                      {agent.source_tags.slice(0, 3).map(tag => <Badge key={tag} variant="outline" className="text-[10px]">{tag}</Badge>)}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-gray-800 bg-[oklch(0.12_0.02_255)]">
+          <CardHeader>
+            <CardTitle className="text-base">اسأل {selectedAgent ? selectedAgent.name_ar : "HRB"}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <Textarea value={question} onChange={event => setQuestion(event.target.value)} placeholder="اكتب المهمة أو السؤال هنا..." className="min-h-28 bg-black/20" />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex gap-1 text-[11px] text-gray-400">
+                {['G1 الإدخال','G2 الحداثة','G3 السلطة','G4 الاتساق','G5 الملاءمة'].map(g => <Badge key={g} variant="outline">{g}</Badge>)}
+              </div>
+              <Button onClick={submit} disabled={!question.trim() || askMut.isPending}>
+                {askMut.isPending ? <Loader2 className="ml-2 h-4 w-4 animate-spin" /> : <Send className="ml-2 h-4 w-4" />}
+                إرسال للوكيل
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {(askMut.error || result) && (
+          <Card className="border-gray-800 bg-[oklch(0.12_0.02_255)]">
+            <CardHeader><CardTitle className="text-base">النتيجة والأدلة</CardTitle></CardHeader>
+            <CardContent className="space-y-3">
+              {askMut.error ? (
+                <div className="flex items-start gap-2 text-sm text-red-400"><XCircle className="mt-0.5 h-4 w-4" />{askMut.error.message}</div>
+              ) : (
+                <>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Badge variant="outline">{result.agent_name_ar ?? result.agent_id ?? "HRB"}</Badge>
+                    <Badge className={result.status === "ANSWERABLE" ? "bg-green-700" : "bg-amber-700"}>{result.status}</Badge>
+                    <Badge variant="outline">مصادر: {(result.evidence?.length ?? 0) + (result.pg_evidence?.length ?? 0)}</Badge>
+                  </div>
+                  <pre className="whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-sm leading-7 text-gray-200">{result.answer}</pre>
+                  {(result.evidence ?? []).map((item: any) => (
+                    <div key={`${item.source_id}-${item.sha256}`} className="rounded-xl border border-gray-800 p-3 text-xs">
+                      <div className="flex flex-wrap items-center gap-2"><Database className="h-4 w-4 text-cyan-400" /><strong>{item.source_id}</strong><code className="text-gray-500">{String(item.sha256).slice(0, 16)}…</code></div>
+                      <p className="mt-2 text-gray-400">{item.source_path}</p>
+                    </div>
+                  ))}
+                  <p className="text-xs text-gray-500">الويب العام ومعرفة النموذج العامة غير مستخدمين في هذا المسار. عدم وجود دليل معتمد يؤدي إلى الرفض.</p>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        )}
+      </div>
+    </main>
+  );
+}

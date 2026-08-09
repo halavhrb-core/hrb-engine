@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Settings, Key, CheckCircle, XCircle, Loader2, Brain, Zap, Eye, EyeOff } from 'lucide-react';
-import HRBLayout from '@/components/HRBLayout';
+;
 import { trpc } from '@/lib/trpc';
 
 const AI_MODELS = [
@@ -51,7 +51,7 @@ export default function AISettingsPage() {
   };
 
   return (
-    <HRBLayout>
+    
       <div className="max-w-2xl mx-auto p-4 md:p-6 space-y-6" dir="rtl">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
@@ -184,7 +184,7 @@ export default function AISettingsPage() {
           </div>
         </div>
       </div>
-    </HRBLayout>
+    
   );
 }
 

@@ -1,99 +1,37 @@
-# HRB Platform — TODO
+# Project TODO
 
-## Phase 1: دمج الصفحات من HRB_MASTER_REGISTRY
-- [x] نسخ 60+ صفحة React من HRB_MASTER_REGISTRY
-- [x] إنشاء جدول drivers في قاعدة البيانات
-- [x] إضافة drivers router إلى routers.ts
-- [x] إصلاح Fleet.tsx لتوافق مع API الحالي
-- [x] إصلاح TypeScript errors (0 errors)
-
-## Phase 2: Mobile UI
-- [x] إعادة تصميم HRBLayout.tsx بـ Mobile-first
-- [x] Drawer Sidebar للموبايل
-- [x] Bottom Navigation (5 تبويبات)
-- [x] Desktop Sidebar مع Collapsible
-- [x] Grouped Navigation (5 مجموعات)
-- [x] تحديث App.tsx بـ routes جديدة
-
-## Phase 3: AI Orchestrator
-- [x] إنشاء aiOrchestrator router
-- [x] صفحة AISettingsPage.tsx
-- [x] ربط aiOrchestratorRouter بـ appRouter
-- [x] اختيار النموذج المناسب حسب نوع المهمة
-
-## Phase 4: GitHub Push + Checkpoint
-- [x] GitHub Push إلى halavhrb-core/hrb-engine (main) — 103 objects pushed
-- [x] حفظ Checkpoint نهائي — version: 5145d881
-
-## المستقبل
-## وثيقة القرار الهندسي الإلزامي — Enterprise Business Operating System
-
-### المرحلة 1: إعادة هيكلة معمارية 3 طبقات ✅
-- [x] إعادة تصميم Home كواجهة تعريفية/تسويقية فقط (بدون أدوات تشغيل)
-- [x] إنشاء SectorHub — صفحة اختيار القطاع (12 قطاع)
-- [x] إنشاء SectorLayout منفصل لكل قطاع (عزل كامل + Drawer Mobile)
-- [x] تحديث App.tsx بالطبقات الثلاث
-
-### المرحلة 2: Dashboard مركز القيادة ✅
-- [x] KPIs حقيقية من قاعدة البيانات (إيرادات، شحنات، مركبات، عملاء)
-- [x] Revenue Area Chart + Shipment Pie Chart
-- [x] System Health bars
-- [x] Sector Shortcuts (8 قطاعات)
-- [x] لا يعرض أي قطاع داخله
-
-### المرحلة 3: قطاعات العمل المعزولة ✅
-- [x] LogisticsSector — Fleet, Drivers, Shipments, Trips, Customers
-- [x] AccountingSector — Ledger, Journal, ZATCA, Reports
-- [x] HRSector — Employees, Payroll, Leaves, Performance
-- [x] RetailSector — POS, Products, Invoices
-- [x] InventorySector — Items, Movements, Spare Parts
-- [x] ProjectsSector — BOQ, Schedule, Claims, Quality
-- [x] CRMSector — Clients, Quotations, Contracts
-- [x] MonitoringSector — Cameras, Sensors
-- [x] IntegrationsSector — ZATCA, n8n, Microsoft
-- [x] AISector — 6 مساعدين متخصصين + Model Routing
-
-### المستقبل
-- [ ] Microsoft Azure AD authentication
-- [ ] n8n webhook لأتمتة التأمين (Carrier's Liability 1M SAR)
-- [ ] OTP SMS لتوقيع استلام الشحنات
-- [ ] ZATCA Phase 2 full integration
-- [ ] Monsha'at SME support integration
-
-### فحص القبول — نتائج 2026-08-02 ✅
-- [x] TypeScript: 0 errors
-- [x] Tests: 21/21 passed
-- [x] DB Persistence: مثبت (INSERT→SELECT→DELETE)
-- [x] API Live: dashboard.stats يقرأ من DB حقيقية
-- [x] n8n: CONNECTED (3 workflows على hrb-smart-business-house.app.n8n.cloud)
-- [x] AI API: CONNECTED (gpt-4o-mini عبر Manus Forge)
-- [x] Light Theme: مطبّق مطابق للصور السابقة
-- [x] Bottom Navigation: 6 تبويبات
-- [x] SectorLayout: Mobile-first + Horizontal scroll nav
-- [x] 11 قطاع معزول (10 أصلية + Maintenance)
-- [x] GitHub SHA: 09b743c89533dcb1d0e81242bca7aa894b537521
-- [x] GitHub SHA: 09b743c89533dcb1d0e81242bca7aa894b537521
-
-### محرك المحاسبة الكامل — 2026-08-02 ✅
-- [x] جداول DB: accounts, journal_entries, journal_lines, expense_categories, expenses
-- [x] accounting tRPC router: 9 procedures (getAccounts, getJournalEntries, createJournalEntry, postJournalEntry, getLedger, getExpenses, createExpense, getFinancialSummary, getExpenseCategories)
-- [x] AccountingSector.tsx: نموذج قيد متوازن + دفتر الأستاذ + مصروفات مخزون + مصاريف إدارية
-- [x] GitHub Push: commit 79c848f48638df5d4dd0965815e899f53cbe75b0
-- [x] Checkpoint: version 79c848f4
-- [x] Checkpoint: version 79c848f4
-
-### الميزات المتقدمة للمحاسبة — 2026-08-02
-- [x] رسوم بيانية تفاعلية: مقارنة الإيرادات والمصروفات عبر الزمن (Recharts)
-- [x] تصدير PDF: دفتر الأستاذ + الملخص المالي
-- [x] تصدير Excel: دفتر الأستاذ + القيود + المصروفات
-- [x] رفع ملفات (Excel/PDF/صور/صوت) وتحليل بالذكاء الاصطناعي → قيود محاسبية تلقائية
-- [x] تصفية متقدمة للقيود: تاريخ + مبلغ + حساب
-
-### هوية غيث الزرقاء + صفحات القطاعات الجديدة — 2026-08-03
-- [x] تطبيق هوية غيث الزرقاء: أزرق ملكي + ذهبي + خط Cairo + مؤشر قطرة ماء
-- [x] InventorySector.tsx: مخزون + حركات + مستودعات (DB حقيقي)
-- [x] HRSector.tsx: موظفون + إجازات + حضور (DB حقيقي)
-- [x] ProjectsSector.tsx: مشاريع + مهام + تقدم (DB حقيقي)
-- [x] IntegrationsSector.tsx: تكاملات + مفاتيح API (DB حقيقي)
-- [x] TypeScript: 0 errors
-- [x] Checkpoint: version bf079f6f
+- [x] Basic homepage layout
+- [x] Navigation menu
+- [x] Landing page redesign (Hero + Stats + Trust)
+- [x] Login page redesign (OTP boxes + password strength + forgot password)
+- [x] Upgrade to full-stack (web-db-user)
+- [x] Fix fake statistics in Landing Page — fetch from API or show zero/no-data
+- [x] Backend: OAuth adapters (Google/Microsoft/Apple) with PKCE, state validation, callbacks
+- [x] Backend: OTP service with hash storage, expiry, rate limiting, retry limits, audit log
+- [x] Backend: Session management with access/refresh tokens, rotation, revocation
+- [x] Backend: RBAC middleware — 3 roles (مدير مفوض شامل, مدير تشغيلي, مدير شاشات رجعية)
+- [x] Backend: Audit log for every auth event
+- [x] Backend: Protected routes — server rejects unauthorized API calls
+- [x] Frontend: Connect OAuth buttons to real backend endpoints
+- [x] Frontend: Connect OTP flow to real backend
+- [x] Frontend: Connect login to real session/token management
+- [x] Frontend: Protected routes with session verification
+- [x] Frontend: Redirect to existing Dashboard after successful auth
+- [x] Tests: Auth flow tests (login, OTP, OAuth callbacks, session, RBAC)
+- [x] V6.5: Drizzle schema — 16 business tables (tenants, vehicles, drivers, customers, shipments, trips, tracking, incidents, expenses, invoices, locations, devices, transport_requests, notifications, documents, role_permissions)
+- [x] V6.5: tRPC feature routers — vehicles, drivers, customers, shipments, trips, locations, dashboard (full CRUD + tenant isolation)
+- [x] V6.5: Auth bridge — context.ts supports both Manus OAuth AND custom JWT
+- [x] V6.5: Tenant isolation — resolveTenantId helper enforced in all routers
+- [x] V6.5: Clean 39 files from fake data — EmptyState + tRPC integration for core pages
+- [x] V6.5: Core logistics pages rewritten — Fleet, Drivers, Customers, Shipments, Trips, Dashboard (real tRPC data)
+- [x] V6.5: Route Guards — RouteGuard + useRBAC hook for frontend RBAC enforcement
+- [x] V6.5: OTP upgraded to HMAC-SHA-256 + IP-based rate limiting (10 req/5min)
+- [x] V6.5: Refresh token reuse detection — revokes ALL sessions on reuse
+- [x] V6.5: Google Maps real integration — LiveMap uses MapView with vehicle markers + geofences
+- [x] V6.5: PWA manifest + meta tags for mobile installability
+- [x] V6.5: Mobile views — /m/driver + /m/client with real API data
+- [x] V6.5: Integration adapters (8 total, all disabled) — ZATCA, TGA, SMTP, GPS, WhatsApp, Insurance, ELM, Nafath
+- [x] V6.5: /api/integrations/status endpoint for adapter monitoring
+- [x] V6.5: Fix stats COUNT(*) query — now shows real user/session counts
+- [x] V6.5: 24 tests passing (auth, RBAC, integrations, tenant isolation, PWA)
+- [x] V6.5: GitHub branch hrb-phase3-orchestration pushed

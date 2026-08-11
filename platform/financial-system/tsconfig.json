@@ -10,6 +10,7 @@
     { "path": "./packages/guarantees" },
     { "path": "./packages/advisory" },
     { "path": "./packages/zatca-readiness" },
+    { "path": "./packages/readiness" },
     { "path": "./apps/api" },
     { "path": "./apps/worker" },
     { "path": "./apps/web" }

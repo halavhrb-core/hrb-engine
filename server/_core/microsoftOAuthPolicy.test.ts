@@ -3,6 +3,7 @@ import {
   buildMicrosoftAuthorizationUrl,
   canonicalMicrosoftRedirectUri,
   microsoftAuthority,
+  microsoftOAuthReadinessMessage,
   MICROSOFT_CONSUMER_TENANT_ID,
   validateMicrosoftProviderConfig,
   validateMicrosoftTokenTenant,
@@ -36,6 +37,21 @@ describe("Microsoft OAuth policy", () => {
     expect(validateMicrosoftProviderConfig(config, "https://hrb.it.com", false)).toEqual([
       "MISSING_MICROSOFT_CLIENT_SECRET",
     ]);
+  });
+
+  it("describes malformed Microsoft configuration without echoing identifiers or secrets", () => {
+    const invalidId = "copied-label-and-value";
+    const blockers = validateMicrosoftProviderConfig(
+      { ...config, clientId: invalidId },
+      "https://hrb.it.com",
+      true,
+    );
+    const message = microsoftOAuthReadinessMessage(blockers);
+
+    expect(blockers).toContain("INVALID_CLIENT_ID");
+    expect(message).toContain("Application (client) ID");
+    expect(message).not.toContain(invalidId);
+    expect(microsoftOAuthReadinessMessage([])).toBeNull();
   });
 
   it("selects authority from the permitted account classes", () => {

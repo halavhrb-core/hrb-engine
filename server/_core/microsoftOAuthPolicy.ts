@@ -62,6 +62,33 @@ export function validateMicrosoftProviderConfig(
   return blockers;
 }
 
+/**
+ * Converts readiness blockers to a safe operator-facing message.
+ * Never includes client IDs, tenant IDs, secrets, or provider-returned payloads.
+ */
+export function microsoftOAuthReadinessMessage(blockers: string[]): string | null {
+  if (blockers.length === 0) return null;
+  if (blockers.includes("INVALID_CLIENT_ID")) {
+    return "معرّف التطبيق (العميل) في Microsoft موجود لكنه غير صالح؛ يجب إدخال Application (client) ID الصحيح من Microsoft Entra.";
+  }
+  if (blockers.includes("INVALID_TENANT_ID")) {
+    return "معرّف دليل Microsoft (Tenant ID) موجود لكنه غير صالح.";
+  }
+  if (blockers.includes("MISSING_MICROSOFT_CLIENT_SECRET")) {
+    return "سر تطبيق Microsoft غير متاح في بيئة الخادم.";
+  }
+  if (blockers.includes("INVALID_REDIRECT_URI")) {
+    return "عنوان الرجوع لتسجيل Microsoft لا يطابق العنوان الرسمي لمنصة HRB.";
+  }
+  if (blockers.includes("NO_ACCOUNT_TYPES_ENABLED")) {
+    return "لم يتم السماح بأي نوع حساب Microsoft لتسجيل الدخول.";
+  }
+  if (blockers.some(blocker => blocker.startsWith("MISSING_SCOPE_"))) {
+    return "صلاحيات Microsoft OIDC المطلوبة غير مكتملة.";
+  }
+  return "إعداد Microsoft موجود لكنه غير جاهز لتسجيل الدخول.";
+}
+
 export function validateMicrosoftTokenTenant(
   config: MicrosoftProviderConfig,
   tokenTenantId: string,

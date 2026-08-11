@@ -13,5 +13,6 @@ export const ENV = {
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
   publicAppUrl: process.env.PUBLIC_APP_URL ?? "https://hrb.it.com",
   defaultTenantId: process.env.DEFAULT_TENANT_ID ?? "default",
+  microsoftClientId: (process.env.MICROSOFT_CLIENT_ID ?? "").trim(),
   microsoftClientSecret: process.env.MICROSOFT_CLIENT_SECRET ?? "",
 };

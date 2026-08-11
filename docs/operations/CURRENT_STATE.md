@@ -1,5 +1,16 @@
 # Current state
 
+## Canonical production deployment — 2026-08-11T13:02:20Z
+
+- Owner-approved n8n execution: `23806` through canonical workflow `cbTlesFIBQVsClM5`.
+- Verified source SHA: `9c98bb6262e020d93df5a47013283ce9f96d2813` from `hrb-phase3-orchestration`.
+- Frozen install PASS; TypeScript PASS; focused auth/privacy/Microsoft/Maps tests 20/20 PASS; PostgreSQL contract tests PASS; PostgreSQL-only detector PASS; production build PASS.
+- HRB705 result: PostgreSQL READY; `hrb-platform` ACTIVE; `hrb-frontend` ACTIVE; public HTTP 200; critical routes PASS; public bundle parity PASS; deployed SHA matched GitHub.
+- Microsoft start returned HTTP 503 as the intentional fail-closed state while exact external Microsoft configuration remains unavailable.
+- Rollback guard was armed and not needed.
+- Canonical receipt: https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5253524231
+- The active execution command contained no explicit migration invocation, so no migration run is claimed for this deployment; the deployed commit introduced no canonical production schema change.
+
 ## Cross-agent continuity checkpoint — 2026-08-11
 
 - Owner-supplied HRB705 screenshots and the connected n8n audit are normalized in `docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md`.

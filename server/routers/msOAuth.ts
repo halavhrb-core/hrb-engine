@@ -2,7 +2,7 @@
 import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adminProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, openProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import {
   canonicalMicrosoftRedirectUri,
@@ -136,7 +136,7 @@ export const msOAuthRouter = router({
     return { success: true, persisted: true, enabled: input.enabled };
   }),
 
-  getLoginUrl: publicProcedure.query(async () => {
+  getLoginUrl: openProcedure.query(async () => {
     const provider = await getProvider();
     if (!provider) {
       return {

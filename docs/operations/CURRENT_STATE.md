@@ -1,6 +1,15 @@
 # Current state
 
-Updated: 2026-08-11T02:44:09Z
+## Cross-agent continuity checkpoint — 2026-08-11
+
+- Owner-supplied HRB705 screenshots and the connected n8n audit are normalized in `docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md`.
+- Historical incident: API proxy routes were moved from obsolete port 8001 (404) to canonical backend port 3101; protected tRPC then returned 401, proving correct protected routing.
+- Historical release `1e97d733991c0195a3ef9b9aacaab56d29d92c4c` and detached checkout are superseded by the newer verified deployment `63aa6992bc02821e015cc2f4dc038f93493b999a` already recorded below.
+- The photographed final parity command failed with Bash syntax errors and is not deployment proof.
+- n8n inventory continuity: 31 workflows, 7 published after cleanup, 162 nodes, 16 credential records; OpenAI/DeepSeek/Claude wired, Codex disabled, Gemini uncredentialed; execution-history/test-pin tooling unavailable, so performance and generation E2E remain unproven.
+- All executors must resume by ledger idempotency key and distinguish saved, published, and execution-verified n8n state. Do not repeat diagnosis from scratch.
+
+Updated: 2026-08-11T08:30:00Z
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`

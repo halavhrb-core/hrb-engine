@@ -734,6 +734,46 @@
       ],
       "rollback_reference": "Canonical n8n deploy workflow restores the previous release automatically if post-switch health, route, bundle, or SHA parity fails.",
       "blocked_reason": "Two exact existing external control-plane values are required; staged copies are malformed and cannot be safely reconstructed."
+    },
+    {
+      "task_id": "HRB-OPS-20260811-CONTINUITY",
+      "parent_task_id": null,
+      "objective": "Persist the HRB705 API-routing incident, n8n audit, and a mandatory cross-agent resume protocol so future executors do not repeat or contradict completed work",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "63aa6992bc02821e015cc2f4dc038f93493b999a",
+      "expected_sha": null,
+      "assigned_executor": "Codex+GitHub App",
+      "connector": "GitHub App",
+      "status": "COMPLETED",
+      "approval_state": "OWNER_APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-api-routing-n8n-cross-agent-continuity-20260811",
+      "created_at": "2026-08-11T08:00:00Z",
+      "started_at": "2026-08-11T08:00:00Z",
+      "heartbeat_at": "2026-08-11T08:30:00Z",
+      "finished_at": "2026-08-11T08:30:00Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Read canonical repository instructions and operating files from hrb-phase3-orchestration",
+        "Normalized sixteen owner-supplied HRB705 screenshots into historical facts without treating them as live proof",
+        "Recorded the port 8001 to 3101 API-routing incident, protected 401 result, Caddy container context, and failed Bash parity command",
+        "Recorded the n8n inventory, provider state, saved-versus-published mismatch, unavailable workflows, and missing execution-test tooling",
+        "Added a mandatory idempotent resume algorithm and cross-agent continuity protocol",
+        "Linked the checkpoint from HRB_OPERATING_SOURCE.md and CURRENT_STATE.md",
+        "Parsed TASK_LEDGER.json successfully before writing this entry"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "Durable repository continuity is established for proxy, deployment, n8n, and AI-provider work; future executors must resume from evidence instead of restarting diagnosis.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/971e14838a898117d3b9ea0818390b3eb24ae97a",
+        "https://github.com/halavhrb-core/hrb-engine/commit/bc571e025ceeb5e5179562e3933a93e7f4714166",
+        "https://github.com/halavhrb-core/hrb-engine/commit/10baaab22adce5b7fe2fbe897edb474f5ab32de1",
+        "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md"
+      ],
+      "rollback_reference": "Revert the three continuity documentation commits if the normalized record is proven inaccurate; do not delete historical evidence."
     }
   ]
 }

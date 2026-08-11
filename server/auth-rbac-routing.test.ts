@@ -20,6 +20,9 @@ const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginP
 const landingPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LandingPage.tsx"), "utf-8");
 const mainTsx = readFileSync(resolve(__dirname, "../client/src/main.tsx"), "utf-8");
 const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
+const envTs = readFileSync(resolve(__dirname, "_core/env.ts"), "utf-8");
+const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.ts"), "utf-8");
+const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
   it("AuthGuard component exists and imports useAuth", () => {
@@ -44,6 +47,19 @@ describe("AuthGuard Architecture", () => {
 
   it("AdminGuard is exported", () => {
     expect(authGuardTsx).toContain("export function AdminGuard");
+  });
+
+  it("platform owner roles can view every client module without weakening server gates", () => {
+    expect(authGuardTsx).toContain('userRole === "admin" || userRole === "owner"');
+    expect(authGuardTsx).toContain('perms.includes("*")');
+  });
+});
+
+describe("Microsoft runtime configuration", () => {
+  it("reads the staged client ID and uses it consistently for start and readiness", () => {
+    expect(envTs).toContain("process.env.MICROSOFT_CLIENT_ID");
+    expect(microsoftOAuthTs).toContain("ENV.microsoftClientId || row.client_id");
+    expect(msOAuthRouterTs).toContain("ENV.microsoftClientId || provider.client_id");
   });
 });
 

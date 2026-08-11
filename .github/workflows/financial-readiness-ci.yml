@@ -1,4 +1,5 @@
 name: HRB Financial Readiness CI
+run-name: Financial readiness · ${{ github.event.pull_request.head.sha || github.sha }}
 
 on:
   pull_request:

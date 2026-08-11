@@ -41,7 +41,9 @@ async function getProvider(): Promise<ProviderRow | null> {
 }
 function asPolicyConfig(provider: ProviderRow): MicrosoftProviderConfig {
   return {
-    clientId: provider.client_id, tenantAzureId: provider.tenant_azure_id,
+    // Keep readiness/start behavior aligned with the HRB705 runtime injection.
+    // The policy layer validates the effective value before OAuth is enabled.
+    clientId: ENV.microsoftClientId || provider.client_id, tenantAzureId: provider.tenant_azure_id,
     redirectUri: provider.redirect_uri, scopes: provider.scopes, isEnabled: provider.is_enabled,
     allowPersonalAccounts: provider.allow_personal_accounts, allowOrgAccounts: provider.allow_org_accounts,
   };
@@ -173,7 +175,7 @@ export const msOAuthRouter = router({
     const blockers = validateMicrosoftProviderConfig(policy, ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
     return {
       configured: true, enabled: provider.is_enabled, ready: provider.is_enabled && blockers.length === 0, blockers,
-      has_client_id: true, has_tenant_id: true, has_client_secret: Boolean(ENV.microsoftClientSecret),
+      has_client_id: Boolean(policy.clientId), has_tenant_id: true, has_client_secret: Boolean(ENV.microsoftClientSecret),
       allow_personal_accounts: provider.allow_personal_accounts, allow_org_accounts: provider.allow_org_accounts,
       authority: microsoftAuthority(policy), owner_link_allowlist_count: ENV.ownerMicrosoftEmails.length,
     };

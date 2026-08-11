@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-11T02:44:09Z",
+  "updated_at": "2026-08-11T13:02:21Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -774,6 +774,45 @@
         "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md"
       ],
       "rollback_reference": "Revert the three continuity documentation commits if the normalized record is proven inaccurate; do not delete historical evidence."
+    },
+    {
+      "task_id": "HRB-DEPLOY-20260811-9C98BB62",
+      "parent_task_id": null,
+      "objective": "Deploy and verify the current canonical branch head on HRB705 through the canonical n8n workflow",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "63aa6992bc02821e015cc2f4dc038f93493b999a",
+      "expected_sha": "9c98bb6262e020d93df5a47013283ce9f96d2813",
+      "assigned_executor": "Codex+n8n+HRB705",
+      "connector": "GitHub+n8n/SSH",
+      "status": "COMPLETED",
+      "approval_state": "OWNER_EXPLICIT_PRODUCTION_APPROVAL",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-canonical-deploy-9c98bb62-20260811",
+      "created_at": "2026-08-11T13:00:00Z",
+      "started_at": "2026-08-11T13:01:00Z",
+      "heartbeat_at": "2026-08-11T13:02:20Z",
+      "finished_at": "2026-08-11T13:02:21Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Read canonical operating files and continuity checkpoint in required order",
+        "Resolved branch head 9c98bb6262e020d93df5a47013283ce9f96d2813 and inspected relevant commit history",
+        "Validated the published canonical n8n workflow, HRB705 SSH target, PostgreSQL checks, atomic switch and rollback guard",
+        "Started owner-approved n8n execution 23806 without adding a public webhook",
+        "Restored the canonical workflow draft immediately after launch; published workflow remained canonical",
+        "Passed frozen install, TypeScript, 20 focused tests, PostgreSQL contract checks and production build",
+        "Verified PostgreSQL READY, backend/frontend ACTIVE, public HTTP 200, critical routes PASS, bundle parity PASS and deployed SHA parity",
+        "Published the canonical deployment receipt to PR 7"
+      ],
+      "remaining_steps": [],
+      "blockers": [],
+      "result": "HRB705 is verified on source SHA 9c98bb6262e020d93df5a47013283ce9f96d2813; rollback was not required. No migration execution is claimed because the active execution command contained no explicit migration invocation and this source commit introduced no production schema change.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/9c98bb6262e020d93df5a47013283ce9f96d2813",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5253524231"
+      ],
+      "rollback_reference": "63aa6992bc02821e015cc2f4dc038f93493b999a"
     }
   ]
 }

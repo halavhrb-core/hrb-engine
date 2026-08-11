@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildMicrosoftAuthorizationUrl,
@@ -20,6 +22,12 @@ const config = {
 };
 
 describe("Microsoft OAuth policy", () => {
+  it("keeps login readiness reachable before authentication", () => {
+    const routerSource = readFileSync(resolve(__dirname, "../routers/msOAuth.ts"), "utf8");
+    expect(routerSource).toContain("getLoginUrl: openProcedure.query");
+    expect(routerSource).not.toContain("getLoginUrl: publicProcedure.query");
+  });
+
   it("pins callback to the configured application origin", () => {
     expect(canonicalMicrosoftRedirectUri("https://hrb.it.com/anything?x=1")).toBe(
       "https://hrb.it.com/api/auth/microsoft/callback",

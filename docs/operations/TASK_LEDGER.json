@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-09T15:57:28Z",
+  "updated_at": "2026-08-11T02:44:09Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -675,6 +675,65 @@
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5232397458"
       ],
       "rollback_reference": "Switch /opt/hrb-engine-current back to the last verified release if regression is observed"
+    },
+    {
+      "task_id": "HRB-LINK-20260811-001",
+      "parent_task_id": null,
+      "objective": "Diagnose and harden Microsoft and Google Maps runtime linking where staged external values were malformed",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "943c1c19470c96a62e874ee02a79a3c7b599aa06",
+      "expected_sha": null,
+      "assigned_executor": "ChatGPT+n8n+HRB705",
+      "connector": "GitHub+n8n/SSH",
+      "status": "BLOCKED_EXTERNAL_INPUT",
+      "approval_state": "STANDING_PRODUCTION_AUTHORIZATION",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-microsoft-maps-malformed-input-hardening-20260811",
+      "created_at": "2026-08-11T02:30:00Z",
+      "started_at": "2026-08-11T02:30:00Z",
+      "heartbeat_at": "2026-08-11T02:44:09Z",
+      "finished_at": null,
+      "progress_percent": 85,
+      "completed_steps": [
+        "Proved Microsoft Application client ID is present but malformed and not a UUID without exposing it",
+        "Proved Google Maps browser key is present but malformed and not a valid browser API key without exposing it",
+        "Exhausted safe local recovery: no alternate Microsoft UUID candidate and no Google browser-key candidate found",
+        "Added fail-closed Google browser-key validation and explicit safe invalid-configuration UI",
+        "Added sanitized Microsoft readiness blocker messages without echoing identifiers or secrets",
+        "Added focused Microsoft and Maps regression tests",
+        "Passed frozen install, TypeScript, focused auth/privacy/Microsoft/Maps tests, PostgreSQL contract and production build on HRB705",
+        "Published hardened canonical n8n deploy workflow with post-switch rollback",
+        "Deployed and verified code/checkpoint SHA 63aa6992bc02821e015cc2f4dc038f93493b999a on HRB705 with PostgreSQL READY, services ACTIVE, public HTTP 200, route and bundle parity PASS"
+      ],
+      "remaining_steps": [
+        "Retrieve the exact existing Microsoft Application (client) ID from the correct HRB App Registration in Microsoft Entra Work/School directory",
+        "Retrieve the exact existing Google Maps browser API key from the HRB Web Maps credential",
+        "Enter both values locally through /opt/hrb-ops/hrb-secure-resume-input.sh without exposing them in chat or Git",
+        "Run Microsoft redirect/callback/owner-session E2E verification",
+        "Rebuild and verify Google Maps browser rendering E2E",
+        "Provide an isolated disposable PostgreSQL fixture for unrelated legacy BND full-suite tests",
+        "Keep Google server Maps gate closed until server API restrictions and calls are independently verified"
+      ],
+      "blockers": [
+        "Exact Microsoft Application (client) ID is external and the staged copy is malformed with no recoverable UUID candidate",
+        "Exact Google Maps browser API key is external and the staged copy is malformed with no recoverable AIza candidate",
+        "Legacy BND full-suite tests require an isolated writable PostgreSQL test fixture; production DB is not used for test seeding"
+      ],
+      "result": "Platform hardening is deployed and verified; Microsoft and browser Maps E2E remain fail-closed pending the two exact existing control-plane values.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/8295272813123ff1f5a28af37082735c9ddbcce2",
+        "https://github.com/halavhrb-core/hrb-engine/commit/2b1f22d82a13903afe0f1d9afd39ff9206221105",
+        "https://github.com/halavhrb-core/hrb-engine/commit/8545b732cc36f5934269b8bfe0a6b2fd003ba797",
+        "https://github.com/halavhrb-core/hrb-engine/commit/645dd40995cfa4c69ff09ed00195176dae402357",
+        "https://github.com/halavhrb-core/hrb-engine/commit/fa1a9a961e77f177273d6c9873f908eb472716cd",
+        "https://github.com/halavhrb-core/hrb-engine/commit/63aa6992bc02821e015cc2f4dc038f93493b999a",
+        "https://github.com/halavhrb-core/hrb-engine/blob/hrb-phase3-orchestration/docs/operations/checkpoints/2026-08-09-microsoft-google-maps-runtime-linking.md",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+      ],
+      "rollback_reference": "Canonical n8n deploy workflow restores the previous release automatically if post-switch health, route, bundle, or SHA parity fails.",
+      "blocked_reason": "Two exact existing external control-plane values are required; staged copies are malformed and cannot be safely reconstructed."
     }
   ]
 }

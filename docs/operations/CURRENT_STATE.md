@@ -1,12 +1,23 @@
 # Current state
 
-Updated: 2026-08-09T18:57:28+03:00
+Updated: 2026-08-11T02:44:09Z
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
 Server: `HRB705`
 Database: PostgreSQL
 Draft PR: `#7` — open, unmerged
+
+## Microsoft + Google Maps malformed-input hardening — 2026-08-11
+
+- Runtime-linking root cause is now precise: the staged Microsoft Application (client) ID was present but malformed (not a UUID), and the staged Google Maps browser key was present but malformed (not a valid `AIza...` browser key). Neither stored value contained a recoverable valid candidate; guessing remains prohibited.
+- Canonical hardening chain: `8295272813123ff1f5a28af37082735c9ddbcce2`, `2b1f22d82a13903afe0f1d9afd39ff9206221105`, `8545b732cc36f5934269b8bfe0a6b2fd003ba797`, `645dd40995cfa4c69ff09ed00195176dae402357`, `fa1a9a961e77f177273d6c9873f908eb472716cd`, checkpoint `63aa6992bc02821e015cc2f4dc038f93493b999a`.
+- Google Maps now rejects malformed browser configuration before constructing a Google script URL and reports a safe configuration-specific message. Microsoft readiness now reports sanitized blocker reasons without echoing IDs or secrets.
+- HRB705 gates for the hardening chain: frozen install PASS; TypeScript PASS; focused Microsoft/Maps/auth/privacy tests PASS; PostgreSQL contract detector tests PASS; PostgreSQL-only contract PASS; production build PASS.
+- Repository-wide `pnpm test` additionally reaches legacy BND-30→45 tests that require an isolated database fixture and stops with `DB unavailable`; production PostgreSQL was intentionally not injected because tests such as `dlq.seed` can write data. This remains a test-fixture item, not a Microsoft/Maps regression.
+- Production deployment of `63aa6992bc02821e015cc2f4dc038f93493b999a` was verified: PostgreSQL READY; backend/frontend ACTIVE; public HTTP 200; critical routes PASS; public bundle parity PASS; rollback guard armed and not needed.
+- Microsoft start remains HTTP 503 intentionally while the exact existing Application (client) ID is not supplied. Google browser Maps remains external-input blocked until the exact existing browser API key is supplied. This is `BLOCKED_EXTERNAL_INPUT`, not E2E complete.
+- Canonical n8n deploy workflow `cbTlesFIBQVsClM5` now has active rollback protection plus Microsoft/Maps and PostgreSQL gates.
 
 ## Isolated financial accounting API and n8n verification candidate 2026-08-09
 

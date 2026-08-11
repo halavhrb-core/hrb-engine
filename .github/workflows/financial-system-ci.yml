@@ -1,4 +1,5 @@
 name: HRB Financial System CI
+run-name: Financial CI · ${{ github.event_name }} · ${{ github.ref_name }} · ${{ github.sha }}
 
 on:
   push:
@@ -9,18 +10,28 @@ on:
       - .github/workflows/financial-system-ci.yml
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - platform/financial-system/**
       - integrations/n8n/**
       - .github/workflows/financial-system-ci.yml
   workflow_dispatch:
+    inputs:
+      reason:
+        description: "Reason for this verification run"
+        required: false
+        default: "Manual financial-system verification"
 
 permissions:
   contents: read
 
 concurrency:
-  group: hrb-financial-${{ github.ref }}
+  group: hrb-financial-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
+
+env:
+  CI: "true"
+  SOURCE_COMMIT: ${{ github.sha }}
 
 jobs:
   quality:
@@ -29,6 +40,7 @@ jobs:
     timeout-minutes: 20
     defaults:
       run:
+        shell: bash
         working-directory: platform/financial-system
     steps:
       - name: Checkout exact revision
@@ -43,12 +55,14 @@ jobs:
           cache: npm
           cache-dependency-path: platform/financial-system/package-lock.json
 
-      - run: npm ci
-      - run: npm run verify
-        env:
-          SOURCE_COMMIT: ${{ github.sha }}
-      - run: npm run test:stress
-      - run: npm audit --audit-level=high
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify types, governance, tests and release package
+        run: npm run verify
+      - name: Run delivery-package stress test
+        run: npm run test:stress
+      - name: Audit production dependency risk
+        run: npm audit --audit-level=high
 
   postgresql-recovery:
     name: PostgreSQL ${{ matrix.expected_version }} migration and recovery
@@ -77,6 +91,7 @@ jobs:
           --health-retries 12
     defaults:
       run:
+        shell: bash
         working-directory: platform/financial-system
     steps:
       - name: Checkout full financial history
@@ -104,6 +119,7 @@ jobs:
     timeout-minutes: 25
     defaults:
       run:
+        shell: bash
         working-directory: platform/financial-system
     steps:
       - name: Checkout exact revision

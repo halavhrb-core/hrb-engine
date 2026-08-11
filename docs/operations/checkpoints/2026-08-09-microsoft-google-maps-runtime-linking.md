@@ -1,191 +1,186 @@
 # HRB705 — Microsoft + Google Maps Runtime Linking Checkpoint
 
-**Date:** 2026-08-09  
+**Updated:** 2026-08-11  
 **Repository:** `halavhrb-core/hrb-engine`  
 **Branch:** `hrb-phase3-orchestration`  
 **Production:** `https://hrb.it.com`  
 **Server:** `HRB705`  
-**Status:** `PARTIAL — LOGIN STABILITY DEPLOYED; MICROSOFT/MAPS EXTERNAL INPUT STILL BLOCKED`
+**Database:** PostgreSQL only  
+**Status:** `PARTIAL — PLATFORM HEALTHY; MALFORMED EXTERNAL VALUES IDENTIFIED; FAIL-CLOSED UX UPDATED`
 
-## 1. Objective reconstructed
+## 1. Confirmed objective
 
-The original operational objective was not simply to create OAuth or Maps code. It was to make the canonical GitHub branch, the HRB705 runtime, the public domain, PostgreSQL configuration, Microsoft identity, Google Maps, owner RBAC, and the deployed asset set become one verifiable production path.
+The objective is one canonical path: GitHub branch → tested release → HRB705 → `https://hrb.it.com`, with Microsoft OIDC/PKCE owner login and Google Maps tracking, without alternate branches, databases, domains, or secret exposure.
 
-Required end state:
+Acceptance still requires:
 
-1. Microsoft is the canonical login path for HRB.
-2. Microsoft callback creates an HRB session and redirects an authorized owner/admin to `/admin/platform`.
-3. Owner quick access is visible on mobile for `admin` and `owner` roles.
-4. `/sectors/logistics/tracking` renders the real Google Maps component from the deployed build.
-5. Browser Maps key is compiled into the Vite build; server Maps key stays server-side.
-6. Git branch SHA, release SHA, served assets, PostgreSQL provider configuration, service state, and public URL are proven together.
+1. Microsoft start redirects to Microsoft.
+2. Callback creates an HRB session and authorized owner/admin reaches `/admin/platform`.
+3. Tracking renders Google Maps from the deployed browser build.
+4. Git SHA equals deployed SHA and PostgreSQL/services/public routes pass.
 
-## 2. Repository implementation confirmed
+## 2. What was actually wrong
 
-The current branch contains:
+The linking problem was not missing product code. The canonical branch already contains Microsoft OIDC/PKCE, PostgreSQL `oauth_providers`, owner/admin routing, mobile owner access, `MapView`, and separate browser/server Maps configuration.
 
-- Canonical login entrypoint: `/api/auth/oauth/microsoft`.
-- Microsoft OIDC/PKCE policy and callback logic.
-- PostgreSQL-backed `oauth_providers` management.
-- Owner quick-access component allowing both `admin` and `owner`, including mobile display.
-- Tracking page using `MapView` instead of a placeholder-only page.
-- Browser map loader using `VITE_GOOGLE_MAPS_BROWSER_KEY` and optional `VITE_GOOGLE_MAPS_MAP_ID`.
-- Server Maps adapter requiring `GOOGLE_MAPS_SERVER_API_KEY` and the explicit gate `HRB_GOOGLE_MAPS_SERVER_ENABLED=true`.
+The external values staged on HRB705 were later audited by shape without printing their contents:
 
-## 3. External configuration completed by the owner
+- `MICROSOFT_CLIENT_ID`: **present but malformed** — not a UUID.
+- `MICROSOFT_TENANT_ID`: valid UUID shape.
+- `MICROSOFT_CLIENT_SECRET`: present and valid non-empty shape.
+- `VITE_GOOGLE_MAPS_BROWSER_KEY`: **present but malformed** — not a valid `AIza...` browser-key shape.
+- `GOOGLE_MAPS_SERVER_API_KEY`: valid Google-key shape.
 
-### Microsoft Entra
+This corrects the earlier interpretation that the browser value was merely missing/empty. A successful “saved” prompt had only proved that input was written; it had not proved that the copied value was the correct credential.
 
-The owner retrieved and entered locally on HRB705:
+## 3. Automatic recovery attempts
 
-- Application (Client) ID.
-- Directory (Tenant) ID.
-- Client Secret value.
+Recovery was attempted locally on HRB705 without exposing values:
 
-The values were stored locally and were not placed in GitHub or chat.
+- Microsoft client text was scanned for UUID candidates, excluding the known tenant ID.
+  - `NON_TENANT_UUID_CANDIDATES=0`
+  - `MICROSOFT_CLIENT_ID_NORMALIZED=NO`
+- Google browser text was scanned for Google API-key candidates.
+  - `BROWSER_CANDIDATES=0`
+  - `VALID_BROWSER_CANDIDATES=0`
+  - `GOOGLE_BROWSER_KEY_NORMALIZED=NO`
 
-### Google Cloud
+Therefore neither missing external value can be derived safely from the corrupted text. Guessing is prohibited.
 
-The owner created/configured:
+The remaining exact external values are:
 
-- Browser API key for HRB web Maps, restricted by HTTP referrers.
-- Separate server API key, restricted to source IP `209.74.88.63`.
+1. Microsoft **Application (client) ID / معرّف التطبيق (العميل)** from the existing HRB App Registration in the correct Work/School Microsoft Entra directory.
+2. Google **Browser API Key / مفتاح API للمتصفح** from the existing `HRB Web Maps / خرائط الويب HRB` credential, restricted to approved HRB HTTP referrers.
 
-The server key was initially created with a temporary/insufficient API restriction and must be corrected before enabling the server Maps gate.
+Do not paste either value into chat or GitHub. Enter both only through the root-only HRB705 helper:
 
-## 4. Local secret storage state
+`/opt/hrb-ops/hrb-secure-resume-input.sh`
 
-Expected file:
+## 4. Code hardening added 2026-08-11
 
-`/root/.hrb-link-secrets`
+### Google Maps
 
-Expected mode:
+`client/src/components/Map.tsx` now validates the browser key before creating any Google script URL.
 
-`0600`
+- Missing value → safe “not configured” state.
+- Malformed value → explicit safe “configuration exists but is invalid” state.
+- A malformed value is not sent to Google.
 
-Expected variable names:
+Implementation commit: `8295272813123ff1f5a28af37082735c9ddbcce2`.
 
-- `MICROSOFT_CLIENT_ID`
-- `MICROSOFT_TENANT_ID`
-- `MICROSOFT_CLIENT_SECRET`
-- `VITE_GOOGLE_MAPS_BROWSER_KEY`
-- `GOOGLE_MAPS_SERVER_API_KEY`
-- optional `VITE_GOOGLE_MAPS_MAP_ID`
+### Microsoft
 
-The Microsoft values reported `MICROSOFT_SAVED`.
-The browser key step reported `GOOGLE_BROWSER_SAVED`.
-The server key step reported `GOOGLE_SERVER_SAVED`.
+Microsoft policy now converts readiness blockers to safe operator-facing Arabic messages without echoing IDs or secrets.
 
-However, the first runtime-application script stopped with:
+Examples include:
 
-`ERROR=MISSING_VITE_GOOGLE_MAPS_BROWSER_KEY`
+- invalid Application (client) ID;
+- invalid Tenant ID;
+- missing Client Secret;
+- invalid redirect URI;
+- missing OIDC scopes.
 
-Most likely cause: the hidden browser-key prompt accepted an empty value. The earlier save command reported success without validating non-empty content. Therefore the browser key must be re-entered or normalized, while preserving Microsoft and the server key.
+The public login-readiness procedure returns these sanitized reasons instead of a generic “not ready” result when provider configuration exists.
 
-## 5. Exact stop point and partial-change analysis
+Implementation commits:
 
-The failed application script validated all required variables before:
+- `2b1f22d82a13903afe0f1d9afd39ff9206221105`
+- `8545b732cc36f5934269b8bfe0a6b2fd003ba797`
+- `645dd40995cfa4c69ff09ed00195176dae402357`
 
-- creating the systemd drop-in;
-- writing/updating the Microsoft provider row;
-- restarting `hrb-platform.service`;
-- enabling Microsoft;
-- rebuilding the Vite frontend.
+Maps regression coverage commit:
 
-Therefore this failure should be treated as fail-closed. No successful runtime application was proven by that attempt.
+- `fa1a9a961e77f177273d6c9873f908eb472716cd`
 
-## 6. Deployment baseline previously proven
+## 5. Verified gates on HRB705
 
-A previous production release was verified with:
+Exact code head `fa1a9a961e77f177273d6c9873f908eb472716cd` passed:
 
-- `hrb-platform.service = active`;
-- local HTTP `200`;
-- public HTTPS `200`;
-- matching SHA-256 for local, public, and release `index.html`.
+- frozen install: PASS;
+- TypeScript: PASS;
+- focused Microsoft/Maps/auth/privacy tests: PASS;
+- PostgreSQL contract detector tests: PASS;
+- PostgreSQL-only contract: PASS;
+- production build: PASS.
 
-That proves the domain/reverse-proxy/service chain can serve a release correctly. It does **not** prove that the current branch head and newly supplied Microsoft/Maps settings are deployed.
+The repository-wide `pnpm test` command additionally reached unrelated legacy BND-30→45 database tests and stopped because those tests require a test database (`TRPCError: DB unavailable`). This is an environment/test-fixture blocker, not a failure in the Microsoft/Maps changes. Production database credentials were deliberately not injected into the test suite because tests such as `dlq.seed` can write data.
 
-## 7. Current blockers
+## 6. Deployment control hardening
 
-### P0 — Browser Maps key is missing/empty in the local environment file
+n8n workflow `HRB — Canonical GitHub Auto Deploy` (`cbTlesFIBQVsClM5`) was upgraded and its new version published active on 2026-08-11.
 
-The key must be entered again with validation and saved atomically.
+It now gates deployment with:
 
-### P0 — Current branch is not yet proven as deployed
+- frozen dependency install;
+- TypeScript;
+- focused auth/privacy/Microsoft/Maps tests;
+- PostgreSQL contract tests and enforcement;
+- production build;
+- PostgreSQL container health;
+- atomic release switch;
+- backend/frontend service health;
+- public HTTP within the deployment verification window;
+- public bundle parity;
+- critical route checks;
+- final deployed SHA parity.
 
-The public release must be rebuilt from the current `hrb-phase3-orchestration` head with the browser key present at build time.
+A real rollback handler now restores the previous release and restarts services if any post-switch gate fails.
 
-### P0 — Microsoft provider not yet proven live
+## 7. Current runtime state before final deployment of this checkpoint
 
-Required proof:
+Latest confirmed baseline before the 2026-08-11 code chain:
 
-- provider row exists in PostgreSQL;
-- `is_enabled=true` only after secret readiness;
-- `/api/auth/oauth/microsoft` returns a Microsoft redirect;
-- callback returns a valid HRB session;
-- owner account resolves to `admin`/`owner` and redirects to `/admin/platform`.
+- deployed release SHA: `943c1c19470c96a62e874ee02a79a3c7b599aa06`;
+- backend: active;
+- frontend: active;
+- `/`: HTTP 200;
+- `/login`: HTTP 200;
+- `/admin/platform`: HTTP 200;
+- `/sectors/logistics/tracking`: HTTP 200;
+- Microsoft start: HTTP 503, intentionally fail-closed while external configuration is invalid;
+- owner route exists in deployed assets;
+- Google Maps loader was absent from that deployed build because no valid browser key was available at build time.
 
-### P1 — Google server key API restrictions are incomplete
+## 8. Remaining blockers
 
-Before setting `HRB_GOOGLE_MAPS_SERVER_ENABLED=true`, restrict the server key to only the APIs actually used by the server adapter. The current adapter calls server-side geocoding, directions, distance matrix, places, and time zone endpoints. Legacy endpoints must be reviewed/migrated where Google requires newer services.
+### P0 — Microsoft Application (client) ID
 
-### P1 — Owner identity mapping
+The stored value is not a UUID and contains no recoverable alternate UUID. Retrieve the exact Application (client) ID from the existing HRB App Registration in the correct Microsoft Entra Work/School directory.
 
-The owner email must exist either:
+Do **not** use:
 
-- as an existing `admin` user in PostgreSQL; or
-- in `OWNER_MICROSOFT_EMAILS` on HRB705.
+- Directory (tenant) ID;
+- Object ID;
+- an application ID shown in an unrelated Microsoft error page;
+- a personal Microsoft directory ID.
 
-No secret value or owner email should be committed to GitHub.
+### P0 — Google Maps browser key
 
-### P0 Security — repeated failed SSH logins
+The stored value is not a valid Google browser-key value and contains no recoverable `AIza...` candidate. Retrieve the existing browser credential value from Google Cloud Credentials; do not substitute the server key.
 
-Server screenshots showed a high number of failed SSH login attempts. This is independent of OAuth/Maps and requires a security hardening task: key-only authentication, disabling password login where operationally safe, Fail2ban/rate limiting, firewall allowlisting or VPN/Tailscale ingress, and audit of successful source IPs. No SSH change is included in this checkpoint.
+### P1 — Google server APIs
 
-## 8. Resume sequence
+The separate server key is valid in shape but `HRB_GOOGLE_MAPS_SERVER_ENABLED` must remain closed until only the required server APIs/restrictions are verified.
 
-1. Repair only `VITE_GOOGLE_MAPS_BROWSER_KEY`, validating non-empty input.
-2. Recheck all five required variable names without printing values.
-3. Create/read the systemd environment drop-in and restart only after readiness passes.
-4. Upsert Microsoft provider configuration into PostgreSQL with redirect URI:
-   `https://hrb.it.com/api/auth/microsoft/callback`.
-5. Build a clean release from the current remote branch with the browser key available during `pnpm build`.
-6. Switch `/opt/hrb-engine-current` atomically and restart the service.
-7. Verify:
-   - service active;
-   - local/public HTTP 200;
-   - public/build asset hashes match;
-   - Microsoft start endpoint redirects;
-   - owner callback reaches `/admin/platform`;
-   - tracking page loads Google Maps without fallback.
-8. Keep the server Maps gate closed until the server key API restrictions are corrected and server-side calls pass.
-9. Record release SHA, branch SHA, public asset SHA, and test timestamps.
+### P1 — full-suite test fixture
 
-## 9. Acceptance criteria
+Legacy BND tests need an isolated disposable PostgreSQL test database/fixture. Production PostgreSQL must not be used to make those tests green.
 
-Do not mark complete until all are true:
+## 9. Final resume sequence
 
-- `REMOTE_BRANCH_SHA = DEPLOYED_RELEASE_SHA` or an explicitly documented build commit.
-- `hrb-platform.service = active`.
-- local and public `index.html` hashes match the release.
-- Microsoft start endpoint returns a redirect to Microsoft.
-- real Microsoft callback creates an HRB session.
-- owner/admin is redirected to `/admin/platform` and owner quick access is visible on mobile.
-- tracking page loads the real map from Google in the browser.
-- browser key is absent from server logs and Git history except as expected inside compiled client assets.
-- server key never appears in client assets.
-- server Maps calls remain fail-closed until their API restrictions and tests pass.
+1. Retrieve the two exact external values from their existing control planes.
+2. Run `/opt/hrb-ops/hrb-secure-resume-input.sh` on HRB705 and enter them there only.
+3. Verify sanitized readiness — no values printed.
+4. Persist the Microsoft provider row in PostgreSQL only after the IDs pass validation.
+5. Build the browser release with the validated browser key.
+6. Run the published canonical deploy workflow.
+7. Verify remote SHA = deployed SHA, PostgreSQL READY, services active, public routes and bundle parity.
+8. Verify Microsoft redirect/callback/owner session end-to-end.
+9. Verify Google Maps browser render end-to-end.
+10. Keep the server Maps gate closed until server-side API tests pass.
 
-## 10. Current engineering judgment
+## 10. Engineering judgment
 
-`INCOMPLETE`
+`NOT E2E COMPLETE — ROOT CAUSE IS NOW PRECISELY IDENTIFIED`
 
-The product code for Microsoft canonical login, owner mobile access, and the real map view is present on the canonical branch. External credentials were collected, but the runtime application stopped safely because the browser Maps value was missing or empty. The next action is a targeted repair of that one value followed by clean build/deploy and end-to-end proof. No reconstruction from zero is required.
-
-## 11. Runtime login-disappearance incident — 2026-08-09
-
-A live audit showed that the public HTML and static assets were stable; the disappearing page was a client-routing defect, not an intermittent origin failure. The SPA did not register `/login`, so server fallback returned the app shell and Wouter rendered `NotFound` after hydration. Protected navigation also attempted the Microsoft entrypoint before the provider was ready.
-
-The fix is deployed at Git SHA `8fa2e86d6bccee302318bf564aca33fbe187de39` in release `/opt/hrb-engine-releases/hrb-unified-20260809T123813Z-8fa2e86d6bcc`. Frozen install, TypeScript, PostgreSQL contract, focused tests, build, local/public health, index hash parity, and JS/CSS MIME checks all passed. Public `/login` returns HTTP 200.
-
-Microsoft OAuth is still not live: the start endpoint remains HTTP 503 and the required production external configuration is incomplete. This is intentionally fail-closed and must not be reported as Microsoft E2E success.
+The platform code and owner routes are present. The two blocking external values are not merely absent; the staged copies are malformed and cannot be safely reconstructed. HRB now fails closed and reports the configuration problem more precisely. The correct next external action is retrieval of the existing Microsoft Application (client) ID and existing Google browser API key — not creation of an alternate tenant, app, branch, or key architecture.

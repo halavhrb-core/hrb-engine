@@ -7,6 +7,7 @@ import { ENV } from "../_core/env";
 import {
   canonicalMicrosoftRedirectUri,
   microsoftAuthority,
+  microsoftOAuthReadinessMessage,
   MICROSOFT_DEFAULT_SCOPES,
   type MicrosoftProviderConfig,
   validateMicrosoftProviderConfig,
@@ -135,9 +136,34 @@ export const msOAuthRouter = router({
 
   getLoginUrl: publicProcedure.query(async () => {
     const provider = await getProvider();
-    if (!provider || !provider.is_enabled) return { url: null, enabled: false, message: "Microsoft login is disabled" };
-    const blockers = validateMicrosoftProviderConfig(asPolicyConfig(provider), ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
-    return blockers.length ? { url: null, enabled: false, message: "Microsoft login is not ready" } : { url: "/api/auth/oauth/microsoft", enabled: true, message: null };
+    if (!provider) {
+      return {
+        url: null,
+        enabled: false,
+        message: "إعداد Microsoft لم يُحفظ بعد في المنصة.",
+        blockers: ["MISSING_CONFIGURATION"],
+      };
+    }
+
+    const blockers = validateMicrosoftProviderConfig(
+      asPolicyConfig(provider),
+      ENV.publicAppUrl,
+      Boolean(ENV.microsoftClientSecret),
+    );
+    const readinessMessage = microsoftOAuthReadinessMessage(blockers);
+
+    if (!provider.is_enabled) {
+      return {
+        url: null,
+        enabled: false,
+        message: readinessMessage ?? "تسجيل الدخول عبر Microsoft متوقف حتى اكتمال التحقق من الإعداد.",
+        blockers,
+      };
+    }
+
+    return blockers.length
+      ? { url: null, enabled: false, message: readinessMessage, blockers }
+      : { url: "/api/auth/oauth/microsoft", enabled: true, message: null, blockers: [] };
   }),
 
   status: adminProcedure.query(async () => {

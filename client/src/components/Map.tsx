@@ -14,11 +14,19 @@ declare global {
 const SCRIPT_ID = "hrb-google-maps-script";
 const BROWSER_KEY = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim();
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim();
+const GOOGLE_BROWSER_KEY = /^AIza[0-9A-Za-z_-]{35}$/;
 let loaderPromise: Promise<void> | null = null;
+
+export function isValidGoogleMapsBrowserKey(value: string | null | undefined): boolean {
+  return GOOGLE_BROWSER_KEY.test(value?.trim() ?? "");
+}
 
 function loadGoogleMaps(): Promise<void> {
   if (window.google?.maps?.Map) return Promise.resolve();
   if (!BROWSER_KEY) return Promise.reject(new Error("MAPS_NOT_CONFIGURED"));
+  if (!isValidGoogleMapsBrowserKey(BROWSER_KEY)) {
+    return Promise.reject(new Error("MAPS_INVALID_CONFIGURATION"));
+  }
   if (loaderPromise) return loaderPromise;
 
   loaderPromise = new Promise<void>((resolve, reject) => {
@@ -58,6 +66,8 @@ interface MapViewProps {
   onMapReady?: (map: google.maps.Map) => void;
 }
 
+type MapStatus = "loading" | "ready" | "not_configured" | "invalid_config" | "failed";
+
 export function MapView({
   className,
   initialCenter = { lat: 24.7136, lng: 46.6753 },
@@ -66,7 +76,7 @@ export function MapView({
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "not_configured" | "failed">("loading");
+  const [status, setStatus] = useState<MapStatus>("loading");
 
   const init = usePersistFn(async () => {
     try {
@@ -88,13 +98,34 @@ export function MapView({
       setStatus("ready");
       onMapReady?.(map.current);
     } catch (error) {
-      setStatus(error instanceof Error && error.message === "MAPS_NOT_CONFIGURED" ? "not_configured" : "failed");
+      const reason = error instanceof Error ? error.message : "";
+      setStatus(
+        reason === "MAPS_NOT_CONFIGURED"
+          ? "not_configured"
+          : reason === "MAPS_INVALID_CONFIGURATION"
+            ? "invalid_config"
+            : "failed",
+      );
     }
   });
 
   useEffect(() => {
     void init();
   }, [init]);
+
+  const title =
+    status === "loading"
+      ? "جاري تحميل الخريطة الآمنة"
+      : status === "not_configured"
+        ? "خدمة الخرائط غير مهيأة بعد"
+        : status === "invalid_config"
+          ? "إعداد خرائط Google موجود لكنه غير صالح"
+          : "تعذر تحميل الخريطة";
+
+  const detail =
+    status === "invalid_config"
+      ? "يجب أن يحتوي Build على Google Maps Browser API Key صالح ومقيّد لنطاق HRB. لم يتم إرسال القيمة غير الصالحة إلى Google."
+      : "لا يتم طلب موقع المستخدم تلقائيًا، ولا تُرسل إحداثيات دقيقة قبل تفعيل المؤسسة والحصول على موافقة المستخدم للغرض المحدد.";
 
   return (
     <div className={cn("relative h-[500px] w-full overflow-hidden rounded-xl bg-muted", className)}>
@@ -107,16 +138,8 @@ export function MapView({
             ) : (
               <ShieldAlert className="mx-auto h-9 w-9 text-amber-500" aria-hidden="true" />
             )}
-            <p className="font-semibold">
-              {status === "loading"
-                ? "جاري تحميل الخريطة الآمنة"
-                : status === "not_configured"
-                  ? "خدمة الخرائط غير مهيأة بعد"
-                  : "تعذر تحميل الخريطة"}
-            </p>
-            <p className="text-sm leading-6 text-muted-foreground">
-              لا يتم طلب موقع المستخدم تلقائيًا، ولا تُرسل إحداثيات دقيقة قبل تفعيل المؤسسة والحصول على موافقة المستخدم للغرض المحدد.
-            </p>
+            <p className="font-semibold">{title}</p>
+            <p className="text-sm leading-6 text-muted-foreground">{detail}</p>
           </div>
         </div>
       )}

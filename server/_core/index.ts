@@ -9,6 +9,7 @@ import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { generateCorrelationId, hrbErrorMiddleware, sanitizeError } from "./errorHandler";
+import { registerReleaseRoutes } from "./release";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -74,6 +75,7 @@ async function startServer() {
   app.use(express.json({ limit: "2mb" }));
   app.use(express.urlencoded({ limit: "2mb", extended: true }));
 
+  registerReleaseRoutes(app);
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
 

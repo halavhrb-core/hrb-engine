@@ -8,6 +8,7 @@
  * 4. All navigation links point to registered routes
  * 5. Unauthenticated navigation fails closed through the stable /login page
  * 6. Microsoft OAuth is started only after the server reports it ready
+ * 7. Public/background query failures never launch Microsoft OAuth directly
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "fs";
@@ -16,7 +17,12 @@ import { resolve } from "path";
 const appTsx = readFileSync(resolve(__dirname, "../client/src/App.tsx"), "utf-8");
 const authGuardTsx = readFileSync(resolve(__dirname, "../client/src/components/AuthGuard.tsx"), "utf-8");
 const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginPage.tsx"), "utf-8");
+const landingPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LandingPage.tsx"), "utf-8");
+const mainTsx = readFileSync(resolve(__dirname, "../client/src/main.tsx"), "utf-8");
 const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
+const envTs = readFileSync(resolve(__dirname, "_core/env.ts"), "utf-8");
+const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.ts"), "utf-8");
+const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
   it("AuthGuard component exists and imports useAuth", () => {
@@ -42,6 +48,19 @@ describe("AuthGuard Architecture", () => {
   it("AdminGuard is exported", () => {
     expect(authGuardTsx).toContain("export function AdminGuard");
   });
+
+  it("platform owner roles can view every client module without weakening server gates", () => {
+    expect(authGuardTsx).toContain('userRole === "admin" || userRole === "owner"');
+    expect(authGuardTsx).toContain('perms.includes("*")');
+  });
+});
+
+describe("Microsoft runtime configuration", () => {
+  it("reads the staged client ID and uses it consistently for start and readiness", () => {
+    expect(envTs).toContain("process.env.MICROSOFT_CLIENT_ID");
+    expect(microsoftOAuthTs).toContain("ENV.microsoftClientId || row.client_id");
+    expect(msOAuthRouterTs).toContain("ENV.microsoftClientId || provider.client_id");
+  });
 });
 
 describe("Stable Login Route", () => {
@@ -55,9 +74,50 @@ describe("Stable Login Route", () => {
     expect(loginPageTsx).toContain("window.location.replace(login.data.url)");
   });
 
-  it("keeps a visible fallback when Microsoft is unavailable", () => {
-    expect(loginPageTsx).toContain("تسجيل الدخول عبر Microsoft غير جاهز حالياً");
+  it("keeps a visible, recoverable fallback when Microsoft is unavailable", () => {
+    // The page must always render an explanation plus a way forward. Wording is
+    // now chosen per cause, so assert the recovery affordances themselves
+    // rather than one hardcoded sentence.
     expect(loginPageTsx).toContain("إعادة التحقق");
+    expect(loginPageTsx).toContain("العودة إلى الصفحة الرئيسية");
+  });
+
+  it("distinguishes each unavailability cause instead of one generic message", () => {
+    for (const reason of [
+      "provider_store_unavailable",
+      "configuration_incomplete",
+      "provider_disabled",
+    ]) {
+      expect(loginPageTsx).toContain(reason);
+    }
+  });
+
+  it("surfaces a failed OAuth callback instead of silently retrying it", () => {
+    expect(loginPageTsx).toContain("useCallbackError");
+    expect(loginPageTsx).toContain("!callbackError");
+  });
+
+  it("explains policy blocker codes rather than showing raw identifiers alone", () => {
+    expect(loginPageTsx).toContain("BLOCKER_EXPLANATIONS");
+    expect(loginPageTsx).toContain("MISSING_MICROSOFT_CLIENT_SECRET");
+  });
+});
+
+describe("Public landing auth isolation", () => {
+  it("global query errors never launch Microsoft OAuth", () => {
+    expect(mainTsx).not.toContain('import { startLogin } from "./const"');
+    expect(mainTsx).not.toContain("redirectToLoginIfUnauthorized");
+    expect(mainTsx).not.toContain("UNAUTHED_ERR_MSG");
+  });
+
+  it("public landing page makes no protected dashboard stats query", () => {
+    expect(landingPageTsx).not.toContain("trpc.dashboard.stats.useQuery");
+    expect(landingPageTsx).not.toContain('from "@/lib/trpc"');
+  });
+
+  it("login button opens stable /login instead of a protected route", () => {
+    expect(landingPageTsx).toContain('navigate("/login")');
+    expect(landingPageTsx).not.toContain('onClick={() => navigate("/hub")}');
   });
 });
 

@@ -21,11 +21,15 @@
     "test": "npm run build && node --test tests/**/*.test.mjs",
     "test:postgres-target": "node --test tests/database/postgres15-recovery.integration.mjs",
     "test:stress": "npm run build && node tests/performance/delivery-packages.stress.mjs",
+    "start:api": "node apps/api/dist/main.js",
+    "start:worker": "node apps/worker/dist/main.js",
+    "start:web": "node apps/web/dist/main.js",
     "package:release": "node tools/release.mjs",
     "verify": "npm run check && npm test && npm run package:release",
     "clean": "tsc -b --clean"
   },
   "devDependencies": {
+    "@types/node": "24.13.3",
     "typescript": "5.9.2"
   }
 }

@@ -11,6 +11,7 @@
     { "path": "./packages/advisory" },
     { "path": "./packages/zatca-readiness" },
     { "path": "./packages/readiness" },
+    { "path": "./packages/runtime" },
     { "path": "./apps/api" },
     { "path": "./apps/worker" },
     { "path": "./apps/web" }

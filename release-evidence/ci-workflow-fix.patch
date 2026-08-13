@@ -1,0 +1,290 @@
+From f7be8fa81a3556fcde1056321351a1b27a601fac Mon Sep 17 00:00:00 2001
+From: HRB Release Engineer <release@hrb.it.com>
+Date: Thu, 13 Aug 2026 04:18:28 +0000
+Subject: [PATCH] ci(workflows): repair the startup failure and wire the new
+ gates
+
+financial-system-ci.yml, job postgresql-recovery: it declares services.postgres
+but no container:, yet a step read ${{ job.services.postgres.id }}. That context
+is only populated for container jobs, so pre-job evaluation failed and the run
+ended as startup_failure before any job existed. The service container is now
+resolved by its published port, independent of the job execution model.
+
+hrb-canonical-ci.yml:
+- a new first job validates every workflow definition, so this class of defect
+  can never again pass unobserved
+- the quality gate now starts a real PostgreSQL 16 service and provisions the
+  full 49-table schema, making the admin integration suite meaningful instead of
+  vacuously green
+
+Requires the `workflows` permission to push.
+---
+ .github/workflows/financial-system-ci.yml | 186 ++++++++++++++++++++++
+ .github/workflows/hrb-canonical-ci.yml    |  44 +++++
+ 2 files changed, 230 insertions(+)
+ create mode 100644 .github/workflows/financial-system-ci.yml
+
+diff --git a/.github/workflows/financial-system-ci.yml b/.github/workflows/financial-system-ci.yml
+new file mode 100644
+index 00000000..7be89683
+--- /dev/null
++++ b/.github/workflows/financial-system-ci.yml
+@@ -0,0 +1,186 @@
++name: HRB Financial System CI
++run-name: Financial CI · ${{ github.event_name }} · ${{ github.ref_name }} · ${{ github.sha }}
++
++on:
++  push:
++    branches: [hrb-phase3-orchestration]
++    paths:
++      - platform/financial-system/**
++      - integrations/n8n/**
++      - .github/workflows/financial-system-ci.yml
++  pull_request:
++    branches: [main]
++    types: [opened, synchronize, reopened, ready_for_review]
++    paths:
++      - platform/financial-system/**
++      - integrations/n8n/**
++      - .github/workflows/financial-system-ci.yml
++  workflow_dispatch:
++    inputs:
++      reason:
++        description: "Reason for this verification run"
++        required: false
++        default: "Manual financial-system verification"
++
++permissions:
++  contents: read
++
++concurrency:
++  group: hrb-financial-${{ github.workflow }}-${{ github.ref }}
++  cancel-in-progress: true
++
++env:
++  CI: "true"
++  SOURCE_COMMIT: ${{ github.sha }}
++
++jobs:
++  quality:
++    name: Types, governance, tests, stress and release package
++    runs-on: ubuntu-24.04
++    timeout-minutes: 20
++    defaults:
++      run:
++        shell: bash
++        working-directory: platform/financial-system
++    steps:
++      - name: Checkout exact revision
++        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          persist-credentials: false
++
++      - name: Set up Node.js
++        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: 24
++          cache: npm
++          cache-dependency-path: platform/financial-system/package-lock.json
++
++      - name: Install locked dependencies
++        run: npm ci
++      - name: Verify types, governance, tests and release package
++        run: npm run verify
++      - name: Run delivery-package stress test
++        run: npm run test:stress
++      - name: Audit production dependency risk
++        run: npm audit --audit-level=high
++
++  postgresql-recovery:
++    name: PostgreSQL ${{ matrix.expected_version }} migration and recovery
++    runs-on: ubuntu-24.04
++    timeout-minutes: 25
++    strategy:
++      fail-fast: false
++      matrix:
++        include:
++          - image: supabase/postgres:15.1.1.78
++            expected_version: "15.1"
++          - image: postgres:16
++            expected_version: "16"
++          - image: postgres:17
++            expected_version: "17"
++    services:
++      postgres:
++        image: ${{ matrix.image }}
++        env:
++          POSTGRES_PASSWORD: postgres
++          POSTGRES_DB: postgres
++        options: >-
++          --health-cmd "pg_isready --username=postgres --dbname=postgres"
++          --health-interval 10s
++          --health-timeout 5s
++          --health-retries 12
++    defaults:
++      run:
++        shell: bash
++        working-directory: platform/financial-system
++    steps:
++      - name: Checkout full financial history
++        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          fetch-depth: 0
++          persist-credentials: false
++
++      - name: Set up Node.js
++        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: 24
++
++      # `job.services.<id>.id` is only populated for container jobs. This job runs
++      # steps directly on the runner, so that context resolved to nothing and the
++      # workflow was rejected during pre-job evaluation (startup_failure), before
++      # any job was created. Resolve the service container by its published port
++      # instead: stable, observable, and independent of the job execution model.
++      - name: Resolve PostgreSQL service container
++        id: pg
++        working-directory: ${{ github.workspace }}
++        run: |
++          set -euo pipefail
++          container_id="$(docker ps --filter 'publish=5432' --format '{{.ID}}' | head -n1)"
++          if [ -z "$container_id" ]; then
++            echo "::error::No running container publishes port 5432"
++            docker ps --format '{{.ID}}  {{.Image}}  {{.Ports}}'
++            exit 1
++          fi
++          echo "container_id=$container_id" >> "$GITHUB_OUTPUT"
++          echo "Resolved PostgreSQL service container: $container_id"
++
++      - name: Apply migrations and verify backup/restore
++        env:
++          HRB_PG_CONTAINER_ID: ${{ steps.pg.outputs.container_id }}
++          HRB_EXPECTED_PG_VERSION: ${{ matrix.expected_version }}
++          HRB_LEGACY_MIGRATION_REF: 4ccf6e0fb559574fcb062bdf88b562b69b16c647
++        run: npm run test:postgres-target
++
++  staging-smoke:
++    name: Build images and verify isolated staging
++    needs: [quality, postgresql-recovery]
++    runs-on: ubuntu-24.04
++    timeout-minutes: 25
++    defaults:
++      run:
++        shell: bash
++        working-directory: platform/financial-system
++    steps:
++      - name: Checkout exact revision
++        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
++        with:
++          persist-credentials: false
++
++      - name: Set up Node.js
++        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
++        with:
++          node-version: 24
++
++      - name: Start isolated staging stack
++        env:
++          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
++          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
++          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
++          FINANCIAL_WEB_PORT: "18080"
++          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
++        run: |
++          printf '%s\n' 'ci-only-financial-owner-value' > "$FINANCIAL_DB_OWNER_CREDENTIAL_FILE"
++          printf '%s\n' 'ci-only-financial-app-value' > "$FINANCIAL_DB_APP_CREDENTIAL_FILE"
++          printf '%s\n' 'ci-only-financial-worker-value' > "$FINANCIAL_DB_WORKER_CREDENTIAL_FILE"
++          docker compose --file infrastructure/deployment/compose.yaml up --build --detach --wait --wait-timeout 180
++          node tools/staging-smoke.mjs "http://127.0.0.1:18080"
++
++      - name: Preserve container diagnostics on failure
++        if: failure()
++        env:
++          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
++          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
++          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
++          FINANCIAL_WEB_PORT: "18080"
++          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
++        run: docker compose --file infrastructure/deployment/compose.yaml logs --no-color
++
++      - name: Remove isolated staging stack
++        if: always()
++        env:
++          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
++          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
++          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
++          FINANCIAL_WEB_PORT: "18080"
++          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
++        run: docker compose --file infrastructure/deployment/compose.yaml down --volumes --remove-orphans
+diff --git a/.github/workflows/hrb-canonical-ci.yml b/.github/workflows/hrb-canonical-ci.yml
+index 60c2e070..b263fc17 100644
+--- a/.github/workflows/hrb-canonical-ci.yml
++++ b/.github/workflows/hrb-canonical-ci.yml
+@@ -15,6 +15,23 @@ concurrency:
+   cancel-in-progress: true
+ 
+ jobs:
++  # Runs first and cheaply. A malformed workflow ends a run with startup_failure
++  # before any job is created, so no other gate can ever report it. Validating the
++  # definitions inside a job that does start closes that blind spot.
++  workflow-definitions:
++    name: Workflow definitions can start
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v4
++      - uses: actions/setup-node@v4
++        with:
++          node-version: "20"
++      - name: Test the workflow startup validator
++        run: node --test scripts/verify-workflow-startup.test.mjs
++      - name: Validate every workflow definition
++        run: node scripts/verify-workflow-startup.mjs
++
+   postgresql-contract:
+     runs-on: ubuntu-latest
+     timeout-minutes: 5
+@@ -38,6 +55,26 @@ jobs:
+   quality:
+     runs-on: ubuntu-latest
+     timeout-minutes: 25
++    # The admin integration suite reads and writes real tables. Without a database
++    # those tests reported "DB unavailable" and passed vacuously, which hid
++    # regressions rather than catching them. A real PostgreSQL service makes the
++    # suite meaningful.
++    services:
++      postgres:
++        image: postgres:16
++        env:
++          POSTGRES_USER: hrb
++          POSTGRES_PASSWORD: hrb_ci
++          POSTGRES_DB: hrb_test
++        ports:
++          - 5432:5432
++        options: >-
++          --health-cmd "pg_isready --username=hrb --dbname=hrb_test"
++          --health-interval 10s
++          --health-timeout 5s
++          --health-retries 12
++    env:
++      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
+     steps:
+       - uses: actions/checkout@v4
+       - uses: pnpm/action-setup@v4
+@@ -48,6 +85,13 @@ jobs:
+           node-version: "20"
+           cache: pnpm
+       - run: pnpm install --frozen-lockfile
++      # `drizzle-kit migrate` applies only the 2 journalled migrations and creates
++      # 20 tables. The platform's later migrations are unjournalled and add 29 more
++      # (tenants, audit_trail, consent_events, source_registry, ...). Using the
++      # provisioning script applies both sets, so the suite exercises the real
++      # schema rather than a partial one.
++      - name: Provision the test database with the full schema
++        run: ./scripts/provision-test-database.sh
+       - name: Typecheck
+         run: pnpm check
+       - name: Unit and integration tests
+-- 
+2.43.0
+

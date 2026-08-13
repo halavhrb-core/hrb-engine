@@ -19,3 +19,10 @@ This standing authorization does not permit merging `main`, changing DNS, final 
 
 ## Gates
 Explicit approval is required for final deletion, main merge, DNS changes, destructive migrations, production-secret rotation, real-data transfer, and production government/financial connections. Production deployment to the fixed HRB705/hrb.it.com target is governed by the standing authorization above.
+
+
+## Cross-agent continuity
+
+Every ChatGPT, Codex, n8n, Manus, or human executor must treat the repository as shared durable memory. Before starting work, search `TASK_LEDGER.json` for the task's `idempotency_key`, read relevant checkpoints, compare the live branch head with HRB705 deployed SHA, and resume the existing task instead of repeating diagnosis or creating parallel state.
+
+For proxy ports, API routing, deployment verification, n8n inventory, or AI-provider orchestration, read `docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md`. Keep historical evidence immutable; supersede it with a new dated checkpoint and explicit evidence. Distinguish saved workflow definitions, published versions, and verified execution receipts. A screenshot, saved node graph, missing tool, or failed command is never a PASS.

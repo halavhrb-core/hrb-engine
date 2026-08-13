@@ -8,6 +8,7 @@
     "exactOptionalPropertyTypes": true,
     "noImplicitOverride": true,
     "verbatimModuleSyntax": true,
+    "types": ["node"],
     "declaration": true,
     "composite": true,
     "skipLibCheck": true,

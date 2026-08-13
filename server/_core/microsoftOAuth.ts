@@ -65,7 +65,9 @@ async function getProvider(): Promise<MicrosoftProviderConfig | null> {
   `);
   const row = result.rows[0] as ProviderRow | undefined;
   return row ? {
-    clientId: row.client_id,
+    // Runtime secrets/config are injected by HRB705. Prefer the staged client ID
+    // when present; policy validation still rejects malformed values fail-closed.
+    clientId: ENV.microsoftClientId || row.client_id,
     tenantAzureId: row.tenant_azure_id,
     redirectUri: row.redirect_uri,
     scopes: row.scopes,
@@ -245,7 +247,16 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
       res.redirect(302, user?.role === "admin" ? "/admin/platform" : "/dashboard");
     } catch (error) {
       await recordAudit("microsoft_oauth_callback", "failure", req, { reason: String(error) });
-      res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });
+      // A browser arrives here mid-redirect. Returning raw JSON strands the user
+      // on a dead page with no way back, so send them to the sign-in screen with
+      // a non-sensitive reason code the UI can explain. Machine clients that ask
+      // for JSON still receive the structured error.
+      const wantsJson = (req.headers.accept ?? "").includes("application/json");
+      if (wantsJson) {
+        res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });
+        return;
+      }
+      res.redirect(302, "/login?error=microsoft_callback_failed");
     }
   });
 }

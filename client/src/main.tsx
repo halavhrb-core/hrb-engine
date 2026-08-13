@@ -1,38 +1,38 @@
 import { trpc } from "@/lib/trpc";
-import { COOKIE_NAME, UNAUTHED_ERR_MSG } from '@shared/const';
+import { COOKIE_NAME } from "@shared/const";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { httpBatchLink, TRPCClientError } from "@trpc/client";
+import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
-import { startLogin } from "./const";
 import "./index.css";
 
 const queryClient = new QueryClient();
 
-const redirectToLoginIfUnauthorized = (error: unknown) => {
-  if (!(error instanceof TRPCClientError)) return;
-  if (typeof window === "undefined") return;
-
-  const isUnauthorized = error.message === UNAUTHED_ERR_MSG;
-  if (!isUnauthorized) return;
-
-  startLogin();
+/**
+ * Navigation is owned by route guards.
+ *
+ * The main line used to call startLogin() from the global query/mutation error
+ * handler, so any failed background or pre-login query (for example the
+ * Microsoft readiness probe on the login page itself) kicked off an OAuth
+ * redirect and replaced the page the owner was looking at. Errors are reported
+ * here; only AuthGuard decides where the user goes.
+ */
+const reportClientError = (scope: "query" | "mutation", error: unknown) => {
+  if (import.meta.env.DEV) {
+    console.error(`[HRB API ${scope}]`, error);
+  }
 };
 
 queryClient.getQueryCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
-    const error = event.query.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Query Error]", error);
+    reportClientError("query", event.query.state.error);
   }
 });
 
 queryClient.getMutationCache().subscribe(event => {
   if (event.type === "updated" && event.action.type === "error") {
-    const error = event.mutation.state.error;
-    redirectToLoginIfUnauthorized(error);
-    console.error("[API Mutation Error]", error);
+    reportClientError("mutation", event.mutation.state.error);
   }
 });
 
@@ -52,7 +52,7 @@ const trpcClient = trpc.createClient({
           }
 
           // Preview compatibility: when Safari/WebView blocks iframe cookies,
-          // the runtime mirrors the Manus session cookie into sessionStorage.
+          // the runtime mirrors the session cookie into sessionStorage.
           const raw = sessionStorage.getItem("manus-cookie");
           if (raw) {
             const prefix = `${COOKIE_NAME}=`;

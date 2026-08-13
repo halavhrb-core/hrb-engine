@@ -12,8 +12,17 @@ export type AuthenticatedTenantUser = User & {
  * user. No tenant value is accepted from headers, query strings, or the client.
  */
 export async function attachTenantMembership<T extends User>(user: T): Promise<AuthenticatedTenantUser> {
-  if (user.role === "admin") return user;
-
+  // Admins are NOT skipped. The early return here used to hand admins back with
+  // no tenantId at all, which resolveTenantId then rejected with
+  // "لا توجد مؤسسة مفعلة وآمنة مرتبطة بهذا الحساب" — so the more privileged the
+  // account, the less of the platform it could reach. The owner account is an
+  // admin, so the owner was locked out of every tenant-scoped screen by the very
+  // branch meant to privilege them.
+  //
+  // Skipping the lookup would not be safe either: reads filter by ctx.tenantId,
+  // so an admin without one cannot be given a wildcard without abandoning
+  // isolation. Admins resolve their tenant exactly like everyone else, through a
+  // server-side membership row.
   const db = await getDb();
   if (!db) return user;
 

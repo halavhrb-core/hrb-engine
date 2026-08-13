@@ -9,7 +9,7 @@ const stage = join(outputRoot, "hrb-financial-system");
 const archive = join(outputRoot, "hrb-financial-system.tar.gz");
 const sourceCommit = process.env.SOURCE_COMMIT;
 const included = [
-  ".env.example", ".gitignore", "README.md", "package.json", "package-lock.json",
+  ".dockerignore", ".env.example", ".gitignore", "README.md", "package.json", "package-lock.json",
   "tsconfig.json", "tsconfig.base.json", "apps", "packages", "modules",
   "infrastructure", "docs", "tests", "tools"
 ];

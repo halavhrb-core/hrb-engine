@@ -2,15 +2,17 @@
 import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adminProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, openProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import {
   canonicalMicrosoftRedirectUri,
   microsoftAuthority,
+  microsoftOAuthReadinessMessage,
   MICROSOFT_DEFAULT_SCOPES,
   type MicrosoftProviderConfig,
   validateMicrosoftProviderConfig,
 } from "../_core/microsoftOAuthPolicy";
+import { probeMicrosoftCredential } from "../_core/microsoftCredentialProbe";
 import { getDb } from "../db";
 
 type ProviderRow = {
@@ -40,7 +42,9 @@ async function getProvider(): Promise<ProviderRow | null> {
 }
 function asPolicyConfig(provider: ProviderRow): MicrosoftProviderConfig {
   return {
-    clientId: provider.client_id, tenantAzureId: provider.tenant_azure_id,
+    // Keep readiness/start behavior aligned with the HRB705 runtime injection.
+    // The policy layer validates the effective value before OAuth is enabled.
+    clientId: ENV.microsoftClientId || provider.client_id, tenantAzureId: provider.tenant_azure_id,
     redirectUri: provider.redirect_uri, scopes: provider.scopes, isEnabled: provider.is_enabled,
     allowPersonalAccounts: provider.allow_personal_accounts, allowOrgAccounts: provider.allow_org_accounts,
   };
@@ -133,23 +137,178 @@ export const msOAuthRouter = router({
     return { success: true, persisted: true, enabled: input.enabled };
   }),
 
-  getLoginUrl: publicProcedure.query(async () => {
-    const provider = await getProvider();
-    if (!provider || !provider.is_enabled) return { url: null, enabled: false, message: "Microsoft login is disabled" };
-    const blockers = validateMicrosoftProviderConfig(asPolicyConfig(provider), ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
-    return blockers.length ? { url: null, enabled: false, message: "Microsoft login is not ready" } : { url: "/api/auth/oauth/microsoft", enabled: true, message: null };
+  /**
+   * Readiness signal for the login screen.
+   *
+   * Declared on `openProcedure` deliberately: the only caller that needs this
+   * answer is a visitor who has no session yet. Behind an authenticated
+   * procedure it returned UNAUTHORIZED to exactly that visitor, which made
+   * signing in impossible.
+   *
+   * The response separates three genuinely different states so the sign-in page
+   * can tell the operator the truth instead of a generic failure:
+   *   - store unreachable        -> reason "provider_store_unavailable"
+   *   - configuration incomplete -> reason "configuration_incomplete"
+   *   - deliberately turned off  -> reason "provider_disabled"
+   *
+   * Blocker codes are non-sensitive validation identifiers produced by the
+   * policy validator. No client identifier, tenant identifier, or secret value
+   * is ever returned here.
+   */
+  getLoginUrl: openProcedure.query(async () => {
+    const unavailable = (reason: string, message: string, blockers: string[] = []) => ({
+      url: null as string | null,
+      enabled: false,
+      reason,
+      message,
+      blockers,
+    });
+
+    let provider: ProviderRow | null;
+    try {
+      provider = await getProvider();
+    } catch {
+      return unavailable(
+        "provider_store_unavailable",
+        "لا يمكن التحقق من إعداد تسجيل الدخول حالياً لأن مخزن الإعدادات غير متاح.",
+      );
+    }
+
+    if (!provider) {
+      return unavailable(
+        "configuration_incomplete",
+        "تسجيل الدخول عبر Microsoft لم يُعد بعد لهذا المستأجر.",
+        ["MISSING_CONFIGURATION"],
+      );
+    }
+
+    const blockers = validateMicrosoftProviderConfig(
+      asPolicyConfig(provider),
+      ENV.publicAppUrl,
+      Boolean(ENV.microsoftClientSecret),
+    );
+
+    if (blockers.length) {
+      // The policy validator's own wording is preserved when it has something
+      // specific to say, so operators keep the actionable detail.
+      return unavailable(
+        "configuration_incomplete",
+        microsoftOAuthReadinessMessage(blockers) ??
+          "إعداد تسجيل الدخول عبر Microsoft غير مكتمل، ولذلك أُوقف الدخول حتى استكماله.",
+        blockers,
+      );
+    }
+
+    if (!provider.is_enabled) {
+      return unavailable(
+        "provider_disabled",
+        "إعداد تسجيل الدخول عبر Microsoft مكتمل لكنه معطّل حالياً بقرار إداري.",
+      );
+    }
+
+    return {
+      url: "/api/auth/oauth/microsoft" as string | null,
+      enabled: true,
+      reason: "ready",
+      message: null as string | null,
+      blockers: [] as string[],
+    };
   }),
 
-  status: adminProcedure.query(async () => {
+  /**
+   * Verifies the stored client id against the server-held client secret by
+   * asking Microsoft directly, with no user interaction.
+   *
+   * This exists because a bad secret previously surfaced only as an opaque 401
+   * during a real user's sign-in. Administrators can now establish the exact
+   * cause before anyone attempts to log in. The secret is never returned, and
+   * every attempt is written to the identity audit trail.
+   */
+  verifyCredential: adminProcedure.mutation(async ({ ctx }) => {
     const provider = await getProvider();
-    if (!provider) return { configured: false, enabled: false, ready: false, blockers: ["MISSING_CONFIGURATION"], authority: null, owner_link_allowlist_count: ENV.ownerMicrosoftEmails.length };
+    if (!provider) {
+      return {
+        credentialValid: false,
+        code: "MISSING_CONFIGURATION" as const,
+        providerError: null,
+        aadstsCode: null,
+        httpStatus: null,
+        message: "لا يوجد إعداد مزود محفوظ لهذا المستأجر، ولا يوجد ما يمكن التحقق منه.",
+        remediation: "احفظ إعداد Microsoft (Client ID وTenant ID) أولاً، ثم أعد التحقق.",
+      };
+    }
+
+    const result = await probeMicrosoftCredential(
+      provider.client_id,
+      ENV.microsoftClientSecret,
+      provider.tenant_azure_id,
+    );
+
+    await audit(
+      ctx.user.openId,
+      "microsoft_credential_verified",
+      result.credentialValid ? "success" : "failure",
+      ctx.req.ip ?? null,
+      { code: result.code, aadstsCode: result.aadstsCode, httpStatus: result.httpStatus },
+    );
+
+    return result;
+  }),
+
+  /**
+   * Administrative diagnostic view. Reports presence of each required element
+   * without ever returning the element itself, and exposes the exact canonical
+   * redirect URI the operator must register in Microsoft Entra.
+   */
+  status: adminProcedure.query(async () => {
+    const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
+    const provider = await getProvider();
+
+    if (!provider) {
+      return {
+        configured: false,
+        enabled: false,
+        ready: false,
+        reason: "configuration_incomplete",
+        blockers: ["MISSING_CONFIGURATION"],
+        has_client_id: false,
+        has_tenant_id: false,
+        has_client_secret: Boolean(ENV.microsoftClientSecret),
+        allow_personal_accounts: false,
+        allow_org_accounts: false,
+        authority: null,
+        canonical_redirect_uri: canonicalRedirect,
+        redirect_uri_matches: false,
+        owner_link_allowlist_count: ENV.ownerMicrosoftEmails.length,
+      };
+    }
+
     const policy = asPolicyConfig(provider);
     const blockers = validateMicrosoftProviderConfig(policy, ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
+    const ready = provider.is_enabled && blockers.length === 0;
+    const reason = blockers.length
+      ? "configuration_incomplete"
+      : provider.is_enabled
+        ? "ready"
+        : "provider_disabled";
+
     return {
-      configured: true, enabled: provider.is_enabled, ready: provider.is_enabled && blockers.length === 0, blockers,
-      has_client_id: true, has_tenant_id: true, has_client_secret: Boolean(ENV.microsoftClientSecret),
-      allow_personal_accounts: provider.allow_personal_accounts, allow_org_accounts: provider.allow_org_accounts,
-      authority: microsoftAuthority(policy), owner_link_allowlist_count: ENV.ownerMicrosoftEmails.length,
+      configured: true,
+      enabled: provider.is_enabled,
+      ready,
+      reason,
+      blockers,
+      // Reports what is actually stored rather than asserting presence, so an
+      // empty client id is visible instead of being masked as configured.
+      has_client_id: Boolean(policy.clientId),
+      has_tenant_id: true,
+      has_client_secret: Boolean(ENV.microsoftClientSecret),
+      allow_personal_accounts: provider.allow_personal_accounts,
+      allow_org_accounts: provider.allow_org_accounts,
+      authority: microsoftAuthority(policy),
+      canonical_redirect_uri: canonicalRedirect,
+      redirect_uri_matches: provider.redirect_uri === canonicalRedirect,
+      owner_link_allowlist_count: ENV.ownerMicrosoftEmails.length,
     };
   }),
 });

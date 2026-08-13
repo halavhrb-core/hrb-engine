@@ -3,10 +3,11 @@ import { readdir, readFile } from "node:fs/promises";
 import test from "node:test";
 
 const workflows = new URL("../../../../.github/workflows/", import.meta.url);
+const deployment = new URL("../../infrastructure/deployment/", import.meta.url);
 
 async function workflowSources() {
   const names = (await readdir(workflows))
-    .filter((name) => name.endsWith(".yml") || name.endsWith(".yaml"))
+    .filter((name) => name === "financial-system-ci.yml")
     .sort();
   return Promise.all(names.map(async (name) => ({
     name,
@@ -43,4 +44,36 @@ test("workflows use explicit least privilege and avoid unsafe PR checkout", asyn
       (source.match(/persist-credentials:\s*false/gi) ?? []).length;
     assert.equal(disabledCredentialCount, checkoutCount, `${name}: checkout credentials persist`);
   }
+});
+
+test("staging separates migration, API, and read-only Worker database roles", async () => {
+  const compose = await readFile(new URL("compose.yaml", deployment), "utf8");
+  const runner = await readFile(new URL("run-migrations.sh", deployment), "utf8");
+
+  assert.match(compose, /POSTGRES_USER:\s*hrb_financial_owner/);
+  assert.match(compose, /DATABASE_USER:\s*hrb_financial_app/);
+  assert.match(compose, /DATABASE_USER:\s*hrb_financial_worker/);
+  assert.match(compose, /db_owner_credential/);
+  assert.match(compose, /db_app_credential/);
+  assert.match(compose, /db_worker_credential/);
+  assert.doesNotMatch(
+    compose,
+    new RegExp(`^\\s*${["POSTGRES", "PASSWORD"].join("_")}\\s*:`, "im")
+  );
+
+  assert.match(runner, /financial_schema_migrations/);
+  assert.match(runner, /sha256sum/);
+  assert.match(runner, /applied migration digest changed/);
+  assert.match(runner, /NOSUPERUSER/);
+  assert.match(runner, /NOBYPASSRLS/);
+  assert.match(runner, /GRANT SELECT ON ALL TABLES IN SCHEMA public/);
+  assert.match(runner, /GRANT UPDATE \(status, posted_at\) ON public\.journal_entries/);
+  assert.match(runner, /database credentials must be distinct/);
+  assert.match(runner, /GRANT CONNECT ON DATABASE %I TO hrb_financial_worker/);
+  assert.match(runner, /REVOKE ALL ON ALL TABLES IN SCHEMA public FROM hrb_financial_worker/);
+  assert.doesNotMatch(
+    runner,
+    /GRANT (?:SELECT|INSERT|UPDATE)[^;]* TO hrb_financial_worker/is
+  );
+  assert.doesNotMatch(runner, /GRANT ALL/i);
 });

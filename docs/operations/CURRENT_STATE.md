@@ -271,3 +271,65 @@ Draft PR: `#7` — open, unmerged
 - **Tests:** 65/78 pass (13 failed = 13 BLOCKED_CONNECTOR/DB unavailable)
 - **Source-bound tests:** 11/11 pass
 - **Secret scan:** 0 hardcoded secrets
+
+## Manus Session 2026-08-13: Release consolidation, login reachability, CI startup failure
+
+### Delivered on `hrb-phase3-orchestration`
+- **Head:** `7e67b9400c60035762d62634ad3fd5925e93c8c9` (previous `461a787e`)
+- **Merge:** 39 commits reconciled; conflicts in `Map.tsx`, `msOAuth.ts`,
+  `financial-system-ci.yml` resolved by keeping both capabilities, not by
+  discarding a side.
+- **Gates:** `pnpm check` exit 0; `pnpm test` **17 suites / 154 tests pass**;
+  `pnpm build` exit 0; PostgreSQL-only contract 0 violations; workflow validator
+  4/4 can start. Database: PostgreSQL 16.14 with the full 49-table schema.
+
+### Root cause fixed: login was impossible, not merely broken
+`msOAuth.getLoginUrl` sat behind an authenticated procedure, so the only caller
+that needs it — a visitor with no session — always received UNAUTHORIZED. It is
+now `openProcedure`, with a regression test in `server/loginReachability.test.ts`
+asserting it stays reachable while other procedures stay protected.
+
+### Test suite made meaningful instead of vacuously green
+The admin suite reported "DB unavailable" and passed without asserting anything.
+`scripts/provision-test-database.sh` now provisions a real database and **fails
+when the schema is short**. Note that `drizzle-kit migrate` alone applies only the
+2 journalled migrations (20 tables); the platform requires the unjournalled ones
+too, reaching 49 tables including `tenants`, `audit_trail`, `consent_events` and
+`source_registry`.
+
+### GitHub Actions `startup_failure` — cause identified, patch pending permission
+Run 31495431781 was rejected during pre-job evaluation, so no job existed and no
+gate could report it. In `financial-system-ci.yml`, job `postgresql-recovery`
+declares `services.postgres` without `container:` while a step reads
+`${{ job.services.postgres.id }}`, a context populated only for container jobs.
+
+The repair resolves the service container by published port. It is **not yet on
+GitHub**: this session's GitHub App installation lacks the `workflows` permission
+and the push was rejected. The patch is preserved at
+`release-evidence/ci-workflow-fix.patch`; apply with `git am` and push from a
+credential that holds `workflows`.
+
+A detector shipped in this push prevents recurrence:
+`scripts/verify-workflow-startup.mjs` (9 self-tests) rejects the original
+definition with `SERVICE_CONTEXT_OUTSIDE_CONTAINER` and accepts the repaired set.
+
+### CI observation not possible from this session
+`actions/runs`, `check-runs`, `commits/{sha}/status` and `actions/workflows` all
+return `403 Resource not accessible by integration` despite `admin: true`. No
+claim is made that CI created jobs.
+
+### Component status verified against running code, not names
+| Component | Status | Evidence |
+|---|---|---|
+| Owner Control Room | PARTIAL | `CommandCenter.tsx` `a3be0808` calls 3 real procedures; read-only, no control action |
+| Fault-diagnosis text agent | PARTIAL | `platformObserver.ts` `7982f6e4`, 2 tests pass; inspects repository files, not runtime faults, no model in path |
+| Financial advisor | NOT_IMPLEMENTED | no procedure or router |
+| Logistics advisor | NOT_IMPLEMENTED | `logisticsAccounting.ts` `73ed8f94` is arithmetic, not advisory |
+| Spare-parts agent | NOT_IMPLEMENTED | `spareParts.list` exists but no agent; `spareparts` table holds 0 rows and has **no `tenant_id`**, so isolation is not enforceable |
+| Grocery agent | NOT_IMPLEMENTED | label and icon only in `IndustryTemplates.tsx` `80d31fbd` |
+
+### Still open
+- Microsoft sign-in end to end: blocked on an invalid client secret.
+  `msOAuth.verifyCredential` now determines the exact cause without a user.
+- `spareparts` requires a tenant-scoped schema before any sector agent is built.
+- Dependabot reports 789 vulnerabilities on the default branch (18 critical).

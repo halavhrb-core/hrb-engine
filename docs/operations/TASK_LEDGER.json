@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-11T13:02:21Z",
+  "updated_at": "2026-08-13T05:40:00Z",
   "tasks": [
     {
       "task_id": "HRB-P0-20260805-001",
@@ -813,6 +813,58 @@
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5253524231"
       ],
       "rollback_reference": "63aa6992bc02821e015cc2f4dc038f93493b999a"
+    },
+    {
+      "task_id": "HRB-REL-20260813-001",
+      "parent_task_id": null,
+      "objective": "Consolidate release work onto hrb-phase3-orchestration, make login reachable, and identify the GitHub Actions startup failure",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "461a787e560575ebc1d4e617a5afc61192d58d15",
+      "expected_sha": "7e67b9400c60035762d62634ad3fd5925e93c8c9",
+      "verified_sha": "7e67b9400c60035762d62634ad3fd5925e93c8c9",
+      "assigned_executor": "Manus",
+      "connector": "GitHub",
+      "status": "COMPLETED_WITH_BLOCKED_DEPENDENCY",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-release-consolidation-20260813",
+      "created_at": "2026-08-13T05:40:00Z",
+      "started_at": "2026-08-13T05:40:00Z",
+      "heartbeat_at": "2026-08-13T05:40:00Z",
+      "finished_at": "2026-08-13T05:40:00Z",
+      "completed_steps": [
+        "Merged 39 upstream commits; resolved conflicts in Map.tsx, msOAuth.ts, financial-system-ci.yml by preserving both capabilities",
+        "Root cause fixed: msOAuth.getLoginUrl was behind an authenticated procedure, so a session-less visitor always received UNAUTHORIZED and login was impossible",
+        "Added server/loginReachability.test.ts to keep the readiness probe reachable while other procedures stay protected",
+        "Added msOAuth.verifyCredential and scripts/verify-microsoft-credential.mjs to determine the exact cause of a Microsoft credential rejection without a user",
+        "Map failure taxonomy extended with MAPS_INVALID_CONFIGURATION so an invalid key is never sent to Google",
+        "scripts/provision-test-database.sh works in sandbox and CI, applies the full 49-table schema, and fails when the schema is short",
+        "Identified GitHub Actions startup_failure: postgresql-recovery reads job.services.postgres.id without declaring container:",
+        "Added scripts/verify-workflow-startup.mjs with 9 self-tests to prevent recurrence",
+        "Pushed 7e67b940 to hrb-phase3-orchestration and confirmed via the commits API"
+      ],
+      "gate_results": {
+        "typecheck": "PASS (exit 0)",
+        "tests": "PASS (17 suites / 154 tests) against PostgreSQL 16.14 with 49 tables",
+        "build": "PASS (exit 0)",
+        "postgresql_contract": "PASS (0 violations)",
+        "workflow_startup_validator": "PASS (4/4 definitions can start)"
+      },
+      "blocked_by": [
+        "GitHub App installation lacks the `workflows` permission, so .github/workflows changes are rejected; repair held at release-evidence/ci-workflow-fix.patch",
+        "Actions, check-runs and commit-status APIs return 403 Resource not accessible by integration, so CI job creation cannot be observed from this session",
+        "Microsoft sign-in end to end remains blocked on an invalid client secret"
+      ],
+      "component_status": {
+        "owner_control_room": "PARTIAL — client/src/pages/CommandCenter.tsx a3be0808, read-only, calls 3 real procedures, no control action",
+        "fault_diagnosis_agent": "PARTIAL — server/services/platformObserver.ts 7982f6e4, 2 tests pass, inspects repository files not runtime faults",
+        "financial_advisor": "NOT_IMPLEMENTED",
+        "logistics_advisor": "NOT_IMPLEMENTED — logisticsAccounting.ts 73ed8f94 is arithmetic, not advisory",
+        "spare_parts_agent": "NOT_IMPLEMENTED — spareparts table has 0 rows and no tenant_id column",
+        "grocery_agent": "NOT_IMPLEMENTED — label and icon only in IndustryTemplates.tsx 80d31fbd"
+      }
     }
   ]
 }

@@ -15,6 +15,23 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Runs first and cheaply. A malformed workflow ends a run with startup_failure
+  # before any job is created, so no other gate can ever report it. Validating the
+  # definitions inside a job that does start closes that blind spot.
+  workflow-definitions:
+    name: Workflow definitions can start
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Test the workflow startup validator
+        run: node --test scripts/verify-workflow-startup.test.mjs
+      - name: Validate every workflow definition
+        run: node scripts/verify-workflow-startup.mjs
+
   postgresql-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -38,6 +55,26 @@ jobs:
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    # The admin integration suite reads and writes real tables. Without a database
+    # those tests reported "DB unavailable" and passed vacuously, which hid
+    # regressions rather than catching them. A real PostgreSQL service makes the
+    # suite meaningful.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hrb
+          POSTGRES_PASSWORD: hrb_ci
+          POSTGRES_DB: hrb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=hrb --dbname=hrb_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -48,6 +85,13 @@ jobs:
           node-version: "20"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # `drizzle-kit migrate` applies only the 2 journalled migrations and creates
+      # 20 tables. The platform's later migrations are unjournalled and add 29 more
+      # (tenants, audit_trail, consent_events, source_registry, ...). Using the
+      # provisioning script applies both sets, so the suite exercises the real
+      # schema rather than a partial one.
+      - name: Provision the test database with the full schema
+        run: ./scripts/provision-test-database.sh
       - name: Typecheck
         run: pnpm check
       - name: Unit and integration tests

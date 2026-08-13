@@ -105,28 +105,9 @@ jobs:
         with:
           node-version: 24
 
-      # `job.services.<id>.id` is only populated for container jobs. This job runs
-      # steps directly on the runner, so that context resolved to nothing and the
-      # workflow was rejected during pre-job evaluation (startup_failure), before
-      # any job was created. Resolve the service container by its published port
-      # instead: stable, observable, and independent of the job execution model.
-      - name: Resolve PostgreSQL service container
-        id: pg
-        working-directory: ${{ github.workspace }}
-        run: |
-          set -euo pipefail
-          container_id="$(docker ps --filter 'publish=5432' --format '{{.ID}}' | head -n1)"
-          if [ -z "$container_id" ]; then
-            echo "::error::No running container publishes port 5432"
-            docker ps --format '{{.ID}}  {{.Image}}  {{.Ports}}'
-            exit 1
-          fi
-          echo "container_id=$container_id" >> "$GITHUB_OUTPUT"
-          echo "Resolved PostgreSQL service container: $container_id"
-
       - name: Apply migrations and verify backup/restore
         env:
-          HRB_PG_CONTAINER_ID: ${{ steps.pg.outputs.container_id }}
+          HRB_PG_CONTAINER_ID: ${{ job.services.postgres.id }}
           HRB_EXPECTED_PG_VERSION: ${{ matrix.expected_version }}
           HRB_LEGACY_MIGRATION_REF: 4ccf6e0fb559574fcb062bdf88b562b69b16c647
         run: npm run test:postgres-target

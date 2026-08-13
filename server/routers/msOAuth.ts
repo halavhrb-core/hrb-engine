@@ -11,6 +11,7 @@ import {
   type MicrosoftProviderConfig,
   validateMicrosoftProviderConfig,
 } from "../_core/microsoftOAuthPolicy";
+import { probeMicrosoftCredential } from "../_core/microsoftCredentialProbe";
 import { getDb } from "../db";
 
 type ProviderRow = {
@@ -201,6 +202,46 @@ export const msOAuthRouter = router({
       message: null as string | null,
       blockers: [] as string[],
     };
+  }),
+
+  /**
+   * Verifies the stored client id against the server-held client secret by
+   * asking Microsoft directly, with no user interaction.
+   *
+   * This exists because a bad secret previously surfaced only as an opaque 401
+   * during a real user's sign-in. Administrators can now establish the exact
+   * cause before anyone attempts to log in. The secret is never returned, and
+   * every attempt is written to the identity audit trail.
+   */
+  verifyCredential: adminProcedure.mutation(async ({ ctx }) => {
+    const provider = await getProvider();
+    if (!provider) {
+      return {
+        credentialValid: false,
+        code: "MISSING_CONFIGURATION" as const,
+        providerError: null,
+        aadstsCode: null,
+        httpStatus: null,
+        message: "لا يوجد إعداد مزود محفوظ لهذا المستأجر، ولا يوجد ما يمكن التحقق منه.",
+        remediation: "احفظ إعداد Microsoft (Client ID وTenant ID) أولاً، ثم أعد التحقق.",
+      };
+    }
+
+    const result = await probeMicrosoftCredential(
+      provider.client_id,
+      ENV.microsoftClientSecret,
+      provider.tenant_azure_id,
+    );
+
+    await audit(
+      ctx.user.openId,
+      "microsoft_credential_verified",
+      result.credentialValid ? "success" : "failure",
+      ctx.req.ip ?? null,
+      { code: result.code, aadstsCode: result.aadstsCode, httpStatus: result.httpStatus },
+    );
+
+    return result;
   }),
 
   /**

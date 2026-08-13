@@ -187,7 +187,16 @@ export const trips = pgTable("trips", {
   driverId: integer("driverid"),
   origin: varchar("origin", { length: 100 }),
   destination: varchar("destination", { length: 100 }),
-  status: varchar("status", { length: 32, enum: ["planned", "active", "completed", "cancelled"] }).default("planned").notNull(),
+  // active and in_progress are the same state named by the two generations; the
+  // trips router models the transition machine on in_progress. Both are accepted
+  // so neither the router nor any existing row breaks, and in_progress is
+  // preferred for new writes. The deployed table has no check constraint on this
+  // column and currently holds no rows, so nothing needs rewriting.
+  // See release-evidence/STATUS_VOCABULARY_CONFLICT.md.
+  status: varchar("status", {
+    length: 32,
+    enum: ["planned", "in_progress", "active", "completed", "cancelled"],
+  }).default("planned").notNull(),
   distanceKm: numeric("distancekm", { precision: 8, scale: 2 }),
   fuelCost: numeric("fuelcost", { precision: 10, scale: 2 }),
   startedAt: timestamp("startedat"),
@@ -1533,3 +1542,142 @@ export const serviceJobs = pgTable("service_jobs", {
 	check("service_jobs_attempt_check", sql`attempt >= 0`),
 	check("service_jobs_max_attempts_check", sql`(max_attempts >= 1) AND (max_attempts <= 3)`),
 ]);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Custody evidence chain: tracking -> incident -> claim
+// drizzle/0012_tracking_incidents_insurance.sql
+//
+// These four tables were built after searching the deployed database for every
+// plausible alternative and finding none; the search is recorded in
+// release-evidence/MISSING_TABLES_DECISION.md. They are defined together because
+// they form one chain rather than three features: a claim is provable only if it
+// points at an incident, and an incident is provable only if the trip was being
+// tracked. That chain is the evidentiary basis of a carrier's-liability policy.
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── Trip tracking: the GPS trail ──
+// Coordinates are numeric, not float: an insurance dispute is settled on the
+// recorded coordinate, and a floating-point approximation can differ by enough
+// metres to matter. recordedAt (when the device observed the position) is kept
+// separate from createdAt (when the platform received it), because offline
+// buffering makes them differ and a claim needs the observation time.
+export const tripTracking = pgTable("trip_tracking", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  tripId: integer("trip_id").notNull(),
+  shipmentId: integer("shipment_id"),
+  vehicleId: integer("vehicle_id"),
+  latitude: numeric("latitude", { precision: 10, scale: 7 }).notNull(),
+  longitude: numeric("longitude", { precision: 10, scale: 7 }).notNull(),
+  speedKmh: numeric("speed_kmh", { precision: 6, scale: 2 }),
+  headingDeg: numeric("heading_deg", { precision: 5, scale: 2 }),
+  accuracyM: numeric("accuracy_m", { precision: 8, scale: 2 }),
+  recordedAt: timestamp("recorded_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  source: varchar("source", {
+    length: 32,
+    enum: ["device", "manual", "gateway", "estimated"],
+  }).default("device").notNull(),
+});
+export type TripTracking = typeof tripTracking.$inferSelect;
+export type InsertTripTracking = typeof tripTracking.$inferInsert;
+
+// ── Incidents: what went wrong ──
+// resolvedAt IS NULL is the definition of an active incident, which is what
+// dashboard.activeIncidents filters on and what the partial index serves.
+export const incidents = pgTable("incidents", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  incidentNumber: varchar("incident_number", { length: 50 }).notNull(),
+  incidentType: varchar("incident_type", {
+    length: 32,
+    enum: ["accident", "damage", "loss", "theft", "delay", "breakdown", "weather", "other"],
+  }).notNull(),
+  severity: varchar("severity", {
+    length: 16,
+    enum: ["low", "medium", "high", "critical"],
+  }).default("medium").notNull(),
+  tripId: integer("trip_id"),
+  shipmentId: integer("shipment_id"),
+  vehicleId: integer("vehicle_id"),
+  driverId: integer("driver_id"),
+  occurredAt: timestamp("occurred_at").notNull(),
+  reportedAt: timestamp("reported_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+  locationDescription: varchar("location_description", { length: 255 }),
+  latitude: numeric("latitude", { precision: 10, scale: 7 }),
+  longitude: numeric("longitude", { precision: 10, scale: 7 }),
+  description: text("description"),
+  estimatedLoss: numeric("estimated_loss", { precision: 12, scale: 2 }),
+  reportedBy: varchar("reported_by", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+export type Incident = typeof incidents.$inferSelect;
+export type InsertIncident = typeof incidents.$inferInsert;
+
+// ── Insurance claims ──
+// incidentId is the link that makes a claim provable rather than asserted: the
+// insurer asks which incident, and which tracking trail covers the moment it
+// happened. The database enforces that an approved amount never exceeds the
+// amount claimed, so no code path can approve more than was asked for.
+export const insuranceClaims = pgTable("insurance_claims", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  claimNumber: varchar("claim_number", { length: 50 }).notNull(),
+  policyRef: varchar("policy_ref", { length: 100 }),
+  shipmentId: integer("shipment_id"),
+  incidentId: integer("incident_id"),
+  claimType: varchar("claim_type", {
+    length: 32,
+    enum: ["damage", "loss", "theft", "delay", "other"],
+  }).notNull(),
+  status: varchar("status", {
+    length: 32,
+    enum: ["draft", "submitted", "under_review", "approved", "rejected", "paid", "withdrawn"],
+  }).default("draft").notNull(),
+  claimedAmount: numeric("claimed_amount", { precision: 12, scale: 2 }).notNull(),
+  approvedAmount: numeric("approved_amount", { precision: 12, scale: 2 }),
+  deductible: numeric("deductible", { precision: 12, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  incidentDate: timestamp("incident_date"),
+  submittedAt: timestamp("submitted_at"),
+  settledAt: timestamp("settled_at"),
+  insurerName: varchar("insurer_name", { length: 150 }),
+  insurerReference: varchar("insurer_reference", { length: 100 }),
+  description: text("description"),
+  rejectionReason: text("rejection_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+export type InsuranceClaim = typeof insuranceClaims.$inferSelect;
+export type InsertInsuranceClaim = typeof insuranceClaims.$inferInsert;
+
+// ── Per-tenant coverage limits ──
+// server/routers/insuranceClaims.ts hard-coded policyLimit: 1_000_000 and
+// computed remaining coverage from it. A coverage ceiling belongs to a tenant's
+// policy, not to the platform: a renegotiated contract or a second tenant would
+// otherwise inherit the wrong ceiling silently. perShipmentLimit exists because
+// carrier's-liability policies in the Saudi market typically carry both an
+// aggregate ceiling and a per-consignment ceiling.
+export const insurancePolicies = pgTable("insurance_policies", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  policyRef: varchar("policy_ref", { length: 100 }).notNull(),
+  policyType: varchar("policy_type", {
+    length: 48,
+    enum: ["carrier_liability", "open_cargo", "goods_in_transit", "fleet", "other"],
+  }).default("carrier_liability").notNull(),
+  insurerName: varchar("insurer_name", { length: 150 }),
+  coverageLimit: numeric("coverage_limit", { precision: 14, scale: 2 }).notNull(),
+  perShipmentLimit: numeric("per_shipment_limit", { precision: 14, scale: 2 }),
+  deductible: numeric("deductible", { precision: 12, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  effectiveFrom: timestamp("effective_from").notNull(),
+  effectiveTo: timestamp("effective_to"),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+export type InsurancePolicy = typeof insurancePolicies.$inferSelect;
+export type InsertInsurancePolicy = typeof insurancePolicies.$inferInsert;

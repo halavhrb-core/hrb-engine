@@ -1,10 +1,10 @@
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
+  branches,
   customers,
   drivers,
   incidents,
   invoices,
-  locations,
   shipments,
   trips,
   vehicles,
@@ -24,7 +24,12 @@ function hasDomainPermission(permissions: readonly string[], permission: string)
 
 async function buildPermittedSummary(
   db: Database,
-  tenantId: number,
+  // The tenant identifier is a string. tenants.id is varchar(64) in the deployed
+  // database, holding values such as 'burq-ghaith', and the tenant_id column on
+  // every scoped table matches it. This signature previously declared number,
+  // which is why ten queries in this file could not compile even though their
+  // isolation was written correctly.
+  tenantId: string,
   enabledModules: readonly string[],
   permissions: readonly string[],
 ) {
@@ -68,7 +73,9 @@ async function buildPermittedSummary(
     const [invoiceRows, invoicedTotalRows] = await Promise.all([
       db.select({ count: sql<number>`count(*)` }).from(invoices).where(eq(invoices.tenantId, tenantId)),
       db
-        .select({ total: sql<number>`COALESCE(SUM(${invoices.total}), 0)` })
+        // The deployed invoices table stores the invoice value in `amount`;
+        // `total` belongs to the unapplied MySQL generation and does not exist.
+        .select({ total: sql<number>`COALESCE(SUM(${invoices.amount}), 0)` })
         .from(invoices)
         .where(eq(invoices.tenantId, tenantId)),
     ]);
@@ -77,10 +84,15 @@ async function buildPermittedSummary(
   }
 
   if (canViewLocations) {
+    // Counted from the deployed `branches` table rather than a `locations` table
+    // that exists in no generation. A branch is the operating location in this
+    // model — the Al-Sulay site is a branch and its warehouse sits inside it —
+    // and branches already carries tenant_id, name and address.
+    // See release-evidence/MISSING_TABLES_DECISION.md.
     const locationRows = await db
       .select({ count: sql<number>`count(*)` })
-      .from(locations)
-      .where(eq(locations.tenantId, tenantId));
+      .from(branches)
+      .where(eq(branches.tenantId, tenantId));
     locationCount = Number(locationRows[0]?.count ?? 0);
   }
 

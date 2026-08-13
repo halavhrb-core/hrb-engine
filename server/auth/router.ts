@@ -56,30 +56,29 @@ function normalizeEmail(value: unknown): string | null {
 }
 
 // ═══ Existing account login → Request OTP ═══
-// ═══ Demo bypass for preview mode ═══
-const DEMO_USERS: Record<string, { password: string; role: string; name: string; tenantName: string }> = {
-  "admin@company.sa": { password: "admin123", role: "admin", name: "مدير النظام", tenantName: "برق غيث اللوجستية" },
-  "demo@burqghaith.sa": { password: "demo2026", role: "user", name: "مستخدم تجريبي", tenantName: "برق غيث اللوجستية" },
-  "owner@hrb.sa": { password: "hrb2026", role: "owner", name: "مالك المنصة", tenantName: "HRB Engine" },
-};
+//
+// A DEMO_USERS map used to sit here holding three plaintext passwords
+// (admin123 / demo2026 / hrb2026), checked *before* the database was consulted,
+// returning permissions: ["*"], one of them with role "owner", and all of them
+// labelled tenantName "برق غيث اللوجستية". It issued an unsigned base64 token
+// which the request context then accepted as a verified identity, completing a
+// full authentication bypass that touched neither a signature nor the database.
+//
+// It is deleted outright rather than gated behind an environment flag. Its
+// purpose was to make the UI look alive without a database, and that is exactly
+// how a screen came to display the real client's company name while holding no
+// real data — the failure the owner kept reporting as "you say it works and I
+// see nothing of mine". A demo path that fabricates the production tenant's
+// identity cannot coexist with a truthful platform, and an env flag is one
+// misconfiguration away from reopening it in production.
+//
+// Regression coverage: server/auth/loginBypass.test.ts
 
 authRouter.post("/login", async (req: Request, res: Response) => {
   try {
     const email = normalizeEmail(req.body?.email);
-    const password = typeof req.body?.password === "string" ? req.body.password : "";
     if (!email) return res.status(400).json({ error: "بريد إلكتروني صالح مطلوب" });
-    
-    // Demo bypass — no DB required
-    const demoUser = DEMO_USERS[email];
-    if (demoUser && demoUser.password === password) {
-      const token = Buffer.from(JSON.stringify({ email, role: demoUser.role, name: demoUser.name, tenantName: demoUser.tenantName, exp: Date.now() + 86400000 })).toString("base64");
-      return res.status(200).json({ 
-        access_token: token, 
-        refresh_token: token,
-        user: { email, role: demoUser.role, name: demoUser.name, tenantName: demoUser.tenantName, permissions: ["*"] }
-      });
-    }
-    
+
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
     const rows = await db.select({ id: users.id }).from(users)

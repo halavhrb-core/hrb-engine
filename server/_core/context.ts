@@ -4,6 +4,7 @@ import { sdk } from "./sdk";
 import { verifyAccessToken } from "../auth/sessions";
 import { getDb } from "../db";
 import { eq } from "drizzle-orm";
+import { attachTenantMembership } from "./tenantMembership";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
@@ -11,6 +12,35 @@ export type TrpcContext = {
   user: User | null;
 };
 
+/**
+ * Every identity returned here comes from a cryptographically verified source:
+ *
+ *   1. sdk.authenticateRequest        — platform OAuth session
+ *   2. verifyAccessToken on Bearer    — signed JWT, re-read from the users table
+ *   3. verifyAccessToken on cookie    — same signature check
+ *
+ * What was removed, and why it must not return:
+ *
+ * Two branches used to decode `Authorization: Bearer <token>` and the
+ * `hrb_session` cookie with `JSON.parse(Buffer.from(token, "base64"))` and
+ * accept the result as the caller's identity. base64 is an encoding, not a
+ * signature, so anyone could send
+ *
+ *     base64({"email":"x@y.z","role":"admin","exp":<now+1h>})
+ *
+ * and be admitted. The cookie branch was worse: it hardcoded `role: "admin"`
+ * without reading any role from the payload, so any well-formed cookie became a
+ * platform administrator. Both hardcoded `id: 1`, attaching a forged identity to
+ * a real database row.
+ *
+ * The first branch was commented "preview mode — no DB required", but nothing
+ * limited it to a preview: no environment check, no build flag, no host
+ * allowlist. It was live on every request in the canonical branch. Re-adding it
+ * behind `if (!ENV.isProduction)` would not be acceptable either, because one
+ * misconfigured variable would silently reopen administrative access to
+ * anonymous callers. Unauthenticated previewing belongs to genuinely open
+ * endpoints (OPEN_PATHS in trpc.ts), never to a forged session.
+ */
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
@@ -22,70 +52,28 @@ export async function createContext(
     user = null;
   }
 
-  // Fallback: try custom JWT from Authorization header (our auth system)
   if (!user) {
     const authHeader = opts.req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
-      const token = authHeader.slice(7);
-
-      // Try demo/base64 token first (preview mode — no DB required)
-      try {
-        const decoded = JSON.parse(Buffer.from(token, "base64").toString("utf8")) as {
-          email?: string; role?: string; name?: string; tenantName?: string; exp?: number;
-        };
-        if (decoded?.email && decoded?.role && decoded?.exp && decoded.exp > Date.now()) {
-          user = {
-            id: 1,
-            email: decoded.email,
-            name: decoded.name || "Demo User",
-            role: (decoded.role === "admin" || decoded.role === "owner" ? "admin" : "user") as User["role"],
-            status: "active",
-            openId: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          } as unknown as User;
-        }
-      } catch { /* not a demo token */ }
-
-      // Try real JWT if demo failed
-      if (!user) {
-        try {
-          const payload = await verifyAccessToken(token);
-          if (payload) {
-            const db = await getDb();
-            if (db) {
-              const rows = await db.select().from(users).where(eq(users.id, payload.userId)).limit(1);
-              if (rows[0]) user = rows[0];
-            }
-          }
-        } catch {
-          // Invalid custom JWT — ignore
-        }
-      }
+      user = await resolveSignedToken(authHeader.slice(7).trim());
     }
   }
 
-  // Also check cookie-based session token
   if (!user) {
     const cookieToken = opts.req.cookies?.["hrb_session"];
-    if (cookieToken) {
-      try {
-        const decoded = JSON.parse(Buffer.from(cookieToken, "base64").toString("utf8")) as {
-          email?: string; role?: string; name?: string; exp?: number;
-        };
-        if (decoded?.email && decoded?.exp && decoded.exp > Date.now()) {
-          user = {
-            id: 1,
-            email: decoded.email,
-            name: decoded.name || "Demo User",
-            role: "admin" as User["role"],
-            status: "active",
-            openId: null,
-            createdAt: new Date(),
-            updatedAt: new Date(),
-          } as unknown as User;
-        }
-      } catch { /* ignore */ }
+    if (typeof cookieToken === "string" && cookieToken.length > 0) {
+      user = await resolveSignedToken(cookieToken.trim());
+    }
+  }
+
+  // Tenant scope is derived server-side from an active membership row, never
+  // from a token payload, so a caller cannot widen their own scope.
+  if (user) {
+    try {
+      user = (await attachTenantMembership(user)) as User;
+    } catch {
+      // A membership lookup failure must not upgrade the request to an unscoped
+      // identity; downstream tenant resolution stays fail-closed.
     }
   }
 
@@ -94,4 +82,31 @@ export async function createContext(
     res: opts.res,
     user,
   };
+}
+
+/**
+ * Verifies a signed token and returns the *stored* user row. The row is re-read
+ * on every request so a disabled or deleted account cannot keep acting on a
+ * token that was valid when issued.
+ */
+async function resolveSignedToken(token: string): Promise<User | null> {
+  if (!token) return null;
+
+  let payload: Awaited<ReturnType<typeof verifyAccessToken>> = null;
+  try {
+    payload = await verifyAccessToken(token);
+  } catch {
+    return null;
+  }
+  if (!payload) return null;
+
+  const db = await getDb();
+  if (!db) return null;
+
+  const rows = await db.select().from(users).where(eq(users.id, payload.userId)).limit(1);
+  const stored = rows[0];
+  if (!stored) return null;
+  if (stored.status && stored.status !== "active") return null;
+
+  return stored;
 }

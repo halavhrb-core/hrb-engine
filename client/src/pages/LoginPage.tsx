@@ -1,6 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { AlertTriangle, Loader2, LogIn, RefreshCw, ShieldOff, Settings } from "lucide-react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
 /**
@@ -61,21 +61,45 @@ function presentFor(reason: string | undefined, fallbackMessage: string | null |
   }
 }
 
+/**
+ * Reads a non-sensitive failure code appended by the OAuth callback when a
+ * sign-in attempt could not be completed. Showing it prevents the silent loop
+ * where a user is bounced back with no explanation.
+ */
+function useCallbackError(): string | null {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    const value = new URLSearchParams(window.location.search).get("error");
+    if (value) setCode(value);
+  }, []);
+  return code;
+}
+
 export default function LoginPage() {
+  const callbackError = useCallbackError();
   const login = trpc.msOAuth.getLoginUrl.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
   });
 
-  const ready = Boolean(login.data?.enabled && login.data?.url);
+  // A failed attempt must not be silently retried, or the user would be pushed
+  // straight back into the same failing redirect.
+  const ready = Boolean(login.data?.enabled && login.data?.url) && !callbackError;
 
   useEffect(() => {
     if (!ready || !login.data?.url) return;
     window.location.replace(login.data.url);
   }, [ready, login.data?.url]);
 
-  const transitioning = login.isLoading || ready;
-  const presentation = presentFor(login.data?.reason, login.data?.message);
+  const transitioning = (login.isLoading || ready) && !callbackError;
+  const presentation = callbackError
+    ? {
+        icon: AlertTriangle,
+        tone: "text-destructive",
+        heading: "لم تكتمل محاولة تسجيل الدخول",
+        body: "رفض الخادم إتمام الجلسة القادمة من Microsoft. يحدث ذلك عند انتهاء صلاحية المحاولة، أو عند تغيّر الإعداد أثناء الدخول، أو عند عدم استيفاء نوع الحساب لسياسة المنصة. جميع محاولات الدخول تُسجَّل في سجل التدقيق.",
+      }
+    : presentFor(login.data?.reason, login.data?.message);
   const blockers = login.data?.blockers ?? [];
   const Icon = presentation.icon;
 
@@ -120,15 +144,25 @@ export default function LoginPage() {
               </ul>
             )}
 
-            <button
-              type="button"
-              onClick={() => login.refetch()}
-              disabled={login.isFetching}
-              className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-            >
-              <RefreshCw className={`h-4 w-4 ${login.isFetching ? "animate-spin" : ""}`} />
-              إعادة التحقق
-            </button>
+            {callbackError ? (
+              <a
+                href="/api/auth/oauth/microsoft"
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+              >
+                <LogIn className="h-4 w-4" />
+                إعادة محاولة الدخول
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={() => login.refetch()}
+                disabled={login.isFetching}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${login.isFetching ? "animate-spin" : ""}`} />
+                إعادة التحقق
+              </button>
+            )}
 
             <Link
               href="/settings/microsoft-oauth"

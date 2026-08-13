@@ -55,9 +55,32 @@ describe("Stable Login Route", () => {
     expect(loginPageTsx).toContain("window.location.replace(login.data.url)");
   });
 
-  it("keeps a visible fallback when Microsoft is unavailable", () => {
-    expect(loginPageTsx).toContain("تسجيل الدخول عبر Microsoft غير جاهز حالياً");
+  it("keeps a visible, recoverable fallback when Microsoft is unavailable", () => {
+    // The page must always render an explanation plus a way forward. Wording is
+    // now chosen per cause, so assert the recovery affordances themselves
+    // rather than one hardcoded sentence.
     expect(loginPageTsx).toContain("إعادة التحقق");
+    expect(loginPageTsx).toContain("العودة إلى الصفحة الرئيسية");
+  });
+
+  it("distinguishes each unavailability cause instead of one generic message", () => {
+    for (const reason of [
+      "provider_store_unavailable",
+      "configuration_incomplete",
+      "provider_disabled",
+    ]) {
+      expect(loginPageTsx).toContain(reason);
+    }
+  });
+
+  it("surfaces a failed OAuth callback instead of silently retrying it", () => {
+    expect(loginPageTsx).toContain("useCallbackError");
+    expect(loginPageTsx).toContain("!callbackError");
+  });
+
+  it("explains policy blocker codes rather than showing raw identifiers alone", () => {
+    expect(loginPageTsx).toContain("BLOCKER_EXPLANATIONS");
+    expect(loginPageTsx).toContain("MISSING_MICROSOFT_CLIENT_SECRET");
   });
 });
 

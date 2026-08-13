@@ -17,9 +17,34 @@ export const users = pgTable("users", {
   // The User type therefore had no tenantId, so every tenant check reading it
   // failed to compile while the column sat populated in the database.
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  // Added by drizzle/0011_sessions_and_user_status.sql. verifyAccessToken and
+  // createSession both require status = 'active', so account suspension takes
+  // effect on the next request rather than waiting for token expiry.
+  status: varchar("status", {
+    length: 32,
+    enum: ["active", "suspended", "disabled", "pending"],
+  }).default("active").notNull(),
 });
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
+
+// ── Session store (drizzle/0011_sessions_and_user_status.sql) ──
+// Backs server/auth/sessions.ts. Refresh tokens are stored only as SHA-256
+// digests; reuse of a revoked token invalidates every session for that user.
+export const sessions = pgTable("sessions", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  userId: integer("user_id").notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  refreshToken: varchar("refresh_token", { length: 128 }).notNull(),
+  refreshTokenHash: varchar("refresh_token_hash", { length: 128 }).notNull().unique(),
+  deviceInfo: varchar("device_info", { length: 512 }),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  expiresAt: timestamp("expires_at").notNull(),
+  revoked: boolean("revoked").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+export type Session = typeof sessions.$inferSelect;
+export type InsertSession = typeof sessions.$inferInsert;
 
 // ── Tenant-scoped identity provider settings (secrets remain in runtime env) ──
 export const oauthProviders = pgTable("oauth_providers", {

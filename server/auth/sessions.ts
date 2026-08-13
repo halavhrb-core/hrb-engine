@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import { and, eq, gt } from "drizzle-orm";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
-import { auditLogs, sessions, users } from "../../drizzle/schema";
+import { auditTrail, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
@@ -148,6 +148,7 @@ export async function createSession(
 
   const inserted = await db.insert(sessions).values({
     userId,
+    tenantId: user.tenantId || "default",
     // Never persist the bearer credential itself. Keep only its one-way hash.
     refreshToken: refreshTokenHash,
     refreshTokenHash,
@@ -155,7 +156,7 @@ export async function createSession(
     ipAddress: ipAddress || null,
     expiresAt,
     revoked: false,
-  }).$returningId();
+  }).returning({ id: sessions.id });
   const sessionId = inserted[0]?.id;
   if (!sessionId) {
     throw new Error("Session creation did not return an id");
@@ -168,14 +169,14 @@ export async function createSession(
     sessionId,
   );
 
-  await db.insert(auditLogs).values({
-    userId,
-    tenantId: user.tenantId,
+  await db.insert(auditTrail).values({
+    tenantId: user.tenantId || "default",
+    actorId: String(userId),
     action: "session_created",
     entityType: "session",
     entityId: String(sessionId),
-    ipAddress,
-    auditStatus: "success",
+    ipAddress: ipAddress ?? null,
+    newValue: { outcome: "success" },
   });
 
   return { accessToken, refreshToken };
@@ -200,37 +201,44 @@ export async function refreshSession(
 
   if (session.revoked) {
     await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.userId));
-    await db.insert(auditLogs).values({
-      userId: session.userId,
+    await db.insert(auditTrail).values({
+      tenantId: session.tenantId,
+      actorId: String(session.userId),
       action: "refresh_token_reuse_detected",
       entityType: "session",
-      ipAddress,
-      metadata: { reason: "Revoked token reused — all sessions invalidated" },
-      auditStatus: "blocked",
+      entityId: String(session.id),
+      ipAddress: ipAddress ?? null,
+      newValue: {
+        outcome: "blocked",
+        reason: "Revoked token reused — all sessions invalidated",
+      },
     });
     return null;
   }
 
   if (new Date() > session.expiresAt) {
     await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
-    await db.insert(auditLogs).values({
-      userId: session.userId,
+    await db.insert(auditTrail).values({
+      tenantId: session.tenantId,
+      actorId: String(session.userId),
       action: "refresh_token_expired",
       entityType: "session",
-      ipAddress,
-      auditStatus: "failure",
+      entityId: String(session.id),
+      ipAddress: ipAddress ?? null,
+      newValue: { outcome: "failure" },
     });
     return null;
   }
 
   await db.update(sessions).set({ revoked: true }).where(eq(sessions.id, session.id));
-  await db.insert(auditLogs).values({
-    userId: session.userId,
+  await db.insert(auditTrail).values({
+    tenantId: session.tenantId,
+    actorId: String(session.userId),
     action: "token_refreshed",
     entityType: "session",
     entityId: String(session.id),
-    ipAddress,
-    auditStatus: "success",
+    ipAddress: ipAddress ?? null,
+    newValue: { outcome: "success" },
   });
 
   return createSession(session.userId, ipAddress, session.deviceInfo || undefined);
@@ -253,12 +261,19 @@ export async function revokeAllUserSessions(userId: number, ipAddress?: string):
   const db = await getDb();
   if (!db) return;
 
+  const userRows = await db
+    .select({ tenantId: users.tenantId })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
   await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId));
-  await db.insert(auditLogs).values({
-    userId,
+  await db.insert(auditTrail).values({
+    tenantId: userRows[0]?.tenantId ?? "default",
+    actorId: String(userId),
     action: "all_sessions_revoked",
     entityType: "session",
-    ipAddress,
-    auditStatus: "success",
+    ipAddress: ipAddress ?? null,
+    newValue: { outcome: "success" },
   });
 }

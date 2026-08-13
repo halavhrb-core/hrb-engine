@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { findDestructiveStatements, findSeedDataStatements } from "./testing/destructiveSql";
 
 const root = resolve(process.cwd());
 const inventory = readFileSync(resolve(root, "server/routers/inventory.ts"), "utf8");
@@ -26,8 +27,13 @@ describe("sector operational contracts", () => {
     for (const table of ["inventory_items", "spare_parts", "spare_part_movements", "grocery_items", "grocery_movements"]) {
       expect(foundation).toContain(table);
     }
-    expect(foundation).not.toMatch(/\bDROP\b/i);
-    expect(foundation).not.toMatch(/\bDELETE\b/i);
+    // Was `not.toMatch(/\bDELETE\b/i)`, which this migration can never satisfy: it
+    // declares `REFERENCES spare_parts(id) ON DELETE RESTRICT` — a *protective*
+    // foreign-key action — and its own header comment contains the word. A test
+    // that cannot pass carries no signal: a genuinely destructive migration would
+    // have produced the same red that everyone had learned to ignore.
+    expect(findDestructiveStatements(foundation)).toEqual([]);
+    expect(findSeedDataStatements(foundation)).toEqual([]);
   });
 
   it("provides durable idempotent service orchestration on PostgreSQL", () => {
@@ -37,7 +43,8 @@ describe("sector operational contracts", () => {
     expect(orchestration).toContain("UNIQUE (tenant_id, service_key, idempotency_key)");
     expect(orchestration).toContain("max_attempts BETWEEN 1 AND 3");
     expect(orchestration).not.toContain("AUTO_INCREMENT");
-    expect(orchestration).not.toMatch(/\bDROP\b/i);
+    expect(findDestructiveStatements(orchestration)).toEqual([]);
+    expect(findSeedDataStatements(orchestration)).toEqual([]);
   });
 
   it("materializes purchase, sale, transfer, count, workshop and POS workflows", () => {
@@ -45,8 +52,8 @@ describe("sector operational contracts", () => {
       expect(workflows).toContain(table);
     }
     expect(workflows).toContain("journal_entry_id");
-    expect(workflows).not.toMatch(/\bDROP\b/i);
-    expect(workflows).not.toMatch(/\bDELETE\b/i);
+    expect(findDestructiveStatements(workflows)).toEqual([]);
+    expect(findSeedDataStatements(workflows)).toEqual([]);
   });
 
   it("does not introduce MySQL syntax into the new operational migrations", () => {

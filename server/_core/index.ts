@@ -5,6 +5,7 @@ import net from "node:net";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
+import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
@@ -78,6 +79,9 @@ async function startServer() {
   registerReleaseRoutes(app);
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
+  // Mounted alongside the providers so reaching the platform never depends
+  // solely on an external identity service the platform does not control.
+  registerPasswordLoginRoutes(app);
 
   app.use("/api/trpc", (req, _res, next) => {
     if (process.env.NODE_ENV === "production" && process.env.HRB_ALLOW_BEARER_AUTH !== "true") {

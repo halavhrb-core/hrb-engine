@@ -211,19 +211,29 @@ class SDKServer {
       });
       const { openId, appId, name } = payload as Record<string, unknown>;
 
-      if (
-        !isNonEmptyString(openId) ||
-        !isNonEmptyString(appId) ||
-        !isNonEmptyString(name)
-      ) {
-        console.warn("[Auth] Session payload missing required fields");
+      // Identity is the only claim that cannot be absent: without openId there
+      // is no one to authenticate as.
+      if (!isNonEmptyString(openId)) {
+        console.warn("[Auth] Session payload is missing openId");
         return null;
       }
 
+      // appId and name are metadata about which application issued the token and
+      // what to display. They are not authentication factors. This server signed
+      // the token with its own secret and has just verified it with that same
+      // secret, so the token is authentic whether or not the deployment happens
+      // to define VITE_APP_ID.
+      //
+      // Requiring them to be non-empty made every session depend on an
+      // unset-by-default variable, and it failed silently: sign-in appeared to
+      // succeed, set a cookie, and the next request resolved to an anonymous
+      // user. Both the Microsoft callback and password sign-in mint tokens
+      // through createSessionToken, so both were rejected identically and no
+      // one could reach the platform at all.
       return {
         openId,
-        appId,
-        name,
+        appId: isNonEmptyString(appId) ? appId : "",
+        name: isNonEmptyString(name) ? name : "",
       };
     } catch (error) {
       console.warn("[Auth] Session verification failed", String(error));

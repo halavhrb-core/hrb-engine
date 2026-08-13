@@ -88,7 +88,14 @@ const requireLegalAdmission = t.middleware(async opts => {
   const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
   if (!tenantId) throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
   await assertLegalDataAdmission(tenantId);
-  return opts.next({ ctx: opts.ctx });
+  // Forward the narrowed user that requireUser and requireTenant already proved
+  // non-null. Passing `opts.ctx` through unchanged discards that narrowing, so
+  // every handler on this procedure sees `user` as possibly null and must
+  // re-check what the chain has already guaranteed. Two handlers reaching for
+  // `ctx.user.openId` fail typecheck because of it, and typecheck is a gate the
+  // canonical deploy runs before it will publish anything.
+  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
 export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);

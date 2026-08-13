@@ -14,6 +14,26 @@ const INPUT_STYLE = { background: "oklch(0.18 0.03 255)", borderColor: "oklch(0.
 const BTN_PRIMARY = { background: "linear-gradient(135deg, oklch(0.42 0.22 264), oklch(0.50 0.22 264))" };
 const DLGCLS = { background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" };
 
+// Mirrors the server's `stockMovement` enum in server/routers/inventory.ts.
+// Kept as one list so a value can never drift out of the set the server accepts,
+// which is what silently broke every movement submission before.
+const MOVEMENT_TYPES = [
+  ["purchase", "شراء"],
+  ["sale", "بيع"],
+  ["return", "مرتجع"],
+  ["waste", "هالك"],
+  ["damage", "تالف"],
+  ["adjustment_in", "تسوية بالزيادة"],
+  ["adjustment_out", "تسوية بالنقص"],
+  ["transfer_in", "تحويل وارد"],
+  ["transfer_out", "تحويل صادر"],
+] as const;
+
+type InventoryMovementType = (typeof MOVEMENT_TYPES)[number][0];
+
+// Movements that reduce stock, used only for the sign shown next to a quantity.
+const OUTBOUND_MOVEMENTS = new Set<string>(["sale", "waste", "damage", "adjustment_out", "transfer_out"]);
+
 export default function InventorySector() {
   const [tab, setTab] = useState<"items"|"movements"|"warehouses">("items");
   const [search, setSearch] = useState("");
@@ -21,7 +41,12 @@ export default function InventorySector() {
   const [openMove, setOpenMove] = useState(false);
   const [openWH, setOpenWH] = useState(false);
   const [newItem, setNewItem] = useState({ sku:"", name:"", nameEn:"", category:"", unit:"", costPrice:0, sellingPrice:0, minStock:0, warehouseId:0 });
-  const [newMove, setNewMove] = useState({ itemId:0, warehouseId:0, type:"in" as "in"|"out"|"transfer"|"adjustment", qty:1, notes:"" });
+  // Movement types must be the server's vocabulary, not a shorter UI-only set.
+  // The old "in"/"out"/"transfer"/"adjustment" values did not exist on the
+  // server enum, and the dropdown even offered "adjust", a fifth value absent
+  // from its own type. Every submission would have been rejected. The labels
+  // stay Arabic; only the wire values are now the real ones.
+  const [newMove, setNewMove] = useState({ itemId:0, warehouseId:0, type:"purchase" as InventoryMovementType, qty:1, notes:"" });
   const [newWH, setNewWH] = useState({ code:"", name:"", nameEn:"", location:"", capacity:0 });
 
   const stats = trpc.inventory.getStats.useQuery();
@@ -31,7 +56,10 @@ export default function InventorySector() {
   const utils = trpc.useUtils();
 
   const createItem = trpc.inventory.createItem.useMutation({ onSuccess:()=>{ utils.inventory.listItems.invalidate(); utils.inventory.getStats.invalidate(); setOpenItem(false); toast.success("تمت إضافة الصنف"); }});
-  const createMove = trpc.inventory.addMovement.useMutation({ onSuccess:()=>{ utils.inventory.listMovements.invalidate(); utils.inventory.listItems.invalidate(); setOpenMove(false); toast.success("تم تسجيل الحركة"); }});
+  // The real procedure is moveStock: it recomputes the balance inside a
+  // transaction with FOR UPDATE and refuses to drive stock negative. `getStats`
+  // is invalidated too, because a movement changes the totals the header shows.
+  const createMove = trpc.inventory.moveStock.useMutation({ onSuccess:()=>{ utils.inventory.listMovements.invalidate(); utils.inventory.listItems.invalidate(); utils.inventory.getStats.invalidate(); setOpenMove(false); toast.success("تم تسجيل الحركة"); }, onError:(error)=>{ toast.error(error.message==="INSUFFICIENT_STOCK"?"الكمية المتاحة لا تكفي لهذه الحركة":error.message==="ITEM_NOT_FOUND"?"الصنف غير موجود":"تعذر تسجيل الحركة"); }});
   const createWH = trpc.inventory.createWarehouse.useMutation({ onSuccess:()=>{ utils.inventory.listWarehouses.invalidate(); setOpenWH(false); toast.success("تم إنشاء المستودع"); }});
 
   const s = stats.data as any;
@@ -40,14 +68,24 @@ export default function InventorySector() {
   const whList = (warehouses.data as any[]||[]);
 
   const filteredItems = itemList.filter(i => !search || i.name?.includes(search) || i.sku?.includes(search) || i.category?.includes(search));
-  const filteredMoves = moveList.filter(m => !search || m.item_name?.includes(search) || m.warehouse_name?.includes(search));
+  // listMovements returns item_name and item_sku; it has no warehouse column, so
+  // filtering on warehouse_name silently matched nothing.
+  const filteredMoves = moveList.filter(m => !search || m.item_name?.includes(search) || m.item_sku?.includes(search));
   const filteredWH = whList.filter(w => !search || w.name?.includes(search) || w.code?.includes(search));
 
+  // Keyed by the server's movement values. The previous map was keyed by the
+  // UI-only vocabulary, so a real row from the database always fell through to
+  // the raw English value and grey.
   const moveTypeMap: Record<string,{label:string,color:string}> = {
-    in:       {label:"وارد",    color:"oklch(0.55 0.18 145)"},
-    out:      {label:"صادر",    color:"oklch(0.58 0.22 25)"},
-    transfer: {label:"تحويل",   color:"oklch(0.55 0.20 264)"},
-    adjust:   {label:"تسوية",   color:"oklch(0.65 0.15 75)"},
+    purchase:       {label:"شراء",             color:"oklch(0.55 0.18 145)"},
+    sale:           {label:"بيع",              color:"oklch(0.58 0.22 25)"},
+    return:         {label:"مرتجع",           color:"oklch(0.60 0.16 190)"},
+    waste:          {label:"هالك",             color:"oklch(0.55 0.18 40)"},
+    damage:         {label:"تالف",             color:"oklch(0.52 0.20 15)"},
+    adjustment_in:  {label:"تسوية بالزيادة", color:"oklch(0.65 0.15 75)"},
+    adjustment_out: {label:"تسوية بالنقص",  color:"oklch(0.62 0.15 55)"},
+    transfer_in:    {label:"تحويل وارد",     color:"oklch(0.55 0.20 264)"},
+    transfer_out:   {label:"تحويل صادر",     color:"oklch(0.50 0.20 285)"},
   };
 
   return (
@@ -74,17 +112,17 @@ export default function InventorySector() {
                   <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="اختر المستودع"/></SelectTrigger>
                   <SelectContent style={DLGCLS}>{whList.map((w:any)=><SelectItem key={w.id} value={String(w.id)} className="text-white">{w.name}</SelectItem>)}</SelectContent>
                 </Select>
-                <Select onValueChange={v=>setNewMove({...newMove,type:v as "in"|"out"|"transfer"|"adjustment"})}>
+                <Select onValueChange={v=>setNewMove({...newMove,type:v as InventoryMovementType})}>
                   <SelectTrigger style={INPUT_STYLE} className="text-white border-0"><SelectValue placeholder="نوع الحركة"/></SelectTrigger>
                   <SelectContent style={DLGCLS}>
-                    {[["in","وارد"],["out","صادر"],["transfer","تحويل"],["adjust","تسوية"]].map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}
+                    {MOVEMENT_TYPES.map(([v,l])=><SelectItem key={v} value={v} className="text-white">{l}</SelectItem>)}
                   </SelectContent>
                 </Select>
                 <input type="number" className={INPUT_CLS} style={INPUT_STYLE} placeholder="الكمية" value={newMove.qty} onChange={e=>setNewMove({...newMove,qty:Number(e.target.value)})} min={1}/>
                 <input className={INPUT_CLS} style={INPUT_STYLE} placeholder="ملاحظات (اختياري)" value={newMove.notes} onChange={e=>setNewMove({...newMove,notes:e.target.value})}/>
                 <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
                   disabled={!newMove.itemId||!newMove.warehouseId||createMove.isPending}
-                  onClick={()=>createMove.mutate({ itemId:newMove.itemId, warehouseId:newMove.warehouseId, type:newMove.type, qty:newMove.qty, notes:newMove.notes||undefined })}>
+                  onClick={()=>createMove.mutate({ sector:"inventory", itemId:newMove.itemId, type:newMove.type, quantity:newMove.qty, notes:newMove.notes||undefined })}>
                   {createMove.isPending?"جاري الحفظ...":"تسجيل الحركة"}
                 </button>
               </div>
@@ -241,20 +279,20 @@ export default function InventorySector() {
           )}
           <div className="px-4 pb-4 space-y-2">
             {filteredMoves.map((m:any)=>{
-              const mt = moveTypeMap[m.type]||{label:m.type,color:"oklch(0.60 0.01 240)"};
+              const mt = moveTypeMap[m.movement_type]||{label:m.movement_type,color:"oklch(0.60 0.01 240)"};
               return (
                 <div key={m.id} className="rounded-2xl border p-4 flex items-center gap-3"
                   style={{background:"oklch(0.13 0.03 255)",borderColor:"oklch(0.22 0.04 255)"}}>
                   <div className="flex-1 min-w-0">
                     <p className="font-semibold text-white text-sm">{m.item_name||"—"}</p>
                     <p className="text-xs mt-0.5" style={{color:"oklch(0.60 0.01 240)"}}>
-                      {m.warehouse_name||"—"} · {m.created_at?new Date(m.created_at).toLocaleString("ar-SA"):"—"}
+                      {m.item_sku||"—"} · {m.created_at?new Date(m.created_at).toLocaleString("ar-SA"):"—"}
                     </p>
                     {m.notes && <p className="text-xs mt-0.5 truncate" style={{color:"oklch(0.55 0.01 240)"}}>{m.notes}</p>}
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <span className="text-sm font-bold" style={{color:mt.color}}>
-                      {m.type==="out"?"-":"+"}‏{m.quantity}
+                      {OUTBOUND_MOVEMENTS.has(m.movement_type)?"-":"+"}‏{m.quantity}
                     </span>
                     <span className="text-xs px-2 py-0.5 rounded-full border" style={{color:mt.color,background:`${mt.color.replace(")","")} / 0.1)`,borderColor:`${mt.color.replace(")","")} / 0.3)`}}>{mt.label}</span>
                   </div>

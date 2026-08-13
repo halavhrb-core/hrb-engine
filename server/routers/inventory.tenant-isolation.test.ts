@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { findDestructiveStatements, findSeedDataStatements } from "../testing/destructiveSql";
 
 const routerSource = readFileSync(new URL("./inventory.ts", import.meta.url), "utf8");
 const migrationSource = readFileSync(new URL("../../drizzle/0007_sector_operations_foundation.sql", import.meta.url), "utf8");
@@ -27,9 +28,11 @@ describe("tenant-safe sector operations", () => {
     for (const table of ["inventory_items", "spare_parts", "spare_part_movements", "grocery_items", "grocery_movements"]) {
       expect(migrationSource).toContain(table);
     }
-    expect(migrationSource).not.toMatch(/\bDROP\b/i);
-    expect(migrationSource).not.toMatch(/\bDELETE\b/i);
-    expect(migrationSource).not.toMatch(/\bINSERT\s+INTO\s+[^\n]+VALUES\s*\([^$]/i);
+    // `ON DELETE RESTRICT` is a protective foreign-key action, not a destructive
+    // statement, so the old bare-keyword assertions could never pass on this
+    // migration. See server/testing/destructiveSql.ts.
+    expect(findDestructiveStatements(migrationSource)).toEqual([]);
+    expect(findSeedDataStatements(migrationSource)).toEqual([]);
   });
 
   it("adds tenant keys to logistics and accounting legacy tables", () => {

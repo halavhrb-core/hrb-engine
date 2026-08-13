@@ -33,6 +33,38 @@ export const inventoryRouter = router({
     FROM warehouses WHERE tenant_id=${ctx.tenantId} AND is_active=true ORDER BY name
   `)),
 
+  // The inventory screen calls getStats, listMovements and addMovement. None of
+  // them existed, so the sector page could not compile and therefore could never
+  // deploy: typecheck is a gate the canonical pipeline runs before publishing.
+  // These are the same isolated queries the page needs, filtered by ctx.tenantId
+  // like every other read here, not renamed shims.
+  getStats: admittedTenantProcedure.query(async ({ ctx }) => {
+    const [result] = await query<Record<string, unknown>>(sql`
+      SELECT
+        count(*)::int                                                                     AS sku_count,
+        coalesce(sum(quantity),0)::text                                                   AS total_quantity,
+        coalesce(sum(quantity*unit_cost),0)::text                                         AS inventory_value,
+        count(*) FILTER (WHERE quantity <= greatest(min_quantity,reorder_point))::int      AS low_stock_count,
+        count(*) FILTER (WHERE quantity <= 0)::int                                        AS out_of_stock_count,
+        (SELECT count(*)::int FROM warehouses w WHERE w.tenant_id=${ctx.tenantId} AND w.is_active=true) AS warehouse_count
+      FROM inventory_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
+    `);
+    return result;
+  }),
+
+  listMovements: admittedTenantProcedure.input(z.object({
+    itemId: z.number().int().positive().optional(),
+    limit: z.number().int().min(1).max(200).default(50),
+  })).query(({ ctx, input }) => query(sql`
+    SELECT m.id, m.item_id, m.movement_type, m.quantity::text AS quantity,
+           m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
+    FROM inventory_movements m
+    JOIN inventory_items i ON i.id=m.item_id AND i.tenant_id=m.tenant_id
+    WHERE m.tenant_id=${ctx.tenantId}
+      AND (${input.itemId ?? null}::int IS NULL OR m.item_id=${input.itemId ?? null})
+    ORDER BY m.created_at DESC, m.id DESC LIMIT ${input.limit}
+  `)),
+
   createWarehouse: admittedTenantProcedure.input(z.object({
     name: z.string().min(2).max(128), code: z.string().min(1).max(64),
     address: z.string().max(1000).optional(), capacity: z.number().nonnegative().optional(), branchId: z.number().int().positive().optional(),

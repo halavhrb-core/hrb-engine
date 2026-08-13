@@ -94,8 +94,40 @@ for (const entry of journal.entries) console.log(entry.tag);
 ')
 
 apply() {
-  psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
-    -q -v ON_ERROR_STOP=1 -f "$1" >/dev/null 2>&1
+  # Capture output instead of discarding it. Sending both streams to /dev/null
+  # made a genuine failure indistinguishable from a re-run, and the caller then
+  # relabelled every real error as "already applied" and exited 0. That is how
+  # 0007_sector_operations_foundation silently never ran: the database came up 25
+  # tables short, spare_parts and grocery_items did not exist, and the router's
+  # correct queries failed at runtime with 42703 in front of the user.
+  APPLY_OUTPUT="$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" \
+    -q -v ON_ERROR_STOP=1 -f "$1" 2>&1)"
+}
+
+# A migration that fails ONLY because its objects already exist is a genuine
+# re-run. Anything else is a real failure and must stop provisioning.
+is_already_applied() {
+  grep -qiE 'already exists|duplicate (key|object|column)' <<<"$APPLY_OUTPUT"
+}
+
+MIGRATION_FAILURES=0
+
+run_migration() {
+  local file="$1" tag="$2"
+  if apply "$file"; then
+    log "applied ${tag}"
+    return 0
+  fi
+  if is_already_applied; then
+    log "skipped ${tag} (already applied)"
+    return 0
+  fi
+  log "FAILED ${tag}"
+  # Print the real reason. Losing it is what allowed a broken schema to be
+  # reported as a healthy one for an entire session.
+  printf '%s\n' "$APPLY_OUTPUT" | sed 's/^/    /' | head -12
+  MIGRATION_FAILURES=$((MIGRATION_FAILURES + 1))
+  return 1
 }
 
 log "applying ${#JOURNAL_TAGS[@]} journalled migrations"
@@ -105,12 +137,7 @@ for tag in "${JOURNAL_TAGS[@]}"; do
     log "MISSING ${file}"
     exit 1
   fi
-  if apply "$file"; then
-    log "applied ${tag}"
-  else
-    # Re-running an already-applied migration is expected on repeat runs.
-    log "skipped ${tag} (already applied or not re-runnable)"
-  fi
+  run_migration "$file" "$tag" || true
 done
 
 # Post-journal migrations carry the platform forward and are written to be
@@ -123,19 +150,24 @@ for file in $(ls drizzle/*.sql | sort); do
     log "skipped ${tag} (legacy MySQL dialect)"
     continue
   fi
-  if apply "$file"; then
-    log "applied ${tag}"
-  else
-    log "skipped ${tag} (already applied)"
-  fi
+  run_migration "$file" "$tag" || true
 done
+
+if (( MIGRATION_FAILURES > 0 )); then
+  log "${MIGRATION_FAILURES} migration(s) failed; the schema is not trustworthy"
+  exit 1
+fi
 
 TABLE_COUNT=$(psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" -tAc \
   "SELECT count(*) FROM information_schema.tables WHERE table_schema='public'")
 log "public tables present: ${TABLE_COUNT}"
 
 # A partial schema means the integration suite would test far less than it claims.
-MINIMUM_TABLES="${HRB_TEST_MIN_TABLES:-40}"
+# The floor was 40 while a correct provision produces 74, so a database missing
+# 25 tables cleared the check and the gap stayed invisible for an entire session.
+# It is now set just below the real schema size, leaving only enough slack to
+# tolerate a migration that legitimately drops a table.
+MINIMUM_TABLES="${HRB_TEST_MIN_TABLES:-72}"
 if (( TABLE_COUNT < MINIMUM_TABLES )); then
   log "expected at least ${MINIMUM_TABLES} tables; the schema is incomplete"
   exit 1

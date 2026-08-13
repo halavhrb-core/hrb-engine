@@ -28,12 +28,23 @@ const t = initTRPC.context<TrpcContext>().create({
 export const router = t.router;
 export const openProcedure = t.procedure;
 
+/**
+ * Paths reachable without an authenticated session.
+ *
+ * `msOAuth.getLoginUrl` must be here: it is the readiness probe the sign-in
+ * screen calls *before* a session exists. Requiring authentication for it made
+ * the sign-in page unable to determine whether Microsoft login was available,
+ * so it always rendered a failure. The procedure returns only non-sensitive
+ * state (ready / disabled / incomplete plus validation codes) and never a
+ * client id, tenant id, or secret.
+ */
 const OPEN_PATHS = new Set([
   "system.health",
   "system.subscriptionPolicy",
   "system.legalPolicy",
   "auth.me",
   "auth.logout",
+  "msOAuth.getLoginUrl",
 ]);
 
 const REAL_DATA_PATH_PREFIXES = [

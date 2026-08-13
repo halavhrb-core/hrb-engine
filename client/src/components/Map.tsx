@@ -1,7 +1,7 @@
 /// <reference types="@types/google.maps" />
 
 import { useEffect, useRef, useState } from "react";
-import { MapPinned, ShieldAlert } from "lucide-react";
+import { MapPinned, RefreshCw, ShieldAlert } from "lucide-react";
 import { usePersistFn } from "@/hooks/usePersistFn";
 import { cn } from "@/lib/utils";
 
@@ -14,12 +14,51 @@ declare global {
 const SCRIPT_ID = "hrb-google-maps-script";
 const BROWSER_KEY = import.meta.env.VITE_GOOGLE_MAPS_BROWSER_KEY?.trim();
 const MAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim();
+
+/**
+ * Failure taxonomy for the browser map. Each value corresponds to a distinct
+ * operator action, which is why they are never collapsed into one generic
+ * error:
+ *
+ *   MAPS_NOT_CONFIGURED     the build had no browser key, so no loader exists
+ *   MAPS_LOAD_FAILED        the script request itself failed (network / CSP)
+ *   MAPS_REJECTED           Google refused the key (referrer, billing, quota)
+ *   MAPS_RUNTIME_UNAVAILABLE the script loaded but the Map constructor is absent
+ */
+export type MapFailure =
+  | "MAPS_NOT_CONFIGURED"
+  | "MAPS_LOAD_FAILED"
+  | "MAPS_REJECTED"
+  | "MAPS_RUNTIME_UNAVAILABLE";
+
+/** True when a browser key was compiled into this build. */
+export const mapsBrowserKeyPresent = Boolean(BROWSER_KEY);
+
 let loaderPromise: Promise<void> | null = null;
+
+/**
+ * Google reports authentication problems (invalid key, unauthorized referrer,
+ * billing disabled) by invoking a global callback rather than failing the
+ * script request. Capturing it is the only way to distinguish "key rejected"
+ * from "network failure", so the surfaced message matches the real cause.
+ */
+let authFailureObserved = false;
+
+function installAuthFailureHook() {
+  const globalScope = window as unknown as { gm_authFailure?: () => void };
+  const existing = globalScope.gm_authFailure;
+  globalScope.gm_authFailure = () => {
+    authFailureObserved = true;
+    existing?.();
+  };
+}
 
 function loadGoogleMaps(): Promise<void> {
   if (window.google?.maps?.Map) return Promise.resolve();
   if (!BROWSER_KEY) return Promise.reject(new Error("MAPS_NOT_CONFIGURED"));
   if (loaderPromise) return loaderPromise;
+
+  installAuthFailureHook();
 
   loaderPromise = new Promise<void>((resolve, reject) => {
     const existing = document.getElementById(SCRIPT_ID) as HTMLScriptElement | null;
@@ -38,8 +77,13 @@ function loadGoogleMaps(): Promise<void> {
       `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(BROWSER_KEY)}` +
       "&v=weekly&libraries=marker,places,geometry&language=ar&region=SA&auth_referrer_policy=origin";
     script.onload = () => {
-      if (window.google?.maps?.Map) resolve();
-      else reject(new Error("MAPS_RUNTIME_UNAVAILABLE"));
+      if (!window.google?.maps?.Map) return reject(new Error("MAPS_RUNTIME_UNAVAILABLE"));
+      // The auth callback fires shortly after load, so give it one turn of the
+      // event loop before declaring success.
+      window.setTimeout(() => {
+        if (authFailureObserved) reject(new Error("MAPS_REJECTED"));
+        else resolve();
+      }, 0);
     };
     script.onerror = () => reject(new Error("MAPS_LOAD_FAILED"));
     document.head.appendChild(script);
@@ -50,6 +94,41 @@ function loadGoogleMaps(): Promise<void> {
 
   return loaderPromise;
 }
+
+function classifyFailure(error: unknown): MapFailure {
+  const message = error instanceof Error ? error.message : "";
+  if (message === "MAPS_NOT_CONFIGURED") return "MAPS_NOT_CONFIGURED";
+  if (message === "MAPS_REJECTED") return "MAPS_REJECTED";
+  if (message === "MAPS_RUNTIME_UNAVAILABLE") return "MAPS_RUNTIME_UNAVAILABLE";
+  return "MAPS_LOAD_FAILED";
+}
+
+const FAILURE_COPY: Record<MapFailure, { title: string; detail: string; retryable: boolean }> = {
+  MAPS_NOT_CONFIGURED: {
+    title: "خدمة الخرائط غير مهيأة في هذه النسخة",
+    detail:
+      "لم يُضمّن مفتاح الخرائط الخاص بالمتصفح أثناء بناء هذه النسخة، ولذلك لا يمكن تحميل الخريطة. المعالجة تتم بإعادة البناء بعد توفير المفتاح، ولا علاقة للأمر ببيانات الشحنات.",
+    retryable: false,
+  },
+  MAPS_REJECTED: {
+    title: "رفضت Google مفتاح الخرائط",
+    detail:
+      "تم تحميل خدمة الخرائط لكن المفتاح مرفوض. الأسباب المعتادة: قيود المُحيل لا تسمح بهذا النطاق، أو الفوترة غير مفعّلة، أو تجاوز الحصة المسموحة.",
+    retryable: true,
+  },
+  MAPS_LOAD_FAILED: {
+    title: "تعذر تحميل خدمة الخرائط",
+    detail:
+      "لم يكتمل طلب تحميل الخريطة. يشمل ذلك انقطاع الشبكة أو حجب الطلب من سياسة أمان المحتوى.",
+    retryable: true,
+  },
+  MAPS_RUNTIME_UNAVAILABLE: {
+    title: "خدمة الخرائط غير مكتملة",
+    detail:
+      "اكتمل تحميل السكربت دون توفّر مكوّن الخريطة، ما يشير إلى نسخة غير متوافقة أو تحميل جزئي.",
+    retryable: true,
+  },
+};
 
 interface MapViewProps {
   className?: string;
@@ -66,9 +145,12 @@ export function MapView({
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "not_configured" | "failed">("loading");
+  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [failure, setFailure] = useState<MapFailure | null>(null);
 
   const init = usePersistFn(async () => {
+    setStatus("loading");
+    setFailure(null);
     try {
       await loadGoogleMaps();
       if (!mapContainer.current || !window.google?.maps) return;
@@ -88,7 +170,8 @@ export function MapView({
       setStatus("ready");
       onMapReady?.(map.current);
     } catch (error) {
-      setStatus(error instanceof Error && error.message === "MAPS_NOT_CONFIGURED" ? "not_configured" : "failed");
+      setFailure(classifyFailure(error));
+      setStatus("failed");
     }
   });
 
@@ -96,24 +179,47 @@ export function MapView({
     void init();
   }, [init]);
 
+  const copy = failure ? FAILURE_COPY[failure] : null;
+
   return (
     <div className={cn("relative h-[500px] w-full overflow-hidden rounded-xl bg-muted", className)}>
       <div ref={mapContainer} className="h-full w-full" aria-label="خريطة Google لمنصة HRB" />
       {status !== "ready" && (
-        <div className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center" dir="rtl" role="status">
+        <div
+          className="absolute inset-0 flex items-center justify-center bg-background/95 p-6 text-center"
+          dir="rtl"
+          role="status"
+        >
           <div className="max-w-md space-y-3">
             {status === "loading" ? (
               <MapPinned className="mx-auto h-9 w-9 animate-pulse text-primary" aria-hidden="true" />
             ) : (
               <ShieldAlert className="mx-auto h-9 w-9 text-amber-500" aria-hidden="true" />
             )}
+
             <p className="font-semibold">
-              {status === "loading"
-                ? "جاري تحميل الخريطة الآمنة"
-                : status === "not_configured"
-                  ? "خدمة الخرائط غير مهيأة بعد"
-                  : "تعذر تحميل الخريطة"}
+              {status === "loading" ? "جاري تحميل الخريطة الآمنة" : copy?.title}
             </p>
+
+            {status === "failed" && copy && (
+              <>
+                <p className="text-sm leading-6 text-muted-foreground">{copy.detail}</p>
+                <p className="font-mono text-[11px] text-muted-foreground/70" dir="ltr">
+                  {failure}
+                </p>
+                {copy.retryable && (
+                  <button
+                    type="button"
+                    onClick={() => void init()}
+                    className="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2 text-sm font-semibold"
+                  >
+                    <RefreshCw className="h-4 w-4" />
+                    إعادة المحاولة
+                  </button>
+                )}
+              </>
+            )}
+
             <p className="text-sm leading-6 text-muted-foreground">
               لا يتم طلب موقع المستخدم تلقائيًا، ولا تُرسل إحداثيات دقيقة قبل تفعيل المؤسسة والحصول على موافقة المستخدم للغرض المحدد.
             </p>

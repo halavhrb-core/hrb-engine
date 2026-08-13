@@ -1,5 +1,5 @@
 import { trpc } from "@/lib/trpc";
-import { AlertTriangle, Loader2, LogIn, RefreshCw, ShieldOff, Settings } from "lucide-react";
+import { AlertTriangle, KeyRound, Loader2, LogIn, RefreshCw, ShieldOff, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
@@ -35,28 +35,28 @@ function presentFor(reason: string | undefined, fallbackMessage: string | null |
         icon: AlertTriangle,
         tone: "text-amber-500",
         heading: "تعذّر التحقق من خدمة الدخول",
-        body: "مخزن الإعدادات غير متاح حالياً، ولذلك لا يمكن تأكيد جاهزية تسجيل الدخول. المنصة نفسها لم تفقد أي بيانات.",
+        body: "مخزن الإعدادات غير متاح حالياً، ولذلك لا يمكن تأكيد جاهزية الدخول عبر Microsoft.",
       };
     case "configuration_incomplete":
       return {
         icon: Settings,
         tone: "text-amber-500",
-        heading: "إعداد الدخول غير مكتمل",
-        body: fallbackMessage ?? "إعداد تسجيل الدخول عبر Microsoft غير مكتمل، ولذلك أُوقف الدخول حتى استكماله.",
+        heading: "إعداد Microsoft غير مكتمل",
+        body: fallbackMessage ?? "إعداد تسجيل الدخول عبر Microsoft غير مكتمل، ولذلك أُوقف هذا المسار حتى استكماله.",
       };
     case "provider_disabled":
       return {
         icon: ShieldOff,
         tone: "text-muted-foreground",
-        heading: "الدخول معطّل إدارياً",
-        body: fallbackMessage ?? "إعداد تسجيل الدخول مكتمل لكنه معطّل حالياً بقرار إداري.",
+        heading: "الدخول عبر Microsoft معطّل",
+        body: fallbackMessage ?? "إعداد Microsoft مكتمل لكنه معطّل حالياً بقرار إداري.",
       };
     default:
       return {
         icon: LogIn,
         tone: "text-primary",
-        heading: "تسجيل الدخول غير متاح حالياً",
-        body: fallbackMessage ?? "تعذّر تحديد حالة خدمة تسجيل الدخول.",
+        heading: "الدخول عبر Microsoft غير متاح",
+        body: fallbackMessage ?? "تعذّر تحديد حالة خدمة Microsoft.",
       };
   }
 }
@@ -75,23 +75,180 @@ function useCallbackError(): string | null {
   return code;
 }
 
+type MethodState = { password: boolean; microsoft: boolean } | null;
+
+/**
+ * Which sign-in paths the server can actually honour right now.
+ *
+ * Asked over plain fetch rather than tRPC because this page must render while
+ * the user is anonymous, and it must survive the server being partly degraded:
+ * a failure here has to leave the password form reachable rather than blank the
+ * screen. Previously this page consulted only msOAuth.getLoginUrl, so when the
+ * Entra secret was rejected the owner was shown a retry button and no way in at
+ * all — the outage the owner photographed.
+ */
+function useAuthMethods(): { methods: MethodState; loading: boolean } {
+  const [methods, setMethods] = useState<MethodState>(null);
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/methods", { credentials: "same-origin" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!active) return;
+        setMethods(
+          data && typeof data.password === "boolean"
+            ? { password: data.password, microsoft: Boolean(data.microsoft) }
+            : { password: true, microsoft: true },
+        );
+      })
+      .catch(() => {
+        // Assume the form is worth showing: an unusable form costs one failed
+        // attempt, while hiding it can lock the owner out entirely.
+        if (active) setMethods({ password: true, microsoft: true });
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  return { methods, loading };
+}
+
+function OwnerPasswordForm() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email, password }),
+      });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        // Full reload rather than client-side navigation: the session cookie
+        // must be picked up by the very first authenticated request, and a soft
+        // route change would reuse the anonymous tRPC cache.
+        window.location.assign(data?.redirectTo ?? "/dashboard");
+        return;
+      }
+      const body = await res.json().catch(() => null);
+      switch (body?.error) {
+        case "ACCOUNT_LOCKED": {
+          const minutes = Number(body?.lockoutMinutes) || 15;
+          setError(`أُقفل الحساب مؤقتاً بعد محاولات فاشلة متكرّرة. أعد المحاولة بعد ${minutes} دقيقة.`);
+          break;
+        }
+        case "TOO_MANY_ATTEMPTS": {
+          const minutes = Number(body?.retryAfterMinutes) || 10;
+          setError(`عدد كبير من المحاولات من هذا الاتصال. أعد المحاولة بعد ${minutes} دقيقة.`);
+          break;
+        }
+        case "DATABASE_UNAVAILABLE":
+          setError("قاعدة البيانات غير متاحة حالياً، ولذلك لا يمكن التحقق من الاعتماد. لم تُفقد أي بيانات.");
+          break;
+        default:
+          // One message for a wrong password and for an address that has no
+          // account. Distinguishing them would confirm which addresses exist.
+          setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
+      }
+    } catch {
+      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="mt-6 space-y-3 text-right" noValidate>
+      <div>
+        <label htmlFor="hrb-email" className="mb-1.5 block text-sm font-medium text-foreground">
+          البريد الإلكتروني
+        </label>
+        <input
+          id="hrb-email"
+          name="email"
+          type="email"
+          dir="ltr"
+          required
+          autoComplete="username"
+          inputMode="email"
+          value={email}
+          onChange={event => setEmail(event.target.value)}
+          className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+          placeholder="owner@hrb.it.com"
+        />
+      </div>
+
+      <div>
+        <label htmlFor="hrb-password" className="mb-1.5 block text-sm font-medium text-foreground">
+          كلمة المرور
+        </label>
+        <input
+          id="hrb-password"
+          name="password"
+          type="password"
+          dir="ltr"
+          required
+          autoComplete="current-password"
+          value={password}
+          onChange={event => setPassword(event.target.value)}
+          className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+        />
+      </div>
+
+      {error && (
+        <p role="alert" aria-live="polite" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-6 text-destructive">
+          {error}
+        </p>
+      )}
+
+      <button
+        type="submit"
+        disabled={pending || email.trim() === "" || password === ""}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+      >
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+        {pending ? "جاري التحقق..." : "تسجيل الدخول"}
+      </button>
+    </form>
+  );
+}
+
 export default function LoginPage() {
   const callbackError = useCallbackError();
+  const { methods, loading: methodsLoading } = useAuthMethods();
   const login = trpc.msOAuth.getLoginUrl.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
   });
 
-  // A failed attempt must not be silently retried, or the user would be pushed
-  // straight back into the same failing redirect.
-  const ready = Boolean(login.data?.enabled && login.data?.url) && !callbackError;
+  const microsoftReady = Boolean(login.data?.enabled && login.data?.url) && !callbackError;
+  const passwordAvailable = methods?.password !== false;
+
+  // The old page auto-redirected to Microsoft the moment it was ready, which
+  // removed any chance to choose the owner recovery path. Auto-redirect is kept
+  // only when Microsoft is the sole usable option, so the normal path stays one
+  // step for staff while the owner keeps a way in when Entra is broken.
+  const autoRedirect = microsoftReady && !passwordAvailable;
 
   useEffect(() => {
-    if (!ready || !login.data?.url) return;
+    if (!autoRedirect || !login.data?.url) return;
     window.location.replace(login.data.url);
-  }, [ready, login.data?.url]);
+  }, [autoRedirect, login.data?.url]);
 
-  const transitioning = (login.isLoading || ready) && !callbackError;
+  const transitioning = autoRedirect || (methodsLoading && login.isLoading);
   const presentation = callbackError
     ? {
         icon: AlertTriangle,
@@ -103,38 +260,58 @@ export default function LoginPage() {
   const blockers = login.data?.blockers ?? [];
   const Icon = presentation.icon;
 
-  return (
-    <main className="min-h-screen bg-background px-6 flex items-center justify-center" dir="rtl">
-      <section className="w-full max-w-md rounded-3xl border bg-card p-7 shadow-xl text-center">
-        <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
-          {transitioning ? (
+  if (transitioning) {
+    return (
+      <main className="min-h-screen bg-background px-6 flex items-center justify-center" dir="rtl">
+        <section className="w-full max-w-md rounded-3xl border bg-card p-7 text-center shadow-xl">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
             <Loader2 className="h-7 w-7 animate-spin text-primary" />
-          ) : (
-            <Icon className={`h-7 w-7 ${presentation.tone}`} />
-          )}
-        </div>
-
-        <h1 className="text-2xl font-bold text-foreground">
-          {transitioning ? "تسجيل الدخول إلى HRB" : presentation.heading}
-        </h1>
-
-        {transitioning ? (
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">تسجيل الدخول إلى HRB</h1>
           <p className="mt-3 text-sm leading-7 text-muted-foreground">
             جاري التحقق من خدمة Microsoft وتحويلك إلى صفحة تسجيل الدخول الآمنة...
           </p>
-        ) : (
-          <>
-            <p className="mt-3 text-sm leading-7 text-muted-foreground">
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-background px-6 py-10 flex items-center justify-center" dir="rtl">
+      <section className="w-full max-w-md rounded-3xl border bg-card p-7 shadow-xl">
+        <div className="text-center">
+          <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10">
+            <LogIn className="h-7 w-7 text-primary" />
+          </div>
+          <h1 className="text-2xl font-bold text-foreground">تسجيل الدخول إلى HRB</h1>
+        </div>
+
+        {microsoftReady && login.data?.url && (
+          <a
+            href={login.data.url}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+          >
+            <LogIn className="h-4 w-4" />
+            الدخول عبر حساب Microsoft
+          </a>
+        )}
+
+        {!microsoftReady && (
+          <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3.5 text-right">
+            <p className="flex items-center gap-2 text-sm font-semibold text-amber-700 dark:text-amber-300">
+              <Icon className={`h-4 w-4 ${presentation.tone}`} />
+              {presentation.heading}
+            </p>
+            <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
               {login.error
-                ? "تعذر التحقق من خدمة تسجيل الدخول حالياً. المنصة ما زالت متاحة، ولم يتم فقد أي صفحة أو بيانات."
+                ? "تعذر التحقق من خدمة Microsoft حالياً. المنصة ما زالت متاحة، ولم يتم فقد أي بيانات."
                 : presentation.body}
             </p>
-
             {blockers.length > 0 && (
-              <ul className="mt-4 space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-right">
+              <ul className="mt-2.5 space-y-1.5">
                 {blockers.map(code => (
-                  <li key={code} className="text-xs leading-6 text-amber-700 dark:text-amber-300">
-                    <span className="font-mono text-[11px] opacity-70" dir="ltr">
+                  <li key={code} className="text-[11px] leading-6 text-amber-700 dark:text-amber-300">
+                    <span className="font-mono opacity-70" dir="ltr">
                       {code}
                     </span>
                     <span className="mx-1">—</span>
@@ -143,37 +320,41 @@ export default function LoginPage() {
                 ))}
               </ul>
             )}
+          </div>
+        )}
 
-            {callbackError ? (
-              <a
-                href="/api/auth/oauth/microsoft"
-                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
-              >
-                <LogIn className="h-4 w-4" />
-                إعادة محاولة الدخول
-              </a>
-            ) : (
-              <button
-                type="button"
-                onClick={() => login.refetch()}
-                disabled={login.isFetching}
-                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-              >
-                <RefreshCw className={`h-4 w-4 ${login.isFetching ? "animate-spin" : ""}`} />
-                إعادة التحقق
-              </button>
-            )}
-
-            <Link
-              href="/settings/microsoft-oauth"
-              className="mt-4 block text-sm text-primary hover:underline"
-            >
-              إعداد تسجيل الدخول عبر Microsoft
-            </Link>
+        {passwordAvailable && (
+          <>
+            <div className="mt-6 flex items-center gap-3">
+              <span className="h-px flex-1 bg-border" />
+              <span className="text-xs text-muted-foreground">
+                {microsoftReady ? "أو دخول المالك المباشر" : "دخول المالك المباشر"}
+              </span>
+              <span className="h-px flex-1 bg-border" />
+            </div>
+            <OwnerPasswordForm />
+            <p className="mt-3 text-center text-[11px] leading-6 text-muted-foreground">
+              هذا المسار مخصص لمالك المنصة عند تعذّر الدخول عبر Microsoft. تُسجَّل كل محاولة في سجل التدقيق.
+            </p>
           </>
         )}
 
-        <a href="/" className="mt-5 block text-sm text-muted-foreground hover:underline">
+        {!passwordAvailable && !microsoftReady && (
+          <button
+            type="button"
+            onClick={() => login.refetch()}
+            disabled={login.isFetching}
+            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+          >
+            <RefreshCw className={`h-4 w-4 ${login.isFetching ? "animate-spin" : ""}`} />
+            إعادة التحقق
+          </button>
+        )}
+
+        <Link href="/settings/microsoft-oauth" className="mt-5 block text-center text-sm text-primary hover:underline">
+          إعداد تسجيل الدخول عبر Microsoft
+        </Link>
+        <a href="/" className="mt-3 block text-center text-sm text-muted-foreground hover:underline">
           العودة إلى الصفحة الرئيسية
         </a>
       </section>

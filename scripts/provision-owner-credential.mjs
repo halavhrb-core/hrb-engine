@@ -5,9 +5,14 @@
  * Run on the server that holds the production database:
  *
  *   node scripts/provision-owner-credential.mjs --email owner@example.com
+ *   node scripts/provision-owner-credential.mjs --email owner@example.com --stdin
  *   node scripts/provision-owner-credential.mjs --email owner@example.com --password '…'
  *
- * With no --password the script generates one and prints it once. It is never
+ * Prefer `--stdin`: it reads the password from standard input so the value never
+ * appears in the shell history, in `ps` output, or in a screen recording. The
+ * owner types their own password and nobody else ever handles it.
+ *
+ * With neither flag the script generates one and prints it once. It is never
  * written to a file or a log by this script, because a generated secret that
  * lands in a log is not a secret.
  *
@@ -25,6 +30,55 @@ const MIN_PASSWORD_LENGTH = 12;
 function arg(name) {
   const index = process.argv.indexOf(`--${name}`);
   return index > -1 ? process.argv[index + 1] : undefined;
+}
+
+function flag(name) {
+  return process.argv.includes(`--${name}`);
+}
+
+/**
+ * Read the password from standard input.
+ *
+ * This exists so the owner can set their own password without it ever being
+ * typed into a chat, pasted into a ticket, or captured in shell history. Echo is
+ * disabled when stdin is a terminal; when it is a pipe the caller has already
+ * chosen how the value is delivered.
+ */
+async function readPasswordFromStdin() {
+  const isTty = process.stdin.isTTY;
+  if (isTty) {
+    process.stderr.write("New owner password (not echoed): ");
+    process.stdin.setRawMode(true);
+  }
+  let value = "";
+  process.stdin.setEncoding("utf8");
+  for await (const chunk of process.stdin) {
+    if (!isTty) {
+      value += chunk;
+      continue;
+    }
+    for (const char of chunk) {
+      // Enter, or Ctrl-D on an empty buffer, ends entry.
+      if (char === "\r" || char === "\n" || char === "\u0004") {
+        process.stdin.setRawMode(false);
+        process.stderr.write("\n");
+        return value;
+      }
+      if (char === "\u0003") {
+        // Ctrl-C must abort without provisioning anything.
+        process.stdin.setRawMode(false);
+        process.stderr.write("\naborted\n");
+        process.exit(130);
+      }
+      if (char === "\u007f" || char === "\b") {
+        value = value.slice(0, -1);
+        continue;
+      }
+      value += char;
+    }
+  }
+  // Trailing newline from a pipe is a delimiter, not part of the password.
+  return value.replace(/\r?\n$/, "");
 }
 
 /**
@@ -62,7 +116,7 @@ async function main() {
     process.exit(2);
   }
 
-  const provided = arg("password");
+  const provided = flag("stdin") ? await readPasswordFromStdin() : arg("password");
   if (provided && provided.length < MIN_PASSWORD_LENGTH) {
     console.error(`password must be at least ${MIN_PASSWORD_LENGTH} characters`);
     process.exit(2);

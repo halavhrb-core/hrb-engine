@@ -1,124 +1,135 @@
-import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
-import { protectedProcedure, router } from "../_core/trpc";
+import { z } from "zod";
+import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 
-async function q<T = Record<string, unknown>>(query: string, params: (string | number | null)[] = []): Promise<T[]> {
+async function query<T>(statement: ReturnType<typeof sql>): Promise<T[]> {
   const db = await getDb();
-  if (!db) return [];
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  const result = await db.execute(sql.raw(raw)) as unknown as [T[], unknown];
-  return result[0] ?? [];
+  if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+  const result = await db.execute(statement);
+  return result.rows as T[];
 }
 
-async function qInsert(query: string, params: (string | number | null)[] = []): Promise<number> {
-  const db = await getDb();
-  if (!db) return 0;
-  let i = 0;
-  const raw = query.replace(/\?/g, () => {
-    const val = params[i++];
-    if (val === null || val === undefined) return 'NULL';
-    if (typeof val === 'string') return `'${val.replace(/'/g, "''")}'`;
-    return String(val);
-  });
-  const result = await db.execute(sql.raw(raw)) as unknown as [{ insertId: number }, unknown];
-  return result[0]?.insertId ?? 0;
+const stockMovement = z.enum(["purchase", "sale", "return", "waste", "damage", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"]);
+
+function delta(type: z.infer<typeof stockMovement>, qty: number) {
+  return ["sale", "waste", "damage", "adjustment_out", "transfer_out"].includes(type) ? -qty : qty;
 }
 
 export const inventoryRouter = router({
-  listWarehouses: protectedProcedure.query(async () => {
-    return q("SELECT * FROM warehouses WHERE is_active=1 ORDER BY name");
+  readiness: admittedTenantProcedure.query(async ({ ctx }) => {
+    const [state] = await query<{ inventory: boolean; spareParts: boolean; grocery: boolean }>(sql`
+      SELECT
+        to_regclass('public.inventory_items') IS NOT NULL AS inventory,
+        to_regclass('public.spare_parts') IS NOT NULL AS "spareParts",
+        to_regclass('public.grocery_items') IS NOT NULL AS grocery
+    `);
+    return { tenantId: ctx.tenantId, ...state };
   }),
 
-  createWarehouse: protectedProcedure.input(z.object({
-    name: z.string().min(2),
-    code: z.string().min(1),
-    address: z.string().optional(),
-    capacity: z.number().optional(),
-  })).mutation(async ({ input }) => {
-    await qInsert(
-      "INSERT INTO warehouses (tenant_id, name, code, address, capacity) VALUES (1,?,?,?,?)",
-      [input.name, input.code, input.address || null, input.capacity || null]
-    );
-    return { success: true };
+  listWarehouses: admittedTenantProcedure.query(({ ctx }) => query(sql`
+    SELECT id, code, name, location, address, capacity, branch_id, is_active
+    FROM warehouses WHERE tenant_id=${ctx.tenantId} AND is_active=true ORDER BY name
+  `)),
+
+  createWarehouse: admittedTenantProcedure.input(z.object({
+    name: z.string().min(2).max(128), code: z.string().min(1).max(64),
+    address: z.string().max(1000).optional(), capacity: z.number().nonnegative().optional(), branchId: z.number().int().positive().optional(),
+  })).mutation(async ({ ctx, input }) => {
+    const result = await query<{ id: number }>(sql`
+      INSERT INTO warehouses (tenant_id,name,code,address,capacity,branch_id)
+      VALUES (${ctx.tenantId},${input.name},${input.code},${input.address ?? null},${input.capacity ?? null},${input.branchId ?? null}) RETURNING id
+    `);
+    return result[0];
   }),
 
-  listItems: protectedProcedure.input(z.object({
-    warehouseId: z.number().optional(),
-    search: z.string().optional(),
-    lowStock: z.boolean().optional(),
-  })).query(async ({ input }) => {
-    let sql2 = `SELECT i.*, w.name as warehouse_name FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouse_id WHERE i.is_active=1`;
-    const params: (string | number | null)[] = [];
-    if (input.warehouseId) { sql2 += " AND i.warehouse_id=?"; params.push(input.warehouseId); }
-    if (input.search) { sql2 += " AND i.name LIKE ?"; params.push(`%${input.search}%`); }
-    if (input.lowStock) { sql2 += " AND i.current_qty <= i.reorder_level"; }
-    sql2 += " ORDER BY i.name LIMIT 100";
-    return q(sql2, params);
+  listItems: admittedTenantProcedure.input(z.object({
+    warehouseId: z.number().int().positive().optional(), search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100),
+  })).query(({ ctx, input }) => query(sql`
+    SELECT i.*, w.name AS warehouse_name
+    FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouse_id AND w.tenant_id=i.tenant_id
+    WHERE i.tenant_id=${ctx.tenantId} AND i.is_active=true
+      AND (${input.warehouseId ?? null}::int IS NULL OR i.warehouse_id=${input.warehouseId ?? null})
+      AND (${input.search}='' OR i.name ILIKE ${`%${input.search}%`} OR coalesce(i.sku,'') ILIKE ${`%${input.search}%`} OR coalesce(i.barcode,'') ILIKE ${`%${input.search}%`})
+      AND (${input.lowStock}=false OR i.quantity <= greatest(i.min_quantity,i.reorder_point))
+    ORDER BY i.name LIMIT ${input.limit}
+  `)),
+
+  createItem: admittedTenantProcedure.input(z.object({
+    warehouseId: z.number().int().positive().optional(), branchId: z.number().int().positive().optional(), sku: z.string().min(1).max(64), barcode: z.string().max(64).optional(),
+    name: z.string().min(2).max(256), category: z.string().max(64).optional(), unit: z.string().max(32).default("piece"),
+    quantity: z.number().nonnegative().default(0), minQuantity: z.number().nonnegative().default(0), reorderPoint: z.number().nonnegative().default(0),
+    unitCost: z.number().nonnegative().default(0), sellPrice: z.number().nonnegative().default(0), vatRate: z.number().min(0).max(100).default(15),
+  })).mutation(async ({ ctx, input }) => {
+    const result = await query<{ id: number }>(sql`
+      INSERT INTO inventory_items (tenant_id,warehouse_id,branch_id,sku,barcode,name,category,unit,quantity,min_quantity,reorder_point,unit_cost,sell_price,vat_rate)
+      VALUES (${ctx.tenantId},${input.warehouseId ?? null},${input.branchId ?? null},${input.sku},${input.barcode ?? null},${input.name},${input.category ?? null},${input.unit},${input.quantity},${input.minQuantity},${input.reorderPoint},${input.unitCost},${input.sellPrice},${input.vatRate})
+      RETURNING id
+    `);
+    return result[0];
   }),
 
-  createItem: protectedProcedure.input(z.object({
-    warehouseId: z.number(),
-    sku: z.string().min(1),
-    name: z.string().min(2),
-    category: z.string().optional(),
-    unit: z.string().default("قطعة"),
-    currentQty: z.number().default(0),
-    reorderLevel: z.number().default(0),
-    unitCost: z.number().default(0),
-    barcode: z.string().optional(),
-  })).mutation(async ({ input }) => {
-    await qInsert(
-      "INSERT INTO inventory_items (tenant_id,warehouse_id,sku,name,category,unit,current_qty,reorder_level,unit_cost,barcode) VALUES (1,?,?,?,?,?,?,?,?,?)",
-      [input.warehouseId, input.sku, input.name, input.category || null, input.unit, input.currentQty, input.reorderLevel, input.unitCost, input.barcode || null]
-    );
-    return { success: true };
+  summary: admittedTenantProcedure.query(async ({ ctx }) => {
+    const [result] = await query(sql`
+      SELECT count(*)::int AS sku_count, coalesce(sum(quantity),0)::text AS total_quantity,
+        coalesce(sum(quantity*unit_cost),0)::text AS inventory_value,
+        count(*) FILTER (WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count
+      FROM inventory_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
+    `);
+    return result;
   }),
 
-  addMovement: protectedProcedure.input(z.object({
-    itemId: z.number(),
-    warehouseId: z.number(),
-    type: z.enum(["in", "out", "transfer", "adjustment"]),
-    qty: z.number().min(1),
-    reference: z.string().optional(),
-    notes: z.string().optional(),
-  })).mutation(async ({ input }) => {
-    const rows = await q<{ current_qty: number }>("SELECT current_qty FROM inventory_items WHERE id=?", [input.itemId]);
-    const currentQty = Number(rows[0]?.current_qty ?? 0);
-    const newQty = input.type === "out" ? currentQty - input.qty : currentQty + input.qty;
-    if (newQty < 0) throw new Error("الكمية غير كافية في المخزون");
-    const db = await getDb();
-    if (db) await db.execute(sql.raw(`UPDATE inventory_items SET current_qty=${newQty} WHERE id=${input.itemId}`));
-    await qInsert(
-      "INSERT INTO inventory_movements (tenant_id,item_id,warehouse_id,type,qty,qty_before,qty_after,reference,notes) VALUES (1,?,?,?,?,?,?,?,?)",
-      [input.itemId, input.warehouseId, input.type, input.qty, currentQty, newQty, input.reference || null, input.notes || null]
-    );
-    return { success: true, newQty };
+  listSpareParts: admittedTenantProcedure.input(z.object({ search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql`
+    SELECT * FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true
+      AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR sku ILIKE ${`%${input.search}%`} OR coalesce(original_part_number,'') ILIKE ${`%${input.search}%`})
+      AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point)) ORDER BY name LIMIT ${input.limit}
+  `)),
+
+  createSparePart: admittedTenantProcedure.input(z.object({
+    sku:z.string().min(1).max(50), barcode:z.string().max(50).optional(), name:z.string().min(2).max(255), originalPartNumber:z.string().max(100).optional(), alternatePartNumber:z.string().max(100).optional(),
+    brand:z.string().max(100).optional(), category:z.string().max(100).optional(), compatibleMake:z.string().max(100).optional(), compatibleModel:z.string().max(100).optional(), compatibleEngine:z.string().max(100).optional(),
+    costPrice:z.number().nonnegative().default(0), sellPrice:z.number().nonnegative().default(0), vatRate:z.number().min(0).max(100).default(15), minQuantity:z.number().int().nonnegative().default(0), reorderPoint:z.number().int().nonnegative().default(0),
+  })).mutation(async ({ ctx,input }) => {
+    const result=await query<{id:number}>(sql`INSERT INTO spare_parts (tenant_id,sku,barcode,name,original_part_number,alternate_part_number,brand,category,compatible_make,compatible_model,compatible_engine,cost_price,sell_price,vat_rate,min_quantity,reorder_point)
+      VALUES (${ctx.tenantId},${input.sku},${input.barcode??null},${input.name},${input.originalPartNumber??null},${input.alternatePartNumber??null},${input.brand??null},${input.category??null},${input.compatibleMake??null},${input.compatibleModel??null},${input.compatibleEngine??null},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint}) RETURNING id`);
+    return result[0];
   }),
 
-  listMovements: protectedProcedure.input(z.object({
-    itemId: z.number().optional(),
-    warehouseId: z.number().optional(),
-    limit: z.number().default(50),
-  })).query(async ({ input }) => {
-    let sql2 = `SELECT m.*, i.name as item_name, i.sku, w.name as warehouse_name FROM inventory_movements m LEFT JOIN inventory_items i ON i.id=m.item_id LEFT JOIN warehouses w ON w.id=m.warehouse_id WHERE 1=1`;
-    const params: (string | number | null)[] = [];
-    if (input.itemId) { sql2 += " AND m.item_id=?"; params.push(input.itemId); }
-    if (input.warehouseId) { sql2 += " AND m.warehouse_id=?"; params.push(input.warehouseId); }
-    sql2 += ` ORDER BY m.created_at DESC LIMIT ${input.limit}`;
-    return q(sql2, params);
+  sparePartsSummary: admittedTenantProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
+
+  listGroceryItems: admittedTenantProcedure.input(z.object({ search:z.string().max(120).default(""), lowStock:z.boolean().default(false), expiring:z.boolean().default(false), limit:z.number().int().min(1).max(200).default(100) })).query(({ctx,input}) => query(sql`
+    SELECT * FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
+      AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR barcode ILIKE ${`%${input.search}%`} OR coalesce(plu,'') ILIKE ${`%${input.search}%`})
+      AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point))
+      AND (${input.expiring}=false OR (expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)) ORDER BY name LIMIT ${input.limit}
+  `)),
+
+  createGroceryItem: admittedTenantProcedure.input(z.object({
+    barcode:z.string().min(1).max(50), plu:z.string().max(20).optional(), name:z.string().min(2).max(255), category:z.string().max(100).optional(), unit:z.enum(["piece","kg","liter","box","pack"]).default("piece"),
+    costPrice:z.number().nonnegative().default(0), sellPrice:z.number().nonnegative().default(0), vatRate:z.number().min(0).max(100).default(15), minQuantity:z.number().int().nonnegative().default(0), reorderPoint:z.number().int().nonnegative().default(0), batchNumber:z.string().max(100).optional(), expiryDate:z.string().date().optional(), expiryAlertDays:z.number().int().nonnegative().max(3650).default(30),
+  })).mutation(async ({ctx,input}) => {
+    const result=await query<{id:number}>(sql`INSERT INTO grocery_items (tenant_id,barcode,plu,name,category,unit,cost_price,sell_price,vat_rate,min_quantity,reorder_point,batch_number,expiry_date,expiry_alert_days)
+      VALUES (${ctx.tenantId},${input.barcode},${input.plu??null},${input.name},${input.category??null},${input.unit},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint},${input.batchNumber??null},${input.expiryDate??null}::date,${input.expiryAlertDays}) RETURNING id`);
+    return result[0];
   }),
 
-  getStats: protectedProcedure.query(async () => {
-    const rows = await q<{ total_items: number; total_qty: number; total_value: number; low_stock_count: number; out_of_stock: number }>(
-      `SELECT COUNT(*) as total_items, SUM(current_qty) as total_qty, SUM(current_qty*unit_cost) as total_value, SUM(CASE WHEN current_qty<=reorder_level THEN 1 ELSE 0 END) as low_stock_count, SUM(CASE WHEN current_qty=0 THEN 1 ELSE 0 END) as out_of_stock FROM inventory_items WHERE is_active=1`
-    );
-    return rows[0] ?? {};
+  grocerySummary: admittedTenantProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count,count(*) FILTER(WHERE expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)::int AS expiring_count FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
+
+  moveStock: admittedTenantProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
+    const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"DATABASE_UNAVAILABLE"});
+    const table=input.sector==="inventory"?"inventory_items":input.sector==="spare_parts"?"spare_parts":"grocery_items";
+    const tenant=ctx.tenantId.replace(/'/g,"''");
+    return db.transaction(async tx=>{
+      const current=await tx.execute(sql.raw(`SELECT quantity::numeric AS quantity FROM ${table} WHERE id=${input.itemId} AND tenant_id='${tenant}' FOR UPDATE`));
+      if(current.rows.length!==1) throw new TRPCError({code:"NOT_FOUND",message:"ITEM_NOT_FOUND"});
+      const before=Number(current.rows[0].quantity??0); const after=before+delta(input.type,input.quantity);
+      if(after<0) throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
+      await tx.execute(sql.raw(`UPDATE ${table} SET quantity=${after}${input.sector==="inventory"?"":`, updated_at=${Date.now()}`} WHERE id=${input.itemId} AND tenant_id='${tenant}'`));
+      if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory')`);
+      if(input.sector==="spare_parts") await tx.execute(sql`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
+      if(input.sector==="grocery") await tx.execute(sql`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
+      return {sector:input.sector,itemId:input.itemId,quantityBefore:before,quantityAfter:after};
+    });
   }),
 });

@@ -65,7 +65,9 @@ async function getProvider(): Promise<MicrosoftProviderConfig | null> {
   `);
   const row = result.rows[0] as ProviderRow | undefined;
   return row ? {
-    clientId: row.client_id,
+    // Runtime secrets/config are injected by HRB705. Prefer the staged client ID
+    // when present; policy validation still rejects malformed values fail-closed.
+    clientId: ENV.microsoftClientId || row.client_id,
     tenantAzureId: row.tenant_azure_id,
     redirectUri: row.redirect_uri,
     scopes: row.scopes,

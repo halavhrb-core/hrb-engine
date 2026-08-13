@@ -1,12 +1,65 @@
 # Current state
 
-Updated: 2026-08-09T15:38:48+03:00
+## Canonical production deployment — 2026-08-11T13:02:20Z
+
+- Owner-approved n8n execution: `23806` through canonical workflow `cbTlesFIBQVsClM5`.
+- Verified source SHA: `9c98bb6262e020d93df5a47013283ce9f96d2813` from `hrb-phase3-orchestration`.
+- Frozen install PASS; TypeScript PASS; focused auth/privacy/Microsoft/Maps tests 20/20 PASS; PostgreSQL contract tests PASS; PostgreSQL-only detector PASS; production build PASS.
+- HRB705 result: PostgreSQL READY; `hrb-platform` ACTIVE; `hrb-frontend` ACTIVE; public HTTP 200; critical routes PASS; public bundle parity PASS; deployed SHA matched GitHub.
+- Microsoft start returned HTTP 503 as the intentional fail-closed state while exact external Microsoft configuration remains unavailable.
+- Rollback guard was armed and not needed.
+- Canonical receipt: https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5253524231
+- The active execution command contained no explicit migration invocation, so no migration run is claimed for this deployment; the deployed commit introduced no canonical production schema change.
+
+## Cross-agent continuity checkpoint — 2026-08-11
+
+- Owner-supplied HRB705 screenshots and the connected n8n audit are normalized in `docs/operations/checkpoints/2026-08-11-api-routing-n8n-continuity.md`.
+- Historical incident: API proxy routes were moved from obsolete port 8001 (404) to canonical backend port 3101; protected tRPC then returned 401, proving correct protected routing.
+- Historical release `1e97d733991c0195a3ef9b9aacaab56d29d92c4c` and detached checkout are superseded by the newer verified deployment `63aa6992bc02821e015cc2f4dc038f93493b999a` already recorded below.
+- The photographed final parity command failed with Bash syntax errors and is not deployment proof.
+- n8n inventory continuity: 31 workflows, 7 published after cleanup, 162 nodes, 16 credential records; OpenAI/DeepSeek/Claude wired, Codex disabled, Gemini uncredentialed; execution-history/test-pin tooling unavailable, so performance and generation E2E remain unproven.
+- All executors must resume by ledger idempotency key and distinguish saved, published, and execution-verified n8n state. Do not repeat diagnosis from scratch.
+
+Updated: 2026-08-11T08:30:00Z
 Repository: `halavhrb-core/hrb-engine`
 Branch: `hrb-phase3-orchestration`
 Platform: `https://hrb.it.com`
 Server: `HRB705`
 Database: PostgreSQL
 Draft PR: `#7` — open, unmerged
+
+## Microsoft + Google Maps malformed-input hardening — 2026-08-11
+
+- Runtime-linking root cause is now precise: the staged Microsoft Application (client) ID was present but malformed (not a UUID), and the staged Google Maps browser key was present but malformed (not a valid `AIza...` browser key). Neither stored value contained a recoverable valid candidate; guessing remains prohibited.
+- Canonical hardening chain: `8295272813123ff1f5a28af37082735c9ddbcce2`, `2b1f22d82a13903afe0f1d9afd39ff9206221105`, `8545b732cc36f5934269b8bfe0a6b2fd003ba797`, `645dd40995cfa4c69ff09ed00195176dae402357`, `fa1a9a961e77f177273d6c9873f908eb472716cd`, checkpoint `63aa6992bc02821e015cc2f4dc038f93493b999a`.
+- Google Maps now rejects malformed browser configuration before constructing a Google script URL and reports a safe configuration-specific message. Microsoft readiness now reports sanitized blocker reasons without echoing IDs or secrets.
+- HRB705 gates for the hardening chain: frozen install PASS; TypeScript PASS; focused Microsoft/Maps/auth/privacy tests PASS; PostgreSQL contract detector tests PASS; PostgreSQL-only contract PASS; production build PASS.
+- Repository-wide `pnpm test` additionally reaches legacy BND-30→45 tests that require an isolated database fixture and stops with `DB unavailable`; production PostgreSQL was intentionally not injected because tests such as `dlq.seed` can write data. This remains a test-fixture item, not a Microsoft/Maps regression.
+- Production deployment of `63aa6992bc02821e015cc2f4dc038f93493b999a` was verified: PostgreSQL READY; backend/frontend ACTIVE; public HTTP 200; critical routes PASS; public bundle parity PASS; rollback guard armed and not needed.
+- Microsoft start remains HTTP 503 intentionally while the exact existing Application (client) ID is not supplied. Google browser Maps remains external-input blocked until the exact existing browser API key is supplied. This is `BLOCKED_EXTERNAL_INPUT`, not E2E complete.
+- Canonical n8n deploy workflow `cbTlesFIBQVsClM5` now has active rollback protection plus Microsoft/Maps and PostgreSQL gates.
+
+## Isolated financial accounting API and n8n verification candidate 2026-08-09
+
+- This section supersedes the earlier read-only financial runtime scope summary below.
+- Code evidence: `23035c953ec8393839d477c951d8ed58998c2ce2` — 25 tracked files changed, including nine new files; no canonical HRB runtime import or production financial wiring was added.
+- API candidate: scoped accounts, trial balance, general ledger, journal draft, submit, independent approve/reject, and finance-manager posting.
+- Authentication fails closed without an Ed25519 public verification key. Verified claims bind issuer, audience, tenant, legal entity, branch scope, actor, session, token ID, issue time, expiry, and a five-minute maximum lifetime.
+- PostgreSQL remains authoritative: transaction-local RLS context, active actor scope, per-command role checks, draft-insert authorization trigger, journal lifecycle triggers, atomic audit, actor-scoped idempotency receipts, and parameterized SQL.
+- Request controls: exact JSON media type, 64 KiB body ceiling, 1,000-line journal ceiling, bigint minor units, duplicate-query rejection, and a 366-day report ceiling.
+- Tracked n8n evidence: an inactive manual-only staging verification workflow with no webhook, credential node, write command, or production target. Live import/execution is not claimed because the n8n browser session requires owner sign-in and execution-read tooling is unavailable.
+- Local gates: TypeScript, architecture, governance, database, supply-chain, YAML/JSON parsing, and 84/84 tests PASS; stress PASS with 25,000 iterations per engine and 600,000 lease lines; dependency audit reports 0 vulnerabilities.
+- Deterministic release package: 128 files; repeated SHA-256 `cc57cd5e573d7dfa30952178c07c885cdf00b406d7d209991883424b293a32bd` using source commit `2f0774bf34e653fdca3a2152f20a639734ea771a` for local determinism. CI must regenerate against the exact published code SHA.
+- Remote PostgreSQL 15.1/16/17 recovery, image build, isolated staging smoke, and live n8n receipt remain `VERIFYING`. Financial production, customer data, ZATCA, bank connections, and secret rotation remain prohibited.
+
+## Incident 2026-08-09 — public landing auto-redirect to disabled Microsoft OAuth
+
+- User evidence: the public landing page rendered normally, then within roughly three seconds switched to raw `{"error":"MICROSOFT_OAUTH_DISABLED"}` without a tap; pressing the platform login button produced the same raw endpoint.
+- Root cause: `client/src/main.tsx` globally converted any unauthenticated React Query failure into `startLogin()`, while the public `LandingPage` executed protected `dashboard.stats` in `LiveTicker`; the login button also targeted protected `/hub`.
+- Fix chain: `f19ebee5e95d39864788d0a9a4f4402d68632e78` removed global background-error OAuth navigation; `5a5c68ab1d05e9d604a7eeb9d870b380f0b49ef8` removed the protected query from the public landing and routed the login button to `/login`; `c1d6737b05e581cc6e7c10b86e113d58db5e3119` added regression coverage.
+- Gates on HRB705: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; focused auth/Microsoft tests PASS; production build PASS; static redirect assertions PASS.
+- Production deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T155224Z-c1d6737b05e5`; deployed SHA `c1d6737b05e581cc6e7c10b86e113d58db5e3119`. Backend/frontend active; local backend/frontend HTTP 200; public `/` HTTP 200; public `/login` HTTP 200; index SHA parity PASS; JavaScript HTTP 200 with correct MIME.
+- Microsoft OAuth itself remains disabled (`/api/auth/oauth/microsoft` HTTP 503) and is not claimed as E2E complete. The public page no longer has an automatic code path to that raw endpoint; Microsoft activation remains a separate external-configuration task.
 
 ## Incident 2026-08-09 — stable login fallback
 
@@ -21,6 +74,33 @@ Draft PR: `#7` — open, unmerged
 - Runtime verification: backend active; frontend active; local backend/frontend HTTP 200; public root HTTP 200; public `/login` HTTP 200; public/local index SHA match; JS/CSS HTTP 200 with correct MIME.
 - Microsoft remains `EXTERNAL_INPUT_REQUIRED`; HTTP 503 is expected until the exact Application (client) ID and the remaining external credential/configuration are supplied and verified. Do not claim Microsoft E2E complete.
 
+## Selective integration 2026-08-09 — evidence-backed readiness
+
+- Reviewed the isolated financial branch capability without bulk-merging its unrelated history. The isolated branch explicitly has no common ancestor with the canonical runtime branch, so only the reusable readiness principle was adopted.
+- The previous canonical `/admin/readiness` page contained hardcoded sector percentages and fixed integration states; those values were not runtime evidence and could create misleading readiness claims.
+- Replaced the hardcoded launch dashboard with the existing owner-only `platformObserver.overview` / `TASK_LEDGER.json` evidence path. The page now shows recorded task progress, blockers, executor, and evidence links and explicitly states that task progress is not production launch approval.
+- Added `server/readiness-ui.test.ts` to prevent restoration of hardcoded readiness inventories or unsupported launch claims.
+- Implementation chain: `611a8c4a9780e02830ef63edc3237534a13ded45`, `340efdfa449c1fc60433cf9a3424e0b414a2db96`, `f11542015eebf1786755f060602759cccf43a9d0`.
+- Deployment: `/opt/hrb-engine-releases/hrb-unified-20260809T124818Z-f11542015eeb`.
+- Gates: frozen install PASS; TypeScript PASS; PostgreSQL contract PASS; focused auth/privacy/source/readiness tests PASS; production build PASS; local/public health PASS; asset MIME PASS; public/local index SHA parity PASS.
+- At that earlier selective integration point, no financial runtime, database, branch history, production integration, or secret was imported.
+
+## Isolated financial runtime candidate 2026-08-09
+
+- Owner instruction approved completing the isolated financial build with repository, server, and n8n evidence while preserving all production gates.
+- The package remains confined to `platform/financial-system`; it is not imported by the canonical HRB server, client, database, or production deployment.
+- Authenticated accounting foundation: `23035c953ec8393839d477c951d8ed58998c2ce2`.
+- Accounting/report/idempotency and staging-target hardening: `9a08cd762e018a8553353c4b950701e6f00760e4`.
+- Database least-privilege continuation: `6fcf42b211ded8f81560a442892e9bfd934fb584` separates migration owner, RLS-bound API, and connect-only Worker credentials; equal credential values fail closed.
+- Ed25519 access tokens remain locked by default and bind tenant, entity, branch, actor, session, issuer, audience, token ID, and a maximum five-minute lifetime.
+- Accounts, trial balance, general ledger with opening balance, and the controlled journal lifecycle require scoped database roles; writes remain transactional, parameterized, audited, and idempotent.
+- The tracked n8n verifier remains inactive, manual-only, credential-free, read-only, and pinned to an explicitly approved staging host; it rejects the financial production host and non-loopback IP literals.
+- Local exact-source gates: TypeScript, architecture, governance, database, supply-chain, shell, JSON, and YAML PASS; tests 86/86 PASS; dependency audit 0 vulnerabilities.
+- Stress PASS: 25,000 iterations per engine, 600,000 lease lines, and 0 errors.
+- Deterministic exact-SHA release for `6fcf42b211ded8f81560a442892e9bfd934fb584`: 129 files; repeated SHA-256 `101928dc4bae7cdbdd7a1738531d30f68e5c4d8155b94dfad4f772c075733064`.
+- GitHub currently exposes no Actions workflow run or combined status for `6fcf42b211ded8f81560a442892e9bfd934fb584`. Docker and PostgreSQL executables are unavailable locally, so PostgreSQL 15.1/16/17 recovery and the container staging smoke remain `VERIFYING`.
+- n8n owner sign-in/import/manual execution is still required and no live PASS receipt is claimed.
+- No financial production deployment, canonical-runtime wiring, ZATCA/bank/government connection, real-data transfer, secret rotation, destructive migration, force push, or merge is authorized or claimed.
 ## Current operating decision
 
 - Production runtime is healthy and served from the canonical branch.

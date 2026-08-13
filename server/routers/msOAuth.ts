@@ -2,11 +2,12 @@
 import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adminProcedure, publicProcedure, router } from "../_core/trpc";
+import { adminProcedure, openProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import {
   canonicalMicrosoftRedirectUri,
   microsoftAuthority,
+  microsoftOAuthReadinessMessage,
   MICROSOFT_DEFAULT_SCOPES,
   type MicrosoftProviderConfig,
   validateMicrosoftProviderConfig,
@@ -41,7 +42,9 @@ async function getProvider(): Promise<ProviderRow | null> {
 }
 function asPolicyConfig(provider: ProviderRow): MicrosoftProviderConfig {
   return {
-    clientId: provider.client_id, tenantAzureId: provider.tenant_azure_id,
+    // Keep readiness/start behavior aligned with the HRB705 runtime injection.
+    // The policy layer validates the effective value before OAuth is enabled.
+    clientId: ENV.microsoftClientId || provider.client_id, tenantAzureId: provider.tenant_azure_id,
     redirectUri: provider.redirect_uri, scopes: provider.scopes, isEnabled: provider.is_enabled,
     allowPersonalAccounts: provider.allow_personal_accounts, allowOrgAccounts: provider.allow_org_accounts,
   };
@@ -135,7 +138,12 @@ export const msOAuthRouter = router({
   }),
 
   /**
-   * Public readiness signal for the login screen.
+   * Readiness signal for the login screen.
+   *
+   * Declared on `openProcedure` deliberately: the only caller that needs this
+   * answer is a visitor who has no session yet. Behind an authenticated
+   * procedure it returned UNAUTHORIZED to exactly that visitor, which made
+   * signing in impossible.
    *
    * The response separates three genuinely different states so the sign-in page
    * can tell the operator the truth instead of a generic failure:
@@ -147,7 +155,7 @@ export const msOAuthRouter = router({
    * policy validator. No client identifier, tenant identifier, or secret value
    * is ever returned here.
    */
-  getLoginUrl: publicProcedure.query(async () => {
+  getLoginUrl: openProcedure.query(async () => {
     const unavailable = (reason: string, message: string, blockers: string[] = []) => ({
       url: null as string | null,
       enabled: false,
@@ -181,9 +189,12 @@ export const msOAuthRouter = router({
     );
 
     if (blockers.length) {
+      // The policy validator's own wording is preserved when it has something
+      // specific to say, so operators keep the actionable detail.
       return unavailable(
         "configuration_incomplete",
-        "إعداد تسجيل الدخول عبر Microsoft غير مكتمل، ولذلك أُوقف الدخول حتى استكماله.",
+        microsoftOAuthReadinessMessage(blockers) ??
+          "إعداد تسجيل الدخول عبر Microsoft غير مكتمل، ولذلك أُوقف الدخول حتى استكماله.",
         blockers,
       );
     }
@@ -287,7 +298,9 @@ export const msOAuthRouter = router({
       ready,
       reason,
       blockers,
-      has_client_id: true,
+      // Reports what is actually stored rather than asserting presence, so an
+      // empty client id is visible instead of being masked as configured.
+      has_client_id: Boolean(policy.clientId),
       has_tenant_id: true,
       has_client_secret: Boolean(ENV.microsoftClientSecret),
       allow_personal_accounts: provider.allow_personal_accounts,

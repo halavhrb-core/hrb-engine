@@ -20,19 +20,32 @@ const MAP_ID = import.meta.env.VITE_GOOGLE_MAPS_MAP_ID?.trim();
  * operator action, which is why they are never collapsed into one generic
  * error:
  *
- *   MAPS_NOT_CONFIGURED     the build had no browser key, so no loader exists
- *   MAPS_LOAD_FAILED        the script request itself failed (network / CSP)
- *   MAPS_REJECTED           Google refused the key (referrer, billing, quota)
+ *   MAPS_NOT_CONFIGURED      the build had no browser key, so no loader exists
+ *   MAPS_INVALID_CONFIGURATION a key was compiled in but is not a Google key
+ *   MAPS_LOAD_FAILED         the script request itself failed (network / CSP)
+ *   MAPS_REJECTED            Google refused the key (referrer, billing, quota)
  *   MAPS_RUNTIME_UNAVAILABLE the script loaded but the Map constructor is absent
  */
 export type MapFailure =
   | "MAPS_NOT_CONFIGURED"
+  | "MAPS_INVALID_CONFIGURATION"
   | "MAPS_LOAD_FAILED"
   | "MAPS_REJECTED"
   | "MAPS_RUNTIME_UNAVAILABLE";
 
 /** True when a browser key was compiled into this build. */
 export const mapsBrowserKeyPresent = Boolean(BROWSER_KEY);
+
+/**
+ * A Google browser key has a fixed shape. Checking it before the request means a
+ * mistyped or label-pasted value is reported precisely instead of being sent to
+ * Google and returning as a generic rejection.
+ */
+const GOOGLE_BROWSER_KEY = /^AIza[0-9A-Za-z_-]{35}$/;
+
+export function isValidGoogleMapsBrowserKey(value: string | null | undefined): boolean {
+  return GOOGLE_BROWSER_KEY.test(value?.trim() ?? "");
+}
 
 let loaderPromise: Promise<void> | null = null;
 
@@ -56,6 +69,9 @@ function installAuthFailureHook() {
 function loadGoogleMaps(): Promise<void> {
   if (window.google?.maps?.Map) return Promise.resolve();
   if (!BROWSER_KEY) return Promise.reject(new Error("MAPS_NOT_CONFIGURED"));
+  if (!isValidGoogleMapsBrowserKey(BROWSER_KEY)) {
+    return Promise.reject(new Error("MAPS_INVALID_CONFIGURATION"));
+  }
   if (loaderPromise) return loaderPromise;
 
   installAuthFailureHook();
@@ -98,6 +114,7 @@ function loadGoogleMaps(): Promise<void> {
 function classifyFailure(error: unknown): MapFailure {
   const message = error instanceof Error ? error.message : "";
   if (message === "MAPS_NOT_CONFIGURED") return "MAPS_NOT_CONFIGURED";
+  if (message === "MAPS_INVALID_CONFIGURATION") return "MAPS_INVALID_CONFIGURATION";
   if (message === "MAPS_REJECTED") return "MAPS_REJECTED";
   if (message === "MAPS_RUNTIME_UNAVAILABLE") return "MAPS_RUNTIME_UNAVAILABLE";
   return "MAPS_LOAD_FAILED";
@@ -108,6 +125,12 @@ const FAILURE_COPY: Record<MapFailure, { title: string; detail: string; retryabl
     title: "خدمة الخرائط غير مهيأة في هذه النسخة",
     detail:
       "لم يُضمّن مفتاح الخرائط الخاص بالمتصفح أثناء بناء هذه النسخة، ولذلك لا يمكن تحميل الخريطة. المعالجة تتم بإعادة البناء بعد توفير المفتاح، ولا علاقة للأمر ببيانات الشحنات.",
+    retryable: false,
+  },
+  MAPS_INVALID_CONFIGURATION: {
+    title: "إعداد خرائط Google موجود لكنه غير صالح",
+    detail:
+      "يجب أن يحتوي البناء على Google Maps Browser API Key صالح ومقيّد لنطاق HRB. لم تُرسل القيمة غير الصالحة إلى Google.",
     retryable: false,
   },
   MAPS_REJECTED: {
@@ -137,6 +160,8 @@ interface MapViewProps {
   onMapReady?: (map: google.maps.Map) => void;
 }
 
+type MapStatus = "loading" | "ready" | "not_configured" | "invalid_config" | "failed";
+
 export function MapView({
   className,
   initialCenter = { lat: 24.7136, lng: 46.6753 },
@@ -145,7 +170,7 @@ export function MapView({
 }: MapViewProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const map = useRef<google.maps.Map | null>(null);
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
+  const [status, setStatus] = useState<MapStatus>("loading");
   const [failure, setFailure] = useState<MapFailure | null>(null);
 
   const init = usePersistFn(async () => {
@@ -170,8 +195,15 @@ export function MapView({
       setStatus("ready");
       onMapReady?.(map.current);
     } catch (error) {
-      setFailure(classifyFailure(error));
-      setStatus("failed");
+      const classified = classifyFailure(error);
+      setFailure(classified);
+      setStatus(
+        classified === "MAPS_NOT_CONFIGURED"
+          ? "not_configured"
+          : classified === "MAPS_INVALID_CONFIGURATION"
+            ? "invalid_config"
+            : "failed",
+      );
     }
   });
 
@@ -196,12 +228,10 @@ export function MapView({
             ) : (
               <ShieldAlert className="mx-auto h-9 w-9 text-amber-500" aria-hidden="true" />
             )}
-
             <p className="font-semibold">
               {status === "loading" ? "جاري تحميل الخريطة الآمنة" : copy?.title}
             </p>
-
-            {status === "failed" && copy && (
+            {status !== "loading" && copy && (
               <>
                 <p className="text-sm leading-6 text-muted-foreground">{copy.detail}</p>
                 <p className="font-mono text-[11px] text-muted-foreground/70" dir="ltr">
@@ -219,7 +249,6 @@ export function MapView({
                 )}
               </>
             )}
-
             <p className="text-sm leading-6 text-muted-foreground">
               لا يتم طلب موقع المستخدم تلقائيًا، ولا تُرسل إحداثيات دقيقة قبل تفعيل المؤسسة والحصول على موافقة المستخدم للغرض المحدد.
             </p>

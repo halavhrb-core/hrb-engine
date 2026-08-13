@@ -65,8 +65,11 @@ export default function AuthGuard({ children, requiredPermission, requiredRole }
   }
 
   if (requiredPermission) {
+    const userRole = String((user as any).role || "user");
     const perms: string[] = (user as any).permissions || [];
-    const hasAccess = perms.includes("*") || perms.includes(requiredPermission);
+    // Platform admin is the owner control-plane role. It may view every module,
+    // while server-side tenant isolation and legal-data gates remain authoritative.
+    const hasAccess = userRole === "admin" || userRole === "owner" || perms.includes("*") || perms.includes(requiredPermission);
     if (!hasAccess) {
       return <AccessDenied reason={`ليس لديك صلاحية الوصول إلى هذه الخدمة (${requiredPermission})`} />;
     }

@@ -1,6 +1,5 @@
 import { useLocation } from "wouter";
-import { Truck, ShoppingCart, Wrench, BarChart3, Shield, Factory, Users, Zap, ChevronLeft, Package } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import { Truck, ShoppingCart, Wrench, BarChart3, Factory, Users, Zap, ChevronLeft } from "lucide-react";
 
 const SECTORS = [
   {
@@ -45,14 +44,9 @@ const BOTTOM_NAV = [
 ];
 
 function LiveTicker() {
-  const { data } = trpc.dashboard.stats.useQuery(undefined, { refetchInterval: 30000 });
-  const s = (data?.shipmentStats as any);
-  const v = (data?.vehicleStats as any);
   const items = [
-    ...(s?.total != null ? [`📦 ${s.total} شحنة — ${s.inTransit || 0} قيد التنفيذ`] : []),
-    ...(v?.total != null ? [`🚛 ${v.active || 0} مركبة نشطة من ${v.total}`] : []),
-    "🔒 متوافق مع PDPL",
-    "📍 حي السلي — الرياض",
+    "🔐 دخول آمن إلى منصة HRB",
+    "📍 الرياض — المملكة العربية السعودية",
   ];
   return (
     <div className="bg-blue-50 border-b border-blue-100 py-1.5 overflow-hidden">
@@ -70,7 +64,6 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col" dir="rtl">
-      {/* Header */}
       <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm">
         <div className="flex items-center gap-2">
           <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
@@ -82,7 +75,7 @@ export default function LandingPage() {
           </div>
         </div>
         <button
-          onClick={() => navigate("/hub")}
+          onClick={() => navigate("/login")}
           className="bg-gray-900 text-white text-sm px-4 py-2 rounded-xl font-medium transition-transform active:scale-95"
         >
           دخول المنصة
@@ -91,7 +84,6 @@ export default function LandingPage() {
 
       <LiveTicker />
 
-      {/* Hero */}
       <div className="px-4 pt-5 pb-3">
         <h1 className="text-2xl font-bold text-gray-900 leading-tight mb-1.5">
           منصة واحدة لكل القطاعات
@@ -101,7 +93,6 @@ export default function LandingPage() {
         </p>
       </div>
 
-      {/* Sector Cards */}
       <div className="flex-1 px-4 pb-24 space-y-3">
         {SECTORS.map((sector) => {
           const Icon = sector.icon;
@@ -135,7 +126,6 @@ export default function LandingPage() {
         })}
       </div>
 
-      {/* Bottom Navigation — مطابق للصور السابقة */}
       <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex items-center justify-around px-1 py-2 z-50 shadow-lg">
         {BOTTOM_NAV.map((item) => (
           <button

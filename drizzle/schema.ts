@@ -61,11 +61,28 @@ export const vehicles = pgTable("vehicles", {
   plateNumber: varchar("platenumber", { length: 20 }).notNull().unique(),
   model: varchar("model", { length: 100 }),
   type: varchar("type", { length: 32, enum: ["truck", "van", "pickup", "trailer"] }).default("truck").notNull(),
-  status: varchar("status", { length: 32, enum: ["active", "maintenance", "idle", "retired"] }).default("active").notNull(),
+  // inactive/idle and decommissioned/retired are the same states named by two
+  // generations. Both spellings are accepted so neither existing rows nor
+  // existing code break; idle and retired are preferred for new writes.
+  status: varchar("status", {
+    length: 32,
+    enum: [
+      "active",
+      "maintenance",
+      "idle",
+      "retired",
+      "inactive",
+      "decommissioned",
+    ],
+  }).default("active").notNull(),
   year: integer("year"),
   mileage: integer("mileage").default(0),
   fuelType: varchar("fueltype", { length: 32, enum: ["diesel", "petrol", "electric"] }).default("diesel").notNull(),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+  assignedDriverId: integer("assigned_driver_id"),
+  // See the note on tenantId in the users table above: the column is deployed,
+  // it was only missing from this definition.
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Vehicle = typeof vehicles.$inferSelect;
 
@@ -79,6 +96,7 @@ export const employees = pgTable("employees", {
   salary: numeric("salary", { precision: 10, scale: 2 }),
   vehicleId: integer("vehicleid"),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Employee = typeof employees.$inferSelect;
 
@@ -92,6 +110,7 @@ export const customers = pgTable("customers", {
   type: varchar("type", { length: 32, enum: ["individual", "company"] }).default("company").notNull(),
   totalOrders: integer("totalorders").default(0),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Customer = typeof customers.$inferSelect;
 
@@ -104,12 +123,35 @@ export const shipments = pgTable("shipments", {
   driverId: integer("driverid"),
   origin: varchar("origin", { length: 100 }),
   destination: varchar("destination", { length: 100 }),
-  status: varchar("status", { length: 32, enum: ["pending", "in_transit", "delivered", "cancelled", "returned"] }).default("pending").notNull(),
+  // The approval stages come from server/routers/shipments.ts, which modelled a
+  // real custody workflow (draft -> pending_approval -> approved -> assigned)
+  // while this enum stopped at pending -> in_transit. Approval before assignment
+  // is the point at which legal responsibility for the cargo transfers, and that
+  // transfer is what the carrier's-liability cover is triggered against, so the
+  // stages are preserved rather than collapsed. The original values are kept so
+  // existing rows stay valid. The deployed table carries no check constraint on
+  // this column, so widening the enum needs no migration.
+  // See release-evidence/STATUS_VOCABULARY_CONFLICT.md.
+  status: varchar("status", {
+    length: 32,
+    enum: [
+      "pending",
+      "draft",
+      "pending_approval",
+      "approved",
+      "assigned",
+      "in_transit",
+      "delivered",
+      "cancelled",
+      "returned",
+    ],
+  }).default("pending").notNull(),
   weight: numeric("weight", { precision: 8, scale: 2 }),
   value: numeric("value", { precision: 12, scale: 2 }),
   notes: text("notes"),
   createdAt: timestamp("createdat").defaultNow().notNull(),
   deliveredAt: timestamp("deliveredat"),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Shipment = typeof shipments.$inferSelect;
 
@@ -126,6 +168,7 @@ export const trips = pgTable("trips", {
   startedAt: timestamp("startedat"),
   completedAt: timestamp("completedat"),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Trip = typeof trips.$inferSelect;
 
@@ -141,6 +184,7 @@ export const invoices = pgTable("invoices", {
   dueDate: timestamp("duedate"),
   paidAt: timestamp("paidat"),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Invoice = typeof invoices.$inferSelect;
 
@@ -295,7 +339,13 @@ export const expenses = pgTable('expenses', {
 
 export const drivers = pgTable('drivers', {
   id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
-  tenantId: integer("tenantid").notNull().default(1),
+  // The deployed table carries two tenant columns: tenantid (integer, from the
+  // unapplied MySQL generation) and tenant_id (varchar(64), matching every other
+  // scoped table). tenant_id is canonical, so tenantId maps to it and the legacy
+  // integer column is exposed separately as legacyTenantId rather than deleted,
+  // since it may hold rows. See release-evidence/TENANT_COLUMNS_CONFIRMED.md.
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  legacyTenantId: integer("tenantid").default(1),
   name: varchar("name", { length: 255 }).notNull(),
   nationalId: varchar("nationalid", { length: 20 }),
   phone: varchar("phone", { length: 20 }).notNull(),

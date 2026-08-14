@@ -32,6 +32,29 @@ import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
 import { chartOfAccountsRouter } from './routers/chartOfAccounts';
+// ─────────────────────────────────────────────────────────────────────────────
+// Hardened business routers.
+//
+// These nine namespaces were previously defined inline in this file, and fourteen
+// of their procedures were publicProcedure — no authentication at all — over
+// queries carrying no tenant predicate. drivers.list returned every driver of
+// every organisation, national identity numbers included, to any caller.
+//
+// Each file below already enforced what the inline version did not: an enterprise
+// procedure gated on an enabled module and a domain permission, the tenant read
+// from the verified session, and an explicit predicate on every query. They were
+// written, committed, and never registered — so the weaker inline definitions were
+// what actually served traffic.
+//
+// Registering them is a recovery, not a rewrite.
+// ─────────────────────────────────────────────────────────────────────────────
+import { dashboardRouter } from './routers/dashboard';
+import { shipmentsRouter } from './routers/shipments';
+import { vehiclesRouter } from './routers/vehicles';
+import { driversRouter } from './routers/drivers';
+import { customersRouter } from './routers/customers';
+import { tripsRouter } from './routers/trips';
+import { insuranceClaimsRouter } from './routers/insuranceClaims';
 import { auditLogRouter } from './routers/auditLog';
 
 export const appRouter = router({
@@ -45,126 +68,19 @@ export const appRouter = router({
     }),
   }),
 
-  dashboard: router({
-    stats: publicProcedure.query(async () => {
-      const result = await getDashboardStats();
-      // FIX_DEFECT: التمييز بين "قاعدة فارغة" و"قاعدة غير متصلة"
-      if (!result) {
-        // لا يجب الوصول هنا بعد الإصلاح — لكن احتياطياً
-        throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'DATABASE_UNAVAILABLE' });
-      }
-      if (result.__status === 'DATABASE_UNAVAILABLE') {
-        // B. قاعدة غير متصلة → Service Unavailable آمن
-        throw new TRPCError({
-          code: 'SERVICE_UNAVAILABLE',
-          message: `قاعدة البيانات غير متاحة [${result.correlation_id}]`,
-        });
-      }
-      // A. قاعدة متصلة — قد تكون فارغة (أصفار حقيقية)
-      return result;
-    }),
-  }),
+  dashboard: dashboardRouter,
 
-  shipments: router({
-    list: publicProcedure
-      .input(z.object({
-        page: z.number().default(1),
-        limit: z.number().default(20),
-        search: z.string().default(''),
-        status: z.string().default(''),
-      }))
-      .query(async ({ input }) => {
-        return await getShipments(input.page, input.limit, input.search, input.status);
-      }),
-    byId: publicProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        return await getShipmentById(input.id);
-      }),
-  }),
+  shipments: shipmentsRouter,
 
-  vehicles: router({
-    list: publicProcedure
-      .input(z.object({
-        page: z.number().default(1),
-        limit: z.number().default(20),
-        search: z.string().default(''),
-        status: z.string().default(''),
-      }))
-      .query(async ({ input }) => {
-        return await getVehicles(input.page, input.limit, input.search, input.status);
-      }),
-    create: protectedProcedure
-      .input(z.object({
-        plateNumber: z.string().min(1),
-        type: z.enum(['truck', 'van', 'pickup', 'trailer']).default('truck'),
-        make: z.string().optional(),
-        model: z.string().optional(),
-        year: z.number().optional(),
-        color: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const db = await getDb();
-        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
-        const { vehicles: vehiclesTable } = await import('../drizzle/schema');
-        const [result] = await db.insert(vehiclesTable).values({
-          plateNumber: input.plateNumber,
-          type: input.type,
-          model: input.model ?? null,
-          status: 'active',
-        }).returning({ id: vehiclesTable.id });
-        return { id: result.id };
-      }),
-  }),
+  vehicles: vehiclesRouter,
 
-  drivers: router({
-    list: publicProcedure.query(async () => {
-      const db = await getDb();
-      if (!db) return [];
-      return db.select().from(drivers);
-    }),
-    create: protectedProcedure
-      .input(z.object({
-        name: z.string().min(1),
-        phone: z.string().min(1),
-        nationalId: z.string().optional(),
-        email: z.string().optional(),
-        licenseType: z.string().optional(),
-        licenseNumber: z.string().optional(),
-      }))
-      .mutation(async ({ input }) => {
-        const db = await getDb();
-        if (!db) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'DB unavailable' });
-        const [result] = await db.insert(drivers).values({
-          name: input.name,
-          phone: input.phone,
-          nationalId: input.nationalId ?? null,
-          email: input.email ?? null,
-          licenseType: input.licenseType ?? null,
-          licenseNumber: input.licenseNumber ?? null,
-          tenantId: 1,
-          status: 'available',
-        }).returning({ id: drivers.id });
-        return { id: result.id };
-      }),
-  }),
+  drivers: driversRouter,
 
-  customers: router({
-    list: publicProcedure
-      .input(z.object({
-        page: z.number().default(1),
-        limit: z.number().default(20),
-        search: z.string().default(''),
-      }))
-      .query(async ({ input }) => {
-        return await getCustomers(input.page, input.limit, input.search);
-      }),
-    byId: publicProcedure
-      .input(z.object({ id: z.number() }))
-      .query(async ({ input }) => {
-        return await getCustomerById(input.id);
-      }),
-  }),
+  customers: customersRouter,
+  // Carrier liability claims. The router, its million-riyal ceiling, and the
+  // claim lifecycle were all written; the table did not exist and the namespace
+  // was never registered, so no claim could ever be filed.
+  insuranceClaims: insuranceClaimsRouter,
 
   employees: router({
     list: publicProcedure
@@ -204,16 +120,7 @@ export const appRouter = router({
       }),
   }),
 
-  trips: router({
-    list: publicProcedure
-      .input(z.object({
-        page: z.number().default(1),
-        limit: z.number().default(20),
-      }))
-      .query(async ({ input }) => {
-        return await getTrips(input.page, input.limit);
-      }),
-  }),
+  trips: tripsRouter,
 
   // BND-37: ILM — Information Lifecycle Management
   ilm: router({

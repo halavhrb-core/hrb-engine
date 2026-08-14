@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import { recordAuditEvent } from "./auditRecorder";
 import type { NextFunction, Request, Response } from "express";
-import { auditLogs, rolePermissions } from "../../drizzle/schema";
+import { rolePermissions } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { verifyAccessToken } from "./sessions";
 
@@ -197,7 +198,7 @@ async function auditDeniedAccess(
   const db = await getDb();
   if (!db) return;
 
-  await db.insert(auditLogs).values({
+  await recordAuditEvent({
     userId: payload.userId,
     tenantId: payload.tenantId,
     action: "access_denied",

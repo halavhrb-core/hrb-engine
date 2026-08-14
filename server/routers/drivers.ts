@@ -10,7 +10,11 @@ const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 
 async function assertVehicleInTenant(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
-  tenantId: number,
+  // The tenant contract is a string throughout: tenants.id and the tenant_id
+  // column on 40-odd tables are varchar. This guard — which is what stops a
+  // driver being assigned to another organisation's vehicle — could not compile
+  // while its signature still expected a number.
+  tenantId: string,
   vehicleId: number,
 ) {
   const rows = await db
@@ -68,8 +72,19 @@ export const driversRouter = router({
         await assertVehicleInTenant(db, tenantId, input.assignedVehicleId);
       }
 
-      const result = await db.insert(drivers).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(drivers)
+        .values({ ...input, tenantId })
+        .returning({ id: drivers.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء السائق",
+        });
+      }
+      return { id };
     }),
 
   update: fleetProcedure

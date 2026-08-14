@@ -1,4 +1,5 @@
 import { resolveTenantId } from "./_helpers";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "../../drizzle/schema";
@@ -58,8 +59,19 @@ export const customersRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const result = await db.insert(customers).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(customers)
+        .values({ ...input, tenantId })
+        .returning({ id: customers.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء العميل",
+        });
+      }
+      return { id };
     }),
 
   update: crmProcedure

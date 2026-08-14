@@ -1,4 +1,5 @@
 import { resolveTenantId } from "./_helpers";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { vehicles } from "../../drizzle/schema";
@@ -40,7 +41,9 @@ export const vehiclesRouter = router({
       year: z.number().int().min(1950).max(2100).optional(),
       color: z.string().trim().max(30).optional(),
       vin: z.string().trim().max(50).optional(),
-      fuelType: z.string().trim().max(20).optional(),
+      // Constrained to what the deployed column accepts, rather than widened
+      // with a cast. The table is the authority on its own domain.
+      fuelType: z.enum(["diesel", "petrol", "electric"]).optional(),
       tankCapacityLiters: z.number().nonnegative().optional(),
       maxPayloadKg: z.number().nonnegative().optional(),
       isOwned: z.boolean().optional(),
@@ -49,8 +52,19 @@ export const vehiclesRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const result = await db.insert(vehicles).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(vehicles)
+        .values({ ...input, tenantId })
+        .returning({ id: vehicles.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء المركبة",
+        });
+      }
+      return { id };
     }),
 
   update: fleetProcedure

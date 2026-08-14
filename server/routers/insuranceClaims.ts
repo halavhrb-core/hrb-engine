@@ -3,12 +3,16 @@ import { protectedProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
 import { insuranceClaims } from '../../drizzle/schema';
 import { eq, and, desc } from 'drizzle-orm';
+// resolveTenantId refuses a missing tenant instead of assuming one. The
+// previous `?? 1` meant any caller without a tenant read and wrote the claims
+// of tenant 1 — on the most consequential data the platform holds.
+import { resolveTenantId } from "./_helpers";
 
 export const insuranceClaimsRouter = router({
   list: protectedProcedure
     .input(z.object({ status: z.string().optional() }))
     .query(async ({ ctx }) => {
-      const tenantId = (ctx.user as any).tenantId ?? 1;
+      const tenantId = resolveTenantId(ctx.user);
       const db = (await getDb())!;
       return db.select().from(insuranceClaims)
         .where(eq(insuranceClaims.tenantId, tenantId))
@@ -27,7 +31,7 @@ export const insuranceClaimsRouter = router({
       description: z.string().max(2000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const tenantId = (ctx.user as any).tenantId ?? 1;
+      const tenantId = resolveTenantId(ctx.user);
       const db = (await getDb())!;
       return db.insert(insuranceClaims).values({
         tenantId,
@@ -35,7 +39,10 @@ export const insuranceClaimsRouter = router({
         claimNumber: input.claimNumber,
         policyRef: input.policyRef,
         claimType: input.claimType,
-        claimedAmount: input.claimedAmount,
+        // numeric(12,2) is carried as a string so the amount never passes through
+        // a binary float. On an insurance claim a lost halala is a legal
+        // discrepancy, not a rounding detail.
+        claimedAmount: String(input.claimedAmount),
         status: 'draft',
         incidentDate: input.incidentDate ? new Date(input.incidentDate) : undefined,
         description: input.description,
@@ -45,7 +52,7 @@ export const insuranceClaimsRouter = router({
   submit: protectedProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ ctx, input }) => {
-      const tenantId = (ctx.user as any).tenantId ?? 1;
+      const tenantId = resolveTenantId(ctx.user);
       const db = (await getDb())!;
       return db.update(insuranceClaims)
         .set({ status: 'submitted', updatedAt: new Date() })
@@ -53,7 +60,7 @@ export const insuranceClaimsRouter = router({
     }),
 
   summary: protectedProcedure.query(async ({ ctx }) => {
-    const tenantId = (ctx.user as any).tenantId ?? 1;
+    const tenantId = resolveTenantId(ctx.user);
     const db = (await getDb())!;
     const all = await db.select().from(insuranceClaims).where(eq(insuranceClaims.tenantId, tenantId));
     const totalClaimed = all.reduce((s: number, c: any) => s + Number(c.claimedAmount || 0), 0);

@@ -9,11 +9,16 @@ import { nanoid } from "nanoid";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 const trackingProcedure = enterpriseProcedure("logistics", "tracking");
-const tripStatus = z.enum(["planned", "in_progress", "completed", "cancelled"]);
+// "active" is a legacy synonym for in_progress carried by the deployed schema.
+// It is accepted so a trip already in that state can be advanced, rather than
+// throwing when ALLOWED_TRANSITIONS is indexed with it.
+const tripStatus = z.enum(["planned", "in_progress", "active", "completed", "cancelled"]);
 type TripStatus = z.infer<typeof tripStatus>;
 
 const ALLOWED_TRANSITIONS: Readonly<Record<TripStatus, readonly TripStatus[]>> = {
   planned: ["in_progress", "cancelled"],
+  // Legacy synonym for in_progress; same permitted moves.
+  active: ["completed", "cancelled"],
   in_progress: ["completed", "cancelled"],
   completed: [],
   cancelled: [],

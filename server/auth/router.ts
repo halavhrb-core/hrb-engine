@@ -3,10 +3,11 @@
  * tRPC handles the session-based auth, this handles OAuth redirects and OTP.
  */
 import { Router, Request, Response } from "express";
+import { recordAuditEvent } from "./auditRecorder";
 import crypto from "crypto";
 import { eq, and } from "drizzle-orm";
 import { getDb } from "../db";
-import { users, auditLogs } from "../../drizzle/schema";
+import { users } from "../../drizzle/schema";
 import { requestOtp, verifyOtp } from "./otp";
 import { createSession, refreshSession, revokeSession, revokeAllUserSessions, verifyAccessToken } from "./sessions";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
@@ -324,7 +325,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
 
     // Audit
-    await db.insert(auditLogs).values({
+    await recordAuditEvent({
       userId: user.id,
       tenantId: user.tenantId,
       action: `oauth_login_${provider}`,

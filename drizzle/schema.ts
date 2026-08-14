@@ -24,6 +24,14 @@ export const users = pgTable("users", {
     length: 32,
     enum: ["active", "suspended", "disabled", "pending"],
   }).default("active").notNull(),
+// Matched by server/auth/router.ts to resolve a returning federated user. The
+// provider-side subject identifier is used rather than the email address,
+// because an address can be reassigned within a directory while the subject
+// identifier is stable. Absent these two columns a Microsoft sign-in had
+// nothing to match on — one of the two independent reasons that flow never
+// completed.
+oauthProvider: varchar("oauth_provider", { length: 32 }),
+oauthProviderId: varchar("oauth_provider_id", { length: 255 }),
 });
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
@@ -792,6 +800,9 @@ export const tenants = pgTable("tenants", {
 	isActive: boolean("is_active").default(true).notNull(),
 	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+// How a licensed goods carrier is identified to the Transport General
+// Authority and to an insurer assessing a claim. Not an optional profile field.
+commercialRegNo: varchar("commercial_reg_no", { length: 32 }),
 });
 
 export const aiProviders = pgTable("ai_providers", {
@@ -1711,3 +1722,56 @@ export const insurancePolicies = pgTable("insurance_policies", {
 });
 export type InsurancePolicy = typeof insurancePolicies.$inferSelect;
 export type InsertInsurancePolicy = typeof insurancePolicies.$inferInsert;
+
+// ════════════════════════════════════════════════════════════════════════════
+// otp_codes — migration 0015
+//
+// server/auth/otp.ts is wired (auth/router.ts imports requestOtp and verifyOtp)
+// and holds to a standard the suite enforces by name: HMAC-SHA-256 keyed on
+// JWT_SECRET, crypto.randomInt, five-minute expiry, a five-attempt ceiling, and
+// per-address and per-IP rate limits. It had no table to write to.
+//
+// This is what the platform's non-contact custody proof rests on: a one-time code
+// sent to the owner's handset, standing as evidence that custody of the cargo and
+// the cover attaching to it were accepted at a moment in time.
+//
+// Only the HMAC is stored. A code readable out of the database would prove
+// nothing, since anyone with database access could present it as the recipient's.
+// ════════════════════════════════════════════════════════════════════════════
+export const otpCodes = pgTable("otp_codes", {
+id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "otp_codes_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+email: varchar({ length: 320 }).notNull(),
+codeHash: varchar("code_hash", { length: 64 }).notNull(),
+purpose: varchar({ length: 64 }).notNull(),
+expiresAt: timestamp("expires_at", { mode: 'date' }).notNull(),
+used: boolean().default(false).notNull(),
+usedAt: timestamp("used_at", { mode: 'date' }),
+attempts: integer().default(0).notNull(),
+maxAttempts: integer("max_attempts").default(5).notNull(),
+ipAddress: varchar("ip_address", { length: 64 }),
+tenantId: varchar("tenant_id", { length: 64 }),
+createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
+});
+
+// ════════════════════════════════════════════════════════════════════════════
+// role_permissions — migration 0016
+//
+// Read by server/auth/rbac.ts to resolve a role's permitted modules. Its author
+// anticipated the table's absence and short-circuited the admin role so the owner
+// was never locked out; delegated roles, however, resolved through a query with no
+// table behind it and were granted nothing.
+//
+// Scoped per tenant: one organisation's definition of what an accountant may see
+// is not another's, and a shared definition would leak the shape of one client's
+// business into another's. rbac.ts filters the stored list against RBAC_MODULE_SET
+// on read, so an unrecognised entry grants nothing even if written here.
+// ════════════════════════════════════════════════════════════════════════════
+export const rolePermissions = pgTable("role_permissions", {
+id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "role_permissions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+roleName: varchar("role_name", { length: 64 }).notNull(),
+permissions: jsonb().$type<string[]>().default([]).notNull(),
+description: varchar({ length: 500 }),
+createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
+updatedAt: timestamp("updated_at", { mode: 'date' }).defaultNow().notNull(),
+});

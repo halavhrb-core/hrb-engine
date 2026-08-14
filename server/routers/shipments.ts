@@ -9,6 +9,8 @@ import { nanoid } from "nanoid";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 const shipmentStatus = z.enum([
+  "pending",
+  "returned",
   "draft",
   "pending_approval",
   "approved",
@@ -23,6 +25,14 @@ const shipmentStatus = z.enum([
 type ShipmentStatus = z.infer<typeof shipmentStatus>;
 
 const ALLOWED_TRANSITIONS: Readonly<Record<ShipmentStatus, readonly ShipmentStatus[]>> = {
+  // 'pending' is the deployed column default and 'returned' predates the approval
+  // workflow. Both exist on rows in the database but were absent from this map, so
+  // ALLOWED_TRANSITIONS[currentStatus] returned undefined and .includes() threw at
+  // runtime — meaning the status of any shipment left at the column default could
+  // never be advanced. 'pending' is treated as equivalent to 'draft'; 'returned'
+  // is terminal.
+  pending: ["pending_approval", "cancelled"],
+  returned: [],
   draft: ["pending_approval", "cancelled"],
   pending_approval: ["approved", "cancelled"],
   approved: ["assigned", "cancelled"],

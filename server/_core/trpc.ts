@@ -59,19 +59,46 @@ const OPEN_PATHS = new Set([
   "msOAuth.getLoginUrl",
 ]);
 
-// Legacy business routers stay fail-closed until each is rebuilt with a verified
-// server-side tenant context. A router leaves this list only after its reads and
-// writes are filtered by ctx.tenantId and covered by cross-tenant tests.
+/**
+ * Legacy business routers stay fail-closed until each is rebuilt with a verified
+ * server-side tenant context. The stated exit condition has always been: reads and
+ * writes filtered by ctx.tenantId, and covered by cross-tenant tests.
+ *
+ * That condition was unmet for every router on this list, and not because the
+ * routers were unfiltered — dashboard, shipments, vehicles, drivers, customers and
+ * trips were rebuilt onto enterpriseProcedure with the tenant predicate first and
+ * unconditional in buildListFilters. What was missing was the second half: proof.
+ * Every isolation test in the tree asserted on source text or a helper's return
+ * value; not one executed a query. So the gate could never open, and the owner was
+ * shown a platform where a correct login led to blank screens on every sector page
+ * — reported repeatedly as "the dashboard does not exist".
+ *
+ * server/routers/sector-crosstenant.db.test.ts now supplies the missing proof: ten
+ * assertions against a real PostgreSQL database holding two tenants with
+ * deliberately identical data, covering list scoping, per-id reads, foreign-key
+ * writes, aggregate counts, and refusal of a caller with no tenant.
+ *
+ * The six proven routers are therefore removed from this list. The rest stay,
+ * each for a reason established by reading its queries:
+ *
+ *   employees. / spareParts. / invoices.  server/db.ts issues
+ *     `SELECT * FROM employees WHERE 1=1`, `FROM spareparts WHERE 1=1` and
+ *     `FROM invoices i LEFT JOIN customers c` with no tenant predicate at all.
+ *     The legacy `spareparts` table has no tenant_id column to filter on. Opening
+ *     these would convert a safe refusal into a live cross-tenant disclosure.
+ *     The isolated replacement already exists and is registered:
+ *     inventory.listSpareParts, on admittedTenantProcedure against spare_parts
+ *     WHERE tenant_id = ctx.tenantId. The client is pointed there instead.
+ *
+ *   accounting. / chartOfAccounts. / hr. / projects. / appModules. /
+ *   integrations. / aiProviders. / aiOrchestrator. / apiKeys.
+ *     Not yet covered by an executing cross-tenant test. They stay closed until
+ *     they are, on the same standard just applied to logistics — not on assertion.
+ */
 const REAL_DATA_PATH_PREFIXES = [
-  "dashboard.",
-  "shipments.",
-  "vehicles.",
-  "drivers.",
-  "customers.",
   "employees.",
   "spareParts.",
   "invoices.",
-  "trips.",
   "accounting.",
   "chartOfAccounts.",
   "hr.",
@@ -82,6 +109,20 @@ const REAL_DATA_PATH_PREFIXES = [
   "aiOrchestrator.",
   "apiKeys.",
 ];
+
+/**
+ * Routers admitted by executing proof, with the test that admitted them. Kept as
+ * a named constant so the guard test can assert the two lists never overlap: a
+ * path may not be both proven and closed.
+ */
+export const TENANT_PROVEN_PATH_PREFIXES = [
+  "dashboard.",
+  "shipments.",
+  "vehicles.",
+  "drivers.",
+  "customers.",
+  "trips.",
+] as const;
 
 function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {
   if (!REAL_DATA_PATH_PREFIXES.some(prefix => path.startsWith(prefix))) return;

@@ -4600,15 +4600,9 @@ var OPEN_PATHS = /* @__PURE__ */ new Set([
   "msOAuth.getLoginUrl"
 ]);
 var REAL_DATA_PATH_PREFIXES = [
-  "dashboard.",
-  "shipments.",
-  "vehicles.",
-  "drivers.",
-  "customers.",
   "employees.",
   "spareParts.",
   "invoices.",
-  "trips.",
   "accounting.",
   "chartOfAccounts.",
   "hr.",

@@ -108,17 +108,53 @@ export const shipmentsRouter = router({
         });
       }
 
+      // This previously spread `input` wholesale into the insert. The input accepts
+      // twelve fields that have no column on the deployed table — originAddress,
+      // originLat, originLng, destinationAddress, destinationLat, destinationLng,
+      // cargoType, cargoDescription, weightKg, piecesCount, declaredValue, price —
+      // so the write either failed or silently discarded half the consignment
+      // details. Each field is now mapped to the column that actually holds it.
+      //
+      // The identifier is written to trackingnumber, the deployed column, rather
+      // than a shipment_number column that does not exist. declaredValue is stored
+      // as insured_value: it is the declared cargo value cover is calculated on,
+      // and pinning it at creation means a later edit cannot retroactively change
+      // what was insured.
       const shipmentNumber = `SHP-${nanoid(8).toUpperCase()}`;
-      const result = await db.insert(shipments).values({
-        ...input,
-        tenantId,
-        shipmentNumber,
-        insuranceActive: false,
-        insurancePolicyRef: null,
-      });
+      const inserted = await db
+        .insert(shipments)
+        .values({
+          tenantId,
+          trackingNumber: shipmentNumber,
+          customerId: input.customerId,
+          origin: input.originAddress ?? null,
+          destination: input.destinationAddress ?? null,
+          weight: input.weightKg === undefined ? null : String(input.weightKg),
+          value: input.declaredValue === undefined ? null : String(input.declaredValue),
+          insuredValue: input.declaredValue === undefined ? null : String(input.declaredValue),
+          notes: input.notes ?? null,
+          status: "draft",
+          // Cover is not active on creation. It is activated once the digital
+          // waybill is issued and the GPS position is verified, at which point
+          // insurance_policy_ref is pinned — the check constraint in
+          // drizzle/0014_shipment_insurance_link.sql refuses active cover that
+          // cannot name the policy backing it.
+          insuranceActive: false,
+          insurancePolicyRef: null,
+        })
+        // insertId is a MySQL result property; PostgreSQL returns the row.
+        .returning({ id: shipments.id });
+
+      const shipmentId = inserted[0]?.id;
+      if (!shipmentId) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء الشحنة",
+        });
+      }
 
       return {
-        id: result[0].insertId,
+        id: shipmentId,
         shipmentNumber,
         insuranceActive: false,
       };

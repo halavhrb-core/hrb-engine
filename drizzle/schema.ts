@@ -134,6 +134,15 @@ export const customers = pgTable("customers", {
   city: varchar("city", { length: 50 }),
   type: varchar("type", { length: 32, enum: ["individual", "company"] }).default("company").notNull(),
   totalOrders: integer("totalorders").default(0),
+  // drizzle/0013_customer_status.sql. Required by customers.shipmentOptions,
+  // which lists the customers a new consignment may be raised against: a
+  // customer suspended for non-payment, held under an open claim dispute, or
+  // blocked pending compliance review must not appear as a valid choice.
+  // See release-evidence/CUSTOMER_STATUS_DECISION.md.
+  status: varchar("status", {
+    length: 16,
+    enum: ["active", "suspended", "blocked", "inactive"],
+  }).default("active").notNull(),
   createdAt: timestamp("createdat").defaultNow().notNull(),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
@@ -167,6 +176,15 @@ export const shipments = pgTable("shipments", {
       "assigned",
       "in_transit",
       "delivered",
+      // The closing stages of the custody cycle, from the ALLOWED_TRANSITIONS
+      // machine in server/routers/shipments.ts. pod_confirmed is the distinction
+      // between claiming delivery and proving it: no invoice may be raised on an
+      // unproven delivery, and no consignment closes before it is invoiced. An
+      // insurer asks when custody transferred and when it ended, and this
+      // sequence is the answer.
+      "pod_confirmed",
+      "invoiced",
+      "closed",
       "cancelled",
       "returned",
     ],
@@ -174,6 +192,18 @@ export const shipments = pgTable("shipments", {
   weight: numeric("weight", { precision: 8, scale: 2 }),
   value: numeric("value", { precision: 12, scale: 2 }),
   notes: text("notes"),
+  // drizzle/0014_shipment_insurance_link.sql. shipments.ts already wrote these
+  // two fields on creation, against columns that did not exist, so the on-demand
+  // cover mechanism could never activate. They are the link between the insurance
+  // tables and the consignment, which is where cover is actually bought.
+  insuranceActive: boolean("insurance_active").default(false).notNull(),
+  insurancePolicyRef: varchar("insurance_policy_ref", { length: 100 }),
+  // When cover took effect — distinct from createdAt, because a consignment may
+  // be raised before cover is activated and a claim turns on when cover began.
+  insuranceActivatedAt: timestamp("insurance_activated_at"),
+  // Declared cargo value at the moment of cover, so a later edit to `value`
+  // cannot retroactively change what was insured.
+  insuredValue: numeric("insured_value", { precision: 14, scale: 2 }),
   createdAt: timestamp("createdat").defaultNow().notNull(),
   deliveredAt: timestamp("deliveredat"),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),

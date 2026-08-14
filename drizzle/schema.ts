@@ -1890,3 +1890,72 @@ export const marketZones = pgTable("market_zones", {
   region: varchar("region", { length: 64 }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
+
+/**
+ * auditReadiness storage. See 0020. The five gates read real data; gate 5 unlocks only
+ * when gates 1-4 pass, so an incomplete audit package cannot be exported.
+ */
+export const reconciliationItems = pgTable("reconciliation_items", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  bankAccountRef: varchar("bank_account_ref", { length: 128 }).notNull(),
+  statementDate: date("statement_date"),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  currency: char("currency", { length: 3 }).default("SAR").notNull(),
+  description: text("description"),
+  journalEntryId: bigint("journal_entry_id", { mode: "number" }),
+  // 'explained' is deliberately distinct from 'resolved': a difference someone has
+  // accounted for in writing is not a difference that no longer exists.
+  status: varchar("status", {
+    length: 24,
+    enum: ["unmatched", "explained", "resolved", "written_off"],
+  }).default("unmatched").notNull(),
+  explanation: text("explanation"),
+  resolvedBy: integer("resolved_by"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const documents = pgTable("documents", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  docType: varchar("doc_type", { length: 48 }).notNull(),
+  title: varchar("title", { length: 255 }),
+  storageKey: varchar("storage_key", { length: 512 }),
+  // Gate 3 counts a document as covered when a content hash is present: without one a
+  // stored object can be substituted and nothing would record it.
+  sha256Hash: char("sha256_hash", { length: 64 }),
+  fileHash: varchar("file_hash", { length: 128 }),
+  mimeType: varchar("mime_type", { length: 128 }),
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  entityType: varchar("entity_type", { length: 48 }),
+  entityId: bigint("entity_id", { mode: "number" }),
+  uploadedBy: integer("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * Events captured but not yet posted — a voice note, a message, a transfer alert. An
+ * obligation recorded informally and never posted is invisible in the ledger while still
+ * being owed, which is what gate 4 exists to surface.
+ */
+export const pendingEvents = pgTable("pending_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  eventType: varchar("event_type", {
+    length: 32,
+    enum: ["voice", "message", "transfer", "document", "manual"],
+  }).notNull(),
+  sourceRef: varchar("source_ref", { length: 255 }),
+  summary: text("summary"),
+  amount: numeric("amount", { precision: 14, scale: 2 }),
+  currency: char("currency", { length: 3 }).default("SAR"),
+  status: varchar("status", {
+    length: 24,
+    enum: ["pending", "needs_document", "posted", "dismissed"],
+  }).default("pending").notNull(),
+  resolvedRef: varchar("resolved_ref", { length: 255 }),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});

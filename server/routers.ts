@@ -55,6 +55,25 @@ import { driversRouter } from './routers/drivers';
 import { customersRouter } from './routers/customers';
 import { tripsRouter } from './routers/trips';
 import { insuranceClaimsRouter } from './routers/insuranceClaims';
+// ─────────────────────────────────────────────────────────────────────────────
+// Recovered after a verification error of my own.
+//
+// I isolated eleven routers on the test "not imported by routers.ts". That test
+// is incomplete: a namespace can be called from the client as trpc.<name>.* with
+// no visible server-side import. Re-auditing against client call sites found four
+// that the UI actively depends on.
+//
+// modules.canAccessRoute is what RouteGuard asks before rendering any page, so
+// with the namespace absent every route guard in the application was failing.
+// modules also carries the platform-owner surface: listTenants, tenantConfig,
+// setEnabledModules — 243 lines, 18 tenant predicates, no sql.raw, no insertId.
+// It was never legacy code; it was isolated over one undefined import.
+//
+// The correct test is conjunctive: no registry import AND no client call AND no
+// test reference.
+// ─────────────────────────────────────────────────────────────────────────────
+import { modulesRouter } from './routers/modules';
+import { auditLogsRouter } from './routers/auditLogs';
 import { auditLogRouter } from './routers/auditLog';
 
 export const appRouter = router({
@@ -81,6 +100,8 @@ export const appRouter = router({
   // claim lifecycle were all written; the table did not exist and the namespace
   // was never registered, so no claim could ever be filed.
   insuranceClaims: insuranceClaimsRouter,
+  modules: modulesRouter,
+  auditLogs: auditLogsRouter,
 
   employees: router({
     list: publicProcedure

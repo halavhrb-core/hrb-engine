@@ -718,6 +718,9 @@ export const auditTrail = pgTable("audit_trail", {
 	ipAddress: varchar("ip_address", { length: 45 }),
 	correlationId: varchar("correlation_id", { length: 64 }),
 	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	// Each record's hash covers its predecessor's, so no past event can be altered
+	// or removed without detectably breaking the chain. Added in migration 0017.
+	hashChain: varchar("hash_chain", { length: 128 }),
 }, (table) => [
 	index("audit_trail_tenant_created_idx").using("btree", table.tenantId.asc().nullsLast().op("timestamp_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
 	index("idx_audit_trail_tenant").using("btree", table.tenantId.asc().nullsLast().op("timestamp_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
@@ -803,6 +806,9 @@ export const tenants = pgTable("tenants", {
 // How a licensed goods carrier is identified to the Transport General
 // Authority and to an insurer assessing a claim. Not an optional profile field.
 commercialRegNo: varchar("commercial_reg_no", { length: 32 }),
+  // Enabled module set per tenant, read by modules.canAccessRoute — the call
+  // RouteGuard makes before rendering any page.
+  settings: jsonb("settings").default({}).notNull(),
 });
 
 export const aiProviders = pgTable("ai_providers", {

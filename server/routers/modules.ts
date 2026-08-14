@@ -7,7 +7,8 @@ import {
   normalizeEnabledModules,
   resolveEnabledModules,
 } from "../../shared/enterprise-modules";
-import { auditLogs, tenants } from "../../drizzle/schema";
+import { tenants } from "../../drizzle/schema";
+import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
 import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
@@ -34,7 +35,9 @@ function asRecord(value: unknown): Record<string, unknown> {
   return {};
 }
 
-async function findTenantById(db: Database, tenantId: number): Promise<TenantRow> {
+// tenants.id is varchar in the deployed table — the tenant key is textual
+// ('burq-ghaith'), not numeric.
+async function findTenantById(db: Database, tenantId: string): Promise<TenantRow> {
   const rows = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (rows[0]) return rows[0];
 
@@ -48,7 +51,7 @@ async function findTenantForUser(db: Database, tenantRef?: string | null): Promi
   const normalizedRef = tenantRef?.trim();
 
   if (!normalizedRef || normalizedRef === "default") {
-    const rows = await db.select().from(tenants).where(eq(tenants.code, "BURQ")).limit(1);
+    const rows = await db.select().from(tenants).where(eq(tenants.id, "BURQ")).limit(1);
     if (rows[0]) return rows[0];
 
     throw new TRPCError({
@@ -57,32 +60,32 @@ async function findTenantForUser(db: Database, tenantRef?: string | null): Promi
     });
   }
 
-  if (!/^[1-9]\d*$/.test(normalizedRef)) {
+  // The tenant key is textual in the deployed schema — tenants.id is varchar and
+  // this platform's tenant is 'burq-ghaith'. Two numeric gates stood here: a
+  // /^[1-9]\d*$/ test and a Number.isSafeInteger check behind it. The regex
+  // rejected every textual key, so every call to this router threw FORBIDDEN,
+  // deterministically, for every user.
+  //
+  // modules.current supplies the sidebar's module list and modules.canAccessRoute
+  // is what RouteGuard consults before rendering any page. Both live in this file.
+  // The owner's control room was never missing — it was behind a failing coercion.
+  if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(normalizedRef)) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "مرجع المؤسسة في الجلسة غير صالح",
     });
   }
-
-  const tenantId = Number(normalizedRef);
-  if (!Number.isSafeInteger(tenantId)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "مرجع المؤسسة في الجلسة خارج النطاق المسموح",
-    });
-  }
-
-  return findTenantById(db, tenantId);
+  return findTenantById(db, normalizedRef);
 }
 
 function tenantSummary(tenant: TenantRow) {
   return {
     id: tenant.id,
-    code: tenant.code,
+    code: tenant.id,
     name: tenant.name,
     plan: tenant.plan,
-    status: tenant.status,
-    enabledModules: resolveEnabledModules(tenant.settings, tenant.code),
+    status: tenant.isActive ? "active" : "suspended",
+    enabledModules: resolveEnabledModules(tenant.settings, tenant.id),
   };
 }
 
@@ -93,12 +96,12 @@ function publicTenantConfiguration(
   return {
     tenant: {
       id: tenant.id,
-      code: tenant.code,
+      code: tenant.id,
       name: tenant.name,
       plan: tenant.plan,
-      status: tenant.status,
+      status: tenant.isActive ? "active" : "suspended",
     },
-    enabledModules: resolveEnabledModules(tenant.settings, tenant.code),
+    enabledModules: resolveEnabledModules(tenant.settings, tenant.id),
     catalog: ENTERPRISE_MODULE_CATALOG,
     access,
   };
@@ -125,7 +128,7 @@ export const modulesRouter = router({
           plan: "enterprise",
           status: "active",
         },
-        enabledModules: ["admin","dashboard","logistics","inventory","accounting","hr","crm","documents","analytics","monitoring","projects","retail","settings","integrations"] as ModuleCode[],
+        enabledModules: ["admin","dashboard","logistics","inventory","accounting","hr","crm","documents","analytics","monitoring","projects","retail","settings","integrations"] as string[],
         catalog: ENTERPRISE_MODULE_CATALOG,
         access: {
           role: ctx.user.role || "admin",
@@ -155,7 +158,7 @@ export const modulesRouter = router({
 
   /** Admin-only package configuration for one explicitly selected tenant. */
   tenantConfig: platformOwnerProcedure
-    .input(z.object({ tenantId: z.number().int().positive() }))
+    .input(z.object({ tenantId: z.string().trim().min(1).max(64) }))
     .query(async ({ ctx, input }) => {
       const db = await getDb();
       if (!db) {
@@ -192,7 +195,7 @@ export const modulesRouter = router({
    */
   setEnabledModules: platformOwnerProcedure
     .input(z.object({
-      tenantId: z.number().int().positive().optional(),
+      tenantId: z.string().trim().min(1).max(64),
       enabledModules: z.array(z.enum(MODULE_CODES)).max(MODULE_CODES.length),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -206,7 +209,7 @@ export const modulesRouter = router({
         : await findTenantForUser(db, ctx.user.tenantId);
       const currentSettings = asRecord(tenant.settings);
       const enterpriseSettings = asRecord(currentSettings.enterprise);
-      const previousModules = resolveEnabledModules(tenant.settings, tenant.code);
+      const previousModules = resolveEnabledModules(tenant.settings, tenant.id);
       const enabledModules = normalizeEnabledModules(input.enabledModules);
       const nextSettings = {
         ...currentSettings,
@@ -219,14 +222,14 @@ export const modulesRouter = router({
       };
 
       await db.update(tenants).set({ settings: nextSettings }).where(eq(tenants.id, tenant.id));
-      await db.insert(auditLogs).values({
+      await recordAuditEvent({
         userId: ctx.user.id,
         tenantId: String(tenant.id),
         action: "tenant_modules_updated",
         entityType: "tenant",
         entityId: String(tenant.id),
         metadata: {
-          tenantCode: tenant.code,
+          tenantCode: tenant.id,
           previousModules,
           enabledModules,
           actorTenantId: ctx.user.tenantId,

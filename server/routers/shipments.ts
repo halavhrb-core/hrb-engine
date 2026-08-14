@@ -6,6 +6,7 @@ import { customers, shipments } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
+import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 const shipmentStatus = z.enum([
@@ -46,24 +47,35 @@ const ALLOWED_TRANSITIONS: Readonly<Record<ShipmentStatus, readonly ShipmentStat
 };
 
 export const shipmentsRouter = router({
+  /**
+   * Paginated list. ShipmentsPage sends { page, limit, search, status } and renders
+   * a page count from data.total, so a bare array left the screen blank with a NaN
+   * pager.
+   *
+   * status keeps the shipmentStatus enum rather than the generic string the shared
+   * input allows: the ten-state custody cycle is the legal spine of this table, and
+   * an unrecognised value must be rejected at the boundary, not filtered against.
+   */
   list: fleetProcedure
-    .input(z.object({
-      status: shipmentStatus.optional(),
-      limit: z.number().int().min(1).max(200).default(50),
-    }).optional())
+    .input(listInput.extend({ status: shipmentStatus.optional() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return [];
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
-      const conditions = [eq(shipments.tenantId, tenantId)];
-      if (input?.status) conditions.push(eq(shipments.status, input.status));
-
-      return db
-        .select()
-        .from(shipments)
-        .where(and(...conditions))
-        .orderBy(desc(shipments.createdAt))
-        .limit(input?.limit ?? 50);
+      const where = buildListFilters({
+        tenantColumn: shipments.tenantId,
+        tenantId,
+        searchColumns: [shipments.trackingNumber, shipments.origin, shipments.destination],
+        statusColumn: shipments.status,
+        input,
+      });
+      const [data, total] = await Promise.all([
+        db.select().from(shipments).where(where)
+          .orderBy(desc(shipments.createdAt))
+          .limit(input.limit)
+          .offset(pageOffset(input)),
+        countRows(db, shipments, where),
+      ]);
+      return { data, total, page: input.page, limit: input.limit };
     }),
 
   get: fleetProcedure

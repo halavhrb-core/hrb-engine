@@ -5,17 +5,40 @@ import { and, eq, sql } from "drizzle-orm";
 import { vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseAdminProcedure, enterpriseProcedure, router } from "../_core/trpc";
+import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 const fleetAdminProcedure = enterpriseAdminProcedure("logistics", "fleet");
 
 export const vehiclesRouter = router({
-  list: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const tenantId = resolveTenantId(ctx.user);
-    return db.select().from(vehicles).where(eq(vehicles.tenantId, tenantId));
-  }),
+  /**
+   * Paginated list. The client sends { page, limit, search, status } and renders
+   * a page count from data.total, so returning a bare array left every list screen
+   * blank with a NaN pager. Filters and count share one predicate whose first
+   * clause is the tenant, so the row set and the total agree and neither can widen
+   * past the caller's organisation.
+   */
+  list: fleetProcedure
+    .input(listInput)
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const where = buildListFilters({
+        tenantColumn: vehicles.tenantId,
+        tenantId,
+        searchColumns: [vehicles.plateNumber, vehicles.model],
+        statusColumn: vehicles.status,
+        input,
+      });
+      const [data, total] = await Promise.all([
+        db.select().from(vehicles).where(where)
+          .orderBy(vehicles.id)
+          .limit(input.limit)
+          .offset(pageOffset(input)),
+        countRows(db, vehicles, where),
+      ]);
+      return { data, total, page: input.page, limit: input.limit };
+    }),
 
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))

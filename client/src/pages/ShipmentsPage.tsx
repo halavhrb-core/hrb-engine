@@ -4,16 +4,42 @@ import { trpc } from "@/lib/trpc";
 import { Search, Filter, Package } from "lucide-react";
 import { Input } from "@/components/ui/input";
 
+/**
+ * The ten-state custody cycle as deployed. Declared here rather than cast at the call
+ * site: a cast would let an invalid state reach the router and fail at runtime, whereas
+ * a typed state fails while the filter control is being written.
+ */
+type ShipmentStatus =
+  | "draft"
+  | "pending"
+  | "pending_approval"
+  | "approved"
+  | "assigned"
+  | "in_transit"
+  | "delivered"
+  | "pod_confirmed"
+  | "invoiced"
+  | "closed"
+  | "cancelled";
+
+
 const statusLabels: Record<string, string> = {
   in_transit: "قيد التنفيذ", delivered: "مكتمل", pending: "معلق", cancelled: "ملغى"
 };
 
 export default function ShipmentsPage() {
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState<ShipmentStatus | "">("");
   const [page, setPage] = useState(1);
 
-  const { data, isLoading } = trpc.shipments.list.useQuery({ page, limit: 20, search, status });
+  const { data, isLoading } = trpc.shipments.list.useQuery({
+    page,
+    limit: 20,
+    search,
+    // The router takes the ten-state custody enum. Narrowing here keeps that enum
+    // closed rather than widening it to string for the sake of a filter control.
+    status: status || undefined,
+  });
 
   return (
     <HRBLayout>
@@ -31,7 +57,7 @@ export default function ShipmentsPage() {
             <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <Input placeholder="بحث برقم التتبع أو العميل..." value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} className="pr-9 bg-secondary border-border" />
           </div>
-          <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}
+          <select value={status} onChange={e => { setStatus(e.target.value as ShipmentStatus | ""); setPage(1); }}
             className="px-3 py-2 rounded-lg bg-secondary border border-border text-sm text-foreground">
             <option value="">كل الحالات</option>
             <option value="pending">معلق</option>

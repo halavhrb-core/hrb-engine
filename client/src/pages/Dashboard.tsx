@@ -204,9 +204,9 @@ export default function Dashboard() {
                     <tbody>
                       {(recentShipmentsQuery.data ?? []).slice(0, 5).map(shipment => (
                         <tr key={shipment.id} className="border-t border-gray-100 hover:bg-gray-50">
-                          <td className="px-4 py-3 font-mono text-xs">{shipment.shipmentNumber}</td>
-                          <td className="px-4 py-3">{shipment.originCity || "—"}</td>
-                          <td className="px-4 py-3">{shipment.destinationCity || "—"}</td>
+                          <td className="px-4 py-3 font-mono text-xs">{shipment.trackingNumber}</td>
+                          <td className="px-4 py-3">{shipment.origin || "—"}</td>
+                          <td className="px-4 py-3">{shipment.destination || "—"}</td>
                           <td className="px-4 py-3 text-xs">{statusLabel(shipment.status)}</td>
                         </tr>
                       ))}

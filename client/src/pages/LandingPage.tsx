@@ -59,8 +59,22 @@ function LiveTicker() {
   );
 }
 
-export default function LandingPage() {
-  const [, navigate] = useLocation();
+/**
+ * App renders this with onEnter and owns the showLanding state, but the page navigated
+ * through its own router hook without telling the parent, so showLanding stayed true and
+ * the landing page could reappear over a route the user had already reached. The callback
+ * is invoked alongside every navigation away from here.
+ */
+type LandingPageProps = {
+  onEnter?: () => void;
+};
+
+export default function LandingPage({ onEnter }: LandingPageProps) {
+  const [, navigateTo] = useLocation();
+  const navigate = (path: string) => {
+    onEnter?.();
+    navigateTo(path);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col" dir="rtl">

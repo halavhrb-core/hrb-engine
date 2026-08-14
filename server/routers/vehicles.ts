@@ -107,7 +107,15 @@ export const vehiclesRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const { id, ...data } = input;
+      const { id, currentLat, currentLng, ...rest } = input;
+      // numeric columns are string-typed in Drizzle so coordinates and money never pass
+      // through a float. A latitude stored as float64 does not round-trip exactly, and
+      // GPS evidence attached to an insurance claim must be byte-stable.
+      const data = {
+        ...rest,
+        ...(currentLat === undefined ? {} : { currentLat: String(currentLat) }),
+        ...(currentLng === undefined ? {} : { currentLng: String(currentLng) }),
+      };
       await db
         .update(vehicles)
         .set(data)

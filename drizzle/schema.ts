@@ -120,7 +120,25 @@ export const vehicles = pgTable("vehicles", {
   // until 0018.
   make: varchar("make", { length: 64 }),
   color: varchar("color", { length: 32 }),
-  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+
+  // Columns the matching engine reads. See 0019.
+  currentLat: numeric("current_lat", { precision: 10, scale: 7 }),
+  currentLng: numeric("current_lng", { precision: 10, scale: 7 }),
+  // The engine's mapVehicleTypeToBodyCode reads free-text vehicle types
+  // (refrigerated, lowbed, tipper...), wider than the truck/van/pickup/trailer
+  // enum on `type`, so it is a separate column rather than a widened enum.
+  vehicleType: varchar("vehicle_type", { length: 64 }),
+  vin: varchar("vin", { length: 32 }),
+  maxPayloadKg: integer("max_payload_kg"),
+  // Marketplace exposure, private by default. The reserved matching router pinned
+  // every asset to Visibility.PUBLIC regardless of the owner's wishes, which would
+  // publish a competitor's fleet without consent. Defaulting to private means a
+  // fleet is never exposed by omission.
+  marketplaceVisibility: varchar("marketplace_visibility", {
+    length: 16,
+    enum: ["private", "network", "public"],
+  }).default("private").notNull(),
+ tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Vehicle = typeof vehicles.$inferSelect;
 
@@ -1794,4 +1812,81 @@ permissions: jsonb().$type<string[]>().default([]).notNull(),
 description: varchar({ length: 500 }),
 createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
 updatedAt: timestamp("updated_at", { mode: 'date' }).defaultNow().notNull(),
+});
+
+/**
+ * Matching engine storage. server/engine/ already held matcher.ts, reputation.ts,
+ * geo.ts, pricing.ts and visibility.ts with tests; only these tables were missing,
+ * so a complete engine and a built page could never meet. See 0019.
+ */
+export const matchRequests = pgTable("match_requests", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  requestId: varchar("request_id", { length: 32 }).notNull().unique(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  originLat: numeric("origin_lat", { precision: 10, scale: 7 }).notNull(),
+  originLng: numeric("origin_lng", { precision: 10, scale: 7 }).notNull(),
+  destLat: numeric("dest_lat", { precision: 10, scale: 7 }).notNull(),
+  destLng: numeric("dest_lng", { precision: 10, scale: 7 }).notNull(),
+  weightTon: numeric("weight_ton", { precision: 10, scale: 3 }).notNull(),
+  volumeM3: numeric("volume_m3", { precision: 10, scale: 3 }),
+  tempRequiredC: numeric("temp_required_c", { precision: 5, scale: 2 }),
+  immediateDispatch: boolean("immediate_dispatch").default(true).notNull(),
+  maxSearchRadiusKm: numeric("max_search_radius_km", { precision: 8, scale: 2 }).default("150").notNull(),
+  requiredCapabilities: jsonb("required_capabilities").default([]).notNull(),
+  status: varchar("status", {
+    length: 24,
+    enum: ["searching", "matched", "no_match", "expired", "cancelled"],
+  }).default("searching").notNull(),
+  matchCount: integer("match_count").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const matchResults = pgTable("match_results", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  requestId: varchar("request_id", { length: 32 }).notNull(),
+  assetId: varchar("asset_id", { length: 64 }).notNull(),
+  plateNo: varchar("plate_no", { length: 32 }),
+  // Deliberately distinct from the requesting tenant on match_requests: a match
+  // exists precisely because these two may differ.
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  distanceToPickupKm: numeric("distance_to_pickup_km", { precision: 10, scale: 3 }),
+  tripDistanceKm: numeric("trip_distance_km", { precision: 10, scale: 3 }),
+  priceNet: numeric("price_net", { precision: 14, scale: 2 }),
+  priceVat: numeric("price_vat", { precision: 14, scale: 2 }),
+  priceTotal: numeric("price_total", { precision: 14, scale: 2 }),
+  totalScore: numeric("total_score", { precision: 8, scale: 4 }),
+  advanceBookingOnly: boolean("advance_booking_only").default(false).notNull(),
+  status: varchar("status", {
+    length: 24,
+    enum: ["offered", "accepted", "declined", "expired", "withdrawn"],
+  }).default("offered").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const assetRatings = pgTable("asset_ratings", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  sampleId: varchar("sample_id", { length: 32 }).notNull().unique(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  assetId: varchar("asset_id", { length: 64 }),
+  scoreSatisfaction: numeric("score_satisfaction", { precision: 3, scale: 2 }),
+  scoreSpeed: numeric("score_speed", { precision: 3, scale: 2 }),
+  scoreDelivery: numeric("score_delivery", { precision: 3, scale: 2 }),
+  scoreEngagement: numeric("score_engagement", { precision: 3, scale: 2 }),
+  // Untrusted until proven. The engine weights verified samples differently.
+  verified: boolean("verified").default(false).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Reference geography, not tenant data: Riyadh's zones are the same for every carrier. */
+export const marketZones = pgTable("market_zones", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  zoneCode: varchar("zone_code", { length: 32 }).notNull().unique(),
+  labelAr: varchar("label_ar", { length: 128 }).notNull(),
+  centerLat: numeric("center_lat", { precision: 10, scale: 7 }).notNull(),
+  centerLng: numeric("center_lng", { precision: 10, scale: 7 }).notNull(),
+  radiusKm: numeric("radius_km", { precision: 8, scale: 2 }).notNull(),
+  zoneType: varchar("zone_type", { length: 32 }).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

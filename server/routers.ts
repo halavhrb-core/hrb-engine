@@ -75,8 +75,12 @@ import { insuranceClaimsRouter } from './routers/insuranceClaims';
 import { modulesRouter } from './routers/modules';
 import { auditLogsRouter } from './routers/auditLogs';
 import { auditLogRouter } from './routers/auditLog';
+import { auditReadinessRouter } from "./routers/auditReadiness";
+import { matchingRouter } from "./routers/matching";
 
 export const appRouter = router({
+  auditReadiness: auditReadinessRouter,
+  matching: matchingRouter,
   system: systemRouter,
   auth: router({
     me: publicProcedure.query(opts => opts.ctx.user),

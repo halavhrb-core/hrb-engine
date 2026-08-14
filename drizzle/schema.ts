@@ -396,6 +396,13 @@ export const journalEntries = pgTable('journal_entries', {
   totalDebit: numeric('total_debit', { precision: 15, scale: 2 }).notNull().default('0'),
   totalCredit: numeric('total_credit', { precision: 15, scale: 2 }).notNull().default('0'),
   createdBy: varchar('created_by', { length: 64 }),
+  // Segregation of duties, read by auditReadiness gate 1. varchar to match created_by,
+  // which holds an email or openId rather than a numeric id (see accounting.ts). A numeric
+  // approver could never be compared against a textual creator, so the gate would pass
+  // silently. Enforced in the database by journal_entries_creator_not_approver and
+  // journal_entries_posted_requires_approval — see 0021.
+  approvedBy: varchar('approved_by', { length: 255 }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
   postedAt: bigint('posted_at', { mode: 'number' }),
 });

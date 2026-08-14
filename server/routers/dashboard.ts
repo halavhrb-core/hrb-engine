@@ -108,7 +108,127 @@ async function buildPermittedSummary(
   };
 }
 
+/**
+ * Status breakdown for the four overview screens.
+ *
+ * CommandCenter, LiveOperations, ReportsCenter and UnifiedWorkspace all call
+ * dashboard.stats, which did not exist — the router exposed kpis, reportSummary,
+ * recentShipments and activeIncidents. Every one of those pages casts its group
+ * `as any`, so the eleven field errors underneath were suppressed and only the
+ * missing-procedure error surfaced. None of the four has ever shown a figure.
+ *
+ * This is not a second source of truth alongside kpis: both read the same tables
+ * under the same tenant predicate and the same permission gates. kpis returns flat
+ * counts; stats adds the status dimension the overview screens display and groups
+ * by entity.
+ *
+ * A group is null, never zero-filled, when the caller lacks the domain permission.
+ * Zero asserts an empty fleet; null says the caller may not know. The pages read
+ * with optional chaining and render nothing on null, which is the honest outcome.
+ */
+async function buildStatusBreakdown(
+  db: Database,
+  tenantId: string,
+  enabledModules: readonly string[],
+  permissions: readonly string[],
+) {
+  const canViewFleet = enabledModules.includes("logistics")
+    && hasDomainPermission(permissions, "fleet");
+  const canViewCrm = hasDomainPermission(permissions, "crm");
+  const canViewAccounting = hasDomainPermission(permissions, "accounting");
+
+  let shipmentStats: { total: number; inTransit: number; delivered: number } | null = null;
+  let vehicleStats: { total: number; active: number; maintenance: number } | null = null;
+  let customerStats: { total: number } | null = null;
+  let invoiceStats: { overdueCount: number; paidRevenue: number } | null = null;
+
+  if (canViewFleet) {
+    // One grouped pass per table rather than a query per status: the counts must
+    // describe the same instant, and three sequential queries can straddle a write.
+    const [shipmentRows, vehicleRows] = await Promise.all([
+      db
+        .select({ status: shipments.status, count: sql<number>`count(*)::int` })
+        .from(shipments)
+        .where(eq(shipments.tenantId, tenantId))
+        .groupBy(shipments.status),
+      db
+        .select({ status: vehicles.status, count: sql<number>`count(*)::int` })
+        .from(vehicles)
+        .where(eq(vehicles.tenantId, tenantId))
+        .groupBy(vehicles.status),
+    ]);
+    const shipmentBy = (status: string) =>
+      Number(shipmentRows.find((row) => row.status === status)?.count ?? 0);
+    const vehicleBy = (status: string) =>
+      Number(vehicleRows.find((row) => row.status === status)?.count ?? 0);
+    shipmentStats = {
+      total: shipmentRows.reduce((sum, row) => sum + Number(row.count), 0),
+      inTransit: shipmentBy("in_transit"),
+      delivered: shipmentBy("delivered"),
+    };
+    vehicleStats = {
+      total: vehicleRows.reduce((sum, row) => sum + Number(row.count), 0),
+      active: vehicleBy("active"),
+      maintenance: vehicleBy("maintenance"),
+    };
+  }
+
+  if (canViewCrm) {
+    const rows = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(customers)
+      .where(eq(customers.tenantId, tenantId));
+    customerStats = { total: Number(rows[0]?.count ?? 0) };
+  }
+
+  if (canViewAccounting) {
+    // Both figures come from one pass so the overdue count and the collected
+    // revenue cannot disagree about which invoices exist.
+    //
+    // Overdue is evaluated in the database against now(), not in Node: a comparison
+    // split across two clocks can classify an invoice as overdue on one machine and
+    // current on another. `amount` is the deployed column; `total` belongs to the
+    // unapplied MySQL generation.
+    const rows = await db
+      .select({
+        overdueCount: sql<number>`
+          COUNT(*) FILTER (
+            WHERE ${invoices.status} <> 'paid'
+              AND ${invoices.status} <> 'cancelled'
+              AND ${invoices.dueDate} IS NOT NULL
+              AND ${invoices.dueDate} < now()
+          )::int
+        `,
+        paidRevenue: sql<number>`
+          COALESCE(SUM(${invoices.amount}) FILTER (WHERE ${invoices.status} = 'paid'), 0)
+        `,
+      })
+      .from(invoices)
+      .where(eq(invoices.tenantId, tenantId));
+    invoiceStats = {
+      overdueCount: Number(rows[0]?.overdueCount ?? 0),
+      paidRevenue: Number(rows[0]?.paidRevenue ?? 0),
+    };
+  }
+
+  return { shipmentStats, vehicleStats, customerStats, invoiceStats };
+}
+
 export const dashboardRouter = router({
+  /**
+   * Status breakdown for the overview screens. Same gate as kpis: the dashboard
+   * permission opens the procedure, each group stays behind its domain permission.
+   */
+  stats: dashboardProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const tenantId = resolveTenantId(ctx.user);
+    return buildStatusBreakdown(
+      db,
+      tenantId,
+      ctx.enterpriseAccess.enabledModules,
+      ctx.enterpriseAccess.permissions,
+    );
+  }),
   /** Dashboard access opens the page; each KPI remains scoped to its domain permission. */
   kpis: dashboardProcedure.query(async ({ ctx }) => {
     const db = await requireDb();

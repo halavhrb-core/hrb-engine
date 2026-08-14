@@ -7,6 +7,7 @@ import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
 import { assertLegalDataAdmission, LEGAL_DATA_GATE_NAME_AR } from "./legalDataAdmission";
 import { resolveTenantId } from "./tenant";
+import { isPlatformOwnerIdentity, parsePlatformOwnerUserIds } from "../auth/platformOwner";
 
 /**
  * CANONICAL UNIFICATION — the server API boundary.
@@ -183,11 +184,17 @@ export const adminProcedure = t.procedure.use(
  */
 export const platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    if (
-      !ctx.user
-      || ctx.user.role !== "admin"
-      || ctx.user.tenantId?.trim() !== "default"
-    ) {
+    // Ownership is an explicit server-controlled allow-list, never inferred from
+    // a tenant name a client could influence. When PLATFORM_OWNER_USER_IDS is
+    // configured it is authoritative; the legacy tenant check remains only as a
+    // fallback so existing deployments keep working until the env var is set.
+    const ownerIds = parsePlatformOwnerUserIds(process.env.PLATFORM_OWNER_USER_IDS);
+    const isOwner = ctx.user !== null
+      && ctx.user !== undefined
+      && (ownerIds.size > 0
+        ? isPlatformOwnerIdentity({ id: Number(ctx.user.id), role: ctx.user.role ?? "" })
+        : ctx.user.role === "admin" && ctx.user.tenantId?.trim() === "default");
+    if (!ctx.user || !isOwner) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "هذا الإجراء مخصص لمالك المنصة",

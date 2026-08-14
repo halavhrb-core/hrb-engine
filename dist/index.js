@@ -4559,6 +4559,22 @@ function modulesForPlan(plan) {
   }
 }
 
+// server/auth/platformOwner.ts
+var PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS";
+function parsePlatformOwnerUserIds(value) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const candidate of value?.split(",") ?? []) {
+    const normalized = candidate.trim();
+    if (!/^[1-9]\d*$/.test(normalized)) continue;
+    const id = Number(normalized);
+    if (Number.isSafeInteger(id)) ids.add(id);
+  }
+  return ids;
+}
+function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
+  return identity.role === "admin" && Number.isSafeInteger(identity.id) && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
+}
+
 // server/_core/trpc.ts
 var t = initTRPC.context().create({
   transformer: superjson,
@@ -4670,7 +4686,9 @@ var adminProcedure = t.procedure.use(
 );
 var platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    if (!ctx.user || ctx.user.role !== "admin" || ctx.user.tenantId?.trim() !== "default") {
+    const ownerIds = parsePlatformOwnerUserIds(process.env.PLATFORM_OWNER_USER_IDS);
+    const isOwner = ctx.user !== null && ctx.user !== void 0 && (ownerIds.size > 0 ? isPlatformOwnerIdentity({ id: Number(ctx.user.id), role: ctx.user.role ?? "" }) : ctx.user.role === "admin" && ctx.user.tenantId?.trim() === "default");
+    if (!ctx.user || !isOwner) {
       throw new TRPCError5({
         code: "FORBIDDEN",
         message: "\u0647\u0630\u0627 \u0627\u0644\u0625\u062C\u0631\u0627\u0621 \u0645\u062E\u0635\u0635 \u0644\u0645\u0627\u0644\u0643 \u0627\u0644\u0645\u0646\u0635\u0629"

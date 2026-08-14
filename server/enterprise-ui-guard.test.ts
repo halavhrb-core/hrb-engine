@@ -148,7 +148,16 @@ describe("enterprise production guards", () => {
     const modulesRouter = source("server/routers/modules.ts");
 
     expect(trpc).toContain("platformOwnerProcedure");
-    expect(trpc).toContain('ctx.user.tenantId?.trim() !== "default"');
+
+    // Platform ownership is an explicit server-controlled allow-list
+    // (PLATFORM_OWNER_USER_IDS), recovered from consolidation/hrb-final-unified-v1.
+    // Deriving ownership from a tenant name alone is weaker: the tenant reference
+    // travels in the session, so anything that can influence it can claim the
+    // platform-owner boundary. The tenant check survives only as a fallback for
+    // deployments that have not set the variable yet.
+    expect(trpc).toContain("parsePlatformOwnerUserIds(process.env.PLATFORM_OWNER_USER_IDS)");
+    expect(trpc).toContain("isPlatformOwnerIdentity(");
+    expect(trpc).toContain('ctx.user.tenantId?.trim() === "default"');
     expect(modulesRouter).toContain("listTenants: platformOwnerProcedure");
     expect(modulesRouter).toContain("tenantConfig: platformOwnerProcedure");
     expect(modulesRouter).toContain("setEnabledModules: platformOwnerProcedure");

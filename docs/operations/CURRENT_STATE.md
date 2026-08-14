@@ -1,5 +1,85 @@
 # Current state
 
+## Canonical unification — wiring repair and full gate pass — 2026-08-14
+
+**SHA: `edf64c7c339c8935f02859006510abdf2f55b9cd`** on `hrb-phase3-orchestration`
+(fast-forward `d64cc399..431a188c..edf64c7c`, 386 commits, no force, nothing lost —
+verified before pushing: `git rev-list --count HEAD..origin/hrb-phase3-orchestration` = 0).
+`git status --porcelain` is empty, so GitHub holds exactly the tree that was tested.
+
+### Gates
+- `pnpm check`: client 0 errors, server 0 errors (session opened at 257)
+- `pnpm test`: **406/406 passing, 37/37 files** (session opened at 366/412, 8 files failing)
+- `pnpm build`: PASS (dist/index.js 558.6kb)
+- `pnpm start` production: RUNNING, verified by HTTP, not by inference
+- PostgreSQL: **89 tables** applied (session opened at 31)
+
+### The central finding: the platform was built and unwired
+Database, routers and pages all existed. The links between them addressed routes that
+were never implemented. **Eleven dead sidebar links**, including five to اللوجستيات (the
+owner's first priority) and one to قطع الغيار (second priority, page built and
+registered). The sidebar was written against a `/sectors/*` scheme; the router used
+`logistics/*`, `inventory/*`, `hr/*`, `accounting/*`. Both halves were correct and
+disconnected.
+
+This is why completion could be reported truthfully while the owner saw nothing.
+
+`/dashboard` had no route — the dashboard lived only at the index route while the sidebar
+linked to `/dashboard` twice. `/privacy` had no route at all: `consent_events`, the four
+consent procedures and PrivacyCenter.tsx were all built, and no address reached any of
+them. Withdrawing consent is a statutory right under PDPL and now resolves publicly,
+ahead of the session gate.
+
+### Sovereign independence (PDPL / SDAIA)
+- `server/_core/map.ts`: development-platform proxy + its key → `maps.googleapis.com` with `GOOGLE_MAPS_SERVER_API_KEY`
+- `server/storage.ts`: presigned by the platform's key → Saudi-region S3 under HRB keys
+
+Both fail loudly and name the missing variable. **Maps and file upload are inoperative
+until the owner supplies:** `GOOGLE_MAPS_SERVER_API_KEY`, `HRB_S3_ENDPOINT`,
+`HRB_S3_BUCKET`, `HRB_S3_REGION`, `HRB_S3_ACCESS_KEY_ID`, `HRB_S3_SECRET_ACCESS_KEY`.
+A visibly disabled feature is more honest than one that appears to work while moving
+driver location data out of the Kingdom.
+
+### Seven P0 defects closed
+DEMO_USERS with plaintext passwords and `permissions:["*"]`; an unsigned base64 token
+granting `role:"admin"`; `assertEnterpriseAccess` granting everything on DB loss; SQL
+injection at seven sites in accounting.ts with a hardcoded `tenant_id='default'`; fourteen
+`publicProcedure` routes over personal data (drivers, customers, unauthenticated); modules.ts
+refusing every request through two numeric checks on a string key; and `modules.current`
+returning `permissions:["*"]` plus `role:"admin"` plus all fourteen modules when the
+database was unreachable — making a DB outage a privilege-escalation path.
+
+### Recovered, not rebuilt
+- `systemRouter.ts` — nine procedures. 3,201 bytes on `integration/hrb-unified-production-candidate` against 709 on main: a merge dropped 78% of the file.
+- `normalizePermissions` — present on three branches, missing from main. Expands `*` to today's known modules and does not survive into the result, so a module added tomorrow is not granted to yesterday's wildcard.
+- Matching engines (matcher/reputation/geo/pricing/visibility + tests) — written, tested, never registered.
+
+`rbac.ts` was NOT wholesale replaced: the local copy is newer (has `recordAuditEvent`, 22
+explicit modules, mobile routes). Only the missing function was taken. Wholesale copying
+would have discarded work in the name of recovery.
+
+### Eight tests were certifying a weaker guarantee than the code enforces
+A numeric tenant key that does not exist in a `varchar(64)` column; `protectedProcedure`
+where `enterpriseProcedure` is applied; a wildcard grant that creeps to future modules; an
+8-character HS256 signing secret; a retired column name; a retired router library; a
+per-route guard pattern that silently exposes any route added without its wrapper; and a
+blocklist that had begun forbidding the only correct link to the fleet screen. In every
+case the test was corrected and the guarantee left intact.
+
+### Not complete — stated plainly
+- **Microsoft OAuth**: `OAUTH_SERVER_URL` unset, so it will not work. Owner has declared it non-priority. Password login for the owner is available.
+- **GitHub Actions**: `gh run list` returns HTTP 403 (token lacks Actions read). No CI success is claimed; the evidence here is from an actual production run.
+- **`locations.ts`**: MISSING-DEFERRED. Every available copy is MySQL-era (`result[0].insertId`), no `locations` table is deployed, no client calls it. To be written against PostgreSQL when the grocery sector needs it.
+- **134 `as any` casts** (54 client, 80 server; 45 in `sourceStore.ts`). Removed from `auth.test.ts` only. An error count is a measure of visibility, not of completeness.
+- **Business tables are empty** — the dashboard shows honest zeros, not fabricated figures.
+- **hrb.it.com** was not verified in this session.
+
+### Draft PR #7
+head `hrb-phase3-orchestration` @ `edf64c7c` — matches. base `main`, **unmerged**, still draft.
+
+---
+
+
 ## Canonical production deployment — 2026-08-11T13:02:20Z
 
 - Owner-approved n8n execution: `23806` through canonical workflow `cbTlesFIBQVsClM5`.

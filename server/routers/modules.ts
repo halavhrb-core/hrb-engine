@@ -119,23 +119,27 @@ export const modulesRouter = router({
   current: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
-      // Demo mode: return full access when no DB is available
-      return {
-        tenant: {
-          id: 1,
-          code: "BURQ",
-          name: "برق غيث اللوجستية",
-          plan: "enterprise",
-          status: "active",
-        },
-        enabledModules: ["admin","dashboard","logistics","inventory","accounting","hr","crm","documents","analytics","monitoring","projects","retail","settings","integrations"] as string[],
-        catalog: ENTERPRISE_MODULE_CATALOG,
-        access: {
-          role: ctx.user.role || "admin",
-          permissions: ["*"],
-        },
-        isDemo: true,
-      };
+      // This branch previously returned all fourteen modules, permissions ["*"], a
+      // hardcoded tenant named "برق غيث اللوجستية", and role: ctx.user.role || "admin",
+      // so a caller with no role became an administrator whenever the database was
+      // unreachable. That makes taking the database down a profitable attack rather
+      // than an outage: an attacker who can exhaust connections gains owner-level
+      // access to the control room.
+      //
+      // It is the fourth instance of the same pattern in this repository, after
+      // DEMO_USERS in auth/router.ts, the unsigned token branch in _core/context.ts,
+      // and the open branch in assertEnterpriseAccess. The pattern is an architectural
+      // decision that the platform should keep working without a database; that is
+      // defensible in development and indefensible in production, and the two were
+      // never distinguished.
+      //
+      // The compiler had been reporting this as a type error in Layout.tsx — string[]
+      // not assignable to ModuleCode[] — and the `as string[]` cast existed to silence
+      // it. See release-evidence/TYPE_SUPPRESSION_CENSUS.md.
+      throw new TRPCError({
+        code: "SERVICE_UNAVAILABLE",
+        message: "قاعدة البيانات غير متاحة — لا يمكن تحديد الوحدات المفعّلة",
+      });
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
@@ -175,10 +179,20 @@ export const modulesRouter = router({
     .input(z.object({ route: z.string().min(1).max(512) }))
     .query(async ({ ctx, input }) => {
       const module = getModuleForRoute(input.route);
-      // Demo mode: allow all routes when user is authenticated
       const db = await getDb();
       if (!db) {
-        return { allowed: true, module };
+        // This is the gate RouteGuard consults before rendering any page. Returning
+        // allowed: true when the database is unreachable opened every route in the
+        // platform — including the owner control room and the privacy centre — to any
+        // authenticated caller, because authentication is not authorisation.
+        //
+        // Failing closed here means an outage locks the platform rather than unlocking
+        // it. That is the correct direction for a permission check: a gate that cannot
+        // read its rules must not assume permission.
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "قاعدة البيانات غير متاحة — لا يمكن التحقق من صلاحية الوصول",
+        });
       }
       const allowed = await checkRouteAccess(
         ctx.user.role,

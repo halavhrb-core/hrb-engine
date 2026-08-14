@@ -7,13 +7,17 @@ import { drizzle } from "drizzle-orm/node-postgres";
 // after `pnpm build && pnpm start` — the compile gate cannot see it, which is why
 // a green type check is not evidence that the server runs.
 import pg from "pg";
+// The value comes from the default export (ESM-safe); the TYPE comes from a
+// type-only import, which is erased at compile time and therefore adds no runtime
+// require of a named CommonJS export.
+import type { Pool as PgPool } from "pg";
 const { Pool } = pg;
 import { sql } from "drizzle-orm";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';
 
 let _db: ReturnType<typeof drizzle> | null = null;
-let _pool: Pool | null = null;
+let _pool: PgPool | null = null;
 
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {

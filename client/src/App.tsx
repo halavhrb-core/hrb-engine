@@ -13,6 +13,7 @@ const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
@@ -217,6 +218,39 @@ function AppContent() {
     navigate(path);
   };
 
+  // Public addresses, resolved before the session gate.
+  //
+  // Authentication here is application STATE, not a route: the component returned
+  // <LandingPage /> or <Login /> ahead of <Routes>, so no URL existed for either.
+  // Two consequences followed.
+  //
+  // First, PrivacyCenter had no route at all. Its table (consent_events), its
+  // procedures (consentPolicy, consentStatus, grantConsent, revokeConsent,
+  // recovered from systemRouter on another branch) and the page itself were all
+  // built — and a data subject could not reach any of it. Withdrawing consent is a
+  // statutory right under PDPL; a right with no address cannot be exercised. It is
+  // public because someone wanting to read the policy or withdraw consent may well
+  // be unable to sign in, and gating a statutory right behind a session empties it.
+  //
+  // Second, /login was not an address either, so a login link could not be sent,
+  // bookmarked, or returned to after an OAuth callback.
+  //
+  // Added as routes ahead of the state gate rather than by restructuring the gate:
+  // an addition, not a replacement, so the existing flow is untouched.
+  const publicPath = window.location.pathname;
+
+  if (publicPath === "/privacy") {
+    return (
+      <Suspense fallback={<Loading />}>
+        <PrivacyCenter />
+      </Suspense>
+    );
+  }
+
+  if (!isLoggedIn && publicPath === "/login") {
+    return <Login onLogin={handleLogin} />;
+  }
+
   if (showLanding && !isLoggedIn) {
     return <LandingPage onEnter={() => setShowLanding(false)} />;
   }
@@ -230,6 +264,24 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />
+          {/*
+            Explicit /dashboard alongside the index route.
+
+            HRBLayout's sidebar carries two links to "/dashboard" — "لوحة التحكم"
+            and "الرئيسية" — and no route answered that path: the dashboard was
+            only reachable at "/". Both buttons therefore led nowhere. The
+            dashboard was never missing; the only two ways to reach it pointed at
+            an address that did not exist, which is why it appeared absent.
+
+            Registered as its own path rather than by repointing the sidebar at
+            "/", because /dashboard is an address that can be bookmarked and
+            shared while "/" is ambiguous, and because both the sidebar and the
+            routing test already expected it to exist — the intent was there and
+            simply had not been carried out. The index route stays so opening the
+            root still works.
+          */}
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="subscriber" element={<SubscriberDashboard />} />

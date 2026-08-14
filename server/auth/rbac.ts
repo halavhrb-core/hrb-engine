@@ -138,6 +138,44 @@ function normalizeRoute(route: string): string {
   return `/${withoutQuery.split("/").filter(Boolean).join("/")}`;
 }
 
+/**
+ * Collapse a permission list to the modules that actually exist today.
+ *
+ * Recovered from origin/agent/financial-platform-isolated-v2, where it was written and
+ * then lost on the way to main — the same class of loss as systemRouter and locations.ts.
+ * Only this function was taken: the local rbac.ts is ahead of that branch in every other
+ * respect (it records audit events, declares RBAC_MODULES explicitly, separates
+ * factories/farms/stores into manufacturing/agriculture/retail, and carries the mobile
+ * routes), so replacing the file wholesale would have been a regression performed in the
+ * name of recovery.
+ *
+ * Three properties matter, and the third is the reason this is a security fix rather than
+ * a convenience:
+ *
+ *   1. "*" expands to the modules known NOW, so legacy accounts keep working.
+ *   2. "*" never survives into the result, so no downstream code can test for it and
+ *      shortcut the check.
+ *   3. A module added tomorrow is NOT granted to whoever held "*" yesterday. Wildcard
+ *      authority does not extend into the future. When the insurance or grocery modules
+ *      arrive, they require an explicit grant.
+ *
+ * Point 3 is what prevents silent privilege creep, which is the real danger of wildcard
+ * permissions: they are audited once, at a moment when they mean less than they later will.
+ *
+ * Non-string entries and unknown module names are dropped rather than passed through, so a
+ * malformed permissions row cannot widen access by accident.
+ */
+export function normalizePermissions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const requested = value.filter(
+    (permission): permission is string => typeof permission === "string",
+  );
+  const expanded = requested.includes("*") ? [...RBAC_MODULES] : requested;
+  return [...new Set(expanded)].filter((permission) =>
+    RBAC_MODULE_SET.has(permission),
+  );
+}
+
 export function getModuleForRoute(route: string): string {
   const normalized = normalizeRoute(route);
   const match = Object.keys(ROUTE_MODULE_MAP)

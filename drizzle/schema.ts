@@ -115,6 +115,11 @@ export const vehicles = pgTable("vehicles", {
   assignedDriverId: integer("assigned_driver_id"),
   // See the note on tenantId in the users table above: the column is deployed,
   // it was only missing from this definition.
+
+  // Both collected by the add-vehicle form and discarded for want of a column
+  // until 0018.
+  make: varchar("make", { length: 64 }),
+  color: varchar("color", { length: 32 }),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Vehicle = typeof vehicles.$inferSelect;
@@ -152,6 +157,11 @@ export const customers = pgTable("customers", {
     enum: ["active", "suspended", "blocked", "inactive"],
   }).default("active").notNull(),
   createdAt: timestamp("createdat").defaultNow().notNull(),
+
+  // Buyer commercial registration, required on B2B invoices under Saudi
+  // e-invoicing rules. Unique per tenant rather than globally: two organisations
+  // may legitimately share a customer. See 0018.
+  commercialRegNo: varchar("commercial_reg_no", { length: 20 }),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Customer = typeof customers.$inferSelect;
@@ -214,6 +224,10 @@ export const shipments = pgTable("shipments", {
   insuredValue: numeric("insured_value", { precision: 14, scale: 2 }),
   createdAt: timestamp("createdat").defaultNow().notNull(),
   deliveredAt: timestamp("deliveredat"),
+
+  // Cargo class. Carrier liability cover is priced and excluded by cargo class,
+  // so a claim on a shipment of unknown class cannot be assessed. See 0018.
+  cargoType: varchar("cargo_type", { length: 64 }),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Shipment = typeof shipments.$inferSelect;

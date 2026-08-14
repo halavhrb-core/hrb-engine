@@ -82,7 +82,23 @@ echo "=== migrations ==="
 BEFORE="$(docker exec hrb-postgres psql -U "$DB_USER" -d "$DB_NAME" -tAc \
   "select count(*) from information_schema.tables where table_schema='public'")"
 echo "TABLES_BEFORE=$BEFORE"
+# drizzle/ carries two generations. Seven files are MySQL output that quotes every
+# identifier with backticks, which PostgreSQL rejects outright ("syntax error at or
+# near `"). They are dead artefacts of the abandoned MySQL generation, superseded by
+# 0000_postgresql_baseline.sql onward. Detected by content rather than by a name list,
+# so a newly added MySQL file cannot slip through and a renamed one cannot break this.
+# Verified locally: applying the PostgreSQL set to an empty database yields exactly the
+# same 89 tables as the working database.
 for f in $(ls -1 drizzle/*.sql 2>/dev/null | sort); do
+  # Backticks inside -- comments are prose; only backticks in actual statements mean
+  # MySQL. Testing the whole file wrongly skipped five valid PostgreSQL migrations
+  # (owner credential, sessions, insurance link, audit readiness, journal approval)
+  # because their comments quote identifiers — which would have deployed 84 tables
+  # instead of 89, taking the owner account and the insurance link with it.
+  if sed 's/--.*$//' "$f" | grep -q '`'; then
+    echo "-- skipping $(basename "$f") (MySQL generation, not applicable to PostgreSQL)"
+    continue
+  fi
   echo "-- applying $(basename "$f")"
   docker exec -i hrb-postgres psql -U "$DB_USER" -d "$DB_NAME" -v ON_ERROR_STOP=1 < "$f" >/dev/null
 done

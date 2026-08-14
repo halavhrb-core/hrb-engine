@@ -4,7 +4,8 @@ import { trpc } from '@/lib/trpc';
 import { EmptyState } from '@/components/EmptyState';
 
 export default function Fleet() {
-  const { data: vehicles, isLoading, refetch } = trpc.vehicles.list.useQuery();
+  const { data, isLoading, refetch } = trpc.vehicles.list.useQuery({ page: 1, limit: 50 });
+  const vehicles = data?.data;
   const createMutation = trpc.vehicles.create.useMutation({ onSuccess: () => { refetch(); setShowForm(false); setSuccessMsg('تمت إضافة المركبة بنجاح'); setTimeout(() => setSuccessMsg(''), 3000); } });
   const [showForm, setShowForm] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -17,7 +18,7 @@ export default function Fleet() {
     createMutation.mutate({ plateNumber, vehicleType: form.type, make: form.make || undefined, model: form.model || undefined, year: form.year ? parseInt(form.year) : undefined, color: form.color || undefined });
   };
 
-  const filtered = (vehicles ?? []).filter(v => !searchQuery || v.plateNumber?.includes(searchQuery) || v.vehicleType?.includes(searchQuery));
+  const filtered = (vehicles ?? []).filter(v => !searchQuery || v.plateNumber?.includes(searchQuery) || v.type?.includes(searchQuery));
   const statusLabel = (s: string | null) => ({ active: 'نشطة', maintenance: 'صيانة', inactive: 'متوقفة', decommissioned: 'خارج الخدمة' }[s ?? ''] ?? s ?? '—');
   const statusColor = (s: string | null) => ({ active: 'bg-green-100 text-green-800', maintenance: 'bg-yellow-100 text-yellow-800', inactive: 'bg-gray-100 text-gray-800' }[s ?? ''] ?? 'bg-gray-100 text-gray-600');
 
@@ -34,7 +35,7 @@ export default function Fleet() {
        filtered.length === 0 ? <EmptyState icon="truck" title="لا توجد مركبات" description="أضف أول مركبة لبدء إدارة أسطولك" action={<button onClick={() => setShowForm(true)} className="bg-blue-600 text-white px-4 py-2 rounded-lg">إضافة مركبة</button>} /> :
        <div className="bg-white rounded-xl shadow overflow-hidden"><table className="w-full text-sm">
         <thead className="bg-gray-50"><tr><th className="px-4 py-3 text-right font-medium text-gray-600">اللوحة</th><th className="px-4 py-3 text-right font-medium text-gray-600">النوع</th><th className="px-4 py-3 text-right font-medium text-gray-600">الشركة</th><th className="px-4 py-3 text-right font-medium text-gray-600">الموديل</th><th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th></tr></thead>
-        <tbody>{filtered.map(v => <tr key={v.id} className="border-t hover:bg-gray-50 transition-colors"><td className="px-4 py-3 font-medium">{v.plateNumber}</td><td className="px-4 py-3">{v.vehicleType}</td><td className="px-4 py-3">{v.make ?? '—'}</td><td className="px-4 py-3">{v.model ?? '—'}</td><td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColor(v.status)}`}>{statusLabel(v.status)}</span></td></tr>)}</tbody>
+        <tbody>{filtered.map(v => <tr key={v.id} className="border-t hover:bg-gray-50 transition-colors"><td className="px-4 py-3 font-medium">{v.plateNumber}</td><td className="px-4 py-3">{v.type}</td><td className="px-4 py-3">{v.make ?? '—'}</td><td className="px-4 py-3">{v.model ?? '—'}</td><td className="px-4 py-3"><span className={`px-2 py-1 rounded-full text-xs font-medium ${statusColor(v.status)}`}>{statusLabel(v.status)}</span></td></tr>)}</tbody>
        </table></div>}
 
       {showForm && <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowForm(false)}><div className="bg-white rounded-xl p-6 w-full max-w-md space-y-4" onClick={e => e.stopPropagation()}>

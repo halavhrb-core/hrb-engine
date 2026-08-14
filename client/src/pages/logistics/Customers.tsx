@@ -12,7 +12,7 @@ const initialForm = {
 };
 
 export default function Customers() {
-  const customersQuery = trpc.customers.list.useQuery(undefined, { retry: 1 });
+  const customersQuery = trpc.customers.list.useQuery({ page: 1, limit: 50 }, { retry: 1 });
   const createMutation = trpc.customers.create.useMutation({
     onSuccess: async () => {
       await customersQuery.refetch();
@@ -22,7 +22,7 @@ export default function Customers() {
   });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
-  const customers = customersQuery.data ?? [];
+  const customers = customersQuery.data?.data ?? [];
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();

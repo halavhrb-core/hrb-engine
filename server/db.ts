@@ -1,6 +1,13 @@
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
-import { Pool } from "pg";
+// `pg` is CommonJS. A named import works under tsx in development but breaks the
+// production ESM bundle at startup: "Named export 'Pool' not found". The default
+// import is the form that works in both, so development and production load the
+// same driver the same way. This is exactly the class of defect that only appears
+// after `pnpm build && pnpm start` — the compile gate cannot see it, which is why
+// a green type check is not evidence that the server runs.
+import pg from "pg";
+const { Pool } = pg;
 import { sql } from "drizzle-orm";
 import { InsertUser, users } from "../drizzle/schema";
 import { ENV } from './_core/env';

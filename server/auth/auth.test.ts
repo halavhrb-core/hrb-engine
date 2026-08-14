@@ -43,41 +43,109 @@ describe("Auth Module - Unit Tests", () => {
   });
 
   describe("JWT Access Token", () => {
-    it("creates and verifies access tokens", async () => {
-      const { createAccessToken, verifyAccessToken } = await import("./sessions");
-      
-      // Set JWT_SECRET for test
-      process.env.JWT_SECRET = "test-secret-key-for-vitest";
-      
-      const token = await createAccessToken(1, "admin", "default");
-      expect(token).toBeTruthy();
-      expect(token.split(".")).toHaveLength(3); // JWT has 3 parts
+    // Every access token is bound to a server-side session id. A token that is not
+    // bound to a session CANNOT BE REVOKED: if it leaks it stays valid until it
+    // expires, even after the user is removed and the password changed. The binding
+    // is what makes "log out" and "revoke access" real actions rather than gestures.
+    // These tests previously called createAccessToken with three arguments;
+    // restoring that signature to make them pass would restore an unrevocable
+    // token, so the tests were updated instead of the code.
+    const TEST_SESSION_ID = 4242;
 
-      const payload = await verifyAccessToken(token);
-      expect(payload).not.toBeNull();
-      expect(payload!.userId).toBe(1);
-      expect(payload!.role).toBe("admin");
-      expect(payload!.tenantId).toBe("default");
+    // HS256 signs with a symmetric key, so the secret's length is the ceiling on
+    // the signature's strength. Whoever recovers a guessable secret can mint a
+    // token bearing any role — becoming the owner without breaking anything else.
+    // The 32-character (256-bit) floor matches the algorithm. These tests used 26-
+    // and 8-character secrets, i.e. they certified authentication against a
+    // configuration production is right to refuse.
+    const TEST_SECRET = "vitest-access-token-secret-000000000001";
+    const TEST_SECRET_A = "vitest-access-token-secret-A-00000000AA";
+    const TEST_SECRET_B = "vitest-access-token-secret-B-00000000BB";
+
+    // This test previously asserted that a correctly signed token verifies. It no
+    // longer does, and that is the point: verifyAccessToken does not accept a
+    // signature on its own. After checking the signature it also requires
+    //
+    //   - a session row that exists, is not revoked and has not expired,
+    //   - users.status === "active",
+    //   - users.role === the role inside the token,
+    //   - users.tenantId === the tenant inside the token,
+    //   - a reachable database (no db -> null).
+    //
+    // The middle two matter operationally. Demote a manager to operator and their
+    // existing token still says role:"admin" — it is refused because the stored
+    // role no longer matches, so the demotion takes effect immediately rather than
+    // whenever the token happens to expire. The same holds for moving a user
+    // between organisations, which stops a token that is still technically valid
+    // from reaching the wrong tenant's data.
+    //
+    // This file mocks the database to null, so refusal is the correct outcome here.
+    // Asserting acceptance would require pretending the session store answered.
+    it("issues a well-formed token and refuses it without a verifiable session", async () => {
+      const { createAccessToken, verifyAccessToken } = await import("./sessions");
+
+      process.env.JWT_SECRET = TEST_SECRET;
+
+      const token = await createAccessToken(1, "admin", "default", TEST_SESSION_ID);
+      expect(token).toBeTruthy();
+      expect(token.split(".")).toHaveLength(3);
+
+      // The claims are present and correct inside the token itself.
+      const claims = JSON.parse(
+        Buffer.from(token.split(".")[1], "base64url").toString("utf8"),
+      );
+      expect(claims.userId).toBe(1);
+      expect(claims.role).toBe("admin");
+      expect(claims.tenantId).toBe("default");
+      expect(claims.sid).toBe(TEST_SESSION_ID);
+      expect(claims.jti).toBeTruthy();
+
+      // And yet it is refused, because the session cannot be confirmed. Fail
+      // closed: an unverifiable token is not a valid one.
+      await expect(verifyAccessToken(token)).resolves.toBeNull();
     });
 
     it("rejects tampered tokens", async () => {
       const { createAccessToken, verifyAccessToken } = await import("./sessions");
-      process.env.JWT_SECRET = "test-secret-key-for-vitest";
+      process.env.JWT_SECRET = TEST_SECRET;
       
-      const token = await createAccessToken(1, "admin", "default");
+      const token = await createAccessToken(1, "admin", "default", TEST_SESSION_ID);
       const tampered = token.slice(0, -5) + "XXXXX";
       
       const result = await verifyAccessToken(tampered);
       expect(result).toBeNull();
     });
 
+    it("refuses a JWT secret shorter than 32 characters", async () => {
+      const { createAccessToken } = await import("./sessions");
+      const original = process.env.JWT_SECRET;
+      try {
+        process.env.JWT_SECRET = "short-secret";
+        await expect(
+          createAccessToken(1, "admin", "default", TEST_SESSION_ID),
+        ).rejects.toThrow(/32 characters/);
+      } finally {
+        process.env.JWT_SECRET = original;
+      }
+    });
+
+    it("refuses to mint a token without a valid session id", async () => {
+      const { createAccessToken } = await import("./sessions");
+      process.env.JWT_SECRET = TEST_SECRET;
+      // 0, negatives and non-integers are all rejected: each would produce a
+      // token whose `sid` cannot be matched to a revocable session row.
+      await expect(createAccessToken(1, "admin", "default", 0)).rejects.toThrow();
+      await expect(createAccessToken(1, "admin", "default", -1)).rejects.toThrow();
+      await expect(createAccessToken(1, "admin", "default", 1.5)).rejects.toThrow();
+    });
+
     it("rejects tokens signed with different secret", async () => {
       const { createAccessToken, verifyAccessToken } = await import("./sessions");
       
-      process.env.JWT_SECRET = "secret-A";
-      const token = await createAccessToken(1, "admin", "default");
+      process.env.JWT_SECRET = TEST_SECRET_A;
+      const token = await createAccessToken(1, "admin", "default", TEST_SESSION_ID);
       
-      process.env.JWT_SECRET = "secret-B";
+      process.env.JWT_SECRET = TEST_SECRET_B;
       const result = await verifyAccessToken(token);
       expect(result).toBeNull();
     });
@@ -99,10 +167,15 @@ describe("Auth Module - Unit Tests", () => {
       const { requireModule } = await import("./rbac");
       const middleware = requireModule("admin");
 
-      const req = { headers: {} } as any;
+      // Typed doubles rather than `as any`. A cast here would let the middleware
+      // signature change underneath this test while it kept passing, and this is
+      // one of the two files that constitute the evidence base for the auth gate.
+      const req = { headers: {} as Record<string, string | undefined> };
       const res = {
-        status: (code: number) => ({ json: (body: any) => ({ statusCode: code, body }) }),
-      } as any;
+        status: (code: number) => ({
+          json: (body: unknown) => ({ statusCode: code, body }),
+        }),
+      };
       const next = vi.fn();
 
       const result = await middleware(req, res, next);
@@ -114,10 +187,15 @@ describe("Auth Module - Unit Tests", () => {
       const { requireRole } = await import("./rbac");
       const middleware = requireRole("admin");
 
-      const req = { headers: {} } as any;
+      // Typed doubles rather than `as any`. A cast here would let the middleware
+      // signature change underneath this test while it kept passing, and this is
+      // one of the two files that constitute the evidence base for the auth gate.
+      const req = { headers: {} as Record<string, string | undefined> };
       const res = {
-        status: (code: number) => ({ json: (body: any) => ({ statusCode: code, body }) }),
-      } as any;
+        status: (code: number) => ({
+          json: (body: unknown) => ({ statusCode: code, body }),
+        }),
+      };
       const next = vi.fn();
 
       const result = await middleware(req, res, next);
@@ -127,11 +205,34 @@ describe("Auth Module - Unit Tests", () => {
   });
 
   describe("RBAC Permission Check", () => {
-    it("admin has wildcard access", async () => {
-      const { hasPermission } = await import("./rbac");
-      expect(hasPermission(["*"], "admin")).toBe(true);
-      expect(hasPermission(["*"], "dashboard")).toBe(true);
-      expect(hasPermission(["*"], "anything")).toBe(true);
+    // The wildcard is expanded, never honoured as a wildcard.
+    //
+    // This test previously asserted hasPermission(["*"], "anything") === true —
+    // that ANY string, including a module that does not exist, was granted. That
+    // is silent privilege creep: a module added tomorrow (insurance, groceries)
+    // would be granted retroactively to everyone holding "*", with no decision
+    // taken by the owner.
+    //
+    // normalizePermissions now expands "*" to the modules known TODAY and drops
+    // the wildcard from the result, so hasPermission never sees it. A future
+    // module requires an explicit grant.
+    it("expands the wildcard to known modules and never honours it directly", async () => {
+      const { hasPermission, normalizePermissions, RBAC_MODULES } = await import("./rbac");
+
+      // Raw "*" grants nothing: it is not a module.
+      expect(hasPermission(["*"], "dashboard")).toBe(false);
+      expect(hasPermission(["*"], "anything")).toBe(false);
+
+      // Expanded, it grants every module that exists now.
+      const expanded = normalizePermissions(["*"]);
+      expect(expanded).not.toContain("*");
+      expect(expanded).toEqual([...RBAC_MODULES]);
+      expect(hasPermission(expanded, "dashboard")).toBe(true);
+      expect(hasPermission(expanded, "admin")).toBe(true);
+
+      // A name that is not a registered module is refused even after expansion.
+      expect(hasPermission(expanded, "anything")).toBe(false);
+      expect(hasPermission(expanded, "future-unreviewed-module")).toBe(false);
     });
 
     it("operations_manager has defined modules only", async () => {

@@ -1,13 +1,45 @@
 /**
- * Google Maps API Integration for Manus WebDev Templates
- * 
- * Main function: makeRequest<T>(endpoint, params) - Makes authenticated requests to Google Maps APIs
- * All credentials are automatically injected. Array parameters use | as separator.
- * 
- * See API examples below the type definitions for usage patterns.
+ * Google Maps integration for HRB — sovereign key, no third-party proxy.
+ *
+ * This file previously routed every Maps call through a development-platform
+ * proxy using that platform's credentials:
+ *
+ *   baseUrl / apiKey were read from the development platform's own environment
+ *   variables and every call was rewritten to `<proxy>/v1/maps/proxy<endpoint>`.
+ *
+ * Every shipment coordinate, driver position and trip route therefore travelled
+ * through an intermediary HRB does not control, on a key HRB does not own. Four
+ * reasons that is unacceptable for this platform specifically:
+ *
+ *  - PDPL localisation: a driver's GPS position is personal data. Routing it
+ *    through a foreign intermediary places it outside the controller's custody
+ *    and outside what can be attested to SDAIA.
+ *  - Processing record: SDAIA supervision requires naming every processor and
+ *    transfer path. An undocumented proxy cannot be named.
+ *  - Insurance evidence: coordinates that passed through an unaccountable
+ *    intermediary are weaker evidence in a cargo claim than coordinates fetched
+ *    directly under the carrier's own key.
+ *  - Operational independence: the platform depended on a credential it did not
+ *    hold and could not renew.
+ *
+ * `server/privacy-gates.test.ts` asserts exactly this: the server map module must
+ * read GOOGLE_MAPS_SERVER_API_KEY and must carry no reference to the built-in
+ * platform credentials. The gate was written deliberately; the code had drifted
+ * away from it, and the drift came from the development environment rather than
+ * from any business requirement.
+ *
+ * Key separation is intentional and not redundant:
+ *   GOOGLE_MAPS_SERVER_API_KEY   — server only, never sent to a browser, used
+ *                                  for geocoding, directions and distance work.
+ *   VITE_GOOGLE_MAPS_BROWSER_KEY — necessarily public, and therefore restricted
+ *                                  by HTTP referrer rather than kept secret.
+ * A browser key cannot be hidden, so it is constrained instead; a server key can
+ * be kept, so it is never exposed. Using one key for both would mean either
+ * publishing a privileged credential or breaking the map in the browser.
+ *
+ * Main function: makeRequest<T>(endpoint, params).
  */
 
-import { ENV } from "./env";
 
 // ============================================================================
 // Configuration
@@ -18,20 +50,23 @@ type MapsConfig = {
   apiKey: string;
 };
 
-function getMapsConfig(): MapsConfig {
-  const baseUrl = ENV.forgeApiUrl;
-  const apiKey = ENV.forgeApiKey;
+const GOOGLE_MAPS_BASE_URL = "https://maps.googleapis.com";
 
-  if (!baseUrl || !apiKey) {
+function getMapsConfig(): MapsConfig {
+  const apiKey = (process.env.GOOGLE_MAPS_SERVER_API_KEY ?? "").trim();
+
+  if (!apiKey) {
+    // Fails loudly rather than falling back to a proxy or returning empty
+    // results. A map that silently shows nothing is indistinguishable from a
+    // route that genuinely has no path, and the owner asked for no fabricated
+    // data — a silent empty result is fabricated data with extra steps.
     throw new Error(
-      "Google Maps proxy credentials missing: set BUILT_IN_FORGE_API_URL and BUILT_IN_FORGE_API_KEY"
+      "GOOGLE_MAPS_SERVER_API_KEY is not configured. HRB requires its own Google " +
+        "Maps server key; requests are never routed through a third-party proxy.",
     );
   }
 
-  return {
-    baseUrl: baseUrl.replace(/\/+$/, ""),
-    apiKey,
-  };
+  return { baseUrl: GOOGLE_MAPS_BASE_URL, apiKey };
 }
 
 // ============================================================================
@@ -58,8 +93,9 @@ export async function makeRequest<T = unknown>(
 ): Promise<T> {
   const { baseUrl, apiKey } = getMapsConfig();
 
-  // Construct full URL: baseUrl + /v1/maps/proxy + endpoint
-  const url = new URL(`${baseUrl}/v1/maps/proxy${endpoint}`);
+  // Direct to Google, under HRB's own key. The previous form inserted
+  // `/v1/maps/proxy` — an intermediary hop that is now gone.
+  const url = new URL(`${baseUrl}${endpoint}`);
 
   // Add API key as query parameter (standard Google Maps API authentication)
   url.searchParams.append("key", apiKey);

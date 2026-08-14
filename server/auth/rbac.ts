@@ -171,7 +171,9 @@ export function normalizePermissions(value: unknown): string[] {
     (permission): permission is string => typeof permission === "string",
   );
   const expanded = requested.includes("*") ? [...RBAC_MODULES] : requested;
-  return [...new Set(expanded)].filter((permission) =>
+  // Array.from rather than spreading the Set: this project's tsconfig target
+  // predates ES2015 iteration of Sets, and the spread form fails to compile.
+  return Array.from(new Set(expanded)).filter((permission) =>
     RBAC_MODULE_SET.has(permission),
   );
 }

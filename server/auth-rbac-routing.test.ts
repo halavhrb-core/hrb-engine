@@ -64,8 +64,14 @@ describe("Microsoft runtime configuration", () => {
 });
 
 describe("Stable Login Route", () => {
-  it("/login is registered as a public route", () => {
-    expect(appTsx).toMatch(/path="\/login"\s*component={LoginPage}/);
+  // Login is resolved before <Routes>, by pathname, not by a wouter-style
+  // `component={LoginPage}` route — that syntax belongs to a router this app no
+  // longer uses. What matters is that /login is a real address that renders the
+  // login page without a session, which is what is asserted here.
+  it("/login is a public address that renders the login page", () => {
+    expect(appTsx).toContain('publicPath === "/login"');
+    expect(appTsx).toContain("<Login onLogin={handleLogin} />");
+    expect(appTsx).toContain('import Login from "./pages/Login"');
   });
 
   it("checks Microsoft readiness before redirecting", () => {
@@ -156,9 +162,12 @@ describe("App.tsx Route Protection", () => {
   const PUBLIC_PATHS = ["/", "/login", "/privacy", "*"];
 
   it("registers the public entry points", () => {
-    expect(appTsx).toContain('path="/login"');
-    expect(appTsx).toContain('path="/privacy"');
-    expect(appTsx).toContain("LoginPage");
+    // Both are resolved by pathname ahead of the session gate. /privacy is public
+    // because withdrawing consent is a statutory right under PDPL and the person
+    // exercising it may be unable to sign in.
+    expect(appTsx).toContain('publicPath === "/privacy"');
+    expect(appTsx).toContain('publicPath === "/login"');
+    expect(appTsx).toContain("PrivacyCenter");
     expect(appTsx).toContain("LandingPage");
   });
 
@@ -235,19 +244,74 @@ describe("Navigation Links — No 404s", () => {
     const layoutPaths = (hrbLayoutTsx.match(/path: "(\/[^"]+)"/g) || [])
       .map(m => m.replace('path: "', '').replace('"', ''));
 
-    for (const p of layoutPaths) {
-      const isRegistered = registeredPaths.some(r => p === r || p.startsWith(r));
-      expect(isRegistered, `HRBLayout link "${p}" has no matching route`).toBe(true);
+    // Nested React Router paths are declared RELATIVE ("logistics/shipments", not
+    // "/logistics/shipments"), so the leading-slash regex above misses nearly all
+    // of them and every sidebar link looked dead. Normalise before comparing.
+    // Addresses resolved by pathname ahead of <Routes> — /login, /privacy — are
+    // real addresses and count as registered.
+    const normalised = new Set<string>(["/"]);
+    for (const raw of registeredPaths) {
+      normalised.add(raw.startsWith("/") ? raw : `/${raw}`);
     }
+    for (const m of appTsx.matchAll(/<Route\s+path="([^"]+)"/g)) {
+      const path = m[1];
+      if (path === "*") continue;
+      normalised.add(path.startsWith("/") ? path : `/${path}`);
+    }
+    for (const m of appTsx.matchAll(/publicPath === "([^"]+)"/g)) {
+      normalised.add(m[1]);
+    }
+
+    const dead: string[] = [];
+    for (const p of layoutPaths) {
+      const hit = Array.from(normalised).some(
+        r => p === r || (r !== "/" && p.startsWith(`${r}/`)),
+      );
+      if (!hit) dead.push(p);
+    }
+
+    // A dead link is the failure the owner actually experiences: the button exists,
+    // the page exists, and pressing it reaches nothing. /dashboard was in exactly
+    // that state — linked twice from the sidebar with no route answering it.
+    expect(dead, `dead sidebar links: ${dead.join(", ")}`).toEqual([]);
   });
 
-  it("no /logistics/fleet, /shipments, /customers, /employees, /invoices, /spare-parts in navigation", () => {
-    expect(hrbLayoutTsx).not.toContain('"/logistics/fleet"');
-    expect(hrbLayoutTsx).not.toContain('"/shipments"');
-    expect(hrbLayoutTsx).not.toContain('"/customers"');
-    expect(hrbLayoutTsx).not.toContain('"/employees"');
-    expect(hrbLayoutTsx).not.toContain('"/invoices"');
-    expect(hrbLayoutTsx).not.toContain('"/spare-parts"');
+  // This was a fixed blocklist of six paths, written when none of them was
+  // registered, to stop the sidebar pointing at addresses that did not exist. Two
+  // of the six — /logistics/fleet and /inventory/spare-parts — are registered now
+  // with pages built, so the list had begun forbidding the only correct link to
+  // the fleet screen. A blocklist of names cannot tell a dead link from a live one;
+  // it freezes a moment in the routing table.
+  //
+  // The intent — no link without a route — is already enforced above, by comparing
+  // every sidebar path against the routes actually declared. That check found the
+  // eleven genuinely dead /sectors/* links. What remains here is the same rule
+  // applied to the historically suspect paths, by cause rather than by name.
+  it("never links to a bare top-level path that no route declares", () => {
+    const suspect = [
+      "/shipments",
+      "/customers",
+      "/employees",
+      "/invoices",
+      "/spare-parts",
+      "/logistics/fleet",
+      "/inventory/spare-parts",
+    ];
+
+    const declared = new Set<string>();
+    for (const m of appTsx.matchAll(/<Route\s+path="([^"]+)"/g)) {
+      const path = m[1];
+      declared.add(path.startsWith("/") ? path : `/${path}`);
+    }
+
+    for (const path of suspect) {
+      const linked = hrbLayoutTsx.includes(`"${path}"`);
+      if (!linked) continue;
+      expect(
+        declared.has(path),
+        `sidebar links "${path}" but no route declares it`,
+      ).toBe(true);
+    }
   });
 });
 

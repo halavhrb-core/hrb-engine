@@ -90,24 +90,33 @@ const OPEN_PATHS = new Set([
  *     inventory.listSpareParts, on admittedTenantProcedure against spare_parts
  *     WHERE tenant_id = ctx.tenantId. The client is pointed there instead.
  *
- *   accounting. / chartOfAccounts. / hr. / projects. / appModules. /
- *   integrations. / aiProviders. / aiOrchestrator. / apiKeys.
- *     Not yet covered by an executing cross-tenant test. They stay closed until
- *     they are, on the same standard just applied to logistics — not on assertion.
+ *   hr. / projects.  Both still issue `WHERE 1=1` with no tenant predicate — three
+ *     such statements in hr, one in projects. A tenant-scoped rewrite is required
+ *     before a test could pass, so these are closed on evidence, not on a backlog.
+ *
+ *   appModules. / integrations. / aiOrchestrator.  Not one tenant reference in any
+ *     of the three, and aiOrchestrator additionally exposes three publicProcedure
+ *     endpoints. Opening them would disclose every tenant's data to any caller.
+ *
+ * accounting., chartOfAccounts., aiProviders. and apiKeys. have since been proven
+ * the same way and moved to the admitted list. That work also surfaced two defects
+ * a reading could not have found, which is the argument for the standard:
+ *   * aiProviders.list bound eleven columns the table did not have, so it failed
+ *     with 42703 and the screen could never render (fixed by migration 0022);
+ *   * apiKeys kept every key in a process-memory Map, so keys were lost on restart
+ *     and revoking a leaked key did not revoke it on other instances (moved to
+ *     PostgreSQL, migration 0023).
+ * The gate was therefore protecting two screens that were already broken.
  */
 const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
   "invoices.",
-  "accounting.",
-  "chartOfAccounts.",
   "hr.",
   "projects.",
   "appModules.",
   "integrations.",
-  "aiProviders.",
   "aiOrchestrator.",
-  "apiKeys.",
 ];
 
 /**
@@ -116,12 +125,20 @@ const REAL_DATA_PATH_PREFIXES = [
  * path may not be both proven and closed.
  */
 export const TENANT_PROVEN_PATH_PREFIXES = [
+  // sector-crosstenant.db.test.ts — ten assertions, real database, two tenants.
   "dashboard.",
   "shipments.",
   "vehicles.",
   "drivers.",
   "customers.",
   "trips.",
+  // finance-crosstenant.db.test.ts — five assertions, same standard: list scoping
+  // on colliding rows, refusal of a write aimed at another tenant's provider,
+  // absence of key hashes in list output, and refusal of a caller with no tenant.
+  "accounting.",
+  "chartOfAccounts.",
+  "aiProviders.",
+  "apiKeys.",
 ] as const;
 
 function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {

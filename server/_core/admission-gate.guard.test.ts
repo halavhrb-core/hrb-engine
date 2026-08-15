@@ -35,8 +35,18 @@ describe("legal-data admission gate", () => {
     }
   });
 
-  it("admits exactly the six routers covered by the cross-tenant database test", () => {
+  it("admits exactly the routers covered by an executing cross-tenant database test", () => {
+    // Every entry here is claimed by a named test file. Adding a prefix without a
+    // test to match is what this assertion exists to stop: the gate's whole value
+    // is that admission follows proof rather than intention.
+    //
+    //   sector-crosstenant.db.test.ts   customers dashboard drivers shipments trips vehicles
+    //   finance-crosstenant.db.test.ts  accounting chartOfAccounts aiProviders apiKeys
     expect([...TENANT_PROVEN_PATH_PREFIXES].sort()).toEqual([
+      "accounting.",
+      "aiProviders.",
+      "apiKeys.",
+      "chartOfAccounts.",
       "customers.",
       "dashboard.",
       "drivers.",
@@ -57,21 +67,47 @@ describe("legal-data admission gate", () => {
     }
   });
 
-  it("keeps the untested financial and administrative routers closed", () => {
+  it("keeps the routers with unscoped or absent tenant predicates closed", () => {
+    // hr issues three `WHERE 1=1` statements and projects one, so neither can be
+    // admitted by adding a test — the queries have to be rewritten first.
+    //
+    // appModules, integrations and aiOrchestrator contain no tenant reference at
+    // all, and aiOrchestrator additionally exposes publicProcedure endpoints.
+    // Opening any of them would disclose every tenant's rows to any caller.
     const closed = closedList();
     for (const path of [
-      "accounting.",
-      "chartOfAccounts.",
       "hr.",
       "projects.",
       "appModules.",
       "integrations.",
-      "aiProviders.",
       "aiOrchestrator.",
-      "apiKeys.",
     ]) {
       expect(closed).toContain(path);
     }
+  });
+
+  it("requires a cross-tenant database test to exist for every admitted router", () => {
+    // The lists above are text; this checks the proof they cite is really present,
+    // so deleting a test file cannot silently leave a router admitted.
+    const sector = readFileSync(
+      join(import.meta.dirname, "..", "routers", "sector-crosstenant.db.test.ts"),
+      "utf8",
+    );
+    const finance = readFileSync(
+      join(import.meta.dirname, "..", "routers", "finance-crosstenant.db.test.ts"),
+      "utf8",
+    );
+    const proof = sector + finance;
+
+    for (const prefix of TENANT_PROVEN_PATH_PREFIXES) {
+      const router = prefix.replace(/\.$/, "");
+      expect(proof).toContain(router);
+    }
+
+    // Both files must run against a real database rather than a stub, which is the
+    // distinction that made these tests worth trusting in the first place.
+    expect(sector).toContain("DATABASE_URL");
+    expect(finance).toContain("DATABASE_URL");
   });
 
   it("still refuses a caller whose tenant is the placeholder", async () => {

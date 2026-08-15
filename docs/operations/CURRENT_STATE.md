@@ -413,3 +413,21 @@ claim is made that CI created jobs.
   `msOAuth.verifyCredential` now determines the exact cause without a user.
 - `spareparts` requires a tenant-scoped schema before any sector agent is built.
 - Dependabot reports 789 vulnerabilities on the default branch (18 critical).
+
+
+## UI restoration checkpoint and owner-provision gate — 2026-08-15
+
+**Canonical UI SHA: `4a31a7af7b2edafa91f41f79f2c024ae1c93cfa9`** on `hrb-phase3-orchestration`. GitHub and the local canonical tree matched when this checkpoint was written. The change is a recovery of existing interface parts rather than a second application: it retains `Layout.tsx`, `Dashboard.tsx`, the canonical navigation registry and the established server-backed `modules.current` contract.
+
+| Checkpoint | Evidence | State |
+|---|---|---|
+| Mobile-first command navigation | `client/src/components/Layout.tsx` now prefers the existing `shipments` navigation item when the logistics module and fleet permission allow it; it falls back to visible canonical navigation items for every other tenant | PASS |
+| Owner command centre | `client/src/pages/Dashboard.tsx` now uses a mobile-safe operating hero and only server-derived tenant, module and permission counts; the prior hardcoded claim that no pending tasks existed was removed | PASS |
+| Source correctness | `pnpm check` | PASS |
+| Production build | `pnpm build` | PASS |
+| Preview bundle parity | Preview and `dist/public/index.html` both reference `index-Dt9Xq739.js` | PASS |
+| Public preview | `https://3101-ieyudzzj8u0v4q868ur56-941074de.sg1.manus.computer` | AVAILABLE |
+
+The actual owner-provision production gate is still **UNVERIFIED**, not failed and not passed. Direct n8n execution history for workflow `JFn3KzHbt6elsv0y` showed no execution newer than `27094`; that historical execution successfully deployed `5260634074e2bf371048d7e75097644037cd48b1` but its former owner-provision node exited before any write because `DATABASE_URL` was unbound. The saved workflow node was updated to invoke the canonical, secret-free wrapper from `9f40925f77beab9d718504c6d4f9d31778d74765`; no new manual execution receipt has yet been recorded for the revised node.
+
+No claim is made that `ferad@halavhrb.com`, Microsoft OAuth, Google Maps, the deployed production SHA, or `hrb.it.com` has been verified after this UI checkpoint. The temporary local preview demonstrated the login UI and its explicit failure modes; it did not establish an end-to-end owner session because the available local credential did not match the existing test database credential, and no database write or password reset was performed.

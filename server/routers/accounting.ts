@@ -221,72 +221,134 @@ export const accountingRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
-
-      // Double-entry balance check, preserved from the original: an unbalanced
-      // entry is not an accounting record.
-      const totalDebit = input.lines.reduce((s, l) => s + l.debit, 0);
-      const totalCredit = input.lines.reduce((s, l) => s + l.credit, 0);
-      if (Math.abs(totalDebit - totalCredit) > 0.01) {
+      const totalDebit = input.lines.reduce((sum, line) => sum + line.debit, 0);
+      const totalCredit = input.lines.reduce((sum, line) => sum + line.credit, 0);
+      const sidesAreValid = input.lines.every(line =>
+        (line.debit > 0 && line.credit === 0) || (line.credit > 0 && line.debit === 0),
+      );
+      if (!sidesAreValid || totalDebit <= 0 || Math.abs(totalDebit - totalCredit) > 0.01) {
         throw new TRPCError({
           code: 'BAD_REQUEST',
-          message: 'القيد غير متوازن — مجموع المدين يجب أن يساوي مجموع الدائن',
+          message: 'القيد غير صالح — كل سطر يجب أن يكون مديناً أو دائناً، ومجموع المدين يجب أن يساوي مجموع الدائن',
         });
       }
 
-      // Numbered per tenant. Counting all entries platform-wide, as the previous
-      // version did, meant one tenant's activity shifted another's numbering.
-      const countRows = await rows<{ cnt: string }>(sql`
-        SELECT COUNT(*) AS cnt FROM journal_entries WHERE tenant_id = ${tenantId}
-      `);
-      const count = Number(countRows[0]?.cnt ?? 0);
-      const entryNumber = `JE-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`;
-      const now = Date.now();
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'قاعدة البيانات غير متاحة' });
       const createdBy = ctx.user.email ?? ctx.user.openId ?? 'unknown';
+      const now = Date.now();
 
-      const entryId = await insertReturningId(sql`
-        INSERT INTO journal_entries
-          (tenant_id, entry_number, date, description, reference, type, status,
-           total_debit, total_credit, created_by, created_at)
-        VALUES
-          (${tenantId}, ${entryNumber}, ${input.date}, ${input.description},
-           ${input.reference ?? null}, ${input.type}, 'draft',
-           ${totalDebit}, ${totalCredit}, ${createdBy}, ${now})
+      return db.transaction(async tx => {
+        // Serialise numbering only inside this tenant. COUNT+1 without a lock races
+        // under concurrent entry creation and can violate the per-tenant unique key.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${`journal:${tenantId}`}))`);
+
+        const authoritativeLines: Array<{
+          accountId: number;
+          accountCode: string;
+          accountName: string;
+          debit: number;
+          credit: number;
+          description?: string;
+        }> = [];
+        for (const line of input.lines) {
+          const accountResult = await tx.execute(sql`
+            SELECT id, code, name FROM accounts
+            WHERE id = ${line.accountId} AND tenant_id = ${tenantId} AND is_active = true
+            LIMIT 1
+          `);
+          const account = (accountResult.rows ?? [])[0] as { id?: number; code?: string; name?: string } | undefined;
+          if (!account?.id || !account.code || !account.name) {
+            throw new TRPCError({
+              code: 'BAD_REQUEST',
+              message: 'أحد حسابات القيد غير موجود أو لا يتبع المؤسسة الحالية',
+            });
+          }
+          authoritativeLines.push({
+            accountId: Number(account.id),
+            accountCode: String(account.code),
+            accountName: String(account.name),
+            debit: line.debit,
+            credit: line.credit,
+            description: line.description,
+          });
+        }
+
+        const countResult = await tx.execute(sql`
+          SELECT COUNT(*) AS cnt FROM journal_entries WHERE tenant_id = ${tenantId}
+        `);
+        const count = Number(((countResult.rows ?? [])[0] as { cnt?: string } | undefined)?.cnt ?? 0);
+        const entryNumber = `JE-${new Date().getFullYear()}-${String(count + 1).padStart(3, '0')}`;
+        const headerResult = await tx.execute(sql`
+          INSERT INTO journal_entries
+            (tenant_id, entry_number, date, description, reference, type, status,
+             total_debit, total_credit, created_by, created_at)
+          VALUES
+            (${tenantId}, ${entryNumber}, ${input.date}, ${input.description},
+             ${input.reference ?? null}, ${input.type}, 'draft',
+             ${totalDebit}, ${totalCredit}, ${createdBy}, ${now})
+          RETURNING id
+        `);
+        const entryId = Number(((headerResult.rows ?? [])[0] as { id?: number } | undefined)?.id ?? 0);
+        if (!entryId) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'تعذر إنشاء السجل' });
+
+        for (const line of authoritativeLines) {
+          await tx.execute(sql`
+            INSERT INTO journal_lines
+              (tenant_id, entry_id, account_id, account_code, account_name,
+               debit, credit, description, created_at)
+            VALUES
+              (${tenantId}, ${entryId}, ${line.accountId}, ${line.accountCode},
+               ${line.accountName}, ${line.debit}, ${line.credit},
+               ${line.description ?? null}, ${now})
+          `);
+        }
+        return { id: entryId, entryNumber, status: 'draft' as const };
+      });
+    }),
+
+  approveJournalEntry: accountingProcedure
+    .input(z.object({ id: z.number().int().positive() }))
+    .mutation(async ({ ctx, input }) => {
+      const tenantId = resolveTenantId(ctx.user);
+      const actor = ctx.user.email ?? ctx.user.openId ?? 'unknown';
+      const approved = await rows<{ id: number }>(sql`
+        UPDATE journal_entries
+        SET approved_by = ${actor}, approved_at = NOW()
+        WHERE id = ${input.id}
+          AND tenant_id = ${tenantId}
+          AND status = 'draft'
+          AND approved_by IS NULL
+          AND (created_by IS NULL OR created_by <> ${actor})
         RETURNING id
       `);
-
-      // Lines carry the tenant as well as the entry id: the column exists on the
-      // deployed table, and a line that cannot state its tenant is not evidence.
-      for (const line of input.lines) {
-        await rows(sql`
-          INSERT INTO journal_lines
-            (tenant_id, entry_id, account_id, account_code, account_name,
-             debit, credit, description, created_at)
-          VALUES
-            (${tenantId}, ${entryId}, ${line.accountId}, ${line.accountCode},
-             ${line.accountName}, ${line.debit}, ${line.credit},
-             ${line.description ?? null}, ${now})
-        `);
+      if (!approved[0]) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'لا يمكن اعتماد القيد — يجب أن يعتمده مستخدم آخر غير منشئ القيد',
+        });
       }
-
-      return { id: entryId, entryNumber, status: 'draft' as const };
+      return { success: true, approvedBy: actor };
     }),
 
   postJournalEntry: accountingProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
-      // Only a draft of this tenant may be posted. RETURNING lets the caller be
-      // told the truth when nothing matched, instead of a blanket success.
       const posted = await rows<{ id: number }>(sql`
         UPDATE journal_entries
         SET status = 'posted', posted_at = ${Date.now()}
-        WHERE id = ${input.id} AND tenant_id = ${tenantId} AND status = 'draft'
+        WHERE id = ${input.id}
+          AND tenant_id = ${tenantId}
+          AND status = 'draft'
+          AND approved_by IS NOT NULL
+          AND approved_at IS NOT NULL
         RETURNING id
       `);
       if (!posted[0]) {
         throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'القيد غير موجود داخل المؤسسة الحالية أو ليس في حالة مسودة',
+          code: 'PRECONDITION_FAILED',
+          message: 'لا يمكن ترحيل القيد قبل اعتماده من مستخدم آخر',
         });
       }
       return { success: true };

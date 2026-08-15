@@ -69,8 +69,13 @@ export default function AccountingSector() {
     onSuccess: () => { journalEntries.refetch(); summary.refetch(); setView('journal'); resetEntryForm(); },
     onError: (e) => alert(e.message),
   });
+  const approveEntry = trpc.accounting.approveJournalEntry.useMutation({
+    onSuccess: () => { journalEntries.refetch(); filteredEntries.refetch(); },
+    onError: (e) => alert(e.message),
+  });
   const postEntry = trpc.accounting.postJournalEntry.useMutation({
-    onSuccess: () => { journalEntries.refetch(); summary.refetch(); filteredEntries.refetch(); }
+    onSuccess: () => { journalEntries.refetch(); summary.refetch(); filteredEntries.refetch(); },
+    onError: (e) => alert(e.message),
   });
   const createExpense = trpc.accounting.createExpense.useMutation({
     onSuccess: () => {
@@ -317,10 +322,20 @@ export default function AccountingSector() {
                 </div>
               </div>
               {entry.status === 'draft' && (
-                <button onClick={() => postEntry.mutate({ id: entry.id })}
-                  className="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-medium">
-                  ترحيل القيد
-                </button>
+                entry.approved_by ? (
+                  <button onClick={() => postEntry.mutate({ id: entry.id })}
+                    className="mt-3 w-full bg-green-600 text-white rounded-lg py-2 text-sm font-medium">
+                    ترحيل القيد المعتمد
+                  </button>
+                ) : (
+                  <div className="mt-3 space-y-2">
+                    <button onClick={() => approveEntry.mutate({ id: entry.id })}
+                      className="w-full bg-amber-600 text-white rounded-lg py-2 text-sm font-medium">
+                      اعتماد القيد
+                    </button>
+                    <p className="text-[11px] text-amber-700 text-center">يتطلب الاعتماد مستخدماً مختلفاً عن منشئ القيد.</p>
+                  </div>
+                )
               )}
             </div>
           ))}

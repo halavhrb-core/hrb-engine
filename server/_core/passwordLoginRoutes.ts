@@ -3,26 +3,17 @@ import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
-import { attemptPasswordLogin, LOCKOUT_MINUTES, MAX_FAILED_ATTEMPTS } from "./passwordCredential";
+import {
+  attemptPasswordLogin,
+  LOCKOUT_MINUTES,
+  MAX_FAILED_ATTEMPTS,
+  MIN_PASSWORD_LENGTH,
+  setPassword,
+} from "./passwordCredential";
+import { verifyOtp } from "../auth/otp";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
-/**
- * Password sign-in, mounted alongside the Microsoft route.
- *
- * The live sign-in screen currently offers a single "retry" button because
- * Microsoft is the only configured provider, so a rejected Entra secret leaves
- * the owner with no way into the platform. This route restores an access path
- * the repository controls, and is deliberately narrow: verify a credential,
- * mint the same session the Microsoft callback mints, set the same cookie.
- *
- * It shares the OAuth callback's session mechanics on purpose. A second,
- * parallel session format would mean two things to audit, two things to revoke,
- * and a real chance that one of them quietly stops honouring logout.
- */
-
-// Per-IP throttle. The database enforces per-account lockout, but that alone
-// still lets one source spray many accounts cheaply, since each account has its
-// own budget. This bounds the source as well.
 const ATTEMPTS_PER_IP = 20;
 const IP_WINDOW_MS = 10 * 60 * 1000;
 const ipAttempts = new Map<string, { count: number; resetAt: number }>();
@@ -36,7 +27,6 @@ function throttleByIp(req: Request): boolean {
     return true;
   }
   entry.count += 1;
-  // Bounded cleanup keeps this map from growing without limit under a spray.
   if (ipAttempts.size > 10_000) {
     ipAttempts.forEach((value, key) => {
       if (value.resetAt <= now) ipAttempts.delete(key);
@@ -45,26 +35,19 @@ function throttleByIp(req: Request): boolean {
   return entry.count <= ATTEMPTS_PER_IP;
 }
 
+function normalizeEmail(value: unknown): string | null {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
+}
+
 export function registerPasswordLoginRoutes(app: Express) {
-  /**
-   * Tells the sign-in screen which methods actually work right now.
-   *
-   * Unauthenticated by necessity: a visitor who cannot sign in is precisely the
-   * caller who needs this answer. It reveals only which methods are usable, not
-   * why a provider is misconfigured, and never a secret or an account's
-   * existence.
-   */
   app.get("/api/auth/methods", async (_req: Request, res: Response) => {
     const database = await db.getDb();
     let passwordUsable = false;
     if (database) {
       try {
-        // Password sign-in is only advertised once a credential exists. Offering
-        // a form that cannot succeed for anyone is worse than not offering it,
-        // and a missing table must read as "unavailable", never as a 500.
-        const result = await database.execute(
-          sql`SELECT 1 FROM user_password_credentials LIMIT 1`,
-        );
+        const result = await database.execute(sql`SELECT 1 FROM user_password_credentials LIMIT 1`);
         passwordUsable = result.rows.length > 0;
       } catch {
         passwordUsable = false;
@@ -81,17 +64,13 @@ export function registerPasswordLoginRoutes(app: Express) {
 
     const email = typeof req.body?.email === "string" ? req.body.email : "";
     const password = typeof req.body?.password === "string" ? req.body.password : "";
-
     const outcome = await attemptPasswordLogin(email, password);
 
     switch (outcome.status) {
       case "unavailable":
         res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
         return;
-
       case "locked":
-        // The account holder needs to know waiting resolves this, otherwise the
-        // only sensible-looking action is to keep guessing.
         res.status(423).json({
           error: "ACCOUNT_LOCKED",
           lockedUntil: outcome.lockedUntil.toISOString(),
@@ -99,15 +78,10 @@ export function registerPasswordLoginRoutes(app: Express) {
           maxAttempts: MAX_FAILED_ATTEMPTS,
         });
         return;
-
       case "no_password_set":
       case "invalid_credentials":
-        // Both answer identically. Distinguishing them would confirm that an
-        // address has an account, which is the enumeration this path must not
-        // provide. The per-account branch still absorbs equivalent work.
         res.status(401).json({ error: "INVALID_CREDENTIALS" });
         return;
-
       case "ok": {
         const sessionToken = await sdk.createSessionToken(outcome.openId, {
           name: email,
@@ -117,14 +91,87 @@ export function registerPasswordLoginRoutes(app: Express) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS,
         });
+        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId });
         res.json({
           ok: true,
           role: outcome.role,
+          platformOwner,
           mustChangePassword: outcome.mustChangePassword,
-          redirectTo: outcome.role === "admin" ? "/admin/platform" : "/dashboard",
+          redirectTo: platformOwner ? "/admin/platform" : outcome.role === "admin" ? "/admin" : "/dashboard",
         });
         return;
       }
     }
+  });
+
+  /**
+   * Completes the password-reset flow started by /api/auth/forgot-password.
+   * The OTP is single-use and purpose-bound. A successful reset rotates the
+   * Argon2id verifier, clears lockout state, creates a fresh HRB session, and
+   * returns the correct owner/admin/member landing address.
+   */
+  app.post("/api/auth/reset-password", async (req: Request, res: Response) => {
+    if (!throttleByIp(req)) {
+      res.status(429).json({ error: "TOO_MANY_ATTEMPTS", retryAfterMinutes: 10 });
+      return;
+    }
+
+    const email = normalizeEmail(req.body?.email);
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+
+    if (!email || !/^\d{6}$/.test(code)) {
+      res.status(400).json({ error: "INVALID_RESET_REQUEST" });
+      return;
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      res.status(400).json({ error: "PASSWORD_TOO_SHORT", minLength: MIN_PASSWORD_LENGTH });
+      return;
+    }
+
+    const verification = await verifyOtp(email, code, "password_reset", req.ip);
+    if (!verification.valid) {
+      res.status(401).json({ error: "INVALID_OR_EXPIRED_CODE", message: verification.message });
+      return;
+    }
+
+    const database = await db.getDb();
+    if (!database) {
+      res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+      return;
+    }
+
+    const result = await database.execute(sql`
+      SELECT id, openid, role
+      FROM users
+      WHERE email IS NOT NULL
+        AND lower(email) = ${email}
+        AND status = 'active'
+      LIMIT 2
+    `);
+    if (result.rows.length !== 1) {
+      res.status(401).json({ error: "RESET_NOT_ALLOWED" });
+      return;
+    }
+
+    const user = result.rows[0] as { id: number; openid: string; role: string };
+    await setPassword(user.id, newPassword);
+
+    const sessionToken = await sdk.createSessionToken(user.openid, {
+      name: email,
+      expiresInMs: ONE_YEAR_MS,
+    });
+    res.cookie(COOKIE_NAME, sessionToken, {
+      ...getSessionCookieOptions(req),
+      maxAge: ONE_YEAR_MS,
+    });
+
+    const platformOwner = isPlatformOwnerIdentity({ id: user.id });
+    res.json({
+      ok: true,
+      platformOwner,
+      role: user.role,
+      redirectTo: platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard",
+    });
   });
 }

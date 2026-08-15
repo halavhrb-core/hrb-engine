@@ -115,8 +115,9 @@ interface KeyRow {
   name: string;
   provider: string;
   environment: string;
-  scopes: string;
+  scopes: unknown;
   key_hash: string;
+  key_prefix: string;
   key_hint: string;
   encrypted_key: string | null;
   rate_limit: number;
@@ -125,6 +126,18 @@ interface KeyRow {
   expires_at: string | null;
   last_used_at: string | null;
   created_at: string;
+}
+
+function normalizeScopes(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((scope): scope is string => typeof scope === 'string');
+  if (typeof value !== 'string') return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((scope): scope is string => typeof scope === 'string');
+  } catch {
+    // Legacy text rows are accepted during migration and normalized on read.
+  }
+  return value.split(',').map(scope => scope.trim()).filter(Boolean);
 }
 
 /**
@@ -152,7 +165,7 @@ function presentKey(k: KeyRow) {
     provider: k.provider,
     environment: k.environment,
     // Stored as text so a scope list needs no join; parsed back for the caller.
-    scopes: k.scopes ? k.scopes.split(',').map(s => s.trim()).filter(Boolean) : [],
+    scopes: normalizeScopes(k.scopes),
     key_hint: k.key_hint,
     rate_limit: k.rate_limit,
     is_active: k.is_active && (!expiresAt || expiresAt > now),
@@ -184,6 +197,7 @@ export const apiKeysRouter = router({
 
       const rawKey = input.external_key ?? generateApiKey();
       const keyHint = rawKey.slice(-4);
+      const keyPrefix = rawKey.slice(0, 12);
       const keyHash = hashKey(rawKey);
       // Encrypted before the insert, so a server without HRB_ENCRYPTION_KEY fails
       // before a row exists rather than leaving a key row with no usable secret.
@@ -194,10 +208,10 @@ export const apiKeysRouter = router({
 
       const [row] = await rows<{ id: number; created_at: string }>(sql`
         INSERT INTO api_keys
-          (tenant_id, name, provider, environment, scopes, key_hash, key_hint,
+          (tenant_id, name, provider, environment, scopes, key_hash, key_prefix, key_hint,
            encrypted_key, rate_limit, is_active, expires_at, created_by, rotation_count)
         VALUES (${tenantId}, ${input.name}, ${input.provider}, ${input.environment},
-                ${input.scopes.join(',')}, ${keyHash}, ${keyHint}, ${encryptedKey},
+                ${JSON.stringify(input.scopes)}::jsonb, ${keyHash}, ${keyPrefix}, ${keyHint}, ${encryptedKey},
                 ${input.rate_limit}, true, ${expiresAt}, ${actor}, 0)
         RETURNING id, created_at`);
 
@@ -257,6 +271,7 @@ export const apiKeysRouter = router({
       const [updated] = await rows<{ rotation_count: number }>(sql`
         UPDATE api_keys
         SET key_hash = ${hashKey(newRawKey)},
+            key_prefix = ${newRawKey.slice(0, 12)},
             key_hint = ${newRawKey.slice(-4)},
             rotation_count = rotation_count + 1,
             is_active = true
@@ -375,7 +390,7 @@ export const apiKeysRouter = router({
       return {
         valid: true as const,
         id: String(match.id),
-        scopes: match.scopes ? match.scopes.split(',').map(s => s.trim()) : [],
+        scopes: normalizeScopes(match.scopes),
         rate_limit: match.rate_limit,
       };
     }),

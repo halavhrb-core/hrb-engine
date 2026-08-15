@@ -85,8 +85,8 @@ d("cross-tenant admission — finance and settings routers, real database", () =
       });
 
       const key = await db.execute(sql`
-        INSERT INTO api_keys (tenant_id, name, key_hash, key_hint, scopes, is_active)
-        VALUES (${t}, ${SHARED_KEY_NAME}, ${`hash-${t}`}, ${"...abcd"}, 'read', true)
+        INSERT INTO api_keys (tenant_id, name, key_hash, key_prefix, key_hint, scopes, is_active)
+        VALUES (${t}, ${SHARED_KEY_NAME}, ${`hash-${t}`}, ${`hrb-${t}`.slice(0, 12)}, ${"...abcd"}, ${JSON.stringify(["read"])}::jsonb, true)
         RETURNING id`);
       cleanup.push({
         table: "api_keys",

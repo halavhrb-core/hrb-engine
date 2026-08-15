@@ -266,8 +266,17 @@ var init_schema = __esm({
       customerId: integer("customerid"),
       vehicleId: integer("vehicleid"),
       driverId: integer("driverid"),
+      // Legacy city labels remain populated for backward-compatible screens.
       origin: varchar("origin", { length: 100 }),
       destination: varchar("destination", { length: 100 }),
+      originCity: varchar("origin_city", { length: 100 }),
+      originAddress: text("origin_address"),
+      originLat: numeric("origin_lat", { precision: 9, scale: 6 }),
+      originLng: numeric("origin_lng", { precision: 9, scale: 6 }),
+      destinationCity: varchar("destination_city", { length: 100 }),
+      destinationAddress: text("destination_address"),
+      destinationLat: numeric("destination_lat", { precision: 9, scale: 6 }),
+      destinationLng: numeric("destination_lng", { precision: 9, scale: 6 }),
       // The approval stages come from server/routers/shipments.ts, which modelled a
       // real custody workflow (draft -> pending_approval -> approved -> assigned)
       // while this enum stopped at pending -> in_transit. Approval before assignment
@@ -320,6 +329,9 @@ var init_schema = __esm({
       // Cargo class. Carrier liability cover is priced and excluded by cargo class,
       // so a claim on a shipment of unknown class cannot be assessed. See 0018.
       cargoType: varchar("cargo_type", { length: 64 }),
+      cargoDescription: text("cargo_description"),
+      piecesCount: integer("pieces_count"),
+      price: numeric("price", { precision: 12, scale: 2 }),
       tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull()
     });
     trips = pgTable("trips", {
@@ -3565,6 +3577,22 @@ import { parse as parseCookieHeader3 } from "cookie";
 import { createRemoteJWKSet, decodeJwt, jwtVerify as jwtVerify3, SignJWT as SignJWT3 } from "jose";
 import { sql as sql3 } from "drizzle-orm";
 
+// server/auth/platformOwner.ts
+var PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS";
+function parsePlatformOwnerUserIds(value) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const candidate of value?.split(",") ?? []) {
+    const normalized = candidate.trim();
+    if (!/^[1-9]\d*$/.test(normalized)) continue;
+    const id = Number(normalized);
+    if (Number.isSafeInteger(id)) ids.add(id);
+  }
+  return ids;
+}
+function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
+  return Number.isSafeInteger(identity.id) && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
+}
+
 // server/_core/microsoftOAuthPolicy.ts
 var MICROSOFT_DEFAULT_SCOPES = "openid profile email User.Read";
 var MICROSOFT_CONSUMER_TENANT_ID = "9188040d-6c67-4c5b-b112-36a304b66dad";
@@ -3682,8 +3710,6 @@ async function getProvider() {
   `);
   const row = result.rows[0];
   return row ? {
-    // Runtime secrets/config are injected by HRB705. Prefer the staged client ID
-    // when present; policy validation still rejects malformed values fail-closed.
     clientId: ENV.microsoftClientId || row.client_id,
     tenantAzureId: row.tenant_azure_id,
     redirectUri: row.redirect_uri,
@@ -3729,21 +3755,33 @@ function tokenEmail(payload) {
   const candidate = typeof payload.preferred_username === "string" ? payload.preferred_username : typeof payload.email === "string" ? payload.email : "";
   return candidate.includes("@") ? candidate.trim().toLowerCase() : null;
 }
-async function shouldLinkOwnerAdmin(email) {
-  if (!email) return false;
-  if (ENV.ownerMicrosoftEmails.includes(email)) return true;
+async function resolveProvisionedUser(email) {
+  if (!email) return null;
   const database = await getDb();
-  if (!database) return false;
+  if (!database) return null;
   const result = await database.execute(sql3`
-    SELECT id FROM users
-    WHERE role = 'admin' AND email IS NOT NULL AND lower(email) = lower(${email})
-    LIMIT 1
+    SELECT id, openid, role, tenant_id, status
+    FROM users
+    WHERE email IS NOT NULL
+      AND lower(email) = lower(${email})
+      AND status = 'active'
+    ORDER BY id ASC
+    LIMIT 10
   `);
-  return result.rows.length === 1;
+  const rows5 = result.rows;
+  if (rows5.length === 0) return null;
+  const platformOwners = rows5.filter((row) => isPlatformOwnerIdentity({ id: Number(row.id) }));
+  if (platformOwners.length === 1) return platformOwners[0];
+  if (platformOwners.length > 1) return null;
+  if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
+    const exactTenant = rows5.filter((row) => row.tenant_id === ENV.defaultTenantId);
+    if (exactTenant.length === 1) return exactTenant[0];
+  }
+  if (rows5.length === 1) return rows5[0];
+  return null;
 }
-function microsoftOpenId(microsoftTenant, objectId) {
-  const digest = createHash("sha256").update(`${microsoftTenant.toLowerCase()}:${objectId}`).digest("base64url");
-  return `ms:${digest}`;
+function microsoftIdentityKey(microsoftTenant, objectId) {
+  return createHash("sha256").update(`${microsoftTenant.toLowerCase()}:${objectId}`).digest("base64url");
 }
 function registerMicrosoftOAuthRoutes(app) {
   app.get("/api/auth/oauth/microsoft", async (req, res) => {
@@ -3825,28 +3863,32 @@ function registerMicrosoftOAuthRoutes(app) {
       const objectId = typeof payload.oid === "string" ? payload.oid : payload.sub;
       if (!objectId) throw new Error("Microsoft identity is missing oid/sub");
       const email = tokenEmail(payload);
-      const openId = microsoftOpenId(microsoftTenant, objectId);
-      const ownerLinked = await shouldLinkOwnerAdmin(email);
+      if (!email) throw new Error("Microsoft identity is missing an email address");
+      const provisionedUser = await resolveProvisionedUser(email);
+      if (!provisionedUser) throw new Error("Microsoft account is not uniquely provisioned in HRB");
       await upsertUser({
-        openId,
+        openId: provisionedUser.openid,
         name: typeof payload.name === "string" ? payload.name : null,
         email,
         loginMethod: "microsoft",
-        lastSignedIn: /* @__PURE__ */ new Date(),
-        ...ownerLinked ? { role: "admin" } : {}
+        lastSignedIn: /* @__PURE__ */ new Date()
       });
-      const user = await getUserByOpenId(openId);
-      const sessionToken = await sdk.createSessionToken(openId, {
+      const user = await getUserByOpenId(provisionedUser.openid);
+      if (!user) throw new Error("Provisioned HRB user disappeared during Microsoft sign-in");
+      const sessionToken = await sdk.createSessionToken(provisionedUser.openid, {
         name: typeof payload.name === "string" ? payload.name : "Microsoft user",
         expiresInMs: ONE_YEAR_MS
       });
       res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
+      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id) });
       await recordAudit("microsoft_oauth_callback", "success", req, {
         microsoftTenant,
         accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",
-        ownerLinked: user?.role === "admin"
+        platformOwner,
+        tenantId: user.tenantId,
+        identityKey: microsoftIdentityKey(microsoftTenant, objectId)
       });
-      res.redirect(302, user?.role === "admin" ? "/admin/platform" : "/dashboard");
+      res.redirect(302, platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard");
     } catch (error) {
       await recordAudit("microsoft_oauth_callback", "failure", req, { reason: String(error) });
       const wantsJson = (req.headers.accept ?? "").includes("application/json");
@@ -3873,6 +3915,13 @@ var ARGON_OPTIONS = {
 };
 var MAX_FAILED_ATTEMPTS = 5;
 var LOCKOUT_MINUTES = 15;
+var MIN_PASSWORD_LENGTH = 12;
+async function hashPassword(plaintext) {
+  if (plaintext.length < MIN_PASSWORD_LENGTH) {
+    throw new Error(`Password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
+  return argonHash(plaintext, ARGON_OPTIONS);
+}
 async function verifyPassword(storedHash, plaintext) {
   try {
     return await argonVerify(storedHash, plaintext);
@@ -3948,6 +3997,22 @@ async function attemptPasswordLogin(email, plaintext) {
     mustChangePassword: row.must_change_password === true
   };
 }
+async function setPassword(userId, plaintext) {
+  const database = await getDb();
+  if (!database) throw new Error("Database unavailable");
+  const passwordHash = await hashPassword(plaintext);
+  await database.execute(sql4`
+    INSERT INTO user_password_credentials (user_id, password_hash, password_changed_at, must_change_password)
+    VALUES (${userId}, ${passwordHash}, now(), false)
+    ON CONFLICT (user_id) DO UPDATE
+      SET password_hash        = ${passwordHash},
+          password_changed_at  = now(),
+          must_change_password = false,
+          failed_attempts      = 0,
+          locked_until         = NULL,
+          updated_at           = now()
+  `);
+}
 
 // server/_core/passwordLoginRoutes.ts
 var ATTEMPTS_PER_IP = 20;
@@ -3969,15 +4034,18 @@ function throttleByIp(req) {
   }
   return entry.count <= ATTEMPTS_PER_IP;
 }
+function normalizeEmail2(value) {
+  if (typeof value !== "string") return null;
+  const normalized = value.trim().toLowerCase();
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
+}
 function registerPasswordLoginRoutes(app) {
   app.get("/api/auth/methods", async (_req, res) => {
     const database = await getDb();
     let passwordUsable = false;
     if (database) {
       try {
-        const result = await database.execute(
-          sql5`SELECT 1 FROM user_password_credentials LIMIT 1`
-        );
+        const result = await database.execute(sql5`SELECT 1 FROM user_password_credentials LIMIT 1`);
         passwordUsable = result.rows.length > 0;
       } catch {
         passwordUsable = false;
@@ -4018,15 +4086,73 @@ function registerPasswordLoginRoutes(app) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS
         });
+        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId });
         res.json({
           ok: true,
           role: outcome.role,
+          platformOwner,
           mustChangePassword: outcome.mustChangePassword,
-          redirectTo: outcome.role === "admin" ? "/admin/platform" : "/dashboard"
+          redirectTo: platformOwner ? "/admin/platform" : outcome.role === "admin" ? "/admin" : "/dashboard"
         });
         return;
       }
     }
+  });
+  app.post("/api/auth/reset-password", async (req, res) => {
+    if (!throttleByIp(req)) {
+      res.status(429).json({ error: "TOO_MANY_ATTEMPTS", retryAfterMinutes: 10 });
+      return;
+    }
+    const email = normalizeEmail2(req.body?.email);
+    const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
+    const newPassword = typeof req.body?.newPassword === "string" ? req.body.newPassword : "";
+    if (!email || !/^\d{6}$/.test(code)) {
+      res.status(400).json({ error: "INVALID_RESET_REQUEST" });
+      return;
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      res.status(400).json({ error: "PASSWORD_TOO_SHORT", minLength: MIN_PASSWORD_LENGTH });
+      return;
+    }
+    const verification = await verifyOtp(email, code, "password_reset", req.ip);
+    if (!verification.valid) {
+      res.status(401).json({ error: "INVALID_OR_EXPIRED_CODE", message: verification.message });
+      return;
+    }
+    const database = await getDb();
+    if (!database) {
+      res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+      return;
+    }
+    const result = await database.execute(sql5`
+      SELECT id, openid, role
+      FROM users
+      WHERE email IS NOT NULL
+        AND lower(email) = ${email}
+        AND status = 'active'
+      LIMIT 2
+    `);
+    if (result.rows.length !== 1) {
+      res.status(401).json({ error: "RESET_NOT_ALLOWED" });
+      return;
+    }
+    const user = result.rows[0];
+    await setPassword(user.id, newPassword);
+    const sessionToken = await sdk.createSessionToken(user.openid, {
+      name: email,
+      expiresInMs: ONE_YEAR_MS
+    });
+    res.cookie(COOKIE_NAME, sessionToken, {
+      ...getSessionCookieOptions(req),
+      maxAge: ONE_YEAR_MS
+    });
+    const platformOwner = isPlatformOwnerIdentity({ id: user.id });
+    res.json({
+      ok: true,
+      platformOwner,
+      role: user.role,
+      redirectTo: platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard"
+    });
   });
 }
 
@@ -4649,22 +4775,6 @@ function modulesForPlan(plan) {
   }
 }
 
-// server/auth/platformOwner.ts
-var PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS";
-function parsePlatformOwnerUserIds(value) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const candidate of value?.split(",") ?? []) {
-    const normalized = candidate.trim();
-    if (!/^[1-9]\d*$/.test(normalized)) continue;
-    const id = Number(normalized);
-    if (Number.isSafeInteger(id)) ids.add(id);
-  }
-  return ids;
-}
-function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
-  return identity.role === "admin" && Number.isSafeInteger(identity.id) && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
-}
-
 // server/_core/trpc.ts
 var t = initTRPC.context().create({
   transformer: superjson,
@@ -4766,20 +4876,14 @@ var adminProcedure = t.procedure.use(
 );
 var platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    const ownerIds = parsePlatformOwnerUserIds(process.env.PLATFORM_OWNER_USER_IDS);
-    const isOwner = ctx.user !== null && ctx.user !== void 0 && (ownerIds.size > 0 ? isPlatformOwnerIdentity({ id: Number(ctx.user.id), role: ctx.user.role ?? "" }) : ctx.user.role === "admin" && ctx.user.tenantId?.trim() === "default");
+    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user.id) });
     if (!ctx.user || !isOwner) {
       throw new TRPCError5({
         code: "FORBIDDEN",
         message: "\u0647\u0630\u0627 \u0627\u0644\u0625\u062C\u0631\u0627\u0621 \u0645\u062E\u0635\u0635 \u0644\u0645\u0627\u0644\u0643 \u0627\u0644\u0645\u0646\u0635\u0629"
       });
     }
-    return next({
-      ctx: {
-        ...ctx,
-        user: ctx.user
-      }
-    });
+    return next({ ctx: { ...ctx, user: ctx.user } });
   })
 );
 function enterpriseAdminProcedure(moduleCode, requiredPermissions) {
@@ -5317,56 +5421,114 @@ var accountingRouter = router({
     })).min(2)
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const totalDebit = input.lines.reduce((s, l) => s + l.debit, 0);
-    const totalCredit = input.lines.reduce((s, l) => s + l.credit, 0);
-    if (Math.abs(totalDebit - totalCredit) > 0.01) {
+    const totalDebit = input.lines.reduce((sum, line) => sum + line.debit, 0);
+    const totalCredit = input.lines.reduce((sum, line) => sum + line.credit, 0);
+    const sidesAreValid = input.lines.every(
+      (line) => line.debit > 0 && line.credit === 0 || line.credit > 0 && line.debit === 0
+    );
+    if (!sidesAreValid || totalDebit <= 0 || Math.abs(totalDebit - totalCredit) > 0.01) {
       throw new TRPCError7({
         code: "BAD_REQUEST",
-        message: "\u0627\u0644\u0642\u064A\u062F \u063A\u064A\u0631 \u0645\u062A\u0648\u0627\u0632\u0646 \u2014 \u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0645\u062F\u064A\u0646 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0633\u0627\u0648\u064A \u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u062F\u0627\u0626\u0646"
+        message: "\u0627\u0644\u0642\u064A\u062F \u063A\u064A\u0631 \u0635\u0627\u0644\u062D \u2014 \u0643\u0644 \u0633\u0637\u0631 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0645\u062F\u064A\u0646\u0627\u064B \u0623\u0648 \u062F\u0627\u0626\u0646\u0627\u064B\u060C \u0648\u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u0645\u062F\u064A\u0646 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0633\u0627\u0648\u064A \u0645\u062C\u0645\u0648\u0639 \u0627\u0644\u062F\u0627\u0626\u0646"
       });
     }
-    const countRows2 = await rows(sql8`
-        SELECT COUNT(*) AS cnt FROM journal_entries WHERE tenant_id = ${tenantId}
-      `);
-    const count = Number(countRows2[0]?.cnt ?? 0);
-    const entryNumber = `JE-${(/* @__PURE__ */ new Date()).getFullYear()}-${String(count + 1).padStart(3, "0")}`;
-    const now = Date.now();
+    const db = await getDb();
+    if (!db) throw new TRPCError7({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     const createdBy = ctx.user.email ?? ctx.user.openId ?? "unknown";
-    const entryId = await insertReturningId(sql8`
-        INSERT INTO journal_entries
-          (tenant_id, entry_number, date, description, reference, type, status,
-           total_debit, total_credit, created_by, created_at)
-        VALUES
-          (${tenantId}, ${entryNumber}, ${input.date}, ${input.description},
-           ${input.reference ?? null}, ${input.type}, 'draft',
-           ${totalDebit}, ${totalCredit}, ${createdBy}, ${now})
+    const now = Date.now();
+    return db.transaction(async (tx) => {
+      await tx.execute(sql8`SELECT pg_advisory_xact_lock(hashtext(${`journal:${tenantId}`}))`);
+      const authoritativeLines = [];
+      for (const line of input.lines) {
+        const accountResult = await tx.execute(sql8`
+            SELECT id, code, name FROM accounts
+            WHERE id = ${line.accountId} AND tenant_id = ${tenantId} AND is_active = true
+            LIMIT 1
+          `);
+        const account = (accountResult.rows ?? [])[0];
+        if (!account?.id || !account.code || !account.name) {
+          throw new TRPCError7({
+            code: "BAD_REQUEST",
+            message: "\u0623\u062D\u062F \u062D\u0633\u0627\u0628\u0627\u062A \u0627\u0644\u0642\u064A\u062F \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u0644\u0627 \u064A\u062A\u0628\u0639 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629"
+          });
+        }
+        authoritativeLines.push({
+          accountId: Number(account.id),
+          accountCode: String(account.code),
+          accountName: String(account.name),
+          debit: line.debit,
+          credit: line.credit,
+          description: line.description
+        });
+      }
+      const countResult = await tx.execute(sql8`
+          SELECT COUNT(*) AS cnt FROM journal_entries WHERE tenant_id = ${tenantId}
+        `);
+      const count = Number((countResult.rows ?? [])[0]?.cnt ?? 0);
+      const entryNumber = `JE-${(/* @__PURE__ */ new Date()).getFullYear()}-${String(count + 1).padStart(3, "0")}`;
+      const headerResult = await tx.execute(sql8`
+          INSERT INTO journal_entries
+            (tenant_id, entry_number, date, description, reference, type, status,
+             total_debit, total_credit, created_by, created_at)
+          VALUES
+            (${tenantId}, ${entryNumber}, ${input.date}, ${input.description},
+             ${input.reference ?? null}, ${input.type}, 'draft',
+             ${totalDebit}, ${totalCredit}, ${createdBy}, ${now})
+          RETURNING id
+        `);
+      const entryId = Number((headerResult.rows ?? [])[0]?.id ?? 0);
+      if (!entryId) throw new TRPCError7({ code: "INTERNAL_SERVER_ERROR", message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0633\u062C\u0644" });
+      for (const line of authoritativeLines) {
+        await tx.execute(sql8`
+            INSERT INTO journal_lines
+              (tenant_id, entry_id, account_id, account_code, account_name,
+               debit, credit, description, created_at)
+            VALUES
+              (${tenantId}, ${entryId}, ${line.accountId}, ${line.accountCode},
+               ${line.accountName}, ${line.debit}, ${line.credit},
+               ${line.description ?? null}, ${now})
+          `);
+      }
+      return { id: entryId, entryNumber, status: "draft" };
+    });
+  }),
+  approveJournalEntry: accountingProcedure.input(z3.object({ id: z3.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId2(ctx.user);
+    const actor = ctx.user.email ?? ctx.user.openId ?? "unknown";
+    const approved = await rows(sql8`
+        UPDATE journal_entries
+        SET approved_by = ${actor}, approved_at = NOW()
+        WHERE id = ${input.id}
+          AND tenant_id = ${tenantId}
+          AND status = 'draft'
+          AND approved_by IS NULL
+          AND (created_by IS NULL OR created_by <> ${actor})
         RETURNING id
       `);
-    for (const line of input.lines) {
-      await rows(sql8`
-          INSERT INTO journal_lines
-            (tenant_id, entry_id, account_id, account_code, account_name,
-             debit, credit, description, created_at)
-          VALUES
-            (${tenantId}, ${entryId}, ${line.accountId}, ${line.accountCode},
-             ${line.accountName}, ${line.debit}, ${line.credit},
-             ${line.description ?? null}, ${now})
-        `);
+    if (!approved[0]) {
+      throw new TRPCError7({
+        code: "BAD_REQUEST",
+        message: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0642\u064A\u062F \u2014 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0639\u062A\u0645\u062F\u0647 \u0645\u0633\u062A\u062E\u062F\u0645 \u0622\u062E\u0631 \u063A\u064A\u0631 \u0645\u0646\u0634\u0626 \u0627\u0644\u0642\u064A\u062F"
+      });
     }
-    return { id: entryId, entryNumber, status: "draft" };
+    return { success: true, approvedBy: actor };
   }),
   postJournalEntry: accountingProcedure.input(z3.object({ id: z3.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const posted = await rows(sql8`
         UPDATE journal_entries
         SET status = 'posted', posted_at = ${Date.now()}
-        WHERE id = ${input.id} AND tenant_id = ${tenantId} AND status = 'draft'
+        WHERE id = ${input.id}
+          AND tenant_id = ${tenantId}
+          AND status = 'draft'
+          AND approved_by IS NOT NULL
+          AND approved_at IS NOT NULL
         RETURNING id
       `);
     if (!posted[0]) {
       throw new TRPCError7({
-        code: "NOT_FOUND",
-        message: "\u0627\u0644\u0642\u064A\u062F \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629 \u0623\u0648 \u0644\u064A\u0633 \u0641\u064A \u062D\u0627\u0644\u0629 \u0645\u0633\u0648\u062F\u0629"
+        code: "PRECONDITION_FAILED",
+        message: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0631\u062D\u064A\u0644 \u0627\u0644\u0642\u064A\u062F \u0642\u0628\u0644 \u0627\u0639\u062A\u0645\u0627\u062F\u0647 \u0645\u0646 \u0645\u0633\u062A\u062E\u062F\u0645 \u0622\u062E\u0631"
       });
     }
     return { success: true };
@@ -8441,6 +8603,16 @@ async function audit4(tenantId, actorId, action, keyId, detail) {
     VALUES (${tenantId}, ${actorId}, ${action}, 'api_key', ${String(keyId)},
             ${detail ? JSON.stringify(detail) : null}::jsonb)`);
 }
+function normalizeScopes(value) {
+  if (Array.isArray(value)) return value.filter((scope) => typeof scope === "string");
+  if (typeof value !== "string") return [];
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((scope) => typeof scope === "string");
+  } catch {
+  }
+  return value.split(",").map((scope) => scope.trim()).filter(Boolean);
+}
 async function ownedKey(id, tenantId) {
   const [row] = await rows4(
     sql20`SELECT * FROM api_keys WHERE id = ${id} AND tenant_id = ${tenantId}`
@@ -8459,7 +8631,7 @@ function presentKey(k) {
     provider: k.provider,
     environment: k.environment,
     // Stored as text so a scope list needs no join; parsed back for the caller.
-    scopes: k.scopes ? k.scopes.split(",").map((s) => s.trim()).filter(Boolean) : [],
+    scopes: normalizeScopes(k.scopes),
     key_hint: k.key_hint,
     rate_limit: k.rate_limit,
     is_active: k.is_active && (!expiresAt || expiresAt > now),
@@ -8487,15 +8659,16 @@ var apiKeysRouter = router({
     const actor = String(ctx.user?.id ?? "unknown");
     const rawKey = input.external_key ?? generateApiKey();
     const keyHint = rawKey.slice(-4);
+    const keyPrefix = rawKey.slice(0, 12);
     const keyHash = hashKey(rawKey);
     const encryptedKey = input.external_key ? encryptAES256GCM(input.external_key) : null;
     const expiresAt = input.expires_days ? new Date(Date.now() + input.expires_days * 864e5).toISOString() : null;
     const [row] = await rows4(sql20`
         INSERT INTO api_keys
-          (tenant_id, name, provider, environment, scopes, key_hash, key_hint,
+          (tenant_id, name, provider, environment, scopes, key_hash, key_prefix, key_hint,
            encrypted_key, rate_limit, is_active, expires_at, created_by, rotation_count)
         VALUES (${tenantId}, ${input.name}, ${input.provider}, ${input.environment},
-                ${input.scopes.join(",")}, ${keyHash}, ${keyHint}, ${encryptedKey},
+                ${JSON.stringify(input.scopes)}::jsonb, ${keyHash}, ${keyPrefix}, ${keyHint}, ${encryptedKey},
                 ${input.rate_limit}, true, ${expiresAt}, ${actor}, 0)
         RETURNING id, created_at`);
     await audit4(tenantId, actor, "API_KEY_CREATE", row.id, {
@@ -8543,6 +8716,7 @@ var apiKeysRouter = router({
     const [updated] = await rows4(sql20`
         UPDATE api_keys
         SET key_hash = ${hashKey(newRawKey)},
+            key_prefix = ${newRawKey.slice(0, 12)},
             key_hint = ${newRawKey.slice(-4)},
             rotation_count = rotation_count + 1,
             is_active = true
@@ -8631,7 +8805,7 @@ var apiKeysRouter = router({
     return {
       valid: true,
       id: String(match.id),
-      scopes: match.scopes ? match.scopes.split(",").map((s) => s.trim()) : [],
+      scopes: normalizeScopes(match.scopes),
       rate_limit: match.rate_limit
     };
   })
@@ -9204,7 +9378,7 @@ var shipmentsRouter = router({
     destinationAddress: z22.string().trim().max(2e3).optional(),
     destinationLat: z22.number().min(-90).max(90).optional(),
     destinationLng: z22.number().min(-180).max(180).optional(),
-    cargoType: z22.string().trim().max(100).optional(),
+    cargoType: z22.string().trim().max(64).optional(),
     cargoDescription: z22.string().trim().max(5e3).optional(),
     weightKg: z22.number().nonnegative().optional(),
     piecesCount: z22.number().int().nonnegative().optional(),
@@ -9228,11 +9402,25 @@ var shipmentsRouter = router({
       tenantId,
       trackingNumber: shipmentNumber,
       customerId: input.customerId,
-      origin: input.originAddress ?? null,
-      destination: input.destinationAddress ?? null,
+      // Keep the legacy city labels while persisting the structured fields
+      // the API promises to accept. No shipment detail is silently discarded.
+      origin: input.originCity,
+      destination: input.destinationCity,
+      originCity: input.originCity,
+      originAddress: input.originAddress ?? null,
+      originLat: input.originLat === void 0 ? null : String(input.originLat),
+      originLng: input.originLng === void 0 ? null : String(input.originLng),
+      destinationCity: input.destinationCity,
+      destinationAddress: input.destinationAddress ?? null,
+      destinationLat: input.destinationLat === void 0 ? null : String(input.destinationLat),
+      destinationLng: input.destinationLng === void 0 ? null : String(input.destinationLng),
+      cargoType: input.cargoType ?? null,
+      cargoDescription: input.cargoDescription ?? null,
+      piecesCount: input.piecesCount ?? null,
       weight: input.weightKg === void 0 ? null : String(input.weightKg),
       value: input.declaredValue === void 0 ? null : String(input.declaredValue),
       insuredValue: input.declaredValue === void 0 ? null : String(input.declaredValue),
+      price: input.price === void 0 ? null : String(input.price),
       notes: input.notes ?? null,
       status: "draft",
       // Cover is not active on creation. It is activated once the digital

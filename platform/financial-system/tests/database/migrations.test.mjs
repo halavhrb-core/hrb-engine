@@ -17,7 +17,8 @@ test("migrations are ordered and contain no data insertion", async () => {
     "0006_multi_entity_accounting.sql",
     "0007_security_and_recovery_hardening.sql",
     "0008_delivery_package_foundations.sql",
-    "0009_guarantee_risk_foundation.sql"
+    "0009_guarantee_risk_foundation.sql",
+    "0010_accounting_api_idempotency.sql"
   ]);
   assert.doesNotMatch(sql, /\bINSERT\s+INTO\b/i);
 });
@@ -29,7 +30,7 @@ test("every tenant table has RLS and a tenant policy", async () => {
     "cost_centers", "role_scopes", "financial_evidence", "journal_evidence_links",
     "lease_measurements", "lease_amortization_lines", "advisory_proposals",
     "zatca_submission_intents", "guarantee_rule_sets", "guarantee_instruments",
-    "guarantee_decisions"
+    "guarantee_decisions", "accounting_command_receipts"
   ];
   for (const table of tables) {
     assert.match(sql, new RegExp(`ALTER TABLE ${table} ENABLE ROW LEVEL SECURITY`, "i"));
@@ -53,7 +54,8 @@ test("every tenant table has RLS and a tenant policy", async () => {
     "journal_entries", "journal_lines", "approval_actions", "audit_log", "branches",
     "cost_centers", "financial_evidence", "journal_evidence_links",
     "lease_measurements", "lease_amortization_lines", "advisory_proposals",
-    "zatca_submission_intents", "guarantee_instruments", "guarantee_decisions"
+    "zatca_submission_intents", "guarantee_instruments", "guarantee_decisions",
+    "accounting_command_receipts"
   ]) {
     assert.match(sql, new RegExp(`ON ${table}[^;]*app\\.has_branch_scope`, "i"));
   }
@@ -161,4 +163,15 @@ test("multi-company, branch, and evidence scopes are database-enforced", async (
   assert.match(sql, /status IN \('draft', 'submitted', 'approved', 'posted', 'rejected', 'reversed'\)/i);
   assert.match(sql, /journal_entries_one_posted_reversal/i);
   assert.match(sql, /UNIQUE \(tenant_id, legal_entity_id, sequence\)/i);
+  assert.match(sql, /CREATE TABLE accounting_command_receipts/i);
+  assert.match(sql, /PRIMARY KEY \(tenant_id, legal_entity_id, actor_id, idempotency_key\)/i);
+  assert.match(sql, /accounting_command_receipts_append_only/i);
+  assert.match(sql, /CREATE FUNCTION app\.authorize_journal_draft_insert/i);
+  assert.match(sql, /CREATE TRIGGER authorize_journal_draft_insert/i);
+  assert.match(sql, /NEW\.status <> 'draft'/i);
+  assert.match(sql, /journal initiator must match the authenticated database actor/i);
+  assert.match(
+    sql,
+    /ON accounting_command_receipts[\s\S]*?actor_id = app\.current_actor_id\(\)[\s\S]*?app\.has_branch_scope/i
+  );
 });

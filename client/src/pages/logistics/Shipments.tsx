@@ -13,7 +13,7 @@ const initialForm = {
 };
 
 export default function Shipments() {
-  const shipmentsQuery = trpc.shipments.list.useQuery(undefined, { retry: 1 });
+  const shipmentsQuery = trpc.shipments.list.useQuery({ page: 1, limit: 50 }, { retry: 1 });
   const customersQuery = trpc.customers.shipmentOptions.useQuery(undefined, { retry: 1 });
   const createMutation = trpc.shipments.create.useMutation({
     onSuccess: async () => {
@@ -25,7 +25,7 @@ export default function Shipments() {
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
 
-  const shipments = shipmentsQuery.data ?? [];
+  const shipments = shipmentsQuery.data?.data ?? [];
   const customers = customersQuery.data ?? [];
   const insuredCount = useMemo(
     () => shipments.filter(shipment => shipment.insuranceActive).length,
@@ -151,12 +151,14 @@ export default function Shipments() {
             <tbody>
               {shipments.map(shipment => (
                 <tr key={shipment.id} className="border-t transition-colors hover:bg-gray-50">
-                  <td className="px-4 py-3 font-mono text-xs font-medium">{shipment.shipmentNumber}</td>
-                  <td className="px-4 py-3">{shipment.originCity || "—"}</td>
-                  <td className="px-4 py-3">{shipment.destinationCity || "—"}</td>
+                  <td className="px-4 py-3 font-mono text-xs font-medium">{shipment.trackingNumber}</td>
+                  <td className="px-4 py-3">{shipment.origin || "—"}</td>
+                  <td className="px-4 py-3">{shipment.destination || "—"}</td>
                   <td className="px-4 py-3">{shipment.cargoType ?? "—"}</td>
                   <td className="px-4 py-3">
-                    {shipment.declaredValue ? `${Number(shipment.declaredValue).toLocaleString("ar-SA")} ر.س` : "—"}
+                    {(shipment.insuredValue ?? shipment.value)
+                      ? `${Number(shipment.insuredValue ?? shipment.value).toLocaleString("ar-SA")} ر.س`
+                      : "—"}
                   </td>
                   <td className="px-4 py-3 text-xs">
                     {shipment.insuranceActive ? "مفعّل في السجل" : "غير مفعّل"}

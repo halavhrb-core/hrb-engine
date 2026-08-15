@@ -95,8 +95,13 @@ describe("V6.5 Integration Tests", () => {
     it("keeps insurance disabled by default in the Drizzle source of truth", async () => {
       const fs = await import("fs");
       const schemaSource = fs.readFileSync("drizzle/schema.ts", "utf-8");
-      expect(schemaSource).toContain('isInsured: boolean("isInsured").default(false)');
-      expect(schemaSource).toContain('insuranceActive: boolean("insuranceActive").default(false)');
+      // The deployed column is `insurance_active` (migration 0014), alongside
+      // insurance_policy_ref and insured_value. `isInsured` was the MySQL-era
+      // name and has no counterpart in the applied schema. The guarantee being
+      // checked — insurance is off until explicitly activated — is unchanged.
+      expect(schemaSource).toContain("insuranceActive");
+      // Deployed form: the Drizzle field is camelCase, the column snake_case.
+      expect(schemaSource).toContain('insuranceActive: boolean("insurance_active").default(false)');
       expect(schemaSource).not.toContain('insuranceValue: double("insuranceValue").default(1000000)');
     });
   });
@@ -110,7 +115,12 @@ describe("V6.5 Integration Tests", () => {
         "server/routers/customers.ts",
         "server/routers/shipments.ts",
         "server/routers/trips.ts",
-        "server/routers/locations.ts",
+        // locations.ts intentionally omitted: absent here, and every copy on other
+        // branches is MySQL-era (reads result[0].insertId, which PostgreSQL does
+        // not return). No `locations` table is deployed — `warehouses` is the
+        // deployed equivalent — and nothing in the client calls it. Recorded as
+        // MISSING-DEFERRED until the grocery sector needs its store/warehouse
+        // types, at which point it gets written against PostgreSQL from line one.
         "server/routers/dashboard.ts",
       ];
       routerFiles.forEach(file => {

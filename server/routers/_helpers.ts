@@ -1,46 +1,32 @@
 import { TRPCError } from "@trpc/server";
 import type { User } from "../../drizzle/schema";
 import { getDb } from "../db";
-
-const LEGACY_DEFAULT_TENANT_ID = 1;
+import { resolveTenantId as resolveCanonicalTenantId } from "../_core/tenant";
 
 /**
- * Resolve the numeric tenant ID from trusted user context.
+ * Resolve the tenant identifier from trusted user context.
  *
- * The legacy authentication flow stores "default" for the seeded BURQ tenant, while
- * business tables use an integer tenantId. Only that explicit legacy value may map to 1.
- * A missing, malformed, or unexpected tenant reference fails closed.
+ * This function previously returned a **number** and mapped the literal
+ * "default" to 1, while server/_core/tenant.ts exported a function of the same
+ * name that returned a **string** and rejected "default" outright. Two
+ * contradictory contracts were imported side by side — trpc.ts took the string
+ * one, the sector routers here took the numeric one — so every sector query
+ * compared a number against tenant_id, a varchar(64) column holding values like
+ * 'burq-ghaith'. That mismatch is why customers, vehicles, shipments and trips
+ * could not compile even though their isolation logic was written correctly.
+ *
+ * The deployed database settles which contract is right. tenants.id is
+ * varchar(64) with rows 'burq-ghaith' and 'rival-logistics', and the tenant_id
+ * column on all 40+ scoped tables is varchar(64) to match. Numeric tenant
+ * identifiers belong to the unapplied MySQL generation and have no counterpart in
+ * the live schema, so the string contract is canonical and this module delegates
+ * to it rather than keeping a second definition alive.
+ *
+ * See release-evidence/TENANT_ID_TYPE_CONFLICT.md and
+ * release-evidence/TENANT_COLUMNS_CONFIRMED.md.
  */
-export function resolveTenantId(user: User): number {
-  const tenantRef = user.tenantId?.trim();
-
-  if (!tenantRef) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "مرجع المؤسسة مفقود من الجلسة",
-    });
-  }
-
-  if (tenantRef === "default") {
-    return LEGACY_DEFAULT_TENANT_ID;
-  }
-
-  if (!/^[1-9]\d*$/.test(tenantRef)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "مرجع المؤسسة في الجلسة غير صالح",
-    });
-  }
-
-  const tenantId = Number(tenantRef);
-  if (!Number.isSafeInteger(tenantId)) {
-    throw new TRPCError({
-      code: "FORBIDDEN",
-      message: "مرجع المؤسسة في الجلسة خارج النطاق المسموح",
-    });
-  }
-
-  return tenantId;
+export function resolveTenantId(user: User | null): string {
+  return resolveCanonicalTenantId(user);
 }
 
 /** Never convert an infrastructure outage into an empty business result. */

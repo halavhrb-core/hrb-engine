@@ -8,11 +8,13 @@ import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
+import { trpc } from "@/lib/trpc";
 
 const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
+const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
@@ -119,6 +121,88 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 
+/*
+  Pages that were built, wired to registered tRPC procedures, and unreachable.
+
+  An audit of client/src/pages found 167 page components, of which 70 appeared
+  nowhere in this file — 42% of the interface existed on disk with no address.
+  Of those 70, 28 call tRPC namespaces that server/routers.ts actually
+  registers; every namespace they reference was verified present (23 of 23).
+  They are not scaffolding: AccountingSector is 624 lines against
+  accounting.createJournalEntry and accounting.createExpense, MatchingSector is
+  445 lines against matching.search and matching.getTariffs, InventorySector is
+  338 lines against inventory.createItem and inventory.createWarehouse.
+
+  This is the "advanced interface" the owner remembered seeing and could no
+  longer find. Nothing here is new work; the pages and their backing procedures
+  were already written and tested. What was missing was the route.
+
+  Each is registered under the RouteGuard for its own module, so tenants without
+  a module still cannot reach its pages. The 7 orphans that call REST paths the
+  server does not serve (/api/admin/readiness, /api/admin/evidence,
+  /api/admin/dlq, /api/admin/ilm, /api/admin/security-advanced,
+  /api/integrations/status) are deliberately left unrouted: giving an address to
+  a page whose backend does not exist would present the owner with a screen that
+  can only fail, which is the opposite of the intent.
+*/
+const UnifiedWorkspace = lazy(() => import("./pages/UnifiedWorkspace"));
+const TaskCenter = lazy(() => import("./pages/TaskCenter"));
+const LiveOperations = lazy(() => import("./pages/LiveOperations"));
+const RootCommandCenter = lazy(() => import("./pages/CommandCenter"));
+const ReportsCenter = lazy(() => import("./pages/ReportsCenter"));
+const PlatformMonitorPage = lazy(() => import("./pages/PlatformMonitorPage"));
+const SettingsActivityLog = lazy(() => import("./pages/settings/ActivityLogPage"));
+const AIProvidersPage = lazy(() => import("./pages/settings/AIProvidersPage"));
+const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPage"));
+const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
+const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
+const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
+const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
+const MatchingSector = lazy(() => import("./pages/sectors/MatchingSector"));
+const InventorySector = lazy(() => import("./pages/sectors/InventorySector"));
+const AISector = lazy(() => import("./pages/sectors/AISector"));
+const SparePartsDispatch = lazy(() => import("./pages/inventory/SparePartsDispatch"));
+const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
+const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
+const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
+const ShipmentsPage = lazy(() => import("./pages/ShipmentsPage"));
+const TripsPage = lazy(() => import("./pages/TripsPage"));
+const VehiclesPage = lazy(() => import("./pages/VehiclesPage"));
+const CustomersPage = lazy(() => import("./pages/CustomersPage"));
+const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
+const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
+const SparePartsPage = lazy(() => import("./pages/SparePartsPage"));
+
+/*
+  UI CONSOLIDATION — the sector hub and its eight sector landings.
+
+  SectorHub.tsx is 221 lines and appeared in nine branches, always identical,
+  and never once in a route table. It is the "sector cards" screen: twelve
+  gradient sector tiles plus a command-centre tile, the screen the owner
+  described from a recorded walkthrough and could not find afterwards. It was
+  never lost; it was never addressable.
+
+  Three faults were repaired on adoption, none of them cosmetic:
+    - it imported useLocation from wouter, which this project does not use;
+    - nine of its twelve destinations pointed at paths no route defines
+      (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
+      /sectors/crm, /sectors/monitoring, /sectors/integrations,
+      /sectors/maintenance) and would have landed on the catch-all;
+    - every tile rendered a hardcoded "نشط" badge regardless of whether the
+      tenant had the module, so the screen asserted an entitlement it had not
+      checked. Tiles are now gated on modules.current and report their true
+      state.
+*/
+const SectorHub = lazy(() => import("./pages/SectorHub"));
+const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
+const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
+const HRSector = lazy(() => import("./pages/sectors/HRSector"));
+const CRMSector = lazy(() => import("./pages/sectors/CRMSector"));
+const ProjectsSector = lazy(() => import("./pages/sectors/ProjectsSector"));
+const MonitoringSector = lazy(() => import("./pages/sectors/MonitoringSector"));
+const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
+const IntegrationsSector = lazy(() => import("./pages/sectors/IntegrationsSector"));
+
 function Loading() {
   return (
     <div className="flex h-64 items-center justify-center">
@@ -127,98 +211,150 @@ function Loading() {
   );
 }
 
+/**
+ * Session state for the shell, derived from the server session.
+ *
+ * What this replaced, and why it had to be replaced:
+ *
+ * 1. A forged-token acceptance path. The previous code read
+ *    `localStorage.hrb_token`, base64-decoded it, and if the decoded object had
+ *    an `email`, a `role`, and a future `exp`, it granted
+ *    `sessionStorage.hrb_permissions = ["*"]` and marked the user signed in. Its
+ *    own comment said "no DB required". Any visitor could type such a string into
+ *    devtools and become an admin in the UI's judgement. The equivalent
+ *    server-side hole was closed earlier in `context.ts`; this client-side twin
+ *    survived, and while the server still rejected its requests, the shell
+ *    behaved as though the session were real.
+ *
+ * 2. A bearer token that password sign-in never issues. `/api/auth/login` mints
+ *    a signed session cookie, so `localStorage.hrb_token` was empty, the
+ *    `if (!token) return` guard fired, and the shell concluded there was no
+ *    session while a valid privileged session existed. That is the mechanism
+ *    behind "I sign in and the dashboard is not there". `/api/auth/me` could not
+ *    have answered either: it reads the Authorization header only and returns 401
+ *    to a cookie-authenticated caller.
+ *
+ * The session is now read through `auth.me`, the same tRPC query AuthGuard and
+ * DashboardLayout already use, so the shell, the guards and the layout agree on
+ * one source of authority: a signed cookie the browser cannot forge.
+ */
 function AppContent() {
-  const hasToken = Boolean(localStorage.getItem("hrb_token"));
-  const [showLanding, setShowLanding] = useState(!hasToken);
-  const [isLoggedIn, setIsLoggedIn] = useState(hasToken);
   const navigate = useNavigate();
+  const sessionQuery = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const isLoggedIn = Boolean(sessionQuery.data);
+  const sessionResolved = !sessionQuery.isLoading;
+
+  // The landing page is for visitors. It must not flash in front of a signed-in
+  // owner while `auth.me` is still in flight, and must not be dismissed for a
+  // visitor who has not asked to leave it.
+  const [landingDismissed, setLandingDismissed] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("access_token");
-    const refreshToken = params.get("refresh_token");
     const authError = params.get("auth_error");
+    const oauthCompleted = params.has("access_token") || params.get("auth") === "ok";
 
-    if (accessToken && refreshToken) {
-      localStorage.setItem("hrb_token", accessToken);
-      localStorage.setItem("hrb_refresh", refreshToken);
-      window.history.replaceState({}, "", "/");
-      fetch("/api/auth/me", { headers: { Authorization: `Bearer ${accessToken}` } })
-        .then(response => response.json())
-        .then(user => {
-          if (!user.role) return;
-          sessionStorage.setItem("hrb_role", user.role);
-          sessionStorage.setItem("hrb_permissions", JSON.stringify(user.permissions || []));
-          sessionStorage.setItem("hrb_company", user.tenantName || "المؤسسة الحالية");
-          setIsLoggedIn(true);
-          setShowLanding(false);
-          navigate(user.role === "admin" ? "/admin/platform" : "/");
-        })
-        .catch(() => undefined);
-    } else if (authError) {
+    if (authError) {
       window.history.replaceState({}, "", "/");
       console.error("[OAuth Error]", authError);
+      return;
     }
-  }, [navigate]);
 
-  useEffect(() => {
-    const token = localStorage.getItem("hrb_token");
-    if (!token || token === "session_active") return;
+    // An OAuth callback lands here after the server has already set the session
+    // cookie. Tokens are no longer copied out of the URL into localStorage: the
+    // cookie is the session, and a token in web storage is both redundant and
+    // readable by any script on the page. Clean the URL and re-read the session.
+    if (oauthCompleted) {
+      window.history.replaceState({}, "", "/");
+      void sessionQuery.refetch();
+    }
+  }, [sessionQuery]);
 
-    // Check if it's a demo/base64 token (no DB required)
-    try {
-      const decoded = JSON.parse(atob(token));
-      if (decoded?.email && decoded?.role && decoded?.exp > Date.now()) {
-        sessionStorage.setItem("hrb_role", decoded.role);
-        sessionStorage.setItem("hrb_permissions", JSON.stringify(["*"]));
-        sessionStorage.setItem("hrb_company", decoded.tenantName || "HRB");
-        setIsLoggedIn(true);
-        setShowLanding(false);
-        return;
-      }
-    } catch { /* not a demo token */ }
+  /*
+    REMOVED: the forced redirect that hid the platform from its owner.
 
-    fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then(response => {
-        if (response.ok) return response.json();
+    This effect used to run on every arrival at "/":
 
-        const refreshToken = localStorage.getItem("hrb_refresh");
-        if (!refreshToken) throw new Error("no refresh token");
+        if (sessionQuery.data.role === "admin")
+          navigate("/admin/platform", { replace: true });
 
-        return fetch("/api/auth/refresh", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken }),
-        }).then(async refreshResponse => {
-          if (!refreshResponse.ok) throw new Error("refresh failed");
-          const refreshed = await refreshResponse.json();
-          localStorage.setItem("hrb_token", refreshed.accessToken);
-          localStorage.setItem("hrb_refresh", refreshed.refreshToken);
-          return null;
-        });
-      })
-      .then(user => {
-        if (!user?.role) return;
-        sessionStorage.setItem("hrb_role", user.role);
-        sessionStorage.setItem("hrb_permissions", JSON.stringify(user.permissions || []));
-      })
-      .catch(() => {
-        localStorage.removeItem("hrb_token");
-        localStorage.removeItem("hrb_refresh");
-        sessionStorage.clear();
-        setIsLoggedIn(false);
-        setShowLanding(true);
-      });
-  }, []);
+    Because it fired on the root path and used `replace`, an owner could not
+    reach the dashboard at all. Logging in redirected to /admin/platform;
+    typing "/" redirected to /admin/platform; pressing back redirected again.
+    And /admin/platform was, at that time, an eleven-line page whose entire
+    body was a hardcoded EmptyState.
+
+    So the owner's every session terminated on a permanently empty screen while
+    a hundred routed pages sat behind it. This is the mechanical cause of the
+    report that "the control room does not exist" and that reports of completed
+    work did not match what was on screen. Both statements were accurate: the
+    work existed, and the owner was being redirected away from all of it.
+
+    The dashboard is now the owner's landing screen. /admin/platform remains
+    available as a destination — the login route still returns it as
+    `redirectTo`, and it is linked from the dashboard and the sector hub — but
+    it no longer intercepts navigation, and it now renders real tenant data
+    instead of a placeholder.
+  */
 
   const handleLogin = (_role: string, path: string) => {
-    setIsLoggedIn(true);
-    setShowLanding(false);
+    // The credential was accepted and the cookie is set; re-read the session so
+    // the shell and every guard observe the same authority, then navigate.
+    void sessionQuery.refetch();
+    setLandingDismissed(true);
     navigate(path);
   };
 
-  if (showLanding && !isLoggedIn) {
-    return <LandingPage onEnter={() => setShowLanding(false)} />;
+  // Public addresses, resolved before the session gate.
+  //
+  // Authentication here is application STATE, not a route: the component returned
+  // <LandingPage /> or <Login /> ahead of <Routes>, so no URL existed for either.
+  // Two consequences followed.
+  //
+  // First, PrivacyCenter had no route at all. Its table (consent_events), its
+  // procedures (consentPolicy, consentStatus, grantConsent, revokeConsent,
+  // recovered from systemRouter on another branch) and the page itself were all
+  // built — and a data subject could not reach any of it. Withdrawing consent is a
+  // statutory right under PDPL; a right with no address cannot be exercised. It is
+  // public because someone wanting to read the policy or withdraw consent may well
+  // be unable to sign in, and gating a statutory right behind a session empties it.
+  //
+  // Second, /login was not an address either, so a login link could not be sent,
+  // bookmarked, or returned to after an OAuth callback.
+  //
+  // Added as routes ahead of the state gate rather than by restructuring the gate:
+  // an addition, not a replacement, so the existing flow is untouched.
+  const publicPath = window.location.pathname;
+
+  if (publicPath === "/privacy") {
+    return (
+      <Suspense fallback={<Loading />}>
+        <PrivacyCenter />
+      </Suspense>
+    );
+  }
+
+  // Wait for `auth.me` to answer before deciding anything about the session.
+  //
+  // The state this replaced was seeded synchronously from
+  // `localStorage.hrb_token`, so it had an answer on the first render — a wrong
+  // one, since password sign-in stores no such token. A signed-in owner was shown
+  // the landing page or the login form because the shell had already concluded
+  // "no session" before asking the server. Rendering a spinner for one query is
+  // the correct trade: a brief wait beats showing a visitor's page to the owner.
+  if (!sessionResolved) {
+    return <Loading />;
+  }
+
+  if (!isLoggedIn && publicPath === "/login") {
+    return <Login onLogin={handleLogin} />;
+  }
+
+  if (!isLoggedIn && !landingDismissed) {
+    return <LandingPage onEnter={() => setLandingDismissed(true)} />;
   }
 
   if (!isLoggedIn) {
@@ -230,6 +366,24 @@ function AppContent() {
       <Routes>
         <Route path="/" element={<Layout />}>
           <Route index element={<Dashboard />} />
+          {/*
+            Explicit /dashboard alongside the index route.
+
+            HRBLayout's sidebar carries two links to "/dashboard" — "لوحة التحكم"
+            and "الرئيسية" — and no route answered that path: the dashboard was
+            only reachable at "/". Both buttons therefore led nowhere. The
+            dashboard was never missing; the only two ways to reach it pointed at
+            an address that did not exist, which is why it appeared absent.
+
+            Registered as its own path rather than by repointing the sidebar at
+            "/", because /dashboard is an address that can be bookmarked and
+            shared while "/" is ambiguous, and because both the sidebar and the
+            routing test already expected it to exist — the intent was there and
+            simply had not been carried out. The index route stays so opening the
+            root still works.
+          */}
+          <Route path="dashboard" element={<Dashboard />} />
+          <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="subscriber" element={<SubscriberDashboard />} />
@@ -386,7 +540,99 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="reports" />}>
             <Route path="reports" element={<Reports />} />
+            <Route path="reports/center" element={<ReportsCenter />} />
           </Route>
+
+          {/* Addresses for the 28 built, wired, previously unreachable pages. */}
+          <Route element={<RouteGuard moduleCode="dashboard" />}>
+            <Route path="workspace" element={<UnifiedWorkspace />} />
+            <Route path="tasks" element={<TaskCenter />} />
+            {/*
+              The sector hub. Gated on `dashboard` rather than a sector module
+              because it is the chooser, not a sector: it renders each tile
+              against modules.current and marks the ones this tenant does not
+              hold as unavailable, so it must be reachable by anyone who can see
+              a dashboard at all.
+            */}
+            <Route path="hub" element={<SectorHub />} />
+          </Route>
+
+          {/*
+            Sector landing pages, each behind its own module. These are
+            presentation-only overviews — they call no tRPC procedure — so they
+            are routed for navigation, while the data-bearing screens they link
+            to remain gated on their own modules and the admission gate.
+          */}
+          <Route element={<RouteGuard moduleCode="logistics" />}>
+            <Route path="sectors/logistics" element={<LogisticsSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="retail" />}>
+            <Route path="sectors/retail" element={<RetailSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="hr" />}>
+            <Route path="sectors/hr" element={<HRSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="crm" />}>
+            <Route path="sectors/crm" element={<CRMSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="construction" />}>
+            <Route path="sectors/projects" element={<ProjectsSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="monitoring" />}>
+            <Route path="sectors/monitoring" element={<MonitoringSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="maintenance" />}>
+            <Route path="sectors/maintenance" element={<MaintenanceSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="integrations" />}>
+            <Route path="sectors/integrations" element={<IntegrationsSector />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="logistics" />}>
+            <Route path="live" element={<LiveOperations />} />
+            <Route path="sectors/matching" element={<MatchingSector />} />
+            <Route path="logistics/linked-transactions" element={<LinkedTransactions />} />
+            <Route path="logistics/shipments-list" element={<ShipmentsPage />} />
+            <Route path="logistics/trips-list" element={<TripsPage />} />
+            <Route path="logistics/fleet-list" element={<VehiclesPage />} />
+            <Route path="logistics/customers-list" element={<CustomersPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="inventory" />}>
+            <Route path="sectors/inventory" element={<InventorySector />} />
+            <Route path="inventory/spare-parts-dispatch" element={<SparePartsDispatch />} />
+            <Route path="inventory/spare-parts-list" element={<SparePartsPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="accounting" />}>
+            <Route path="sectors/accounting" element={<AccountingSector />} />
+            <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
+            <Route path="accounting/invoices-list" element={<InvoicesPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="hr" />}>
+            <Route path="hr/employees-list" element={<EmployeesPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="settings" />}>
+            <Route path="settings/activity-log" element={<SettingsActivityLog />} />
+            <Route path="settings/ai-providers" element={<AIProvidersPage />} />
+            <Route path="settings/microsoft-oauth" element={<MicrosoftOAuthPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="admin" />}>
+            <Route path="command" element={<RootCommandCenter />} />
+            <Route path="admin/agent-console" element={<AgentConsole />} />
+            <Route path="admin/source-manager" element={<SourceManager />} />
+            <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
+            <Route path="admin/readiness-overview" element={<PlatformReadiness />} />
+            <Route path="admin/activity-log" element={<ActivityLogPage />} />
+            <Route path="sectors/ai" element={<AISector />} />
+          </Route>
+
+          {/* Mobile aliases: /driver and /client are the addresses an owner types. */}
+          <Route path="driver" element={<Navigate to="/m/driver" replace />} />
+          <Route path="client" element={<Navigate to="/m/client" replace />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

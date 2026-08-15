@@ -5,12 +5,17 @@ import { and, eq, sql } from "drizzle-orm";
 import { drivers, vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseProcedure, router } from "../_core/trpc";
+import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 
 async function assertVehicleInTenant(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
-  tenantId: number,
+  // The tenant contract is a string throughout: tenants.id and the tenant_id
+  // column on 40-odd tables are varchar. This guard — which is what stops a
+  // driver being assigned to another organisation's vehicle — could not compile
+  // while its signature still expected a number.
+  tenantId: string,
   vehicleId: number,
 ) {
   const rows = await db
@@ -28,12 +33,34 @@ async function assertVehicleInTenant(
 }
 
 export const driversRouter = router({
-  list: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const tenantId = resolveTenantId(ctx.user);
-    return db.select().from(drivers).where(eq(drivers.tenantId, tenantId));
-  }),
+  /**
+   * Paginated list. The client sends { page, limit, search, status } and renders
+   * a page count from data.total, so returning a bare array left every list screen
+   * blank with a NaN pager. Filters and count share one predicate whose first
+   * clause is the tenant, so the row set and the total agree and neither can widen
+   * past the caller's organisation.
+   */
+  list: fleetProcedure
+    .input(listInput)
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const where = buildListFilters({
+        tenantColumn: drivers.tenantId,
+        tenantId,
+        searchColumns: [drivers.name, drivers.phone, drivers.licenseNumber],
+        statusColumn: drivers.status,
+        input,
+      });
+      const [data, total] = await Promise.all([
+        db.select().from(drivers).where(where)
+          .orderBy(drivers.id)
+          .limit(input.limit)
+          .offset(pageOffset(input)),
+        countRows(db, drivers, where),
+      ]);
+      return { data, total, page: input.page, limit: input.limit };
+    }),
 
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
@@ -68,8 +95,19 @@ export const driversRouter = router({
         await assertVehicleInTenant(db, tenantId, input.assignedVehicleId);
       }
 
-      const result = await db.insert(drivers).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(drivers)
+        .values({ ...input, tenantId })
+        .returning({ id: drivers.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء السائق",
+        });
+      }
+      return { id };
     }),
 
   update: fleetProcedure

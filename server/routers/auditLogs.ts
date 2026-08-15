@@ -1,9 +1,17 @@
 import { z } from 'zod';
 import { protectedProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
-import { auditLogs } from '../../drizzle/schema';
+// The deployed table is audit_trail; auditLogs was the dead generation's name
+// for it. hash_chain was added in migration 0017 so the tamper-evident chain
+// this router maintains has somewhere to live.
+import { auditTrail as auditLogs } from '../../drizzle/schema';
 import { eq, and, desc, gte } from 'drizzle-orm';
 import crypto from 'crypto';
+// resolveTenantId refuses a missing tenant. The previous `?? 1` was especially
+// damaging here: a dropped tenant meant verifying another organisation's audit
+// chain and reporting the result as your own — contamination of the evidence
+// the chain exists to protect.
+import { resolveTenantId } from './_helpers';
 
 /** حساب hash chain لضمان سلامة سجل التدقيق */
 function computeHash(prevHash: string, entry: Record<string, unknown>): string {
@@ -23,8 +31,8 @@ export const auditLogsRouter = router({
       deviceId: z.string().max(128).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const tenantId = (ctx.user as any).tenantId ?? 1;
-      const userId = (ctx.user as any).id ?? 1;
+      const tenantId = resolveTenantId(ctx.user);
+      const userId = ctx.user?.id == null ? null : String(ctx.user.id);
       const db = (await getDb())!;
 
       // آخر hash في السلسلة
@@ -38,13 +46,13 @@ export const auditLogsRouter = router({
 
       return db.insert(auditLogs).values({
         tenantId,
-        userId,
+        actorId: userId,
         action: input.action,
         entityType: input.entityType,
-        entityId: input.entityId,
+        entityId: input.entityId == null ? null : String(input.entityId),
         oldValue: input.oldValue,
         newValue: input.newValue,
-        deviceId: input.deviceId,
+        correlationId: input.deviceId,
         hashChain,
       });
     }),
@@ -58,10 +66,10 @@ export const auditLogsRouter = router({
       since: z.string().optional(),
     }))
     .query(async ({ ctx, input }) => {
-      const tenantId = (ctx.user as any).tenantId ?? 1;
+      const tenantId = resolveTenantId(ctx.user);
       const db = (await getDb())!;
       const conditions = [eq(auditLogs.tenantId, tenantId)];
-      if (input.since) conditions.push(gte(auditLogs.createdAt, new Date(input.since)));
+      if (input.since) conditions.push(gte(auditLogs.createdAt, input.since));
       return db.select().from(auditLogs)
         .where(and(...conditions))
         .orderBy(desc(auditLogs.createdAt))
@@ -70,7 +78,7 @@ export const auditLogsRouter = router({
 
   /** التحقق من سلامة سلسلة التجزئة */
   verifyChain: protectedProcedure.query(async ({ ctx }) => {
-    const tenantId = (ctx.user as any).tenantId ?? 1;
+    const tenantId = resolveTenantId(ctx.user);
     const db = (await getDb())!;
     const logs = await db.select().from(auditLogs)
       .where(eq(auditLogs.tenantId, tenantId))
@@ -80,7 +88,7 @@ export const auditLogsRouter = router({
     let broken = 0;
     let prevHash = '0'.repeat(64);
     for (const log of logs) {
-      const expected = computeHash(prevHash, { action: log.action, entityType: log.entityType, entityId: log.entityId, userId: log.userId });
+      const expected = computeHash(prevHash, { action: log.action, entityType: log.entityType, entityId: log.entityId, userId: log.actorId });
       if (log.hashChain !== expected) broken++;
       prevHash = log.hashChain ?? prevHash;
     }
@@ -89,7 +97,7 @@ export const auditLogsRouter = router({
 
   /** إحصائيات سجل التدقيق */
   stats: protectedProcedure.query(async ({ ctx }) => {
-    const tenantId = (ctx.user as any).tenantId ?? 1;
+    const tenantId = resolveTenantId(ctx.user);
     const db = (await getDb())!;
     const all = await db.select().from(auditLogs).where(eq(auditLogs.tenantId, tenantId));
     const uniqueUsers = new Set(all.map((l: any) => l.userId)).size;

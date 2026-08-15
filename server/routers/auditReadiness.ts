@@ -1,24 +1,36 @@
+import { TRPCError } from '@trpc/server';
 import { protectedProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
-import { auditLogs, reconciliationItems, documents, pendingEvents, journalEntries, journalLines } from '../../drizzle/schema';
+import { resolveTenantId } from './_helpers';
+import { auditTrail, reconciliationItems, documents, pendingEvents, journalEntries, journalLines } from '../../drizzle/schema';
 import { eq, and, desc, lt } from 'drizzle-orm';
 import crypto from 'crypto';
 
 export const auditReadinessRouter = router({
   /** جلب حالة البوابات الخمس من DB الحقيقي */
   getGates: protectedProcedure.query(async ({ ctx }) => {
-    const tenantId = (ctx.user as any).tenantId ?? 1;
-    const db = (await getDb())!;
+    // Was `(ctx.user as any).tenantId ?? 1`. The tenant key is varchar ('burq-ghaith'),
+    // so the numeric fallback would query a tenant that does not exist, find nothing, and
+    // report 100% readiness on an empty set — a clean audit certificate for a tenant that
+    // was never examined. Failing loudly is the only safe behaviour for an audit gate.
+    const tenantId = resolveTenantId(ctx.user);
+    const db = await getDb();
+    if (!db) {
+      throw new TRPCError({
+        code: 'SERVICE_UNAVAILABLE',
+        message: 'قاعدة البيانات غير متاحة — لا يمكن تقييم جاهزية التدقيق',
+      });
+    }
 
     // ── البوابة 1: سجل التدقيق ──
-    const allLogs = await db.select().from(auditLogs).where(eq(auditLogs.tenantId, tenantId));
+    const allLogs = await db.select().from(auditTrail).where(eq(auditTrail.tenantId, tenantId));
     const totalEntries = allLogs.length;
     // التحقق من سلسلة التجزئة
     let chainBreaks = 0;
     let prevHash = '0'.repeat(64);
     for (const log of allLogs.sort((a: any, b: any) => a.id - b.id)) {
       const expected = crypto.createHash('sha256')
-        .update(JSON.stringify({ prevHash, action: log.action, entityType: log.entityType, entityId: log.entityId, userId: log.userId }))
+        .update(JSON.stringify({ prevHash, action: log.action, entityType: log.entityType, entityId: log.entityId, actorId: log.actorId }))
         .digest('hex').slice(0, 64);
       if (log.hashChain && log.hashChain !== expected) chainBreaks++;
       prevHash = log.hashChain ?? prevHash;

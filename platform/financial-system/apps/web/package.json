@@ -1,1 +1,9 @@
-{"name":"@hrb/web","version":"0.1.0","private":true,"type":"module"}
+{
+  "name": "@hrb/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hrb/runtime": "0.1.0"
+  }
+}

@@ -13,26 +13,38 @@ const navGroups = [
     label: "الرئيسية",
     items: [{ path: "/dashboard", label: "لوحة التحكم", icon: LayoutDashboard }]
   },
+  // Every link below pointed at a /sectors/* address that no route answered.
+  //
+  // Three different buttons — الأسطول, الشحنات, الرحلات — all pointed at the same
+  // dead path, /sectors/logistics, while the pages sat at logistics/fleet,
+  // logistics/shipments and logistics/trips. This was not a typo but a naming
+  // convention the router never implemented: the sidebar was written against one
+  // scheme and the routes against another, so the pages existed, the buttons
+  // existed, and nothing connected them.
+  //
+  // قطع الغيار mattered most. inventory/spare-parts is registered and its page is
+  // built, and the only button leading there addressed /sectors/inventory — so the
+  // spare-parts sector was finished and unreachable.
   {
     label: "اللوجستيات",
     items: [
-      { path: "/sectors/logistics", label: "الأسطول", icon: Truck },
-      { path: "/sectors/logistics", label: "الشحنات", icon: Package },
-      { path: "/sectors/logistics", label: "الرحلات", icon: MapPin },
-      { path: "/sectors/crm", label: "العملاء", icon: Users },
+      { path: "/logistics/fleet", label: "الأسطول", icon: Truck },
+      { path: "/logistics/shipments", label: "الشحنات", icon: Package },
+      { path: "/logistics/trips", label: "الرحلات", icon: MapPin },
+      { path: "/logistics/customers", label: "العملاء", icon: Users },
     ]
   },
   {
     label: "الموارد البشرية",
     items: [
-      { path: "/sectors/hr", label: "الموظفون", icon: UserCheck },
+      { path: "/hr/employees", label: "الموظفون", icon: UserCheck },
     ]
   },
   {
     label: "المالية",
     items: [
-      { path: "/sectors/accounting", label: "الفواتير", icon: FileText },
-      { path: "/sectors/inventory", label: "قطع الغيار", icon: Wrench },
+      { path: "/accounting/receivables", label: "الفواتير", icon: FileText },
+      { path: "/inventory/spare-parts", label: "قطع الغيار", icon: Wrench },
     ]
   },
   {
@@ -44,12 +56,14 @@ const navGroups = [
   },
 ];
 
+// The mobile bar carried the same dead addresses as the sidebar. It matters more
+// here: this is the bar a driver taps from the cab.
 const bottomNavItems = [
   { path: "/dashboard", label: "الرئيسية", icon: Home },
-  { path: "/sectors/logistics", label: "الشحنات", icon: Package },
-  { path: "/sectors/logistics", label: "الأسطول", icon: Truck },
-  { path: "/sectors/crm", label: "العملاء", icon: Users },
-  { path: "/sectors/accounting", label: "الفواتير", icon: FileText },
+  { path: "/logistics/shipments", label: "الشحنات", icon: Package },
+  { path: "/logistics/fleet", label: "الأسطول", icon: Truck },
+  { path: "/logistics/customers", label: "العملاء", icon: Users },
+  { path: "/accounting/receivables", label: "الفواتير", icon: FileText },
 ];
 
 export default function HRBLayout({ children }: { children: React.ReactNode }) {

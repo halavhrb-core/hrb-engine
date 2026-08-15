@@ -1,6 +1,7 @@
 import { and, eq } from "drizzle-orm";
+import { recordAuditEvent } from "./auditRecorder";
 import type { NextFunction, Request, Response } from "express";
-import { auditLogs, rolePermissions } from "../../drizzle/schema";
+import { rolePermissions } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { verifyAccessToken } from "./sessions";
 
@@ -129,12 +130,130 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/admin/audit-log": "admin",
   "/admin/tenants": "admin",
   "/admin/platform": "admin",
+
+  /*
+   * Addresses for pages that were built, wired to live procedures, and left
+   * unreachable because no route pointed at them.
+   *
+   * Registering them here is mandatory, not cosmetic. checkRouteAccess ends with
+   *
+   *     if (module === "unknown") return false;
+   *
+   * so a route absent from this map is denied for every role, including the
+   * platform owner. That default is correct — an unrecognised address must not
+   * inherit permission — but it means adding a <Route> in App.tsx without adding
+   * the path here produces a page that renders "غير مصرح بالدخول" to an
+   * account that holds every permission. Observed exactly that on /hub.
+   *
+   * Each path is mapped to the module whose data the page actually reads, so the
+   * permission required to view a screen matches the permission required to
+   * query what it displays.
+   */
+  "/hub": "dashboard",
+  "/workspace": "dashboard",
+  "/tasks": "dashboard",
+  "/command": "dashboard",
+  "/live": "fleet",
+  "/reports/center": "reports",
+  "/privacy": "dashboard",
+
+  "/settings/activity-log": "settings",
+  "/settings/ai-providers": "settings",
+  "/settings/api-keys": "settings",
+
+  "/sectors/logistics": "fleet",
+  "/sectors/accounting": "accounting",
+  "/sectors/hr": "hr",
+  "/sectors/retail": "retail",
+  "/sectors/inventory": "inventory",
+  "/sectors/projects": "projects",
+  "/sectors/crm": "crm",
+  "/sectors/monitoring": "monitoring",
+  "/sectors/maintenance": "fleet",
+  "/sectors/integrations": "integrations",
+  "/sectors/matching": "fleet",
+  "/sectors/audit-readiness": "admin",
+
+  "/admin/platform-monitor": "admin",
+  "/admin/readiness-overview": "admin",
+  "/admin/source-manager": "admin",
+  "/admin/agent-console": "admin",
+  "/admin/capability-matrix": "admin",
+  "/admin/context-map": "admin",
+  "/admin/schema-registry": "admin",
+
+  "/inventory/spare-parts-dispatch": "inventory",
+
+  /*
+   * Found by the route-map coverage guard, not by inspection. Each of these had a
+   * <Route> in App.tsx and no permission mapping, so canAccessRoute denied them
+   * for every role. They rendered an authorisation refusal to the platform owner.
+   *
+   * /insurance is the consequential one: cargo liability cover is the core of the
+   * Burq Ghaith mandate, and the page presenting it was unreachable by its owner.
+   */
+  "/insurance": "fleet",
+  "/logistics/shipments-list": "fleet",
+  "/logistics/trips-list": "fleet",
+  "/logistics/fleet-list": "fleet",
+  "/logistics/customers-list": "fleet",
+  "/logistics/linked-transactions": "fleet",
+  "/sectors/ai": "analytics",
+
+  /*
+   * Driver and client mobile views. Already mapped under /m/driver and /m/client;
+   * these are the unprefixed addresses that are also routed, and both must resolve
+   * or the shorter URL denies while the longer one allows — the kind of split that
+   * makes a screen "sometimes work".
+   */
+  "/driver": "fleet",
+  "/client": "dashboard",
 };
 
 function normalizeRoute(route: string): string {
   const withoutQuery = route.split("?", 1)[0]?.split("#", 1)[0] || "/";
   if (withoutQuery === "/") return "/";
   return `/${withoutQuery.split("/").filter(Boolean).join("/")}`;
+}
+
+/**
+ * Collapse a permission list to the modules that actually exist today.
+ *
+ * Recovered from origin/agent/financial-platform-isolated-v2, where it was written and
+ * then lost on the way to main — the same class of loss as systemRouter and locations.ts.
+ * Only this function was taken: the local rbac.ts is ahead of that branch in every other
+ * respect (it records audit events, declares RBAC_MODULES explicitly, separates
+ * factories/farms/stores into manufacturing/agriculture/retail, and carries the mobile
+ * routes), so replacing the file wholesale would have been a regression performed in the
+ * name of recovery.
+ *
+ * Three properties matter, and the third is the reason this is a security fix rather than
+ * a convenience:
+ *
+ *   1. "*" expands to the modules known NOW, so legacy accounts keep working.
+ *   2. "*" never survives into the result, so no downstream code can test for it and
+ *      shortcut the check.
+ *   3. A module added tomorrow is NOT granted to whoever held "*" yesterday. Wildcard
+ *      authority does not extend into the future. When the insurance or grocery modules
+ *      arrive, they require an explicit grant.
+ *
+ * Point 3 is what prevents silent privilege creep, which is the real danger of wildcard
+ * permissions: they are audited once, at a moment when they mean less than they later will.
+ *
+ * Non-string entries and unknown module names are dropped rather than passed through, so a
+ * malformed permissions row cannot widen access by accident.
+ */
+export function normalizePermissions(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  const requested = value.filter(
+    (permission): permission is string => typeof permission === "string",
+  );
+  const expanded = requested.includes("*") ? [...RBAC_MODULES] : requested;
+  // Array.from rather than spreading the Set: this project's tsconfig target
+  // predates ES2015 iteration of Sets, and the spread form fails to compile.
+  return Array.from(new Set(expanded)).filter((permission) =>
+    RBAC_MODULE_SET.has(permission),
+  );
 }
 
 export function getModuleForRoute(route: string): string {
@@ -197,7 +316,7 @@ async function auditDeniedAccess(
   const db = await getDb();
   if (!db) return;
 
-  await db.insert(auditLogs).values({
+  await recordAuditEvent({
     userId: payload.userId,
     tenantId: payload.tenantId,
     action: "access_denied",

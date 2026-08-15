@@ -1,462 +1,1987 @@
-import { int, mysqlEnum, mysqlTable, text, timestamp, varchar, boolean, json, double } from "drizzle-orm/mysql-core";
+import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
-export const users = mysqlTable("users", {
-  id: int("id").autoincrement().primaryKey(),
-  openId: varchar("openId", { length: 64 }).notNull().unique(),
+// ── Users (auth) ──
+export const users = pgTable("users", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  openId: varchar("openid", { length: 64 }).notNull().unique(),
   name: text("name"),
   email: varchar("email", { length: 320 }),
-  loginMethod: varchar("loginMethod", { length: 64 }),
-  role: mysqlEnum("role", ["user", "admin", "operations_manager", "readonly_manager"]).default("user").notNull(),
-  tenantId: varchar("tenantId", { length: 64 }).default("default"),
-  status: mysqlEnum("status", ["active", "disabled", "suspended"]).default("active").notNull(),
-  passwordHash: text("passwordHash"),
-  mfaEnabled: boolean("mfaEnabled").default(false),
-  oauthProvider: varchar("oauthProvider", { length: 32 }),
-  oauthProviderId: varchar("oauthProviderId", { length: 255 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-  lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
+  loginMethod: varchar("loginmethod", { length: 64 }),
+  role: varchar("role", { length: 32, enum: ["user", "admin"] }).default("user").notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
+  lastSignedIn: timestamp("lastsignedin").defaultNow().notNull(),
+  // The deployed table carries tenant_id (varchar(64), NOT NULL, default
+  // 'default', indexed by users_tenant_id_idx) but this definition omitted it.
+  // The User type therefore had no tenantId, so every tenant check reading it
+  // failed to compile while the column sat populated in the database.
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  // Added by drizzle/0011_sessions_and_user_status.sql. verifyAccessToken and
+  // createSession both require status = 'active', so account suspension takes
+  // effect on the next request rather than waiting for token expiry.
+  status: varchar("status", {
+    length: 32,
+    enum: ["active", "suspended", "disabled", "pending"],
+  }).default("active").notNull(),
+// Matched by server/auth/router.ts to resolve a returning federated user. The
+// provider-side subject identifier is used rather than the email address,
+// because an address can be reassigned within a directory while the subject
+// identifier is stable. Absent these two columns a Microsoft sign-in had
+// nothing to match on — one of the two independent reasons that flow never
+// completed.
+oauthProvider: varchar("oauth_provider", { length: 32 }),
+oauthProviderId: varchar("oauth_provider_id", { length: 255 }),
 });
-
 export type User = typeof users.$inferSelect;
 export type InsertUser = typeof users.$inferInsert;
 
-/** Sessions — active login sessions per user/device */
-export const sessions = mysqlTable("sessions", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId").notNull(),
-  refreshToken: varchar("refreshToken", { length: 512 }).notNull().unique(),
-  refreshTokenHash: varchar("refreshTokenHash", { length: 128 }).notNull(),
-  deviceInfo: text("deviceInfo"),
-  ipAddress: varchar("ipAddress", { length: 45 }),
-  expiresAt: timestamp("expiresAt").notNull(),
+// ── Session store (drizzle/0011_sessions_and_user_status.sql) ──
+// Backs server/auth/sessions.ts. Refresh tokens are stored only as SHA-256
+// digests; reuse of a revoked token invalidates every session for that user.
+export const sessions = pgTable("sessions", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  userId: integer("user_id").notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  refreshToken: varchar("refresh_token", { length: 128 }).notNull(),
+  refreshTokenHash: varchar("refresh_token_hash", { length: 128 }).notNull().unique(),
+  deviceInfo: varchar("device_info", { length: 512 }),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  expiresAt: timestamp("expires_at").notNull(),
   revoked: boolean("revoked").default(false).notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
-
 export type Session = typeof sessions.$inferSelect;
 export type InsertSession = typeof sessions.$inferInsert;
 
-/** OTP codes — hashed, with expiry and attempt tracking */
-export const otpCodes = mysqlTable("otp_codes", {
-  id: int("id").autoincrement().primaryKey(),
-  email: varchar("email", { length: 320 }).notNull(),
-  codeHash: varchar("codeHash", { length: 128 }).notNull(),
-  purpose: mysqlEnum("purpose", ["login", "password_reset", "email_verify"]).default("login").notNull(),
-  attempts: int("attempts").default(0).notNull(),
-  maxAttempts: int("maxAttempts").default(5).notNull(),
-  expiresAt: timestamp("expiresAt").notNull(),
-  used: boolean("used").default(false).notNull(),
-  ipAddress: varchar("ipAddress", { length: 45 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+// ── Tenant-scoped identity provider settings (secrets remain in runtime env) ──
+export const oauthProviders = pgTable("oauth_providers", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull().default("default"),
+  provider: varchar("provider", { length: 32 }).notNull(),
+  clientId: varchar("client_id", { length: 64 }).notNull(),
+  tenantAzureId: varchar("tenant_azure_id", { length: 64 }).notNull(),
+  redirectUri: varchar("redirect_uri", { length: 512 }).notNull(),
+  scopes: text("scopes").notNull().default("openid profile email User.Read"),
+  isEnabled: boolean("is_enabled").notNull().default(false),
+  allowPersonalAccounts: boolean("allow_personal_accounts").notNull().default(false),
+  allowOrgAccounts: boolean("allow_org_accounts").notNull().default(true),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+}, table => [
+  uniqueIndex("oauth_providers_tenant_provider_uq").on(table.tenantId, table.provider),
+]);
+export type OAuthProvider = typeof oauthProviders.$inferSelect;
+export type InsertOAuthProvider = typeof oauthProviders.$inferInsert;
+
+// ── Immutable identity configuration and login audit evidence ──
+export const identityAuditEvents = pgTable("identity_audit_events", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull().default("default"),
+  actorOpenId: varchar("actor_open_id", { length: 256 }).notNull(),
+  action: varchar("action", { length: 96 }).notNull(),
+  outcome: varchar("outcome", { length: 16, enum: ["success", "failure"] }).notNull(),
+  ipAddress: varchar("ip_address", { length: 45 }),
+  metadata: jsonb("metadata"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+export type IdentityAuditEvent = typeof identityAuditEvents.$inferSelect;
 
-export type OtpCode = typeof otpCodes.$inferSelect;
-export type InsertOtpCode = typeof otpCodes.$inferInsert;
 
-/** Audit log — every auth event recorded */
-export const auditLogs = mysqlTable("audit_logs", {
-  id: int("id").autoincrement().primaryKey(),
-  userId: int("userId"),
-  tenantId: varchar("tenantId", { length: 64 }),
-  action: varchar("action", { length: 100 }).notNull(),
-  entityType: varchar("entityType", { length: 64 }),
-  entityId: varchar("entityId", { length: 64 }),
-  ipAddress: varchar("ipAddress", { length: 45 }),
-  userAgent: text("userAgent"),
-  metadata: json("metadata"),
-  auditStatus: mysqlEnum("auditStatus", ["success", "failure", "blocked"]).default("success").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-});
+// ── Vehicles ──
+export const vehicles = pgTable("vehicles", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  plateNumber: varchar("platenumber", { length: 20 }).notNull().unique(),
+  model: varchar("model", { length: 100 }),
+  type: varchar("type", { length: 32, enum: ["truck", "van", "pickup", "trailer"] }).default("truck").notNull(),
+  // inactive/idle and decommissioned/retired are the same states named by two
+  // generations. Both spellings are accepted so neither existing rows nor
+  // existing code break; idle and retired are preferred for new writes.
+  status: varchar("status", {
+    length: 32,
+    enum: [
+      "active",
+      "maintenance",
+      "idle",
+      "retired",
+      "inactive",
+      "decommissioned",
+    ],
+  }).default("active").notNull(),
+  year: integer("year"),
+  mileage: integer("mileage").default(0),
+  fuelType: varchar("fueltype", { length: 32, enum: ["diesel", "petrol", "electric"] }).default("diesel").notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  assignedDriverId: integer("assigned_driver_id"),
+  // See the note on tenantId in the users table above: the column is deployed,
+  // it was only missing from this definition.
 
-export type AuditLog = typeof auditLogs.$inferSelect;
-export type InsertAuditLog = typeof auditLogs.$inferInsert;
+  // Both collected by the add-vehicle form and discarded for want of a column
+  // until 0018.
+  make: varchar("make", { length: 64 }),
+  color: varchar("color", { length: 32 }),
 
-/** RBAC role permissions */
-export const rolePermissions = mysqlTable("role_permissions", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: varchar("tenantId", { length: 64 }).default("default").notNull(),
-  roleName: varchar("roleName", { length: 64 }).notNull(),
-  permissions: json("permissions").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-
-export type RolePermission = typeof rolePermissions.$inferSelect;
-export type InsertRolePermission = typeof rolePermissions.$inferInsert;
-
-// ═══════════════════════════════════════════════════════════════
-// BUSINESS TABLES — ported from hrb-v56 FastAPI models
-// ═══════════════════════════════════════════════════════════════
-
-/** Tenants — multi-tenant isolation */
-export const tenants = mysqlTable("tenants", {
-  id: int("id").autoincrement().primaryKey(),
-  code: varchar("code", { length: 64 }).notNull().unique(),
-  name: varchar("name", { length: 255 }).notNull(),
-  commercialRegNo: varchar("commercialRegNo", { length: 20 }),
-  vatNumber: varchar("vatNumber", { length: 20 }),
-  city: varchar("city", { length: 100 }),
-  address: text("address"),
-  phone: varchar("phone", { length: 20 }),
-  email: varchar("email", { length: 320 }),
-  plan: mysqlEnum("plan", ["starter", "professional", "enterprise"]).default("starter").notNull(),
-  status: mysqlEnum("status", ["active", "suspended", "archived"]).default("active").notNull(),
-  settings: json("settings"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type Tenant = typeof tenants.$inferSelect;
-export type InsertTenant = typeof tenants.$inferInsert;
-
-/** Locations — branches, warehouses, factories, farms, stores */
-export const locations = mysqlTable("locations", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  name: varchar("name", { length: 255 }).notNull(),
-  type: mysqlEnum("type", ["branch", "warehouse", "factory", "farm", "store", "checkpoint"]).notNull(),
-  code: varchar("code", { length: 64 }),
-  city: varchar("city", { length: 100 }),
-  address: text("address"),
-  lat: double("lat"),
-  lng: double("lng"),
-  radius: int("radius"),
-  capacity: varchar("capacity", { length: 100 }),
-  managerId: int("managerId"),
-  status: mysqlEnum("status", ["active", "inactive", "archived"]).default("active").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type Location = typeof locations.$inferSelect;
-export type InsertLocation = typeof locations.$inferInsert;
-
-/** Customers — B2B clients */
-export const customers = mysqlTable("customers", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  name: varchar("name", { length: 255 }).notNull(),
-  commercialRegNo: varchar("commercialRegNo", { length: 20 }),
-  vatNumber: varchar("vatNumber", { length: 20 }),
-  contactName: varchar("contactName", { length: 255 }),
-  phone: varchar("phone", { length: 20 }),
-  email: varchar("email", { length: 320 }),
-  city: varchar("city", { length: 100 }),
-  address: text("address"),
-  creditLimit: double("creditLimit"),
-  paymentTermsDays: int("paymentTermsDays").default(30),
-  status: mysqlEnum("status", ["active", "inactive", "blocked"]).default("active").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type Customer = typeof customers.$inferSelect;
-export type InsertCustomer = typeof customers.$inferInsert;
-
-/** Vehicles — fleet management */
-export const vehicles = mysqlTable("vehicles", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  plateNumber: varchar("plateNumber", { length: 20 }).notNull(),
-  plateType: varchar("plateType", { length: 20 }),
-  vehicleType: varchar("vehicleType", { length: 50 }).notNull(),
-  make: varchar("make", { length: 50 }),
-  model: varchar("model", { length: 50 }),
-  year: int("year"),
-  color: varchar("color", { length: 30 }),
-  vin: varchar("vin", { length: 50 }),
-  registrationExpiry: timestamp("registrationExpiry"),
-  insuranceExpiry: timestamp("insuranceExpiry"),
-  inspectionExpiry: timestamp("inspectionExpiry"),
-  status: mysqlEnum("status", ["active", "maintenance", "inactive", "decommissioned"]).default("active").notNull(),
-  currentLat: double("currentLat"),
-  currentLng: double("currentLng"),
-  lastLocationUpdate: timestamp("lastLocationUpdate"),
-  odometerKm: double("odometerKm").default(0),
-  fuelType: varchar("fuelType", { length: 20 }),
-  tankCapacityLiters: double("tankCapacityLiters"),
-  maxPayloadKg: double("maxPayloadKg"),
-  isOwned: boolean("isOwned").default(true),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  // Columns the matching engine reads. See 0019.
+  currentLat: numeric("current_lat", { precision: 10, scale: 7 }),
+  currentLng: numeric("current_lng", { precision: 10, scale: 7 }),
+  // The engine's mapVehicleTypeToBodyCode reads free-text vehicle types
+  // (refrigerated, lowbed, tipper...), wider than the truck/van/pickup/trailer
+  // enum on `type`, so it is a separate column rather than a widened enum.
+  vehicleType: varchar("vehicle_type", { length: 64 }),
+  vin: varchar("vin", { length: 32 }),
+  maxPayloadKg: integer("max_payload_kg"),
+  // Marketplace exposure, private by default. The reserved matching router pinned
+  // every asset to Visibility.PUBLIC regardless of the owner's wishes, which would
+  // publish a competitor's fleet without consent. Defaulting to private means a
+  // fleet is never exposed by omission.
+  marketplaceVisibility: varchar("marketplace_visibility", {
+    length: 16,
+    enum: ["private", "network", "public"],
+  }).default("private").notNull(),
+ tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Vehicle = typeof vehicles.$inferSelect;
-export type InsertVehicle = typeof vehicles.$inferInsert;
 
-/** Drivers */
-export const drivers = mysqlTable("drivers", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
+// ── Employees / Drivers ──
+export const employees = pgTable("employees", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  phone: varchar("phone", { length: 20 }),
+  role: varchar("role", { length: 32, enum: ["driver", "warehouse", "admin", "accountant"] }).default("driver").notNull(),
+  status: varchar("status", { length: 32, enum: ["active", "leave", "terminated"] }).default("active").notNull(),
+  salary: numeric("salary", { precision: 10, scale: 2 }),
+  vehicleId: integer("vehicleid"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+});
+export type Employee = typeof employees.$inferSelect;
+
+// ── Customers ──
+export const customers = pgTable("customers", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  name: varchar("name", { length: 100 }).notNull(),
+  phone: varchar("phone", { length: 20 }),
+  email: varchar("email", { length: 320 }),
+  city: varchar("city", { length: 50 }),
+  type: varchar("type", { length: 32, enum: ["individual", "company"] }).default("company").notNull(),
+  totalOrders: integer("totalorders").default(0),
+  // drizzle/0013_customer_status.sql. Required by customers.shipmentOptions,
+  // which lists the customers a new consignment may be raised against: a
+  // customer suspended for non-payment, held under an open claim dispute, or
+  // blocked pending compliance review must not appear as a valid choice.
+  // See release-evidence/CUSTOMER_STATUS_DECISION.md.
+  status: varchar("status", {
+    length: 16,
+    enum: ["active", "suspended", "blocked", "inactive"],
+  }).default("active").notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+
+  // Buyer commercial registration, required on B2B invoices under Saudi
+  // e-invoicing rules. Unique per tenant rather than globally: two organisations
+  // may legitimately share a customer. See 0018.
+  commercialRegNo: varchar("commercial_reg_no", { length: 20 }),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+});
+export type Customer = typeof customers.$inferSelect;
+
+// ── Shipments ──
+export const shipments = pgTable("shipments", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  trackingNumber: varchar("trackingnumber", { length: 30 }).notNull().unique(),
+  customerId: integer("customerid"),
+  vehicleId: integer("vehicleid"),
+  driverId: integer("driverid"),
+  origin: varchar("origin", { length: 100 }),
+  destination: varchar("destination", { length: 100 }),
+  // The approval stages come from server/routers/shipments.ts, which modelled a
+  // real custody workflow (draft -> pending_approval -> approved -> assigned)
+  // while this enum stopped at pending -> in_transit. Approval before assignment
+  // is the point at which legal responsibility for the cargo transfers, and that
+  // transfer is what the carrier's-liability cover is triggered against, so the
+  // stages are preserved rather than collapsed. The original values are kept so
+  // existing rows stay valid. The deployed table carries no check constraint on
+  // this column, so widening the enum needs no migration.
+  // See release-evidence/STATUS_VOCABULARY_CONFLICT.md.
+  status: varchar("status", {
+    length: 32,
+    enum: [
+      "pending",
+      "draft",
+      "pending_approval",
+      "approved",
+      "assigned",
+      "in_transit",
+      "delivered",
+      // The closing stages of the custody cycle, from the ALLOWED_TRANSITIONS
+      // machine in server/routers/shipments.ts. pod_confirmed is the distinction
+      // between claiming delivery and proving it: no invoice may be raised on an
+      // unproven delivery, and no consignment closes before it is invoiced. An
+      // insurer asks when custody transferred and when it ended, and this
+      // sequence is the answer.
+      "pod_confirmed",
+      "invoiced",
+      "closed",
+      "cancelled",
+      "returned",
+    ],
+  }).default("pending").notNull(),
+  weight: numeric("weight", { precision: 8, scale: 2 }),
+  value: numeric("value", { precision: 12, scale: 2 }),
+  notes: text("notes"),
+  // drizzle/0014_shipment_insurance_link.sql. shipments.ts already wrote these
+  // two fields on creation, against columns that did not exist, so the on-demand
+  // cover mechanism could never activate. They are the link between the insurance
+  // tables and the consignment, which is where cover is actually bought.
+  insuranceActive: boolean("insurance_active").default(false).notNull(),
+  insurancePolicyRef: varchar("insurance_policy_ref", { length: 100 }),
+  // When cover took effect — distinct from createdAt, because a consignment may
+  // be raised before cover is activated and a claim turns on when cover began.
+  insuranceActivatedAt: timestamp("insurance_activated_at"),
+  // Declared cargo value at the moment of cover, so a later edit to `value`
+  // cannot retroactively change what was insured.
+  insuredValue: numeric("insured_value", { precision: 14, scale: 2 }),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  deliveredAt: timestamp("deliveredat"),
+
+  // Cargo class. Carrier liability cover is priced and excluded by cargo class,
+  // so a claim on a shipment of unknown class cannot be assessed. See 0018.
+  cargoType: varchar("cargo_type", { length: 64 }),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+});
+export type Shipment = typeof shipments.$inferSelect;
+
+// ── Trips ──
+export const trips = pgTable("trips", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  vehicleId: integer("vehicleid"),
+  driverId: integer("driverid"),
+  origin: varchar("origin", { length: 100 }),
+  destination: varchar("destination", { length: 100 }),
+  // active and in_progress are the same state named by the two generations; the
+  // trips router models the transition machine on in_progress. Both are accepted
+  // so neither the router nor any existing row breaks, and in_progress is
+  // preferred for new writes. The deployed table has no check constraint on this
+  // column and currently holds no rows, so nothing needs rewriting.
+  // See release-evidence/STATUS_VOCABULARY_CONFLICT.md.
+  status: varchar("status", {
+    length: 32,
+    enum: ["planned", "in_progress", "active", "completed", "cancelled"],
+  }).default("planned").notNull(),
+  distanceKm: numeric("distancekm", { precision: 8, scale: 2 }),
+  fuelCost: numeric("fuelcost", { precision: 10, scale: 2 }),
+  startedAt: timestamp("startedat"),
+  completedAt: timestamp("completedat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+});
+export type Trip = typeof trips.$inferSelect;
+
+// ── Invoices ──
+export const invoices = pgTable("invoices", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  invoiceNumber: varchar("invoicenumber", { length: 30 }).notNull().unique(),
+  customerId: integer("customerid"),
+  shipmentId: integer("shipmentid"),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  tax: numeric("tax", { precision: 10, scale: 2 }).default("0"),
+  status: varchar("status", { length: 32, enum: ["draft", "sent", "paid", "overdue", "cancelled"] }).default("draft").notNull(),
+  dueDate: timestamp("duedate"),
+  paidAt: timestamp("paidat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+});
+export type Invoice = typeof invoices.$inferSelect;
+
+// ── Spare Parts ──
+// [SUPERSEDED] spareParts moved to spare_parts table below with full schema
+
+// ── Dead Letter Queue — BND-36 ──
+export const deadLetterQueue = pgTable("dead_letter_queue", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  messageId: varchar("messageid", { length: 128 }).notNull().unique(),
+  queue: varchar("queue", { length: 128 }).notNull(),
+  payload: jsonb("payload"),
+  errorMessage: text("errormessage"),
+  errorCode: varchar("errorcode", { length: 64 }),
+  attemptCount: integer("attemptcount").default(0).notNull(),
+  maxAttempts: integer("maxattempts").default(3).notNull(),
+  status: varchar("status", { length: 32, enum: ["pending", "retrying", "resolved", "abandoned"] }).default("pending").notNull(),
+  resolvedBy: varchar("resolvedby", { length: 64 }),
+  resolvedAt: timestamp("resolvedat"),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+});
+export type DeadLetterMessage = typeof deadLetterQueue.$inferSelect;
+export type InsertDeadLetterMessage = typeof deadLetterQueue.$inferInsert;
+
+// ── ILM Events — BND-37 ──
+export const ilmEvents = pgTable("ilm_events", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  eventType: varchar("eventtype", { length: 128 }).notNull(),
+  entityType: varchar("entitytype", { length: 64 }).notNull(),
+  entityId: varchar("entityid", { length: 128 }).notNull(),
+  fromState: varchar("fromstate", { length: 64 }),
+  toState: varchar("tostate", { length: 64 }).notNull(),
+  triggeredBy: varchar("triggeredby", { length: 64 }).notNull(),
+  metadata: jsonb("metadata"),
+  retentionDays: integer("retentiondays").default(2555).notNull(),
+  expiresAt: timestamp("expiresat"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+});
+export type IlmEvent = typeof ilmEvents.$inferSelect;
+export type InsertIlmEvent = typeof ilmEvents.$inferInsert;
+
+// ── Sensitive Data Audit — BND-35 ──
+export const sensitiveDataAudit = pgTable("sensitive_data_audit", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  fieldPath: varchar("fieldpath", { length: 256 }).notNull(),
+  classification: varchar("classification", { length: 32, enum: ["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"] }).notNull(),
+  accessedBy: varchar("accessedby", { length: 64 }).notNull(),
+  accessType: varchar("accesstype", { length: 32, enum: ["READ", "WRITE", "DELETE", "EXPORT"] }).notNull(),
+  ipAddress: varchar("ipaddress", { length: 45 }),
+  purpose: text("purpose"),
+  encryptionAlgo: varchar("encryptionalgo", { length: 32 }).default("AES-256-GCM"),
+  masked: boolean("masked").default(true).notNull(),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+});
+export type SensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferSelect;
+export type InsertSensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferInsert;
+
+// ── System Contracts — BND-32 ──
+export const systemContracts = pgTable("system_contracts", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
+  contractId: varchar("contractid", { length: 128 }).notNull().unique(),
+  provider: varchar("provider", { length: 64 }).notNull(),
+  consumer: varchar("consumer", { length: 64 }).notNull(),
+  version: varchar("version", { length: 16 }).notNull().default("1.0.0"),
+  schemaPath: varchar("schemapath", { length: 512 }),
+  status: varchar("status", { length: 32, enum: ["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"] }).default("DRAFT").notNull(),
+  lastValidatedAt: timestamp("lastvalidatedat"),
+  validationErrors: jsonb("validationerrors"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
+});
+export type SystemContract = typeof systemContracts.$inferSelect;
+export type InsertSystemContract = typeof systemContracts.$inferInsert;
+
+// ── Drivers ──
+// ── Accounting: Chart of Accounts ──
+export const accounts = pgTable('accounts', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  code: varchar('code', { length: 20 }).notNull(),
+  name: varchar('name', { length: 120 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // asset|liability|equity|revenue|expense
+  category: varchar('category', { length: 60 }), // مصروفات مخزون|مصاريف إدارية|إيرادات|...
+  parentId: integer('parent_id'),
+  balance: numeric('balance', { precision: 15, scale: 2 }).notNull().default('0'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── Accounting: Journal Entries ──
+export const journalEntries = pgTable('journal_entries', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  entryNumber: varchar('entry_number', { length: 30 }).notNull(),
+  date: varchar('date', { length: 12 }).notNull(), // YYYY-MM-DD
+  description: text('description').notNull(),
+  reference: varchar('reference', { length: 60 }),
+  type: varchar('type', { length: 30 }).notNull().default('manual'), // manual|auto|expense|inventory
+  status: varchar('status', { length: 20 }).notNull().default('draft'), // draft|posted|reversed
+  totalDebit: numeric('total_debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  totalCredit: numeric('total_credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  createdBy: varchar('created_by', { length: 64 }),
+  // Segregation of duties, read by auditReadiness gate 1. varchar to match created_by,
+  // which holds an email or openId rather than a numeric id (see accounting.ts). A numeric
+  // approver could never be compared against a textual creator, so the gate would pass
+  // silently. Enforced in the database by journal_entries_creator_not_approver and
+  // journal_entries_posted_requires_approval — see 0021.
+  approvedBy: varchar('approved_by', { length: 255 }),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  postedAt: bigint('posted_at', { mode: 'number' }),
+});
+
+// ── Accounting: Journal Lines (double-entry) ──
+export const journalLines = pgTable('journal_lines', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  entryId: integer('entry_id').notNull(),
+  accountId: integer('account_id').notNull(),
+  accountCode: varchar('account_code', { length: 20 }).notNull(),
+  accountName: varchar('account_name', { length: 120 }).notNull(),
+  debit: numeric('debit', { precision: 15, scale: 2 }).notNull().default('0'),
+  credit: numeric('credit', { precision: 15, scale: 2 }).notNull().default('0'),
+  description: varchar('description', { length: 255 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── Accounting: Expense Categories ──
+export const expenseCategories = pgTable('expense_categories', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  name: varchar('name', { length: 80 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational|other
+  accountCode: varchar('account_code', { length: 20 }),
+  isActive: boolean('is_active').notNull().default(true),
+});
+
+// ── Accounting: Expenses ──
+export const expenses = pgTable('expenses', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull().default('default'),
+  categoryId: integer('category_id').notNull(),
+  categoryName: varchar('category_name', { length: 80 }).notNull(),
+  type: varchar('type', { length: 30 }).notNull(), // inventory|admin|operational
+  amount: numeric('amount', { precision: 15, scale: 2 }).notNull(),
+  description: text('description').notNull(),
+  date: varchar('date', { length: 12 }).notNull(),
+  reference: varchar('reference', { length: 60 }),
+  vendor: varchar('vendor', { length: 120 }),
+  journalEntryId: integer('journal_entry_id'),
+  status: varchar('status', { length: 20 }).notNull().default('pending'), // pending|approved|rejected
+  createdBy: varchar('created_by', { length: 64 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+export const drivers = pgTable('drivers', {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  // The deployed table carries two tenant columns: tenantid (integer, from the
+  // unapplied MySQL generation) and tenant_id (varchar(64), matching every other
+  // scoped table). tenant_id is canonical, so tenantId maps to it and the legacy
+  // integer column is exposed separately as legacyTenantId rather than deleted,
+  // since it may hold rows. See release-evidence/TENANT_COLUMNS_CONFIRMED.md.
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  legacyTenantId: integer("tenantid").default(1),
   name: varchar("name", { length: 255 }).notNull(),
-  nationalId: varchar("nationalId", { length: 20 }),
+  nationalId: varchar("nationalid", { length: 20 }),
   phone: varchar("phone", { length: 20 }).notNull(),
   email: varchar("email", { length: 255 }),
-  licenseType: varchar("licenseType", { length: 50 }),
-  licenseNumber: varchar("licenseNumber", { length: 50 }),
-  licenseExpiry: timestamp("licenseExpiry"),
-  status: mysqlEnum("status", ["available", "on_trip", "off_duty", "suspended"]).default("available").notNull(),
-  currentLat: double("currentLat"),
-  currentLng: double("currentLng"),
-  rating: double("rating").default(5.0),
-  totalTrips: int("totalTrips").default(0),
-  totalDistanceKm: double("totalDistanceKm").default(0),
-  assignedVehicleId: int("assignedVehicleId"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+  licenseType: varchar("licensetype", { length: 50 }),
+  licenseNumber: varchar("licensenumber", { length: 50 }),
+  status: varchar("driverstatus", { length: 32, enum: ["available", "on_trip", "off_duty", "suspended"] }).default("available").notNull(),
+  assignedVehicleId: integer("assignedvehicleid"),
+  createdAt: timestamp("createdat").defaultNow().notNull(),
+  updatedAt: timestamp("updatedat").defaultNow().notNull(),
 });
 export type Driver = typeof drivers.$inferSelect;
 export type InsertDriver = typeof drivers.$inferInsert;
 
-/** Transport Requests */
-export const transportRequests = mysqlTable("transport_requests", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  customerId: int("customerId").notNull(),
-  requestNumber: varchar("requestNumber", { length: 50 }).notNull().unique(),
-  originCity: varchar("originCity", { length: 100 }).notNull(),
-  originAddress: text("originAddress"),
-  originLat: double("originLat"),
-  originLng: double("originLng"),
-  destinationCity: varchar("destinationCity", { length: 100 }).notNull(),
-  destinationAddress: text("destinationAddress"),
-  destinationLat: double("destinationLat"),
-  destinationLng: double("destinationLng"),
-  cargoType: varchar("cargoType", { length: 100 }),
-  cargoDescription: text("cargoDescription"),
-  weightKg: double("weightKg"),
-  volumeCbm: double("volumeCbm"),
-  requiredVehicleType: varchar("requiredVehicleType", { length: 50 }),
-  pickupDate: timestamp("pickupDate"),
-  deliveryDate: timestamp("deliveryDate"),
-  specialInstructions: text("specialInstructions"),
-  status: mysqlEnum("status", ["pending", "quoted", "approved", "assigned", "cancelled"]).default("pending").notNull(),
-  quotedPrice: double("quotedPrice"),
-  isInsured: boolean("isInsured").default(false),
-  insuranceValue: double("insuranceValue"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type TransportRequest = typeof transportRequests.$inferSelect;
-export type InsertTransportRequest = typeof transportRequests.$inferInsert;
 
-/** Shipments — core logistics entity */
-export const shipments = mysqlTable("shipments", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  requestId: int("requestId"),
-  customerId: int("customerId").notNull(),
-  shipmentNumber: varchar("shipmentNumber", { length: 50 }).notNull().unique(),
-  status: mysqlEnum("status", ["draft", "pending_approval", "approved", "assigned", "in_transit", "delivered", "pod_confirmed", "invoiced", "closed", "cancelled"]).default("draft").notNull(),
-  originCity: varchar("originCity", { length: 100 }),
-  originAddress: text("originAddress"),
-  originLat: double("originLat"),
-  originLng: double("originLng"),
-  destinationCity: varchar("destinationCity", { length: 100 }),
-  destinationAddress: text("destinationAddress"),
-  destinationLat: double("destinationLat"),
-  destinationLng: double("destinationLng"),
-  cargoType: varchar("cargoType", { length: 100 }),
-  cargoDescription: text("cargoDescription"),
-  weightKg: double("weightKg"),
-  piecesCount: int("piecesCount"),
-  declaredValue: double("declaredValue"),
-  insuranceActive: boolean("insuranceActive").default(false),
-  insurancePolicyRef: varchar("insurancePolicyRef", { length: 100 }),
-  pickupOtp: varchar("pickupOtp", { length: 6 }),
-  deliveryOtp: varchar("deliveryOtp", { length: 6 }),
-  pickupConfirmedAt: timestamp("pickupConfirmedAt"),
-  deliveryConfirmedAt: timestamp("deliveryConfirmedAt"),
-  deliverySignatureUrl: varchar("deliverySignatureUrl", { length: 500 }),
-  deliveryPhotoUrl: varchar("deliveryPhotoUrl", { length: 500 }),
-  price: double("price"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-});
-export type Shipment = typeof shipments.$inferSelect;
-export type InsertShipment = typeof shipments.$inferInsert;
+// ══════════════════════════════════════════════════════════════════════════════
+// قوالب العميل التجريبي — قطع الغيار والسوبرماركت
+// ══════════════════════════════════════════════════════════════════════════════
 
-/** Trips — vehicle journeys */
-export const trips = mysqlTable("trips", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  vehicleId: int("vehicleId").notNull(),
-  driverId: int("driverId").notNull(),
-  tripNumber: varchar("tripNumber", { length: 50 }).notNull().unique(),
-  status: mysqlEnum("status", ["planned", "in_progress", "completed", "cancelled"]).default("planned").notNull(),
-  originName: varchar("originName", { length: 255 }),
-  originLat: double("originLat"),
-  originLng: double("originLng"),
-  destinationName: varchar("destinationName", { length: 255 }),
-  destinationLat: double("destinationLat"),
-  destinationLng: double("destinationLng"),
-  plannedStart: timestamp("plannedStart"),
-  actualStart: timestamp("actualStart"),
-  plannedEnd: timestamp("plannedEnd"),
-  actualEnd: timestamp("actualEnd"),
-  distanceKm: double("distanceKm"),
-  fuelConsumedLiters: double("fuelConsumedLiters"),
-  routePolyline: text("routePolyline"),
-  notes: text("notes"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+// ── قطع الغيار (Spare Parts) ──────────────────────────────────────────────
+export const spareParts = pgTable('spare_parts', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  sku: varchar('sku', { length: 50 }).notNull(),
+  barcode: varchar('barcode', { length: 50 }),
+  originalPartNumber: varchar('original_part_number', { length: 100 }),
+  alternatePartNumber: varchar('alternate_part_number', { length: 100 }),
+  name: varchar('name', { length: 255 }).notNull(),
+  nameEn: varchar('name_en', { length: 255 }),
+  brand: varchar('brand', { length: 100 }),
+  category: varchar('category', { length: 100 }),
+  // التوافق
+  compatibleMake: varchar('compatible_make', { length: 100 }),
+  compatibleModel: varchar('compatible_model', { length: 100 }),
+  compatibleYearFrom: integer('compatible_year_from'),
+  compatibleYearTo: integer('compatible_year_to'),
+  compatibleEngine: varchar('compatible_engine', { length: 100 }),
+  // التسعير
+  costPrice: numeric('cost_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  sellPrice: numeric('sell_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  vatRate: numeric('vat_rate', { precision: 5, scale: 2 }).default('15'),
+  // المخزون
+  warehouseId: integer('warehouse_id'),
+  branchId: integer('branch_id'),
+  quantity: integer('quantity').notNull().default(0),
+  minQuantity: integer('min_quantity').default(0),
+  reorderPoint: integer('reorder_point').default(0),
+  // التتبع
+  serialNumber: varchar('serial_number', { length: 100 }),
+  batchNumber: varchar('batch_number', { length: 100 }),
+  warrantyMonths: integer('warranty_months').default(0),
+  supplierId: integer('supplier_id'),
+  // الحالة
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
-export type Trip = typeof trips.$inferSelect;
-export type InsertTrip = typeof trips.$inferInsert;
 
-/** Trip Tracking — GPS breadcrumbs */
-export const tripTracking = mysqlTable("trip_tracking", {
-  id: int("id").autoincrement().primaryKey(),
-  tripId: int("tripId").notNull(),
-  lat: double("lat").notNull(),
-  lng: double("lng").notNull(),
-  speedKmh: double("speedKmh"),
-  heading: double("heading"),
-  altitude: double("altitude"),
-  accuracy: double("accuracy"),
-  timestamp: timestamp("timestamp").defaultNow().notNull(),
+// ── حركات قطع الغيار ──────────────────────────────────────────────────────
+export const sparePartMovements = pgTable('spare_part_movements', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  partId: integer('part_id').notNull(),
+  movementType: varchar('movement_type', { length: 30 }).notNull(), // purchase, sale, return_purchase, return_sale, damage, adjustment, transfer
+  quantity: integer('quantity').notNull(),
+  unitCost: numeric('unit_cost', { precision: 12, scale: 2 }),
+  unitPrice: numeric('unit_price', { precision: 12, scale: 2 }),
+  referenceNumber: varchar('reference_number', { length: 50 }),
+  journalEntryId: integer('journal_entry_id'), // ربط بشجرة الحسابات
+  notes: text('notes'),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 });
-export type TripTrack = typeof tripTracking.$inferSelect;
-export type InsertTripTrack = typeof tripTracking.$inferInsert;
 
-/** Incidents */
-export const incidents = mysqlTable("incidents", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  tripId: int("tripId"),
-  shipmentId: int("shipmentId"),
-  vehicleId: int("vehicleId"),
-  driverId: int("driverId"),
-  incidentNumber: varchar("incidentNumber", { length: 50 }).notNull().unique(),
-  incidentType: varchar("incidentType", { length: 50 }).notNull(),
-  severity: mysqlEnum("severity", ["low", "medium", "high", "critical"]).default("medium").notNull(),
+// ── السوبرماركت (Grocery Items) ──────────────────────────────────────────
+export const groceryItems = pgTable('grocery_items', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  barcode: varchar('barcode', { length: 50 }).notNull(),
+  plu: varchar('plu', { length: 20 }),
+  name: varchar('name', { length: 255 }).notNull(),
+  nameEn: varchar('name_en', { length: 255 }),
+  category: varchar('category', { length: 100 }),
+  unit: varchar('unit', { length: 20 }).notNull().default('piece'), // piece, kg, liter, box
+  weight: numeric('weight', { precision: 10, scale: 3 }),
+  // التسعير
+  costPrice: numeric('cost_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  sellPrice: numeric('sell_price', { precision: 12, scale: 2 }).notNull().default('0'),
+  vatRate: numeric('vat_rate', { precision: 5, scale: 2 }).default('15'),
+  // المخزون والصلاحية
+  quantity: integer('quantity').notNull().default(0),
+  minQuantity: integer('min_quantity').default(0),
+  batchNumber: varchar('batch_number', { length: 100 }),
+  expiryDate: varchar('expiry_date', { length: 10 }), // YYYY-MM-DD
+  expiryAlertDays: integer('expiry_alert_days').default(30),
+  // الفرع والمخزن
+  warehouseId: integer('warehouse_id'),
+  branchId: integer('branch_id'),
+  supplierId: integer('supplier_id'),
+  // الحالة
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── حركات السوبرماركت ──────────────────────────────────────────────────────
+export const groceryMovements = pgTable('grocery_movements', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  itemId: integer('item_id').notNull(),
+  movementType: varchar('movement_type', { length: 30 }).notNull(), // purchase, sale, return, waste, adjustment, transfer
+  quantity: integer('quantity').notNull(),
+  unitCost: numeric('unit_cost', { precision: 12, scale: 2 }),
+  unitPrice: numeric('unit_price', { precision: 12, scale: 2 }),
+  discount: numeric('discount', { precision: 12, scale: 2 }).default('0'),
+  referenceNumber: varchar('reference_number', { length: 50 }),
+  journalEntryId: integer('journal_entry_id'),
+  notes: text('notes'),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── الموردون ──────────────────────────────────────────────────────────────
+export const suppliers = pgTable('suppliers', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  phone: varchar('phone', { length: 20 }),
+  email: varchar('email', { length: 255 }),
+  address: text('address'),
+  taxNumber: varchar('tax_number', { length: 30 }),
+  commercialReg: varchar('commercial_reg', { length: 30 }),
+  paymentTerms: varchar('payment_terms', { length: 50 }),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── الفروع ──────────────────────────────────────────────────────────────────
+export const branches = pgTable('branches', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  name: varchar('name', { length: 255 }).notNull(),
+  address: text('address'),
+  phone: varchar('phone', { length: 20 }),
+  managerId: integer('manager_id'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── تسجيلات صوتية ──────────────────────────────────────────────────────────
+export const voiceRecordings = pgTable('voice_recordings', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  userId: integer('user_id').notNull(),
+  sessionId: varchar('session_id', { length: 64 }).notNull(),
+  storageKey: varchar('storage_key', { length: 255 }).notNull(),
+  storageUrl: varchar('storage_url', { length: 500 }),
+  durationMs: integer('duration_ms'),
+  mimeType: varchar('mime_type', { length: 50 }).default('audio/webm'),
+  fileSizeBytes: integer('file_size_bytes'),
+  transcript: text('transcript'),
+  transcriptLang: varchar('transcript_lang', { length: 10 }),
+  status: varchar('status', { length: 30 }).notNull().default('pending'), // pending, uploading, transcribing, completed, failed
+  correlationId: varchar('correlation_id', { length: 20 }),
+  errorDetail: text('error_detail'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── جلسات المحادثة ──────────────────────────────────────────────────────────
+export const chatSessions = pgTable('chat_sessions', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  userId: integer('user_id').notNull(),
+  sessionId: varchar('session_id', { length: 64 }).notNull(),
+  sector: varchar('sector', { length: 50 }),
+  role: varchar('role', { length: 20 }).notNull(), // user | assistant | system
+  content: text('content').notNull(),
+  provider: varchar('provider', { length: 30 }),
+  model: varchar('model', { length: 50 }),
+  tokensUsed: integer('tokens_used'),
+  correlationId: varchar('correlation_id', { length: 20 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+// ── TASK 7: Source Ingestion & Version Store ────────────────────────────────
+export const sourceRegistry = pgTable('source_registry', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull().unique(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  ownerId: integer('owner_id').notNull(),
+  classification: varchar('classification', { length: 50 }).notNull(), // CANONICAL_RUNTIME_EVIDENCE, CANONICAL_REPOSITORY_SOURCE, OWNER_APPROVED_SOURCE, TENANT_APPROVED_SOURCE
+  purpose: text('purpose').notNull(),
+  tags: text('tags').notNull(), // JSON array stored as text
+  currentVersion: integer('current_version').default(0),
+  status: varchar('status', { length: 30 }).notNull().default('PENDING'), // PENDING, QUARANTINED, REJECTED, VERIFIED, EXPIRED, REVOKED, SUPERSEDED, REVIEW_REQUIRED
+  storagePath: varchar('storage_path', { length: 500 }), // tenant-prefixed HRB storage
+  mimeType: varchar('mime_type', { length: 100 }),
+  fileSizeBytes: integer('file_size_bytes'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  verifiedAt: bigint('verified_at', { mode: 'number' }),
+  revokedAt: bigint('revoked_at', { mode: 'number' }),
+  expiresAt: bigint('expires_at', { mode: 'number' }),
+});
+
+export const sourceVersions = pgTable('source_versions', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  version: integer('version').notNull(),
+  sha256: varchar('sha256', { length: 64 }).notNull(),
+  storagePath: varchar('storage_path', { length: 500 }).notNull(),
+  fileSizeBytes: integer('file_size_bytes'),
+  status: varchar('status', { length: 30 }).notNull().default('PENDING'),
+  changeDescription: text('change_description'),
+  createdBy: integer('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  verifiedAt: bigint('verified_at', { mode: 'number' }),
+  verifiedBy: integer('verified_by'),
+  rejectedAt: bigint('rejected_at', { mode: 'number' }),
+  rejectionReason: text('rejection_reason'),
+  supersededAt: bigint('superseded_at', { mode: 'number' }),
+  supersededBy: integer('superseded_by_version'),
+});
+
+export const sourceGateResults = pgTable('source_gate_results', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  version: integer('version').notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  gateId: varchar('gate_id', { length: 30 }).notNull(), // G1_INGESTION, G2_FRESHNESS, G3_AUTHORITY, G4_CONSISTENCY, G5_PURPOSE_FIT
+  status: varchar('status', { length: 10 }).notNull(), // PASS, FAIL
+  detail: text('detail'),
+  evaluatedAt: bigint('evaluated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  evaluatedBy: varchar('evaluated_by', { length: 50 }).notNull(), // system, owner_id
+});
+
+export const sourceAuditLog = pgTable('source_audit_log', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  action: varchar('action', { length: 30 }).notNull(), // CREATED, UPLOADED, VERIFIED, REJECTED, REVOKED, EXPIRED, SUPERSEDED, QUARANTINED, REFRESHED
+  version: integer('version'),
+  performedBy: integer('performed_by').notNull(),
+  detail: text('detail'),
+  correlationId: varchar('correlation_id', { length: 20 }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+
+// ════════════════════════════════════════════════════════════════════════════
+// Tables recovered from the deployed database
+//
+// Everything below was generated by `drizzle-kit pull` against the live
+// PostgreSQL 16.14 instance (75 tables, 870 columns, 78 indexes, 26 foreign
+// keys, 65 check constraints) and appended here unchanged.
+//
+// Why this was necessary: this file defined 31 tables while the database held
+// 75. Forty-four deployed tables — the accounting ledger, the spare-parts
+// catalogue, the grocery and POS tables, inventory movements, warehouses,
+// tenant membership, the audit trail, consent events, HR and projects — were
+// invisible to the type layer, so every router that needed them failed to
+// compile. The capabilities were already built and migrated; only the
+// definitions were missing.
+//
+// These definitions are derived from the deployed schema rather than written by
+// hand, so they cannot drift from it. Regenerate with:
+//
+//   DATABASE_URL=... npx drizzle-kit pull
+//
+// Note on duplicates: the database contains both `spare_parts` (30 columns,
+// tenant_id present) and `spareparts` (8 columns, no tenant_id), the second
+// being a relic of the unapplied MySQL generation. Both are defined here so the
+// type layer matches reality; `spareParts` is the tenant-isolated one and the
+// only one application code may read. See
+// release-evidence/SECTOR_QUERY_TARGET_DEFECT.md.
+// ════════════════════════════════════════════════════════════════════════════
+
+export const spareparts = pgTable("spareparts", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "spareparts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	name: varchar({ length: 100 }).notNull(),
+	partnumber: varchar({ length: 30 }),
+	category: varchar({ length: 50 }),
+	quantity: integer().default(0),
+	unitprice: numeric({ precision: 10, scale:  2 }),
+	minstock: integer().default(5),
+	createdat: timestamp({ mode: 'string' }).defaultNow().notNull(),
+});
+
+export const auditTrail = pgTable("audit_trail", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "audit_trail_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	actorId: varchar("actor_id", { length: 256 }),
+	action: varchar({ length: 128 }).notNull(),
+	entityType: varchar("entity_type", { length: 64 }),
+	entityId: varchar("entity_id", { length: 128 }),
+	oldValue: jsonb("old_value"),
+	newValue: jsonb("new_value"),
+	ipAddress: varchar("ip_address", { length: 45 }),
+	correlationId: varchar("correlation_id", { length: 64 }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	// Each record's hash covers its predecessor's, so no past event can be altered
+	// or removed without detectably breaking the chain. Added in migration 0017.
+	hashChain: varchar("hash_chain", { length: 128 }),
+}, (table) => [
+	index("audit_trail_tenant_created_idx").using("btree", table.tenantId.asc().nullsLast().op("timestamp_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	index("idx_audit_trail_tenant").using("btree", table.tenantId.asc().nullsLast().op("timestamp_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+]);
+
+export const warehouses = pgTable("warehouses", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "warehouses_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	location: varchar({ length: 256 }),
+	manager: varchar({ length: 128 }),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	code: varchar({ length: 64 }),
+	address: text(),
+	capacity: numeric({ precision: 14, scale:  3 }),
+	branchId: integer("branch_id"),
+}, (table) => [
+	index("warehouses_tenant_active_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.isActive.asc().nullsLast().op("text_ops")),
+	uniqueIndex("warehouses_tenant_code_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.code.asc().nullsLast().op("text_ops")).where(sql`(code IS NOT NULL)`),
+]);
+
+export const leaveRequests = pgTable("leave_requests", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "leave_requests_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	employeeId: integer("employee_id"),
+	leaveType: varchar("leave_type", { length: 32 }).default('annual').notNull(),
+	startDate: date("start_date").notNull(),
+	endDate: date("end_date").notNull(),
+	days: integer().default(1).notNull(),
+	reason: text(),
+	status: varchar({ length: 16 }).default('pending').notNull(),
+	approvedBy: varchar("approved_by", { length: 256 }),
+	approvedAt: timestamp("approved_at", { mode: 'string' }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_leave_requests_employee").using("btree", table.employeeId.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.employeeId],
+			foreignColumns: [employees.id],
+			name: "leave_requests_employee_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const inventoryItems = pgTable("inventory_items", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "inventory_items_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	warehouseId: integer("warehouse_id"),
+	sku: varchar({ length: 64 }),
+	name: varchar({ length: 256 }).notNull(),
+	category: varchar({ length: 64 }),
+	unit: varchar({ length: 32 }).default('piece').notNull(),
+	quantity: numeric({ precision: 12, scale:  3 }).default('0').notNull(),
+	minQuantity: numeric("min_quantity", { precision: 12, scale:  3 }).default('0').notNull(),
+	unitCost: numeric("unit_cost", { precision: 14, scale:  2 }).default('0').notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+	branchId: integer("branch_id"),
+	barcode: varchar({ length: 64 }),
+	sellPrice: numeric("sell_price", { precision: 14, scale:  2 }).default('0').notNull(),
+	vatRate: numeric("vat_rate", { precision: 5, scale:  2 }).default('15').notNull(),
+	reorderPoint: numeric("reorder_point", { precision: 12, scale:  3 }).default('0').notNull(),
+}, (table) => [
+	index("idx_inventory_items_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	uniqueIndex("inventory_items_tenant_barcode_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.barcode.asc().nullsLast().op("text_ops")).where(sql`(barcode IS NOT NULL)`),
+	uniqueIndex("inventory_items_tenant_sku_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.sku.asc().nullsLast().op("text_ops")).where(sql`(sku IS NOT NULL)`),
+	index("inventory_items_tenant_warehouse_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.warehouseId.asc().nullsLast().op("bool_ops"), table.isActive.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.warehouseId],
+			foreignColumns: [warehouses.id],
+			name: "inventory_items_warehouse_id_fkey"
+		}).onDelete("set null"),
+]);
+
+export const tenants = pgTable("tenants", {
+	id: varchar({ length: 64 }).default('default').primaryKey().notNull(),
+	name: varchar({ length: 256 }).default('Default Tenant').notNull(),
+	plan: varchar({ length: 32 }).default('starter').notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+// How a licensed goods carrier is identified to the Transport General
+// Authority and to an insurer assessing a claim. Not an optional profile field.
+commercialRegNo: varchar("commercial_reg_no", { length: 32 }),
+  // Enabled module set per tenant, read by modules.canAccessRoute — the call
+  // RouteGuard makes before rendering any page.
+  settings: jsonb("settings").default({}).notNull(),
+});
+
+export const aiProviders = pgTable("ai_providers", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "ai_providers_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	providerType: varchar("provider_type", { length: 32 }).notNull(),
+	baseUrl: varchar("base_url", { length: 512 }),
+	modelId: varchar("model_id", { length: 128 }),
+	apiKeyHint: varchar("api_key_hint", { length: 8 }),
+	apiKeyEncrypted: text("api_key_encrypted"),
+	connectionStatus: varchar("connection_status", { length: 32 }).default('not_configured').notNull(),
+	lastTestedAt: timestamp("last_tested_at", { mode: 'string' }),
+	isActive: boolean("is_active").default(false).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+	// Added by 0022_ai_provider_governance_columns.sql. aiProviders.ts already bound
+	// all twelve in its SELECT, INSERT and UPDATE statements, so `list` failed with
+	// 42703 undefined_column and the AI Providers screen could not render a row.
+	// Money and rates are numeric rather than float so SAR amounts do not drift.
+	displayName: varchar("display_name", { length: 200 }),
+	modelName: varchar("model_name", { length: 128 }),
+	apiEndpoint: varchar("api_endpoint", { length: 512 }),
+	isDefault: boolean("is_default").default(false).notNull(),
+	lastTestStatus: varchar("last_test_status", { length: 32 }),
+	lastTestMessage: text("last_test_message"),
+	totalRequests: integer("total_requests").default(0).notNull(),
+	maxTokens: integer("max_tokens").default(4096).notNull(),
+	temperature: numeric("temperature", { precision: 3, scale: 2 }).default('0.70').notNull(),
+	costPer1kTokens: numeric("cost_per_1k_tokens", { precision: 10, scale: 4 }).default('0').notNull(),
+	monthlyBudgetSar: numeric("monthly_budget_sar", { precision: 12, scale: 2 }).default('0').notNull(),
+	monthlySpentSar: numeric("monthly_spent_sar", { precision: 12, scale: 2 }).default('0').notNull(),
+}, (table) => [
+	index("ai_providers_tenant_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	index("idx_ai_providers_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	// One default provider per tenant, enforced by the database rather than only by
+	// the router's clear-then-set sequence, which a concurrent write could interleave.
+	uniqueIndex("ai_providers_one_default_per_tenant").on(table.tenantId).where(sql`is_default`),
+]);
+
+export const aiUsageLog = pgTable("ai_usage_log", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "ai_usage_log_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	providerId: integer("provider_id"),
+	modelId: varchar("model_id", { length: 128 }),
+	promptTokens: integer("prompt_tokens").default(0).notNull(),
+	completionTokens: integer("completion_tokens").default(0).notNull(),
+	latencyMs: integer("latency_ms"),
+	status: varchar({ length: 16 }).default('success').notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("ai_usage_tenant_created_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.providerId],
+			foreignColumns: [aiProviders.id],
+			name: "ai_usage_log_provider_id_fkey"
+		}).onDelete("set null"),
+]);
+
+export const accountingPeriods = pgTable("accounting_periods", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "accounting_periods_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	startDate: date("start_date").notNull(),
+	endDate: date("end_date").notNull(),
+	status: varchar({ length: 16 }).default('open').notNull(),
+	closedBy: varchar("closed_by", { length: 256 }),
+	closedAt: timestamp("closed_at", { mode: 'string' }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+});
+
+export const costCenters = pgTable("cost_centers", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "cost_centers_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	code: varchar({ length: 32 }).notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	parentId: integer("parent_id"),
+	isActive: boolean("is_active").default(true).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.parentId],
+			foreignColumns: [table.id],
+			name: "cost_centers_parent_id_fkey"
+		}).onDelete("set null"),
+]);
+
+export const attendanceRecords = pgTable("attendance_records", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "attendance_records_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	employeeId: integer("employee_id"),
+	date: date().notNull(),
+	checkIn: timestamp("check_in", { mode: 'string' }),
+	checkOut: timestamp("check_out", { mode: 'string' }),
+	status: varchar({ length: 16 }).default('present').notNull(),
+	notes: text(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_attendance_employee_date").using("btree", table.employeeId.asc().nullsLast().op("int4_ops"), table.date.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.employeeId],
+			foreignColumns: [employees.id],
+			name: "attendance_records_employee_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const projects = pgTable("projects", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "projects_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 256 }).notNull(),
+	description: text(),
+	status: varchar({ length: 16 }).default('active').notNull(),
+	startDate: date("start_date"),
+	endDate: date("end_date"),
+	budget: numeric({ precision: 14, scale:  2 }),
+	spent: numeric({ precision: 14, scale:  2 }).default('0').notNull(),
+	progress: integer().default(0).notNull(),
+	manager: varchar({ length: 128 }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+});
+
+export const projectTasks = pgTable("project_tasks", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "project_tasks_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	projectId: integer("project_id").notNull(),
+	title: varchar({ length: 256 }).notNull(),
+	description: text(),
+	status: varchar({ length: 16 }).default('todo').notNull(),
+	priority: varchar({ length: 16 }).default('medium').notNull(),
+	dueDate: date("due_date"),
+	assignedTo: integer("assigned_to"),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_project_tasks_project").using("btree", table.projectId.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.projectId],
+			foreignColumns: [projects.id],
+			name: "project_tasks_project_id_fkey"
+		}).onDelete("cascade"),
+	foreignKey({
+			columns: [table.assignedTo],
+			foreignColumns: [employees.id],
+			name: "project_tasks_assigned_to_fkey"
+		}).onDelete("set null"),
+]);
+
+export const apiKeys = pgTable("api_keys", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "api_keys_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	keyHash: varchar("key_hash", { length: 64 }).notNull(),
+	keyHint: varchar("key_hint", { length: 8 }).notNull(),
+	scopes: text().default('read').notNull(),
+	isActive: boolean("is_active").default(true).notNull(),
+	lastUsedAt: timestamp("last_used_at", { mode: 'string' }),
+	expiresAt: timestamp("expires_at", { mode: 'string' }),
+	createdBy: varchar("created_by", { length: 256 }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("api_keys_tenant_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	index("idx_api_keys_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+]);
+
+export const integrationRegistry = pgTable("integration_registry", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "integration_registry_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	name: varchar({ length: 128 }).notNull(),
+	integrationType: varchar("integration_type", { length: 64 }).notNull(),
+	status: varchar({ length: 32 }).default('not_configured').notNull(),
+	config: jsonb(),
+	lastCheckedAt: timestamp("last_checked_at", { mode: 'string' }),
+	lastCheckResult: varchar("last_check_result", { length: 16 }),
+	isEnabled: boolean("is_enabled").default(false).notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("idx_integration_registry_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	index("integration_registry_tenant_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+]);
+
+export const storageObjects = pgTable("storage_objects", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "storage_objects_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	ownerOpenId: varchar("owner_open_id", { length: 256 }),
+	provider: varchar({ length: 32 }).default('hrb').notNull(),
+	storageKey: varchar("storage_key", { length: 512 }).notNull(),
+	originalFilename: varchar("original_filename", { length: 255 }),
+	contentType: varchar("content_type", { length: 128 }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	sizeBytes: bigint("size_bytes", { mode: "number" }),
+	checksumSha256: varchar("checksum_sha256", { length: 64 }),
+	status: varchar({ length: 32 }).default('pending').notNull(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	uniqueIndex("storage_objects_tenant_key_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.storageKey.asc().nullsLast().op("text_ops")),
+]);
+
+export const mediaFiles = pgTable("media_files", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "media_files_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	storageObjectId: integer("storage_object_id"),
+	entityType: varchar("entity_type", { length: 64 }),
+	entityId: varchar("entity_id", { length: 128 }),
+	purpose: varchar({ length: 64 }),
+	uploadedBy: varchar("uploaded_by", { length: 256 }),
+	metadata: jsonb(),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("media_files_entity_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.entityType.asc().nullsLast().op("text_ops"), table.entityId.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.storageObjectId],
+			foreignColumns: [storageObjects.id],
+			name: "media_files_storage_object_id_fkey"
+		}).onDelete("restrict"),
+]);
+
+export const voiceTranscriptions = pgTable("voice_transcriptions", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "voice_transcriptions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	storageObjectId: integer("storage_object_id"),
+	requestedBy: varchar("requested_by", { length: 256 }),
+	sourceLanguage: varchar("source_language", { length: 32 }),
+	targetLanguage: varchar("target_language", { length: 32 }),
+	transcript: text(),
+	translation: text(),
+	durationSeconds: numeric("duration_seconds", { precision: 12, scale:  3 }),
+	provider: varchar({ length: 64 }),
+	status: varchar({ length: 32 }).default('pending').notNull(),
+	errorCode: varchar("error_code", { length: 64 }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	completedAt: timestamp("completed_at", { mode: 'string' }),
+}, (table) => [
+	index("voice_transcriptions_tenant_created_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.storageObjectId],
+			foreignColumns: [storageObjects.id],
+			name: "voice_transcriptions_storage_object_id_fkey"
+		}).onDelete("restrict"),
+]);
+
+export const tenantMemberships = pgTable("tenant_memberships", {
+	id: bigserial({ mode: "bigint" }).primaryKey().notNull(),
+	userOpenId: varchar("user_open_id", { length: 256 }).notNull(),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	tenantRole: varchar("tenant_role", { length: 64 }).default('member').notNull(),
+	status: varchar({ length: 16 }).default('active').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("tenant_memberships_tenant_status_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	unique("tenant_memberships_user_open_id_key").on(table.userOpenId),
+	check("tenant_memberships_status_check", sql`(status)::text = ANY ((ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying])::text[])`),
+	check("tenant_memberships_tenant_id_check", sql`((tenant_id)::text <> ''::text) AND (lower((tenant_id)::text) <> 'default'::text) AND ((tenant_id)::text <> '1'::text)`),
+]);
+
+export const tenantRegistrations = pgTable("tenant_registrations", {
+	tenantId: varchar("tenant_id", { length: 64 }).primaryKey().notNull(),
+	legalName: text("legal_name").notNull(),
+	commercialRegistrationHash: varchar("commercial_registration_hash", { length: 128 }),
+	verificationStatus: varchar("verification_status", { length: 24 }).default('PENDING').notNull(),
+	verifiedAt: timestamp("verified_at", { withTimezone: true, mode: 'string' }),
+	verifiedBy: varchar("verified_by", { length: 128 }),
+	evidence: jsonb().default({}).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	check("tenant_registrations_verification_status_check", sql`(verification_status)::text = ANY ((ARRAY['PENDING'::character varying, 'VERIFYING'::character varying, 'VERIFIED'::character varying, 'REJECTED'::character varying, 'SUSPENDED'::character varying])::text[])`),
+]);
+
+export const tenantSubscriptions = pgTable("tenant_subscriptions", {
+	tenantId: varchar("tenant_id", { length: 64 }).primaryKey().notNull(),
+	planCode: varchar("plan_code", { length: 64 }).default('FULL_PLATFORM_TRIAL').notNull(),
+	status: varchar({ length: 24 }).default('PENDING').notNull(),
+	trialStart: timestamp("trial_start", { withTimezone: true, mode: 'string' }),
+	trialEnd: timestamp("trial_end", { withTimezone: true, mode: 'string' }),
+	activatedAt: timestamp("activated_at", { withTimezone: true, mode: 'string' }),
+	suspendedAt: timestamp("suspended_at", { withTimezone: true, mode: 'string' }),
+	autoRenew: boolean("auto_renew").default(false).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("tenant_subscriptions_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.trialEnd.asc().nullsLast().op("text_ops")),
+	check("tenant_subscriptions_status_check", sql`(status)::text = ANY ((ARRAY['PENDING'::character varying, 'TRIAL'::character varying, 'ACTIVE'::character varying, 'PAST_DUE'::character varying, 'SUSPENDED'::character varying, 'CANCELLED'::character varying, 'EXPIRED'::character varying])::text[])`),
+]);
+
+export const legalDataAdmissions = pgTable("legal_data_admissions", {
+	tenantId: varchar("tenant_id", { length: 64 }).primaryKey().notNull(),
+	status: varchar({ length: 24 }).default('LOCKED').notNull(),
+	isolationRevision: varchar("isolation_revision", { length: 64 }),
+	privacyNoticeVersion: varchar("privacy_notice_version", { length: 64 }),
+	dpaVersion: varchar("dpa_version", { length: 64 }),
+	retentionPolicyVersion: varchar("retention_policy_version", { length: 64 }),
+	incidentResponseVersion: varchar("incident_response_version", { length: 64 }),
+	dataResidencyReviewed: boolean("data_residency_reviewed").default(false).notNull(),
+	crossBorderProcessing: boolean("cross_border_processing").default(false).notNull(),
+	voiceEnabled: boolean("voice_enabled").default(false).notNull(),
+	locationEnabled: boolean("location_enabled").default(false).notNull(),
+	aiExternalEnabled: boolean("ai_external_enabled").default(false).notNull(),
+	approvedBy: varchar("approved_by", { length: 128 }),
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: 'string' }),
+	evidence: jsonb().default({}).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("legal_data_admissions_status_idx").using("btree", table.status.asc().nullsLast().op("text_ops"), table.updatedAt.desc().nullsFirst().op("text_ops")),
+	check("legal_data_admissions_status_check", sql`(status)::text = ANY ((ARRAY['LOCKED'::character varying, 'VERIFYING'::character varying, 'APPROVED'::character varying, 'SUSPENDED'::character varying, 'REVOKED'::character varying])::text[])`),
+]);
+
+export const consentEvents = pgTable("consent_events", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "consent_events_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	userId: integer("user_id").notNull(),
+	purpose: varchar({ length: 64 }).notNull(),
+	policyVersion: varchar("policy_version", { length: 64 }).notNull(),
+	status: varchar({ length: 16 }).notNull(),
+	source: varchar({ length: 32 }).default('web').notNull(),
+	correlationId: varchar("correlation_id", { length: 64 }),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("consent_events_subject_idx").using("btree", table.tenantId.asc().nullsLast().op("int4_ops"), table.userId.asc().nullsLast().op("int4_ops"), table.purpose.asc().nullsLast().op("int4_ops"), table.createdAt.desc().nullsFirst().op("int4_ops")),
+	check("consent_events_purpose_check", sql`(purpose)::text = ANY ((ARRAY['ai_external_processing'::character varying, 'voice_recording'::character varying, 'voice_external_processing'::character varying, 'precise_location'::character varying])::text[])`),
+	check("consent_events_status_check", sql`(status)::text = ANY ((ARRAY['GRANTED'::character varying, 'REVOKED'::character varying])::text[])`),
+]);
+
+export const userPasswordCredentials = pgTable("user_password_credentials", {
+	userId: integer("user_id").primaryKey().notNull(),
+	passwordHash: text("password_hash").notNull(),
+	passwordChangedAt: timestamp("password_changed_at", { mode: 'string' }).defaultNow().notNull(),
+	mustChangePassword: boolean("must_change_password").default(false).notNull(),
+	failedAttempts: integer("failed_attempts").default(0).notNull(),
+	lockedUntil: timestamp("locked_until", { mode: 'string' }),
+	lastSucceededAt: timestamp("last_succeeded_at", { mode: 'string' }),
+	lastFailedAt: timestamp("last_failed_at", { mode: 'string' }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("user_password_credentials_locked_until_idx").using("btree", table.lockedUntil.asc().nullsLast().op("timestamp_ops")).where(sql`(locked_until IS NOT NULL)`),
+	foreignKey({
+			columns: [table.userId],
+			foreignColumns: [users.id],
+			name: "user_password_credentials_user_id_fkey"
+		}).onDelete("cascade"),
+	check("user_password_credentials_hash_is_argon2id", sql`password_hash ~~ '$argon2id$%'::text`),
+	check("user_password_credentials_attempts_non_negative", sql`failed_attempts >= 0`),
+]);
+
+export const inventoryMovements = pgTable("inventory_movements", {
+	id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "inventory_movements_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+	itemId: integer("item_id").notNull(),
+	movementType: varchar("movement_type", { length: 16 }).default('in').notNull(),
+	quantity: numeric({ precision: 12, scale:  3 }).notNull(),
+	reference: varchar({ length: 128 }),
+	notes: text(),
+	createdBy: varchar("created_by", { length: 256 }),
+	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
+	warehouseId: integer("warehouse_id"),
+	quantityBefore: numeric("quantity_before", { precision: 12, scale:  3 }),
+	quantityAfter: numeric("quantity_after", { precision: 12, scale:  3 }),
+	unitCost: numeric("unit_cost", { precision: 14, scale:  2 }),
+	unitPrice: numeric("unit_price", { precision: 14, scale:  2 }),
+	journalEntryId: integer("journal_entry_id"),
+	sourceSector: varchar("source_sector", { length: 32 }),
+}, (table) => [
+	index("idx_inventory_movements_item").using("btree", table.itemId.asc().nullsLast().op("int4_ops")),
+	index("inventory_movements_tenant_item_created_idx").using("btree", table.tenantId.asc().nullsLast().op("int4_ops"), table.itemId.asc().nullsLast().op("int4_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.itemId],
+			foreignColumns: [inventoryItems.id],
+			name: "inventory_movements_item_id_fkey"
+		}).onDelete("cascade"),
+]);
+
+export const serviceCatalog = pgTable("service_catalog", {
+	serviceKey: varchar("service_key", { length: 128 }).primaryKey().notNull(),
+	nameAr: varchar("name_ar", { length: 200 }).notNull(),
+	nameEn: varchar("name_en", { length: 200 }).notNull(),
+	requiredPermission: varchar("required_permission", { length: 128 }).notNull(),
+	providerKind: varchar("provider_kind", { length: 32 }),
+	requirements: jsonb(),
+	estimatedCost: jsonb("estimated_cost"),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+});
+
+export const providerRegistry = pgTable("provider_registry", {
+	providerId: varchar("provider_id", { length: 128 }).primaryKey().notNull(),
+	tenantId: varchar("tenant_id", { length: 64 }),
+	kind: varchar({ length: 32 }).notNull(),
+	adapter: varchar({ length: 128 }).notNull(),
+	secretRef: varchar("secret_ref", { length: 512 }),
+	enabled: boolean().default(false).notNull(),
+	priority: integer().default(100).notNull(),
+	timeoutMs: integer("timeout_ms").default(5000).notNull(),
+	maxAttempts: integer("max_attempts").default(2).notNull(),
+	failureThreshold: integer("failure_threshold").default(3).notNull(),
+	cooldownMs: integer("cooldown_ms").default(30000).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("provider_registry_tenant_kind_idx").using("btree", table.tenantId.asc().nullsLast().op("int4_ops"), table.kind.asc().nullsLast().op("int4_ops"), table.enabled.asc().nullsLast().op("int4_ops"), table.priority.asc().nullsLast().op("int4_ops")),
+	check("provider_registry_timeout_ms_check", sql`(timeout_ms >= 100) AND (timeout_ms <= 120000)`),
+	check("provider_registry_max_attempts_check", sql`(max_attempts >= 1) AND (max_attempts <= 3)`),
+	check("provider_registry_failure_threshold_check", sql`(failure_threshold >= 1) AND (failure_threshold <= 20)`),
+	check("provider_registry_cooldown_ms_check", sql`(cooldown_ms >= 1000) AND (cooldown_ms <= 3600000)`),
+]);
+
+export const serviceUsageLedger = pgTable("service_usage_ledger", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "service_usage_ledger_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	userId: varchar("user_id", { length: 256 }).notNull(),
+	jobId: varchar("job_id", { length: 128 }).notNull(),
+	providerId: varchar("provider_id", { length: 128 }).notNull(),
+	quantity: numeric({ precision: 18, scale:  6 }).notNull(),
+	unit: varchar({ length: 32 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	costMinor: bigint("cost_minor", { mode: "number" }).notNull(),
+	currency: char({ length: 3 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("service_usage_tenant_created_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	check("service_usage_ledger_quantity_check", sql`quantity >= (0)::numeric`),
+	check("service_usage_ledger_cost_minor_check", sql`cost_minor >= 0`),
+]);
+
+export const subscriptionRequirements = pgTable("subscription_requirements", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "subscription_requirements_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	serviceKey: varchar("service_key", { length: 128 }).notNull(),
+	providerKind: varchar("provider_kind", { length: 32 }).notNull(),
+	status: varchar({ length: 16 }).default('OPEN').notNull(),
+	requestedBy: varchar("requested_by", { length: 256 }).notNull(),
+	notes: text(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("subscription_tenant_status_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.serviceKey],
+			foreignColumns: [serviceCatalog.serviceKey],
+			name: "subscription_requirements_service_key_fkey"
+		}).onDelete("restrict"),
+	check("subscription_requirements_status_check", sql`(status)::text = ANY ((ARRAY['OPEN'::character varying, 'SUBMITTED'::character varying, 'FULFILLED'::character varying, 'REJECTED'::character varying])::text[])`),
+]);
+
+export const purchaseOrderLines = pgTable("purchase_order_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "purchase_order_lines_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	purchaseOrderId: bigint("purchase_order_id", { mode: "number" }).notNull(),
+	itemId: integer("item_id").notNull(),
+	description: varchar({ length: 255 }).notNull(),
+	orderedQty: numeric("ordered_qty", { precision: 14, scale:  3 }).notNull(),
+	receivedQty: numeric("received_qty", { precision: 14, scale:  3 }).default('0').notNull(),
+	unitCost: numeric("unit_cost", { precision: 14, scale:  2 }).notNull(),
+	vatRate: numeric("vat_rate", { precision: 5, scale:  2 }).default('15').notNull(),
+	lineTotal: numeric("line_total", { precision: 16, scale:  2 }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.purchaseOrderId],
+			foreignColumns: [purchaseOrders.id],
+			name: "purchase_order_lines_purchase_order_id_fkey"
+		}).onDelete("restrict"),
+	unique("purchase_order_lines_tenant_id_purchase_order_id_item_id_key").on(table.tenantId, table.purchaseOrderId, table.itemId),
+	check("purchase_order_lines_received_qty_check", sql`received_qty >= (0)::numeric`),
+	check("purchase_order_lines_ordered_qty_check", sql`ordered_qty > (0)::numeric`),
+	check("purchase_order_lines_unit_cost_check", sql`unit_cost >= (0)::numeric`),
+	check("purchase_order_lines_vat_rate_check", sql`(vat_rate >= (0)::numeric) AND (vat_rate <= (100)::numeric)`),
+]);
+
+export const salesOrderLines = pgTable("sales_order_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "sales_order_lines_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	salesOrderId: bigint("sales_order_id", { mode: "number" }).notNull(),
+	itemId: integer("item_id").notNull(),
+	description: varchar({ length: 255 }).notNull(),
+	quantity: numeric({ precision: 14, scale:  3 }).notNull(),
+	returnedQty: numeric("returned_qty", { precision: 14, scale:  3 }).default('0').notNull(),
+	unitPrice: numeric("unit_price", { precision: 14, scale:  2 }).notNull(),
+	discount: numeric({ precision: 14, scale:  2 }).default('0').notNull(),
+	vatRate: numeric("vat_rate", { precision: 5, scale:  2 }).default('15').notNull(),
+	lineTotal: numeric("line_total", { precision: 16, scale:  2 }).notNull(),
+}, (table) => [
+	index("sales_order_lines_order_idx").using("btree", table.tenantId.asc().nullsLast().op("int8_ops"), table.salesOrderId.asc().nullsLast().op("int8_ops")),
+	foreignKey({
+			columns: [table.salesOrderId],
+			foreignColumns: [salesOrders.id],
+			name: "sales_order_lines_sales_order_id_fkey"
+		}).onDelete("restrict"),
+	check("sales_order_lines_quantity_check", sql`quantity > (0)::numeric`),
+	check("sales_order_lines_returned_qty_check", sql`returned_qty >= (0)::numeric`),
+	check("sales_order_lines_unit_price_check", sql`unit_price >= (0)::numeric`),
+	check("sales_order_lines_discount_check", sql`discount >= (0)::numeric`),
+	check("sales_order_lines_vat_rate_check", sql`(vat_rate >= (0)::numeric) AND (vat_rate <= (100)::numeric)`),
+]);
+
+export const stockTransfers = pgTable("stock_transfers", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_transfers_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	transferNumber: varchar("transfer_number", { length: 64 }).notNull(),
+	sector: varchar({ length: 32 }).notNull(),
+	sourceWarehouseId: integer("source_warehouse_id").notNull(),
+	destinationWarehouseId: integer("destination_warehouse_id").notNull(),
+	status: varchar({ length: 24 }).default('draft').notNull(),
+	createdBy: varchar("created_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	unique("stock_transfers_tenant_id_transfer_number_key").on(table.tenantId, table.transferNumber),
+	check("stock_transfers_check", sql`source_warehouse_id <> destination_warehouse_id`),
+	check("stock_transfers_sector_check", sql`(sector)::text = ANY ((ARRAY['inventory'::character varying, 'spare_parts'::character varying, 'grocery'::character varying])::text[])`),
+	check("stock_transfers_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'approved'::character varying, 'in_transit'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const stockTransferLines = pgTable("stock_transfer_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_transfer_lines_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	transferId: bigint("transfer_id", { mode: "number" }).notNull(),
+	itemId: integer("item_id").notNull(),
+	quantity: numeric({ precision: 14, scale:  3 }).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.transferId],
+			foreignColumns: [stockTransfers.id],
+			name: "stock_transfer_lines_transfer_id_fkey"
+		}).onDelete("restrict"),
+	check("stock_transfer_lines_quantity_check", sql`quantity > (0)::numeric`),
+]);
+
+export const stockCountLines = pgTable("stock_count_lines", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_count_lines_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	stockCountId: bigint("stock_count_id", { mode: "number" }).notNull(),
+	itemId: integer("item_id").notNull(),
+	systemQty: numeric("system_qty", { precision: 14, scale:  3 }).notNull(),
+	countedQty: numeric("counted_qty", { precision: 14, scale:  3 }).notNull(),
+	varianceQty: numeric("variance_qty", { precision: 14, scale:  3 }).notNull(),
+	posted: boolean().default(false).notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.stockCountId],
+			foreignColumns: [stockCounts.id],
+			name: "stock_count_lines_stock_count_id_fkey"
+		}).onDelete("restrict"),
+	check("stock_count_lines_counted_qty_check", sql`counted_qty >= (0)::numeric`),
+]);
+
+export const sparePartReservations = pgTable("spare_part_reservations", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "spare_part_reservations_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	partId: integer("part_id").notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	workOrderId: bigint("work_order_id", { mode: "number" }),
+	vehicleId: integer("vehicle_id"),
+	quantity: integer().notNull(),
+	status: varchar({ length: 20 }).default('reserved').notNull(),
+	reservedBy: varchar("reserved_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	releasedAt: timestamp("released_at", { withTimezone: true, mode: 'string' }),
+}, (table) => [
+	index("spare_part_reservations_tenant_part_idx").using("btree", table.tenantId.asc().nullsLast().op("int4_ops"), table.partId.asc().nullsLast().op("int4_ops"), table.status.asc().nullsLast().op("int4_ops")),
+	foreignKey({
+			columns: [table.partId],
+			foreignColumns: [spareParts.id],
+			name: "spare_part_reservations_part_id_fkey"
+		}).onDelete("restrict"),
+	check("spare_part_reservations_quantity_check", sql`quantity > 0`),
+	check("spare_part_reservations_status_check", sql`(status)::text = ANY ((ARRAY['reserved'::character varying, 'issued'::character varying, 'released'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const workshopOrderParts = pgTable("workshop_order_parts", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "workshop_order_parts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	workOrderId: bigint("work_order_id", { mode: "number" }).notNull(),
+	partId: integer("part_id").notNull(),
+	quantity: integer().notNull(),
+	unitPrice: numeric("unit_price", { precision: 14, scale:  2 }).default('0').notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	reservationId: bigint("reservation_id", { mode: "number" }),
+}, (table) => [
+	foreignKey({
+			columns: [table.workOrderId],
+			foreignColumns: [workshopOrders.id],
+			name: "workshop_order_parts_work_order_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.partId],
+			foreignColumns: [spareParts.id],
+			name: "workshop_order_parts_part_id_fkey"
+		}).onDelete("restrict"),
+	foreignKey({
+			columns: [table.reservationId],
+			foreignColumns: [sparePartReservations.id],
+			name: "workshop_order_parts_reservation_id_fkey"
+		}).onDelete("restrict"),
+	check("workshop_order_parts_quantity_check", sql`quantity > 0`),
+]);
+
+export const posReceipts = pgTable("pos_receipts", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "pos_receipts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	receiptNumber: varchar("receipt_number", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	salesOrderId: bigint("sales_order_id", { mode: "number" }).notNull(),
+	branchId: integer("branch_id"),
+	cashierOpenId: varchar("cashier_open_id", { length: 256 }).notNull(),
+	paymentMethod: varchar("payment_method", { length: 32 }).notNull(),
+	amountReceived: numeric("amount_received", { precision: 16, scale:  2 }).notNull(),
+	changeDue: numeric("change_due", { precision: 16, scale:  2 }).default('0').notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	foreignKey({
+			columns: [table.salesOrderId],
+			foreignColumns: [salesOrders.id],
+			name: "pos_receipts_sales_order_id_fkey"
+		}).onDelete("restrict"),
+	unique("pos_receipts_tenant_id_receipt_number_key").on(table.tenantId, table.receiptNumber),
+	check("pos_receipts_amount_received_check", sql`amount_received >= (0)::numeric`),
+	check("pos_receipts_change_due_check", sql`change_due >= (0)::numeric`),
+]);
+
+export const purchaseOrders = pgTable("purchase_orders", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "purchase_orders_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	orderNumber: varchar("order_number", { length: 64 }).notNull(),
+	sector: varchar({ length: 32 }).notNull(),
+	supplierId: integer("supplier_id"),
+	branchId: integer("branch_id"),
+	warehouseId: integer("warehouse_id"),
+	status: varchar({ length: 24 }).default('draft').notNull(),
+	subtotal: numeric({ precision: 16, scale:  2 }).default('0').notNull(),
+	taxTotal: numeric("tax_total", { precision: 16, scale:  2 }).default('0').notNull(),
+	grandTotal: numeric("grand_total", { precision: 16, scale:  2 }).default('0').notNull(),
+	notes: text(),
+	createdBy: varchar("created_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	approvedAt: timestamp("approved_at", { withTimezone: true, mode: 'string' }),
+	receivedAt: timestamp("received_at", { withTimezone: true, mode: 'string' }),
+	journalEntryId: integer("journal_entry_id"),
+}, (table) => [
+	index("purchase_orders_tenant_status_idx").using("btree", table.tenantId.asc().nullsLast().op("timestamptz_ops"), table.status.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	unique("purchase_orders_tenant_id_order_number_key").on(table.tenantId, table.orderNumber),
+	check("purchase_orders_sector_check", sql`(sector)::text = ANY ((ARRAY['inventory'::character varying, 'spare_parts'::character varying, 'grocery'::character varying])::text[])`),
+	check("purchase_orders_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'approved'::character varying, 'partially_received'::character varying, 'received'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const salesOrders = pgTable("sales_orders", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "sales_orders_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	saleNumber: varchar("sale_number", { length: 64 }).notNull(),
+	sector: varchar({ length: 32 }).notNull(),
+	customerId: integer("customer_id"),
+	branchId: integer("branch_id"),
+	warehouseId: integer("warehouse_id"),
+	channel: varchar({ length: 24 }).default('counter').notNull(),
+	status: varchar({ length: 24 }).default('draft').notNull(),
+	subtotal: numeric({ precision: 16, scale:  2 }).default('0').notNull(),
+	discountTotal: numeric("discount_total", { precision: 16, scale:  2 }).default('0').notNull(),
+	taxTotal: numeric("tax_total", { precision: 16, scale:  2 }).default('0').notNull(),
+	grandTotal: numeric("grand_total", { precision: 16, scale:  2 }).default('0').notNull(),
+	paymentMethod: varchar("payment_method", { length: 32 }),
+	externalReference: varchar("external_reference", { length: 128 }),
+	createdBy: varchar("created_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
+	journalEntryId: integer("journal_entry_id"),
+}, (table) => [
+	index("sales_orders_tenant_status_idx").using("btree", table.tenantId.asc().nullsLast().op("timestamptz_ops"), table.status.asc().nullsLast().op("text_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
+	unique("sales_orders_tenant_id_sale_number_key").on(table.tenantId, table.saleNumber),
+	check("sales_orders_sector_check", sql`(sector)::text = ANY ((ARRAY['inventory'::character varying, 'spare_parts'::character varying, 'grocery'::character varying])::text[])`),
+	check("sales_orders_channel_check", sql`(channel)::text = ANY ((ARRAY['counter'::character varying, 'pos'::character varying, 'online'::character varying, 'contract'::character varying, 'work_order'::character varying])::text[])`),
+	check("sales_orders_status_check", sql`(status)::text = ANY ((ARRAY['draft'::character varying, 'confirmed'::character varying, 'completed'::character varying, 'partially_returned'::character varying, 'returned'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const stockCounts = pgTable("stock_counts", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "stock_counts_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	countNumber: varchar("count_number", { length: 64 }).notNull(),
+	sector: varchar({ length: 32 }).notNull(),
+	warehouseId: integer("warehouse_id"),
+	status: varchar({ length: 24 }).default('open').notNull(),
+	createdBy: varchar("created_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	postedAt: timestamp("posted_at", { withTimezone: true, mode: 'string' }),
+	journalEntryId: integer("journal_entry_id"),
+}, (table) => [
+	unique("stock_counts_tenant_id_count_number_key").on(table.tenantId, table.countNumber),
+	check("stock_counts_sector_check", sql`(sector)::text = ANY ((ARRAY['inventory'::character varying, 'spare_parts'::character varying, 'grocery'::character varying])::text[])`),
+	check("stock_counts_status_check", sql`(status)::text = ANY ((ARRAY['open'::character varying, 'counted'::character varying, 'posted'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const workshopOrders = pgTable("workshop_orders", {
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	id: bigint({ mode: "number" }).primaryKey().generatedAlwaysAsIdentity({ name: "workshop_orders_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 9223372036854775807, cache: 1 }),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	workOrderNumber: varchar("work_order_number", { length: 64 }).notNull(),
+	vehicleId: integer("vehicle_id"),
+	customerId: integer("customer_id"),
+	branchId: integer("branch_id"),
+	odometer: integer(),
+	complaint: text(),
+	diagnosis: text(),
+	status: varchar({ length: 24 }).default('open').notNull(),
+	assignedTo: integer("assigned_to"),
+	createdBy: varchar("created_by", { length: 256 }).notNull(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	completedAt: timestamp("completed_at", { withTimezone: true, mode: 'string' }),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	salesOrderId: bigint("sales_order_id", { mode: "number" }),
+}, (table) => [
+	unique("workshop_orders_tenant_id_work_order_number_key").on(table.tenantId, table.workOrderNumber),
+	check("workshop_orders_status_check", sql`(status)::text = ANY ((ARRAY['open'::character varying, 'diagnosing'::character varying, 'waiting_parts'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying])::text[])`),
+]);
+
+export const tenantServices = pgTable("tenant_services", {
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	serviceKey: varchar("service_key", { length: 128 }).notNull(),
+	status: varchar({ length: 32 }).notNull(),
+	providerId: varchar("provider_id", { length: 128 }),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("tenant_services_status_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops")),
+	foreignKey({
+			columns: [table.serviceKey],
+			foreignColumns: [serviceCatalog.serviceKey],
+			name: "tenant_services_service_key_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.tenantId, table.serviceKey], name: "tenant_services_pkey"}),
+	check("tenant_services_status_check", sql`(status)::text = ANY ((ARRAY['AVAILABLE'::character varying, 'ENABLED'::character varying, 'NEEDS_SETUP'::character varying, 'NEEDS_CONNECTOR'::character varying, 'NEEDS_SUBSCRIPTION'::character varying, 'DISABLED'::character varying, 'FORBIDDEN'::character varying])::text[])`),
+]);
+
+export const serviceAuditEvents = pgTable("service_audit_events", {
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	// You can use { mode: "bigint" } if numbers are exceeding js number limitations
+	sequence: bigint({ mode: "number" }).notNull(),
+	actorId: varchar("actor_id", { length: 256 }).notNull(),
+	action: varchar({ length: 128 }).notNull(),
+	resourceType: varchar("resource_type", { length: 64 }).notNull(),
+	resourceId: varchar("resource_id", { length: 128 }).notNull(),
+	outcome: varchar({ length: 16 }).notNull(),
+	metadata: jsonb(),
+	previousHash: char("previous_hash", { length: 64 }).notNull(),
+	eventHash: char("event_hash", { length: 64 }).notNull(),
+	occurredAt: timestamp("occurred_at", { withTimezone: true, mode: 'string' }).notNull(),
+}, (table) => [
+	index("service_audit_tenant_time_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.occurredAt.asc().nullsLast().op("text_ops")),
+	primaryKey({ columns: [table.tenantId, table.sequence], name: "service_audit_events_pkey"}),
+	unique("service_audit_events_tenant_id_event_hash_key").on(table.tenantId, table.eventHash),
+	check("service_audit_events_outcome_check", sql`(outcome)::text = ANY ((ARRAY['ALLOWED'::character varying, 'DENIED'::character varying, 'FAILED'::character varying])::text[])`),
+]);
+
+export const serviceJobs = pgTable("service_jobs", {
+	jobId: varchar("job_id", { length: 128 }).notNull(),
+	tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+	userId: varchar("user_id", { length: 256 }).notNull(),
+	serviceKey: varchar("service_key", { length: 128 }).notNull(),
+	idempotencyKey: varchar("idempotency_key", { length: 128 }).notNull(),
+	status: varchar({ length: 32 }).notNull(),
+	attempt: integer().default(0).notNull(),
+	maxAttempts: integer("max_attempts").default(3).notNull(),
+	approvalId: varchar("approval_id", { length: 128 }),
+	errorCode: varchar("error_code", { length: 64 }),
+	result: jsonb(),
+	createdAt: timestamp("created_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+	updatedAt: timestamp("updated_at", { withTimezone: true, mode: 'string' }).defaultNow().notNull(),
+}, (table) => [
+	index("service_jobs_status_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.status.asc().nullsLast().op("text_ops"), table.updatedAt.asc().nullsLast().op("timestamptz_ops")),
+	foreignKey({
+			columns: [table.serviceKey],
+			foreignColumns: [serviceCatalog.serviceKey],
+			name: "service_jobs_service_key_fkey"
+		}).onDelete("restrict"),
+	primaryKey({ columns: [table.jobId, table.tenantId], name: "service_jobs_pkey"}),
+	unique("service_jobs_tenant_id_service_key_idempotency_key_key").on(table.tenantId, table.serviceKey, table.idempotencyKey),
+	check("service_jobs_status_check", sql`(status)::text = ANY ((ARRAY['PENDING_APPROVAL'::character varying, 'QUEUED'::character varying, 'RUNNING'::character varying, 'SUCCEEDED'::character varying, 'FAILED'::character varying, 'CANCELLED'::character varying])::text[])`),
+	check("service_jobs_attempt_check", sql`attempt >= 0`),
+	check("service_jobs_max_attempts_check", sql`(max_attempts >= 1) AND (max_attempts <= 3)`),
+]);
+
+// ══════════════════════════════════════════════════════════════════════════════
+// Custody evidence chain: tracking -> incident -> claim
+// drizzle/0012_tracking_incidents_insurance.sql
+//
+// These four tables were built after searching the deployed database for every
+// plausible alternative and finding none; the search is recorded in
+// release-evidence/MISSING_TABLES_DECISION.md. They are defined together because
+// they form one chain rather than three features: a claim is provable only if it
+// points at an incident, and an incident is provable only if the trip was being
+// tracked. That chain is the evidentiary basis of a carrier's-liability policy.
+// ══════════════════════════════════════════════════════════════════════════════
+
+// ── Trip tracking: the GPS trail ──
+// Coordinates are numeric, not float: an insurance dispute is settled on the
+// recorded coordinate, and a floating-point approximation can differ by enough
+// metres to matter. recordedAt (when the device observed the position) is kept
+// separate from createdAt (when the platform received it), because offline
+// buffering makes them differ and a claim needs the observation time.
+export const tripTracking = pgTable("trip_tracking", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  tripId: integer("trip_id").notNull(),
+  shipmentId: integer("shipment_id"),
+  vehicleId: integer("vehicle_id"),
+  latitude: numeric("latitude", { precision: 10, scale: 7 }).notNull(),
+  longitude: numeric("longitude", { precision: 10, scale: 7 }).notNull(),
+  speedKmh: numeric("speed_kmh", { precision: 6, scale: 2 }),
+  headingDeg: numeric("heading_deg", { precision: 5, scale: 2 }),
+  accuracyM: numeric("accuracy_m", { precision: 8, scale: 2 }),
+  recordedAt: timestamp("recorded_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  source: varchar("source", {
+    length: 32,
+    enum: ["device", "manual", "gateway", "estimated"],
+  }).default("device").notNull(),
+});
+export type TripTracking = typeof tripTracking.$inferSelect;
+export type InsertTripTracking = typeof tripTracking.$inferInsert;
+
+// ── Incidents: what went wrong ──
+// resolvedAt IS NULL is the definition of an active incident, which is what
+// dashboard.activeIncidents filters on and what the partial index serves.
+export const incidents = pgTable("incidents", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  incidentNumber: varchar("incident_number", { length: 50 }).notNull(),
+  incidentType: varchar("incident_type", {
+    length: 32,
+    enum: ["accident", "damage", "loss", "theft", "delay", "breakdown", "weather", "other"],
+  }).notNull(),
+  severity: varchar("severity", {
+    length: 16,
+    enum: ["low", "medium", "high", "critical"],
+  }).default("medium").notNull(),
+  tripId: integer("trip_id"),
+  shipmentId: integer("shipment_id"),
+  vehicleId: integer("vehicle_id"),
+  driverId: integer("driver_id"),
+  occurredAt: timestamp("occurred_at").notNull(),
+  reportedAt: timestamp("reported_at").defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at"),
+  locationDescription: varchar("location_description", { length: 255 }),
+  latitude: numeric("latitude", { precision: 10, scale: 7 }),
+  longitude: numeric("longitude", { precision: 10, scale: 7 }),
   description: text("description"),
-  locationLat: double("locationLat"),
-  locationLng: double("locationLng"),
-  locationAddress: text("locationAddress"),
-  occurredAt: timestamp("occurredAt").notNull(),
-  reportedAt: timestamp("reportedAt").defaultNow().notNull(),
-  resolvedAt: timestamp("resolvedAt"),
-  resolutionNotes: text("resolutionNotes"),
-  insuranceClaimRef: varchar("insuranceClaimRef", { length: 100 }),
-  photos: json("photos"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  estimatedLoss: numeric("estimated_loss", { precision: 12, scale: 2 }),
+  reportedBy: varchar("reported_by", { length: 64 }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 export type Incident = typeof incidents.$inferSelect;
 export type InsertIncident = typeof incidents.$inferInsert;
 
-/** Expenses */
-export const expenses = mysqlTable("expenses", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  tripId: int("tripId"),
-  vehicleId: int("vehicleId"),
-  driverId: int("driverId"),
-  expenseType: varchar("expenseType", { length: 50 }).notNull(),
-  amount: double("amount").notNull(),
-  currency: varchar("currency", { length: 3 }).default("SAR"),
+// ── Insurance claims ──
+// incidentId is the link that makes a claim provable rather than asserted: the
+// insurer asks which incident, and which tracking trail covers the moment it
+// happened. The database enforces that an approved amount never exceeds the
+// amount claimed, so no code path can approve more than was asked for.
+export const insuranceClaims = pgTable("insurance_claims", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  claimNumber: varchar("claim_number", { length: 50 }).notNull(),
+  policyRef: varchar("policy_ref", { length: 100 }),
+  shipmentId: integer("shipment_id"),
+  incidentId: integer("incident_id"),
+  claimType: varchar("claim_type", {
+    length: 32,
+    enum: ["damage", "loss", "theft", "delay", "other"],
+  }).notNull(),
+  status: varchar("status", {
+    length: 32,
+    enum: ["draft", "submitted", "under_review", "approved", "rejected", "paid", "withdrawn"],
+  }).default("draft").notNull(),
+  claimedAmount: numeric("claimed_amount", { precision: 12, scale: 2 }).notNull(),
+  approvedAmount: numeric("approved_amount", { precision: 12, scale: 2 }),
+  deductible: numeric("deductible", { precision: 12, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  incidentDate: timestamp("incident_date"),
+  submittedAt: timestamp("submitted_at"),
+  settledAt: timestamp("settled_at"),
+  insurerName: varchar("insurer_name", { length: 150 }),
+  insurerReference: varchar("insurer_reference", { length: 100 }),
   description: text("description"),
-  receiptUrl: varchar("receiptUrl", { length: 500 }),
-  approved: boolean("approved").default(false),
-  approvedBy: int("approvedBy"),
-  expenseDate: timestamp("expenseDate").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  rejectionReason: text("rejection_reason"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
-export type Expense = typeof expenses.$inferSelect;
-export type InsertExpense = typeof expenses.$inferInsert;
+export type InsuranceClaim = typeof insuranceClaims.$inferSelect;
+export type InsertInsuranceClaim = typeof insuranceClaims.$inferInsert;
 
-/** Invoices */
-export const invoices = mysqlTable("invoices", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  customerId: int("customerId").notNull(),
-  shipmentId: int("shipmentId"),
-  invoiceNumber: varchar("invoiceNumber", { length: 50 }).notNull().unique(),
-  status: mysqlEnum("status", ["draft", "sent", "paid", "overdue", "cancelled"]).default("draft").notNull(),
-  subtotal: double("subtotal").notNull(),
-  vatRate: double("vatRate").default(0.15),
-  vatAmount: double("vatAmount"),
-  total: double("total").notNull(),
-  currency: varchar("currency", { length: 3 }).default("SAR"),
-  issueDate: timestamp("issueDate").defaultNow().notNull(),
-  dueDate: timestamp("dueDate"),
-  paidAt: timestamp("paidAt"),
-  notes: text("notes"),
-  zatcaUuid: varchar("zatcaUuid", { length: 100 }),
-  zatcaHash: varchar("zatcaHash", { length: 500 }),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+// ── Per-tenant coverage limits ──
+// server/routers/insuranceClaims.ts hard-coded policyLimit: 1_000_000 and
+// computed remaining coverage from it. A coverage ceiling belongs to a tenant's
+// policy, not to the platform: a renegotiated contract or a second tenant would
+// otherwise inherit the wrong ceiling silently. perShipmentLimit exists because
+// carrier's-liability policies in the Saudi market typically carry both an
+// aggregate ceiling and a per-consignment ceiling.
+export const insurancePolicies = pgTable("insurance_policies", {
+  id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  policyRef: varchar("policy_ref", { length: 100 }).notNull(),
+  policyType: varchar("policy_type", {
+    length: 48,
+    enum: ["carrier_liability", "open_cargo", "goods_in_transit", "fleet", "other"],
+  }).default("carrier_liability").notNull(),
+  insurerName: varchar("insurer_name", { length: 150 }),
+  coverageLimit: numeric("coverage_limit", { precision: 14, scale: 2 }).notNull(),
+  perShipmentLimit: numeric("per_shipment_limit", { precision: 14, scale: 2 }),
+  deductible: numeric("deductible", { precision: 12, scale: 2 }),
+  currency: varchar("currency", { length: 3 }).default("SAR").notNull(),
+  effectiveFrom: timestamp("effective_from").notNull(),
+  effectiveTo: timestamp("effective_to"),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
-export type Invoice = typeof invoices.$inferSelect;
-export type InsertInvoice = typeof invoices.$inferInsert;
+export type InsurancePolicy = typeof insurancePolicies.$inferSelect;
+export type InsertInsurancePolicy = typeof insurancePolicies.$inferInsert;
 
-/** Devices — GPS trackers, sensors, cameras */
-export const devices = mysqlTable("devices", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  deviceType: mysqlEnum("deviceType", ["gps_tracker", "temperature_sensor", "humidity_sensor", "camera", "dashcam"]).notNull(),
-  serialNumber: varchar("serialNumber", { length: 100 }).notNull(),
-  name: varchar("name", { length: 255 }),
-  simNumber: varchar("simNumber", { length: 30 }),
-  assignedToType: mysqlEnum("assignedToType", ["vehicle", "warehouse", "shipment"]),
-  assignedToId: int("assignedToId"),
-  ipAddress: varchar("ipAddress", { length: 45 }),
-  rtspUrl: varchar("rtspUrl", { length: 500 }),
-  status: mysqlEnum("status", ["active", "inactive", "maintenance"]).default("active").notNull(),
-  lastPing: timestamp("lastPing"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+// ════════════════════════════════════════════════════════════════════════════
+// otp_codes — migration 0015
+//
+// server/auth/otp.ts is wired (auth/router.ts imports requestOtp and verifyOtp)
+// and holds to a standard the suite enforces by name: HMAC-SHA-256 keyed on
+// JWT_SECRET, crypto.randomInt, five-minute expiry, a five-attempt ceiling, and
+// per-address and per-IP rate limits. It had no table to write to.
+//
+// This is what the platform's non-contact custody proof rests on: a one-time code
+// sent to the owner's handset, standing as evidence that custody of the cargo and
+// the cover attaching to it were accepted at a moment in time.
+//
+// Only the HMAC is stored. A code readable out of the database would prove
+// nothing, since anyone with database access could present it as the recipient's.
+// ════════════════════════════════════════════════════════════════════════════
+export const otpCodes = pgTable("otp_codes", {
+id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "otp_codes_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+email: varchar({ length: 320 }).notNull(),
+codeHash: varchar("code_hash", { length: 64 }).notNull(),
+purpose: varchar({ length: 64 }).notNull(),
+expiresAt: timestamp("expires_at", { mode: 'date' }).notNull(),
+used: boolean().default(false).notNull(),
+usedAt: timestamp("used_at", { mode: 'date' }),
+attempts: integer().default(0).notNull(),
+maxAttempts: integer("max_attempts").default(5).notNull(),
+ipAddress: varchar("ip_address", { length: 64 }),
+tenantId: varchar("tenant_id", { length: 64 }),
+createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
 });
-export type Device = typeof devices.$inferSelect;
-export type InsertDevice = typeof devices.$inferInsert;
 
-/** Notifications */
-export const notifications = mysqlTable("notifications", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  userId: int("userId"),
-  title: varchar("title", { length: 255 }).notNull(),
-  body: text("body"),
-  notificationType: varchar("notificationType", { length: 50 }),
-  entityType: varchar("entityType", { length: 50 }),
-  entityId: int("entityId"),
-  isRead: boolean("isRead").default(false),
-  channel: mysqlEnum("channel", ["in_app", "email", "sms", "push"]).default("in_app").notNull(),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+// ════════════════════════════════════════════════════════════════════════════
+// role_permissions — migration 0016
+//
+// Read by server/auth/rbac.ts to resolve a role's permitted modules. Its author
+// anticipated the table's absence and short-circuited the admin role so the owner
+// was never locked out; delegated roles, however, resolved through a query with no
+// table behind it and were granted nothing.
+//
+// Scoped per tenant: one organisation's definition of what an accountant may see
+// is not another's, and a shared definition would leak the shape of one client's
+// business into another's. rbac.ts filters the stored list against RBAC_MODULE_SET
+// on read, so an unrecognised entry grants nothing even if written here.
+// ════════════════════════════════════════════════════════════════════════════
+export const rolePermissions = pgTable("role_permissions", {
+id: integer().primaryKey().generatedAlwaysAsIdentity({ name: "role_permissions_id_seq", startWith: 1, increment: 1, minValue: 1, maxValue: 2147483647, cache: 1 }),
+tenantId: varchar("tenant_id", { length: 64 }).default('default').notNull(),
+roleName: varchar("role_name", { length: 64 }).notNull(),
+permissions: jsonb().$type<string[]>().default([]).notNull(),
+description: varchar({ length: 500 }),
+createdAt: timestamp("created_at", { mode: 'date' }).defaultNow().notNull(),
+updatedAt: timestamp("updated_at", { mode: 'date' }).defaultNow().notNull(),
 });
-export type Notification = typeof notifications.$inferSelect;
-export type InsertNotification = typeof notifications.$inferInsert;
 
-/** Documents — file attachments */
-export const documents = mysqlTable("documents", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  entityType: varchar("entityType", { length: 50 }),
-  entityId: int("entityId"),
-  fileName: varchar("fileName", { length: 255 }).notNull(),
-  fileType: varchar("fileType", { length: 50 }),
-  fileSize: int("fileSize"),
-  storagePath: varchar("storagePath", { length: 500 }).notNull(),
-  uploadedBy: int("uploadedBy"),
+/**
+ * Matching engine storage. server/engine/ already held matcher.ts, reputation.ts,
+ * geo.ts, pricing.ts and visibility.ts with tests; only these tables were missing,
+ * so a complete engine and a built page could never meet. See 0019.
+ */
+export const matchRequests = pgTable("match_requests", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  requestId: varchar("request_id", { length: 32 }).notNull().unique(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  originLat: numeric("origin_lat", { precision: 10, scale: 7 }).notNull(),
+  originLng: numeric("origin_lng", { precision: 10, scale: 7 }).notNull(),
+  destLat: numeric("dest_lat", { precision: 10, scale: 7 }).notNull(),
+  destLng: numeric("dest_lng", { precision: 10, scale: 7 }).notNull(),
+  weightTon: numeric("weight_ton", { precision: 10, scale: 3 }).notNull(),
+  volumeM3: numeric("volume_m3", { precision: 10, scale: 3 }),
+  tempRequiredC: numeric("temp_required_c", { precision: 5, scale: 2 }),
+  immediateDispatch: boolean("immediate_dispatch").default(true).notNull(),
+  maxSearchRadiusKm: numeric("max_search_radius_km", { precision: 8, scale: 2 }).default("150").notNull(),
+  requiredCapabilities: jsonb("required_capabilities").default([]).notNull(),
+  status: varchar("status", {
+    length: 24,
+    enum: ["searching", "matched", "no_match", "expired", "cancelled"],
+  }).default("searching").notNull(),
+  matchCount: integer("match_count").default(0).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const matchResults = pgTable("match_results", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  requestId: varchar("request_id", { length: 32 }).notNull(),
+  assetId: varchar("asset_id", { length: 64 }).notNull(),
+  plateNo: varchar("plate_no", { length: 32 }),
+  // Deliberately distinct from the requesting tenant on match_requests: a match
+  // exists precisely because these two may differ.
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  distanceToPickupKm: numeric("distance_to_pickup_km", { precision: 10, scale: 3 }),
+  tripDistanceKm: numeric("trip_distance_km", { precision: 10, scale: 3 }),
+  priceNet: numeric("price_net", { precision: 14, scale: 2 }),
+  priceVat: numeric("price_vat", { precision: 14, scale: 2 }),
+  priceTotal: numeric("price_total", { precision: 14, scale: 2 }),
+  totalScore: numeric("total_score", { precision: 8, scale: 4 }),
+  advanceBookingOnly: boolean("advance_booking_only").default(false).notNull(),
+  status: varchar("status", {
+    length: 24,
+    enum: ["offered", "accepted", "declined", "expired", "withdrawn"],
+  }).default("offered").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const assetRatings = pgTable("asset_ratings", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  sampleId: varchar("sample_id", { length: 32 }).notNull().unique(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  ownerTenantId: varchar("owner_tenant_id", { length: 64 }).notNull(),
+  assetId: varchar("asset_id", { length: 64 }),
+  scoreSatisfaction: numeric("score_satisfaction", { precision: 3, scale: 2 }),
+  scoreSpeed: numeric("score_speed", { precision: 3, scale: 2 }),
+  scoreDelivery: numeric("score_delivery", { precision: 3, scale: 2 }),
+  scoreEngagement: numeric("score_engagement", { precision: 3, scale: 2 }),
+  // Untrusted until proven. The engine weights verified samples differently.
+  verified: boolean("verified").default(false).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/** Reference geography, not tenant data: Riyadh's zones are the same for every carrier. */
+export const marketZones = pgTable("market_zones", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  zoneCode: varchar("zone_code", { length: 32 }).notNull().unique(),
+  labelAr: varchar("label_ar", { length: 128 }).notNull(),
+  centerLat: numeric("center_lat", { precision: 10, scale: 7 }).notNull(),
+  centerLng: numeric("center_lng", { precision: 10, scale: 7 }).notNull(),
+  radiusKm: numeric("radius_km", { precision: 8, scale: 2 }).notNull(),
+  zoneType: varchar("zone_type", { length: 32 }).notNull(),
+  region: varchar("region", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+/**
+ * auditReadiness storage. See 0020. The five gates read real data; gate 5 unlocks only
+ * when gates 1-4 pass, so an incomplete audit package cannot be exported.
+ */
+export const reconciliationItems = pgTable("reconciliation_items", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  bankAccountRef: varchar("bank_account_ref", { length: 128 }).notNull(),
+  statementDate: date("statement_date"),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  currency: char("currency", { length: 3 }).default("SAR").notNull(),
   description: text("description"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  journalEntryId: bigint("journal_entry_id", { mode: "number" }),
+  // 'explained' is deliberately distinct from 'resolved': a difference someone has
+  // accounted for in writing is not a difference that no longer exists.
+  status: varchar("status", {
+    length: 24,
+    enum: ["unmatched", "explained", "resolved", "written_off"],
+  }).default("unmatched").notNull(),
+  explanation: text("explanation"),
+  resolvedBy: integer("resolved_by"),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
-export type Document = typeof documents.$inferSelect;
-export type InsertDocument = typeof documents.$inferInsert;
 
-/** Integrations — external service connections */
-export const integrations = mysqlTable("integrations", {
-  id: int("id").autoincrement().primaryKey(),
-  tenantId: int("tenantId").notNull(),
-  serviceName: varchar("serviceName", { length: 100 }).notNull(),
-  serviceType: mysqlEnum("serviceType", ["gps", "sms", "email", "payment", "government", "insurance", "maps", "whatsapp", "erp", "zatca"]).notNull(),
-  status: mysqlEnum("status", ["connected", "disconnected", "error", "pending"]).default("disconnected").notNull(),
-  config: json("config"),
-  lastSyncAt: timestamp("lastSyncAt"),
-  createdAt: timestamp("createdAt").defaultNow().notNull(),
-  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+export const documents = pgTable("documents", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  docType: varchar("doc_type", { length: 48 }).notNull(),
+  title: varchar("title", { length: 255 }),
+  storageKey: varchar("storage_key", { length: 512 }),
+  // Gate 3 counts a document as covered when a content hash is present: without one a
+  // stored object can be substituted and nothing would record it.
+  sha256Hash: char("sha256_hash", { length: 64 }),
+  fileHash: varchar("file_hash", { length: 128 }),
+  mimeType: varchar("mime_type", { length: 128 }),
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
+  entityType: varchar("entity_type", { length: 48 }),
+  entityId: bigint("entity_id", { mode: "number" }),
+  uploadedBy: integer("uploaded_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
-export type Integration = typeof integrations.$inferSelect;
-export type InsertIntegration = typeof integrations.$inferInsert;
+
+/**
+ * Events captured but not yet posted — a voice note, a message, a transfer alert. An
+ * obligation recorded informally and never posted is invisible in the ledger while still
+ * being owed, which is what gate 4 exists to surface.
+ */
+export const pendingEvents = pgTable("pending_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
+  eventType: varchar("event_type", {
+    length: 32,
+    enum: ["voice", "message", "transfer", "document", "manual"],
+  }).notNull(),
+  sourceRef: varchar("source_ref", { length: 255 }),
+  summary: text("summary"),
+  amount: numeric("amount", { precision: 14, scale: 2 }),
+  currency: char("currency", { length: 3 }).default("SAR"),
+  status: varchar("status", {
+    length: 24,
+    enum: ["pending", "needs_document", "posted", "dismissed"],
+  }).default("pending").notNull(),
+  resolvedRef: varchar("resolved_ref", { length: 255 }),
+  createdBy: integer("created_by"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  resolvedAt: timestamp("resolved_at", { withTimezone: true }),
+});

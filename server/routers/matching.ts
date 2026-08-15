@@ -1,12 +1,14 @@
+import { TRPCError } from "@trpc/server";
 /**
  * HRB · tRPC Router — محرك المطابقة
  * يربط الواجهة بمحرك المطابقة TypeScript + قاعدة البيانات
  */
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc.js";
-import { getDb } from "../db.js";
-import { vehicles, assetRatings, matchRequests, matchResults, marketZones } from "../../drizzle/schema.js";
-import { eq, and, desc } from "drizzle-orm";
+import { protectedProcedure, router } from "../_core/trpc";
+import { getDb } from "../db";
+import { resolveTenantId } from "./_helpers";
+import { vehicles, assetRatings, matchRequests, matchResults, marketZones } from "../../drizzle/schema";
+import { eq, and, or, desc } from "drizzle-orm";
 import {
   MatchingEngine,
   createShipmentRequest,
@@ -15,14 +17,14 @@ import {
   Relation,
   type AssetRecord,
   type ReputationProfile,
-} from "../engine/matcher.js";
+} from "../engine/matcher";
 import {
   computeReputation,
   createRatingSample,
   Dimension,
-} from "../engine/reputation.js";
-import { createPoint, type MarketZone } from "../engine/geo.js";
-import { TARIFF_TABLE } from "../engine/pricing.js";
+} from "../engine/reputation";
+import { createPoint, type MarketZone } from "../engine/geo";
+import { TARIFF_TABLE } from "../engine/pricing";
 import { randomUUID } from "crypto";
 
 const engine = new MatchingEngine();
@@ -49,13 +51,20 @@ export const matchingRouter = router({
       })
     )
     .mutation(async ({ input, ctx }) => {
-      const db = (await getDb())!;
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "قاعدة البيانات غير متاحة — لا يمكن تنفيذ المطابقة",
+        });
+      }
+      const tenantId = resolveTenantId(ctx.user);
       const requestId = `REQ-${randomUUID().slice(0, 8).toUpperCase()}`;
 
       // حفظ الطلب في DB
       await db.insert(matchRequests).values({
         requestId,
-        tenantId: ctx.user.tenantId ?? "default",
+        tenantId,
         originLat: String(input.originLat),
         originLng: String(input.originLng),
         destLat: String(input.destLat),
@@ -71,26 +80,42 @@ export const matchingRouter = router({
       });
 
       // جلب الأصول من DB (المركبات النشطة)
+      // The reserved version had no tenant predicate here, so a search would return a
+      // competitor's fleet — plate numbers, live positions and prices. Whether HRB is a
+      // shared marketplace or an internal tool is a decision for the owner; until then the
+      // safe error is to show too little. Own tenant, plus assets whose owner has
+      // explicitly published them. marketplace_visibility defaults to 'private', so today
+      // this is own-tenant-only, and opening the market later is a data change, not a code
+      // change.
       const dbVehicles = await db
         .select()
         .from(vehicles)
-        .where(eq(vehicles.status, "active"))
+        .where(and(
+          eq(vehicles.status, "active"),
+          or(
+            eq(vehicles.tenantId, tenantId),
+            eq(vehicles.marketplaceVisibility, "public"),
+          ),
+        ))
         .limit(200);
 
       // تحويل المركبات إلى AssetRecord
       const assets: AssetRecord[] = dbVehicles
         .filter((v) => v.currentLat && v.currentLng)
         .map((v) => {
-          const bodyCode = mapVehicleTypeToBodyCode(v.vehicleType);
+          const descriptor = v.vehicleType ?? v.type ?? "";
+          const bodyCode = mapVehicleTypeToBodyCode(descriptor);
           return {
             assetId: String(v.id),
             ownerTenantId: String(v.tenantId),
             plateNo: v.plateNumber,
             chassisCode: v.vin ?? "UNKNOWN",
             bodyCode,
-            capabilities: new Set(inferCapabilities(v.vehicleType)),
+            capabilities: new Set(inferCapabilities(descriptor)),
             payloadTon: (v.maxPayloadKg ?? 3000) / 1000,
-            currentPosition: createPoint(v.currentLat!, v.currentLng!),
+            // numeric columns arrive as strings; the engine works in numbers. Converted here at
+            // the single boundary rather than loosening the engine's signature.
+            currentPosition: createPoint(Number(v.currentLat), Number(v.currentLng)),
             visibility: Visibility.PUBLIC,
             availability:
               v.status === "active" ? Availability.FREE : Availability.MAINTENANCE,
@@ -99,7 +124,14 @@ export const matchingRouter = router({
         });
 
       // جلب تقييمات الأصول
-      const ratingsRows = await db.select().from(assetRatings).limit(500);
+      // Reputation samples for the tenants whose assets are actually in scope. Reading
+      // every rating in the platform would leak the existence and performance history of
+      // tenants the caller cannot otherwise see.
+      const visibleOwners = new Set(dbVehicles.map((v) => String(v.tenantId)));
+      const ratingsRows = visibleOwners.size === 0
+        ? []
+        : (await db.select().from(assetRatings).limit(2000))
+            .filter((r) => visibleOwners.has(r.ownerTenantId));
       const reputations = new Map<string, ReputationProfile>();
       const grouped = new Map<string, typeof ratingsRows>();
       for (const r of ratingsRows) {
@@ -117,7 +149,10 @@ export const matchingRouter = router({
               [Dimension.DELIVERY]: r.scoreDelivery ? Number(r.scoreDelivery) : undefined,
               [Dimension.ENGAGEMENT]: r.scoreEngagement ? Number(r.scoreEngagement) : undefined,
             },
-            Math.floor((Date.now() - r.createdAt) / 86400000),
+            // created_at is timestamptz, so Drizzle returns a Date. The reserved code subtracted
+            // it as if it were epoch millis, which yields NaN and would have made every
+            // rating weightless — silently flattening every reputation to the same score.
+            Math.floor((Date.now() - new Date(r.createdAt).getTime()) / 86400000),
             r.verified
           )
         );
@@ -139,7 +174,7 @@ export const matchingRouter = router({
 
       const req = createShipmentRequest({
         requestId,
-        tenantId: ctx.user.tenantId ?? "default",
+        tenantId,
         origin: createPoint(input.originLat, input.originLng),
         destination: createPoint(input.destLat, input.destLng),
         requiredCapabilities: new Set(input.requiredCapabilities),
@@ -168,7 +203,7 @@ export const matchingRouter = router({
           response.matches.slice(0, 20).map((m) => ({
             requestId,
             assetId: m.assetId,
-            plateNo: m.plateNo,
+            plateNo: m.plateNo ?? null,
             ownerTenantId: m.ownerTenantId,
             distanceToPickupKm: String(m.distanceToPickupKm),
             tripDistanceKm: String(m.tripDistanceKm),
@@ -177,7 +212,7 @@ export const matchingRouter = router({
             priceTotal: String(m.price.total),
             totalScore: String(m.totalScore),
             advanceBookingOnly: m.advanceBookingOnly,
-            status: "offered",
+            status: "offered" as const,
           }))
         );
         await db
@@ -208,11 +243,17 @@ export const matchingRouter = router({
 
   // ── جلب سجل الطلبات ──────────────────────────────────────
   getRequests: protectedProcedure.query(async ({ ctx }) => {
-    const db = (await getDb())!;
+    const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "قاعدة البيانات غير متاحة — لا يمكن تنفيذ المطابقة",
+        });
+      }
     return db
       .select()
       .from(matchRequests)
-      .where(eq(matchRequests.tenantId, ctx.user.tenantId ?? "default"))
+      .where(eq(matchRequests.tenantId, resolveTenantId(ctx.user)))
       .orderBy(desc(matchRequests.createdAt))
       .limit(50);
   }),
@@ -241,7 +282,13 @@ export const matchingRouter = router({
       })
     )
     .mutation(async ({ input }) => {
-      const db = (await getDb())!;
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "قاعدة البيانات غير متاحة — لا يمكن تنفيذ المطابقة",
+        });
+      }
       const sampleId = `RAT-${randomUUID().slice(0, 8).toUpperCase()}`;
       await db.insert(assetRatings).values({
         sampleId,

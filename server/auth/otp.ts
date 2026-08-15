@@ -1,7 +1,8 @@
 import crypto from "crypto";
+import { recordAuditEvent } from "./auditRecorder";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { getDb } from "../db";
-import { otpCodes, auditLogs } from "../../drizzle/schema";
+import { otpCodes } from "../../drizzle/schema";
 
 const OTP_EXPIRY_MINUTES = 5;
 const MAX_ATTEMPTS = 5;
@@ -47,7 +48,7 @@ export async function requestOtp(
 
   // IP-based rate limiting
   if (ipAddress && !checkIpRateLimit(ipAddress)) {
-    await db.insert(auditLogs).values({
+    await recordAuditEvent({
       action: "otp_ip_rate_limited",
       entityType: "otp",
       ipAddress,
@@ -98,7 +99,7 @@ export async function requestOtp(
   const sent = await sendOtpEmail(email, code);
 
   // Audit log
-  await db.insert(auditLogs).values({
+  await recordAuditEvent({
     action: "otp_requested",
     entityType: "otp",
     ipAddress,
@@ -145,7 +146,7 @@ export async function verifyOtp(
     .limit(1);
 
   if (records.length === 0) {
-    await db.insert(auditLogs).values({
+    await recordAuditEvent({
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
@@ -160,7 +161,7 @@ export async function verifyOtp(
   // Check attempts
   if (otpRecord.attempts >= otpRecord.maxAttempts) {
     await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
-    await db.insert(auditLogs).values({
+    await recordAuditEvent({
       action: "otp_max_attempts",
       entityType: "otp",
       ipAddress,
@@ -178,7 +179,7 @@ export async function verifyOtp(
 
   // Verify hash
   if (otpRecord.codeHash !== codeHash) {
-    await db.insert(auditLogs).values({
+    await recordAuditEvent({
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
@@ -191,7 +192,7 @@ export async function verifyOtp(
   // Mark as used
   await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
 
-  await db.insert(auditLogs).values({
+  await recordAuditEvent({
     action: "otp_verified",
     entityType: "otp",
     ipAddress,

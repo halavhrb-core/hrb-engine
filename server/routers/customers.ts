@@ -1,20 +1,44 @@
 import { resolveTenantId } from "./_helpers";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseProcedure, router } from "../_core/trpc";
+import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
 const crmProcedure = enterpriseProcedure("crm", "crm");
 const logisticsProcedure = enterpriseProcedure("logistics", "fleet");
 
 export const customersRouter = router({
-  list: crmProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const tenantId = resolveTenantId(ctx.user);
-    return db.select().from(customers).where(eq(customers.tenantId, tenantId));
-  }),
+  /**
+   * Paginated list. The client sends { page, limit, search, status } and renders
+   * a page count from data.total, so returning a bare array left every list screen
+   * blank with a NaN pager. Filters and count share one predicate whose first
+   * clause is the tenant, so the row set and the total agree and neither can widen
+   * past the caller's organisation.
+   */
+  list: crmProcedure
+    .input(listInput)
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const where = buildListFilters({
+        tenantColumn: customers.tenantId,
+        tenantId,
+        searchColumns: [customers.name, customers.phone, customers.email, customers.city],
+        statusColumn: customers.status,
+        input,
+      });
+      const [data, total] = await Promise.all([
+        db.select().from(customers).where(where)
+          .orderBy(customers.id)
+          .limit(input.limit)
+          .offset(pageOffset(input)),
+        countRows(db, customers, where),
+      ]);
+      return { data, total, page: input.page, limit: input.limit };
+    }),
 
   /** Minimal active-customer projection used by shipment creation. */
   shipmentOptions: logisticsProcedure.query(async ({ ctx }) => {
@@ -58,8 +82,19 @@ export const customersRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const result = await db.insert(customers).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(customers)
+        .values({ ...input, tenantId })
+        .returning({ id: customers.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء العميل",
+        });
+      }
+      return { id };
     }),
 
   update: crmProcedure

@@ -1,0 +1,181 @@
+name: HRB Financial System CI
+run-name: Financial CI · ${{ github.event_name }} · ${{ github.ref_name }} · ${{ github.sha }}
+
+on:
+  push:
+    branches: [hrb-phase3-orchestration]
+    paths:
+      - platform/financial-system/**
+      - integrations/n8n/**
+      - .github/workflows/financial-system-ci.yml
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - platform/financial-system/**
+      - integrations/n8n/**
+      - .github/workflows/financial-system-ci.yml
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: "Reason for this verification run"
+        required: false
+        default: "Manual financial-system verification"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrb-financial-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  SOURCE_COMMIT: ${{ github.sha }}
+
+jobs:
+  quality:
+    name: Types, governance, tests, stress and release package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+        working-directory: platform/financial-system
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: platform/financial-system/package-lock.json
+
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Verify types, governance, tests and release package
+        run: npm run verify
+      - name: Run delivery-package stress test
+        run: npm run test:stress
+      - name: Audit production dependency risk
+        run: npm audit --audit-level=high
+
+  postgresql-recovery:
+    name: PostgreSQL ${{ matrix.expected_version }} migration and recovery
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: supabase/postgres:15.1.1.78
+            expected_version: "15.1"
+          - image: postgres:16
+            expected_version: "16"
+          - image: postgres:17
+            expected_version: "17"
+    services:
+      postgres:
+        image: ${{ matrix.image }}
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: postgres
+        options: >-
+          --health-cmd "pg_isready --username=postgres --dbname=postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    defaults:
+      run:
+        shell: bash
+        working-directory: platform/financial-system
+    steps:
+      - name: Checkout full financial history
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+
+      - name: Resolve PostgreSQL service container
+        id: pg
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          container_id="$(docker ps --filter 'publish=5432' --format '{{.ID}}' | head -n1)"
+          if [ -z "$container_id" ]; then
+            echo "::error::No running container publishes port 5432"
+            docker ps --format '{{.ID}}  {{.Image}}  {{.Ports}}'
+            exit 1
+          fi
+          echo "container_id=$container_id" >> "$GITHUB_OUTPUT"
+          echo "Resolved PostgreSQL service container: $container_id"
+
+      - name: Apply migrations and verify backup/restore
+        env:
+          HRB_PG_CONTAINER_ID: ${{ steps.pg.outputs.container_id }}
+          HRB_EXPECTED_PG_VERSION: ${{ matrix.expected_version }}
+          HRB_LEGACY_MIGRATION_REF: 4ccf6e0fb559574fcb062bdf88b562b69b16c647
+        run: npm run test:postgres-target
+
+  staging-smoke:
+    name: Build images and verify isolated staging
+    needs: [quality, postgresql-recovery]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: platform/financial-system
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 24
+
+      - name: Start isolated staging stack
+        env:
+          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
+          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
+          FINANCIAL_WEB_PORT: "18080"
+          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
+        run: |
+          printf '%s\n' 'ci-only-financial-owner-value' > "$FINANCIAL_DB_OWNER_CREDENTIAL_FILE"
+          printf '%s\n' 'ci-only-financial-app-value' > "$FINANCIAL_DB_APP_CREDENTIAL_FILE"
+          printf '%s\n' 'ci-only-financial-worker-value' > "$FINANCIAL_DB_WORKER_CREDENTIAL_FILE"
+          docker compose --file infrastructure/deployment/compose.yaml up --build --detach --wait --wait-timeout 180
+          node tools/staging-smoke.mjs "http://127.0.0.1:18080"
+
+      - name: Preserve container diagnostics on failure
+        if: failure()
+        env:
+          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
+          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
+          FINANCIAL_WEB_PORT: "18080"
+          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
+        run: docker compose --file infrastructure/deployment/compose.yaml logs --no-color
+
+      - name: Remove isolated staging stack
+        if: always()
+        env:
+          FINANCIAL_DB_OWNER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-owner-credential
+          FINANCIAL_DB_APP_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-app-credential
+          FINANCIAL_DB_WORKER_CREDENTIAL_FILE: ${{ runner.temp }}/hrb-financial-db-worker-credential
+          FINANCIAL_WEB_PORT: "18080"
+          FINANCIAL_IMAGE_TAG: ci-${{ github.sha }}
+        run: docker compose --file infrastructure/deployment/compose.yaml down --volumes --remove-orphans

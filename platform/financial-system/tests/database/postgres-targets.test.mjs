@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const workflow = new URL(
-  "../../../../.github/workflows/enterprise-refactor-ci.yml",
+  "../../../../.github/workflows/financial-system-ci.yml",
   import.meta.url
 );
 const recoveryTest = new URL("./postgres15-recovery.integration.mjs", import.meta.url);

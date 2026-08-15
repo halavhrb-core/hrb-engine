@@ -22,7 +22,7 @@ export default function ActivityLogPage() {
   const filtered = logs.filter(l =>
     !search ||
     l.action.includes(search) ||
-    String(l.userId ?? "").includes(search) ||
+    String(l.actorId ?? "").includes(search) ||
     l.entityType?.includes(search) ||
     String(l.entityId ?? "").includes(search)
   );
@@ -88,8 +88,8 @@ export default function ActivityLogPage() {
                   )}
                 </div>
                 <div className="flex items-center gap-3 mt-1 text-xs text-gray-400">
-                  {log.userId && (
-                    <span className="flex items-center gap-1"><User className="w-3 h-3" />م.{log.userId}</span>
+                  {log.actorId && (
+                    <span className="flex items-center gap-1"><User className="w-3 h-3" />م.{log.actorId}</span>
                   )}
                   <span className="flex items-center gap-1">
                     <Clock className="w-3 h-3" />

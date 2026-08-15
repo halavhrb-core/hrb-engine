@@ -13,9 +13,12 @@ export default function ModuleManagement() {
   const utils = trpc.useUtils();
   const currentQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const tenantListQuery = trpc.modules.listTenants.useQuery(undefined, { staleTime: 30_000, retry: 1 });
-  const [tenantId, setTenantId] = useState<number | null>(null);
+  // The tenant key is varchar(64) in the deployed database — values such as
+// 'burq-ghaith'. Holding it as a number here is the client half of the defect that
+// made modules.ts reject every request with FORBIDDEN.
+  const [tenantId, setTenantId] = useState<string | null>(null);
   const tenantConfigQuery = trpc.modules.tenantConfig.useQuery(
-    { tenantId: tenantId ?? 1 },
+    { tenantId: tenantId ?? "" },
     { enabled: tenantId !== null, staleTime: 30_000, retry: 1 },
   );
   const updateMutation = trpc.modules.setEnabledModules.useMutation();
@@ -151,9 +154,9 @@ export default function ModuleManagement() {
         </label>
         <select
           id="tenant-module-selector"
-          value={tenantId}
+          value={tenantId ?? ""}
           onChange={event => {
-            setTenantId(Number(event.target.value));
+            setTenantId(event.target.value);
             setSaved(false);
           }}
           disabled={updateMutation.isPending}

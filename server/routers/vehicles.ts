@@ -1,20 +1,44 @@
 import { resolveTenantId } from "./_helpers";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { enterpriseAdminProcedure, enterpriseProcedure, router } from "../_core/trpc";
+import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
 const fleetProcedure = enterpriseProcedure("logistics", "fleet");
 const fleetAdminProcedure = enterpriseAdminProcedure("logistics", "fleet");
 
 export const vehiclesRouter = router({
-  list: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
-    const tenantId = resolveTenantId(ctx.user);
-    return db.select().from(vehicles).where(eq(vehicles.tenantId, tenantId));
-  }),
+  /**
+   * Paginated list. The client sends { page, limit, search, status } and renders
+   * a page count from data.total, so returning a bare array left every list screen
+   * blank with a NaN pager. Filters and count share one predicate whose first
+   * clause is the tenant, so the row set and the total agree and neither can widen
+   * past the caller's organisation.
+   */
+  list: fleetProcedure
+    .input(listInput)
+    .query(async ({ ctx, input }) => {
+      const db = requireDb(await getDb());
+      const tenantId = resolveTenantId(ctx.user);
+      const where = buildListFilters({
+        tenantColumn: vehicles.tenantId,
+        tenantId,
+        searchColumns: [vehicles.plateNumber, vehicles.model],
+        statusColumn: vehicles.status,
+        input,
+      });
+      const [data, total] = await Promise.all([
+        db.select().from(vehicles).where(where)
+          .orderBy(vehicles.id)
+          .limit(input.limit)
+          .offset(pageOffset(input)),
+        countRows(db, vehicles, where),
+      ]);
+      return { data, total, page: input.page, limit: input.limit };
+    }),
 
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
@@ -40,7 +64,9 @@ export const vehiclesRouter = router({
       year: z.number().int().min(1950).max(2100).optional(),
       color: z.string().trim().max(30).optional(),
       vin: z.string().trim().max(50).optional(),
-      fuelType: z.string().trim().max(20).optional(),
+      // Constrained to what the deployed column accepts, rather than widened
+      // with a cast. The table is the authority on its own domain.
+      fuelType: z.enum(["diesel", "petrol", "electric"]).optional(),
       tankCapacityLiters: z.number().nonnegative().optional(),
       maxPayloadKg: z.number().nonnegative().optional(),
       isOwned: z.boolean().optional(),
@@ -49,8 +75,19 @@ export const vehiclesRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const result = await db.insert(vehicles).values({ ...input, tenantId });
-      return { id: result[0].insertId };
+      // insertId is a MySQL result property; PostgreSQL returns the row.
+      const inserted = await db
+        .insert(vehicles)
+        .values({ ...input, tenantId })
+        .returning({ id: vehicles.id });
+      const id = inserted[0]?.id;
+      if (!id) {
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "تعذر إنشاء المركبة",
+        });
+      }
+      return { id };
     }),
 
   update: fleetProcedure
@@ -70,7 +107,15 @@ export const vehiclesRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      const { id, ...data } = input;
+      const { id, currentLat, currentLng, ...rest } = input;
+      // numeric columns are string-typed in Drizzle so coordinates and money never pass
+      // through a float. A latitude stored as float64 does not round-trip exactly, and
+      // GPS evidence attached to an insurance claim must be byte-stable.
+      const data = {
+        ...rest,
+        ...(currentLat === undefined ? {} : { currentLat: String(currentLat) }),
+        ...(currentLng === undefined ? {} : { currentLng: String(currentLng) }),
+      };
       await db
         .update(vehicles)
         .set(data)

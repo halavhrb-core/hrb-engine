@@ -4,7 +4,8 @@ import { trpc } from '@/lib/trpc';
 import { EmptyState } from '@/components/EmptyState';
 
 export default function Drivers() {
-  const { data: drivers, isLoading, refetch } = trpc.drivers.list.useQuery();
+  const { data, isLoading, refetch } = trpc.drivers.list.useQuery({ page: 1, limit: 50 });
+  const drivers = data?.data;
   const createMutation = trpc.drivers.create.useMutation({ onSuccess: () => { refetch(); setShowForm(false); } });
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ name: '', phone: '', nationalId: '', licenseType: 'رخصة نقل ثقيل' });

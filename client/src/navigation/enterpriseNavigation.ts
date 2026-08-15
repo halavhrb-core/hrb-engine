@@ -54,6 +54,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: LayoutDashboard,
     items: [
       { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "workspace", path: "/workspace", label: "مساحة العمل الموحدة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "tasks", path: "/tasks", label: "مركز المهام", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "alerts", path: "/alerts", label: "التنبيهات", requiredModule: "alerts", requiredPermissions: ["alerts"] },
     ],
   },
@@ -65,6 +67,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "crm", path: "/crm", label: "العملاء وإدارة العلاقات", requiredModule: "crm", requiredPermissions: ["crm"] },
       { id: "quotations", path: "/crm/quotations", label: "العروض والأسعار", requiredModule: "crm", requiredPermissions: ["crm"] },
       { id: "inventory", path: "/inventory", label: "المخزون والأصناف", requiredModule: "inventory", requiredPermissions: ["inventory"] },
+      { id: "inventory-sector", path: "/sectors/inventory", label: "إدارة المخزون المتقدمة", requiredModule: "inventory", requiredPermissions: ["inventory"] },
+      { id: "spare-parts-dispatch", path: "/inventory/spare-parts-dispatch", label: "صرف قطع الغيار", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "purchasing", path: "/warehouse/purchase-orders", label: "المشتريات والموردون", requiredModule: "purchasing", requiredPermissions: ["warehouse"] },
     ],
   },
@@ -74,6 +78,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: Calculator,
     items: [
       { id: "accounting", path: "/accounting", label: "المحاسبة والمالية", requiredModule: "accounting", requiredPermissions: ["accounting"] },
+      { id: "accounting-sector", path: "/sectors/accounting", label: "المحاسبة التشغيلية المتقدمة", requiredModule: "accounting", requiredPermissions: ["accounting"] },
+      { id: "audit-readiness", path: "/sectors/audit-readiness", label: "جاهزية التدقيق", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "invoices", path: "/accounting/invoices", label: "الفواتير", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "hr", path: "/hr", label: "الموارد البشرية", requiredModule: "hr", requiredPermissions: ["hr"] },
       { id: "employees", path: "/hr/employees", label: "الموظفون", requiredModule: "hr", requiredPermissions: ["hr"] },
@@ -116,6 +122,22 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "incidents", path: "/logistics/incidents", label: "الحوادث", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "expenses", path: "/logistics/expenses", label: "مصروفات التشغيل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "insurance", path: "/insurance", label: "التأمين الذكي 🛡️", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "live", path: "/live", label: "العمليات الحيّة", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "matching", path: "/sectors/matching", label: "محرك المطابقة والتعريفات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "linked-transactions", path: "/logistics/linked-transactions", label: "الحركات المرتبطة", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "driver-app", path: "/m/driver", label: "تطبيق السائق", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      /*
+        `logistics`, not `dashboard`.
+
+        ClientView's route sits under the dashboard RouteGuard because a customer
+        tracking their own shipment is not a fleet operator. The sidebar entry is
+        a different question: it lives inside the logistics group, and
+        `dashboard` is a core module every tenant has, so requiring it here made
+        the whole logistics group visible to tenants that never bought the
+        logistics package — caught by enterpriseNavigation.test.ts once that
+        suite was actually included in the test run.
+      */
+      { id: "client-app", path: "/m/client", label: "بوابة العميل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
     ],
   },
   {
@@ -136,13 +158,23 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "documents", path: "/documents", label: "المستندات والموافقات", requiredModule: "documents", requiredPermissions: ["documents"] },
       { id: "analytics", path: "/analytics", label: "التحليلات", requiredModule: "analytics", requiredPermissions: ["analytics"] },
       { id: "reports", path: "/reports", label: "التقارير", requiredModule: "reports", requiredPermissions: ["reports"] },
+      { id: "reports-center", path: "/reports/center", label: "مركز التقارير التنفيذي", requiredModule: "reports", requiredPermissions: ["reports"] },
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
       { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "users", path: "/admin/users", label: "المستخدمون", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "roles", path: "/admin/roles", label: "الأدوار والصلاحيات", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "audit", path: "/admin/audit-log", label: "سجل التدقيق", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "command-center", path: "/admin/command-center", label: "غرفة القيادة ⚡", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "root-command", path: "/command", label: "مركز القيادة السيادي", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "platform-monitor", path: "/admin/platform-monitor", label: "مراقب المنصة", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "readiness-overview", path: "/admin/readiness-overview", label: "نظرة الجاهزية", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "agent-console", path: "/admin/agent-console", label: "وحدة تحكم الوكيل", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "source-manager", path: "/admin/source-manager", label: "مدير المصادر", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "ai-sector", path: "/sectors/ai", label: "منسّق الذكاء الاصطناعي", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "settings", path: "/settings", label: "الإعدادات", requiredModule: "settings", requiredPermissions: ["settings"] },
+      { id: "activity-log", path: "/settings/activity-log", label: "سجل النشاط", requiredModule: "settings", requiredPermissions: ["settings"] },
+      { id: "ai-providers", path: "/settings/ai-providers", label: "مزوّدو الذكاء الاصطناعي", requiredModule: "settings", requiredPermissions: ["settings"] },
+      { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "ربط Microsoft", requiredModule: "settings", requiredPermissions: ["settings"] },
     ],
   },
 ] as const;

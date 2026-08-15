@@ -315,6 +315,22 @@ EOF
 systemctl daemon-reload
 systemctl start hrb-platform
 systemctl restart hrb-frontend
+
+# systemd can briefly report active before Node has bound the API socket (and it
+# may auto-restart once). Gate on the actual protected API boundary instead of
+# racing the process immediately after a release switch.
+BACKEND_READY_HTTP=000
+for _ in $(seq 1 20); do
+  BACKEND_READY_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 4 'https://hrb.it.com/api/trpc/drivers.list' 2>/dev/null || true)"
+  case "$BACKEND_READY_HTTP" in
+    401|403|412) break ;;
+  esac
+  sleep 2
+done
+case "$BACKEND_READY_HTTP" in
+  401|403|412) ;;
+  *) echo "FAIL=BACKEND_READINESS_HTTP:$BACKEND_READY_HTTP"; false ;;
+esac
 systemctl is-active --quiet hrb-platform
 systemctl is-active --quiet hrb-frontend
 
@@ -329,7 +345,7 @@ for path in /dashboard /workspace /command /tasks /live /reports /admin/platform
   code="$(curl -sS -o /tmp/hrb-route-body -w '%{http_code}' --max-time 12 "https://hrb.it.com$path")"
   [ "$code" = 200 ] || { echo "FAIL=ROUTE:$path:$code"; false; }
 done
-ISOLATION_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 'https://hrb.it.com/api/trpc/drivers.list' || true)"
+ISOLATION_HTTP="$BACKEND_READY_HTTP"
 case "$ISOLATION_HTTP" in 401|403|412) ;; *) echo "FAIL=ISOLATION_GATE_UNEXPECTED:$ISOLATION_HTTP"; false;; esac
 MS_HTTP=NOT_TESTED
 if [ "$MICROSOFT_PROVIDER_STATE" = CONFIGURED ]; then

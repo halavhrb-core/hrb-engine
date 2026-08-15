@@ -86,6 +86,16 @@ echo 'STATIC_CONTRACT_GATES=PASS'
 VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" "$PNPM_BIN" build
 test -f dist/index.js
 test -d dist/public
+
+# The deploy process uses umask 077 to protect backups and transient files, but
+# the runtime service executes as the unprivileged hrb-platform user. Make only
+# the immutable application artifacts readable/traversable before switching the
+# live symlink; secrets remain outside these directories.
+chmod -R a+rX dist node_modules
+RUNTIME_USER="$(systemctl show hrb-platform -p User --value 2>/dev/null || true)"
+[ -n "$RUNTIME_USER" ] || RUNTIME_USER=root
+runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/index.js" || { echo 'FAIL=RUNTIME_ARTIFACT_NOT_READABLE'; exit 66; }
+echo 'RUNTIME_ARTIFACT_PERMISSIONS=PASS'
 echo 'BUILD=PASS'
 
 if VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" node - <<'NODE'

@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-# HRB canonical deployment. Designed for the HRB705 host and invoked by n8n.
-# Invariants:
-# - no secret values are printed;
-# - all build/test/database-clone gates pass before production is touched;
-# - migrations are applied one file at a time (never wrapped in a second outer transaction);
-# - a post-migration failure rolls the application symlink back only; production DB is never dropped/restored automatically.
+# HRB canonical deployment for HRB705, invoked by n8n.
+# Core guarantees:
+# - secrets are never printed;
+# - build/tests/disposable DB gates run before production changes;
+# - migrations are applied sequentially, never wrapped in an extra transaction;
+# - rollback after migration is application-only: production DB is never dropped/restored automatically;
+# - optional external integrations are reported as blockers without blocking a healthy core release.
 
 LOCK=/var/lock/hrb-autodeploy.lock
 exec 9>"$LOCK"
@@ -45,28 +46,19 @@ MS_TENANT_ID="$(read_env MICROSOFT_TENANT_ID || true)"
 MS_CLIENT_SECRET="$(read_env MICROSOFT_CLIENT_SECRET || true)"
 OWNER_EMAILS="$(read_env OWNER_MICROSOFT_EMAILS || true)"
 DEFAULT_TENANT_ID="$(read_env DEFAULT_TENANT_ID || true)"
-S3_ENDPOINT="$(read_env HRB_S3_ENDPOINT || true)"
-S3_BUCKET="$(read_env HRB_S3_BUCKET || true)"
-S3_REGION="$(read_env HRB_S3_REGION || true)"
-S3_ACCESS="$(read_env HRB_S3_ACCESS_KEY_ID || true)"
-S3_SECRET="$(read_env HRB_S3_SECRET_ACCESS_KEY || true)"
 
 [ "${#JWT_SECRET_VALUE}" -ge 32 ] || { echo 'FAIL=JWT_SECRET_NOT_READY'; exit 65; }
 printf '%s' "$DATABASE_URL_VALUE" | grep -Eq '^postgres(ql)?://' || { echo 'FAIL=DATABASE_URL_NOT_POSTGRESQL'; exit 65; }
-printf '%s' "$MS_CLIENT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$' || { echo 'FAIL=MICROSOFT_CLIENT_ID_NOT_READY'; exit 65; }
-printf '%s' "$MS_TENANT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$' || { echo 'FAIL=MICROSOFT_TENANT_ID_NOT_READY'; exit 65; }
-[ -n "$MS_CLIENT_SECRET" ] || { echo 'FAIL=MICROSOFT_CLIENT_SECRET_NOT_READY'; exit 65; }
-printf '%s' "$OWNER_EMAILS" | grep -q '@' || { echo 'FAIL=OWNER_MICROSOFT_EMAILS_NOT_READY'; exit 65; }
 printf '%s' "$MAP_BROWSER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_BROWSER_KEY_NOT_READY'; exit 65; }
 printf '%s' "$MAP_SERVER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_SERVER_KEY_NOT_READY'; exit 65; }
 echo 'RUNTIME_PREFLIGHT=PASS'
-if [ -n "$S3_ENDPOINT" ] && [ -n "$S3_BUCKET" ] && [ -n "$S3_REGION" ] && [ -n "$S3_ACCESS" ] && [ -n "$S3_SECRET" ]; then
-  echo 'S3_CONFIGURATION=PRESENT'
-else
-  echo 'S3_CONFIGURATION=PENDING_EXTERNAL_INPUT'
-fi
 
-# n8n prepares this detached worktree from origin/$BRANCH. Refuse to deploy anything else.
+S3_READY=1
+for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB_S3_SECRET_ACCESS_KEY; do
+  [ -n "$(read_env "$name" || true)" ] || S3_READY=0
+done
+[ "$S3_READY" -eq 1 ] && echo 'S3_CONFIGURATION=PRESENT' || echo 'S3_CONFIGURATION=PENDING_EXTERNAL_INPUT'
+
 REMOTE_SHA="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
 RELEASE="$(pwd -P)"
 HEAD_SHA="$(git rev-parse HEAD)"
@@ -96,7 +88,6 @@ test -f dist/index.js
 test -d dist/public
 echo 'BUILD=PASS'
 
-# Verify the browser key was bound to the compiled browser bundle without printing it.
 if VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" node - <<'NODE'
 const fs = require('fs');
 const path = require('path');
@@ -120,7 +111,6 @@ else
   exit 66
 fi
 
-# PostgreSQL source of truth.
 docker inspect hrb-postgres >/dev/null
 DB_USER="$(docker exec hrb-postgres sh -lc 'printf %s "$POSTGRES_USER"')"
 DB_NAME="$(docker exec hrb-postgres sh -lc 'printf %s "$POSTGRES_DB"')"
@@ -167,7 +157,6 @@ assert_schema() {
   printf '%s' "$tables"
 }
 
-# Backup current production and prove the exact migration/test sequence on a disposable clone.
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 VERIFY_BACKUP="$BACKUP_DIR/predeploy-verify-${TS}-${REMOTE_SHA}.dump"
 docker exec hrb-postgres pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc > "$VERIFY_BACKUP"
@@ -192,19 +181,28 @@ process.stdout.write(u.toString());
 NODE
 )"
 DATABASE_URL="$TEST_DATABASE_URL" JWT_SECRET="$JWT_SECRET_VALUE" DEFAULT_TENANT_ID="$DEFAULT_TENANT_ID" VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" "$PNPM_BIN" test
-echo "DISPOSABLE_DATABASE_TESTS=PASS"
+echo 'DISPOSABLE_DATABASE_TESTS=PASS'
 echo "DISPOSABLE_TABLES=$TEST_TABLES"
 docker exec hrb-postgres dropdb -U "$DB_USER" "$TEST_DB"
 TEST_DB_CREATED=0
 trap - EXIT
 
-# Validate configured external credentials without disclosing them.
-if MS_PROBE_CODE="$(MICROSOFT_CLIENT_ID="$MS_CLIENT_ID" MICROSOFT_CLIENT_SECRET="$MS_CLIENT_SECRET" MICROSOFT_TENANT_ID="$MS_TENANT_ID" "$PNPM_BIN" exec tsx -e 'import { probeMicrosoftCredential } from "./server/_core/microsoftCredentialProbe.ts"; probeMicrosoftCredential(process.env.MICROSOFT_CLIENT_ID!, process.env.MICROSOFT_CLIENT_SECRET!, process.env.MICROSOFT_TENANT_ID!).then(r => { console.log(r.code); process.exit(r.credentialValid ? 0 : 3); });' 2>/dev/null)"; then
-  echo "MICROSOFT_CREDENTIAL_PROBE=$MS_PROBE_CODE"
-else
-  echo "FAIL=MICROSOFT_CREDENTIAL_PROBE:${MS_PROBE_CODE:-UNKNOWN}"
-  exit 67
+# External probes. Microsoft is deliberately non-blocking for core deployment:
+# its secret can only be corrected by a human in Entra, whereas Maps is already
+# part of core location functionality and must continue to pass.
+MS_CREDENTIAL_VALID=0
+MS_CREDENTIAL_STATE=NOT_CONFIGURED
+if printf '%s' "$MS_CLIENT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$' \
+  && printf '%s' "$MS_TENANT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$' \
+  && [ -n "$MS_CLIENT_SECRET" ] && printf '%s' "$OWNER_EMAILS" | grep -q '@'; then
+  set +e
+  MS_CREDENTIAL_STATE="$(MICROSOFT_CLIENT_ID="$MS_CLIENT_ID" MICROSOFT_CLIENT_SECRET="$MS_CLIENT_SECRET" MICROSOFT_TENANT_ID="$MS_TENANT_ID" "$PNPM_BIN" exec tsx -e 'import { probeMicrosoftCredential } from "./server/_core/microsoftCredentialProbe.ts"; probeMicrosoftCredential(process.env.MICROSOFT_CLIENT_ID!, process.env.MICROSOFT_CLIENT_SECRET!, process.env.MICROSOFT_TENANT_ID!).then(r => { console.log(r.code); process.exit(r.credentialValid ? 0 : 3); });' 2>/dev/null)"
+  MS_RC=$?
+  set -e
+  [ "$MS_RC" -eq 0 ] && MS_CREDENTIAL_VALID=1
 fi
+echo "MICROSOFT_CREDENTIAL_PROBE=$MS_CREDENTIAL_STATE"
+
 if MAP_PROBE_STATUS="$(GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" node - <<'NODE'
 const key = process.env.GOOGLE_MAPS_SERVER_API_KEY;
 const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
@@ -226,11 +224,7 @@ else
   exit 69
 fi
 
-# Production stage. Failure from here may restore the previous application target,
-# but it NEVER drops/restores the production database. Migrations are forward,
-# additive/reconciliation migrations previously proven against a disposable clone.
 SWITCHED=0
-PLATFORM_STOPPED=0
 rollback_app_only() {
   local rc=$?
   trap - ERR
@@ -248,9 +242,7 @@ rollback_app_only() {
 }
 trap rollback_app_only ERR
 
-# Freeze application writes before the final backup/migrations.
 systemctl stop hrb-platform
-PLATFORM_STOPPED=1
 CONNS=999
 for _ in $(seq 1 20); do
   CONNS="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d postgres -Atqc "select count(*) from pg_stat_activity where datname='${DB_NAME}' and pid <> pg_backend_pid();")"
@@ -265,10 +257,10 @@ apply_migrations_sequentially "$DB_NAME"
 PROD_TABLES="$(assert_schema "$DB_NAME")"
 echo "PRODUCTION_TABLES=$PROD_TABLES"
 
-# Microsoft provider row is system configuration, but only create it after a real
-# tenant exists. Data onboarding is deliberately separate from deployment.
 MICROSOFT_PROVIDER_STATE=PENDING_TENANT_PROVISIONING
-if [ -n "$DEFAULT_TENANT_ID" ] && [ "$DEFAULT_TENANT_ID" != 'default' ]; then
+if [ "$MS_CREDENTIAL_VALID" -eq 0 ]; then
+  MICROSOFT_PROVIDER_STATE="PENDING_${MS_CREDENTIAL_STATE}"
+elif [ -n "$DEFAULT_TENANT_ID" ] && [ "$DEFAULT_TENANT_ID" != 'default' ]; then
   TENANT_EXISTS="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$DB_NAME" -Atqc "select count(*) from tenants where id = :'tenant_id';" -v tenant_id="$DEFAULT_TENANT_ID")"
   if [ "$TENANT_EXISTS" = 1 ]; then
     docker exec -i hrb-postgres psql -X -v ON_ERROR_STOP=1 -U "$DB_USER" -d "$DB_NAME" -v tenant_id="$DEFAULT_TENANT_ID" -v ms_client_id="$MS_CLIENT_ID" -v ms_tenant_id="$MS_TENANT_ID" >/dev/null <<'SQL'
@@ -307,7 +299,6 @@ Environment=HRB_FRONTEND_DIST=/opt/hrb-engine-current/dist/public
 EOF
 systemctl daemon-reload
 systemctl start hrb-platform
-PLATFORM_STOPPED=0
 systemctl restart hrb-frontend
 systemctl is-active --quiet hrb-platform
 systemctl is-active --quiet hrb-frontend
@@ -325,15 +316,14 @@ for path in /dashboard /workspace /command /tasks /live /reports /admin/platform
 done
 ISOLATION_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 'https://hrb.it.com/api/trpc/drivers.list' || true)"
 case "$ISOLATION_HTTP" in 401|403|412) ;; *) echo "FAIL=ISOLATION_GATE_UNEXPECTED:$ISOLATION_HTTP"; false;; esac
+MS_HTTP=NOT_TESTED
 if [ "$MICROSOFT_PROVIDER_STATE" = CONFIGURED ]; then
   MS_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 https://hrb.it.com/api/auth/oauth/microsoft || true)"
   [ "$MS_HTTP" = 302 ] || { echo "FAIL=MICROSOFT_START_HTTP:$MS_HTTP"; false; }
-else
-  MS_HTTP=PENDING_TENANT_PROVISIONING
 fi
 LIVE_TARGET="$(readlink -f "$CURRENT")"
 LIVE_SHA="$(basename "$LIVE_TARGET")"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nMICROSOFT_CREDENTIAL_PROBE=PASS\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=PASS\nMAP_BROWSER_BUILD_BINDING=PASS\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=PASS\nMAP_BROWSER_BUILD_BINDING=PASS\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

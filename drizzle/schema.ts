@@ -864,9 +864,28 @@ export const aiProviders = pgTable("ai_providers", {
 	isActive: boolean("is_active").default(false).notNull(),
 	createdAt: timestamp("created_at", { mode: 'string' }).defaultNow().notNull(),
 	updatedAt: timestamp("updated_at", { mode: 'string' }).defaultNow().notNull(),
+	// Added by 0022_ai_provider_governance_columns.sql. aiProviders.ts already bound
+	// all twelve in its SELECT, INSERT and UPDATE statements, so `list` failed with
+	// 42703 undefined_column and the AI Providers screen could not render a row.
+	// Money and rates are numeric rather than float so SAR amounts do not drift.
+	displayName: varchar("display_name", { length: 200 }),
+	modelName: varchar("model_name", { length: 128 }),
+	apiEndpoint: varchar("api_endpoint", { length: 512 }),
+	isDefault: boolean("is_default").default(false).notNull(),
+	lastTestStatus: varchar("last_test_status", { length: 32 }),
+	lastTestMessage: text("last_test_message"),
+	totalRequests: integer("total_requests").default(0).notNull(),
+	maxTokens: integer("max_tokens").default(4096).notNull(),
+	temperature: numeric("temperature", { precision: 3, scale: 2 }).default('0.70').notNull(),
+	costPer1kTokens: numeric("cost_per_1k_tokens", { precision: 10, scale: 4 }).default('0').notNull(),
+	monthlyBudgetSar: numeric("monthly_budget_sar", { precision: 12, scale: 2 }).default('0').notNull(),
+	monthlySpentSar: numeric("monthly_spent_sar", { precision: 12, scale: 2 }).default('0').notNull(),
 }, (table) => [
 	index("ai_providers_tenant_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
 	index("idx_ai_providers_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
+	// One default provider per tenant, enforced by the database rather than only by
+	// the router's clear-then-set sequence, which a concurrent write could interleave.
+	uniqueIndex("ai_providers_one_default_per_tenant").on(table.tenantId).where(sql`is_default`),
 ]);
 
 export const aiUsageLog = pgTable("ai_usage_log", {

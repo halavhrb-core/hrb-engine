@@ -5,6 +5,7 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify, SignJWT } from "jose";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import * as db from "../db";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import {
@@ -43,6 +44,7 @@ type Transaction = {
 };
 
 type ProvisionedUserRow = {
+  id: number;
   openid: string;
   role: string;
   tenant_id: string;
@@ -134,7 +136,7 @@ async function resolveProvisionedUser(email: string | null): Promise<Provisioned
   if (!database) return null;
 
   const result = await database.execute(sql<ProvisionedUserRow>`
-    SELECT openid, role, tenant_id, status
+    SELECT id, openid, role, tenant_id, status
     FROM users
     WHERE email IS NOT NULL
       AND lower(email) = lower(${email})
@@ -145,13 +147,17 @@ async function resolveProvisionedUser(email: string | null): Promise<Provisioned
   const rows = result.rows as ProvisionedUserRow[];
   if (rows.length === 0) return null;
 
+  // Platform ownership is an explicit server-controlled identity and therefore
+  // wins before any tenant or role heuristic. This prevents a tenant admin with
+  // the same email from being selected as the global HRB owner.
+  const platformOwners = rows.filter(row => isPlatformOwnerIdentity({ id: Number(row.id) }));
+  if (platformOwners.length === 1) return platformOwners[0];
+  if (platformOwners.length > 1) return null;
+
   if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
     const exactTenant = rows.filter(row => row.tenant_id === ENV.defaultTenantId);
     if (exactTenant.length === 1) return exactTenant[0];
   }
-
-  const canonicalAdmins = rows.filter(row => row.role === "admin" && row.tenant_id !== "default");
-  if (canonicalAdmins.length === 1) return canonicalAdmins[0];
 
   if (rows.length === 1) return rows[0];
   return null;
@@ -264,14 +270,16 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         expiresInMs: ONE_YEAR_MS,
       });
       res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
+
+      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id) });
       await recordAudit("microsoft_oauth_callback", "success", req, {
         microsoftTenant,
         accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",
-        ownerLinked: user.role === "admin",
+        platformOwner,
         tenantId: user.tenantId,
         identityKey: microsoftIdentityKey(microsoftTenant, objectId),
       });
-      res.redirect(302, user.role === "admin" ? "/admin/platform" : "/dashboard");
+      res.redirect(302, platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard");
     } catch (error) {
       await recordAudit("microsoft_oauth_callback", "failure", req, { reason: String(error) });
       const wantsJson = (req.headers.accept ?? "").includes("application/json");

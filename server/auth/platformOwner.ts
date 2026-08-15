@@ -18,12 +18,16 @@ export function parsePlatformOwnerUserIds(value?: string): ReadonlySet<number> {
   return ids;
 }
 
-/** Platform ownership is independent from tenant names and cannot be selected by a client. */
+/**
+ * Platform ownership is a dedicated global identity boundary.
+ * It is intentionally independent from tenant membership and from the tenant-admin role.
+ * A platform owner is admitted only when their immutable database user id appears in the
+ * server-controlled allow-list.
+ */
 export function isPlatformOwnerIdentity(
-  identity: { id: number; role: string },
+  identity: { id: number; role?: string },
   configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV],
 ): boolean {
-  return identity.role === "admin"
-    && Number.isSafeInteger(identity.id)
+  return Number.isSafeInteger(identity.id)
     && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
 }

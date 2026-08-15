@@ -191,8 +191,17 @@ export const shipments = pgTable("shipments", {
   customerId: integer("customerid"),
   vehicleId: integer("vehicleid"),
   driverId: integer("driverid"),
+  // Legacy city labels remain populated for backward-compatible screens.
   origin: varchar("origin", { length: 100 }),
   destination: varchar("destination", { length: 100 }),
+  originCity: varchar("origin_city", { length: 100 }),
+  originAddress: text("origin_address"),
+  originLat: numeric("origin_lat", { precision: 9, scale: 6 }),
+  originLng: numeric("origin_lng", { precision: 9, scale: 6 }),
+  destinationCity: varchar("destination_city", { length: 100 }),
+  destinationAddress: text("destination_address"),
+  destinationLat: numeric("destination_lat", { precision: 9, scale: 6 }),
+  destinationLng: numeric("destination_lng", { precision: 9, scale: 6 }),
   // The approval stages come from server/routers/shipments.ts, which modelled a
   // real custody workflow (draft -> pending_approval -> approved -> assigned)
   // while this enum stopped at pending -> in_transit. Approval before assignment
@@ -246,6 +255,9 @@ export const shipments = pgTable("shipments", {
   // Cargo class. Carrier liability cover is priced and excluded by cargo class,
   // so a claim on a shipment of unknown class cannot be assessed. See 0018.
   cargoType: varchar("cargo_type", { length: 64 }),
+  cargoDescription: text("cargo_description"),
+  piecesCount: integer("pieces_count"),
+  price: numeric("price", { precision: 12, scale: 2 }),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
 });
 export type Shipment = typeof shipments.$inferSelect;

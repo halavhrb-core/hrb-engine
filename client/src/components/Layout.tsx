@@ -182,7 +182,10 @@ export default function Layout() {
   const currentTitle = findNavigationTitle(navGroups, location.pathname);
 
   const bottomTabs = useMemo(() => {
-    const preferredIds = ["dashboard", "crm", "inventory", "alerts", "settings"];
+    // الهاتف يبدأ بالعمليات اليومية للمستأجر، لا بقائمة عامة ثابتة.
+    // كل معرّف هنا يعود إلى سجل التنقل المحروس نفسه؛ إن لم يملك المستخدمه
+    // أو لم تكن الحزمة مفعّلة، يختار من المسارات الفعلية المتاحة في fallback.
+    const preferredIds = ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
     preferredIds.forEach(id => {
@@ -221,7 +224,13 @@ export default function Layout() {
           <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10" aria-label="التنبيهات">
             <Bell className="w-5 h-5 text-white/70" />
           </NavLink>
-          <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold bg-[#0052FF]">HRB</div>
+          <div
+            className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
+            title={modulesQuery.data?.tenant.name || "HRB Engine"}
+            aria-label={modulesQuery.data?.tenant.name || "HRB Engine"}
+          >
+            {(modulesQuery.data?.tenant.code || "HRB").slice(0, 3).toUpperCase()}
+          </div>
         </div>
       </header>
 

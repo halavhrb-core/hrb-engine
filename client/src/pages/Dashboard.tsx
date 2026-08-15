@@ -283,47 +283,67 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
-      {/* ——— الشريط العلوي اللاصق (من 722b2999) ——— */}
-      <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6">
-          <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600">
-              <Zap className="h-5 w-5 text-white" />
-            </div>
+      <main className="mx-auto max-w-screen-2xl space-y-6 px-4 py-5 sm:px-6 sm:py-6">
+        {/* بطاقة القيادة مستردّة من المكوّنات الحالية: اسم المستأجر وحزمه وصلاحياته من الخادم فقط. */}
+        <section className="relative overflow-hidden rounded-3xl bg-gradient-to-l from-[#062b72] via-[#0b4fc5] to-[#0068ff] p-5 text-white shadow-[0_18px_45px_rgba(0,82,255,0.20)] sm:p-7">
+          <div className="pointer-events-none absolute -left-16 -top-24 h-56 w-56 rounded-full bg-white/10 blur-2xl" />
+          <div className="pointer-events-none absolute -bottom-28 right-1/3 h-52 w-52 rounded-full bg-cyan-300/15 blur-2xl" />
+          <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-foreground">
+              <div className="mb-3 flex items-center gap-2 text-xs font-medium text-blue-100">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/20 bg-white/10">
+                  <Zap size={14} />
+                </span>
+                مساحة العمل التشغيلية
+              </div>
+              <h1 className="truncate text-2xl font-black tracking-tight sm:text-3xl">
                 {moduleData?.tenant.name || "HRB Engine"}
+              </h1>
+              <p className="mt-2 max-w-2xl text-sm leading-6 text-blue-100">
+                مركز القيادة الموحّد للمؤشرات الفعلية، العمليات والقرارات المحروسة بالصلاحيات.
               </p>
-              <p className="text-xs text-muted-foreground">مركز القيادة المؤسسي</p>
+              <div className="mt-5 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => navigate("/hub")}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-bold text-[#073782] shadow-sm transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white/70"
+                >
+                  <Grid3X3 size={16} />
+                  القطاعات المفعّلة
+                </button>
+                {showLogistics && (
+                  <button
+                    type="button"
+                    onClick={() => navigate("/live")}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/30 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/70"
+                  >
+                    <Activity size={16} />
+                    العمليات الحيّة
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2 sm:min-w-72">
+              <div className="rounded-2xl border border-white/15 bg-slate-950/15 p-3 backdrop-blur-sm">
+                <p className="text-xs text-blue-100">الوحدات المفعّلة</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">{moduleData?.enabledModules.length ?? "—"}</p>
+              </div>
+              <div className="rounded-2xl border border-white/15 bg-slate-950/15 p-3 backdrop-blur-sm">
+                <p className="text-xs text-blue-100">الصلاحيات النشطة</p>
+                <p className="mt-1 text-2xl font-bold tabular-nums">{moduleData ? permissions.length : "—"}</p>
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div className="hidden rounded-xl bg-secondary px-3 py-1.5 text-center sm:block">
-              <span className="text-sm font-bold text-foreground">{moduleData?.enabledModules.length ?? 0}</span>
-              <span className="mr-1 text-xs text-muted-foreground">وحدة مفعّلة</span>
-            </div>
-            <button
-              type="button"
-              onClick={refreshAll}
-              className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-secondary"
-              title="تحديث البيانات"
-              aria-label="تحديث البيانات"
-            >
-              <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/hub")}
-              className="flex items-center gap-2 rounded-lg bg-secondary px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary/80"
-            >
-              <Grid3X3 size={15} />
-              <span className="hidden sm:inline">القطاعات</span>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6">
+          <button
+            type="button"
+            onClick={refreshAll}
+            className="absolute left-3 top-3 flex h-10 w-10 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white transition hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white/70"
+            title="تحديث البيانات"
+            aria-label="تحديث البيانات"
+          >
+            <RefreshCw size={16} className={isLoading ? "animate-spin" : ""} />
+          </button>
+        </section>
         {/* ——— حالة الخطأ الصريحة (من ad591c55) ——— */}
         {hasError && (
           <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-center">
@@ -682,24 +702,27 @@ export default function Dashboard() {
               </section>
             )}
 
-            {/* ——— المهام والموافقات المعلّقة (من 722b2999) ——— */}
+            {/* لا نعرض ادعاءً عن المهام بلا استعلام حقيقي؛ نوجّه إلى مركز المهام المصدرّي. */}
             <section className="rounded-2xl border border-border bg-card p-5">
-              <div className="mb-4 flex items-center gap-2">
-                <Bell size={16} className="text-amber-500" />
-                <h3 className="font-bold text-foreground">المهام والموافقات المعلّقة</h3>
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
+                    <Bell size={20} />
+                  </div>
+                  <div>
+                    <h3 className="font-bold text-foreground">المهام والموافقات</h3>
+                    <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                      راجع المهام والموافقات من مركزها التشغيلي؛ لا تُعرض هنا أرقام أو حالات غير واردة من مصدر حي.
+                    </p>
+                  </div>
+                </div>
                 <button
                   type="button"
                   onClick={() => navigate("/tasks")}
-                  className="mr-auto flex items-center gap-1 text-xs text-primary hover:underline"
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
                 >
-                  مركز المهام <ChevronLeft size={12} />
+                  فتح مركز المهام <ChevronLeft size={16} />
                 </button>
-              </div>
-              <div className="flex items-center justify-center py-8 text-sm text-muted-foreground">
-                <div className="text-center">
-                  <CheckCircle size={28} className="mx-auto mb-2 opacity-30" />
-                  <p>لا توجد مهام معلّقة — كل شيء محدّث</p>
-                </div>
               </div>
             </section>
           </>

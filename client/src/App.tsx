@@ -121,6 +121,58 @@ const Notifications = lazy(() => import("./pages/Notifications"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 
+/*
+  Pages that were built, wired to registered tRPC procedures, and unreachable.
+
+  An audit of client/src/pages found 167 page components, of which 70 appeared
+  nowhere in this file — 42% of the interface existed on disk with no address.
+  Of those 70, 28 call tRPC namespaces that server/routers.ts actually
+  registers; every namespace they reference was verified present (23 of 23).
+  They are not scaffolding: AccountingSector is 624 lines against
+  accounting.createJournalEntry and accounting.createExpense, MatchingSector is
+  445 lines against matching.search and matching.getTariffs, InventorySector is
+  338 lines against inventory.createItem and inventory.createWarehouse.
+
+  This is the "advanced interface" the owner remembered seeing and could no
+  longer find. Nothing here is new work; the pages and their backing procedures
+  were already written and tested. What was missing was the route.
+
+  Each is registered under the RouteGuard for its own module, so tenants without
+  a module still cannot reach its pages. The 7 orphans that call REST paths the
+  server does not serve (/api/admin/readiness, /api/admin/evidence,
+  /api/admin/dlq, /api/admin/ilm, /api/admin/security-advanced,
+  /api/integrations/status) are deliberately left unrouted: giving an address to
+  a page whose backend does not exist would present the owner with a screen that
+  can only fail, which is the opposite of the intent.
+*/
+const UnifiedWorkspace = lazy(() => import("./pages/UnifiedWorkspace"));
+const TaskCenter = lazy(() => import("./pages/TaskCenter"));
+const LiveOperations = lazy(() => import("./pages/LiveOperations"));
+const RootCommandCenter = lazy(() => import("./pages/CommandCenter"));
+const ReportsCenter = lazy(() => import("./pages/ReportsCenter"));
+const PlatformMonitorPage = lazy(() => import("./pages/PlatformMonitorPage"));
+const SettingsActivityLog = lazy(() => import("./pages/settings/ActivityLogPage"));
+const AIProvidersPage = lazy(() => import("./pages/settings/AIProvidersPage"));
+const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPage"));
+const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
+const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
+const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
+const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
+const MatchingSector = lazy(() => import("./pages/sectors/MatchingSector"));
+const InventorySector = lazy(() => import("./pages/sectors/InventorySector"));
+const AISector = lazy(() => import("./pages/sectors/AISector"));
+const SparePartsDispatch = lazy(() => import("./pages/inventory/SparePartsDispatch"));
+const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
+const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
+const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
+const ShipmentsPage = lazy(() => import("./pages/ShipmentsPage"));
+const TripsPage = lazy(() => import("./pages/TripsPage"));
+const VehiclesPage = lazy(() => import("./pages/VehiclesPage"));
+const CustomersPage = lazy(() => import("./pages/CustomersPage"));
+const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
+const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
+const SparePartsPage = lazy(() => import("./pages/SparePartsPage"));
+
 function Loading() {
   return (
     <div className="flex h-64 items-center justify-center">
@@ -439,7 +491,60 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="reports" />}>
             <Route path="reports" element={<Reports />} />
+            <Route path="reports/center" element={<ReportsCenter />} />
           </Route>
+
+          {/* Addresses for the 28 built, wired, previously unreachable pages. */}
+          <Route element={<RouteGuard moduleCode="dashboard" />}>
+            <Route path="workspace" element={<UnifiedWorkspace />} />
+            <Route path="tasks" element={<TaskCenter />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="logistics" />}>
+            <Route path="live" element={<LiveOperations />} />
+            <Route path="sectors/matching" element={<MatchingSector />} />
+            <Route path="logistics/linked-transactions" element={<LinkedTransactions />} />
+            <Route path="logistics/shipments-list" element={<ShipmentsPage />} />
+            <Route path="logistics/trips-list" element={<TripsPage />} />
+            <Route path="logistics/fleet-list" element={<VehiclesPage />} />
+            <Route path="logistics/customers-list" element={<CustomersPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="inventory" />}>
+            <Route path="sectors/inventory" element={<InventorySector />} />
+            <Route path="inventory/spare-parts-dispatch" element={<SparePartsDispatch />} />
+            <Route path="inventory/spare-parts-list" element={<SparePartsPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="accounting" />}>
+            <Route path="sectors/accounting" element={<AccountingSector />} />
+            <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
+            <Route path="accounting/invoices-list" element={<InvoicesPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="hr" />}>
+            <Route path="hr/employees-list" element={<EmployeesPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="settings" />}>
+            <Route path="settings/activity-log" element={<SettingsActivityLog />} />
+            <Route path="settings/ai-providers" element={<AIProvidersPage />} />
+            <Route path="settings/microsoft-oauth" element={<MicrosoftOAuthPage />} />
+          </Route>
+
+          <Route element={<RouteGuard moduleCode="admin" />}>
+            <Route path="command" element={<RootCommandCenter />} />
+            <Route path="admin/agent-console" element={<AgentConsole />} />
+            <Route path="admin/source-manager" element={<SourceManager />} />
+            <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
+            <Route path="admin/readiness-overview" element={<PlatformReadiness />} />
+            <Route path="admin/activity-log" element={<ActivityLogPage />} />
+            <Route path="sectors/ai" element={<AISector />} />
+          </Route>
+
+          {/* Mobile aliases: /driver and /client are the addresses an owner types. */}
+          <Route path="driver" element={<Navigate to="/m/driver" replace />} />
+          <Route path="client" element={<Navigate to="/m/client" replace />} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

@@ -112,6 +112,23 @@ is_already_applied() {
 
 MIGRATION_FAILURES=0
 
+# A migration written in MySQL cannot run on PostgreSQL, wherever it appears.
+#
+# This test used to guard only the post-journal loop, so the three journalled
+# MySQL files (0000_fancy_iceman, 0001_orange_gideon, 0002_shiny_callisto) were
+# handed to psql unconditionally and failed on `CREATE TABLE \`users\``. They are
+# not needed: 0000_postgresql_baseline creates the same tables in PostgreSQL
+# syntax. Detection is therefore a property of the file, not of its position in
+# the journal.
+#
+# Comments are stripped first because every migration's prose header names
+# identifiers in backticks, and matching those made the detector reject its own
+# documentation.
+is_legacy_mysql() {
+  sed -e 's/--.*$//' -e '/^[[:space:]]*$/d' "$1" \
+    | grep -qiE '`[A-Za-z_][A-Za-z0-9_]*`|MODIFY[[:space:]]+COLUMN|ENGINE[[:space:]]*=|AUTO_INCREMENT'
+}
+
 run_migration() {
   local file="$1" tag="$2"
   if apply "$file"; then
@@ -137,6 +154,10 @@ for tag in "${JOURNAL_TAGS[@]}"; do
     log "MISSING ${file}"
     exit 1
   fi
+  if is_legacy_mysql "$file"; then
+    log "skipped ${tag} (legacy MySQL dialect, journalled)"
+    continue
+  fi
   run_migration "$file" "$tag" || true
 done
 
@@ -145,8 +166,7 @@ done
 for file in $(ls drizzle/*.sql | sort); do
   tag="$(basename "$file" .sql)"
   if printf '%s\n' "${JOURNAL_TAGS[@]}" | grep -qx "$tag"; then continue; fi
-  # Skip the legacy MySQL dialect files, identified by backtick quoting.
-  if head -20 "$file" | grep -q '`'; then
+  if is_legacy_mysql "$file"; then
     log "skipped ${tag} (legacy MySQL dialect)"
     continue
   fi

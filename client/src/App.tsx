@@ -273,13 +273,32 @@ function AppContent() {
     }
   }, [sessionQuery]);
 
-  // Send an authenticated owner to the platform console once, on arrival at the
-  // root, mirroring the `redirectTo` the login route returns.
-  useEffect(() => {
-    if (!sessionResolved || !sessionQuery.data) return;
-    if (window.location.pathname !== "/") return;
-    if (sessionQuery.data.role === "admin") navigate("/admin/platform", { replace: true });
-  }, [sessionResolved, sessionQuery.data, navigate]);
+  /*
+    REMOVED: the forced redirect that hid the platform from its owner.
+
+    This effect used to run on every arrival at "/":
+
+        if (sessionQuery.data.role === "admin")
+          navigate("/admin/platform", { replace: true });
+
+    Because it fired on the root path and used `replace`, an owner could not
+    reach the dashboard at all. Logging in redirected to /admin/platform;
+    typing "/" redirected to /admin/platform; pressing back redirected again.
+    And /admin/platform was, at that time, an eleven-line page whose entire
+    body was a hardcoded EmptyState.
+
+    So the owner's every session terminated on a permanently empty screen while
+    a hundred routed pages sat behind it. This is the mechanical cause of the
+    report that "the control room does not exist" and that reports of completed
+    work did not match what was on screen. Both statements were accurate: the
+    work existed, and the owner was being redirected away from all of it.
+
+    The dashboard is now the owner's landing screen. /admin/platform remains
+    available as a destination — the login route still returns it as
+    `redirectTo`, and it is linked from the dashboard and the sector hub — but
+    it no longer intercepts navigation, and it now renders real tenant data
+    instead of a placeholder.
+  */
 
   const handleLogin = (_role: string, path: string) => {
     // The credential was accepted and the cookie is set; re-read the session so

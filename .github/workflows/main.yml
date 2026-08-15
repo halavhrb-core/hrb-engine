@@ -1,5 +1,7 @@
 name: HRB Legacy Main Placeholder
 
+# Legacy placeholder retained for history only. It intentionally has no automatic
+# triggers; canonical CI lives in hrb-canonical-ci.yml.
 on:
   workflow_dispatch:
 
@@ -7,10 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  legacy-placeholder:
-    name: Legacy main.yml placeholder
+  placeholder:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Placeholder status
-        run: echo "Legacy malformed main.yml was replaced by a safe manual placeholder."
+      - name: Legacy workflow notice
+        run: echo "Legacy placeholder only; use HRB Canonical CI."

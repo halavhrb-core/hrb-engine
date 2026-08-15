@@ -3100,7 +3100,78 @@ var ROUTE_MODULE_MAP = {
   "/admin/roles": "admin",
   "/admin/audit-log": "admin",
   "/admin/tenants": "admin",
-  "/admin/platform": "admin"
+  "/admin/platform": "admin",
+  /*
+   * Addresses for pages that were built, wired to live procedures, and left
+   * unreachable because no route pointed at them.
+   *
+   * Registering them here is mandatory, not cosmetic. checkRouteAccess ends with
+   *
+   *     if (module === "unknown") return false;
+   *
+   * so a route absent from this map is denied for every role, including the
+   * platform owner. That default is correct — an unrecognised address must not
+   * inherit permission — but it means adding a <Route> in App.tsx without adding
+   * the path here produces a page that renders "غير مصرح بالدخول" to an
+   * account that holds every permission. Observed exactly that on /hub.
+   *
+   * Each path is mapped to the module whose data the page actually reads, so the
+   * permission required to view a screen matches the permission required to
+   * query what it displays.
+   */
+  "/hub": "dashboard",
+  "/workspace": "dashboard",
+  "/tasks": "dashboard",
+  "/command": "dashboard",
+  "/live": "fleet",
+  "/reports/center": "reports",
+  "/privacy": "dashboard",
+  "/settings/activity-log": "settings",
+  "/settings/ai-providers": "settings",
+  "/settings/api-keys": "settings",
+  "/sectors/logistics": "fleet",
+  "/sectors/accounting": "accounting",
+  "/sectors/hr": "hr",
+  "/sectors/retail": "retail",
+  "/sectors/inventory": "inventory",
+  "/sectors/projects": "projects",
+  "/sectors/crm": "crm",
+  "/sectors/monitoring": "monitoring",
+  "/sectors/maintenance": "fleet",
+  "/sectors/integrations": "integrations",
+  "/sectors/matching": "fleet",
+  "/sectors/audit-readiness": "admin",
+  "/admin/platform-monitor": "admin",
+  "/admin/readiness-overview": "admin",
+  "/admin/source-manager": "admin",
+  "/admin/agent-console": "admin",
+  "/admin/capability-matrix": "admin",
+  "/admin/context-map": "admin",
+  "/admin/schema-registry": "admin",
+  "/inventory/spare-parts-dispatch": "inventory",
+  /*
+   * Found by the route-map coverage guard, not by inspection. Each of these had a
+   * <Route> in App.tsx and no permission mapping, so canAccessRoute denied them
+   * for every role. They rendered an authorisation refusal to the platform owner.
+   *
+   * /insurance is the consequential one: cargo liability cover is the core of the
+   * Burq Ghaith mandate, and the page presenting it was unreachable by its owner.
+   */
+  "/insurance": "fleet",
+  "/logistics/shipments-list": "fleet",
+  "/logistics/trips-list": "fleet",
+  "/logistics/fleet-list": "fleet",
+  "/logistics/customers-list": "fleet",
+  "/logistics/linked-transactions": "fleet",
+  "/sectors/ai": "analytics",
+  /*
+   * Driver and client mobile views. Already mapped under /m/driver and /m/client;
+   * these are the unprefixed addresses that are also routed, and both must resolve
+   * or the shorter URL denies while the longer one allows — the kind of split that
+   * makes a screen "sometimes work".
+   */
+  "/driver": "fleet",
+  "/client": "dashboard"
 };
 function normalizeRoute(route) {
   const withoutQuery = route.split("?", 1)[0]?.split("#", 1)[0] || "/";

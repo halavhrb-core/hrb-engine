@@ -20,7 +20,16 @@ import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import VoiceCommand from "./VoiceCommand";
 import LanguageSwitcher from "./LanguageSwitcher";
 
-function readStoredPermissions(): string[] {
+/**
+ * Reads the permission mirror written by useRBAC from `modules.current`.
+ *
+ * Used only to avoid an empty sidebar on the very first paint, before the query
+ * resolves. It is never a fallback for a failed query: sessionStorage is
+ * editable in devtools, so treating it as authority would let a user grant
+ * themselves navigation. When the query fails, the sidebar shows nothing rather
+ * than trusting this value.
+ */
+function readMirroredPermissions(): string[] {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem("hrb_permissions") || "[]");
     return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
@@ -117,7 +126,7 @@ export default function Layout() {
     retry: 1,
   });
 
-  const storedRole = (() => {
+  const mirroredRole = (() => {
     try {
       return sessionStorage.getItem("hrb_role");
     } catch {
@@ -125,9 +134,28 @@ export default function Layout() {
     }
   })();
 
-  const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules ?? CORE_MODULES;
-  const permissions = modulesQuery.data?.access.permissions ?? readStoredPermissions();
-  const role = modulesQuery.data?.access.role ?? storedRole;
+  // Navigation is derived from what the server says this tenant has, and fails
+  // closed when the server has not said yet or could not answer.
+  //
+  // The fallbacks these replaced were `?? CORE_MODULES` and
+  // `?? readStoredPermissions()`. Both asserted access in the absence of an
+  // answer: a failed query produced a sidebar built from every core module and
+  // from a permission list the user can edit in devtools. It also made the
+  // sidebar flicker — links for modules this tenant may not have appeared, then
+  // vanished when the real answer arrived, which reads as the dashboard emptying
+  // itself.
+  //
+  // The mirror is still consulted while the query is in flight, so the first
+  // paint after a reload is not blank, but only then. Once the query has settled,
+  // its answer is the only input, and an error yields an empty navigation.
+  const settled = !modulesQuery.isLoading;
+  const serverAccess = modulesQuery.data?.access;
+
+  const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules
+    ?? (settled ? [] : CORE_MODULES);
+  const permissions = serverAccess?.permissions
+    ?? (settled ? [] : readMirroredPermissions());
+  const role = serverAccess?.role ?? (settled ? null : mirroredRole);
 
   const navGroups = useMemo(
     () => buildEnterpriseNavigation({ enabledModules, permissions, role }),

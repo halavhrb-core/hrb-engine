@@ -8,6 +8,7 @@ import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
+import { trpc } from "@/lib/trpc";
 
 const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
@@ -128,93 +129,81 @@ function Loading() {
   );
 }
 
+/**
+ * Session state for the shell, derived from the server session.
+ *
+ * What this replaced, and why it had to be replaced:
+ *
+ * 1. A forged-token acceptance path. The previous code read
+ *    `localStorage.hrb_token`, base64-decoded it, and if the decoded object had
+ *    an `email`, a `role`, and a future `exp`, it granted
+ *    `sessionStorage.hrb_permissions = ["*"]` and marked the user signed in. Its
+ *    own comment said "no DB required". Any visitor could type such a string into
+ *    devtools and become an admin in the UI's judgement. The equivalent
+ *    server-side hole was closed earlier in `context.ts`; this client-side twin
+ *    survived, and while the server still rejected its requests, the shell
+ *    behaved as though the session were real.
+ *
+ * 2. A bearer token that password sign-in never issues. `/api/auth/login` mints
+ *    a signed session cookie, so `localStorage.hrb_token` was empty, the
+ *    `if (!token) return` guard fired, and the shell concluded there was no
+ *    session while a valid privileged session existed. That is the mechanism
+ *    behind "I sign in and the dashboard is not there". `/api/auth/me` could not
+ *    have answered either: it reads the Authorization header only and returns 401
+ *    to a cookie-authenticated caller.
+ *
+ * The session is now read through `auth.me`, the same tRPC query AuthGuard and
+ * DashboardLayout already use, so the shell, the guards and the layout agree on
+ * one source of authority: a signed cookie the browser cannot forge.
+ */
 function AppContent() {
-  const hasToken = Boolean(localStorage.getItem("hrb_token"));
-  const [showLanding, setShowLanding] = useState(!hasToken);
-  const [isLoggedIn, setIsLoggedIn] = useState(hasToken);
   const navigate = useNavigate();
+  const sessionQuery = trpc.auth.me.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const isLoggedIn = Boolean(sessionQuery.data);
+  const sessionResolved = !sessionQuery.isLoading;
+
+  // The landing page is for visitors. It must not flash in front of a signed-in
+  // owner while `auth.me` is still in flight, and must not be dismissed for a
+  // visitor who has not asked to leave it.
+  const [landingDismissed, setLandingDismissed] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const accessToken = params.get("access_token");
-    const refreshToken = params.get("refresh_token");
     const authError = params.get("auth_error");
+    const oauthCompleted = params.has("access_token") || params.get("auth") === "ok";
 
-    if (accessToken && refreshToken) {
-      localStorage.setItem("hrb_token", accessToken);
-      localStorage.setItem("hrb_refresh", refreshToken);
-      window.history.replaceState({}, "", "/");
-      fetch("/api/auth/me", { headers: { Authorization: `Bearer ${accessToken}` } })
-        .then(response => response.json())
-        .then(user => {
-          if (!user.role) return;
-          sessionStorage.setItem("hrb_role", user.role);
-          sessionStorage.setItem("hrb_permissions", JSON.stringify(user.permissions || []));
-          sessionStorage.setItem("hrb_company", user.tenantName || "المؤسسة الحالية");
-          setIsLoggedIn(true);
-          setShowLanding(false);
-          navigate(user.role === "admin" ? "/admin/platform" : "/");
-        })
-        .catch(() => undefined);
-    } else if (authError) {
+    if (authError) {
       window.history.replaceState({}, "", "/");
       console.error("[OAuth Error]", authError);
+      return;
     }
-  }, [navigate]);
 
+    // An OAuth callback lands here after the server has already set the session
+    // cookie. Tokens are no longer copied out of the URL into localStorage: the
+    // cookie is the session, and a token in web storage is both redundant and
+    // readable by any script on the page. Clean the URL and re-read the session.
+    if (oauthCompleted) {
+      window.history.replaceState({}, "", "/");
+      void sessionQuery.refetch();
+    }
+  }, [sessionQuery]);
+
+  // Send an authenticated owner to the platform console once, on arrival at the
+  // root, mirroring the `redirectTo` the login route returns.
   useEffect(() => {
-    const token = localStorage.getItem("hrb_token");
-    if (!token || token === "session_active") return;
-
-    // Check if it's a demo/base64 token (no DB required)
-    try {
-      const decoded = JSON.parse(atob(token));
-      if (decoded?.email && decoded?.role && decoded?.exp > Date.now()) {
-        sessionStorage.setItem("hrb_role", decoded.role);
-        sessionStorage.setItem("hrb_permissions", JSON.stringify(["*"]));
-        sessionStorage.setItem("hrb_company", decoded.tenantName || "HRB");
-        setIsLoggedIn(true);
-        setShowLanding(false);
-        return;
-      }
-    } catch { /* not a demo token */ }
-
-    fetch("/api/auth/me", { headers: { Authorization: `Bearer ${token}` } })
-      .then(response => {
-        if (response.ok) return response.json();
-
-        const refreshToken = localStorage.getItem("hrb_refresh");
-        if (!refreshToken) throw new Error("no refresh token");
-
-        return fetch("/api/auth/refresh", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ refreshToken }),
-        }).then(async refreshResponse => {
-          if (!refreshResponse.ok) throw new Error("refresh failed");
-          const refreshed = await refreshResponse.json();
-          localStorage.setItem("hrb_token", refreshed.accessToken);
-          localStorage.setItem("hrb_refresh", refreshed.refreshToken);
-          return null;
-        });
-      })
-      .then(user => {
-        if (!user?.role) return;
-        sessionStorage.setItem("hrb_role", user.role);
-        sessionStorage.setItem("hrb_permissions", JSON.stringify(user.permissions || []));
-      })
-      .catch(() => {
-        localStorage.removeItem("hrb_token");
-        localStorage.removeItem("hrb_refresh");
-        sessionStorage.clear();
-        setIsLoggedIn(false);
-        setShowLanding(true);
-      });
-  }, []);
+    if (!sessionResolved || !sessionQuery.data) return;
+    if (window.location.pathname !== "/") return;
+    if (sessionQuery.data.role === "admin") navigate("/admin/platform", { replace: true });
+  }, [sessionResolved, sessionQuery.data, navigate]);
 
   const handleLogin = (_role: string, path: string) => {
-    setIsLoggedIn(true);
-    setShowLanding(false);
+    // The credential was accepted and the cookie is set; re-read the session so
+    // the shell and every guard observe the same authority, then navigate.
+    void sessionQuery.refetch();
+    setLandingDismissed(true);
     navigate(path);
   };
 
@@ -247,12 +236,24 @@ function AppContent() {
     );
   }
 
+  // Wait for `auth.me` to answer before deciding anything about the session.
+  //
+  // The state this replaced was seeded synchronously from
+  // `localStorage.hrb_token`, so it had an answer on the first render — a wrong
+  // one, since password sign-in stores no such token. A signed-in owner was shown
+  // the landing page or the login form because the shell had already concluded
+  // "no session" before asking the server. Rendering a spinner for one query is
+  // the correct trade: a brief wait beats showing a visitor's page to the owner.
+  if (!sessionResolved) {
+    return <Loading />;
+  }
+
   if (!isLoggedIn && publicPath === "/login") {
     return <Login onLogin={handleLogin} />;
   }
 
-  if (showLanding && !isLoggedIn) {
-    return <LandingPage onEnter={() => setShowLanding(false)} />;
+  if (!isLoggedIn && !landingDismissed) {
+    return <LandingPage onEnter={() => setLandingDismissed(true)} />;
   }
 
   if (!isLoggedIn) {

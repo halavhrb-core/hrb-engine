@@ -128,43 +128,92 @@ export default function Login({ onLogin }: LoginProps) {
     otpRefs.current[Math.min(pasted.length, 5)]?.focus()
   }
 
+  /**
+   * Owner and staff sign-in.
+   *
+   * Three defects were fixed here, each of which alone was enough to make a
+   * correct password fail:
+   *
+   * 1. The success test was `data.access_token`. The server does not return one:
+   *    `passwordLoginRoutes.ts` answers `{ ok, role, mustChangePassword,
+   *    redirectTo }` and sets a signed session cookie, because a token in web
+   *    storage is readable by any script on the page. The test could therefore
+   *    never pass, so a correct password fell through to the OTP branch and the
+   *    user was asked for a code they had not requested — after the server had
+   *    already signed them in.
+   *
+   * 2. The password was read as `document.querySelector('input[type="password"]')`
+   *    while a bound `password` state existed. Pressing the reveal button flips the
+   *    input to `type="text"`, the selector then matched nothing, and an empty
+   *    password was posted. Revealing the password broke sign-in.
+   *
+   * 3. Permissions defaulted to `['*']` when the response carried none — a
+   *    fail-open in the client while the server fails closed. Authority is no
+   *    longer written from here at all: useRBAC reads it from `modules.current`,
+   *    which computes it from role_permissions for the session's tenant.
+   *
+   * The server's real error codes are surfaced so a locked account or a throttled
+   * source reads as what it is instead of "connection error".
+   */
   const handleLogin = async () => {
     if (!email.trim()) { setAuthError('البريد الإلكتروني مطلوب'); return }
     setAuthError('')
     setIsLoading(true)
     try {
-      // Try direct password login first (demo/preview mode)
-      const passwordInput = (document.querySelector('input[type="password"]') as HTMLInputElement)?.value || ''
-      if (passwordInput) {
+      if (password) {
         const res = await fetch('/api/auth/login', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password: passwordInput })
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ email, password }),
         })
-        const data = await res.json()
-        if (res.ok && data.access_token) {
-          localStorage.setItem('hrb_token', data.access_token)
-          localStorage.setItem('hrb_refresh', data.refresh_token || data.access_token)
-          sessionStorage.setItem('hrb_role', data.user?.role || 'admin')
-          sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user?.permissions || ['*']))
-          sessionStorage.setItem('hrb_company', data.user?.tenantName || 'برق غيث اللوجستية')
-          const role = data.user?.role || 'admin'
-          if (role === 'admin' || role === 'owner') onLogin('platform_owner', '/admin/platform')
-          else onLogin('user', '/')
+        const data = await res.json().catch(() => ({}))
+
+        if (res.ok && data.ok) {
+          // The session cookie is set. Hand control to the shell, which re-reads
+          // auth.me and lets the guards observe the same authority.
+          const target = typeof data.redirectTo === 'string'
+            ? data.redirectTo
+            : data.role === 'admin' ? '/admin/platform' : '/'
+          onLogin(data.role === 'admin' ? 'platform_owner' : 'user', target)
           return
         }
+
+        if (res.status === 423) {
+          const minutes = typeof data.lockoutMinutes === 'number' ? data.lockoutMinutes : 15
+          setAuthError(`تم قفل الحساب مؤقتاً بعد محاولات متكررة. أعد المحاولة بعد ${minutes} دقيقة`)
+          return
+        }
+        if (res.status === 429) {
+          setAuthError('محاولات كثيرة من هذا الاتصال. أعد المحاولة بعد 10 دقائق')
+          return
+        }
+        if (res.status === 503) {
+          setAuthError('قاعدة البيانات غير متاحة حالياً. تعذّر التحقق من الاعتماد')
+          return
+        }
+        if (res.status === 401) {
+          setAuthError('البريد الإلكتروني أو كلمة المرور غير صحيحة')
+          return
+        }
+        setAuthError('تعذّر إكمال تسجيل الدخول')
+        return
       }
-      // Fallback: OTP flow
-      const res = await fetch('/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
-      })
-      const data = await res.json()
-      if (res.ok && data.success) {
-        setOtpSent(true)
-        setAuthMode('otp-verify')
-        if (data.devCode) console.log('[DEV] OTP Code:', data.devCode)
-      } else {
-        setAuthError(data.error || 'فشل إرسال رمز التحقق')
-      }
-    } catch (e) {
+
+      // No password entered.
+      //
+      // The OTP request path is unreachable in this build and asking for it would
+      // fail: `authRouter.post("/login")` is the only route that sends a code, and
+      // `registerPasswordLoginRoutes` is mounted on the same address earlier in
+      // _core/index.ts, so the password handler always answers first. Posting to a
+      // second address such as /api/auth/request-otp would 404, and reordering the
+      // mounts would break password sign-in, which is the owner's required path.
+      //
+      // So the form states the requirement instead of issuing a call that cannot
+      // succeed. Password reset still reaches OTP through /forgot-password, which
+      // has its own route and does send a code.
+      setAuthError('كلمة المرور مطلوبة لتسجيل الدخول')
+    } catch {
       setAuthError('خطأ في الاتصال بالخادم')
     }
     finally { setIsLoading(false) }
@@ -177,17 +226,16 @@ export default function Login({ onLogin }: LoginProps) {
     setIsLoading(true)
     try {
       const res = await fetch('/api/auth/verify-otp', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email || regEmail, code: otpValue })
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email: email || regEmail, code: otpValue }),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
-        localStorage.setItem('hrb_token', data.accessToken)
-        localStorage.setItem('hrb_refresh', data.refreshToken)
-        sessionStorage.setItem('hrb_role', data.user.role)
-        sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user.permissions))
-        sessionStorage.setItem('hrb_company', 'برق غيث لإدارة الأعمال')
-        // Route based on role
-        const role = data.user.role
+        // Role decides the landing address; authority itself is read from the
+        // server by useRBAC, never written here.
+        const role = data.user?.role
         if (role === 'admin') onLogin('platform_owner', '/admin/platform')
         else if (role === 'operations_manager') onLogin('operations_manager', '/')
         else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
@@ -195,7 +243,7 @@ export default function Login({ onLogin }: LoginProps) {
       } else {
         setAuthError(data.error || 'رمز التحقق غير صحيح')
       }
-    } catch (e) {
+    } catch {
       setAuthError('خطأ في الاتصال بالخادم')
     }
     finally { setIsLoading(false) }

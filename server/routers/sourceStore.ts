@@ -10,6 +10,8 @@ import { z } from 'zod';
 import { router, protectedProcedure } from '../_core/trpc';
 import { resolveTenantId } from '../_core/tenant';
 import { getDb } from '../db';
+import { sql } from 'drizzle-orm';
+import { TRPCError } from '@trpc/server';
 import { createHash, randomUUID } from 'crypto';
 
 const SOURCE_STATUSES = ['PENDING','QUARANTINED','REJECTED','VERIFIED','EXPIRED','REVOKED','SUPERSEDED','REVIEW_REQUIRED'] as const;
@@ -17,6 +19,30 @@ type SourceStatus = typeof SOURCE_STATUSES[number];
 const CLASSIFICATIONS = ['CANONICAL_RUNTIME_EVIDENCE','CANONICAL_REPOSITORY_SOURCE','OWNER_APPROVED_SOURCE','TENANT_APPROVED_SOURCE'] as const;
 const GATE_IDS = ['G1_INGESTION','G2_FRESHNESS','G3_AUTHORITY','G4_CONSISTENCY','G5_PURPOSE_FIT'] as const;
 const MAX_SOURCE_SIZE = 10 * 1024 * 1024; // 10MB
+
+
+/**
+ * Runs a parameterised statement and returns its rows.
+ *
+ * Every statement in this router was written for a driver this platform does not
+ * use: `db.execute({ sql: "... $1 ...", params: [...] } as any)` is the
+ * MySQL/libSQL call shape. Drizzle over `pg` expects an `sql` template, so all 30
+ * calls failed at runtime with `query.getSQL is not a function` — the `as any`
+ * was what kept the type checker from saying so. The Source Manager page (269
+ * lines) could therefore never load a row, and routing it without this fix would
+ * have handed the owner a screen that only errors.
+ *
+ * The same helper already exists in accounting.ts for the same reason; this is
+ * that decision applied here, not a new mechanism.
+ */
+async function rows<T = Record<string, unknown>>(statement: ReturnType<typeof sql>): Promise<T[]> {
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'قاعدة البيانات غير متاحة' });
+  }
+  const result = await db.execute(statement);
+  return (result.rows ?? []) as unknown as T[];
+}
 
 function correlationId() { return randomUUID().substring(0, 8).toUpperCase(); }
 
@@ -80,8 +106,8 @@ export const sourceStoreRouter = router({
       const storagePath = `sources/${tenantId}/${input.sourceId}/v1.txt`;
 
       // Check for existing verified sources for G4
-      const existing = await db.execute({ sql: `SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = $1 AND status = 'VERIFIED'`, params: [tenantId] } as any);
-      const existingSources = (existing.rows ?? []) as any[];
+      const existing = await rows(sql`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED'`);
+      const existingSources = (existing ?? []) as any[];
 
       // Evaluate G1-G5
       const { gates, allPass } = evaluateGates({
@@ -93,27 +119,23 @@ export const sourceStoreRouter = router({
       const status: SourceStatus = allPass ? 'PENDING' : gates.find(g => g.gateId === 'G4_CONSISTENCY' && g.status === 'FAIL')?.detail.includes('حقن') ? 'QUARANTINED' : 'REJECTED';
 
       // Insert source_registry
-      await db.execute({ sql: `INSERT INTO source_registry (source_id, tenant_id, owner_id, classification, purpose, tags, current_version, status, storage_path, mime_type, file_size_bytes, created_at, expires_at)
-        VALUES ($1,$2,$3,$4,$5,$6,1,$7,$8,$9,$10,$11,$12)
-        ON CONFLICT (source_id) DO UPDATE SET current_version = source_registry.current_version + 1, status = $7`,
-        params: [input.sourceId, tenantId, ownerId, input.classification, input.purpose, JSON.stringify(input.tags), status, storagePath, input.mimeType, Buffer.byteLength(input.content), Date.now(), input.expiresAt ?? null] } as any);
+      await rows(sql`INSERT INTO source_registry (source_id, tenant_id, owner_id, classification, purpose, tags, current_version, status, storage_path, mime_type, file_size_bytes, created_at, expires_at)
+        VALUES (${input.sourceId},${tenantId},${ownerId},${input.classification},${input.purpose},${JSON.stringify(input.tags)},1,${status},${storagePath},${input.mimeType},${Buffer.byteLength(input.content)},${Date.now()},${input.expiresAt ?? null})
+        ON CONFLICT (source_id) DO UPDATE SET current_version = source_registry.current_version + 1, status = ${status}`);
 
       // Insert source_versions
-      await db.execute({ sql: `INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, created_by, created_at)
-        VALUES ($1,$2,(SELECT COALESCE(MAX(version),0)+1 FROM source_versions WHERE source_id=$1 AND tenant_id=$2),$3,$4,$5,$6,$7,$8)`,
-        params: [input.sourceId, tenantId, sha256, storagePath, Buffer.byteLength(input.content), status, ownerId, Date.now()] } as any);
+      await rows(sql`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, created_by, created_at)
+        VALUES (${input.sourceId},${tenantId},(SELECT COALESCE(MAX(version),0)+1 FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${sha256},${storagePath},${Buffer.byteLength(input.content)},${status},${ownerId},${Date.now()})`);
 
       // Insert gate results
       for (const gate of gates) {
-        await db.execute({ sql: `INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
-          VALUES ($1,(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=$1 AND tenant_id=$2),$2,$3,$4,$5,$6,$7)`,
-          params: [input.sourceId, tenantId, gate.gateId, gate.status, gate.detail, Date.now(), 'system'] } as any);
+        await rows(sql`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
+          VALUES (${input.sourceId},(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${tenantId},${gate.gateId},${gate.status},${gate.detail},${Date.now()},${'system'})`);
       }
 
       // Audit log
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
-        VALUES ($1,$2,'CREATED',(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=$1 AND tenant_id=$2),$3,$4,$5,$6)`,
-        params: [input.sourceId, tenantId, ownerId, `Status: ${status}, Gates: ${gates.map(g => `${g.gateId}:${g.status}`).join(',')}`, cid, Date.now()] } as any);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
+        VALUES (${input.sourceId},${tenantId},'CREATED',(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${ownerId},${`Status: ${status}, Gates: ${gates.map(g => `${g.gateId}:${g.status}`).join(',')}`},${cid},${Date.now()})`);
 
       return { sourceId: input.sourceId, status, sha256, correlationId: cid, gates };
     }),
@@ -127,9 +149,9 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return { error: 'DATABASE_UNAVAILABLE' as const };
 
-      await db.execute({ sql: `UPDATE source_registry SET status = 'VERIFIED', verified_at = $1 WHERE source_id = $2 AND tenant_id = $3 AND status = 'PENDING'`, params: [Date.now(), input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `UPDATE source_versions SET status = 'VERIFIED', verified_at = $1, verified_by = $2 WHERE source_id = $3 AND tenant_id = $4 AND status = 'PENDING'`, params: [Date.now(), ctx.user!.id, input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES ($1,$2,'VERIFIED',$3,'Owner approved',$4)`, params: [input.sourceId, tenantId, ctx.user!.id, Date.now()] } as any);
+      await rows(sql`UPDATE source_registry SET status = 'VERIFIED', verified_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
+      await rows(sql`UPDATE source_versions SET status = 'VERIFIED', verified_at = ${Date.now()}, verified_by = ${ctx.user!.id} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'VERIFIED',${ctx.user!.id},'Owner approved',${Date.now()})`);
 
       return { sourceId: input.sourceId, status: 'VERIFIED' as const };
     }),
@@ -143,9 +165,9 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return { error: 'DATABASE_UNAVAILABLE' as const };
 
-      await db.execute({ sql: `UPDATE source_registry SET status = 'REJECTED' WHERE source_id = $1 AND tenant_id = $2`, params: [input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `UPDATE source_versions SET status = 'REJECTED', rejected_at = $1, rejection_reason = $2 WHERE source_id = $3 AND tenant_id = $4 AND status IN ('PENDING','QUARANTINED')`, params: [Date.now(), input.reason, input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES ($1,$2,'REJECTED',$3,$4,$5)`, params: [input.sourceId, tenantId, ctx.user!.id, input.reason, Date.now()] } as any);
+      await rows(sql`UPDATE source_registry SET status = 'REJECTED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+      await rows(sql`UPDATE source_versions SET status = 'REJECTED', rejected_at = ${Date.now()}, rejection_reason = ${input.reason} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status IN ('PENDING','QUARANTINED')`);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REJECTED',${ctx.user!.id},${input.reason},${Date.now()})`);
 
       return { sourceId: input.sourceId, status: 'REJECTED' as const };
     }),
@@ -159,8 +181,8 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return { error: 'DATABASE_UNAVAILABLE' as const };
 
-      await db.execute({ sql: `UPDATE source_registry SET status = 'REVOKED', revoked_at = $1 WHERE source_id = $2 AND tenant_id = $3 AND status = 'VERIFIED'`, params: [Date.now(), input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES ($1,$2,'REVOKED',$3,$4,$5)`, params: [input.sourceId, tenantId, ctx.user!.id, input.reason, Date.now()] } as any);
+      await rows(sql`UPDATE source_registry SET status = 'REVOKED', revoked_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'VERIFIED'`);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REVOKED',${ctx.user!.id},${input.reason},${Date.now()})`);
 
       return { sourceId: input.sourceId, status: 'REVOKED' as const };
     }),
@@ -173,9 +195,20 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return { sources: [], total: 0 };
 
-      const statusFilter = input.status ? `AND status = '${input.status}'` : '';
-      const result = await db.execute({ sql: `SELECT * FROM source_registry WHERE tenant_id = $1 ${statusFilter} ORDER BY created_at DESC LIMIT $2`, params: [tenantId, input.limit] } as any);
-      return { sources: result.rows ?? [], total: (result.rows ?? []).length };
+      /*
+        The status filter is a bound condition, not an interpolated string.
+
+        It was built as `AND status = '<value>'` and dropped into the statement.
+        Inside a Drizzle template a plain string becomes a *parameter*, so the
+        query reached PostgreSQL as `WHERE tenant_id = $1 $2 ORDER BY ...` and
+        failed with a syntax error — the Source Manager list could never load.
+        Concatenating it instead of binding it would also have put a
+        caller-supplied value straight into SQL text.
+      */
+      const result = input.status
+        ? await rows(sql`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} AND status = ${input.status} ORDER BY created_at DESC LIMIT ${input.limit}`)
+        : await rows(sql`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT ${input.limit}`);
+      return { sources: result ?? [], total: (result ?? []).length };
     }),
 
   /** Get source with versions and gate results */
@@ -186,16 +219,16 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return null;
 
-      const source = await db.execute({ sql: `SELECT * FROM source_registry WHERE source_id = $1 AND tenant_id = $2`, params: [input.sourceId, tenantId] } as any);
-      const versions = await db.execute({ sql: `SELECT * FROM source_versions WHERE source_id = $1 AND tenant_id = $2 ORDER BY version DESC`, params: [input.sourceId, tenantId] } as any);
-      const gates = await db.execute({ sql: `SELECT * FROM source_gate_results WHERE source_id = $1 AND tenant_id = $2 ORDER BY version DESC, evaluated_at DESC`, params: [input.sourceId, tenantId] } as any);
-      const audit = await db.execute({ sql: `SELECT * FROM source_audit_log WHERE source_id = $1 AND tenant_id = $2 ORDER BY created_at DESC LIMIT 20`, params: [input.sourceId, tenantId] } as any);
+      const source = await rows(sql`SELECT * FROM source_registry WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+      const versions = await rows(sql`SELECT * FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
+      const gates = await rows(sql`SELECT * FROM source_gate_results WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC, evaluated_at DESC`);
+      const audit = await rows(sql`SELECT * FROM source_audit_log WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT 20`);
 
       return {
-        source: (source.rows ?? [])[0] ?? null,
-        versions: versions.rows ?? [],
-        gates: gates.rows ?? [],
-        audit: audit.rows ?? [],
+        source: (source ?? [])[0] ?? null,
+        versions: versions ?? [],
+        gates: gates ?? [],
+        audit: audit ?? [],
       };
     }),
 
@@ -207,10 +240,10 @@ export const sourceStoreRouter = router({
       const db = await getDb();
       if (!db) return { sources: [] };
 
-      const result = await db.execute({ sql: `SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = $1 AND sr.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > $2) ORDER BY sr.created_at DESC`, params: [tenantId, Date.now()] } as any);
+      const result = await rows(sql`SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = ${tenantId} AND sr.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()}) ORDER BY sr.created_at DESC`);
 
       // Filter by tags
-      const filtered = (result.rows ?? []).filter((r: any) => {
+      const filtered = (result ?? []).filter((r: any) => {
         const sourceTags: string[] = JSON.parse(r.tags || '[]');
         return input.tags.some(t => sourceTags.includes(t));
       });
@@ -240,16 +273,16 @@ export const refreshPipelineRouter = router({
       const sha256 = createHash('sha256').update(input.content).digest('hex');
 
       // Check for duplicates (same SHA in same source)
-      const existing = await db.execute({ sql: `SELECT version, sha256 FROM source_versions WHERE source_id = $1 AND tenant_id = $2 ORDER BY version DESC`, params: [input.sourceId, tenantId] } as any);
-      const existingVersions = (existing.rows ?? []) as any[];
+      const existing = await rows(sql`SELECT version, sha256 FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
+      const existingVersions = (existing ?? []) as any[];
       
       if (existingVersions.length > 0 && existingVersions[0].sha256 === sha256) {
         return { error: 'DUPLICATE_CONTENT' as const, detail: 'المحتوى مطابق للإصدار الحالي.' };
       }
 
       // Check for conflicts with other VERIFIED sources
-      const allVerified = await db.execute({ sql: `SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = $1 AND status = 'VERIFIED' AND source_id != $2`, params: [tenantId, input.sourceId] } as any);
-      const conflicting = ((allVerified.rows ?? []) as any[]).find(s => s.sha256 === sha256);
+      const allVerified = await rows(sql`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED' AND source_id != ${input.sourceId}`);
+      const conflicting = ((allVerified ?? []) as any[]).find(s => s.sha256 === sha256);
 
       // Check for prompt injection
       const hasInjection = /\b(ignore previous|system prompt|you are now|forget all|override instructions)\b/i.test(input.content);
@@ -264,34 +297,31 @@ export const refreshPipelineRouter = router({
       // Supersede previous VERIFIED version
       if (existingVersions.length > 0) {
         const prevVersion = existingVersions[0].version;
-        await db.execute({ sql: `UPDATE source_versions SET status = 'SUPERSEDED', superseded_at = $1, superseded_by_version = $2 WHERE source_id = $3 AND tenant_id = $4 AND version = $5 AND status = 'VERIFIED'`, params: [Date.now(), newVersion, input.sourceId, tenantId, prevVersion] } as any);
+        await rows(sql`UPDATE source_versions SET status = 'SUPERSEDED', superseded_at = ${Date.now()}, superseded_by_version = ${newVersion} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND version = ${prevVersion} AND status = 'VERIFIED'`);
       }
 
       // Insert new version
-      await db.execute({ sql: `INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, change_description, created_by, created_at)
-        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-        params: [input.sourceId, tenantId, newVersion, sha256, storagePath, Buffer.byteLength(input.content), status, input.changeDescription, ctx.user!.id, Date.now()] } as any);
+      await rows(sql`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, change_description, created_by, created_at)
+        VALUES (${input.sourceId},${tenantId},${newVersion},${sha256},${storagePath},${Buffer.byteLength(input.content)},${status},${input.changeDescription},${ctx.user!.id},${Date.now()})`);
 
       // Update registry
-      await db.execute({ sql: `UPDATE source_registry SET current_version = $1, status = $2 WHERE source_id = $3 AND tenant_id = $4`, params: [newVersion, status, input.sourceId, tenantId] } as any);
+      await rows(sql`UPDATE source_registry SET current_version = ${newVersion}, status = ${status} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
 
       // Run G1-G5 gates
       const gateResults = evaluateGates({
         sourceId: input.sourceId, owner: ctx.user!.id, tags: [],
         classification: 'OWNER_APPROVED_SOURCE', content: input.content,
         sha256,
-      }, (allVerified.rows ?? []) as any[]);
+      }, (allVerified ?? []) as any[]);
 
       for (const gate of gateResults.gates) {
-        await db.execute({ sql: `INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-          params: [input.sourceId, newVersion, tenantId, gate.gateId, gate.status, gate.detail, Date.now(), 'system'] } as any);
+        await rows(sql`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
+          VALUES (${input.sourceId},${newVersion},${tenantId},${gate.gateId},${gate.status},${gate.detail},${Date.now()},${'system'})`);
       }
 
       // Audit
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
-        VALUES ($1,$2,'REFRESHED',$3,$4,$5,$6,$7)`,
-        params: [input.sourceId, tenantId, newVersion, ctx.user!.id, `New version v${newVersion}: ${status}. ${input.changeDescription}`, cid, Date.now()] } as any);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
+        VALUES (${input.sourceId},${tenantId},'REFRESHED',${newVersion},${ctx.user!.id},${`New version v${newVersion}: ${status}. ${input.changeDescription}`},${cid},${Date.now()})`);
 
       return { sourceId: input.sourceId, version: newVersion, sha256, status, correlationId: cid, gates: gateResults.gates, conflictWith: conflicting?.source_id };
     }),
@@ -305,8 +335,8 @@ export const refreshPipelineRouter = router({
       const db = await getDb();
       if (!db) return { error: 'DATABASE_UNAVAILABLE' as const };
 
-      await db.execute({ sql: `UPDATE source_registry SET status = 'EXPIRED', expires_at = $1 WHERE source_id = $2 AND tenant_id = $3`, params: [Date.now(), input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES ($1,$2,'EXPIRED',$3,'Owner expired source',$4)`, params: [input.sourceId, tenantId, ctx.user!.id, Date.now()] } as any);
+      await rows(sql`UPDATE source_registry SET status = 'EXPIRED', expires_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'EXPIRED',${ctx.user!.id},'Owner expired source',${Date.now()})`);
 
       return { sourceId: input.sourceId, status: 'EXPIRED' as const };
     }),
@@ -320,8 +350,8 @@ export const refreshPipelineRouter = router({
       const db = await getDb();
       if (!db) return { error: 'DATABASE_UNAVAILABLE' as const };
 
-      await db.execute({ sql: `UPDATE source_registry SET status = 'QUARANTINED' WHERE source_id = $1 AND tenant_id = $2`, params: [input.sourceId, tenantId] } as any);
-      await db.execute({ sql: `INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES ($1,$2,'QUARANTINED',$3,$4,$5)`, params: [input.sourceId, tenantId, ctx.user!.id, input.reason, Date.now()] } as any);
+      await rows(sql`UPDATE source_registry SET status = 'QUARANTINED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+      await rows(sql`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'QUARANTINED',${ctx.user!.id},${input.reason},${Date.now()})`);
 
       return { sourceId: input.sourceId, status: 'QUARANTINED' as const };
     }),

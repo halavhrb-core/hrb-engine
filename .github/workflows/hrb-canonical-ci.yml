@@ -1,4 +1,5 @@
 name: HRB Canonical CI
+# Registry refresh after repairing the malformed default-branch workflow.
 
 on:
   push:

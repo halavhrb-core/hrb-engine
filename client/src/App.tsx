@@ -173,6 +173,36 @@ const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
 const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
 const SparePartsPage = lazy(() => import("./pages/SparePartsPage"));
 
+/*
+  UI CONSOLIDATION — the sector hub and its eight sector landings.
+
+  SectorHub.tsx is 221 lines and appeared in nine branches, always identical,
+  and never once in a route table. It is the "sector cards" screen: twelve
+  gradient sector tiles plus a command-centre tile, the screen the owner
+  described from a recorded walkthrough and could not find afterwards. It was
+  never lost; it was never addressable.
+
+  Three faults were repaired on adoption, none of them cosmetic:
+    - it imported useLocation from wouter, which this project does not use;
+    - nine of its twelve destinations pointed at paths no route defines
+      (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
+      /sectors/crm, /sectors/monitoring, /sectors/integrations,
+      /sectors/maintenance) and would have landed on the catch-all;
+    - every tile rendered a hardcoded "نشط" badge regardless of whether the
+      tenant had the module, so the screen asserted an entitlement it had not
+      checked. Tiles are now gated on modules.current and report their true
+      state.
+*/
+const SectorHub = lazy(() => import("./pages/SectorHub"));
+const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
+const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
+const HRSector = lazy(() => import("./pages/sectors/HRSector"));
+const CRMSector = lazy(() => import("./pages/sectors/CRMSector"));
+const ProjectsSector = lazy(() => import("./pages/sectors/ProjectsSector"));
+const MonitoringSector = lazy(() => import("./pages/sectors/MonitoringSector"));
+const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
+const IntegrationsSector = lazy(() => import("./pages/sectors/IntegrationsSector"));
+
 function Loading() {
   return (
     <div className="flex h-64 items-center justify-center">
@@ -498,6 +528,45 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="workspace" element={<UnifiedWorkspace />} />
             <Route path="tasks" element={<TaskCenter />} />
+            {/*
+              The sector hub. Gated on `dashboard` rather than a sector module
+              because it is the chooser, not a sector: it renders each tile
+              against modules.current and marks the ones this tenant does not
+              hold as unavailable, so it must be reachable by anyone who can see
+              a dashboard at all.
+            */}
+            <Route path="hub" element={<SectorHub />} />
+          </Route>
+
+          {/*
+            Sector landing pages, each behind its own module. These are
+            presentation-only overviews — they call no tRPC procedure — so they
+            are routed for navigation, while the data-bearing screens they link
+            to remain gated on their own modules and the admission gate.
+          */}
+          <Route element={<RouteGuard moduleCode="logistics" />}>
+            <Route path="sectors/logistics" element={<LogisticsSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="retail" />}>
+            <Route path="sectors/retail" element={<RetailSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="hr" />}>
+            <Route path="sectors/hr" element={<HRSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="crm" />}>
+            <Route path="sectors/crm" element={<CRMSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="construction" />}>
+            <Route path="sectors/projects" element={<ProjectsSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="monitoring" />}>
+            <Route path="sectors/monitoring" element={<MonitoringSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="maintenance" />}>
+            <Route path="sectors/maintenance" element={<MaintenanceSector />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="integrations" />}>
+            <Route path="sectors/integrations" element={<IntegrationsSector />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="logistics" />}>

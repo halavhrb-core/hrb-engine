@@ -42,6 +42,13 @@ type Transaction = {
   allowOrgAccounts: boolean;
 };
 
+type ProvisionedUserRow = {
+  openid: string;
+  role: string;
+  tenant_id: string;
+  status: string;
+};
+
 const transactionCookieName = () => ENV.isProduction ? "__Host-ms_oauth_tx" : "ms_oauth_tx";
 const secretKey = () => {
   if (ENV.cookieSecret.length < 32) throw new Error("JWT_SECRET must contain at least 32 characters");
@@ -65,8 +72,6 @@ async function getProvider(): Promise<MicrosoftProviderConfig | null> {
   `);
   const row = result.rows[0] as ProviderRow | undefined;
   return row ? {
-    // Runtime secrets/config are injected by HRB705. Prefer the staged client ID
-    // when present; policy validation still rejects malformed values fail-closed.
     clientId: ENV.microsoftClientId || row.client_id,
     tenantAzureId: row.tenant_azure_id,
     redirectUri: row.redirect_uri,
@@ -123,22 +128,39 @@ function tokenEmail(payload: Record<string, unknown>): string | null {
   return candidate.includes("@") ? candidate.trim().toLowerCase() : null;
 }
 
-async function shouldLinkOwnerAdmin(email: string | null): Promise<boolean> {
-  if (!email) return false;
-  if (ENV.ownerMicrosoftEmails.includes(email)) return true;
+async function resolveProvisionedUser(email: string | null): Promise<ProvisionedUserRow | null> {
+  if (!email) return null;
   const database = await db.getDb();
-  if (!database) return false;
-  const result = await database.execute(sql`
-    SELECT id FROM users
-    WHERE role = 'admin' AND email IS NOT NULL AND lower(email) = lower(${email})
-    LIMIT 1
+  if (!database) return null;
+
+  const result = await database.execute(sql<ProvisionedUserRow>`
+    SELECT openid, role, tenant_id, status
+    FROM users
+    WHERE email IS NOT NULL
+      AND lower(email) = lower(${email})
+      AND status = 'active'
+    ORDER BY id ASC
+    LIMIT 10
   `);
-  return result.rows.length === 1;
+  const rows = result.rows as ProvisionedUserRow[];
+  if (rows.length === 0) return null;
+
+  if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
+    const exactTenant = rows.filter(row => row.tenant_id === ENV.defaultTenantId);
+    if (exactTenant.length === 1) return exactTenant[0];
+  }
+
+  const canonicalAdmins = rows.filter(row => row.role === "admin" && row.tenant_id !== "default");
+  if (canonicalAdmins.length === 1) return canonicalAdmins[0];
+
+  if (rows.length === 1) return rows[0];
+  return null;
 }
 
-function microsoftOpenId(microsoftTenant: string, objectId: string) {
-  const digest = createHash("sha256").update(`${microsoftTenant.toLowerCase()}:${objectId}`).digest("base64url");
-  return `ms:${digest}`;
+function microsoftIdentityKey(microsoftTenant: string, objectId: string) {
+  return createHash("sha256")
+    .update(`${microsoftTenant.toLowerCase()}:${objectId}`)
+    .digest("base64url");
 }
 
 export function registerMicrosoftOAuthRoutes(app: Express) {
@@ -222,19 +244,22 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
       const objectId = typeof payload.oid === "string" ? payload.oid : payload.sub;
       if (!objectId) throw new Error("Microsoft identity is missing oid/sub");
       const email = tokenEmail(payload as Record<string, unknown>);
-      const openId = microsoftOpenId(microsoftTenant, objectId);
-      const ownerLinked = await shouldLinkOwnerAdmin(email);
+      if (!email) throw new Error("Microsoft identity is missing an email address");
+
+      const provisionedUser = await resolveProvisionedUser(email);
+      if (!provisionedUser) throw new Error("Microsoft account is not uniquely provisioned in HRB");
 
       await db.upsertUser({
-        openId,
+        openId: provisionedUser.openid,
         name: typeof payload.name === "string" ? payload.name : null,
         email,
         loginMethod: "microsoft",
         lastSignedIn: new Date(),
-        ...(ownerLinked ? { role: "admin" as const } : {}),
       });
-      const user = await db.getUserByOpenId(openId);
-      const sessionToken = await sdk.createSessionToken(openId, {
+      const user = await db.getUserByOpenId(provisionedUser.openid);
+      if (!user) throw new Error("Provisioned HRB user disappeared during Microsoft sign-in");
+
+      const sessionToken = await sdk.createSessionToken(provisionedUser.openid, {
         name: typeof payload.name === "string" ? payload.name : "Microsoft user",
         expiresInMs: ONE_YEAR_MS,
       });
@@ -242,15 +267,13 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
       await recordAudit("microsoft_oauth_callback", "success", req, {
         microsoftTenant,
         accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",
-        ownerLinked: user?.role === "admin",
+        ownerLinked: user.role === "admin",
+        tenantId: user.tenantId,
+        identityKey: microsoftIdentityKey(microsoftTenant, objectId),
       });
-      res.redirect(302, user?.role === "admin" ? "/admin/platform" : "/dashboard");
+      res.redirect(302, user.role === "admin" ? "/admin/platform" : "/dashboard");
     } catch (error) {
       await recordAudit("microsoft_oauth_callback", "failure", req, { reason: String(error) });
-      // A browser arrives here mid-redirect. Returning raw JSON strands the user
-      // on a dead page with no way back, so send them to the sign-in screen with
-      // a non-sensitive reason code the UI can explain. Machine clients that ask
-      // for JSON still receive the structured error.
       const wantsJson = (req.headers.accept ?? "").includes("application/json");
       if (wantsJson) {
         res.status(401).json({ error: "MICROSOFT_OAUTH_CALLBACK_FAILED" });

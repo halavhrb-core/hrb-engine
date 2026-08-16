@@ -1,8 +1,17 @@
-import { useState } from "react";
-import { useLocation } from "wouter";
+import { useLocation, useNavigate } from "react-router-dom";
 import SectorLayout from "@/components/SectorLayout";
-import { Brain, MessageSquare, BarChart3, FileText, Truck, ShoppingCart, Users, Scale, Settings, Zap } from "lucide-react";
-import { trpc } from "@/lib/trpc";
+import {
+  BarChart3,
+  Brain,
+  FileText,
+  LockKeyhole,
+  MessageSquare,
+  Scale,
+  Settings,
+  ShoppingCart,
+  Truck,
+  Users,
+} from "lucide-react";
 import AISettingsPage from "@/pages/AISettingsPage";
 
 const NAV_ITEMS = [
@@ -14,121 +23,91 @@ const NAV_ITEMS = [
   { path: "/sectors/ai/hr", label: "مساعد الموارد البشرية", icon: Users },
   { path: "/sectors/ai/sales", label: "مساعد المبيعات", icon: ShoppingCart },
   { path: "/sectors/ai/reports", label: "مساعد التقارير", icon: FileText },
-  { path: "/sectors/ai/settings", label: "إعدادات AI", icon: Settings },
+  { path: "/sectors/ai/settings", label: "حوكمة المزوّدين", icon: Settings },
 ];
 
 const ASSISTANTS = [
-  { id: "logistics", label: "مساعد اللوجستيات", icon: Truck, color: "from-blue-500 to-blue-700", taskType: "analysis" as const, context: "أنت مساعد لوجستي متخصص في إدارة الشحنات والأسطول والسائقين. تعمل مع شركة برق غيث اللوجستية في الرياض." },
-  { id: "accounting", label: "مساعد المحاسبة", icon: BarChart3, color: "from-amber-500 to-amber-700", taskType: "analysis" as const, context: "أنت مساعد محاسبي متخصص في القيود المحاسبية والتقارير المالية وأنظمة ZATCA السعودية." },
-  { id: "legal", label: "المساعد القانوني", icon: Scale, color: "from-purple-500 to-purple-700", taskType: "contracts" as const, context: "أنت مساعد قانوني متخصص في أنظمة المملكة العربية السعودية، نظام العمل، العقود التجارية، وأنظمة النقل." },
-  { id: "hr", label: "مساعد الموارد البشرية", icon: Users, color: "from-green-500 to-green-700", taskType: "docs" as const, context: "أنت مساعد موارد بشرية متخصص في نظام العمل السعودي، الرواتب، التوظيف، والأداء الوظيفي." },
-  { id: "sales", label: "مساعد المبيعات", icon: ShoppingCart, color: "from-rose-500 to-rose-700", taskType: "general" as const, context: "أنت مساعد مبيعات متخصص في تحليل البيانات، العروض التجارية، وإدارة العملاء." },
-  { id: "reports", label: "مساعد التقارير", icon: FileText, color: "from-teal-500 to-teal-700", taskType: "analysis" as const, context: "أنت مساعد تحليل بيانات متخصص في قراءة التقارير وتفسير KPIs وتقديم توصيات مبنية على البيانات." },
-];
+  { id: "logistics", label: "مساعد اللوجستيات", icon: Truck, color: "from-blue-500 to-blue-700", description: "الشحنات والأسطول والسائقون والرحلات" },
+  { id: "accounting", label: "مساعد المحاسبة", icon: BarChart3, color: "from-amber-500 to-amber-700", description: "القيود والتقارير المالية ومتطلبات ZATCA" },
+  { id: "legal", label: "المساعد القانوني", icon: Scale, color: "from-purple-500 to-purple-700", description: "العقود والالتزامات النظامية" },
+  { id: "hr", label: "مساعد الموارد البشرية", icon: Users, color: "from-green-500 to-green-700", description: "العمل والرواتب والتوظيف" },
+  { id: "sales", label: "مساعد المبيعات", icon: ShoppingCart, color: "from-rose-500 to-rose-700", description: "العروض والعملاء والفرص" },
+  { id: "reports", label: "مساعد التقارير", icon: FileText, color: "from-teal-500 to-teal-700", description: "قراءة التقارير ومؤشرات الأداء" },
+] as const;
 
-function AIChat({ assistantId }: { assistantId: string }) {
-  const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<{ role: "user" | "ai"; text: string }[]>([]);
-  const assistant = ASSISTANTS.find(a => a.id === assistantId) || ASSISTANTS[0];
-  const execute = trpc.aiOrchestrator.execute.useMutation({
-    onSuccess: (data) => {
-      setMessages(prev => [...prev, { role: "ai", text: data.response }]);
-    },
-    onError: (err) => {
-      setMessages(prev => [...prev, { role: "ai", text: `خطأ: ${err.message}` }]);
-    }
-  });
+type AssistantId = (typeof ASSISTANTS)[number]["id"];
 
-  const sendMessage = () => {
-    if (!input.trim()) return;
-    const userMsg = input.trim();
-    setMessages(prev => [...prev, { role: "user", text: userMsg }]);
-    setInput("");
-    execute.mutate({ taskType: assistant.taskType, prompt: userMsg, context: assistant.context });
-  };
+function findAssistant(pathname: string): (typeof ASSISTANTS)[number] | undefined {
+  const id = pathname.replace("/sectors/ai/", "") as AssistantId;
+  return ASSISTANTS.find(assistant => assistant.id === id);
+}
 
+function GovernedAssistant({ assistant }: { assistant: (typeof ASSISTANTS)[number] }) {
+  const navigate = useNavigate();
   const Icon = assistant.icon;
+
   return (
-    <div className="flex flex-col h-full max-h-[calc(100vh-200px)]">
-      <div className="flex items-center gap-3 mb-4">
-        <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${assistant.color} flex items-center justify-center`}>
-          <Icon className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h2 className="font-bold text-foreground">{assistant.label}</h2>
-          <p className="text-xs text-muted-foreground">مدعوم بـ AI متعدد النماذج</p>
+    <div className="mx-auto max-w-2xl space-y-5" dir="rtl">
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-start gap-3">
+          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${assistant.color}`}>
+            <Icon className="h-5 w-5 text-white" />
+          </div>
+          <div>
+            <h2 className="font-bold text-foreground">{assistant.label}</h2>
+            <p className="mt-1 text-sm text-muted-foreground">{assistant.description}</p>
+          </div>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto space-y-3 mb-4 p-4 rounded-xl border border-border bg-secondary/20 min-h-[200px]">
-        {messages.length === 0 && (
-          <div className="text-center text-muted-foreground text-sm py-8">
-            <Icon className="w-8 h-8 mx-auto mb-2 opacity-40" />
-            <p>ابدأ المحادثة مع {assistant.label}</p>
+
+      <section className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
+        <div className="flex gap-3">
+          <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+          <div>
+            <h3 className="font-bold text-foreground">المحادثة التشغيلية محكومة قبل التفعيل</h3>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">
+              لم تُرسل هذه الشاشة أي رسالة أو سياق تشغيل إلى نموذج خارجي. كان مسار التنفيذ التاريخي غير معزول بالمستأجر، ولذلك يبقى مغلقاً حتى اكتمال طبقة مزوّد محكومة وسجل استخدام وموافقات مناسبة.
+            </p>
           </div>
-        )}
-        {messages.map((msg, i) => (
-          <div key={i} className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div className={`max-w-[80%] px-4 py-2.5 rounded-2xl text-sm ${
-              msg.role === "user"
-                ? "bg-primary text-primary-foreground"
-                : "bg-card border border-border text-foreground"
-            }`}>
-              {msg.text}
-            </div>
-          </div>
-        ))}
-        {execute.isPending && (
-          <div className="flex justify-start">
-            <div className="px-4 py-2.5 rounded-2xl bg-card border border-border text-sm text-muted-foreground flex items-center gap-2">
-              <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-              <span>جاري المعالجة...</span>
-            </div>
-          </div>
-        )}
-      </div>
-      <div className="flex gap-2">
-        <input
-          value={input}
-          onChange={e => setInput(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && !e.shiftKey && sendMessage()}
-          placeholder={`اسأل ${assistant.label}...`}
-          className="flex-1 px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-        />
+        </div>
         <button
-          onClick={sendMessage}
-          disabled={execute.isPending || !input.trim()}
-          className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 disabled:opacity-50 transition-colors"
+          type="button"
+          onClick={() => navigate("/settings/ai-providers")}
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
         >
-          إرسال
+          <Settings size={17} />
+          مراجعة حوكمة المزوّدين
         </button>
-      </div>
+      </section>
     </div>
   );
 }
 
 function AIOverview() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" dir="rtl">
       <div>
         <h1 className="text-2xl font-bold text-foreground">مركز الذكاء الاصطناعي</h1>
-        <p className="text-muted-foreground text-sm mt-1">مساعدون متخصصون لكل قطاع — Model Routing تلقائي</p>
+        <p className="mt-1 text-sm text-muted-foreground">مساعدات متخصصة تُفتح فقط عبر طبقة مزودين معزولة وخاضعة للحوكمة.</p>
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
-        {ASSISTANTS.map((a) => {
-          const Icon = a.icon;
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        {ASSISTANTS.map(assistant => {
+          const Icon = assistant.icon;
           return (
-            <div
-              key={a.id}
-              onClick={() => navigate(`/sectors/ai/${a.id}`)}
-              className="group cursor-pointer p-5 rounded-2xl border border-border bg-card hover:shadow-md hover:-translate-y-0.5 transition-all"
+            <button
+              key={assistant.id}
+              type="button"
+              onClick={() => navigate(`/sectors/ai/${assistant.id}`)}
+              className="group rounded-2xl border border-border bg-card p-5 text-right transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/40"
             >
-              <div className={`w-11 h-11 rounded-xl bg-gradient-to-br ${a.color} flex items-center justify-center mb-3`}>
-                <Icon className="w-5 h-5 text-white" />
+              <div className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${assistant.color}`}>
+                <Icon className="h-5 w-5 text-white" />
               </div>
-              <h3 className="font-bold text-foreground text-sm mb-1">{a.label}</h3>
-              <p className="text-xs text-muted-foreground">اضغط للمحادثة</p>
-            </div>
+              <h3 className="text-sm font-bold text-foreground">{assistant.label}</h3>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">{assistant.description}</p>
+              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-600"><LockKeyhole size={12} /> تحت الحوكمة</span>
+            </button>
           );
         })}
       </div>
@@ -137,18 +116,17 @@ function AIOverview() {
 }
 
 export default function AISector() {
-  const [location] = useLocation();
-  const renderContent = () => {
-    if (location === "/sectors/ai/settings") return <AISettingsPage />;
-    const assistantId = location.replace("/sectors/ai/", "");
-    if (ASSISTANTS.find(a => a.id === assistantId)) {
-      return <AIChat assistantId={assistantId} />;
-    }
-    return <AIOverview />;
-  };
+  const location = useLocation();
+  const assistant = findAssistant(location.pathname);
+  const content = location.pathname === "/sectors/ai/settings"
+    ? <AISettingsPage />
+    : assistant
+      ? <GovernedAssistant assistant={assistant} />
+      : <AIOverview />;
+
   return (
     <SectorLayout sectorName="مركز الذكاء الاصطناعي" sectorColor="from-violet-600 to-violet-800" navItems={NAV_ITEMS} sectorIcon={Brain}>
-      {renderContent()}
+      {content}
     </SectorLayout>
   );
 }

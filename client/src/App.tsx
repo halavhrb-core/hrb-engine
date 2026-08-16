@@ -627,7 +627,7 @@ function AppContent() {
             <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
             <Route path="admin/readiness-overview" element={<PlatformReadiness />} />
             <Route path="admin/activity-log" element={<ActivityLogPage />} />
-            <Route path="sectors/ai" element={<AISector />} />
+            <Route path="sectors/ai/*" element={<AISector />} />
           </Route>
 
           {/* Mobile aliases: /driver and /client are the addresses an owner types. */}

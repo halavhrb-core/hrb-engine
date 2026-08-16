@@ -1,0 +1,7 @@
+HRB Sovereign Control Plane staged for integration.
+PACKAGE_SHA256=9bf90bea4b305626a818460ba6f9f4e9ff48047971c770513a0d3f18ddf71fc1
+BASE_BRANCH=hrb-phase3-orchestration
+BASE_SHA=a212aa46ae2f28e59d1670950af684668fe9c9be
+EXPECTED_INSTALL_FILES=32
+PRODUCTION_CHANGES=NONE
+NOTE=Full package install still requires a real authenticated working tree or equivalent connector-supported multi-file upload.

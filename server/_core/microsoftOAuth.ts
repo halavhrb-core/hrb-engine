@@ -150,7 +150,7 @@ async function resolveProvisionedUser(email: string | null): Promise<Provisioned
   // Platform ownership is an explicit server-controlled identity and therefore
   // wins before any tenant or role heuristic. This prevents a tenant admin with
   // the same email from being selected as the global HRB owner.
-  const platformOwners = rows.filter(row => isPlatformOwnerIdentity({ id: Number(row.id) }));
+  const platformOwners = rows.filter(row => isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }));
   if (platformOwners.length === 1) return platformOwners[0];
   if (platformOwners.length > 1) return null;
 
@@ -271,7 +271,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
       });
       res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
 
-      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id) });
+      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id), role: user.role });
       await recordAudit("microsoft_oauth_callback", "success", req, {
         microsoftTenant,
         accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",

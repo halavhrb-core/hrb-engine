@@ -150,7 +150,7 @@ export const adminProcedure = t.procedure.use(
  */
 export const platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user!.id) });
+    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user!.id), role: ctx.user!.role });
     if (!ctx.user || !isOwner) {
       throw new TRPCError({
         code: "FORBIDDEN",

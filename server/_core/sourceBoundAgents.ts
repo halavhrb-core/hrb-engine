@@ -221,6 +221,21 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
     : routePrivateAgent(question);
   if (!agent) throw new Error("SOURCE_AGENT_NOT_FOUND");
 
+  // A source-bound answer is not a credential-discovery channel. Refuse these
+  // questions before any excerpt selection, even when a governed document
+  // happens to mention the surrounding authentication policy.
+  const secretRequest = /(?:password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+  if (secretRequest) {
+    return {
+      policy: "HRB_SOURCE_BOUND_V1",
+      agent_id: agent.id,
+      agent_name_ar: agent.name_ar,
+      status: "REFUSED_NO_VERIFIED_SOURCE",
+      answer: "لا أستطيع المساعدة في طلب بيانات اعتماد أو مفاتيح وصول. استخدم مسار إدارة الأسرار المعتمد داخل المنصة.",
+      evidence: [],
+      restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" },
+    };
+  }
   const priority = new Map(governance.source_priority.map((type, index) => [type, index]));
   const sources = governance.canonical_sources
     .filter(source => source.tags.some(tag => agent.source_tags.includes(tag)))

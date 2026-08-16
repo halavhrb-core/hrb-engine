@@ -20,14 +20,15 @@ export function parsePlatformOwnerUserIds(value?: string): ReadonlySet<number> {
 
 /**
  * Platform ownership is a dedicated global identity boundary.
- * It is intentionally independent from tenant membership and from the tenant-admin role.
- * A platform owner is admitted only when their immutable database user id appears in the
- * server-controlled allow-list.
+ * Tenant membership alone can never satisfy it. A platform owner is admitted only
+ * when their immutable database user id appears in the server-controlled allow-list
+ * and the authenticated record still carries the admin role.
  */
 export function isPlatformOwnerIdentity(
   identity: { id: number; role?: string },
   configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV],
 ): boolean {
   return Number.isSafeInteger(identity.id)
+    && identity.role === "admin"
     && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
 }

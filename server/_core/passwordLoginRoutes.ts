@@ -91,7 +91,7 @@ export function registerPasswordLoginRoutes(app: Express) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS,
         });
-        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId });
+        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId, role: outcome.role });
         res.json({
           ok: true,
           role: outcome.role,
@@ -166,7 +166,7 @@ export function registerPasswordLoginRoutes(app: Express) {
       maxAge: ONE_YEAR_MS,
     });
 
-    const platformOwner = isPlatformOwnerIdentity({ id: user.id });
+    const platformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
     res.json({
       ok: true,
       platformOwner,

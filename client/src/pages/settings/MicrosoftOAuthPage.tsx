@@ -27,6 +27,14 @@ export default function MicrosoftOAuthPage() {
     onSuccess: () => { void refetch(); void refetchStatus(); toast.success("تم حفظ أنواع حسابات Microsoft"); },
     onError: error => toast.error(error.message),
   });
+  const verifyCredentialMut = trpc.msOAuth.verifyCredential.useMutation({
+    onSuccess: result => {
+      void refetchStatus();
+      if (result.credentialValid) toast.success("تم التحقق من اعتماد Microsoft بنجاح");
+      else toast.error(result.message);
+    },
+    onError: error => toast.error(error.message),
+  });
 
   useEffect(() => {
     if (!config) return;
@@ -72,9 +80,26 @@ export default function MicrosoftOAuthPage() {
         </div>
         {!!status?.blockers?.length && <div className="mt-3 rounded-lg border border-red-500/30 bg-red-500/5 p-2 text-xs text-red-300" dir="ltr">{status.blockers.join(" · ")}</div>}
         {status?.configured && (
-          <button onClick={() => toggleMut.mutate({ enabled: !status.enabled })} className="mt-3 w-full rounded-xl border border-blue-500/40 py-2 text-sm font-bold text-blue-300">
-            {status.enabled ? "تعطيل Microsoft" : "تفعيل Microsoft"}
-          </button>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => verifyCredentialMut.mutate()}
+              disabled={verifyCredentialMut.isPending}
+              className="rounded-xl border border-emerald-500/40 px-3 py-2 text-sm font-bold text-emerald-300 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {verifyCredentialMut.isPending ? "جارٍ فحص الاعتماد..." : "فحص الاعتماد المحفوظ"}
+            </button>
+            <button type="button" onClick={() => toggleMut.mutate({ enabled: !status.enabled })} className="rounded-xl border border-blue-500/40 px-3 py-2 text-sm font-bold text-blue-300">
+              {status.enabled ? "تعطيل Microsoft" : "تفعيل Microsoft"}
+            </button>
+          </div>
+        )}
+        {verifyCredentialMut.data && (
+          <div className={`mt-3 rounded-lg border p-3 text-xs leading-5 ${verifyCredentialMut.data.credentialValid ? "border-emerald-500/30 bg-emerald-500/5 text-emerald-300" : "border-amber-500/30 bg-amber-500/5 text-amber-200"}`}>
+            <p className="font-bold">{verifyCredentialMut.data.credentialValid ? "الاعتماد صالح" : "لم يجتز الاعتماد الفحص"}</p>
+            <p className="mt-1">{verifyCredentialMut.data.message}</p>
+            {!verifyCredentialMut.data.credentialValid && <p className="mt-1 text-slate-300">{verifyCredentialMut.data.remediation}</p>}
+          </div>
         )}
       </section>
 

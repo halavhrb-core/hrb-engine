@@ -438,3 +438,28 @@ No claim is made that `ferad@halavhrb.com`, Microsoft OAuth, Google Maps, the de
 A direct n8n administration check established the exact remaining boundary. The public API key can read workflow `JFn3KzHbt6elsv0y`, update its saved node definition, and read execution history. It cannot create a manual execution: the documented-style `/api/v1/workflows/{id}/run` and `/execute` paths advertise no runnable method, while the internal manual endpoint `POST /rest/workflows/JFn3KzHbt6elsv0y/run` advertises POST but returns `401 Unauthorized` when supplied the API key. That internal endpoint requires an authenticated interactive n8n session, not an API token.
 
 This is a platform access boundary, not a new defect in HRB code, the corrected provision wrapper, the SSH credential, or the production database. The latest execution evidence remains `27094`; it predates the corrected node and its provision step exited at `DATABASE_URL: unbound variable`. Consequently, P0 is **BLOCKED** pending a privileged manual-execution session or a platform capability that can mint one; no workflow, credential, secret, server, or production data was changed during this diagnostic.
+
+
+## تدقيق الأعمال المستقلة عن P0 — 2026-08-16
+
+**النطاق:** بقي تجهيز مالك المنصة `ferad@halavhrb.com` عبر تدفق n8n `JFn3KzHbt6elsv0y` حاجزاً إدارياً مستقلاً. لم يُشغّل نشر إنتاجي، ولم تُغيّر أسرار أو قاعدة بيانات الإنتاج.
+
+| المجال | ما تم التحقق منه أو إصلاحه | الدليل |
+|---|---|---|
+| Microsoft OAuth | واجهة الإدارة تستدعي الآن فحص الاعتماد الموجود على الخادم فقط؛ لا تقبل أو تعرض Client Secret. | `8b1b7d53`; اختبارات Microsoft/Maps/Privacy: 41/41 PASS في الفحص المركز. |
+| Google Maps | بقي الفصل بين مفتاح الخادم ومفتاح المتصفح والفشل الصريح عند غياب الإعداد. لا يثبت ذلك وجود مفتاح حي أو فوترة Google. | `server/_core/map.ts`; اختبارات Maps/Privacy PASS. |
+| AI Governance | أزيل مسار واجهة قطاع AI الذي كان يستدعي `aiOrchestrator` غير المعزول؛ أزيل التخزين المحلي للمفاتيح والاختبار من المتصفح، وصارت الإعدادات تدل على صفحة مزودي AI المقيدة بالمستأجر. | `829b235b`; حارس القبول يبقي `aiOrchestrator.` مغلقاً. |
+| Sovereign Bridges | استبدلت حالات ENABLED وlatency الثابتة بسجل تهيئة صريح؛ لا تعرض الواجهة صحة اتصال أو انتقال بيانات بلا probe خادمي معزول ومؤرشف. | `03e4b4db`; `sovereign-ui-integrity.test.ts`. |
+| ZATCA / Saudi pack | محول ZATCA يفشل مغلقاً، لا يسجل بيانات فاتورة، ولا يدعي UUID أو إرسالاً قبل عميل رسمي موقع وشهادة مهيأة. | `03e4b4db`; `zatca.test.ts` PASS. |
+| Universal / retrospective intake | أوقفت الواجهة القديمة عن الكتابة إلى مسارات `/api/v1` غير الموجودة. المسار الحالي صادق: لا يقبل بيانات حتى يوجد عقد استيعاب خادمي معزول وسجل تدقيق. | `03e4b4db`; `sovereign-ui-integrity.test.ts`. |
+| Zero-Trust / No Hard Delete | جرد أوامر الحذف لم يجد حذف أعمال مباشر؛ حارس SQL التدميري وحواجز الخصوصية مرّت. | `destructiveSql.test.ts` و`privacy-gates.test.ts` PASS. |
+| Owner / source boundary | صار مالك المنصة يتطلب allow-list صريحاً **ودور admin** معاً. وترفض إجابات المصادر استعلامات الأسرار قبل انتقاء المقتطفات. | `d1b908fa`; حارس المالك ومصدر المهام PASS. |
+
+### آخر بوابات محلية
+
+- `pnpm vitest run`: **45 ملفات PASS، 420 اختبارات PASS، 6 ملفات/39 اختباراً SKIPPED** لأنها تتطلب قاعدة اختبار معزولة.
+- `pnpm check`: PASS بعد إصلاح توافق TypeScript.
+- `pnpm build`: PASS محلياً؛ الحزمة النهائية الناتجة محلياً تشير إلى `index-B809NW3G.js` قبل التزام البناء اللاحق.
+- لا تعني أي من هذه البوابات نشرًا أو جاهزية إنتاجية؛ حالة `hrb.it.com` وتجهيز Ferad وMicrosoft/Maps E2E تظل غير مثبتة.
+
+**رأس العمل وقت التوثيق:** `b9f1297eecea81e38cc9d19ab1a6ff228d14d9bd` على `hrb-phase3-orchestration`، مطابق لـGitHub عند الدفع.

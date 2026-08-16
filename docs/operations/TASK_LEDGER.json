@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-14T02:45:00Z",
+  "updated_at": "2026-08-16T00:45:00Z",
   "tasks": [
     {
       "task_id": "HRB-MMEEO-001-WIRING",
@@ -915,6 +915,39 @@
         "spare_parts_agent": "NOT_IMPLEMENTED — spareparts table has 0 rows and no tenant_id column",
         "grocery_agent": "NOT_IMPLEMENTED — label and icon only in IndustryTemplates.tsx 80d31fbd"
       }
+    },
+    {
+      "task_id": "HRB-INDEPENDENT-AUDIT-20260816",
+      "parent_task_id": "HRB-MMEEO-001-WIRING",
+      "objective": "Audit and safely repair independent Microsoft, Maps, AI governance, sovereign bridge, ZATCA, intake, owner-boundary and source-bound controls without production deployment.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "actual_sha": "b9f1297eecea81e38cc9d19ab1a6ff228d14d9bd",
+      "assigned_executor": "Manus",
+      "status": "COMPLETED_LOCAL_GATES",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "idempotency_key": "hrb-independent-audit-20260816",
+      "created_at": "2026-08-16T00:00:00+03:00",
+      "finished_at": "2026-08-16T00:45:00+03:00",
+      "completed_steps": [
+        "Exposed a server-held Microsoft credential probe in the admin UI without collecting or rendering Client Secret.",
+        "Redirected AI sector and settings away from the closed unscoped orchestrator and browser key storage.",
+        "Made ZATCA, sovereign bridges, and legacy universal intake fail closed without invented live status or data writes.",
+        "Required platform-owner allow-list plus admin role and rejected source-bound credential requests before excerpt selection.",
+        "Ran full local Vitest suite: 45 files / 420 tests passed; 6 files / 39 tests skipped for isolated DB fixtures; TypeScript and production build passed before final source-bound compatibility correction."
+      ],
+      "blockers": [
+        "P0 owner provisioning remains BLOCKED: n8n workflow JFn3KzHbt6elsv0y manual-run endpoint requires a session authorization not available to the API key.",
+        "No production deployment or deployed-SHA verification was performed.",
+        "Microsoft and Google Maps E2E remain external-configuration dependent; ZATCA remains intentionally non-transmitting until the official signed adapter is implemented."
+      ],
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/8b1b7d53",
+        "https://github.com/halavhrb-core/hrb-engine/commit/e6289b33",
+        "https://github.com/halavhrb-core/hrb-engine/commit/4bab0be2",
+        "https://github.com/halavhrb-core/hrb-engine/commit/b9f1297e"
+      ],
+      "result": "Local safety and wiring work completed on the canonical safe branch. Production state remains unverified and P0 is separately blocked."
     }
   ]
 }

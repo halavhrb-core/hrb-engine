@@ -1,181 +1,158 @@
-/**
- * BND-31 — Bridges (SYNC/ASYNC/STREAM/Legacy)
- * يعرض حالة جسور التكامل مع التصنيف والبروتوكول
- * API: /api/integrations/status (حقيقي)
- */
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
-  Zap, ChevronLeft, RefreshCw, AlertTriangle,
-  CheckCircle2, Clock, Activity, ExternalLink, Link2
-} from 'lucide-react'
+  AlertTriangle,
+  ChevronLeft,
+  Clock,
+  ExternalLink,
+  Link2,
+  ShieldCheck,
+  Zap,
+} from "lucide-react";
 
-interface Bridge {
-  id: string
-  name: string
-  nameAr: string
-  protocol: 'HTTP_REST' | 'GRPC' | 'NATS' | 'ARROW_FLIGHT' | 'WEBHOOK'
-  category: 'SYNC' | 'ASYNC' | 'STREAM' | 'LEGACY'
-  status: 'ENABLED' | 'DISABLED' | 'SEEDED'
-  latencyMs?: number
-  lastCheck?: string
-  setupUrl?: string
-  envVar?: string
-}
+/**
+ * Sovereign bridge registry.
+ *
+ * This is intentionally a configuration inventory, not a health dashboard.
+ * A bridge may be known to HRB without being configured, reachable, or approved
+ * to process a tenant's data. Live health is shown only after a tenant-scoped,
+ * audited server-side probe exists for that adapter.
+ */
+type BridgeStatus = "NOT_CONFIGURED" | "PLANNED";
+type Bridge = {
+  id: string;
+  name: string;
+  nameAr: string;
+  protocol: "HTTP_REST" | "GRPC" | "NATS" | "ARROW_FLIGHT" | "WEBHOOK";
+  category: "SYNC" | "ASYNC" | "STREAM" | "LEGACY";
+  status: BridgeStatus;
+  setupUrl?: string;
+  requiredConfiguration?: string;
+};
 
-const PROTOCOL_COLORS: Record<string, string> = {
-  HTTP_REST: 'bg-orange-500/20 text-orange-400',
-  GRPC: 'bg-blue-500/20 text-blue-400',
-  NATS: 'bg-purple-500/20 text-purple-400',
-  ARROW_FLIGHT: 'bg-cyan-500/20 text-cyan-400',
-  WEBHOOK: 'bg-yellow-500/20 text-yellow-400',
-}
+const PROTOCOL_COLORS: Record<Bridge["protocol"], string> = {
+  HTTP_REST: "bg-orange-500/20 text-orange-400",
+  GRPC: "bg-blue-500/20 text-blue-400",
+  NATS: "bg-purple-500/20 text-purple-400",
+  ARROW_FLIGHT: "bg-cyan-500/20 text-cyan-400",
+  WEBHOOK: "bg-yellow-500/20 text-yellow-400",
+};
 
-const CATEGORY_COLORS: Record<string, string> = {
-  SYNC: 'border-blue-500/40 bg-blue-500/5',
-  ASYNC: 'border-purple-500/40 bg-purple-500/5',
-  STREAM: 'border-cyan-500/40 bg-cyan-500/5',
-  LEGACY: 'border-orange-500/40 bg-orange-500/5',
-}
+const CATEGORY_COLORS: Record<Bridge["category"], string> = {
+  SYNC: "border-blue-500/40 bg-blue-500/5",
+  ASYNC: "border-purple-500/40 bg-purple-500/5",
+  STREAM: "border-cyan-500/40 bg-cyan-500/5",
+  LEGACY: "border-orange-500/40 bg-orange-500/5",
+};
 
-const BRIDGES: Bridge[] = [
-  // LEGACY (HTTP REST — existing adapters)
-  { id: 'zatca', name: 'ZATCA', nameAr: 'هيئة الزكاة والضريبة', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://zatca.gov.sa/ar/E-Invoicing/Pages/default.aspx', envVar: 'ZATCA_API_KEY' },
-  { id: 'tga', name: 'TGA', nameAr: 'هيئة النقل', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://www.tga.gov.sa', envVar: 'TGA_API_KEY' },
-  { id: 'nafath', name: 'Nafath', nameAr: 'نفاذ — التحقق الوطني', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://nafath.gov.sa', envVar: 'NAFATH_API_KEY' },
-  { id: 'elm', name: 'Elm', nameAr: 'علم — الهوية الرقمية', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://www.elm.sa', envVar: 'ELM_API_KEY' },
-  { id: 'google_maps', name: 'Google Maps', nameAr: 'خرائط جوجل', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://console.cloud.google.com/apis/library/maps-backend.googleapis.com', envVar: 'GOOGLE_MAPS_API_KEY' },
-  { id: 'openai', name: 'OpenAI', nameAr: 'الذكاء الاصطناعي', protocol: 'HTTP_REST', category: 'LEGACY', status: 'ENABLED', latencyMs: 320, envVar: 'OPENAI_API_KEY' },
-  { id: 'n8n', name: 'n8n Automation', nameAr: 'أتمتة n8n', protocol: 'WEBHOOK', category: 'LEGACY', status: 'ENABLED', latencyMs: 45, envVar: 'N8N_API_KEY' },
-  { id: 'whatsapp', name: 'WhatsApp', nameAr: 'واتساب للأعمال', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://business.whatsapp.com', envVar: 'WHATSAPP_API_KEY' },
-  { id: 'moyasar', name: 'Moyasar', nameAr: 'ميسّر للمدفوعات', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://moyasar.com', envVar: 'MOYASAR_API_KEY' },
-  { id: 'smtp', name: 'SMTP Email', nameAr: 'البريد الإلكتروني', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', envVar: 'SMTP_HOST' },
-  { id: 'insurance', name: 'Insurance API', nameAr: 'تأمين البضائع', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', envVar: 'INSURANCE_API_KEY' },
-  { id: 'gps_traccar', name: 'GPS Traccar', nameAr: 'تتبع GPS', protocol: 'HTTP_REST', category: 'LEGACY', status: 'SEEDED', setupUrl: 'https://www.traccar.org', envVar: 'GPS_TRACCAR_URL' },
-  // PLANNED — SYNC/ASYNC/STREAM
-  { id: 'grpc_logistics', name: 'gRPC Logistics', nameAr: 'gRPC اللوجستيات', protocol: 'GRPC', category: 'SYNC', status: 'SEEDED' },
-  { id: 'nats_events', name: 'NATS JetStream', nameAr: 'NATS الأحداث', protocol: 'NATS', category: 'ASYNC', status: 'SEEDED' },
-  { id: 'arrow_flight', name: 'Arrow Flight', nameAr: 'Arrow Flight البيانات', protocol: 'ARROW_FLIGHT', category: 'STREAM', status: 'SEEDED' },
-]
+const BRIDGES: readonly Bridge[] = [
+  { id: "zatca", name: "ZATCA", nameAr: "هيئة الزكاة والضريبة", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://zatca.gov.sa/ar/E-Invoicing/Pages/default.aspx", requiredConfiguration: "ZATCA_API_URL + اعتماد وشهادة معتمدان" },
+  { id: "tga", name: "TGA", nameAr: "هيئة النقل", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://www.tga.gov.sa", requiredConfiguration: "اعتماد شريك رسمي" },
+  { id: "nafath", name: "Nafath", nameAr: "نفاذ — التحقق الوطني", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://nafath.sa", requiredConfiguration: "اعتماد نفاذ" },
+  { id: "elm", name: "Elm", nameAr: "علم — الهوية الرقمية", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://www.elm.sa", requiredConfiguration: "عقد علم" },
+  { id: "google_maps", name: "Google Maps", nameAr: "خرائط Google", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://console.cloud.google.com/apis/library/maps-backend.googleapis.com", requiredConfiguration: "مفتاح خادم وBrowser key مقيّدان" },
+  { id: "microsoft", name: "Microsoft", nameAr: "تسجيل Microsoft", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", requiredConfiguration: "OAuth Provider + Client Secret runtime" },
+  { id: "n8n", name: "n8n", nameAr: "أتمتة n8n", protocol: "WEBHOOK", category: "LEGACY", status: "NOT_CONFIGURED", requiredConfiguration: "تدفق مخول وWebhook مُراقب" },
+  { id: "insurance", name: "Insurance API", nameAr: "تأمين البضائع", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", requiredConfiguration: "شريك تأميني معتمد" },
+  { id: "gps_traccar", name: "GPS Traccar", nameAr: "تتبع GPS", protocol: "HTTP_REST", category: "LEGACY", status: "NOT_CONFIGURED", setupUrl: "https://www.traccar.org", requiredConfiguration: "خادم داخل النطاق المعتمد" },
+  { id: "grpc_logistics", name: "gRPC Logistics", nameAr: "gRPC اللوجستيات", protocol: "GRPC", category: "SYNC", status: "PLANNED" },
+  { id: "nats_events", name: "NATS JetStream", nameAr: "NATS الأحداث", protocol: "NATS", category: "ASYNC", status: "PLANNED" },
+  { id: "arrow_flight", name: "Arrow Flight", nameAr: "Arrow Flight البيانات", protocol: "ARROW_FLIGHT", category: "STREAM", status: "PLANNED" },
+];
+
+const STATUS_COPY: Record<BridgeStatus, { label: string; className: string }> = {
+  NOT_CONFIGURED: { label: "غير مهيأ", className: "bg-amber-500/20 text-amber-300" },
+  PLANNED: { label: "مخطط", className: "bg-slate-500/20 text-slate-300" },
+};
 
 export default function BridgesPage() {
-  const navigate = useNavigate()
-  const [liveData, setLiveData] = useState<Record<string, boolean>>({})
-  const [loading, setLoading] = useState(true)
-  const [lastUpdated, setLastUpdated] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState<string>('ALL')
-
-  useEffect(() => {
-    const token = sessionStorage.getItem('hrb_token')
-    if (!token) { setLoading(false); return }
-    fetch('/api/integrations/status', { headers: { Authorization: `Bearer ${token}` } })
-      .then(r => r.json())
-      .then(data => {
-        const map: Record<string, boolean> = {}
-        if (Array.isArray(data)) {
-          data.forEach((a: any) => { map[a.id] = a.enabled })
-        }
-        setLiveData(map)
-        setLastUpdated(new Date().toLocaleString('ar-SA'))
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false))
-  }, [])
-
-  const filtered = categoryFilter === 'ALL' ? BRIDGES : BRIDGES.filter(b => b.category === categoryFilter)
-  const enabledCount = BRIDGES.filter(b => b.status === 'ENABLED' || liveData[b.id]).length
+  const navigate = useNavigate();
+  const [categoryFilter, setCategoryFilter] = useState<"ALL" | Bridge["category"]>("ALL");
+  const filtered = useMemo(
+    () => categoryFilter === "ALL" ? BRIDGES : BRIDGES.filter(bridge => bridge.category === categoryFilter),
+    [categoryFilter],
+  );
+  const notConfiguredCount = BRIDGES.filter(bridge => bridge.status === "NOT_CONFIGURED").length;
 
   return (
-    <div className="min-h-screen bg-[#0a0f1e] text-white p-4 md:p-8" dir="rtl">
-      {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('/owner')} className="p-2 rounded-lg bg-white/10 hover:bg-white/15 transition-colors">
-          <ChevronLeft className="w-4 h-4" />
+    <div className="min-h-screen bg-[#0a0f1e] p-4 text-white md:p-8" dir="rtl">
+      <header className="mb-6 flex items-center gap-3">
+        <button type="button" onClick={() => navigate("/owner")} className="rounded-lg bg-white/10 p-2 transition-colors hover:bg-white/15" aria-label="العودة">
+          <ChevronLeft className="h-4 w-4" />
         </button>
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center">
-          <Zap className="w-5 h-5 text-white" />
+        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-blue-700">
+          <Zap className="h-5 w-5 text-white" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-white">جسور التكامل</h1>
-          <p className="text-xs text-gray-400">Bridges — SYNC/ASYNC/STREAM/Legacy | BND-31 | {lastUpdated || 'جاري التحميل...'}</p>
+          <h1 className="text-xl font-bold">سجل الجسور السيادية</h1>
+          <p className="text-xs text-gray-400">جرد تكاملات معتمد — لا يعرض صحة اتصال أو زمن استجابة بلا فحص خادم موثق</p>
         </div>
-        {loading && <RefreshCw className="w-4 h-4 text-blue-400 animate-spin mr-auto" />}
-      </div>
+      </header>
 
-      {/* Stats */}
-      <div className="grid grid-cols-4 gap-3 mb-6">
+      <section className="mb-5 flex gap-3 rounded-xl border border-amber-500/25 bg-amber-500/10 p-4 text-sm text-amber-100">
+        <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
+        <p>لا تعني معرفة الجسر أن بيانات المستأجر تنتقل إليه. كل الجسور أدناه غير مهيأة أو مخططة، ويستلزم تفعيل أي منها اعتماداً مفوضاً وفحصاً خادمياً مقيداً بالمستأجر وسجل تدقيق.</p>
+      </section>
+
+      <section className="mb-6 grid grid-cols-3 gap-3">
         {[
-          { label: 'الكل', count: BRIDGES.length, color: 'bg-white/5' },
-          { label: 'مفعّل', count: enabledCount, color: 'bg-green-500/10' },
-          { label: 'مُهيَّأ', count: BRIDGES.filter(b => b.status === 'SEEDED').length, color: 'bg-orange-500/10' },
-          { label: 'Legacy HTTP', count: BRIDGES.filter(b => b.category === 'LEGACY').length, color: 'bg-yellow-500/10' },
-        ].map(s => (
-          <div key={s.label} className={`${s.color} rounded-xl p-3 border border-white/10 text-center`}>
-            <div className="text-xl font-bold text-white">{s.count}</div>
-            <div className="text-xs text-gray-400">{s.label}</div>
+          { label: "إجمالي الجسور", count: BRIDGES.length, className: "bg-white/5" },
+          { label: "غير مهيأ", count: notConfiguredCount, className: "bg-amber-500/10" },
+          { label: "مخطط", count: BRIDGES.length - notConfiguredCount, className: "bg-slate-500/10" },
+        ].map(stat => (
+          <div key={stat.label} className={`${stat.className} rounded-xl border border-white/10 p-3 text-center`}>
+            <div className="text-xl font-bold">{stat.count}</div>
+            <div className="text-xs text-gray-400">{stat.label}</div>
           </div>
         ))}
-      </div>
+      </section>
 
-      {/* Category Filter */}
-      <div className="flex gap-2 mb-4 flex-wrap">
-        {['ALL', 'LEGACY', 'SYNC', 'ASYNC', 'STREAM'].map(cat => (
+      <nav className="mb-4 flex flex-wrap gap-2" aria-label="تصنيف الجسور">
+        {(["ALL", "LEGACY", "SYNC", "ASYNC", "STREAM"] as const).map(category => (
           <button
-            key={cat}
-            onClick={() => setCategoryFilter(cat)}
-            className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors ${categoryFilter === cat ? 'bg-blue-600 text-white' : 'bg-white/10 text-gray-400 hover:bg-white/15'}`}
+            type="button"
+            key={category}
+            onClick={() => setCategoryFilter(category)}
+            className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${categoryFilter === category ? "bg-blue-600 text-white" : "bg-white/10 text-gray-300 hover:bg-white/15"}`}
           >
-            {cat === 'ALL' ? 'الكل' : cat}
+            {category === "ALL" ? "الكل" : category}
           </button>
         ))}
-      </div>
+      </nav>
 
-      {/* Bridges List */}
       <div className="space-y-3">
         {filtered.map(bridge => {
-          const isEnabled = bridge.status === 'ENABLED' || liveData[bridge.id]
+          const status = STATUS_COPY[bridge.status];
           return (
-            <div key={bridge.id} className={`rounded-xl border p-4 ${CATEGORY_COLORS[bridge.category]}`}>
-              <div className="flex items-start justify-between">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1 flex-wrap">
-                    <span className="font-medium text-white text-sm">{bridge.nameAr}</span>
+            <article key={bridge.id} className={`rounded-xl border p-4 ${CATEGORY_COLORS[bridge.category]}`}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <span className="font-medium text-white">{bridge.nameAr}</span>
                     <span className="text-xs text-gray-500">{bridge.name}</span>
-                    <span className={`text-xs px-1.5 py-0.5 rounded ${PROTOCOL_COLORS[bridge.protocol]}`}>{bridge.protocol}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded bg-white/10 text-gray-400">{bridge.category}</span>
+                    <span className={`rounded px-1.5 py-0.5 text-xs ${PROTOCOL_COLORS[bridge.protocol]}`}>{bridge.protocol}</span>
+                    <span className="rounded bg-white/10 px-1.5 py-0.5 text-xs text-gray-300">{bridge.category}</span>
                   </div>
-                  {bridge.envVar && (
-                    <div className="text-xs text-gray-500 font-mono mt-1">{bridge.envVar}</div>
-                  )}
-                  {bridge.latencyMs && (
-                    <div className="text-xs text-green-400 mt-1 flex items-center gap-1">
-                      <Activity className="w-3 h-3" />
-                      {bridge.latencyMs}ms
-                    </div>
-                  )}
+                  {bridge.requiredConfiguration && <p className="mt-2 text-xs leading-5 text-gray-400">المتطلب: {bridge.requiredConfiguration}</p>}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2">
                   {bridge.setupUrl && (
-                    <a href={bridge.setupUrl} target="_blank" rel="noopener noreferrer"
-                      className="p-1.5 rounded-lg bg-white/10 hover:bg-white/15 transition-colors">
-                      <ExternalLink className="w-3 h-3 text-gray-400" />
+                    <a href={bridge.setupUrl} target="_blank" rel="noopener noreferrer" className="rounded-lg bg-white/10 p-1.5 transition-colors hover:bg-white/15" aria-label={`فتح إعداد ${bridge.nameAr}`}>
+                      <ExternalLink className="h-3 w-3 text-gray-300" />
                     </a>
                   )}
-                  <div className={`flex items-center gap-1 px-2 py-1 rounded-full text-xs ${isEnabled ? 'bg-green-500/20 text-green-400' : 'bg-gray-500/20 text-gray-400'}`}>
-                    {isEnabled ? <CheckCircle2 className="w-3 h-3" /> : <Clock className="w-3 h-3" />}
-                    {isEnabled ? 'مفعّل' : 'مُهيَّأ'}
-                  </div>
+                  <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-xs ${status.className}`}><Clock className="h-3 w-3" />{status.label}</span>
                 </div>
               </div>
-            </div>
-          )
+            </article>
+          );
         })}
       </div>
 
-      <div className="mt-6 p-3 rounded-xl bg-white/5 border border-white/10 text-xs text-gray-400">
-        ADR-031 | مصدر البيانات: /api/integrations/status (حقيقي) + static bridge registry | ITEM_31_STATUS=LIMITED
-      </div>
+      <footer className="mt-6 flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 p-3 text-xs text-gray-400">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-blue-300" />
+        سجل سيادي ثابت. تُضاف حالة حيّة فقط بعد وجود واجهة حالة خادمية موثقة وعزل مستأجر واختبار قبول.
+      </footer>
     </div>
-  )
+  );
 }
-

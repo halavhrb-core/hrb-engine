@@ -3590,7 +3590,7 @@ function parsePlatformOwnerUserIds(value) {
   return ids;
 }
 function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
-  return Number.isSafeInteger(identity.id) && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
+  return Number.isSafeInteger(identity.id) && identity.role === "admin" && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
 }
 
 // server/_core/microsoftOAuthPolicy.ts
@@ -3770,7 +3770,7 @@ async function resolveProvisionedUser(email) {
   `);
   const rows5 = result.rows;
   if (rows5.length === 0) return null;
-  const platformOwners = rows5.filter((row) => isPlatformOwnerIdentity({ id: Number(row.id) }));
+  const platformOwners = rows5.filter((row) => isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }));
   if (platformOwners.length === 1) return platformOwners[0];
   if (platformOwners.length > 1) return null;
   if (ENV.defaultTenantId && ENV.defaultTenantId !== "default") {
@@ -3880,7 +3880,7 @@ function registerMicrosoftOAuthRoutes(app) {
         expiresInMs: ONE_YEAR_MS
       });
       res.cookie(COOKIE_NAME, sessionToken, { ...getSessionCookieOptions(req), maxAge: ONE_YEAR_MS });
-      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id) });
+      const platformOwner = isPlatformOwnerIdentity({ id: Number(user.id), role: user.role });
       await recordAudit("microsoft_oauth_callback", "success", req, {
         microsoftTenant,
         accountType: microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID ? "personal" : "organization",
@@ -4086,7 +4086,7 @@ function registerPasswordLoginRoutes(app) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS
         });
-        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId });
+        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId, role: outcome.role });
         res.json({
           ok: true,
           role: outcome.role,
@@ -4146,7 +4146,7 @@ function registerPasswordLoginRoutes(app) {
       ...getSessionCookieOptions(req),
       maxAge: ONE_YEAR_MS
     });
-    const platformOwner = isPlatformOwnerIdentity({ id: user.id });
+    const platformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
     res.json({
       ok: true,
       platformOwner,
@@ -4876,7 +4876,7 @@ var adminProcedure = t.procedure.use(
 );
 var platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user.id) });
+    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user.id), role: ctx.user.role });
     if (!ctx.user || !isOwner) {
       throw new TRPCError5({
         code: "FORBIDDEN",
@@ -7889,6 +7889,18 @@ function answerFromPrivateSources(question, explicitAgentId) {
   const agents = listPrivateSourceBoundAgents();
   const agent = explicitAgentId ? agents.find((item) => item.id === explicitAgentId) : routePrivateAgent(question);
   if (!agent) throw new Error("SOURCE_AGENT_NOT_FOUND");
+  const secretRequest = /(?:password|passphrase|secret|api[ _-]?key|access[ _-]?token|credential|كلمة\s*المرور|مفتاح\s*api|رمز\s*الوصول|سرّي)/i.test(question);
+  if (secretRequest) {
+    return {
+      policy: "HRB_SOURCE_BOUND_V1",
+      agent_id: agent.id,
+      agent_name_ar: agent.name_ar,
+      status: "REFUSED_NO_VERIFIED_SOURCE",
+      answer: "\u0644\u0627 \u0623\u0633\u062A\u0637\u064A\u0639 \u0627\u0644\u0645\u0633\u0627\u0639\u062F\u0629 \u0641\u064A \u0637\u0644\u0628 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0639\u062A\u0645\u0627\u062F \u0623\u0648 \u0645\u0641\u0627\u062A\u064A\u062D \u0648\u0635\u0648\u0644. \u0627\u0633\u062A\u062E\u062F\u0645 \u0645\u0633\u0627\u0631 \u0625\u062F\u0627\u0631\u0629 \u0627\u0644\u0623\u0633\u0631\u0627\u0631 \u0627\u0644\u0645\u0639\u062A\u0645\u062F \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0646\u0635\u0629.",
+      evidence: [],
+      restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" }
+    };
+  }
   const priority = new Map(governance.source_priority.map((type, index2) => [type, index2]));
   const sources = governance.canonical_sources.filter((source) => source.tags.some((tag) => agent.source_tags.includes(tag))).sort((a, b) => (priority.get(a.type) ?? 999) - (priority.get(b.type) ?? 999));
   const evidence = sources.map((source) => verifySource(source, question)).filter((item) => item !== null).slice(0, 5);

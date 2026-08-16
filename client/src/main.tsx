@@ -11,6 +11,26 @@ import "./mobile-safe-area.css";
 const queryClient = new QueryClient();
 
 /**
+ * Analytics is strictly optional. In sovereign/offline environments the two Vite
+ * settings are absent, so no third-party request is made and no unresolved URL
+ * enters the DOM. When both values are supplied, this preserves the existing
+ * Umami integration without putting an endpoint or identifier in HTML markup.
+ */
+function loadOptionalAnalytics() {
+  const endpoint = import.meta.env.VITE_ANALYTICS_ENDPOINT?.trim();
+  const websiteId = import.meta.env.VITE_ANALYTICS_WEBSITE_ID?.trim();
+  if (!endpoint || !websiteId) return;
+
+  const analytics = document.createElement("script");
+  analytics.defer = true;
+  analytics.src = `${endpoint.replace(/\/$/, "")}/umami`;
+  analytics.dataset.websiteId = websiteId;
+  document.head.appendChild(analytics);
+}
+
+loadOptionalAnalytics();
+
+/**
  * Navigation is owned by route guards.
  *
  * The main line used to call startLogin() from the global query/mutation error

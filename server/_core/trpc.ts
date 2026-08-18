@@ -46,6 +46,23 @@ const REAL_DATA_PATH_PREFIXES = [
   "aiOrchestrator.",
 ];
 
+/**
+ * Routers already proven tenant-safe but still containing real financial data or
+ * tenant-held integration credentials. Their existing procedure type is retained
+ * for compatibility while admission/admin controls are imposed centrally.
+ */
+export const CENTRAL_ADMISSION_PATH_PREFIXES = [
+  "accounting.",
+  "chartOfAccounts.",
+  "aiProviders.",
+  "apiKeys.",
+] as const;
+
+export const SENSITIVE_TENANT_ADMIN_PATH_PREFIXES = [
+  "aiProviders.",
+  "apiKeys.",
+] as const;
+
 export const TENANT_PROVEN_PATH_PREFIXES = [
   "dashboard.",
   "shipments.",
@@ -53,11 +70,12 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "drivers.",
   "customers.",
   "trips.",
-  "accounting.",
-  "chartOfAccounts.",
-  "aiProviders.",
-  "apiKeys.",
+  ...CENTRAL_ADMISSION_PATH_PREFIXES,
 ] as const;
+
+function pathStartsWith(path: string, prefixes: readonly string[]): boolean {
+  return prefixes.some(prefix => path.startsWith(prefix));
+}
 
 function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {
   if (!REAL_DATA_PATH_PREFIXES.some(prefix => path.startsWith(prefix))) return;
@@ -98,6 +116,24 @@ const requireLegalAdmission = t.middleware(async opts => {
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
+const requireCentralAdmissionWhenNeeded = t.middleware(async opts => {
+  const path = opts.path ?? "";
+  if (!pathStartsWith(path, CENTRAL_ADMISSION_PATH_PREFIXES)) return opts.next();
+  const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
+  if (!tenantId) throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
+  await assertLegalDataAdmission(tenantId);
+  return opts.next({ ctx: { ...opts.ctx, tenantId } });
+});
+
+const requireSensitiveTenantAdminWhenNeeded = t.middleware(async opts => {
+  const path = opts.path ?? "";
+  if (!pathStartsWith(path, SENSITIVE_TENANT_ADMIN_PATH_PREFIXES)) return opts.next();
+  if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+  }
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
+});
+
 const requireAdmin = t.middleware(async opts => {
   if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
     throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
@@ -110,26 +146,24 @@ function enterpriseAccessMiddleware(
   requiredPermissions: string | readonly string[],
 ) {
   return t.middleware(async ({ ctx, next }) => {
-    if (!ctx.user) {
-      throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-    }
-    const enterpriseAccess = await assertEnterpriseAccess(
-      ctx.user,
-      moduleCode,
-      requiredPermissions,
-    );
-    return next({
-      ctx: {
-        ...ctx,
-        user: ctx.user,
-        enterpriseAccess,
-      },
-    });
+    if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    const enterpriseAccess = await assertEnterpriseAccess(ctx.user, moduleCode, requiredPermissions);
+    return next({ ctx: { ...ctx, user: ctx.user, enterpriseAccess } });
   });
 }
 
-export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
-export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
+export const protectedProcedure = t.procedure
+  .use(requireUser)
+  .use(requireTenant)
+  .use(requireSensitiveTenantAdminWhenNeeded)
+  .use(requireCentralAdmissionWhenNeeded);
+
+export const tenantProcedure = t.procedure
+  .use(requireUser)
+  .use(requireTenant)
+  .use(requireSensitiveTenantAdminWhenNeeded)
+  .use(requireCentralAdmissionWhenNeeded);
+
 export const admittedTenantProcedure = t.procedure
   .use(requireUser)
   .use(requireTenant)
@@ -142,14 +176,10 @@ export function enterpriseProcedure(
   return t.procedure
     .use(requireUser)
     .use(requireTenant)
+    .use(requireCentralAdmissionWhenNeeded)
     .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
 }
 
-/**
- * Tenant business-data boundary for routes that may read or mutate real customer data.
- * It composes authentication, verified tenant membership, legal-data admission, and RBAC.
- * New real-data routers should prefer this helper over enterpriseProcedure.
- */
 export function admittedEnterpriseProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
@@ -163,24 +193,16 @@ export function admittedEnterpriseProcedure(
 
 export const adminProcedure = t.procedure.use(requireAdmin);
 
-/**
- * Cross-tenant platform administration belongs only to the explicit platform owner.
- * Tenant membership and the tenant-admin role can never satisfy this boundary.
- */
 export const platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
     const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user!.id), role: ctx.user!.role });
     if (!ctx.user || !isOwner) {
-      throw new TRPCError({
-        code: "FORBIDDEN",
-        message: "هذا الإجراء مخصص لمالك المنصة",
-      });
+      throw new TRPCError({ code: "FORBIDDEN", message: "هذا الإجراء مخصص لمالك المنصة" });
     }
     return next({ ctx: { ...ctx, user: ctx.user } });
   }),
 );
 
-/** Tenant administration remains separate from global platform ownership. */
 export function enterpriseAdminProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
@@ -188,10 +210,10 @@ export function enterpriseAdminProcedure(
   return t.procedure
     .use(requireAdmin)
     .use(requireTenant)
+    .use(requireCentralAdmissionWhenNeeded)
     .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
 }
 
-/** Admin real-data boundary: admin + tenant + legal admission + enterprise RBAC. */
 export function admittedEnterpriseAdminProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],

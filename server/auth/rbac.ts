@@ -150,6 +150,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
    * query what it displays.
    */
   "/hub": "dashboard",
+  "/modules": "dashboard",
   "/workspace": "dashboard",
   "/tasks": "dashboard",
   "/command": "dashboard",
@@ -163,9 +164,11 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
 
   "/sectors/logistics": "fleet",
   "/sectors/accounting": "accounting",
+  "/sectors/finance": "accounting",
   "/sectors/hr": "hr",
   "/sectors/retail": "retail",
   "/sectors/inventory": "inventory",
+  "/sectors/warehouse": "inventory",
   "/sectors/projects": "projects",
   "/sectors/crm": "crm",
   "/sectors/monitoring": "monitoring",

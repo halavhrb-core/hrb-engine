@@ -10,8 +10,11 @@ const DB_URL = process.env.DATABASE_URL ?? "";
 const RUN = DB_URL.startsWith("postgres");
 const d = RUN ? describe : describe.skip;
 
-const TENANT_A = "burq-ghaith";
-const TENANT_B = "rival-logistics";
+// Deliberately distinct from logistics-sector test tenants. Vitest runs suites in
+// parallel; sharing tenant IDs let one suite's cleanup revoke another suite's
+// legal-data admission mid-test.
+const TENANT_A = "finance-tenant-a";
+const TENANT_B = "finance-tenant-b";
 
 function callerFor(tenantId: string): { ctx: { user: User } } {
   return {
@@ -76,6 +79,7 @@ d("cross-tenant admission — finance and settings routers, real database", () =
     for (const id of ids("ai_providers")) await db.execute(sql`DELETE FROM ai_providers WHERE id = ${id}`);
     for (const id of ids("api_keys")) await db.execute(sql`DELETE FROM api_keys WHERE id = ${id}`);
     for (const t of [TENANT_A, TENANT_B]) await removeSyntheticTenantRealDataAdmission(db, t);
+    await db.execute(sql`DELETE FROM tenants WHERE id IN (${TENANT_A}, ${TENANT_B})`);
   }, 60_000);
 
   it("chartOfAccounts.list returns only the caller's accounts", async () => {

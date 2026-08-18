@@ -4,11 +4,11 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { customers, shipments } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
-const fleetProcedure = enterpriseProcedure("logistics", "fleet");
+const fleetProcedure = admittedEnterpriseProcedure("logistics", "fleet");
 const shipmentStatus = z.enum([
   "pending",
   "returned",
@@ -26,12 +26,6 @@ const shipmentStatus = z.enum([
 type ShipmentStatus = z.infer<typeof shipmentStatus>;
 
 const ALLOWED_TRANSITIONS: Readonly<Record<ShipmentStatus, readonly ShipmentStatus[]>> = {
-  // 'pending' is the deployed column default and 'returned' predates the approval
-  // workflow. Both exist on rows in the database but were absent from this map, so
-  // ALLOWED_TRANSITIONS[currentStatus] returned undefined and .includes() threw at
-  // runtime — meaning the status of any shipment left at the column default could
-  // never be advanced. 'pending' is treated as equivalent to 'draft'; 'returned'
-  // is terminal.
   pending: ["pending_approval", "cancelled"],
   returned: [],
   draft: ["pending_approval", "cancelled"],
@@ -47,15 +41,6 @@ const ALLOWED_TRANSITIONS: Readonly<Record<ShipmentStatus, readonly ShipmentStat
 };
 
 export const shipmentsRouter = router({
-  /**
-   * Paginated list. ShipmentsPage sends { page, limit, search, status } and renders
-   * a page count from data.total, so a bare array left the screen blank with a NaN
-   * pager.
-   *
-   * status keeps the shipmentStatus enum rather than the generic string the shared
-   * input allows: the ten-state custody cycle is the legal spine of this table, and
-   * an unrecognised value must be rejected at the boundary, not filtered against.
-   */
   list: fleetProcedure
     .input(listInput.extend({ status: shipmentStatus.optional() }))
     .query(async ({ ctx, input }) => {
@@ -130,18 +115,6 @@ export const shipmentsRouter = router({
         });
       }
 
-      // This previously spread `input` wholesale into the insert. The input accepts
-      // twelve fields that have no column on the deployed table — originAddress,
-      // originLat, originLng, destinationAddress, destinationLat, destinationLng,
-      // cargoType, cargoDescription, weightKg, piecesCount, declaredValue, price —
-      // so the write either failed or silently discarded half the consignment
-      // details. Each field is now mapped to the column that actually holds it.
-      //
-      // The identifier is written to trackingnumber, the deployed column, rather
-      // than a shipment_number column that does not exist. declaredValue is stored
-      // as insured_value: it is the declared cargo value cover is calculated on,
-      // and pinning it at creation means a later edit cannot retroactively change
-      // what was insured.
       const shipmentNumber = `SHP-${nanoid(8).toUpperCase()}`;
       const inserted = await db
         .insert(shipments)
@@ -149,8 +122,6 @@ export const shipmentsRouter = router({
           tenantId,
           trackingNumber: shipmentNumber,
           customerId: input.customerId,
-          // Keep the legacy city labels while persisting the structured fields
-          // the API promises to accept. No shipment detail is silently discarded.
           origin: input.originCity,
           destination: input.destinationCity,
           originCity: input.originCity,
@@ -170,15 +141,9 @@ export const shipmentsRouter = router({
           price: input.price === undefined ? null : String(input.price),
           notes: input.notes ?? null,
           status: "draft",
-          // Cover is not active on creation. It is activated once the digital
-          // waybill is issued and the GPS position is verified, at which point
-          // insurance_policy_ref is pinned — the check constraint in
-          // drizzle/0014_shipment_insurance_link.sql refuses active cover that
-          // cannot name the policy backing it.
           insuranceActive: false,
           insurancePolicyRef: null,
         })
-        // insertId is a MySQL result property; PostgreSQL returns the row.
         .returning({ id: shipments.id });
 
       const shipmentId = inserted[0]?.id;

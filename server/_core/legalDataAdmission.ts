@@ -105,6 +105,41 @@ export async function assertLegalDataAdmission(tenantId: string): Promise<void> 
   }
 }
 
+/**
+ * External AI is an optional, higher-risk purpose. A tenant may be fully admitted
+ * for ordinary HRB data processing while external AI remains disabled. This gate
+ * therefore sits on top of the normal legal-data gate and fails closed when the
+ * explicit tenant-level approval is absent.
+ */
+export async function assertTenantExternalAiEnabled(tenantId: string): Promise<void> {
+  await assertLegalDataAdmission(tenantId);
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "تعذر التحقق من بوابة الذكاء الاصطناعي الخارجي" });
+  }
+  try {
+    const result = await db.execute(sql`
+      SELECT ai_external_enabled
+      FROM legal_data_admissions
+      WHERE tenant_id = ${tenantId} AND status = 'APPROVED'
+      LIMIT 1
+    `);
+    const enabled = (result.rows[0] as { ai_external_enabled?: boolean } | undefined)?.ai_external_enabled === true;
+    if (!enabled) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "المعالجة الخارجية بالذكاء الاصطناعي غير مفعلة لهذه المؤسسة",
+      });
+    }
+  } catch (error) {
+    if (error instanceof TRPCError) throw error;
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "تعذر إثبات اعتماد المعالجة الخارجية بالذكاء الاصطناعي",
+    });
+  }
+}
+
 export async function getConsentStatus(tenantId: string, userId: number): Promise<Record<ConsentPurpose, boolean>> {
   const status = Object.fromEntries(CONSENT_PURPOSES.map(purpose => [purpose, false])) as Record<ConsentPurpose, boolean>;
   const db = await getDb();

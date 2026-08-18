@@ -1,5 +1,3 @@
-import { ENV } from "./env";
-
 export type Role = "system" | "user" | "assistant" | "tool" | "function";
 
 export type TextContent = {
@@ -212,16 +210,34 @@ const normalizeToolChoice = (
   return toolChoice;
 };
 
-const resolveApiUrl = () =>
-  ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/chat/completions`
-    : "https://forge.manus.im/v1/chat/completions";
-
-const assertApiKey = () => {
-  if (!ENV.forgeApiKey) {
-    throw new Error("OPENAI_API_KEY is not configured");
+function explicitServerLlmConfig(): { chatUrl: string; modelsUrl: string; apiKey: string } {
+  const rawUrl = process.env.HRB_LLM_API_URL?.trim();
+  const apiKey = (process.env.HRB_LLM_API_KEY ?? process.env.OPENAI_API_KEY ?? "").trim();
+  if (!rawUrl || !apiKey) {
+    throw new Error("HRB server LLM is not explicitly configured");
   }
-};
+
+  const base = new URL(rawUrl);
+  const hostname = base.hostname.toLowerCase();
+  if (hostname.includes("manus") || hostname.includes("forge")) {
+    throw new Error("Manus/Forge endpoints are not permitted for HRB server LLM processing");
+  }
+  const localDev = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1";
+  if (base.protocol !== "https:" && !(process.env.NODE_ENV !== "production" && localDev)) {
+    throw new Error("HRB server LLM endpoint must use HTTPS");
+  }
+
+  const path = base.pathname.replace(/\/+$/, "");
+  const chatPath = /\/chat\/completions$/i.test(path)
+    ? path
+    : /\/v1$/i.test(path) ? `${path}/chat/completions` : `${path || ""}/v1/chat/completions`;
+  const modelsPath = /\/chat\/completions$/i.test(path)
+    ? path.replace(/\/chat\/completions$/i, "/models")
+    : /\/v1$/i.test(path) ? `${path}/models` : `${path || ""}/v1/models`;
+  const chat = new URL(base.toString()); chat.pathname = chatPath;
+  const models = new URL(base.toString()); models.pathname = modelsPath;
+  return { chatUrl: chat.toString(), modelsUrl: models.toString(), apiKey };
+}
 
 const normalizeResponseFormat = ({
   responseFormat,
@@ -340,7 +356,7 @@ const fetchWithBackoff = async (
 };
 
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
-  assertApiKey();
+  const serverConfig = explicitServerLlmConfig();
 
   const {
     messages,
@@ -401,11 +417,11 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     payload.response_format = normalizedResponseFormat;
   }
 
-  const response = await fetchWithBackoff(resolveApiUrl(), {
+  const response = await fetchWithBackoff(serverConfig.chatUrl, {
     method: "POST",
     headers: {
       "content-type": "application/json",
-      authorization: `Bearer ${ENV.forgeApiKey}`,
+      authorization: `Bearer ${serverConfig.apiKey}`,
     },
     body: JSON.stringify(payload),
   });
@@ -433,14 +449,9 @@ export type ModelsResponse = {
 };
 
 export async function listLLMModels(): Promise<ModelsResponse> {
-  assertApiKey();
-
-  const url = ENV.forgeApiUrl && ENV.forgeApiUrl.trim().length > 0
-    ? `${ENV.forgeApiUrl.replace(/\/$/, "")}/v1/models`
-    : "https://forge.manus.im/v1/models";
-
-  const response = await fetchWithBackoff(url, {
-    headers: { authorization: `Bearer ${ENV.forgeApiKey}` },
+  const serverConfig = explicitServerLlmConfig();
+  const response = await fetchWithBackoff(serverConfig.modelsUrl, {
+    headers: { authorization: `Bearer ${serverConfig.apiKey}` },
   });
 
   if (!response.ok) {

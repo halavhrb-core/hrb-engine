@@ -51,6 +51,69 @@ describe("HRB privacy, admission, isolation, and private-source gates", () => {
     expect(content).toContain('"integrations."');
   });
 
+  it("requires CRM customer routes to pass legal admission before real-data access", () => {
+    const trpc = fs.readFileSync(path.join(process.cwd(), "server/_core/trpc.ts"), "utf8");
+    const customers = fs.readFileSync(path.join(process.cwd(), "server/routers/customers.ts"), "utf8");
+    expect(trpc).toContain("admittedEnterpriseProcedure");
+    expect(customers).toContain('admittedEnterpriseProcedure("crm", "crm")');
+    expect(customers).toContain('admittedEnterpriseProcedure("logistics", "fleet")');
+    expect(customers).not.toContain('enterpriseProcedure("crm", "crm")');
+  });
+
+  it("requires logistics real-data routes to pass legal admission", () => {
+    const expected = [
+      ["shipments.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["drivers.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["vehicles.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["trips.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+    ] as const;
+    for (const [file, marker] of expected) {
+      const content = fs.readFileSync(path.join(process.cwd(), "server/routers", file), "utf8");
+      expect(content).toContain(marker);
+      expect(content).not.toContain('enterpriseProcedure("logistics", "fleet")');
+    }
+    const vehicles = fs.readFileSync(path.join(process.cwd(), "server/routers/vehicles.ts"), "utf8");
+    expect(vehicles).toContain('admittedEnterpriseAdminProcedure("logistics", "fleet")');
+    const trips = fs.readFileSync(path.join(process.cwd(), "server/routers/trips.ts"), "utf8");
+    expect(trips).toContain('admittedEnterpriseProcedure("logistics", "tracking")');
+  });
+
+  it("keeps external AI tenant-scoped, consent-gated, and independent from Manus Forge", () => {
+    const root = process.cwd();
+    const llm = fs.readFileSync(path.join(root, "server/_core/llm.ts"), "utf8");
+    const tenantLlm = fs.readFileSync(path.join(root, "server/_core/tenantLlm.ts"), "utf8");
+    const accounting = fs.readFileSync(path.join(root, "server/routers/accounting.ts"), "utf8");
+    const accountingUi = fs.readFileSync(path.join(root, "client/src/pages/sectors/AccountingAIUpload.tsx"), "utf8");
+    const legacyVoice = fs.readFileSync(path.join(root, "server/_core/voiceTranscription.ts"), "utf8");
+
+    expect(llm).not.toContain("forge.manus.im");
+    expect(llm).not.toContain("ENV.forgeApi");
+    expect(llm).toContain("HRB_LLM_API_URL");
+    expect(llm).toContain('hostname.includes("manus")');
+    expect(llm).toContain('hostname.includes("forge")');
+
+    expect(tenantLlm).toContain("assertTenantExternalAiEnabled");
+    expect(tenantLlm).toContain("assertUserConsent");
+    expect(tenantLlm).toContain('"ai_external_processing"');
+    expect(tenantLlm).toContain('hostname.includes("manus")');
+    expect(tenantLlm).toContain('hostname.includes("forge")');
+    expect(tenantLlm).toContain("api_key_encrypted");
+    expect(tenantLlm).toContain("monthly_budget_sar");
+
+    expect(accounting).toContain("invokeTenantLLM");
+    expect(accounting).toContain("assertExternalTextAllowed");
+    expect(accounting).toContain("allowExternalProcessing: z.literal(true)");
+    expect(accounting).not.toContain("invokeLLM({");
+    expect(accounting).toContain("تحليل صور المستندات عبر AI خارجي مغلق");
+
+    expect(accountingUi).toContain("allowExternalProcessing");
+    expect(accountingUi).toContain("أوافق صراحة");
+    expect(accountingUi).toContain("قيد التفعيل الآمن");
+
+    expect(legacyVoice).not.toContain("ENV.forgeApi");
+    expect(legacyVoice).toContain("LEGACY_FORGE_TRANSCRIPTION_DISABLED");
+  });
+
   it("requires a versioned and revocable consent model", () => {
     expect(CONSENT_POLICY_VERSION).toMatch(/^HRB-PDPL-/);
     const content = fs.readFileSync(path.join(process.cwd(), "server/_core/systemRouter.ts"), "utf8");

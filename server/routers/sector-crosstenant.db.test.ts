@@ -1,24 +1,14 @@
 /**
  * Cross-tenant admission proof for the logistics sector routers.
- *
- * Every existing isolation test in this repository asserts against source text or
- * a helper's return value: `tenant-isolation.test.ts` checks the shape of a tenant
- * key, `inventory.tenant-isolation.test.ts` greps for procedure names. None of
- * them executes a query. That is why the legal-data admission gate could never be
- * opened — its stated exit condition is "reads and writes are filtered by
- * ctx.tenantId and covered by cross-tenant tests", and no test in the tree
- * actually proved a query is filtered.
- *
- * This file supplies that proof by running the routers against a real PostgreSQL
- * database with two tenants holding deliberately colliding data, then asserting
- * that each caller sees only its own rows and cannot reach across by id.
- *
- * It skips when DATABASE_URL is absent so the unit suite stays hermetic, and it
- * cleans up the rows it creates.
+ * Runs against real disposable PostgreSQL with two admitted synthetic tenants.
  */
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { sql } from "drizzle-orm";
 import type { User } from "../../drizzle/schema";
+import {
+  approveSyntheticTenantForRealData,
+  removeSyntheticTenantRealDataAdmission,
+} from "../test/legalDataAdmissionFixture";
 
 const DB_URL = process.env.DATABASE_URL ?? "";
 const RUN = DB_URL.startsWith("postgres");
@@ -28,9 +18,6 @@ const TENANT_A = "burq-ghaith";
 const TENANT_B = "rival-logistics";
 
 function callerFor(tenantId: string): { ctx: { user: User } } {
-  // Only the fields the routers read: resolveTenantId consults tenantId, and the
-  // enterprise gate consults role. Nothing here grants a permission the real
-  // context would not.
   return {
     ctx: {
       user: {
@@ -57,11 +44,10 @@ d("cross-tenant admission — logistics sector, real database", () => {
       await db.execute(sql`
         INSERT INTO tenants (id, name, plan, is_active)
         VALUES (${t}, ${t}, 'full_platform', true)
-        ON CONFLICT (id) DO NOTHING`);
+        ON CONFLICT (id) DO UPDATE SET plan='full_platform', is_active=true`);
+      await approveSyntheticTenantForRealData(db, t);
     }
 
-    // Colliding names on purpose: if a query leaks, the assertions below cannot
-    // pass by accident on distinguishable data.
     for (const t of [TENANT_A, TENANT_B]) {
       const rows = await db.execute(sql`
         INSERT INTO customers (tenant_id, name, phone, status)
@@ -83,6 +69,10 @@ d("cross-tenant admission — logistics sector, real database", () => {
     for (const { table, id } of created.reverse()) {
       await db.execute(sql`DELETE FROM ${sql.raw(table)} WHERE id = ${id}`);
     }
+    for (const t of [TENANT_A, TENANT_B]) {
+      await removeSyntheticTenantRealDataAdmission(db, t);
+    }
+    await db.execute(sql`DELETE FROM tenants WHERE id IN (${TENANT_A}, ${TENANT_B})`);
   }, 60_000);
 
   it("customers.list returns only the caller's tenant", async () => {
@@ -125,11 +115,7 @@ d("cross-tenant admission — logistics sector, real database", () => {
     const foreignCustomerId = b.data[0].id;
     const asA = shipmentsRouter.createCaller(callerFor(TENANT_A).ctx as never);
     await expect(
-      asA.create({
-        customerId: foreignCustomerId,
-        originCity: "الرياض",
-        destinationCity: "جدة",
-      }),
+      asA.create({ customerId: foreignCustomerId, originCity: "الرياض", destinationCity: "جدة" }),
     ).rejects.toThrow();
   }, 60_000);
 
@@ -161,16 +147,8 @@ d("cross-tenant admission — logistics sector, real database", () => {
     for (const row of b.data) expect(idsA.has(row.id)).toBe(false);
   }, 60_000);
 
-  /**
-   * The dashboard is the highest-risk surface for a counting leak: it publishes
-   * aggregates, and an unscoped COUNT(*) discloses the size of another tenant's
-   * operation without returning a single row of it. Inference is disclosure.
-   */
   it("dashboard counts are scoped per tenant and never share a total", async () => {
     const { dashboardRouter } = await import("./dashboard");
-    // kpis returns the flat counts; stats returns the status breakdown, whose
-    // groups are null when the caller lacks the domain permission. The count is
-    // what can leak, so the count is what is asserted.
     const a = await dashboardRouter.createCaller(callerFor(TENANT_A).ctx as never).kpis();
     const b = await dashboardRouter.createCaller(callerFor(TENANT_B).ctx as never).kpis();
     expect(typeof a.shipments).toBe("number");
@@ -190,8 +168,6 @@ d("cross-tenant admission — logistics sector, real database", () => {
     const noTenant = {
       user: { id: 9_003, openId: "test:none", role: "admin", tenantId: "default", status: "active" } as unknown as User,
     };
-    await expect(
-      customersRouter.createCaller(noTenant as never).list({ page: 1, limit: 10 }),
-    ).rejects.toThrow();
+    await expect(customersRouter.createCaller(noTenant as never).list({ page: 1, limit: 10 })).rejects.toThrow();
   }, 60_000);
 });

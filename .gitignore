@@ -1,6 +1,13 @@
 .env
 .env.*
 !.env.example
+.ssh/
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
 __pycache__/
 *.pyc
 .venv/
@@ -13,8 +20,6 @@ build/
 .vscode/
 *.log
 storage/uploads/
-*.key
-*.pem
 secrets*
 credentials*
 *.tar

@@ -4,17 +4,13 @@ import { TRPCError } from "@trpc/server";
 import { and, eq, sql } from "drizzle-orm";
 import { drivers, vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
-const fleetProcedure = enterpriseProcedure("logistics", "fleet");
+const fleetProcedure = admittedEnterpriseProcedure("logistics", "fleet");
 
 async function assertVehicleInTenant(
   db: NonNullable<Awaited<ReturnType<typeof getDb>>>,
-  // The tenant contract is a string throughout: tenants.id and the tenant_id
-  // column on 40-odd tables are varchar. This guard — which is what stops a
-  // driver being assigned to another organisation's vehicle — could not compile
-  // while its signature still expected a number.
   tenantId: string,
   vehicleId: number,
 ) {
@@ -33,13 +29,6 @@ async function assertVehicleInTenant(
 }
 
 export const driversRouter = router({
-  /**
-   * Paginated list. The client sends { page, limit, search, status } and renders
-   * a page count from data.total, so returning a bare array left every list screen
-   * blank with a NaN pager. Filters and count share one predicate whose first
-   * clause is the tenant, so the row set and the total agree and neither can widen
-   * past the caller's organisation.
-   */
   list: fleetProcedure
     .input(listInput)
     .query(async ({ ctx, input }) => {
@@ -95,7 +84,6 @@ export const driversRouter = router({
         await assertVehicleInTenant(db, tenantId, input.assignedVehicleId);
       }
 
-      // insertId is a MySQL result property; PostgreSQL returns the row.
       const inserted = await db
         .insert(drivers)
         .values({ ...input, tenantId })

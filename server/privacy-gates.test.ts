@@ -60,10 +60,22 @@ describe("HRB privacy, admission, isolation, and private-source gates", () => {
     expect(customers).not.toContain('enterpriseProcedure("crm", "crm")');
   });
 
-  it("requires shipment routes to pass legal admission before real-data access", () => {
-    const shipments = fs.readFileSync(path.join(process.cwd(), "server/routers/shipments.ts"), "utf8");
-    expect(shipments).toContain('admittedEnterpriseProcedure("logistics", "fleet")');
-    expect(shipments).not.toContain('enterpriseProcedure("logistics", "fleet")');
+  it("requires logistics real-data routes to pass legal admission", () => {
+    const expected = [
+      ["shipments.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["drivers.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["vehicles.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["trips.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+    ] as const;
+    for (const [file, marker] of expected) {
+      const content = fs.readFileSync(path.join(process.cwd(), "server/routers", file), "utf8");
+      expect(content).toContain(marker);
+      expect(content).not.toContain('enterpriseProcedure("logistics", "fleet")');
+    }
+    const vehicles = fs.readFileSync(path.join(process.cwd(), "server/routers/vehicles.ts"), "utf8");
+    expect(vehicles).toContain('admittedEnterpriseAdminProcedure("logistics", "fleet")');
+    const trips = fs.readFileSync(path.join(process.cwd(), "server/routers/trips.ts"), "utf8");
+    expect(trips).toContain('admittedEnterpriseProcedure("logistics", "tracking")');
   });
 
   it("requires a versioned and revocable consent model", () => {

@@ -7,6 +7,7 @@ import { getDb } from "./db";
 import { appRouter } from "./routers";
 
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
+const previousPlatformOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -48,12 +49,25 @@ function hashEntry(
 }
 
 describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
-  let db: Database;
-  let owner: User;
-  let otherTenantUser: User;
+  let db: Database | null = null;
+  let owner: User | null = null;
+  let otherTenantUser: User | null = null;
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
   const tenantA = `oadm-a-${suffix}`.slice(0, 63);
   const tenantB = `oadm-b-${suffix}`.slice(0, 63);
+
+  const database = (): Database => {
+    if (!db) throw new Error("PostgreSQL fixture is not initialized");
+    return db;
+  };
+  const ownerUser = (): User => {
+    if (!owner) throw new Error("Owner fixture is not initialized");
+    return owner;
+  };
+  const secondUser = (): User => {
+    if (!otherTenantUser) throw new Error("Second tenant fixture is not initialized");
+    return otherTenantUser;
+  };
 
   beforeAll(async () => {
     const maybeDb = await getDb();
@@ -87,16 +101,19 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
   });
 
   afterAll(async () => {
-    if (!db) return;
-    await db.execute(sql`DELETE FROM owner_onboarding_drafts WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-    await db.execute(sql`DELETE FROM owner_data_admissions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-    await db.execute(sql`DELETE FROM audit_trail WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-    await db.execute(sql`DELETE FROM users WHERE id IN (${owner?.id ?? -1}, ${otherTenantUser?.id ?? -1})`);
-    await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
+    if (db) {
+      await db.execute(sql`DELETE FROM owner_onboarding_drafts WHERE tenant_id IN (${tenantA}, ${tenantB})`);
+      await db.execute(sql`DELETE FROM owner_data_admissions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
+      await db.execute(sql`DELETE FROM audit_trail WHERE tenant_id IN (${tenantA}, ${tenantB})`);
+      await db.execute(sql`DELETE FROM users WHERE id IN (${owner?.id ?? -1}, ${otherTenantUser?.id ?? -1})`);
+      await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
+    }
+    if (previousPlatformOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS;
+    else process.env.PLATFORM_OWNER_USER_IDS = previousPlatformOwnerIds;
   });
 
   it("fails closed before owner-data admission is granted", async () => {
-    const caller = appRouter.createCaller(makeContext(owner));
+    const caller = appRouter.createCaller(makeContext(ownerUser()));
     const status = await caller.ownerAdmission.status();
     expect(status.active).toBe(false);
     await expect(caller.ownerAdmission.loadDraft({ sectionKey: "business_profile" }))
@@ -104,7 +121,7 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
   });
 
   it("lets only the platform owner grant the current identity and records the grant", async () => {
-    const caller = appRouter.createCaller(makeContext(owner));
+    const caller = appRouter.createCaller(makeContext(ownerUser()));
     const granted = await caller.ownerAdmission.grantSelf({ ttlHours: 2 });
     expect(granted.active).toBe(true);
     expect(granted.purposes).toEqual(expect.arrayContaining([
@@ -112,13 +129,13 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
       "owner.data.write",
       "owner.data.submit",
     ]));
-
     const status = await caller.ownerAdmission.status();
     expect(status.active).toBe(true);
   });
 
   it("ignores an injected body tenantId and persists under the server-verified tenant", async () => {
-    const caller = appRouter.createCaller(makeContext(owner));
+    const currentOwner = ownerUser();
+    const caller = appRouter.createCaller(makeContext(currentOwner));
     const saved = await caller.ownerAdmission.saveDraft({
       sectionKey: "business_profile",
       payload: { legalNameAr: "مؤسسة اختبار العزل" },
@@ -126,19 +143,21 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
     } as never);
 
     expect(saved.tenantId).toBe(tenantA);
-    expect(saved.actorId).toBe(owner.id);
+    expect(saved.actorId).toBe(currentOwner.id);
     expect(saved.version).toBe(1);
   });
 
   it("keeps the same section invisible across tenants even after the second user is admitted", async () => {
-    const ownerCaller = appRouter.createCaller(makeContext(owner));
+    const currentOwner = ownerUser();
+    const currentOther = secondUser();
+    const ownerCaller = appRouter.createCaller(makeContext(currentOwner));
     await ownerCaller.ownerAdmission.grantUser({
       tenantId: tenantB,
-      userId: otherTenantUser.id,
+      userId: currentOther.id,
       ttlHours: 2,
     });
 
-    const otherCaller = appRouter.createCaller(makeContext(otherTenantUser));
+    const otherCaller = appRouter.createCaller(makeContext(currentOther));
     const otherDraft = await otherCaller.ownerAdmission.loadDraft({ sectionKey: "business_profile" });
     expect(otherDraft).toBeNull();
 
@@ -147,7 +166,7 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
   });
 
   it("enforces optimistic versioning and locks a submitted section", async () => {
-    const caller = appRouter.createCaller(makeContext(owner));
+    const caller = appRouter.createCaller(makeContext(ownerUser()));
     const v1 = await caller.ownerAdmission.loadDraft({ sectionKey: "business_profile" });
     expect(v1?.version).toBe(1);
 
@@ -178,7 +197,7 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
   });
 
   it("writes a canonical tamper-evident audit chain for owner-admission events", async () => {
-    const result = await db.execute(sql`
+    const result = await database().execute(sql`
       SELECT action, entity_type, entity_id, actor_id, hash_chain
         FROM audit_trail
        WHERE tenant_id = ${tenantA}

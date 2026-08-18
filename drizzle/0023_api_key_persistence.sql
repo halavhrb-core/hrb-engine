@@ -14,7 +14,7 @@
 --     own oldest evidence, which PDPL accountability does not allow.
 --
 -- The table already carries name, key_hash, key_hint, scopes, is_active,
--- expires_at, last_used_at and created_by. Five columns are missing, added here.
+-- expires_at, last_used_at and created_by. Six columns are missing, added here.
 --
 -- Two deliberate choices:
 --   * `key_hash` stays a hash. A hash cannot be turned back into a key, so a
@@ -25,6 +25,9 @@
 --
 -- Idempotent: IF NOT EXISTS throughout.
 
+-- Both API-key routers persist and display a short non-secret prefix. Legacy rows
+-- predate that contract, so they receive a harmless placeholder until rotated.
+ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS key_prefix varchar(12) DEFAULT 'legacy' NOT NULL;
 ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS provider varchar(64) DEFAULT 'hrb-internal' NOT NULL;
 ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS environment varchar(16) DEFAULT 'production' NOT NULL;
 ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS rate_limit integer DEFAULT 1000 NOT NULL;

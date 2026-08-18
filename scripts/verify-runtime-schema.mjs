@@ -37,6 +37,20 @@ const REQUIRED_COLUMNS = {
     "data_residency_reviewed",
   ],
   consent_events: ["tenant_id", "user_id", "purpose", "policy_version", "status", "created_at"],
+  api_keys: [
+    "tenant_id",
+    "name",
+    "key_hash",
+    "key_prefix",
+    "key_hint",
+    "scopes",
+    "is_active",
+    "provider",
+    "environment",
+    "rate_limit",
+    "encrypted_key",
+    "rotation_count",
+  ],
 };
 
 const client = new Client({ connectionString: DATABASE_URL });

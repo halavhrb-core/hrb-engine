@@ -46,11 +46,16 @@ MS_TENANT_ID="$(read_env MICROSOFT_TENANT_ID || true)"
 MS_CLIENT_SECRET="$(read_env MICROSOFT_CLIENT_SECRET || true)"
 OWNER_EMAILS="$(read_env OWNER_MICROSOFT_EMAILS || true)"
 DEFAULT_TENANT_ID="$(read_env DEFAULT_TENANT_ID || true)"
+HRB_ENCRYPTION_KEY_VALUE="$(read_env HRB_ENCRYPTION_KEY || true)"
+HRB_SECRET_ENCRYPTION_KEY_VALUE="$(read_env HRB_SECRET_ENCRYPTION_KEY || true)"
 
 [ "${#JWT_SECRET_VALUE}" -ge 32 ] || { echo 'FAIL=JWT_SECRET_NOT_READY'; exit 65; }
 printf '%s' "$DATABASE_URL_VALUE" | grep -Eq '^postgres(ql)?://' || { echo 'FAIL=DATABASE_URL_NOT_POSTGRESQL'; exit 65; }
 printf '%s' "$MAP_BROWSER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_BROWSER_KEY_NOT_READY'; exit 65; }
 printf '%s' "$MAP_SERVER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_SERVER_KEY_NOT_READY'; exit 65; }
+printf '%s' "$HRB_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo 'FAIL=HRB_ENCRYPTION_KEY_NOT_READY'; exit 65; }
+printf '%s' "$HRB_SECRET_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo 'FAIL=HRB_SECRET_ENCRYPTION_KEY_NOT_READY'; exit 65; }
+echo 'SECRET_ENCRYPTION_KEYS=READY'
 echo 'RUNTIME_PREFLIGHT=PASS'
 
 S3_READY=1

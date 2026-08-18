@@ -13,10 +13,12 @@ describe("sovereign bridge and intake UI", () => {
     expect(source).toContain("سجل سيادي ثابت");
   });
 
-  it("does not send intake data to the removed legacy API contract", () => {
+  it("uses the canonical server-backed owner admission contract", () => {
     const source = read("client/src/components/OnboardingWizardV56.tsx");
     expect(source).not.toContain("/dashboard/onboarding/");
     expect(source).not.toContain("api.post(");
-    expect(source).toContain("عقد استيعاب خادمي");
+    expect(source).toContain("trpc.ownerAdmission.saveDraft");
+    expect(source).toContain("trpc.ownerAdmission.submitDraft");
+    expect(source).toContain("trpc.ownerAdmission.grantSelf");
   });
 });

@@ -125,8 +125,13 @@ MIGRATION_FAILURES=0
 # identifiers in backticks, and matching those made the detector reject its own
 # documentation.
 is_legacy_mysql() {
-  sed -e 's/--.*$//' -e '/^[[:space:]]*$/d' "$1" \
-    | grep -qiE '`[A-Za-z_][A-Za-z0-9_]*`|MODIFY[[:space:]]+COLUMN|ENGINE[[:space:]]*=|AUTO_INCREMENT'
+  local sql_without_comments
+  # Do not use `sed | grep -q` here while pipefail is enabled. On large MySQL
+  # migrations grep exits after the first match, sed receives SIGPIPE, and the
+  # pipeline incorrectly returns non-zero even though a MySQL token was found.
+  sql_without_comments="$(sed -e 's/--.*$//' -e '/^[[:space:]]*$/d' "$1")"
+  grep -qiE '`[A-Za-z_][A-Za-z0-9_]*`|MODIFY[[:space:]]+COLUMN|ENGINE[[:space:]]*=|AUTO_INCREMENT' \
+    <<<"$sql_without_comments"
 }
 
 run_migration() {

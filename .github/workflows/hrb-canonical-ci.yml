@@ -87,6 +87,8 @@ jobs:
         run: ./scripts/provision-test-database.sh
       - name: Typecheck
         run: pnpm check
+      - name: Owner admission live PostgreSQL gate
+        run: pnpm exec vitest run server/owner-admission.integration.test.ts
       - name: Unit and integration tests
         run: pnpm test
       - name: Production build

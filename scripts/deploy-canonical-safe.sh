@@ -150,6 +150,7 @@ MIGRATIONS=(
   drizzle/0022_ai_provider_governance_columns.sql
   drizzle/0023_api_key_persistence.sql
   drizzle/0024_shipment_structured_fields.sql
+  drizzle/0025_owner_real_data_admission.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -162,17 +163,19 @@ apply_migrations_sequentially() {
 }
 
 assert_schema() {
-  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns
+  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
   [ "$tables" -ge 90 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
   [ "$gates" = '1:1:1:1:1:1:1' ] || { echo "FAIL=SCHEMA_GATES:$target_db:$gates"; return 1; }
   ai_provider_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('display_name','monthly_budget_sar');")"
   [ "$ai_provider_required_columns" = '2' ] || { echo "FAIL=AI_PROVIDER_SCHEMA:$target_db:$ai_provider_required_columns"; return 1; }
-  api_key_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='api_keys' and column_name in ('provider','environment','rate_limit','encrypted_key','rotation_count');")"
-  [ "$api_key_required_columns" = '5' ] || { echo "FAIL=API_KEY_SCHEMA:$target_db:$api_key_required_columns"; return 1; }
+  api_key_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='api_keys' and column_name in ('key_prefix','provider','environment','rate_limit','encrypted_key','rotation_count');")"
+  [ "$api_key_required_columns" = '6' ] || { echo "FAIL=API_KEY_SCHEMA:$target_db:$api_key_required_columns"; return 1; }
   shipment_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='shipments' and column_name in ('origin_city','origin_address','origin_lat','origin_lng','destination_city','destination_address','destination_lat','destination_lng','cargo_description','pieces_count','price');")"
   [ "$shipment_required_columns" = '11' ] || { echo "FAIL=SHIPMENT_SCHEMA:$target_db:$shipment_required_columns"; return 1; }
+  owner_admission_required_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('owner_data_admissions','owner_onboarding_drafts');")"
+  [ "$owner_admission_required_tables" = '2' ] || { echo "FAIL=OWNER_ADMISSION_SCHEMA:$target_db:$owner_admission_required_tables"; return 1; }
   printf '%s' "$tables"
 }
 

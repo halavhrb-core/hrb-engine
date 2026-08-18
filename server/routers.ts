@@ -32,6 +32,7 @@ import { storagePresignRouter } from "./routers/storagePresign";
 import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
 import { chartOfAccountsRouter } from './routers/chartOfAccounts';
+import { ownerAdmissionRouter } from './routers/ownerAdmission';
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -106,6 +107,7 @@ export const appRouter = router({
   insuranceClaims: insuranceClaimsRouter,
   modules: modulesRouter,
   auditLogs: auditLogsRouter,
+  ownerAdmission: ownerAdmissionRouter,
 
   employees: router({
     list: publicProcedure

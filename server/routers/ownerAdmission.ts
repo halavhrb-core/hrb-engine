@@ -93,19 +93,21 @@ function mapDraft(row: DraftRow): OwnerDraft {
   };
 }
 
+/** Must stay byte-compatible with server/routers/auditLogs.ts::computeHash. */
 function computeAuditHash(
-  previousHash: string,
-  event: Record<string, unknown>,
+  prevHash: string,
+  entry: { action: string; entityType: string; entityId: string | null; userId: string },
 ): string {
   return createHash("sha256")
-    .update(JSON.stringify({ previousHash, ...event }))
-    .digest("hex");
+    .update(JSON.stringify({ prevHash, ...entry }))
+    .digest("hex")
+    .slice(0, 64);
 }
 
 /**
  * Append to the canonical audit_trail hash chain.
- * A per-tenant PostgreSQL advisory transaction lock prevents two concurrent
- * owner-admission events from selecting the same chain head.
+ * A per-tenant transaction advisory lock makes selecting + appending the chain
+ * head serial for this tenant, preventing concurrent owner events from forking it.
  */
 async function appendAudit(
   tx: Transaction,
@@ -119,7 +121,6 @@ async function appendAudit(
   },
 ): Promise<void> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${input.tenantId}))`);
-
   const previous = await tx.execute(sql`
     SELECT hash_chain
       FROM audit_trail
@@ -129,24 +130,23 @@ async function appendAudit(
      LIMIT 1
   `);
   const previousRow = previous.rows[0] as { hash_chain?: string | null } | undefined;
-  const previousHash = previousRow?.hash_chain ?? "0".repeat(64);
-  const event = {
+  const prevHash = previousRow?.hash_chain ?? "0".repeat(64);
+  const entityId = input.entityId ?? null;
+  const userId = String(input.actorId);
+  const hash = computeAuditHash(prevHash, {
     action: input.action,
     entityType: "owner_onboarding",
-    entityId: input.entityId ?? null,
-    actorId: input.actorId,
-    correlationId: input.correlationId,
-    metadata: input.metadata ?? {},
-  };
-  const hash = computeAuditHash(previousHash, event);
+    entityId,
+    userId,
+  });
   const metadataJson = JSON.stringify(input.metadata ?? {});
 
   await tx.execute(sql`
     INSERT INTO audit_trail
       (tenant_id, actor_id, action, entity_type, entity_id, new_value, correlation_id, hash_chain)
     VALUES
-      (${input.tenantId}, ${String(input.actorId)}, ${input.action}, 'owner_onboarding',
-       ${input.entityId ?? null}, ${metadataJson}::jsonb, ${input.correlationId}, ${hash})
+      (${input.tenantId}, ${userId}, ${input.action}, 'owner_onboarding',
+       ${entityId}, ${metadataJson}::jsonb, ${input.correlationId}, ${hash})
   `);
 }
 
@@ -187,12 +187,7 @@ function ownerAdmissionProcedure(purpose: OwnerPurpose) {
       Number(ctx.user.id),
       purpose,
     );
-    return next({
-      ctx: {
-        ...ctx,
-        ownerAdmission: admission,
-      },
-    });
+    return next({ ctx: { ...ctx, ownerAdmission: admission } });
   });
 }
 
@@ -209,7 +204,6 @@ async function grantAdmission(
 ): Promise<AdmissionRow> {
   return db.transaction(async tx => {
     const purposeCsv = input.purposes.join(",");
-    const correlationId = `owner_${randomUUID()}`;
     const result = await tx.execute(sql`
       INSERT INTO owner_data_admissions
         (tenant_id, granted_by, granted_to, purposes, legal_basis, expires_at)
@@ -224,13 +218,12 @@ async function grantAdmission(
     if (!row) {
       throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "تعذر إنشاء قبول بيانات المالك" });
     }
-
     await appendAudit(tx, {
       tenantId: input.tenantId,
       actorId: input.grantedBy,
       action: "owner_data_admission_granted",
       entityId: String(row.admission_id),
-      correlationId,
+      correlationId: `owner_${randomUUID()}`,
       metadata: {
         grantedTo: input.grantedTo,
         purposes: input.purposes,
@@ -256,16 +249,15 @@ export const ownerAdmissionRouter = router({
     `);
     const rows = result.rows as unknown as Array<Pick<AdmissionRow,
       "admission_id" | "purposes" | "legal_basis" | "created_at" | "expires_at">>;
-    const purposes = Array.from(new Set(rows.flatMap(row => row.purposes ?? [])));
     return {
       active: rows.length > 0,
-      purposes,
+      purposes: Array.from(new Set(rows.flatMap(row => row.purposes ?? []))),
       expiresAt: rows[0]?.expires_at ?? null,
       legalBasis: rows[0]?.legal_basis ?? null,
     };
   }),
 
-  /** Platform owner can authorize the current signed-in identity without exposing tenantId in the request body. */
+  /** No tenantId in the request body: it is derived from the signed session. */
   grantSelf: platformOwnerProcedure
     .input(z.object({
       purposes: z.array(ownerPurposeSchema).min(1).max(OWNER_PURPOSES.length).default([...OWNER_PURPOSES]),
@@ -274,16 +266,18 @@ export const ownerAdmissionRouter = router({
     }).optional())
     .mutation(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
-      const ttlHours = input?.ttlHours
+      const configuredTtl = input?.ttlHours
         ?? Number.parseInt(process.env.HRB_ADMISSION_DEFAULT_TTL_HOURS ?? "24", 10);
-      const safeTtl = Number.isFinite(ttlHours) && ttlHours >= 1 && ttlHours <= 168 ? ttlHours : 24;
+      const ttlHours = Number.isFinite(configuredTtl) && configuredTtl >= 1 && configuredTtl <= 168
+        ? configuredTtl
+        : 24;
       const tenantId = resolveTenantId(ctx.user);
       const row = await grantAdmission(db, {
         tenantId,
         grantedBy: Number(ctx.user.id),
         grantedTo: Number(ctx.user.id),
         purposes: input?.purposes ?? OWNER_PURPOSES,
-        ttlHours: safeTtl,
+        ttlHours,
         legalBasis: input?.legalBasis ?? "owner_onboarding_authorization",
       });
       return {
@@ -294,7 +288,7 @@ export const ownerAdmissionRouter = router({
       };
     }),
 
-  /** Explicit cross-tenant administration; target identity must already belong to the selected tenant. */
+  /** Explicit platform-owner administration. The target must be a member of the target tenant. */
   grantUser: platformOwnerProcedure
     .input(z.object({
       tenantId: z.string().trim().min(1).max(64),
@@ -306,18 +300,14 @@ export const ownerAdmissionRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       const membership = await db.execute(sql`
-        SELECT id
-          FROM users
+        SELECT id FROM users
          WHERE id = ${input.userId}
            AND tenant_id = ${input.tenantId}
            AND status = 'active'
          LIMIT 1
       `);
       if (!membership.rows[0]) {
-        throw new TRPCError({
-          code: "NOT_FOUND",
-          message: "المستخدم النشط غير مرتبط بالمؤسسة المحددة",
-        });
+        throw new TRPCError({ code: "NOT_FOUND", message: "المستخدم النشط غير مرتبط بالمؤسسة المحددة" });
       }
       const row = await grantAdmission(db, {
         tenantId: input.tenantId,
@@ -350,13 +340,12 @@ export const ownerAdmissionRouter = router({
            LIMIT 1
         `);
         const row = result.rows[0] as unknown as DraftRow | undefined;
-        const correlationId = `owner_${randomUUID()}`;
         await appendAudit(tx, {
           tenantId: ctx.tenantId,
           actorId: Number(ctx.user.id),
           action: "owner_onboarding_draft_read",
           entityId: row ? String(row.draft_id) : null,
-          correlationId,
+          correlationId: `owner_${randomUUID()}`,
           metadata: { sectionKey: input.sectionKey, found: Boolean(row) },
         });
         return row ? mapDraft(row) : null;
@@ -407,7 +396,6 @@ export const ownerAdmissionRouter = router({
         const existing = existingResult.rows[0] as
           | { draft_id: string; version: number; submitted_at: Date | null }
           | undefined;
-
         if (existing?.submitted_at) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
@@ -421,19 +409,14 @@ export const ownerAdmissionRouter = router({
           });
         }
         if (!existing && input.expectedVersion !== undefined) {
-          throw new TRPCError({
-            code: "CONFLICT",
-            message: "المسودة المتوقعة غير موجودة؛ أعد تحميل القسم قبل الحفظ",
-          });
+          throw new TRPCError({ code: "CONFLICT", message: "المسودة المتوقعة غير موجودة؛ أعد تحميل القسم قبل الحفظ" });
         }
 
         const payloadJson = JSON.stringify(input.payload);
         const savedResult = existing
           ? await tx.execute(sql`
               UPDATE owner_onboarding_drafts
-                 SET payload = ${payloadJson}::jsonb,
-                     version = version + 1,
-                     updated_at = NOW()
+                 SET payload = ${payloadJson}::jsonb, version = version + 1, updated_at = NOW()
                WHERE tenant_id = ${ctx.tenantId}
                  AND actor_id = ${Number(ctx.user.id)}
                  AND section_key = ${input.sectionKey}
@@ -441,10 +424,8 @@ export const ownerAdmissionRouter = router({
                          version, created_at, updated_at, submitted_at
             `)
           : await tx.execute(sql`
-              INSERT INTO owner_onboarding_drafts
-                (tenant_id, actor_id, section_key, payload)
-              VALUES
-                (${ctx.tenantId}, ${Number(ctx.user.id)}, ${input.sectionKey}, ${payloadJson}::jsonb)
+              INSERT INTO owner_onboarding_drafts (tenant_id, actor_id, section_key, payload)
+              VALUES (${ctx.tenantId}, ${Number(ctx.user.id)}, ${input.sectionKey}, ${payloadJson}::jsonb)
               RETURNING draft_id::text, tenant_id, actor_id, section_key, payload,
                         version, created_at, updated_at, submitted_at
             `);
@@ -466,10 +447,7 @@ export const ownerAdmissionRouter = router({
     }),
 
   submitDraft: ownerAdmissionProcedure("owner.data.submit")
-    .input(z.object({
-      sectionKey: draftSectionSchema,
-      version: z.number().int().positive(),
-    }))
+    .input(z.object({ sectionKey: draftSectionSchema, version: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       return db.transaction(async tx => {

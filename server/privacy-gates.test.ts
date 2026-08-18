@@ -60,6 +60,12 @@ describe("HRB privacy, admission, isolation, and private-source gates", () => {
     expect(customers).not.toContain('enterpriseProcedure("crm", "crm")');
   });
 
+  it("requires shipment routes to pass legal admission before real-data access", () => {
+    const shipments = fs.readFileSync(path.join(process.cwd(), "server/routers/shipments.ts"), "utf8");
+    expect(shipments).toContain('admittedEnterpriseProcedure("logistics", "fleet")');
+    expect(shipments).not.toContain('enterpriseProcedure("logistics", "fleet")');
+  });
+
   it("requires a versioned and revocable consent model", () => {
     expect(CONSENT_POLICY_VERSION).toMatch(/^HRB-PDPL-/);
     const content = fs.readFileSync(path.join(process.cwd(), "server/_core/systemRouter.ts"), "utf8");

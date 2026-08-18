@@ -65,13 +65,17 @@ export DATABASE_URL="postgresql://hrb:${TEST_PASSWORD}@127.0.0.1:${PORT}/hrb_tes
 
 mapfile -t JOURNAL_TAGS < <(node -e 'const j=require("./drizzle/meta/_journal.json"); for(const e of j.entries) console.log(e.tag)')
 
+# Do not use grep -q behind a producer while pipefail is enabled. grep -q exits
+# after the first match, which can SIGPIPE the producer and falsely classify a
+# legacy MySQL migration as PostgreSQL. Consume the full stream instead.
 is_legacy_mysql() {
   sed -e 's/--.*$//' -e '/^[[:space:]]*$/d' "$1" \
-    | grep -qiE '`[A-Za-z_][A-Za-z0-9_]*`|MODIFY[[:space:]]+COLUMN|ENGINE[[:space:]]*=|AUTO_INCREMENT'
+    | grep -iE '`[A-Za-z_][A-Za-z0-9_]*`|MODIFY[[:space:]]+COLUMN|ENGINE[[:space:]]*=|AUTO_INCREMENT|ON[[:space:]]+UPDATE[[:space:]]+CURRENT_TIMESTAMP' \
+      >/dev/null
 }
 
 is_journalled() {
-  printf '%s\n' "${JOURNAL_TAGS[@]}" | grep -qx "$1"
+  printf '%s\n' "${JOURNAL_TAGS[@]}" | grep -x "$1" >/dev/null
 }
 
 apply_one() {

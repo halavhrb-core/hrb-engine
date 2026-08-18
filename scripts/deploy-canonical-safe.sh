@@ -91,6 +91,9 @@ test -d dist/public
 # the runtime service executes as the unprivileged hrb-platform user. Make only
 # the immutable application artifacts readable/traversable before switching the
 # live symlink; secrets remain outside these directories.
+# The release root itself may have been created under umask 077 by the caller.
+# Runtime services need traverse permission to reach dist; no secret files live here.
+chmod a+rx "$RELEASE"
 chmod -R a+rX dist node_modules
 RUNTIME_USER="$(systemctl show hrb-platform -p User --value 2>/dev/null || true)"
 [ -n "$RUNTIME_USER" ] || RUNTIME_USER=root

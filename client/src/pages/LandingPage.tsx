@@ -1,157 +1,44 @@
-import { useLocation } from "wouter";
-import { Truck, ShoppingCart, Wrench, BarChart3, Factory, Users, Zap, ChevronLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, BarChart3, Building2, LayoutGrid, LogIn, ShoppingCart, Truck, Users, Warehouse, Zap } from "lucide-react";
 
 const SECTORS = [
-  {
-    id: "logistics", label: "اللوجستيات والنقل",
-    desc: ["الرحلات", "الشحنات", "الأسطول", "التتبع المباشر", "السائقون", "طلبات النقل", "المصروفات"],
-    icon: Truck, bg: "bg-blue-600", path: "/sectors/logistics",
-  },
-  {
-    id: "retail", label: "السوبرماركت والتجزئة",
-    desc: ["نقطة بيع (كاشير)", "إدارة المخزون", "الباركود والأصناف", "العروض والخصومات", "التقارير اليومية", "ولاء العملاء"],
-    icon: ShoppingCart, bg: "bg-green-600", path: "/sectors/retail",
-  },
-  {
-    id: "inventory", label: "المستودعات والمخزون",
-    desc: ["أوامر الشراء", "حركات المخزون", "قطع الغيار", "الجرد", "المحاسبة", "الراكد", "العملاء", "الفواتير", "الإعدادات", "التقارير"],
-    icon: Wrench, bg: "bg-orange-600", path: "/sectors/inventory",
-  },
-  {
-    id: "hr", label: "الموارد البشرية",
-    desc: ["الموظفون", "الحضور", "الرواتب", "الإجازات", "التوظيف", "التقييم"],
-    icon: Users, bg: "bg-purple-600", path: "/sectors/hr",
-  },
-  {
-    id: "accounting", label: "المحاسبة والمالية",
-    desc: ["دفتر الأستاذ", "القيود اليومية", "ZATCA", "الميزانية", "التقارير المالية", "مراكز التكلفة"],
-    icon: BarChart3, bg: "bg-amber-600", path: "/sectors/accounting",
-  },
-  {
-    id: "projects", label: "المشاريع والمقاولات",
-    desc: ["جداول الكميات BOQ", "الجدول الزمني", "المطالبات", "الجودة والسلامة"],
-    icon: Factory, bg: "bg-rose-600", path: "/sectors/projects",
-  },
-];
+  { id: "logistics", name: "اللوجستيات والنقل", tagline: "إدارة الأساطيل والشحنات والرحلات", modules: ["الرحلات", "الشحنات", "الأسطول", "التتبع المباشر", "السائقون", "طلبات النقل", "المصروفات"], icon: Truck, tone: "bg-blue-600", path: "/sectors/logistics" },
+  { id: "retail", name: "السوبرماركت والتجزئة", tagline: "نقاط البيع والعروض وولاء العملاء", modules: ["نقطة بيع (كاشير)", "إدارة المخزون", "الباركود والأصناف", "العروض والخصومات", "التقارير اليومية", "ولاء العملاء"], icon: ShoppingCart, tone: "bg-emerald-600", path: "/sectors/retail" },
+  { id: "warehouse", name: "المستودعات والمخزون", tagline: "المشتريات والجرد وقطع الغيار", modules: ["أوامر الشراء", "حركات المخزون", "قطع الغيار", "الجرد", "المحاسبة", "الراكد", "العملاء", "الفواتير", "الإعدادات", "التقارير"], icon: Warehouse, tone: "bg-orange-600", path: "/sectors/warehouse" },
+  { id: "hr", name: "الموارد البشرية", tagline: "دورة حياة الموظف من التوظيف للرواتب", modules: ["الموظفون", "الحضور", "الرواتب", "الإجازات", "التوظيف", "التقييم"], icon: Users, tone: "bg-violet-600", path: "/sectors/hr" },
+  { id: "finance", name: "المحاسبة والمالية", tagline: "دفاتر متوافقة مع فاتورة ZATCA", modules: ["دفتر الأستاذ", "القيود اليومية", "ZATCA", "الميزانية", "التقارير المالية", "مراكز التكلفة"], icon: BarChart3, tone: "bg-amber-600", path: "/sectors/finance" },
+  { id: "projects", name: "المشاريع والمقاولات", tagline: "من جداول الكميات حتى المستخلصات", modules: ["جداول الكميات BOQ", "الجدول الزمني", "المطالبات", "الجودة والسلامة"], icon: Building2, tone: "bg-rose-600", path: "/sectors/projects" },
+] as const;
 
-const BOTTOM_NAV = [
-  { emoji: "🏠", label: "الرئيسية", path: "/" },
-  { emoji: "📦", label: "المخزون", path: "/sectors/inventory" },
-  { emoji: "🚛", label: "اللوجستيات", path: "/sectors/logistics" },
-  { emoji: "🔧", label: "الصيانة", path: "/sectors/maintenance" },
-  { emoji: "🛒", label: "التجزئة", path: "/sectors/retail" },
-  { emoji: "⚡", label: "المزيد", path: "/hub" },
-];
-
-function LiveTicker() {
-  const items = [
-    "🔐 دخول آمن إلى منصة HRB",
-    "📍 الرياض — المملكة العربية السعودية",
-  ];
-  return (
-    <div className="bg-blue-50 border-b border-blue-100 py-1.5 overflow-hidden">
-      <div className="flex gap-10 animate-[ticker_20s_linear_infinite] whitespace-nowrap px-4">
-        {[...items, ...items].map((item, i) => (
-          <span key={i} className="text-xs text-blue-700 font-medium shrink-0">{item}</span>
-        ))}
+type Props = { onEnter?: () => void };
+export default function LandingPage({ onEnter }: Props) {
+  const navigate = useNavigate();
+  const go = (path: string) => { onEnter?.(); navigate(path); };
+  return <div className="min-h-screen bg-background text-foreground" dir="rtl">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-primary"><Zap className="size-5 text-primary-foreground" /></div><div><p className="text-sm font-extrabold">منصة HRB</p><p className="text-xs text-muted-foreground">نظام تشغيلي موحّد للأعمال</p></div></div>
+        <button type="button" onClick={() => go("/login")} className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background"><LogIn className="size-4" />دخول المنصة</button>
       </div>
-    </div>
-  );
-}
-
-/**
- * App renders this with onEnter and owns the showLanding state, but the page navigated
- * through its own router hook without telling the parent, so showLanding stayed true and
- * the landing page could reappear over a route the user had already reached. The callback
- * is invoked alongside every navigation away from here.
- */
-type LandingPageProps = {
-  onEnter?: () => void;
-};
-
-export default function LandingPage({ onEnter }: LandingPageProps) {
-  const [, navigateTo] = useLocation();
-  const navigate = (path: string) => {
-    onEnter?.();
-    navigateTo(path);
-  };
-
-  return (
-    <div className="min-h-screen bg-gray-50 flex flex-col" dir="rtl">
-      <header className="bg-white border-b border-gray-200 px-4 py-3 flex items-center justify-between sticky top-0 z-50 shadow-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-9 h-9 bg-blue-600 rounded-xl flex items-center justify-center shadow-md">
-            <Zap size={18} className="text-white" />
-          </div>
-          <div>
-            <div className="font-bold text-gray-900 text-sm leading-tight">منصة HRB</div>
-            <div className="text-xs text-gray-500">برق غيث اللوجستية</div>
-          </div>
+    </header>
+    <main>
+      <section className="mx-auto max-w-5xl px-5 pb-12 pt-16 text-center sm:pt-24">
+        <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary"><Zap className="size-3.5" />منصة تشغيل مصممة للسوق السعودي</div>
+        <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">منصة واحدة لكل القطاعات</h1>
+        <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">نظام تشغيلي متكامل مصمم للسوق السعودي — محاسبة، مخزون، كاشير، شحنات، متابعة وأكثر.</p>
+        <div className="mt-7 flex flex-wrap justify-center gap-3">
+          <button type="button" onClick={() => go("/dashboard")} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm">ابدأ الآن <ArrowLeft className="size-4" /></button>
+          <button type="button" onClick={() => go("/modules")} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold hover:bg-secondary"><LayoutGrid className="size-4" />استعراض كل الوحدات</button>
         </div>
-        <button
-          onClick={() => navigate("/login")}
-          className="bg-gray-900 text-white text-sm px-4 py-2 rounded-xl font-medium transition-transform active:scale-95"
-        >
-          دخول المنصة
-        </button>
-      </header>
-
-      <LiveTicker />
-
-      <div className="px-4 pt-5 pb-3">
-        <h1 className="text-2xl font-bold text-gray-900 leading-tight mb-1.5">
-          منصة واحدة لكل القطاعات
-        </h1>
-        <p className="text-gray-500 text-sm leading-relaxed">
-          نظام تشغيلي متكامل مصمم للسوق السعودي — محاسبة، مخزون، كاشير، متابعة، وأكثر
-        </p>
-      </div>
-
-      <div className="flex-1 px-4 pb-24 space-y-3">
-        {SECTORS.map((sector) => {
-          const Icon = sector.icon;
-          return (
-            <div
-              key={sector.id}
-              onClick={() => navigate(sector.path)}
-              className={`${sector.bg} rounded-2xl p-4 cursor-pointer transition-transform active:scale-[0.98] shadow-md`}
-            >
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center">
-                    <Icon size={20} className="text-white" />
-                  </div>
-                  <span className="text-white font-bold text-base">{sector.label}</span>
-                </div>
-                <button className="bg-white text-gray-900 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shrink-0">
-                  ابدأ الآن
-                  <ChevronLeft size={12} />
-                </button>
-              </div>
-              <div className="flex flex-wrap gap-1.5">
-                {sector.desc.map((item, i) => (
-                  <span key={i} className="bg-white/20 text-white text-xs px-2 py-0.5 rounded-full">
-                    ✓ {item}
-                  </span>
-                ))}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 flex items-center justify-around px-1 py-2 z-50 shadow-lg">
-        {BOTTOM_NAV.map((item) => (
-          <button
-            key={item.path}
-            onClick={() => navigate(item.path)}
-            className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-xl hover:bg-gray-100 transition-colors min-w-0 flex-1"
-          >
-            <span className="text-xl leading-none">{item.emoji}</span>
-            <span className="text-[10px] text-gray-600 truncate w-full text-center">{item.label}</span>
-          </button>
-        ))}
-      </nav>
-    </div>
-  );
+      </section>
+      <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6">
+        <div className="mb-5"><h2 className="text-xl font-bold">القطاعات المدعومة</h2><p className="mt-1 text-sm text-muted-foreground">وصول سريع إلى بيئة كل قطاع ووحداته التشغيلية.</p></div>
+        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{SECTORS.map((sector) => { const Icon = sector.icon; return <article key={sector.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">
+          <div className="flex items-start gap-3"><div className={`grid size-12 shrink-0 place-items-center rounded-2xl text-white ${sector.tone}`}><Icon className="size-6" /></div><div><h3 className="font-bold">{sector.name}</h3><p className="text-sm text-muted-foreground">{sector.tagline}</p></div></div>
+          <ul className="grid grid-cols-2 gap-2">{sector.modules.slice(0,6).map((m) => <li key={m} className="rounded-lg bg-secondary px-2.5 py-1.5 text-xs font-medium">{m}</li>)}</ul>
+          <button type="button" onClick={() => go(sector.path)} className="mt-auto inline-flex items-center gap-1 self-start text-sm font-semibold text-primary hover:underline">فتح القطاع <ArrowLeft className="size-4" /></button>
+        </article>; })}</div>
+      </section>
+    </main>
+  </div>;
 }

@@ -1,11 +1,4 @@
-import { MapPin } from 'lucide-react';
-import { EmptyState } from '@/components/EmptyState';
-
-export default function Branches() {
-  return (
-    <div className="p-4 md:p-6 space-y-4" dir="rtl">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><MapPin className="w-6 h-6 text-blue-600" />الفروع</h1>
-      <EmptyState icon="location" title="لا توجد فروع مسجلة" description="أضف فروع شركتك لإدارة المواقع التشغيلية" />
-    </div>
-  );
-}
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft, LayoutGrid, MapPin, Warehouse } from "lucide-react";
+import { EmptyState } from "@/components/EmptyState";
+export default function Branches(){const navigate=useNavigate();return <div className="space-y-5 p-4 md:p-6" dir="rtl"><header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="text-sm font-semibold text-primary">المواقع التشغيلية</p><h1 className="mt-1 flex items-center gap-2 text-2xl font-bold"><MapPin className="size-6 text-primary"/>الفروع</h1><p className="mt-2 text-sm text-muted-foreground">واجهة الفروع داخل وحدة المواقع مع بقاء بيانات كل مستأجر خلف حراسة الصلاحيات.</p></div><div className="flex gap-2"><button type="button" onClick={()=>navigate("/modules")} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold"><LayoutGrid className="size-4"/>كل الوحدات</button><button type="button" onClick={()=>navigate("/locations/warehouses")} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2 text-sm font-semibold"><Warehouse className="size-4"/>المستودعات</button></div></header><section className="rounded-2xl border border-border bg-card p-2 shadow-sm"><EmptyState icon="location" title="لا توجد فروع مسجلة" description="عند إضافة بيانات الفروع من مصدرها التشغيلي ستظهر هنا ضمن مساحة المستأجر الحالية."/></section><button type="button" onClick={()=>navigate("/locations")} className="inline-flex items-center gap-2 text-sm font-semibold text-primary"><ArrowLeft className="size-4"/>العودة إلى لوحة المواقع</button></div>}

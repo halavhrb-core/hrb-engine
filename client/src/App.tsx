@@ -20,6 +20,7 @@ const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
 const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
+const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
 
 const RetailDashboard = lazy(() => import("./pages/retail/RetailDashboard"));
 const POSCashier = lazy(() => import("./pages/retail/POSCashier"));
@@ -555,6 +556,7 @@ function AppContent() {
               a dashboard at all.
             */}
             <Route path="hub" element={<SectorHub />} />
+            <Route path="modules" element={<ModulesOverview />} />
           </Route>
 
           {/*
@@ -600,12 +602,14 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="inventory" />}>
             <Route path="sectors/inventory" element={<InventorySector />} />
+            <Route path="sectors/warehouse" element={<Navigate to="/sectors/inventory" replace />} />
             <Route path="inventory/spare-parts-dispatch" element={<SparePartsDispatch />} />
             <Route path="inventory/spare-parts-list" element={<SparePartsPage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>
             <Route path="sectors/accounting" element={<AccountingSector />} />
+            <Route path="sectors/finance" element={<Navigate to="/sectors/accounting" replace />} />
             <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
             <Route path="accounting/invoices-list" element={<InvoicesPage />} />
           </Route>

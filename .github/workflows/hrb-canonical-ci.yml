@@ -3,9 +3,13 @@ name: HRB Canonical CI
 
 on:
   push:
-    branches: [hrb-phase3-orchestration]
+    branches:
+      - hrb-phase3-orchestration
+      - "integrate/**"
   pull_request:
-    branches: [main]
+    branches:
+      - main
+      - hrb-phase3-orchestration
   workflow_dispatch:
 
 permissions:

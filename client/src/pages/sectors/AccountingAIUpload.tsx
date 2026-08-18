@@ -21,6 +21,7 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
   const [result, setResult] = useState<ParsedEntry[] | null>(null);
   const [error, setError] = useState('');
   const [inputText, setInputText] = useState('');
+  const [allowExternalProcessing, setAllowExternalProcessing] = useState(false);
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const audioChunksRef = useRef<Blob[]>([]);
@@ -70,7 +71,12 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
     setIsAnalyzing(true);
     setError('');
     setResult(null);
-    analyzeText.mutate({ text: inputText });
+    if (!allowExternalProcessing) {
+      setError('يلزم الموافقة الصريحة قبل إرسال النص المنقح إلى مزود الذكاء الاصطناعي الخارجي');
+      setIsAnalyzing(false);
+      return;
+    }
+    analyzeText.mutate({ text: inputText, allowExternalProcessing: true });
   };
 
   const startRecording = async () => {
@@ -111,7 +117,7 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
         className="flex items-center gap-2 bg-purple-600 text-white rounded-lg px-3 py-2 text-sm font-medium active:scale-95 transition-transform hover:bg-purple-700"
       >
         <Brain className="w-4 h-4" />
-        تحليل ذكي (صوت/صورة/ملف)
+        تحليل ذكي آمن
       </button>
     );
   }
@@ -122,7 +128,7 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-bold text-gray-900 text-lg">التحليل الذكي للمستندات</h2>
-            <p className="text-xs text-gray-500">ارفع عقد، فاتورة، صورة، أو سجّل صوتاً — سيحوّله الذكاء الاصطناعي إلى قيود محاسبية</p>
+            <p className="text-xs text-gray-500">تحليل النص المنقح متاح بموافقة صريحة؛ الصور والملفات والصوت تبقى مغلقة حتى اكتمال فحص المحتوى الآمن</p>
           </div>
           <button onClick={() => setIsOpen(false)} className="text-gray-400 hover:text-gray-600 text-2xl leading-none">×</button>
         </div>
@@ -131,23 +137,27 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
         <div className="grid grid-cols-3 gap-3 mb-4">
           {/* رفع ملف */}
           <button
-            onClick={() => fileInputRef.current?.click()}
-            className="border-2 border-dashed border-blue-300 rounded-xl p-4 text-center hover:border-blue-500 hover:bg-blue-50 transition-colors"
+            type="button"
+            disabled
+            title="قيد التفعيل الآمن"
+            className="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center opacity-50 cursor-not-allowed"
           >
             <Upload className="w-8 h-8 text-blue-500 mx-auto mb-2" />
             <p className="text-xs font-medium text-gray-700">ملف</p>
-            <p className="text-xs text-gray-400">PDF · Excel · صورة</p>
+            <p className="text-xs text-gray-400">قيد التفعيل الآمن</p>
           </button>
           <input ref={fileInputRef} type="file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.webp" className="hidden" onChange={handleFileUpload} />
 
           {/* تسجيل صوتي */}
           <button
-            onClick={isRecording ? stopRecording : startRecording}
-            className={`border-2 border-dashed rounded-xl p-4 text-center transition-colors ${isRecording ? 'border-red-400 bg-red-50 animate-pulse' : 'border-green-300 hover:border-green-500 hover:bg-green-50'}`}
+            type="button"
+            disabled
+            title="استخدم مسار الصوت الآمن عند اكتمال ربطه بالمحاسبة"
+            className="border-2 border-dashed border-gray-200 rounded-xl p-4 text-center opacity-50 cursor-not-allowed"
           >
             {isRecording ? <Square className="w-8 h-8 text-red-500 mx-auto mb-2" /> : <Mic className="w-8 h-8 text-green-500 mx-auto mb-2" />}
-            <p className="text-xs font-medium text-gray-700">{isRecording ? 'إيقاف' : 'صوت'}</p>
-            <p className="text-xs text-gray-400">{isRecording ? 'جاري التسجيل...' : 'سجّل وصف العملية'}</p>
+            <p className="text-xs font-medium text-gray-700">صوت</p>
+            <p className="text-xs text-gray-400">قيد الربط الآمن</p>
           </button>
 
           {/* نص مباشر */}
@@ -166,9 +176,18 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
             placeholder="مثال: تم استلام 5000 ريال من العميل أحمد، وصرف 2000 ريال على ورشة الصيانة..."
             className="w-full border rounded-xl px-3 py-2 text-sm h-24 resize-none"
           />
+          <label className="mt-2 flex items-start gap-2 text-xs text-gray-600">
+            <input
+              type="checkbox"
+              checked={allowExternalProcessing}
+              onChange={e => setAllowExternalProcessing(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>أوافق صراحة على إرسال هذا النص المنقح فقط إلى مزود AI الخارجي المفعّل لهذه المؤسسة. البيانات الشخصية المكتشفة تُرفض قبل الإرسال.</span>
+          </label>
           <button
             onClick={handleTextAnalyze}
-            disabled={!inputText.trim() || isAnalyzing}
+            disabled={!inputText.trim() || !allowExternalProcessing || isAnalyzing}
             className="mt-2 w-full bg-purple-600 disabled:bg-gray-300 text-white rounded-xl py-2.5 font-bold text-sm"
           >
             {isAnalyzing ? '⏳ جاري التحليل...' : '🧠 تحليل بالذكاء الاصطناعي'}

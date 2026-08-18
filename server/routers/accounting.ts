@@ -47,7 +47,8 @@ import { TRPCError } from '@trpc/server';
 import { sql } from 'drizzle-orm';
 import { enterpriseProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
-import { invokeLLM } from '../_core/llm';
+import { invokeTenantLLM } from '../_core/tenantLlm';
+import { assertExternalTextAllowed } from '../_core/privacyGate';
 import { resolveTenantId } from './_helpers';
 
 const accountingProcedure = enterpriseProcedure('accounting', 'accounting');
@@ -88,11 +89,13 @@ async function insertReturningId(statement: ReturnType<typeof sql>): Promise<num
   return id;
 }
 
-async function analyzeLLM(prompt: string, imageBase64?: string, imageType?: string): Promise<string> {
-  const content: any = imageBase64
-    ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${imageType};base64,${imageBase64}` } }]
-    : prompt;
-  const result = await invokeLLM({ messages: [{ role: 'user', content }], model: 'gpt-4o-mini' });
+async function analyzeTenantTextLLM(tenantId: string, userId: number, prompt: string): Promise<string> {
+  const result = await invokeTenantLLM({
+    tenantId,
+    userId,
+    messages: [{ role: 'user', content: prompt }],
+    maxTokens: 2000,
+  });
   const msg = result.choices?.[0]?.message?.content;
   if (typeof msg === 'string') return msg;
   if (Array.isArray(msg)) return msg.map((m: any) => m.text ?? '').join('');
@@ -550,8 +553,12 @@ export const accountingRouter = router({
 
   // ── تحليل النصوص بالذكاء الاصطناعي ──
   analyzeTextForEntries: accountingProcedure
-    .input(z.object({ text: z.string().trim().min(1).max(20_000) }))
-    .mutation(async ({ input }) => {
+    .input(z.object({
+      text: z.string().trim().min(1).max(20_000),
+      allowExternalProcessing: z.literal(true),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      assertExternalTextAllowed(input.text, input.allowExternalProcessing);
       // The document text is delimited explicitly and the model is told to treat
       // it as data. Interpolating it into the instruction unmarked let a document
       // override the accountant's instructions and dictate fabricated entries.
@@ -568,7 +575,7 @@ DOCUMENT>>>
 
 أنواع type المتاحة: revenue, expense, asset, liability
 إذا لم تجد بيانات مالية واضحة، أرجع []`;
-      const response = await analyzeLLM(prompt);
+      const response = await analyzeTenantTextLLM(resolveTenantId(ctx.user), ctx.user.id, prompt);
       return parseEntryArray(response);
     }),
 
@@ -577,15 +584,14 @@ DOCUMENT>>>
     .input(z.object({
       fileName: z.string().trim().max(255),
       fileType: z.string().trim().max(150),
-      base64Content: z.string(),
+      base64Content: z.string().max(14_000_000),
     }))
     .mutation(async ({ input }) => {
       if (input.fileType.startsWith('image/')) {
-        const prompt = `أنت محاسب قانوني سعودي. انظر إلى هذه الصورة (فاتورة أو عقد أو وثيقة مالية) واستخرج منها العمليات المالية.
-أرجع JSON array فقط: [{"description":"...","amount":1000,"type":"expense","category":"...","confidence":0.9}]
-أنواع type: revenue, expense, asset, liability. إذا لم تجد بيانات مالية أرجع []`;
-        const response = await analyzeLLM(prompt, input.base64Content, input.fileType);
-        return parseEntryArray(response);
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'تحليل صور المستندات عبر AI خارجي مغلق حتى اكتمال فحص DLP للصور؛ استخدم النص المنقح حالياً',
+        });
       }
 
       // Formats other than images are not extracted yet. The caller is told so

@@ -98,6 +98,36 @@ const requireLegalAdmission = t.middleware(async opts => {
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
+const requireAdmin = t.middleware(async opts => {
+  if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
+    throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
+  }
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
+});
+
+function enterpriseAccessMiddleware(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.middleware(async ({ ctx, next }) => {
+    if (!ctx.user) {
+      throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+    }
+    const enterpriseAccess = await assertEnterpriseAccess(
+      ctx.user,
+      moduleCode,
+      requiredPermissions,
+    );
+    return next({
+      ctx: {
+        ...ctx,
+        user: ctx.user,
+        enterpriseAccess,
+      },
+    });
+  });
+}
+
 export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const admittedTenantProcedure = t.procedure
@@ -112,37 +142,26 @@ export function enterpriseProcedure(
   return t.procedure
     .use(requireUser)
     .use(requireTenant)
-    .use(
-      t.middleware(async ({ ctx, next }) => {
-        if (!ctx.user) {
-          throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-        }
-
-        const enterpriseAccess = await assertEnterpriseAccess(
-          ctx.user,
-          moduleCode,
-          requiredPermissions,
-        );
-
-        return next({
-          ctx: {
-            ...ctx,
-            user: ctx.user,
-            enterpriseAccess,
-          },
-        });
-      }),
-    );
+    .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
 }
 
-export const adminProcedure = t.procedure.use(
-  t.middleware(async opts => {
-    if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
-      throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-    }
-    return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
-  }),
-);
+/**
+ * Tenant business-data boundary for routes that may read or mutate real customer data.
+ * It composes authentication, verified tenant membership, legal-data admission, and RBAC.
+ * New real-data routers should prefer this helper over enterpriseProcedure.
+ */
+export function admittedEnterpriseProcedure(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.procedure
+    .use(requireUser)
+    .use(requireTenant)
+    .use(requireLegalAdmission)
+    .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
+}
+
+export const adminProcedure = t.procedure.use(requireAdmin);
 
 /**
  * Cross-tenant platform administration belongs only to the explicit platform owner.
@@ -157,7 +176,6 @@ export const platformOwnerProcedure = t.procedure.use(
         message: "هذا الإجراء مخصص لمالك المنصة",
       });
     }
-
     return next({ ctx: { ...ctx, user: ctx.user } });
   }),
 );
@@ -167,25 +185,20 @@ export function enterpriseAdminProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
 ) {
-  return t.procedure.use(
-    t.middleware(async ({ ctx, next }) => {
-      if (!ctx.user || ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-      }
+  return t.procedure
+    .use(requireAdmin)
+    .use(requireTenant)
+    .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
+}
 
-      const enterpriseAccess = await assertEnterpriseAccess(
-        ctx.user,
-        moduleCode,
-        requiredPermissions,
-      );
-
-      return next({
-        ctx: {
-          ...ctx,
-          user: ctx.user,
-          enterpriseAccess,
-        },
-      });
-    }),
-  );
+/** Admin real-data boundary: admin + tenant + legal admission + enterprise RBAC. */
+export function admittedEnterpriseAdminProcedure(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.procedure
+    .use(requireAdmin)
+    .use(requireTenant)
+    .use(requireLegalAdmission)
+    .use(enterpriseAccessMiddleware(moduleCode, requiredPermissions));
 }

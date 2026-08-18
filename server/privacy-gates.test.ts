@@ -51,6 +51,33 @@ describe("HRB privacy, admission, isolation, and private-source gates", () => {
     expect(content).toContain('"integrations."');
   });
 
+  it("requires CRM customer routes to pass legal admission before real-data access", () => {
+    const trpc = fs.readFileSync(path.join(process.cwd(), "server/_core/trpc.ts"), "utf8");
+    const customers = fs.readFileSync(path.join(process.cwd(), "server/routers/customers.ts"), "utf8");
+    expect(trpc).toContain("admittedEnterpriseProcedure");
+    expect(customers).toContain('admittedEnterpriseProcedure("crm", "crm")');
+    expect(customers).toContain('admittedEnterpriseProcedure("logistics", "fleet")');
+    expect(customers).not.toContain('enterpriseProcedure("crm", "crm")');
+  });
+
+  it("requires logistics real-data routes to pass legal admission", () => {
+    const expected = [
+      ["shipments.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["drivers.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["vehicles.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+      ["trips.ts", 'admittedEnterpriseProcedure("logistics", "fleet")'],
+    ] as const;
+    for (const [file, marker] of expected) {
+      const content = fs.readFileSync(path.join(process.cwd(), "server/routers", file), "utf8");
+      expect(content).toContain(marker);
+      expect(content).not.toContain('enterpriseProcedure("logistics", "fleet")');
+    }
+    const vehicles = fs.readFileSync(path.join(process.cwd(), "server/routers/vehicles.ts"), "utf8");
+    expect(vehicles).toContain('admittedEnterpriseAdminProcedure("logistics", "fleet")');
+    const trips = fs.readFileSync(path.join(process.cwd(), "server/routers/trips.ts"), "utf8");
+    expect(trips).toContain('admittedEnterpriseProcedure("logistics", "tracking")');
+  });
+
   it("requires a versioned and revocable consent model", () => {
     expect(CONSENT_POLICY_VERSION).toMatch(/^HRB-PDPL-/);
     const content = fs.readFileSync(path.join(process.cwd(), "server/_core/systemRouter.ts"), "utf8");

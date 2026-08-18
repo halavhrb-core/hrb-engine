@@ -4,20 +4,13 @@ import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
-const crmProcedure = enterpriseProcedure("crm", "crm");
-const logisticsProcedure = enterpriseProcedure("logistics", "fleet");
+const crmProcedure = admittedEnterpriseProcedure("crm", "crm");
+const logisticsProcedure = admittedEnterpriseProcedure("logistics", "fleet");
 
 export const customersRouter = router({
-  /**
-   * Paginated list. The client sends { page, limit, search, status } and renders
-   * a page count from data.total, so returning a bare array left every list screen
-   * blank with a NaN pager. Filters and count share one predicate whose first
-   * clause is the tenant, so the row set and the total agree and neither can widen
-   * past the caller's organisation.
-   */
   list: crmProcedure
     .input(listInput)
     .query(async ({ ctx, input }) => {
@@ -40,7 +33,6 @@ export const customersRouter = router({
       return { data, total, page: input.page, limit: input.limit };
     }),
 
-  /** Minimal active-customer projection used by shipment creation. */
   shipmentOptions: logisticsProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return [];
@@ -82,7 +74,6 @@ export const customersRouter = router({
       const db = await getDb();
       if (!db) throw new Error("Database unavailable");
       const tenantId = resolveTenantId(ctx.user);
-      // insertId is a MySQL result property; PostgreSQL returns the row.
       const inserted = await db
         .insert(customers)
         .values({ ...input, tenantId })

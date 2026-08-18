@@ -18,7 +18,7 @@ export default function LandingPage({ onEnter }: Props) {
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur">
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-primary"><Zap className="size-5 text-primary-foreground" /></div><div><p className="text-sm font-extrabold">منصة HRB</p><p className="text-xs text-muted-foreground">نظام تشغيلي موحّد للأعمال</p></div></div>
-        <button type="button" onClick={() => go("/login")} className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background"><LogIn className="size-4" />دخول المنصة</button>
+        <button type="button" onClick={() => navigate("/login")} className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background"><LogIn className="size-4" />دخول المنصة</button>
       </div>
     </header>
     <main>

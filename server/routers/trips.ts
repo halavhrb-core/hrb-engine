@@ -4,21 +4,17 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
 import { drivers, trips, tripTracking, vehicles } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { nanoid } from "nanoid";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
-const fleetProcedure = enterpriseProcedure("logistics", "fleet");
-const trackingProcedure = enterpriseProcedure("logistics", "tracking");
-// "active" is a legacy synonym for in_progress carried by the deployed schema.
-// It is accepted so a trip already in that state can be advanced, rather than
-// throwing when ALLOWED_TRANSITIONS is indexed with it.
+const fleetProcedure = admittedEnterpriseProcedure("logistics", "fleet");
+const trackingProcedure = admittedEnterpriseProcedure("logistics", "tracking");
 const tripStatus = z.enum(["planned", "in_progress", "active", "completed", "cancelled"]);
 type TripStatus = z.infer<typeof tripStatus>;
 
 const ALLOWED_TRANSITIONS: Readonly<Record<TripStatus, readonly TripStatus[]>> = {
   planned: ["in_progress", "cancelled"],
-  // Legacy synonym for in_progress; same permitted moves.
   active: ["completed", "cancelled"],
   in_progress: ["completed", "cancelled"],
   completed: [],
@@ -42,13 +38,6 @@ async function assertTripInTenant(db: Database, tenantId: string, tripId: number
 }
 
 export const tripsRouter = router({
-  /**
-   * Paginated list. The client sends { page, limit, search, status } and renders
-   * a page count from data.total, so returning a bare array left every list screen
-   * blank with a NaN pager. Filters and count share one predicate whose first
-   * clause is the tenant, so the row set and the total agree and neither can widen
-   * past the caller's organisation.
-   */
   list: fleetProcedure
     .input(listInput)
     .query(async ({ ctx, input }) => {
@@ -148,11 +137,6 @@ export const tripsRouter = router({
         });
       }
 
-      // The deployed trips table has no trip_number column, and the origin and
-      // destination are single varchar fields rather than the name/lat/lng triples
-      // this input accepts. The reference is still returned to the caller so the
-      // client contract is unchanged, and the coordinates are preserved in the
-      // origin and destination text rather than silently dropped.
       const tripReference = `TRP-${nanoid(8).toUpperCase()}`;
       const inserted = await db
         .insert(trips)
@@ -164,7 +148,6 @@ export const tripsRouter = router({
           destination: input.destinationName ?? null,
           status: "planned",
         })
-        // insertId is a MySQL result property; PostgreSQL returns the row.
         .returning({ id: trips.id });
       const tripId = inserted[0]?.id;
       if (!tripId) {
@@ -194,8 +177,6 @@ export const tripsRouter = router({
         });
       }
 
-      // The deployed columns are startedat and completedat; actualStart and
-      // actualEnd belong to the unapplied generation and do not exist.
       const updateData: Partial<typeof trips.$inferInsert> = { status: input.status };
       if (input.status === "in_progress") updateData.startedAt = new Date();
       if (input.status === "completed") updateData.completedAt = new Date();
@@ -220,11 +201,6 @@ export const tripsRouter = router({
       const tenantId = resolveTenantId(ctx.user);
       const trip = await assertTripInTenant(db, tenantId, input.tripId);
 
-      // This previously wrote `input` verbatim: the tenant was verified and then
-      // never persisted, and the field names did not match the table either. A
-      // tracking point with no tenant is GPS evidence attributable to no one,
-      // which is precisely the evidence an insurance claim depends on, so the
-      // tenant, the vehicle and the observation time are all recorded here.
       await db.insert(tripTracking).values({
         tenantId,
         tripId: input.tripId,
@@ -246,9 +222,6 @@ export const tripsRouter = router({
       if (!db) return [];
       const tenantId = resolveTenantId(ctx.user);
       await assertTripInTenant(db, tenantId, input.tripId);
-      // Scoped by tenant as well as trip: assertTripInTenant already proved the
-      // trip belongs to this tenant, and the redundant predicate keeps the query
-      // itself safe if that guard is ever moved.
       return db
         .select()
         .from(tripTracking)

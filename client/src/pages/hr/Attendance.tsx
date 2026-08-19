@@ -2,6 +2,16 @@ import { FormEvent, useMemo, useState } from "react";
 import { AlertCircle, CalendarDays, CheckCircle2, Clock3, Plus, RefreshCw, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
+type AttendanceStatus = "present" | "late" | "absent" | "leave";
+type AttendanceForm = {
+  employeeId: string;
+  date: string;
+  checkIn: string;
+  checkOut: string;
+  status: AttendanceStatus;
+  notes: string;
+};
+
 type AttendanceRow = {
   id: number;
   employee_id: number;
@@ -53,7 +63,7 @@ export default function Attendance() {
   const [date, setDate] = useState(localDateString());
   const [employeeId, setEmployeeId] = useState("");
   const [showRecord, setShowRecord] = useState(false);
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<AttendanceForm>({
     employeeId: "",
     date: localDateString(),
     checkIn: "08:00",
@@ -185,7 +195,7 @@ export default function Attendance() {
               <input required type="date" value={form.date} onChange={event => setForm(current => ({ ...current, date: event.target.value }))} className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm" />
               <label className="space-y-1 text-xs text-muted-foreground"><span>وقت الدخول</span><input type="time" value={form.checkIn} onChange={event => setForm(current => ({ ...current, checkIn: event.target.value }))} className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" /></label>
               <label className="space-y-1 text-xs text-muted-foreground"><span>وقت الخروج</span><input type="time" value={form.checkOut} onChange={event => setForm(current => ({ ...current, checkOut: event.target.value }))} className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" /></label>
-              <select value={form.status} onChange={event => setForm(current => ({ ...current, status: event.target.value }))} className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm">
+              <select value={form.status} onChange={event => setForm(current => ({ ...current, status: event.target.value as AttendanceStatus }))} className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm">
                 <option value="present">حاضر</option><option value="late">متأخر</option><option value="absent">غائب</option><option value="leave">إجازة</option>
               </select>
               <input value={form.notes} onChange={event => setForm(current => ({ ...current, notes: event.target.value }))} placeholder="ملاحظة اختيارية" className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm" />

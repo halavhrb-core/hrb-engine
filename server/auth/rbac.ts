@@ -38,7 +38,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/fleet": "fleet",
   "/tracking": "tracking",
   "/m/driver": "fleet",
-  "/m/client": "dashboard",
+  "/m/client": "fleet",
 
   "/locations": "locations",
   "/locations/branches": "locations",
@@ -153,7 +153,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/modules": "dashboard",
   "/workspace": "dashboard",
   "/tasks": "dashboard",
-  "/command": "dashboard",
+  "/command": "admin",
   "/live": "fleet",
   "/reports/center": "reports",
   "/privacy": "dashboard",
@@ -172,10 +172,10 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/sectors/projects": "projects",
   "/sectors/crm": "crm",
   "/sectors/monitoring": "monitoring",
-  "/sectors/maintenance": "fleet",
+  "/sectors/maintenance": "inventory",
   "/sectors/integrations": "integrations",
   "/sectors/matching": "fleet",
-  "/sectors/audit-readiness": "admin",
+  "/sectors/audit-readiness": "accounting",
 
   "/admin/platform-monitor": "admin",
   "/admin/readiness-overview": "admin",
@@ -201,7 +201,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/logistics/fleet-list": "fleet",
   "/logistics/customers-list": "fleet",
   "/logistics/linked-transactions": "fleet",
-  "/sectors/ai": "analytics",
+  "/sectors/ai": "admin",
 
   /*
    * Driver and client mobile views. Already mapped under /m/driver and /m/client;
@@ -210,7 +210,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
    * makes a screen "sometimes work".
    */
   "/driver": "fleet",
-  "/client": "dashboard",
+  "/client": "fleet",
 };
 
 function normalizeRoute(route: string): string {

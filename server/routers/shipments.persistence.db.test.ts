@@ -10,7 +10,16 @@ function ctx(tenantId:string, id:number) { return { user: { id, openId:`ship-use
 d("shipments persistence and tenant boundary — real PostgreSQL",()=>{
   beforeAll(async()=>{
     const {getDb}=await import("../db"); db=await getDb(); if(!db) throw new Error("database unavailable");
-    await db.execute(sql`INSERT INTO tenants (id,name,plan,is_active) VALUES (${A},'Shipment A','full_platform',true),(${B},'Shipment B','full_platform',true) ON CONFLICT (id) DO UPDATE SET plan='full_platform',is_active=true`);
+    await db.execute(sql`
+      INSERT INTO tenants (id,name,plan,is_active,settings)
+      VALUES
+        (${A},'Shipment A','full_platform',true,'{"enabledModules":["dashboard","logistics"]}'::jsonb),
+        (${B},'Shipment B','full_platform',true,'{"enabledModules":["dashboard","logistics"]}'::jsonb)
+      ON CONFLICT (id) DO UPDATE SET
+        plan=EXCLUDED.plan,
+        is_active=true,
+        settings=EXCLUDED.settings
+    `);
     const c=await db.execute(sql`INSERT INTO customers (name,status,tenant_id) VALUES ('Customer A','active',${A}) RETURNING id`); customerA=Number((c.rows[0] as any).id);
   });
   afterAll(async()=>{ if(!db)return; await db.execute(sql`DELETE FROM shipments WHERE tenant_id IN (${A},${B})`); await db.execute(sql`DELETE FROM customers WHERE tenant_id IN (${A},${B})`); await db.execute(sql`DELETE FROM tenants WHERE id IN (${A},${B})`); });

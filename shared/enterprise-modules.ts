@@ -59,10 +59,6 @@ export const ENTERPRISE_MODULE_CATALOG: readonly EnterpriseModuleDefinition[] = 
   { id: "office_services", labelAr: "الخدمات المكتبية", labelEn: "Office Services", descriptionAr: "إدارة معاملات وخدمات المؤسسات والأفراد", kind: "sector" },
 ] as const;
 
-/**
- * النواة المشتركة لا تُعطل على مستوى المستأجر. الحزم القطاعية والخدمية هي التي
- * تتغير بحسب نشاط المؤسسة. الصلاحيات تظل طبقة مستقلة تحدد ما يراه كل مستخدم.
- */
 export const CORE_MODULES: readonly ModuleCode[] = MODULE_CODES.filter(code =>
   ENTERPRISE_MODULE_CATALOG.some(module => module.id === code && module.kind === "core"),
 );
@@ -71,15 +67,30 @@ const DEFAULT_TENANT_MODULES: Readonly<Record<string, readonly ModuleCode[]>> = 
   BURQ: ["logistics", "monitoring"],
 };
 
+/** Legacy names persisted by early migrations before the catalog was finalized. */
+const LEGACY_MODULE_ALIASES: Readonly<Record<string, ModuleCode>> = {
+  projects: "construction",
+  project: "construction",
+  integration: "integrations",
+  spare_parts: "inventory",
+  warehouse: "inventory",
+  fleet: "logistics",
+};
+
 export function isModuleCode(value: unknown): value is ModuleCode {
   return typeof value === "string" && (MODULE_CODES as readonly string[]).includes(value);
+}
+
+function normalizeModuleCode(value: unknown): ModuleCode | null {
+  if (isModuleCode(value)) return value;
+  if (typeof value !== "string") return null;
+  return LEGACY_MODULE_ALIASES[value.trim().toLowerCase()] ?? null;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     return value as Record<string, unknown>;
   }
-
   if (typeof value === "string") {
     try {
       const parsed: unknown = JSON.parse(value);
@@ -90,14 +101,12 @@ function asRecord(value: unknown): Record<string, unknown> | null {
       return null;
     }
   }
-
   return null;
 }
 
 function configuredModules(settings: unknown): unknown[] | null {
   const root = asRecord(settings);
   if (!root) return null;
-
   const enterprise = asRecord(root.enterprise);
   const candidate = enterprise?.enabledModules ?? root.enabledModules ?? root.modules;
   return Array.isArray(candidate) ? candidate : null;
@@ -106,16 +115,15 @@ function configuredModules(settings: unknown): unknown[] | null {
 export function normalizeEnabledModules(values: readonly unknown[]): ModuleCode[] {
   const selected = new Set<ModuleCode>(CORE_MODULES);
   values.forEach(value => {
-    if (isModuleCode(value)) selected.add(value);
+    const normalized = normalizeModuleCode(value);
+    if (normalized) selected.add(normalized);
   });
-
   return MODULE_CODES.filter(code => selected.has(code));
 }
 
 export function resolveEnabledModules(settings: unknown, tenantCode?: string | null): ModuleCode[] {
   const explicit = configuredModules(settings);
   if (explicit) return normalizeEnabledModules(explicit);
-
   const defaults = tenantCode ? DEFAULT_TENANT_MODULES[tenantCode.toUpperCase()] ?? [] : [];
   return normalizeEnabledModules(defaults);
 }

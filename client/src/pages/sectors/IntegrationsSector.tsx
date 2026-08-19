@@ -1,118 +1,81 @@
-import { useLocation } from "wouter";
-import { 
-  FileText, CreditCard, MessageSquare, Zap, Globe, 
-  Activity, Settings, ChevronLeft, CheckCircle, AlertCircle, Clock
-} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Activity, Brain, ChevronLeft, ExternalLink, Plug, ShieldCheck } from "lucide-react";
 
-interface IntegrationCard {
+type IntegrationEntry = {
   id: string;
   name: string;
   description: string;
+  route: string;
   icon: React.ComponentType<{ size?: number; className?: string }>;
-  color: string;
-  bg: string;
-  status: "active" | "inactive" | "not_configured";
-  route?: string;
-}
-
-const integrations: IntegrationCard[] = [
-  {
-    id: "zatca", name: "الفاتورة الإلكترونية ZATCA", description: "الربط مع هيئة الزكاة والدخل — المرحلة الثانية",
-    icon: FileText, color: "text-teal-600", bg: "bg-teal-100", status: "not_configured", route: "/settings/payment-methods"
-  },
-  {
-    id: "payment", name: "طرق الدفع", description: "Stripe، Tabby، Tamara، Tap، تحويل بنكي، نقدي",
-    icon: CreditCard, color: "text-blue-600", bg: "bg-blue-100", status: "active", route: "/settings/payment-methods"
-  },
-  {
-    id: "sms", name: "إعدادات SMS", description: "إرسال OTP وإشعارات العملاء",
-    icon: MessageSquare, color: "text-green-600", bg: "bg-green-100", status: "not_configured", route: "/settings"
-  },
-  {
-    id: "n8n", name: "n8n Automation", description: "أتمتة العمليات — 3 workflows نشطة",
-    icon: Zap, color: "text-purple-600", bg: "bg-purple-100", status: "active"
-  },
-  {
-    id: "api", name: "مفاتيح API", description: "تكاملات خارجية وربط الأنظمة",
-    icon: Globe, color: "text-indigo-600", bg: "bg-indigo-100", status: "active", route: "/settings"
-  },
-  {
-    id: "activity", name: "سجل النشاطات", description: "تتبع جميع العمليات والمستخدمين",
-    icon: Activity, color: "text-orange-600", bg: "bg-orange-100", status: "active", route: "/settings/activity-log"
-  },
-  {
-    id: "templates", name: "قوالب الطباعة", description: "تخصيص قوالب الفواتير والمستندات",
-    icon: FileText, color: "text-pink-600", bg: "bg-pink-100", status: "active", route: "/settings/print-templates"
-  },
-  {
-    id: "settings", name: "الإعدادات العامة", description: "SMTP، الترقيم، الضرائب، الحساب",
-    icon: Settings, color: "text-slate-600", bg: "bg-slate-100", status: "active", route: "/settings"
-  },
-];
-
-const statusConfig = {
-  active: { label: "نشط", icon: CheckCircle, color: "text-green-600", bg: "bg-green-100" },
-  inactive: { label: "معطّل", icon: Clock, color: "text-gray-500", bg: "bg-gray-100" },
-  not_configured: { label: "غير مُهيَّأ", icon: AlertCircle, color: "text-red-500", bg: "bg-red-50" },
 };
 
-export default function IntegrationsSector() {
-  const [, navigate] = useLocation();
+const ENTRIES: readonly IntegrationEntry[] = [
+  {
+    id: "runtime",
+    name: "حالة التكاملات التشغيلية",
+    description: "افتح السجل التشغيلي الذي يعرض الموصلات المتاحة دون افتراض أنها متصلة.",
+    route: "/integrations",
+    icon: Plug,
+  },
+  {
+    id: "microsoft",
+    name: "Microsoft OAuth",
+    description: "الإعداد والتحقق يتمان من صفحة الربط المخصصة وبصلاحيات الخادم.",
+    route: "/settings/microsoft-oauth",
+    icon: ExternalLink,
+  },
+  {
+    id: "ai",
+    name: "مزوّدو الذكاء الاصطناعي",
+    description: "مفاتيح المزوّدين وحوكمتها معزولة على الخادم ولا تُحفظ في المتصفح.",
+    route: "/settings/ai-providers",
+    icon: Brain,
+  },
+  {
+    id: "activity",
+    name: "سجل النشاط",
+    description: "راجع أثر التغييرات والمحاولات بدل الاعتماد على شارات حالة ثابتة.",
+    route: "/settings/activity-log",
+    icon: Activity,
+  },
+] as const;
 
-  const handleCard = (card: IntegrationCard) => {
-    if (card.route) navigate(card.route);
-  };
+export default function IntegrationsSector() {
+  const navigate = useNavigate();
 
   return (
-    <div className="p-4 max-w-2xl mx-auto" dir="rtl">
-      {/* Header */}
-      <div className="mb-5">
-        <h1 className="text-xl font-bold text-gray-900">التكاملات والإعدادات</h1>
-        <p className="text-sm text-gray-500 mt-0.5">ربط الخدمات الخارجية وإدارة إعدادات المنصة</p>
-      </div>
+    <div className="mx-auto max-w-3xl space-y-5 p-4 sm:p-6" dir="rtl">
+      <header>
+        <p className="text-sm font-semibold text-teal-700">مركز التكاملات</p>
+        <h1 className="mt-1 text-2xl font-extrabold text-gray-950">التكاملات والإعدادات الخارجية</h1>
+        <p className="mt-2 text-sm leading-6 text-gray-500">
+          لا تعرض هذه الصفحة أي خدمة على أنها «نشطة» ما لم يأتِ التحقق من مصدر تشغيلي. اختر المسار المطلوب لمراجعة الحالة أو الإعداد الفعلي.
+        </p>
+      </header>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-5">
-        <div className="bg-green-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-green-700">{integrations.filter(i => i.status === "active").length}</p>
-          <p className="text-xs text-green-600">نشط</p>
-        </div>
-        <div className="bg-red-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-red-700">{integrations.filter(i => i.status === "not_configured").length}</p>
-          <p className="text-xs text-red-600">يحتاج إعداد</p>
-        </div>
-        <div className="bg-blue-50 rounded-xl p-3 text-center">
-          <p className="text-xl font-bold text-blue-700">{integrations.length}</p>
-          <p className="text-xs text-blue-600">إجمالي</p>
+      <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        <div className="flex items-start gap-3">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" />
+          <p>التكاملات الخارجية مستقلة عن سلامة النواة. تعطل مزوّد خارجي يجب أن يظهر كحالة متدهورة واضحة، لا كنجاح وهمي ولا كتعطيل لبقية وظائف HRB.</p>
         </div>
       </div>
 
-      {/* Integration cards */}
-      <div className="space-y-3">
-        {integrations.map(card => {
-          const Icon = card.icon;
-          const status = statusConfig[card.status];
-          const StatusIcon = status.icon;
+      <div className="grid gap-3 sm:grid-cols-2">
+        {ENTRIES.map((entry) => {
+          const Icon = entry.icon;
           return (
             <button
-              key={card.id}
-              onClick={() => handleCard(card)}
-              className="w-full bg-white rounded-2xl border border-gray-200 p-4 flex items-center gap-4 hover:border-blue-300 hover:shadow-md transition-all text-right active:scale-[0.98]"
+              type="button"
+              key={entry.id}
+              onClick={() => navigate(entry.route)}
+              className="flex min-h-36 items-start gap-3 rounded-2xl border border-gray-200 bg-white p-4 text-right shadow-sm transition hover:border-teal-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-teal-500/30"
             >
-              <div className={`w-12 h-12 rounded-xl ${card.bg} flex items-center justify-center shrink-0`}>
-                <Icon size={22} className={card.color} />
-              </div>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 mb-0.5">
-                  <p className="font-semibold text-gray-900 text-sm">{card.name}</p>
-                  <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${status.bg} ${status.color}`}>
-                    <StatusIcon size={10} />
-                    {status.label}
-                  </span>
-                </div>
-                <p className="text-xs text-gray-400 truncate">{card.description}</p>
-              </div>
-              <ChevronLeft size={16} className="text-gray-300 shrink-0" />
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-50 text-teal-700"><Icon size={20} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-bold text-gray-900">{entry.name}</span>
+                <span className="mt-1 block text-xs leading-5 text-gray-500">{entry.description}</span>
+              </span>
+              <ChevronLeft size={17} className="mt-1 shrink-0 text-gray-400" />
             </button>
           );
         })}

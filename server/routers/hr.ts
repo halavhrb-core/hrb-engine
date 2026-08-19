@@ -2,13 +2,33 @@ import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { enterpriseProcedure, router } from "../_core/trpc";
+import { recordAuditEvent } from "../auth/auditRecorder";
 import { requireDb, resolveTenantId } from "./_helpers";
 
 const hrProcedure = enterpriseProcedure("hr", "hr");
+const attendanceStatusSchema = z.enum(["present", "late", "absent", "leave"]);
+const leaveTypeSchema = z.enum(["annual", "sick", "emergency", "unpaid"]);
 
 function asNumber(value: unknown): number {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function inclusiveDays(startDate: string, endDate: string): number {
+  const start = Date.parse(`${startDate}T00:00:00Z`);
+  const end = Date.parse(`${endDate}T00:00:00Z`);
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) return 0;
+  return Math.floor((end - start) / 86_400_000) + 1;
+}
+
+function assertChronologicalAttendance(checkIn?: string, checkOut?: string): void {
+  if (!checkIn || !checkOut) return;
+  if (Date.parse(checkOut) < Date.parse(checkIn)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "وقت الانصراف لا يمكن أن يسبق وقت الحضور",
+    });
+  }
 }
 
 export const hrRouter = router({
@@ -25,9 +45,13 @@ export const hrRouter = router({
       const department = input.department || null;
       const status = input.status || null;
 
+      // Directory responses deliberately omit national_id. That identifier is PII
+      // and the list/search UI does not need it; a future employee-detail surface
+      // must request it through a separately audited procedure if there is a real
+      // business need.
       const result = await db.execute(sql`
         SELECT
-          id, tenant_id, employee_no, name, name_en, national_id, job_title,
+          id, tenant_id, employee_no, name, name_en, job_title,
           department, hire_date, salary, phone, email, role, status, createdat
         FROM employees
         WHERE tenant_id = ${tenantId}
@@ -73,7 +97,17 @@ export const hrRouter = router({
           )
           RETURNING id
         `);
-        return { success: true, id: Number((result.rows[0] as { id?: unknown } | undefined)?.id ?? 0) };
+        const id = Number((result.rows[0] as { id?: unknown } | undefined)?.id ?? 0);
+        await recordAuditEvent({
+          tenantId,
+          userId: ctx.user.id,
+          action: "hr_employee_created",
+          entityType: "employee",
+          entityId: id,
+          metadata: { employeeNo: input.employeeNo },
+          auditStatus: "success",
+        });
+        return { success: true, id };
       } catch (error) {
         const code = (error as { code?: string }).code;
         if (code === "23505") {
@@ -142,13 +176,24 @@ export const hrRouter = router({
   createLeave: hrProcedure
     .input(z.object({
       employeeId: z.number().int().positive(),
-      type: z.string().trim().min(1).max(32).default("annual"),
+      type: leaveTypeSchema.default("annual"),
       startDate: z.string().date(),
       endDate: z.string().date(),
       days: z.number().int().min(1).max(366),
       reason: z.string().trim().max(2000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
+      const expectedDays = inclusiveDays(input.startDate, input.endDate);
+      if (expectedDays < 1) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "تاريخ نهاية الإجازة يجب ألا يسبق تاريخ البداية" });
+      }
+      if (input.days !== expectedDays) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `عدد أيام الإجازة لا يطابق التاريخين؛ العدد الصحيح ${expectedDays}`,
+        });
+      }
+
       const db = await requireDb();
       const tenantId = resolveTenantId(ctx.user);
       const result = await db.execute(sql`
@@ -157,7 +202,7 @@ export const hrRouter = router({
         )
         SELECT
           ${tenantId}, e.id, ${input.type}, ${input.startDate}::date, ${input.endDate}::date,
-          ${input.days}, ${input.reason ?? null}
+          ${expectedDays}, ${input.reason ?? null}
         FROM employees e
         WHERE e.id = ${input.employeeId} AND e.tenant_id = ${tenantId}
         RETURNING id
@@ -165,7 +210,17 @@ export const hrRouter = router({
       if (result.rows.length !== 1) {
         throw new TRPCError({ code: "NOT_FOUND", message: "الموظف غير موجود داخل المؤسسة الحالية" });
       }
-      return { success: true, id: Number((result.rows[0] as { id: unknown }).id) };
+      const id = Number((result.rows[0] as { id: unknown }).id);
+      await recordAuditEvent({
+        tenantId,
+        userId: ctx.user.id,
+        action: "hr_leave_created",
+        entityType: "leave_request",
+        entityId: id,
+        metadata: { employeeId: input.employeeId, leaveType: input.type, days: expectedDays },
+        auditStatus: "success",
+      });
+      return { success: true, id };
     }),
 
   approveLeave: hrProcedure
@@ -186,6 +241,15 @@ export const hrRouter = router({
       if (result.rows.length !== 1) {
         throw new TRPCError({ code: "NOT_FOUND", message: "طلب الإجازة غير موجود أو عولج مسبقًا" });
       }
+      await recordAuditEvent({
+        tenantId,
+        userId: ctx.user.id,
+        action: input.action === "approve" ? "hr_leave_approved" : "hr_leave_rejected",
+        entityType: "leave_request",
+        entityId: input.id,
+        metadata: { status },
+        auditStatus: "success",
+      });
       return { success: true };
     }),
 
@@ -220,10 +284,11 @@ export const hrRouter = router({
       date: z.string().date(),
       checkIn: z.string().datetime().optional(),
       checkOut: z.string().datetime().optional(),
-      status: z.string().trim().min(1).max(16).default("present"),
+      status: attendanceStatusSchema.default("present"),
       notes: z.string().trim().max(2000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
+      assertChronologicalAttendance(input.checkIn, input.checkOut);
       const db = await requireDb();
       const tenantId = resolveTenantId(ctx.user);
       const result = await db.execute(sql`
@@ -245,6 +310,16 @@ export const hrRouter = router({
       if (result.rows.length !== 1) {
         throw new TRPCError({ code: "NOT_FOUND", message: "الموظف غير موجود داخل المؤسسة الحالية" });
       }
-      return { success: true, id: Number((result.rows[0] as { id: unknown }).id) };
+      const id = Number((result.rows[0] as { id: unknown }).id);
+      await recordAuditEvent({
+        tenantId,
+        userId: ctx.user.id,
+        action: "hr_attendance_recorded",
+        entityType: "attendance_record",
+        entityId: id,
+        metadata: { employeeId: input.employeeId, date: input.date, status: input.status },
+        auditStatus: "success",
+      });
+      return { success: true, id };
     }),
 });

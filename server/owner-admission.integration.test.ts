@@ -104,7 +104,11 @@ describeDb("OWNER_REAL_DATA_ADMISSION — live PostgreSQL", () => {
     if (db) {
       await db.execute(sql`DELETE FROM owner_onboarding_drafts WHERE tenant_id IN (${tenantA}, ${tenantB})`);
       await db.execute(sql`DELETE FROM owner_data_admissions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-      await db.execute(sql`DELETE FROM audit_trail WHERE tenant_id IN (${tenantA}, ${tenantB})`);
+      // audit_trail is intentionally append-only in PostgreSQL. Test cleanup must
+      // not bypass or weaken that invariant merely to leave a pristine fixture.
+      // The canonical deploy suite runs on a disposable cloned database that is
+      // dropped after the test run; local persistent test DBs retain these uniquely
+      // suffixed evidence rows exactly as production would retain audit evidence.
       await db.execute(sql`DELETE FROM users WHERE id IN (${owner?.id ?? -1}, ${otherTenantUser?.id ?? -1})`);
       await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
     }

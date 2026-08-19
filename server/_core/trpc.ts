@@ -39,13 +39,17 @@ const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
   "invoices.",
-  "hr.",
   "projects.",
   "appModules.",
   "integrations.",
   "aiOrchestrator.",
 ];
 
+/**
+ * Namespaces whose application queries have an enforced server-side tenant key
+ * and cross-tenant regression coverage. This list is evidence, not a bypass:
+ * each namespace still has its own enterprise procedure and permission checks.
+ */
 export const TENANT_PROVEN_PATH_PREFIXES = [
   "dashboard.",
   "shipments.",
@@ -57,6 +61,7 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "chartOfAccounts.",
   "aiProviders.",
   "apiKeys.",
+  "hr.",
 ] as const;
 
 function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {

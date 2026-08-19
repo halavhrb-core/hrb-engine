@@ -2,6 +2,15 @@ import { FormEvent, useMemo, useState } from "react";
 import { AlertCircle, CalendarDays, Check, Plus, RefreshCw, X, XCircle } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
+type LeaveType = "annual" | "sick" | "emergency" | "unpaid";
+type LeaveForm = {
+  employeeId: string;
+  type: LeaveType;
+  startDate: string;
+  endDate: string;
+  reason: string;
+};
+
 type LeaveRow = {
   id: number;
   employee_id: number;
@@ -44,11 +53,19 @@ function inclusiveDays(start: string, end: string) {
   return Number.isFinite(diff) && diff > 0 ? diff : 0;
 }
 
+const EMPTY_FORM: LeaveForm = {
+  employeeId: "",
+  type: "annual",
+  startDate: "",
+  endDate: "",
+  reason: "",
+};
+
 export default function Leaves() {
   const utils = trpc.useUtils();
   const [status, setStatus] = useState<"" | "pending" | "approved" | "rejected">("pending");
   const [showCreate, setShowCreate] = useState(false);
-  const [form, setForm] = useState({ employeeId: "", type: "annual", startDate: "", endDate: "", reason: "" });
+  const [form, setForm] = useState<LeaveForm>(EMPTY_FORM);
 
   const employeesQuery = trpc.hr.listEmployees.useQuery({}, { retry: 1, staleTime: 60_000 });
   const leavesQuery = trpc.hr.listLeaves.useQuery(
@@ -59,7 +76,7 @@ export default function Leaves() {
   const createLeave = trpc.hr.createLeave.useMutation({
     onSuccess: async () => {
       setShowCreate(false);
-      setForm({ employeeId: "", type: "annual", startDate: "", endDate: "", reason: "" });
+      setForm(EMPTY_FORM);
       setStatus("pending");
       await utils.hr.listLeaves.invalidate();
       await utils.hr.getStats.invalidate();
@@ -196,7 +213,7 @@ export default function Leaves() {
                 <option value="">اختر الموظف *</option>
                 {employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </select>
-              <select value={form.type} onChange={event => setForm(current => ({ ...current, type: event.target.value }))} className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm">
+              <select value={form.type} onChange={event => setForm(current => ({ ...current, type: event.target.value as LeaveType }))} className="min-h-11 rounded-xl border border-input bg-background px-3 text-sm">
                 <option value="annual">سنوية</option><option value="sick">مرضية</option><option value="emergency">طارئة</option><option value="unpaid">بدون راتب</option>
               </select>
               <label className="space-y-1 text-xs text-muted-foreground"><span>من *</span><input required type="date" value={form.startDate} onChange={event => setForm(current => ({ ...current, startDate: event.target.value }))} className="min-h-11 w-full rounded-xl border border-input bg-background px-3 text-sm" /></label>

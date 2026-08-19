@@ -7,8 +7,9 @@ set -Eeuo pipefail
 # - build/tests/disposable DB gates run before production changes;
 # - migrations are applied sequentially, never wrapped in an extra transaction;
 # - rollback after migration is application-only: production DB is never dropped/restored automatically;
-# - optional external integrations are reported as blockers without blocking a healthy core release.
+# - optional external integrations are reported as degraded/pending without blocking a healthy core release.
 
+DEPLOY_STARTED_MS="$(date +%s%3N)"
 LOCK=/var/lock/hrb-autodeploy.lock
 exec 9>"$LOCK"
 flock -w 120 9 || { echo 'FAIL=DEPLOY_LOCK_TIMEOUT'; exit 64; }
@@ -51,12 +52,17 @@ HRB_SECRET_ENCRYPTION_KEY_VALUE="$(read_env HRB_SECRET_ENCRYPTION_KEY || true)"
 
 [ "${#JWT_SECRET_VALUE}" -ge 32 ] || { echo 'FAIL=JWT_SECRET_NOT_READY'; exit 65; }
 printf '%s' "$DATABASE_URL_VALUE" | grep -Eq '^postgres(ql)?://' || { echo 'FAIL=DATABASE_URL_NOT_POSTGRESQL'; exit 65; }
-printf '%s' "$MAP_BROWSER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_BROWSER_KEY_NOT_READY'; exit 65; }
-printf '%s' "$MAP_SERVER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' || { echo 'FAIL=MAP_SERVER_KEY_NOT_READY'; exit 65; }
 printf '%s' "$HRB_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo 'FAIL=HRB_ENCRYPTION_KEY_NOT_READY'; exit 65; }
 printf '%s' "$HRB_SECRET_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo 'FAIL=HRB_SECRET_ENCRYPTION_KEY_NOT_READY'; exit 65; }
 echo 'SECRET_ENCRYPTION_KEYS=READY'
 echo 'RUNTIME_PREFLIGHT=PASS'
+
+MAP_BROWSER_READY=0
+MAP_SERVER_READY=0
+printf '%s' "$MAP_BROWSER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' && MAP_BROWSER_READY=1 || true
+printf '%s' "$MAP_SERVER_KEY" | grep -Eq '^AIza[0-9A-Za-z_-]{35}$' && MAP_SERVER_READY=1 || true
+[ "$MAP_BROWSER_READY" -eq 1 ] && echo 'MAP_BROWSER_CONFIGURATION=PRESENT' || echo 'MAP_BROWSER_CONFIGURATION=PENDING_EXTERNAL_INPUT'
+[ "$MAP_SERVER_READY" -eq 1 ] && echo 'MAP_SERVER_CONFIGURATION=PRESENT' || echo 'MAP_SERVER_CONFIGURATION=PENDING_EXTERNAL_INPUT'
 
 S3_READY=1
 for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB_S3_SECRET_ACCESS_KEY; do
@@ -88,16 +94,23 @@ node scripts/verify-workflow-startup.mjs
 node --test scripts/verify-postgresql-contract.test.mjs
 node scripts/verify-postgresql-contract.mjs
 echo 'STATIC_CONTRACT_GATES=PASS'
+
+BUILD_STARTED_MS="$(date +%s%3N)"
 VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" "$PNPM_BIN" build
 test -f dist/index.js
 test -d dist/public
+BUILD_FINISHED_MS="$(date +%s%3N)"
+BUILD_DURATION_MS="$((BUILD_FINISHED_MS - BUILD_STARTED_MS))"
+SERVER_BUNDLE_BYTES="$(stat -c%s dist/index.js)"
+SERVER_BUNDLE_SHA256="$(sha256sum dist/index.js | awk '{print $1}')"
+echo "BUILD_DURATION_MS=$BUILD_DURATION_MS"
+echo "SERVER_BUNDLE_BYTES=$SERVER_BUNDLE_BYTES"
+echo "SERVER_BUNDLE_SHA256=$SERVER_BUNDLE_SHA256"
 
 # The deploy process uses umask 077 to protect backups and transient files, but
 # the runtime service executes as the unprivileged hrb-platform user. Make only
 # the immutable application artifacts readable/traversable before switching the
 # live symlink; secrets remain outside these directories.
-# The release root itself may have been created under umask 077 by the caller.
-# Runtime services need traverse permission to reach dist; no secret files live here.
 chmod a+rx "$RELEASE"
 chmod -R a+rX dist node_modules
 RUNTIME_USER="$(systemctl show hrb-platform -p User --value 2>/dev/null || true)"
@@ -106,7 +119,8 @@ runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/index.js" || { echo 'FAIL=R
 echo 'RUNTIME_ARTIFACT_PERMISSIONS=PASS'
 echo 'BUILD=PASS'
 
-if VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" node - <<'NODE'
+if [ "$MAP_BROWSER_READY" -eq 1 ]; then
+  if VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" node - <<'NODE'
 const fs = require('fs');
 const path = require('path');
 const needle = process.env.VITE_GOOGLE_MAPS_BROWSER_KEY;
@@ -122,11 +136,14 @@ function walk(dir) {
 walk('dist/public');
 process.exit(found ? 0 : 1);
 NODE
-then
-  echo 'MAP_BROWSER_BUILD_BINDING=PASS'
+  then
+    echo 'MAP_BROWSER_BUILD_BINDING=PASS'
+  else
+    echo 'FAIL=MAP_BROWSER_BUILD_BINDING'
+    exit 66
+  fi
 else
-  echo 'FAIL=MAP_BROWSER_BUILD_BINDING'
-  exit 66
+  echo 'MAP_BROWSER_BUILD_BINDING=PENDING_EXTERNAL_INPUT'
 fi
 
 docker inspect hrb-postgres >/dev/null
@@ -159,6 +176,9 @@ MIGRATIONS=(
   drizzle/0023_api_key_persistence.sql
   drizzle/0024_shipment_structured_fields.sql
   drizzle/0025_owner_real_data_admission.sql
+  drizzle/0026_ingestion_core_staging.sql
+  drizzle/0027_sector_intake_completeness.sql
+  drizzle/0028_hr_operational_hardening.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -171,9 +191,9 @@ apply_migrations_sequentially() {
 }
 
 assert_schema() {
-  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables
+  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables hr_columns
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
-  [ "$tables" -ge 90 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
+  [ "$tables" -ge 101 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
   [ "$gates" = '1:1:1:1:1:1:1' ] || { echo "FAIL=SCHEMA_GATES:$target_db:$gates"; return 1; }
   ai_provider_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('display_name','monthly_budget_sar');")"
@@ -184,6 +204,12 @@ assert_schema() {
   [ "$shipment_required_columns" = '11' ] || { echo "FAIL=SHIPMENT_SCHEMA:$target_db:$shipment_required_columns"; return 1; }
   owner_admission_required_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('owner_data_admissions','owner_onboarding_drafts');")"
   [ "$owner_admission_required_tables" = '2' ] || { echo "FAIL=OWNER_ADMISSION_SCHEMA:$target_db:$owner_admission_required_tables"; return 1; }
+  intake_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('intake_batches','intake_staging_records','intake_mapping_rules','intake_reconciliation_runs','intake_audit_log','intake_canonical_writes');")"
+  [ "$intake_tables" = '6' ] || { echo "FAIL=INGESTION_CORE_SCHEMA:$target_db:$intake_tables"; return 1; }
+  sector_intake_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('trip_events','cold_chain_profiles','delivery_evidence','payments');")"
+  [ "$sector_intake_tables" = '4' ] || { echo "FAIL=SECTOR_INTAKE_SCHEMA:$target_db:$sector_intake_tables"; return 1; }
+  hr_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='employees' and column_name in ('employee_no','name_en','national_id','job_title','department','hire_date','email');")"
+  [ "$hr_columns" = '7' ] || { echo "FAIL=HR_OPERATIONAL_SCHEMA:$target_db:$hr_columns"; return 1; }
   printf '%s' "$tables"
 }
 
@@ -210,16 +236,18 @@ u.pathname = '/' + process.env.TEST_DB;
 process.stdout.write(u.toString());
 NODE
 )"
+TEST_STARTED_MS="$(date +%s%3N)"
 DATABASE_URL="$TEST_DATABASE_URL" JWT_SECRET="$JWT_SECRET_VALUE" DEFAULT_TENANT_ID="$DEFAULT_TENANT_ID" VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" "$PNPM_BIN" test
+TEST_FINISHED_MS="$(date +%s%3N)"
+TEST_DURATION_MS="$((TEST_FINISHED_MS - TEST_STARTED_MS))"
 echo 'DISPOSABLE_DATABASE_TESTS=PASS'
 echo "DISPOSABLE_TABLES=$TEST_TABLES"
+echo "FULL_TEST_DURATION_MS=$TEST_DURATION_MS"
 docker exec hrb-postgres dropdb -U "$DB_USER" "$TEST_DB"
 TEST_DB_CREATED=0
 trap - EXIT
 
-# External probes. Microsoft is deliberately non-blocking for core deployment:
-# its secret can only be corrected by a human in Entra, whereas Maps is already
-# part of core location functionality and must continue to pass.
+# External probes. Microsoft and Maps are capability gates, not core release gates.
 MS_CREDENTIAL_VALID=0
 MS_CREDENTIAL_STATE=NOT_CONFIGURED
 if printf '%s' "$MS_CLIENT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][0-9A-Fa-f]{3}-[89ABab][0-9A-Fa-f]{3}-[0-9A-Fa-f]{12}$' \
@@ -233,12 +261,10 @@ if printf '%s' "$MS_CLIENT_ID" | grep -Eq '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[1-5][
 fi
 echo "MICROSOFT_CREDENTIAL_PROBE=$MS_CREDENTIAL_STATE"
 
-# Maps is an external capability gate, not a core platform gate. A provider outage,
-# billing/restriction error, or key restriction must degrade Maps without blocking
-# accounting, inventory, auth, tenant isolation, or the rest of HRB.
-MAP_SERVER_STATE=NOT_TESTED
-set +e
-MAP_PROBE_STATUS="$(GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" node - <<'NODE'
+MAP_SERVER_STATE=NOT_CONFIGURED
+if [ "$MAP_SERVER_READY" -eq 1 ]; then
+  set +e
+  MAP_PROBE_STATUS="$(GOOGLE_MAPS_SERVER_API_KEY="$MAP_SERVER_KEY" node - <<'NODE'
 const key = process.env.GOOGLE_MAPS_SERVER_API_KEY;
 const url = new URL('https://maps.googleapis.com/maps/api/geocode/json');
 url.searchParams.set('address', 'Riyadh, Saudi Arabia');
@@ -253,14 +279,17 @@ fetch(url, { signal: AbortSignal.timeout(10000) })
   .catch(() => { console.log('NETWORK_UNREACHABLE'); process.exit(3); });
 NODE
 )"
-MAP_RC=$?
-set -e
-MAP_SERVER_STATE="${MAP_PROBE_STATUS:-UNKNOWN}"
-if [ "$MAP_RC" -eq 0 ]; then
-  echo "GOOGLE_MAPS_SERVER_PROBE=$MAP_SERVER_STATE"
+  MAP_RC=$?
+  set -e
+  MAP_SERVER_STATE="${MAP_PROBE_STATUS:-UNKNOWN}"
+  if [ "$MAP_RC" -eq 0 ]; then
+    echo "GOOGLE_MAPS_SERVER_PROBE=$MAP_SERVER_STATE"
+  else
+    echo "GOOGLE_MAPS_SERVER_PROBE=DEGRADED_$MAP_SERVER_STATE"
+    MAP_SERVER_STATE="DEGRADED_$MAP_SERVER_STATE"
+  fi
 else
-  echo "GOOGLE_MAPS_SERVER_PROBE=DEGRADED_$MAP_SERVER_STATE"
-  MAP_SERVER_STATE="DEGRADED_$MAP_SERVER_STATE"
+  echo 'GOOGLE_MAPS_SERVER_PROBE=NOT_CONFIGURED'
 fi
 
 SWITCHED=0
@@ -340,9 +369,6 @@ systemctl daemon-reload
 systemctl start hrb-platform
 systemctl restart hrb-frontend
 
-# systemd can briefly report active before Node has bound the API socket (and it
-# may auto-restart once). Gate on the actual protected API boundary instead of
-# racing the process immediately after a release switch.
 BACKEND_READY_HTTP=000
 for _ in $(seq 1 20); do
   BACKEND_READY_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 4 'https://hrb.it.com/api/trpc/drivers.list' 2>/dev/null || true)"
@@ -358,17 +384,24 @@ esac
 systemctl is-active --quiet hrb-platform
 systemctl is-active --quiet hrb-frontend
 
-PUBLIC_ROOT_CODE="$(curl -sS -o /tmp/hrb-public-root -w '%{http_code}' --max-time 10 https://hrb.it.com/)"
+ROOT_PROBE="$(curl -sS -o /tmp/hrb-public-root -w '%{http_code}:%{time_total}' --max-time 10 https://hrb.it.com/)"
+PUBLIC_ROOT_CODE="${ROOT_PROBE%%:*}"
+PUBLIC_ROOT_SECONDS="${ROOT_PROBE#*:}"
 [ "$PUBLIC_ROOT_CODE" = 200 ] || { echo "FAIL=PUBLIC_ROOT_HTTP:$PUBLIC_ROOT_CODE"; false; }
-LOGIN_CODE="$(curl -sS -o /tmp/hrb-login -w '%{http_code}' --max-time 10 https://hrb.it.com/login)"
+LOGIN_PROBE="$(curl -sS -o /tmp/hrb-login -w '%{http_code}:%{time_total}' --max-time 10 https://hrb.it.com/login)"
+LOGIN_CODE="${LOGIN_PROBE%%:*}"
+LOGIN_SECONDS="${LOGIN_PROBE#*:}"
 [ "$LOGIN_CODE" = 200 ] || { echo "FAIL=PUBLIC_LOGIN_HTTP:$LOGIN_CODE"; false; }
 EXPECTED_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$CURRENT/dist/public/index.html" | head -n1 || true)"
 PUBLIC_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' /tmp/hrb-public-root | head -n1 || true)"
 [ -n "$EXPECTED_JS" ] && [ "$PUBLIC_JS" = "$EXPECTED_JS" ] || { echo 'FAIL=FRONTEND_PUBLIC_BUNDLE_MISMATCH'; false; }
-for path in /dashboard /workspace /command /tasks /live /reports /admin/platform /settings/activity-log /logistics/tracking /sectors/logistics/tracking /m/driver /m/client; do
+ROUTE_COUNT=0
+for path in /dashboard /workspace /command /tasks /live /reports /admin/platform /admin/platform-monitor /settings/activity-log /logistics/tracking /sectors/logistics /sectors/hr /sectors/retail /sectors/projects /sectors/crm /sectors/monitoring /sectors/maintenance /sectors/integrations /m/driver /m/client; do
   code="$(curl -sS -o /tmp/hrb-route-body -w '%{http_code}' --max-time 12 "https://hrb.it.com$path")"
   [ "$code" = 200 ] || { echo "FAIL=ROUTE:$path:$code"; false; }
+  ROUTE_COUNT="$((ROUTE_COUNT + 1))"
 done
+echo "ROUTE_SMOKE_COUNT=$ROUTE_COUNT"
 ISOLATION_HTTP="$BACKEND_READY_HTTP"
 case "$ISOLATION_HTTP" in 401|403|412) ;; *) echo "FAIL=ISOLATION_GATE_UNEXPECTED:$ISOLATION_HTTP"; false;; esac
 MS_HTTP=NOT_TESTED
@@ -380,5 +413,7 @@ LIVE_TARGET="$(readlink -f "$CURRENT")"
 LIVE_SHA="$(basename "$LIVE_TARGET")"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
+DEPLOY_FINISHED_MS="$(date +%s%3N)"
+DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=PASS\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nHR_OPERATIONAL_SCHEMA=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

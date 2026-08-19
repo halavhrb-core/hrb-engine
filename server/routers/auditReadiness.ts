@@ -1,164 +1,308 @@
-import { TRPCError } from '@trpc/server';
-import { protectedProcedure, router } from '../_core/trpc';
-import { getDb } from '../db';
-import { resolveTenantId } from './_helpers';
-import { auditTrail, reconciliationItems, documents, pendingEvents, journalEntries, journalLines } from '../../drizzle/schema';
-import { eq, and, desc, lt } from 'drizzle-orm';
-import crypto from 'crypto';
+import { eq, sql } from "drizzle-orm";
+import {
+  auditTrail,
+  documents,
+  journalEntries,
+  pendingEvents,
+  reconciliationItems,
+} from "../../drizzle/schema";
+import { enterpriseProcedure, router } from "../_core/trpc";
+import { computeAuditHash } from "../auth/auditRecorder";
+import { requireDb, resolveTenantId } from "./_helpers";
+
+const auditReadinessProcedure = enterpriseProcedure("accounting", "accounting");
 
 export const auditReadinessRouter = router({
-  /** جلب حالة البوابات الخمس من DB الحقيقي */
-  getGates: protectedProcedure.query(async ({ ctx }) => {
-    // Was `(ctx.user as any).tenantId ?? 1`. The tenant key is varchar ('burq-ghaith'),
-    // so the numeric fallback would query a tenant that does not exist, find nothing, and
-    // report 100% readiness on an empty set — a clean audit certificate for a tenant that
-    // was never examined. Failing loudly is the only safe behaviour for an audit gate.
+  /**
+   * Evidence-based external-audit readiness.
+   *
+   * A gate can be OK only when the system can prove it from persisted evidence.
+   * Empty tables are not converted to 100%, storage keys are not treated as file
+   * hashes, and export formats are not advertised until an exporter exists.
+   */
+  getGates: auditReadinessProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const db = await getDb();
-    if (!db) {
-      throw new TRPCError({
-        code: 'SERVICE_UNAVAILABLE',
-        message: 'قاعدة البيانات غير متاحة — لا يمكن تقييم جاهزية التدقيق',
-      });
-    }
+    const db = await requireDb();
 
-    // ── البوابة 1: سجل التدقيق ──
-    const allLogs = await db.select().from(auditTrail).where(eq(auditTrail.tenantId, tenantId));
-    const totalEntries = allLogs.length;
-    // التحقق من سلسلة التجزئة
+    const [allLogs, entries, reconItems, allDocs, allPending, appendOnlyResult] = await Promise.all([
+      db.select().from(auditTrail).where(eq(auditTrail.tenantId, tenantId)),
+      db.select().from(journalEntries).where(eq(journalEntries.tenantId, tenantId)),
+      db.select().from(reconciliationItems).where(eq(reconciliationItems.tenantId, tenantId)),
+      db.select().from(documents).where(eq(documents.tenantId, tenantId)),
+      db.select().from(pendingEvents).where(eq(pendingEvents.tenantId, tenantId)),
+      db.execute(sql`
+        SELECT EXISTS (
+          SELECT 1
+          FROM pg_trigger
+          WHERE tgname = 'audit_trail_append_only_guard'
+            AND tgrelid = 'audit_trail'::regclass
+            AND NOT tgisinternal
+        ) AS enforced
+      `),
+    ]);
+
+    // Gate 1 — tamper-evident audit evidence and segregation of duties.
+    const orderedLogs = [...allLogs].sort((a, b) => Number(a.id) - Number(b.id));
+    let prevHash = "0".repeat(64);
     let chainBreaks = 0;
-    let prevHash = '0'.repeat(64);
-    for (const log of allLogs.sort((a: any, b: any) => a.id - b.id)) {
-      const expected = crypto.createHash('sha256')
-        .update(JSON.stringify({ prevHash, action: log.action, entityType: log.entityType, entityId: log.entityId, actorId: log.actorId }))
-        .digest('hex').slice(0, 64);
-      if (log.hashChain && log.hashChain !== expected) chainBreaks++;
-      prevHash = log.hashChain ?? prevHash;
+    let missingHashes = 0;
+    for (const log of orderedLogs) {
+      if (!log.hashChain) {
+        missingHashes += 1;
+        chainBreaks += 1;
+        continue;
+      }
+      const expected = computeAuditHash(prevHash, {
+        action: log.action,
+        entityType: log.entityType ?? null,
+        entityId: log.entityId ?? null,
+        userId: log.actorId ?? null,
+      });
+      if (log.hashChain !== expected) chainBreaks += 1;
+      prevHash = log.hashChain;
     }
-    // التحقق من فصل المنشئ والمعتمد في القيود
-    const entries = await db.select().from(journalEntries).where(eq(journalEntries.tenantId, tenantId));
-    const creatorEqualsApprover = entries.filter((e: any) => e.createdBy && e.approvedBy && e.createdBy === e.approvedBy).length;
-    const gate1Ok = chainBreaks === 0 && creatorEqualsApprover === 0;
+    const creatorEqualsApprover = entries.filter(entry =>
+      entry.createdBy && entry.approvedBy && entry.createdBy === entry.approvedBy,
+    ).length;
+    const appendOnlyEnforced = Boolean(
+      (appendOnlyResult.rows[0] as { enforced?: unknown } | undefined)?.enforced,
+    );
+    const auditEvidencePresent = orderedLogs.length > 0;
+    const gate1Ok = auditEvidencePresent
+      && appendOnlyEnforced
+      && missingHashes === 0
+      && chainBreaks === 0
+      && creatorEqualsApprover === 0;
+    const gate1Status = chainBreaks > 0 || creatorEqualsApprover > 0
+      ? "stop"
+      : gate1Ok
+        ? "ok"
+        : "hold";
 
-    // ── البوابة 2: المطابقة ──
-    const reconItems = await db.select().from(reconciliationItems).where(eq(reconciliationItems.tenantId, tenantId));
-    const unmatchedRecon = reconItems.filter((r: any) => r.status === 'unmatched');
-    const gate2Ok = unmatchedRecon.length === 0;
+    // Gate 2 — a completed reconciliation record must exist; absence is unknown,
+    // not a synthetic match.
+    const unmatchedRecon = reconItems.filter(item => item.status === "unmatched");
+    const reconciliationEvidencePresent = reconItems.length > 0;
+    const gate2Ok = reconciliationEvidencePresent && unmatchedRecon.length === 0;
 
-    // ── البوابة 3: ربط المستندات ──
-    const allDocs = await db.select().from(documents).where(eq(documents.tenantId, tenantId));
-    const docsWithHash = allDocs.filter((d: any) => d.sha256Hash || d.fileHash || d.storageKey);
-    const docCoverage = allDocs.length > 0 ? Math.round((docsWithHash.length / allDocs.length) * 100) : 100;
-    const gate3Ok = docCoverage === 100;
+    // Gate 3 — cryptographic document evidence. A storage location proves where
+    // a file is stored, not what bytes were stored there, so storageKey alone is
+    // deliberately excluded from coverage.
+    const docsWithCryptographicHash = allDocs.filter(doc => {
+      const value = doc as typeof doc & { sha256Hash?: unknown; fileHash?: unknown };
+      return Boolean(value.sha256Hash || value.fileHash);
+    });
+    const documentEvidencePresent = allDocs.length > 0;
+    const docCoverage = documentEvidencePresent
+      ? Math.round((docsWithCryptographicHash.length / allDocs.length) * 100)
+      : 0;
+    const gate3Ok = documentEvidencePresent && docCoverage === 100;
 
-    // ── البوابة 4: الوقائع المعلّقة ──
-    const allPending = await db.select().from(pendingEvents).where(eq(pendingEvents.tenantId, tenantId));
+    // Gate 4 — pending operational evidence can be evaluated from the persisted
+    // event queue itself. No fabricated statement about ledger/document linkage
+    // is made here because this router does not yet hold that relation.
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    const pendingList = allPending.filter((e: any) => ['pending', 'needs_document'].includes(e.status));
-    const overdueList = pendingList.filter((e: any) => e.createdAt && new Date(e.createdAt) < thirtyDaysAgo);
-    const voicePending = pendingList.filter((e: any) => e.eventType === 'voice').length;
-    const transferPending = pendingList.filter((e: any) => e.eventType === 'message').length;
+    const pendingList = allPending.filter(event => ["pending", "needs_document"].includes(event.status));
+    const overdueList = pendingList.filter(event =>
+      event.createdAt && new Date(event.createdAt) < thirtyDaysAgo,
+    );
+    const voicePending = pendingList.filter(event => event.eventType === "voice").length;
+    const transferPending = pendingList.filter(event => event.eventType === "message").length;
     const gate4Ok = pendingList.length === 0;
 
-    // ── البوابة 5: حزمة التصدير ──
-    const postedEntries = entries.filter((e: any) => e.status === 'posted');
-    const gate5Ok = gate1Ok && gate2Ok && gate3Ok && gate4Ok; // تُفتح فقط عند اكتمال الأربع
+    // Gate 5 — no audit-package generator is registered in this release. Keeping
+    // this gate closed prevents a 100% badge or download button for files that do
+    // not exist.
+    const exportImplemented = false;
+    const gate5Ok = false;
+    const postedEntries = entries.filter(entry => entry.status === "posted");
 
-    // حساب نسبة الجاهزية
-    const gatesOk = [gate1Ok, gate2Ok, gate3Ok, gate4Ok, gate5Ok].filter(Boolean).length;
-    const readinessPct = Math.round((gatesOk / 5) * 100);
+    const gateResults = [gate1Ok, gate2Ok, gate3Ok, gate4Ok, gate5Ok];
+    const gatesOk = gateResults.filter(Boolean).length;
+    const readinessPct = Math.round((gatesOk / gateResults.length) * 100);
+
+    const blockers: Array<{ rank: number; title: string; meta: string; gain: string }> = [];
+    if (!gate1Ok) {
+      blockers.push({
+        rank: 1,
+        title: "أكمل دليل سجل التدقيق",
+        meta: chainBreaks > 0
+          ? `${chainBreaks} فجوة/خرق في السلسلة (${missingHashes} بلا بصمة)`
+          : !appendOnlyEnforced
+            ? "حماية append-only غير مثبتة في قاعدة البيانات"
+            : "لا توجد أحداث تدقيق قابلة للتحقق بعد",
+        gain: "+20%",
+      });
+    }
+    if (!gate2Ok) {
+      blockers.push({
+        rank: 2,
+        title: "أكمل المطابقة",
+        meta: reconciliationEvidencePresent
+          ? `${unmatchedRecon.length} فروقات غير مسوّاة`
+          : "لا توجد نتيجة مطابقة مثبتة لهذا المستأجر",
+        gain: "+20%",
+      });
+    }
+    if (!gate3Ok) {
+      blockers.push({
+        rank: 3,
+        title: "أكمل بصمات المستندات",
+        meta: documentEvidencePresent
+          ? `${docsWithCryptographicHash.length}/${allDocs.length} مستندات ببصمة مشفرة (${docCoverage}%)`
+          : "لا توجد مستندات تدقيق مثبتة بعد",
+        gain: "+20%",
+      });
+    }
+    if (!gate4Ok) {
+      blockers.push({
+        rank: 4,
+        title: "صفّر الوقائع المعلّقة",
+        meta: `${pendingList.length} معلّقة؛ ${overdueList.length} تجاوزت 30 يومًا`,
+        gain: "+20%",
+      });
+    }
+    if (!gate5Ok) {
+      blockers.push({
+        rank: 5,
+        title: "اربط مولّد حزمة المراجعة",
+        meta: "لا يوجد مولّد XLSX/PDF/ZIP تشغيلي مثبت في هذا الإصدار",
+        gain: "+20%",
+      });
+    }
 
     return {
       readinessPct,
       gatesOk,
       totalGates: 5,
+      exportImplemented,
       gates: [
         {
           id: 1,
-          name: 'سجل التدقيق',
-          status: gate1Ok ? 'ok' : 'stop',
-          metric: gate1Ok ? '100%' : `${chainBreaks} خرق`,
+          name: "سجل التدقيق",
+          status: gate1Status,
+          metric: gate1Ok ? "سلسلة سليمة" : `${chainBreaks} فجوة/خرق`,
           details: {
-            totalEntries,
-            deletedEntries: 0,
+            totalEntries: orderedLogs.length,
             chainBreaks,
+            missingHashes,
             creatorEqualsApprover,
+            appendOnlyEnforced,
           },
           checks: [
-            { label: 'كل قيد يحمل: المُنشئ، المُوافق، الوقت، عنوان الجهاز', status: gate1Ok ? 'ok' : 'hold', count: `${totalEntries}` },
-            { label: 'لا حذف — القيد يُعكَس بقيد مضاد فقط', status: 'ok', count: '0 محذوف' },
-            { label: 'سلسلة تجزئة متصلة بلا فجوة', status: chainBreaks === 0 ? 'ok' : 'stop', count: chainBreaks === 0 ? 'سليمة' : `${chainBreaks} خرق` },
-            { label: 'المُنشئ ≠ المُوافق في كل قيد', status: creatorEqualsApprover === 0 ? 'ok' : 'stop', count: `${creatorEqualsApprover} خرق` },
+            {
+              label: "أحداث تدقيق قابلة للتحقق",
+              status: auditEvidencePresent ? "ok" : "hold",
+              count: `${orderedLogs.length}`,
+            },
+            {
+              label: "حماية منع التعديل والحذف على مستوى PostgreSQL",
+              status: appendOnlyEnforced ? "ok" : "hold",
+              count: appendOnlyEnforced ? "ENFORCED" : "غير مثبتة",
+            },
+            {
+              label: "سلسلة SHA-256 بلا فجوات",
+              status: chainBreaks === 0 && missingHashes === 0 ? "ok" : "stop",
+              count: `${chainBreaks} خرق · ${missingHashes} مفقودة`,
+            },
+            {
+              label: "فصل المنشئ عن المعتمد في القيود",
+              status: creatorEqualsApprover === 0 ? "ok" : "stop",
+              count: `${creatorEqualsApprover} خرق`,
+            },
           ],
         },
         {
           id: 2,
-          name: 'المطابقة',
-          status: gate2Ok ? 'ok' : 'stop',
-          metric: gate2Ok ? 'مطابق' : `${unmatchedRecon.length} فروقات`,
+          name: "المطابقة",
+          status: gate2Ok ? "ok" : unmatchedRecon.length > 0 ? "stop" : "hold",
+          metric: gate2Ok
+            ? `${reconItems.length} نتيجة بلا فروقات مفتوحة`
+            : reconciliationEvidencePresent
+              ? `${unmatchedRecon.length} فروقات`
+              : "لا دليل مطابقة",
           details: { total: reconItems.length, unmatched: unmatchedRecon.length },
-          checks: reconItems.slice(0, 5).map((r: any) => ({
-            label: `${r.bankAccountRef}`,
-            status: r.status === 'resolved' ? 'ok' : r.status === 'explained' ? 'hold' : 'stop',
-            count: r.difference !== 0 ? `${r.difference > 0 ? '+' : ''}${Number(r.difference).toFixed(2)}` : '0.00',
-          })),
+          checks: reconciliationEvidencePresent
+            ? reconItems.slice(0, 5).map(item => ({
+                label: String(item.bankAccountRef ?? "مطابقة"),
+                status: item.status === "resolved" ? "ok" : item.status === "explained" ? "hold" : "stop",
+                count: Number(item.difference ?? 0) === 0
+                  ? "0.00"
+                  : `${Number(item.difference) > 0 ? "+" : ""}${Number(item.difference).toFixed(2)}`,
+              }))
+            : [{ label: "نتيجة مطابقة محفوظة", status: "hold", count: "0" }],
         },
         {
           id: 3,
-          name: 'ربط المستندات',
-          status: gate3Ok ? 'ok' : 'hold',
-          metric: gate3Ok ? '100%' : `${docCoverage}%`,
-          details: { total: allDocs.length, withHash: docsWithHash.length, coverage: docCoverage },
+          name: "بصمة المستندات",
+          status: gate3Ok ? "ok" : "hold",
+          metric: documentEvidencePresent ? `${docCoverage}%` : "لا دليل مستندات",
+          details: {
+            total: allDocs.length,
+            withCryptographicHash: docsWithCryptographicHash.length,
+            coverage: docCoverage,
+          },
           checks: [
-            { label: 'كل قيد مرتبط بمستند مقبول محاسبياً', status: gate3Ok ? 'ok' : 'hold', count: `${allDocs.length}` },
-            { label: 'المستندات مقروءة ومفهرسة', status: 'ok', count: `${docCoverage}%` },
-            { label: 'بصمة SHA-256 على كل ملف', status: docsWithHash.length === allDocs.length ? 'ok' : 'hold', count: 'مثبتة' },
-            { label: 'زمن استحضار المستند', status: 'ok', count: '< 1s' },
+            {
+              label: "المستندات المسجلة",
+              status: documentEvidencePresent ? "ok" : "hold",
+              count: `${allDocs.length}`,
+            },
+            {
+              label: "بصمة مشفرة لكل ملف",
+              status: gate3Ok ? "ok" : "hold",
+              count: `${docsWithCryptographicHash.length}/${allDocs.length}`,
+            },
+            {
+              label: "زمن استحضار المستند",
+              status: "hold",
+              count: "غير مقاس في هذه البوابة",
+            },
           ],
         },
         {
           id: 4,
-          name: 'الوقائع المعلّقة',
-          status: gate4Ok ? 'ok' : overdueList.length > 0 ? 'stop' : 'hold',
-          metric: gate4Ok ? 'لا وقائع' : `${pendingList.length} معلّقة`,
+          name: "الوقائع المعلّقة",
+          status: gate4Ok ? "ok" : overdueList.length > 0 ? "stop" : "hold",
+          metric: gate4Ok ? "0 معلّقة" : `${pendingList.length} معلّقة`,
           details: { pending: pendingList.length, overdue: overdueList.length, voicePending, transferPending },
           checks: [
-            { label: 'لا واقعة رُحّلت للدفتر بلا مستند', status: 'ok', count: '0 خرق' },
-            { label: 'وقائع صوتية تنتظر سند قبض', status: voicePending === 0 ? 'ok' : 'hold', count: `${voicePending}` },
-            { label: 'وقائع تنتظر إشعار تحويل', status: transferPending === 0 ? 'ok' : 'hold', count: `${transferPending}` },
-            { label: 'واقعة تجاوزت 30 يوماً بلا توثيق', status: overdueList.length === 0 ? 'ok' : 'stop', count: `${overdueList.length}` },
+            {
+              label: "وقائع تنتظر توثيقًا",
+              status: pendingList.length === 0 ? "ok" : "hold",
+              count: `${pendingList.length}`,
+            },
+            {
+              label: "وقائع صوتية تنتظر سندًا",
+              status: voicePending === 0 ? "ok" : "hold",
+              count: `${voicePending}`,
+            },
+            {
+              label: "وقائع تنتظر إشعار تحويل",
+              status: transferPending === 0 ? "ok" : "hold",
+              count: `${transferPending}`,
+            },
+            {
+              label: "تجاوز 30 يومًا بلا توثيق",
+              status: overdueList.length === 0 ? "ok" : "stop",
+              count: `${overdueList.length}`,
+            },
           ],
         },
         {
           id: 5,
-          name: 'حزمة التصدير',
-          status: gate5Ok ? 'ok' : 'hold',
-          metric: gate5Ok ? 'جاهزة' : 'انتظار البوابات',
-          details: { postedEntries: postedEntries.length, exportEnabled: gate5Ok },
+          name: "حزمة التصدير",
+          status: "hold",
+          metric: "غير موصولة تشغيليًا",
+          details: { postedEntries: postedEntries.length, exportEnabled: false, exportImplemented },
           checks: [
-            { label: 'ميزان مراجعة — بمستويين', status: gate5Ok ? 'ok' : 'hold', count: 'xlsx' },
-            { label: 'دفتر الأستاذ التفصيلي', status: gate5Ok ? 'ok' : 'hold', count: 'xlsx' },
-            { label: 'حركة الأصول والإهلاك', status: gate5Ok ? 'ok' : 'hold', count: 'xlsx' },
-            { label: 'أعمار الذمم — مدينة ودائنة', status: gate5Ok ? 'ok' : 'hold', count: 'xlsx' },
-            { label: 'إقرارات ضريبة القيمة المضافة', status: gate5Ok ? 'ok' : 'hold', count: 'pdf' },
-            { label: 'أرشيف المستندات مفهرساً برقم القيد', status: gate5Ok ? 'ok' : 'hold', count: 'zip' },
+            { label: "مولّد XLSX", status: "hold", count: "غير مثبت" },
+            { label: "مولّد PDF", status: "hold", count: "غير مثبت" },
+            { label: "أرشيف ZIP مفهرس", status: "hold", count: "غير مثبت" },
           ],
         },
       ],
-      blockers: [
-        ...unmatchedRecon.map((r: any) => ({
-          rank: 1,
-          title: `سوِّ فرق ${r.bankAccountRef}`,
-          meta: `${Math.abs(Number(r.difference)).toFixed(2)} ريال غير مفسَّرة`,
-          gain: '+14%',
-        })),
-        ...(overdueList.length > 0 ? [{
-          rank: 3,
-          title: 'وثّق الوقائع المتأخرة',
-          meta: `${overdueList.length} واقعة تجاوزت 30 يوماً`,
-          gain: '+6%',
-        }] : []),
-      ],
+      blockers,
     };
   }),
 });

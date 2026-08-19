@@ -1,11 +1,11 @@
 import { z } from "zod";
 import { and, desc, eq, gte } from "drizzle-orm";
 import { auditTrail as auditLogs } from "../../drizzle/schema";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { adminProcedure, router } from "../_core/trpc";
 import { computeAuditHash, recordAuditEvent } from "../auth/auditRecorder";
 import { requireDb, resolveTenantId } from "./_helpers";
 
-const auditProcedure = enterpriseProcedure("admin", "admin");
+const auditProcedure = adminProcedure;
 
 function verifyRows(logs: Array<typeof auditLogs.$inferSelect>) {
   let broken = 0;
@@ -15,9 +15,6 @@ function verifyRows(logs: Array<typeof auditLogs.$inferSelect>) {
   for (const log of logs) {
     if (!log.hashChain) {
       missingHashes += 1;
-      // A missing hash is a chain break and cannot become the head for the next
-      // record. Keep the last verified head so later records also reveal that
-      // they do not cryptographically bridge the gap.
       broken += 1;
       continue;
     }
@@ -122,8 +119,6 @@ export const auditLogsRouter = router({
       chainBreaks: verification.broken,
       missingHashes: verification.missingHashes,
       chainValid: verification.chainValid,
-      // Deletion cannot be reconstructed from the current table alone. Do not
-      // assert a fabricated zero; expose the evidence state explicitly.
       deletedEntries: null,
       deletionEvidence: "not_measured" as const,
     };

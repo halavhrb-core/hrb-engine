@@ -1,0 +1,72 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { getModuleForRoute } from "./rbac";
+
+const ROOT = resolve(process.cwd());
+
+function read(relativePath: string): string {
+  return readFileSync(resolve(ROOT, relativePath), "utf8");
+}
+
+function appRoutePatterns(): string[] {
+  const source = read("client/src/App.tsx");
+  return Array.from(source.matchAll(/<Route\s+path="([^"]+)"/g), match => {
+    const raw = match[1]!;
+    return raw.startsWith("/") ? raw : `/${raw}`;
+  });
+}
+
+function routeExists(target: string, patterns: readonly string[]): boolean {
+  if (target === "/") return true;
+  return patterns.some(pattern => {
+    if (pattern === target) return true;
+    if (!pattern.endsWith("/*")) return false;
+    const prefix = pattern.slice(0, -2);
+    return target === prefix || target.startsWith(`${prefix}/`);
+  });
+}
+
+function literalTargets(relativePath: string): string[] {
+  const source = read(relativePath);
+  const targets = [
+    ...Array.from(source.matchAll(/\bpath:\s*["']([^"']+)["']/g), match => match[1]!),
+    ...Array.from(source.matchAll(/\broute:\s*["']([^"']+)["']/g), match => match[1]!),
+  ];
+  return Array.from(new Set(targets.filter(target => target.startsWith("/"))));
+}
+
+const UI_REGISTRIES = [
+  "client/src/navigation/enterpriseNavigation.ts",
+  "client/src/pages/SectorHub.tsx",
+  "client/src/pages/sectors/LogisticsSector.tsx",
+  "client/src/pages/sectors/HRSector.tsx",
+  "client/src/pages/sectors/RetailSector.tsx",
+  "client/src/pages/sectors/CRMSector.tsx",
+  "client/src/pages/sectors/ProjectsSector.tsx",
+  "client/src/pages/sectors/MonitoringSector.tsx",
+  "client/src/pages/sectors/MaintenanceSector.tsx",
+  "client/src/pages/sectors/IntegrationsSector.tsx",
+  "client/src/pages/sectors/AISector.tsx",
+] as const;
+
+describe("operational route contract", () => {
+  it("keeps every registered UI target addressable by App.tsx", () => {
+    const patterns = appRoutePatterns();
+    const missing = UI_REGISTRIES.flatMap(file =>
+      literalTargets(file)
+        .filter(target => !routeExists(target, patterns))
+        .map(target => `${file}: ${target}`),
+    );
+    expect(missing).toEqual([]);
+  });
+
+  it("keeps high-risk route permissions aligned with their guarded capabilities", () => {
+    expect(getModuleForRoute("/command")).toBe("admin");
+    expect(getModuleForRoute("/sectors/ai/logistics")).toBe("admin");
+    expect(getModuleForRoute("/sectors/audit-readiness")).toBe("accounting");
+    expect(getModuleForRoute("/m/client")).toBe("fleet");
+    expect(getModuleForRoute("/client")).toBe("fleet");
+    expect(getModuleForRoute("/sectors/maintenance")).toBe("inventory");
+  });
+});

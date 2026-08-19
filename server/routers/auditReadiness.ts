@@ -226,9 +226,7 @@ export const auditReadinessRouter = router({
             ? reconItems.slice(0, 5).map(item => ({
                 label: String(item.bankAccountRef ?? "مطابقة"),
                 status: item.status === "resolved" ? "ok" : item.status === "explained" ? "hold" : "stop",
-                count: Number(item.difference ?? 0) === 0
-                  ? "0.00"
-                  : `${Number(item.difference) > 0 ? "+" : ""}${Number(item.difference).toFixed(2)}`,
+                count: `${Number(item.amount ?? 0).toFixed(2)} ${item.currency ?? ""}`.trim(),
               }))
             : [{ label: "نتيجة مطابقة محفوظة", status: "hold", count: "0" }],
         },

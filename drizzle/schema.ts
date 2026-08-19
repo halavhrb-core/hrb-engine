@@ -1997,3 +1997,190 @@ export const pendingEvents = pgTable("pending_events", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   resolvedAt: timestamp("resolved_at", { withTimezone: true }),
 });
+
+// ── CUSTOMER DATA INGESTION CORE ────────────────────────────────────────────
+// Append-oriented and tenant-bound common landing zone for the three sector
+// contracts. It holds neither customer credentials nor client seed data.
+export const intakeBatches = pgTable('intake_batches', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  batchId: varchar('batch_id', { length: 96 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
+  sourceVersion: integer('source_version'),
+  sectorCode: varchar('sector_code', { length: 32 }).notNull(),
+  status: varchar('status', { length: 32 }).notNull().default('DISCOVERED'),
+  mappingVersion: integer('mapping_version').notNull().default(1),
+  sourceChecksum: char('source_checksum', { length: 64 }),
+  checkpoint: jsonb('checkpoint').notNull().default({ lastOrdinal: 0, state: 'DISCOVERED' }),
+  expectedRecordCount: integer('expected_record_count'),
+  stagedRecordCount: integer('staged_record_count').notNull().default(0),
+  validRecordCount: integer('valid_record_count').notNull().default(0),
+  quarantinedRecordCount: integer('quarantined_record_count').notNull().default(0),
+  writtenRecordCount: integer('written_record_count').notNull().default(0),
+  dryRunReport: jsonb('dry_run_report'),
+  reconciliationSummary: jsonb('reconciliation_summary'),
+  createdBy: integer('created_by').notNull(),
+  acceptedBy: integer('accepted_by'),
+  acceptedAt: bigint('accepted_at', { mode: 'number' }),
+  rolledBackBy: integer('rolled_back_by'),
+  rolledBackAt: bigint('rolled_back_at', { mode: 'number' }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [
+  uniqueIndex('intake_batches_tenant_batch_uq').on(table.tenantId, table.batchId),
+  index('intake_batches_tenant_status_idx').on(table.tenantId, table.status, table.createdAt),
+]);
+
+export const intakeStagingRecords = pgTable('intake_staging_records', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  batchId: varchar('batch_id', { length: 96 }).notNull(),
+  recordOrdinal: integer('record_ordinal').notNull(),
+  externalId: varchar('external_id', { length: 255 }).notNull(),
+  entityType: varchar('entity_type', { length: 64 }).notNull(),
+  checksum: char('checksum', { length: 64 }).notNull(),
+  rawPayload: jsonb('raw_payload').notNull(),
+  normalizedPayload: jsonb('normalized_payload'),
+  provenance: jsonb('provenance').notNull().default({}),
+  status: varchar('status', { length: 32 }).notNull().default('RAW'),
+  validationErrors: jsonb('validation_errors').notNull().default([]),
+  targetEntityType: varchar('target_entity_type', { length: 64 }),
+  targetEntityId: bigint('target_entity_id', { mode: 'number' }),
+  processedAt: bigint('processed_at', { mode: 'number' }),
+  quarantinedAt: bigint('quarantined_at', { mode: 'number' }),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [
+  uniqueIndex('intake_staging_tenant_batch_ordinal_uq').on(table.tenantId, table.batchId, table.recordOrdinal),
+  uniqueIndex('intake_staging_tenant_batch_external_uq').on(table.tenantId, table.batchId, table.externalId),
+  index('intake_staging_tenant_batch_status_idx').on(table.tenantId, table.batchId, table.status, table.recordOrdinal),
+]);
+
+export const intakeMappingRules = pgTable('intake_mapping_rules', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  sectorCode: varchar('sector_code', { length: 32 }).notNull(),
+  mappingVersion: integer('mapping_version').notNull().default(1),
+  entityType: varchar('entity_type', { length: 64 }).notNull(),
+  sourceField: varchar('source_field', { length: 128 }).notNull(),
+  targetField: varchar('target_field', { length: 128 }).notNull(),
+  transformCode: varchar('transform_code', { length: 64 }),
+  defaultValue: jsonb('default_value'),
+  isRequired: boolean('is_required').notNull().default(false),
+  isActive: boolean('is_active').notNull().default(true),
+  createdBy: integer('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+export const intakeReconciliationRuns = pgTable('intake_reconciliation_runs', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  reconciliationId: varchar('reconciliation_id', { length: 96 }).notNull(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  batchId: varchar('batch_id', { length: 96 }).notNull(),
+  sourceCount: integer('source_count').notNull().default(0),
+  validCount: integer('valid_count').notNull().default(0),
+  quarantinedCount: integer('quarantined_count').notNull().default(0),
+  targetCount: integer('target_count').notNull().default(0),
+  sourceTotals: jsonb('source_totals').notNull().default({}),
+  targetTotals: jsonb('target_totals').notNull().default({}),
+  variance: jsonb('variance').notNull().default({}),
+  status: varchar('status', { length: 16 }).notNull(),
+  createdBy: integer('created_by').notNull(),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [
+  uniqueIndex('intake_reconciliation_tenant_reconciliation_uq').on(table.tenantId, table.reconciliationId),
+  index('intake_reconciliation_tenant_batch_idx').on(table.tenantId, table.batchId, table.createdAt),
+]);
+
+export const intakeAuditLog = pgTable('intake_audit_log', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  batchId: varchar('batch_id', { length: 96 }).notNull(),
+  action: varchar('action', { length: 64 }).notNull(),
+  actorId: integer('actor_id').notNull(),
+  correlationId: varchar('correlation_id', { length: 96 }),
+  detail: jsonb('detail').notNull().default({}),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+});
+
+export const intakeCanonicalWrites = pgTable('intake_canonical_writes', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  batchId: varchar('batch_id', { length: 96 }).notNull(),
+  stagingRecordId: bigint('staging_record_id', { mode: 'number' }).notNull(),
+  targetEntityType: varchar('target_entity_type', { length: 64 }).notNull(),
+  targetEntityId: bigint('target_entity_id', { mode: 'number' }).notNull(),
+  externalId: varchar('external_id', { length: 255 }).notNull(),
+  checksum: char('checksum', { length: 64 }).notNull(),
+  writtenAt: bigint('written_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  rolledBackAt: bigint('rolled_back_at', { mode: 'number' }),
+  rolledBackBy: integer('rolled_back_by'),
+});
+
+export type IntakeBatch = typeof intakeBatches.$inferSelect;
+export type IntakeStagingRecord = typeof intakeStagingRecords.$inferSelect;
+
+// ── Sector intake completeness: logistics evidence and grocery payments ─────
+export const tripEvents = pgTable('trip_events', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  tripId: integer('trip_id'),
+  shipmentId: integer('shipment_id'),
+  eventType: varchar('event_type', { length: 48 }).notNull(),
+  eventCode: varchar('event_code', { length: 64 }),
+  occurredAt: bigint('occurred_at', { mode: 'number' }).notNull(),
+  latitude: numeric('latitude', { precision: 10, scale: 7 }),
+  longitude: numeric('longitude', { precision: 10, scale: 7 }),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [index('trip_events_tenant_trip_time_idx').on(table.tenantId, table.tripId, table.occurredAt)]);
+
+export const coldChainProfiles = pgTable('cold_chain_profiles', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  shipmentId: integer('shipment_id').notNull(),
+  minTemperatureC: numeric('min_temperature_c', { precision: 5, scale: 2 }),
+  maxTemperatureC: numeric('max_temperature_c', { precision: 5, scale: 2 }),
+  monitoringRequired: boolean('monitoring_required').notNull().default(false),
+  sensorReference: varchar('sensor_reference', { length: 128 }),
+  profileStatus: varchar('profile_status', { length: 24 }).notNull().default('ACTIVE'),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [uniqueIndex('cold_chain_tenant_shipment_uq').on(table.tenantId, table.shipmentId)]);
+
+export const deliveryEvidence = pgTable('delivery_evidence', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  shipmentId: integer('shipment_id').notNull(),
+  evidenceType: varchar('evidence_type', { length: 32 }).notNull(),
+  evidenceReference: varchar('evidence_reference', { length: 255 }).notNull(),
+  contentSha256: char('content_sha256', { length: 64 }),
+  capturedAt: bigint('captured_at', { mode: 'number' }).notNull(),
+  capturedBy: integer('captured_by'),
+  recipientName: varchar('recipient_name', { length: 255 }),
+  recipientOtpHash: char('recipient_otp_hash', { length: 64 }),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [uniqueIndex('delivery_evidence_tenant_ref_uq').on(table.tenantId, table.evidenceReference)]);
+
+export const payments = pgTable('payments', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  customerId: integer('customer_id'),
+  invoiceId: integer('invoice_id'),
+  salesOrderId: integer('sales_order_id'),
+  externalId: varchar('external_id', { length: 128 }).notNull(),
+  amount: numeric('amount', { precision: 14, scale: 2 }).notNull(),
+  currency: char('currency', { length: 3 }).notNull().default('SAR'),
+  paymentMethod: varchar('payment_method', { length: 32 }).notNull(),
+  paymentStatus: varchar('payment_status', { length: 24 }).notNull().default('PENDING'),
+  paidAt: bigint('paid_at', { mode: 'number' }),
+  referenceNumber: varchar('reference_number', { length: 128 }),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdBy: integer('created_by'),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [uniqueIndex('payments_tenant_external_uq').on(table.tenantId, table.externalId)]);

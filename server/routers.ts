@@ -33,6 +33,7 @@ import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
 import { chartOfAccountsRouter } from './routers/chartOfAccounts';
 import { ownerAdmissionRouter } from './routers/ownerAdmission';
+import { ingestionCoreRouter } from './routers/ingestionCore';
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -108,6 +109,7 @@ export const appRouter = router({
   modules: modulesRouter,
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
+  ingestion: ingestionCoreRouter,
 
   employees: router({
     list: publicProcedure

@@ -1,5 +1,20 @@
 # Current state
 
+## Ingestion Core — local sector gate evidence — 2026-08-19
+
+**الفرع المستهدف:** `hrb-phase3-orchestration`. تم بناء Ingestion Core موحد فوق النواة القائمة، وليس ثلاث آليات منفصلة. لا توجد بيانات أو اعتمادات عميل في الشجرة أو الاختبارات؛ يثبت SHA النهائي من سجل Git بعد تثبيت التغيير.
+
+| البوابة | الحالة | الدليل |
+|---|---|---|
+| جداول intake وmapping وaudit وreconciliation وrollback | PASS محليًا | `drizzle/0026_ingestion_core_staging.sql` |
+| كيانات اللوجستيات ومدفوعات السوبرماركت الناقصة | PASS محليًا | `drizzle/0027_sector_intake_completeness.sql` |
+| عزل المستأجر وidempotency وcheckpoint/human approval | PASS محليًا | `server/routers/ingestionCore.ts` واختبارات DB الحية |
+| Cutover اصطناعي | PASS | 25,000 سجل: staging → dry-run → approval → reconciliation → rollback |
+| الانحدار الكامل | PASS | 473/473 على 57 ملفًا، مع قاعدة PostgreSQL اختبارية |
+| نشر SHA على `hrb.it.com` | غير منفذ | لا يُدّعى SHA parity حي قبل نشر كنسي منفصل |
+
+التفاصيل التنفيذية والحدود المقصودة في: `docs/operations/INGESTION_CORE_GATE_EVIDENCE_20260819.md`.
+
 ## Canonical unification — wiring repair and full gate pass — 2026-08-14
 
 **SHA: `edf64c7c339c8935f02859006510abdf2f55b9cd`** on `hrb-phase3-orchestration`

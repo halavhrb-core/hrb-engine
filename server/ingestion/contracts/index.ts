@@ -1,0 +1,28 @@
+import { groceryContract, groceryPaymentContract } from './grocery.contract';
+import { coldChainProfileContract, deliveryEvidenceContract, logisticsContract, tripEventContract } from './logistics.contract';
+import { sparePartsContract } from './spare-parts.contract';
+import type { SectorCode, SectorDataContract } from './types';
+
+const contracts: Record<SectorCode, readonly SectorDataContract[]> = {
+  SPARE_PARTS: [sparePartsContract],
+  GROCERY: [groceryContract, groceryPaymentContract],
+  LOGISTICS: [logisticsContract, tripEventContract, coldChainProfileContract, deliveryEvidenceContract],
+};
+
+export { coldChainProfileContract, deliveryEvidenceContract, groceryContract, groceryPaymentContract, logisticsContract, sparePartsContract, tripEventContract };
+export { optionalFiniteNumber, optionalNumber, requireNonNegativeInteger, requireString } from './types';
+export type { CanonicalWrite, MappingRuleTemplate, SectorCode, SectorDataContract } from './types';
+
+export function contractFor(sectorCode: SectorCode): SectorDataContract {
+  return contracts[sectorCode][0]!;
+}
+
+export function contractForEntity(sectorCode: SectorCode, entityType: string): SectorDataContract {
+  const contract = contracts[sectorCode].find(candidate => candidate.entityType === entityType);
+  if (!contract) throw new Error(`UNSUPPORTED_ENTITY_TYPE:${sectorCode}:${entityType}`);
+  return contract;
+}
+
+export function sectorContracts(sectorCode?: SectorCode): readonly SectorDataContract[] {
+  return sectorCode ? contracts[sectorCode] : Object.values(contracts).flat();
+}

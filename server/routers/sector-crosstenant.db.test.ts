@@ -28,9 +28,6 @@ const TENANT_A = "burq-ghaith";
 const TENANT_B = "rival-logistics";
 
 function callerFor(tenantId: string): { ctx: { user: User } } {
-  // Only the fields the routers read: resolveTenantId consults tenantId, and the
-  // enterprise gate consults role. Nothing here grants a permission the real
-  // context would not.
   return {
     ctx: {
       user: {
@@ -53,15 +50,20 @@ d("cross-tenant admission — logistics sector, real database", () => {
     db = await getDb();
     if (!db) throw new Error("database unavailable");
 
+    // Package activation is intentionally sourced from tenants.settings, the same
+    // registry used by modules.current and assertEnterpriseAccess. A plan label by
+    // itself must never grant a capability. Both test tenants receive the exact
+    // same entitlement so every assertion below measures tenant isolation only.
     for (const t of [TENANT_A, TENANT_B]) {
       await db.execute(sql`
-        INSERT INTO tenants (id, name, plan, is_active)
-        VALUES (${t}, ${t}, 'full_platform', true)
-        ON CONFLICT (id) DO NOTHING`);
+        INSERT INTO tenants (id, name, plan, is_active, settings)
+        VALUES (${t}, ${t}, 'full_platform', true, '{"enabledModules":["dashboard","logistics"]}'::jsonb)
+        ON CONFLICT (id) DO UPDATE SET
+          plan = EXCLUDED.plan,
+          is_active = true,
+          settings = EXCLUDED.settings`);
     }
 
-    // Colliding names on purpose: if a query leaks, the assertions below cannot
-    // pass by accident on distinguishable data.
     for (const t of [TENANT_A, TENANT_B]) {
       const rows = await db.execute(sql`
         INSERT INTO customers (tenant_id, name, phone, status)
@@ -124,13 +126,7 @@ d("cross-tenant admission — logistics sector, real database", () => {
     const b = await customersRouter.createCaller(callerFor(TENANT_B).ctx as never).list({ page: 1, limit: 100 });
     const foreignCustomerId = b.data[0].id;
     const asA = shipmentsRouter.createCaller(callerFor(TENANT_A).ctx as never);
-    await expect(
-      asA.create({
-        customerId: foreignCustomerId,
-        originCity: "الرياض",
-        destinationCity: "جدة",
-      }),
-    ).rejects.toThrow();
+    await expect(asA.create({ customerId: foreignCustomerId, originCity: "الرياض", destinationCity: "جدة" })).rejects.toThrow();
   }, 60_000);
 
   it("vehicles.list returns only the caller's tenant", async () => {
@@ -161,16 +157,8 @@ d("cross-tenant admission — logistics sector, real database", () => {
     for (const row of b.data) expect(idsA.has(row.id)).toBe(false);
   }, 60_000);
 
-  /**
-   * The dashboard is the highest-risk surface for a counting leak: it publishes
-   * aggregates, and an unscoped COUNT(*) discloses the size of another tenant's
-   * operation without returning a single row of it. Inference is disclosure.
-   */
   it("dashboard counts are scoped per tenant and never share a total", async () => {
     const { dashboardRouter } = await import("./dashboard");
-    // kpis returns the flat counts; stats returns the status breakdown, whose
-    // groups are null when the caller lacks the domain permission. The count is
-    // what can leak, so the count is what is asserted.
     const a = await dashboardRouter.createCaller(callerFor(TENANT_A).ctx as never).kpis();
     const b = await dashboardRouter.createCaller(callerFor(TENANT_B).ctx as never).kpis();
     expect(typeof a.shipments).toBe("number");
@@ -178,20 +166,14 @@ d("cross-tenant admission — logistics sector, real database", () => {
     const { getDb } = await import("../db");
     const dbh = await getDb();
     const rows = await dbh!.execute(sql`SELECT tenant_id, count(*)::int AS n FROM shipments GROUP BY tenant_id`);
-    const perTenant = new Map(
-      (rows as unknown as { rows: { tenant_id: string; n: number }[] }).rows.map(r => [r.tenant_id, Number(r.n)]),
-    );
+    const perTenant = new Map((rows as unknown as { rows: { tenant_id: string; n: number }[] }).rows.map(r => [r.tenant_id, Number(r.n)]));
     expect(a.shipments).toBe(perTenant.get(TENANT_A) ?? 0);
     expect(b.shipments).toBe(perTenant.get(TENANT_B) ?? 0);
   }, 60_000);
 
   it("a caller without a tenant is refused outright", async () => {
     const { customersRouter } = await import("./customers");
-    const noTenant = {
-      user: { id: 9_003, openId: "test:none", role: "admin", tenantId: "default", status: "active" } as unknown as User,
-    };
-    await expect(
-      customersRouter.createCaller(noTenant as never).list({ page: 1, limit: 10 }),
-    ).rejects.toThrow();
+    const noTenant = { user: { id: 9_003, openId: "test:none", role: "admin", tenantId: "default", status: "active" } as unknown as User };
+    await expect(customersRouter.createCaller(noTenant as never).list({ page: 1, limit: 10 })).rejects.toThrow();
   }, 60_000);
 });

@@ -20,6 +20,13 @@ credentials*
 *.tar
 *.tar.gz
 
+# Local shell-home files and accidental command-output artifacts do not belong
+# to the application repository.
+/.bash_logout
+/.bash_profile
+/.bashrc
+/-files --others --exclude-standard
+
 # Server-generated TLS/PKI state and local access material must never enter Git.
 /data/caddy/
 /.ssh/

@@ -1,59 +1,48 @@
-import { useLocation } from "wouter";
+import { useNavigate } from "react-router-dom";
 import SectorLayout from "@/components/SectorLayout";
-import { Wrench, Package, ClipboardList, BarChart3, Settings, AlertTriangle } from "lucide-react";
-import SpareParts from "@/pages/inventory/SpareParts";
+import { Wrench, Package, BarChart3, Settings } from "lucide-react";
 
 const NAV_ITEMS = [
   { path: "/sectors/maintenance", label: "لوحة الصيانة", icon: Wrench },
-  { path: "/sectors/maintenance/spare-parts", label: "قطع الغيار", icon: Package },
-  { path: "/sectors/maintenance/orders", label: "أوامر الصيانة", icon: ClipboardList },
-  { path: "/sectors/maintenance/assets", label: "الأصول الثابتة", icon: Settings },
-  { path: "/sectors/maintenance/reports", label: "التقارير", icon: BarChart3 },
-];
-
-function MaintenanceOverview() {
-  const [, navigate] = useLocation();
-  return (
-    <div className="p-4">
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 bg-orange-600 rounded-xl flex items-center justify-center">
-          <Wrench size={20} className="text-white" />
-        </div>
-        <div>
-          <h2 className="text-base font-bold text-gray-900">الصيانة والأصول</h2>
-          <p className="text-xs text-gray-500">إدارة قطع الغيار وأوامر الصيانة</p>
-        </div>
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        {NAV_ITEMS.slice(1).map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.path}
-              onClick={() => navigate(item.path)}
-              className="bg-white border border-gray-200 rounded-2xl p-4 flex flex-col items-center gap-2 hover:border-orange-300 hover:bg-orange-50 transition-colors active:scale-95 shadow-sm"
-            >
-              <div className="w-12 h-12 bg-orange-600 rounded-xl flex items-center justify-center shadow-md">
-                <Icon size={22} className="text-white" />
-              </div>
-              <span className="text-sm font-medium text-gray-800">{item.label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
+  { path: "/inventory/spare-parts", label: "قطع الغيار", icon: Package },
+  { path: "/accounting/fixed-assets", label: "الأصول الثابتة", icon: Settings },
+  { path: "/reports", label: "التقارير", icon: BarChart3 },
+] as const;
 
 export default function MaintenanceSector() {
-  const [location] = useLocation();
-  const renderContent = () => {
-    if (location === "/sectors/maintenance/spare-parts") return <SpareParts />;
-    return <MaintenanceOverview />;
-  };
+  const navigate = useNavigate();
+
   return (
     <SectorLayout sectorName="الصيانة والأصول" sectorColor="from-orange-600 to-orange-800" navItems={NAV_ITEMS} sectorIcon={Wrench}>
-      {renderContent()}
+      <div className="p-4 sm:p-6" dir="rtl">
+        <div className="mx-auto max-w-5xl">
+          <div className="mb-5 flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-orange-600 text-white">
+              <Wrench size={21} />
+            </div>
+            <div>
+              <h2 className="font-bold text-gray-900">الصيانة والأصول</h2>
+              <p className="text-sm text-gray-500">وصول مباشر إلى الوظائف التشغيلية المتاحة فعليًا دون مسارات وهمية.</p>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {NAV_ITEMS.slice(1).map((item) => {
+              const Icon = item.icon;
+              return (
+                <button
+                  type="button"
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
+                  className="flex min-h-32 flex-col items-center justify-center gap-2 rounded-2xl border border-gray-200 bg-white p-4 text-center shadow-sm transition hover:border-orange-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-orange-500/30"
+                >
+                  <span className="grid size-11 place-items-center rounded-xl bg-orange-600 text-white"><Icon size={20} /></span>
+                  <span className="text-sm font-bold text-gray-900">{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
     </SectorLayout>
   );
 }

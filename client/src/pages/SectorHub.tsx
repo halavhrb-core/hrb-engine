@@ -1,18 +1,9 @@
 /**
- * SectorHub — بطاقات القطاعات (مركز اختيار القطاع)
- * ==================================================
- * مستردّة من `e899f596` (221 سطراً) — كانت مبنية بالكامل وغير مربوطة بأي مسار،
- * ولهذا لم تكن ظاهرة للمستخدم رغم وجودها في المستودع.
+ * SectorHub — server-authoritative sector chooser.
  *
- * ما أُصلح عند الربط (بلا مساس بالتصميم البصري):
- *  1. التوجيه: `wouter` → `react-router-dom` (المكتبة المستخدمة فعلاً في المشروع).
- *  2. المسارات: 9 من 12 مساراً كانت تشير إلى عناوين غير مُعرَّفة في جدول التوجيه
- *     (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
- *      /sectors/crm, /sectors/monitoring, /sectors/integrations, /sectors/maintenance)
- *     وصُحِّحت إلى عناوينها الحقيقية المُتحقَّق من وجودها.
- *  3. الحراسة: كانت كل البطاقات تُعرض بشارة "نشط" ثابتة لا تعكس الواقع.
- *     الآن كل بطاقة تُعرض بحسب `modules.current` — الوحدة المفعّلة والصلاحية معاً،
- *     والشارة تعكس الحالة الفعلية: "مفعّل" أو "غير مفعّل".
+ * A card is clickable only when both the tenant package and the user's RBAC
+ * permission allow it. Unavailable cards stay visible with the reason, so users
+ * do not waste time guessing whether a capability exists or disappeared.
  */
 import { useNavigate } from "react-router-dom";
 import {
@@ -43,17 +34,11 @@ type SectorCard = {
   color: string;
   accent: string;
   path: string;
-  /**
-   * كود الوحدة في enterprise-modules — يجب أن يكون مفعّلاً للمستأجر.
-   * النوع مقيَّد بـ ModuleCode لا `string`، حتى يرفض المصرّف أي كود
-   * وحدة غير موجود في السجل بدل أن يمرّ صامتاً فيُخفي البطاقة إلى الأبد.
-   */
   moduleCode: ModuleCode;
-  /** الصلاحية اللازمة على حساب المستخدم */
   permission: string;
 };
 
-const SECTORS: SectorCard[] = [
+const SECTORS: readonly SectorCard[] = [
   {
     id: "logistics",
     label: "اللوجستيات",
@@ -61,7 +46,7 @@ const SECTORS: SectorCard[] = [
     icon: Truck,
     color: "from-blue-600 to-blue-800",
     accent: "border-blue-500/30 hover:border-blue-500",
-    path: "/logistics/shipments",
+    path: "/sectors/logistics",
     moduleCode: "logistics",
     permission: "fleet",
   },
@@ -72,7 +57,7 @@ const SECTORS: SectorCard[] = [
     icon: Users,
     color: "from-purple-600 to-purple-800",
     accent: "border-purple-500/30 hover:border-purple-500",
-    path: "/hr",
+    path: "/sectors/hr",
     moduleCode: "hr",
     permission: "hr",
   },
@@ -94,7 +79,7 @@ const SECTORS: SectorCard[] = [
     icon: ShoppingCart,
     color: "from-green-600 to-green-800",
     accent: "border-green-500/30 hover:border-green-500",
-    path: "/retail",
+    path: "/sectors/retail",
     moduleCode: "retail",
     permission: "retail",
   },
@@ -116,7 +101,7 @@ const SECTORS: SectorCard[] = [
     icon: Building2,
     color: "from-orange-600 to-orange-800",
     accent: "border-orange-500/30 hover:border-orange-500",
-    path: "/projects",
+    path: "/sectors/projects",
     moduleCode: "construction",
     permission: "projects",
   },
@@ -127,7 +112,7 @@ const SECTORS: SectorCard[] = [
     icon: FileText,
     color: "from-rose-600 to-rose-800",
     accent: "border-rose-500/30 hover:border-rose-500",
-    path: "/crm",
+    path: "/sectors/crm",
     moduleCode: "crm",
     permission: "crm",
   },
@@ -138,7 +123,7 @@ const SECTORS: SectorCard[] = [
     icon: Camera,
     color: "from-slate-600 to-slate-800",
     accent: "border-slate-500/30 hover:border-slate-500",
-    path: "/monitoring",
+    path: "/sectors/monitoring",
     moduleCode: "monitoring",
     permission: "monitoring",
   },
@@ -150,8 +135,8 @@ const SECTORS: SectorCard[] = [
     color: "from-violet-600 to-violet-800",
     accent: "border-violet-500/30 hover:border-violet-500",
     path: "/sectors/ai",
-    moduleCode: "analytics",
-    permission: "analytics",
+    moduleCode: "admin",
+    permission: "admin",
   },
   {
     id: "integrations",
@@ -160,18 +145,18 @@ const SECTORS: SectorCard[] = [
     icon: Zap,
     color: "from-teal-600 to-teal-800",
     accent: "border-teal-500/30 hover:border-teal-500",
-    path: "/integrations",
+    path: "/sectors/integrations",
     moduleCode: "integrations",
     permission: "integrations",
   },
   {
     id: "maintenance",
     label: "الصيانة والأصول",
-    desc: "قطع الغيار، أوامر الصيانة، الأصول الثابتة",
+    desc: "قطع الغيار، الأصول الثابتة، التقارير",
     icon: Wrench,
     color: "from-yellow-600 to-yellow-800",
     accent: "border-yellow-500/30 hover:border-yellow-500",
-    path: "/inventory/spare-parts",
+    path: "/sectors/maintenance",
     moduleCode: "maintenance",
     permission: "inventory",
   },
@@ -190,18 +175,20 @@ const SECTORS: SectorCard[] = [
 
 export default function SectorHub() {
   const navigate = useNavigate();
-  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, {
+    staleTime: 60_000,
+    retry: 1,
+    refetchOnWindowFocus: false,
+  });
   const moduleData = modulesQuery.data;
-
   const enabled = moduleData?.enabledModules ?? [];
   const permissions = moduleData?.access.permissions ?? [];
 
-  /** القطاع متاح إذا كانت وحدته مفعّلة للمستأجر وصلاحيته على الحساب */
   const isAvailable = (sector: SectorCard) =>
     enabled.includes(sector.moduleCode) && permissions.includes(sector.permission);
 
   const availableSectors = SECTORS.filter(isAvailable);
-  const unavailableSectors = SECTORS.filter((s) => !isAvailable(s));
+  const unavailableSectors = SECTORS.filter(sector => !isAvailable(sector));
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -212,16 +199,14 @@ export default function SectorHub() {
               <Zap className="h-5 w-5 text-white" />
             </div>
             <div className="min-w-0">
-              <p className="truncate text-sm font-bold leading-tight text-foreground">
-                {moduleData?.tenant.name || "HRB Engine"}
-              </p>
+              <p className="truncate text-sm font-bold leading-tight text-foreground">{moduleData?.tenant.name || "HRB Engine"}</p>
               <p className="text-xs text-muted-foreground">Enterprise Business OS</p>
             </div>
           </div>
           <button
             type="button"
             onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
+            className="flex min-h-10 items-center gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-medium text-primary transition-colors hover:bg-primary/20"
           >
             <LayoutDashboard size={16} />
             <span className="hidden sm:inline">مركز القيادة</span>
@@ -232,124 +217,80 @@ export default function SectorHub() {
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
         <div className="mb-8">
           <h1 className="mb-2 text-3xl font-bold text-foreground">اختر القطاع</h1>
-          <p className="text-muted-foreground">
-            كل قطاع نظام مستقل كامل — اختر القطاع للدخول إلى بيئة العمل الخاصة به
-          </p>
+          <p className="text-muted-foreground">تظهر الوظائف المتاحة لحسابك بوضوح، وتبقى غير المتاحة مبيّنة مع السبب.</p>
         </div>
 
-        {/* بطاقة مركز القيادة */}
-        <div
+        <button
+          type="button"
           onClick={() => navigate("/dashboard")}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") navigate("/dashboard"); }}
-          className="group mb-6 cursor-pointer rounded-2xl border border-primary/30 bg-primary/5 p-5 transition-all hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40"
+          className="group mb-6 flex w-full items-center gap-4 rounded-2xl border border-primary/30 bg-primary/5 p-5 text-right transition-all hover:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/40"
         >
-          <div className="flex items-center gap-4">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600">
-              <LayoutDashboard className="h-6 w-6 text-white" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="mb-1 flex items-center gap-2">
-                <h2 className="font-bold text-foreground">مركز القيادة</h2>
-                <span className="rounded-full bg-primary/20 px-2 py-0.5 text-xs text-primary">الرئيسي</span>
-              </div>
-              <p className="text-sm text-muted-foreground">
-                مؤشرات الأداء، الإشعارات، المهام، الموافقات، حالة النظام
-              </p>
-            </div>
-            <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600">
+            <LayoutDashboard className="h-6 w-6 text-white" />
           </div>
-        </div>
+          <div className="min-w-0 flex-1">
+            <h2 className="font-bold text-foreground">مركز القيادة</h2>
+            <p className="mt-1 text-sm text-muted-foreground">المؤشرات والمهام وحالة التشغيل</p>
+          </div>
+          <ChevronLeft className="h-5 w-5 shrink-0 text-muted-foreground transition-colors group-hover:text-primary" />
+        </button>
 
         {modulesQuery.isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
+          <div className="flex justify-center py-16"><Loader2 className="h-8 w-8 animate-spin text-primary" /></div>
         ) : modulesQuery.isError ? (
           <section className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
-            <h3 className="font-bold text-red-800">تعذر تحميل حزم المؤسسة</h3>
-            <p className="mt-1 text-sm text-red-600">لم تُعرض أي قطاعات افتراضية.</p>
-            <button
-              type="button"
-              onClick={() => modulesQuery.refetch()}
-              className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white"
-            >
-              إعادة المحاولة
-            </button>
+            <h3 className="font-bold text-red-800">تعذر تحميل صلاحيات المؤسسة</h3>
+            <p className="mt-1 text-sm text-red-600">لم تُفتح أي بطاقة افتراضيًا.</p>
+            <button type="button" onClick={() => modulesQuery.refetch()} className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-semibold text-white">إعادة المحاولة</button>
           </section>
         ) : (
           <>
-            {/* القطاعات المتاحة */}
             {availableSectors.length > 0 ? (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                {availableSectors.map((sector) => {
+                {availableSectors.map(sector => {
                   const Icon = sector.icon;
                   return (
-                    <div
+                    <button
+                      type="button"
                       key={sector.id}
                       onClick={() => navigate(sector.path)}
-                      role="button"
-                      tabIndex={0}
-                      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") navigate(sector.path); }}
-                      className={`group cursor-pointer rounded-2xl border bg-card p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary/40 ${sector.accent}`}
+                      className={`group min-h-48 rounded-2xl border bg-card p-5 text-right transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary/40 ${sector.accent}`}
                     >
                       <div className="mb-4 flex items-start justify-between">
-                        <div
-                          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${sector.color}`}
-                        >
-                          <Icon className="h-5 w-5 text-white" />
-                        </div>
-                        <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-600">مفعّل</span>
+                        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${sector.color}`}><Icon className="h-5 w-5 text-white" /></div>
+                        <span className="rounded-full bg-green-500/10 px-2 py-0.5 text-xs text-green-600">متاح</span>
                       </div>
                       <h3 className="mb-1 text-sm font-bold text-foreground">{sector.label}</h3>
                       <p className="text-xs leading-relaxed text-muted-foreground">{sector.desc}</p>
-                      <div className="mt-4 flex items-center gap-1 text-xs text-muted-foreground transition-colors group-hover:text-primary">
-                        <span>دخول القطاع</span>
-                        <ChevronLeft size={12} />
-                      </div>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
             ) : (
               <section className="rounded-2xl border border-border bg-card p-8 text-center">
                 <Package className="mx-auto mb-3 h-10 w-10 text-muted-foreground/30" />
-                <h3 className="font-bold text-foreground">لا توجد قطاعات مفعّلة</h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  لم تُفعّل أي حزمة قطاعية لهذه المؤسسة، أو لا يملك حسابك صلاحياتها.
-                </p>
+                <h3 className="font-bold text-foreground">لا توجد قطاعات متاحة</h3>
+                <p className="mt-1 text-sm text-muted-foreground">لا توجد حزمة مفعلة يملك حسابك صلاحيتها.</p>
               </section>
             )}
 
-            {/* القطاعات غير المفعّلة — تُعرض معطّلة بصدق لا مخفية */}
             {unavailableSectors.length > 0 && (
               <div className="mt-10">
-                <h2 className="mb-4 text-sm font-semibold text-muted-foreground">
-                  قطاعات غير مفعّلة لهذه المؤسسة ({unavailableSectors.length})
-                </h2>
+                <h2 className="mb-4 text-sm font-semibold text-muted-foreground">غير متاح لحسابك ({unavailableSectors.length})</h2>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {unavailableSectors.map((sector) => {
+                  {unavailableSectors.map(sector => {
                     const Icon = sector.icon;
                     const reason = !enabled.includes(sector.moduleCode)
-                      ? "الحزمة غير مفعّلة للمؤسسة"
-                      : "لا تملك صلاحية هذا القطاع";
+                      ? "الحزمة غير مفعلة للمؤسسة"
+                      : "الحساب لا يملك الصلاحية المطلوبة";
                     return (
-                      <div
-                        key={sector.id}
-                        className="cursor-not-allowed rounded-2xl border border-border bg-card/50 p-5 opacity-60"
-                        title={reason}
-                      >
+                      <div key={sector.id} className="rounded-2xl border border-border bg-card/50 p-5 opacity-60" title={reason}>
                         <div className="mb-4 flex items-start justify-between">
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted">
-                            <Icon className="h-5 w-5 text-muted-foreground" />
-                          </div>
-                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                            غير مفعّل
-                          </span>
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-muted"><Icon className="h-5 w-5 text-muted-foreground" /></div>
+                          <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">غير متاح</span>
                         </div>
                         <h3 className="mb-1 text-sm font-bold text-muted-foreground">{sector.label}</h3>
-                        <p className="text-xs leading-relaxed text-muted-foreground/70">{reason}</p>
+                        <p className="text-xs leading-relaxed text-muted-foreground/80">{reason}</p>
                       </div>
                     );
                   })}

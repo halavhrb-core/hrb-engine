@@ -34,6 +34,18 @@ jobs:
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs
 
+  platform-identity:
+    name: HRB platform identity is canonical
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Reject customer branding as platform identity
+        run: node scripts/normalize-hrb-branding.mjs --check
+
   postgresql-contract:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -83,6 +95,8 @@ jobs:
           node-version: "20"
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: HRB platform identity gate
+        run: node scripts/normalize-hrb-branding.mjs --check
       - name: Provision the test database with the full schema
         run: ./scripts/provision-test-database.sh
       - name: Typecheck

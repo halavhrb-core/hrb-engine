@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Upload, Mic, FileText, Image, FileSpreadsheet, Brain, CheckCircle, AlertCircle, Square } from 'lucide-react';
+import { Upload, Mic, FileText, Image, FileSpreadsheet, Brain, CheckCircle, AlertCircle } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 
 interface ParsedEntry {
@@ -16,14 +16,11 @@ interface Props {
 
 export function AccountingAIUpload({ onEntriesReady }: Props) {
   const [isOpen, setIsOpen] = useState(false);
-  const [isRecording, setIsRecording] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<ParsedEntry[] | null>(null);
   const [error, setError] = useState('');
   const [inputText, setInputText] = useState('');
-  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const audioChunksRef = useRef<Blob[]>([]);
 
   const analyzeText = trpc.accounting.analyzeTextForEntries.useMutation({
     onSuccess: (data) => {
@@ -50,6 +47,13 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const allowedImageTypes = ["image/jpeg", "image/png", "image/webp"] as const;
+    const maxBytes = 7_500_000;
+    if (!allowedImageTypes.includes(file.type as typeof allowedImageTypes[number]) || file.size > maxBytes) {
+      setError('يدعم التحليل الحالي صور JPEG وPNG وWebP حتى 7.5 ميغابايت فقط.');
+      e.target.value = '';
+      return;
+    }
     setIsAnalyzing(true);
     setError('');
     setResult(null);
@@ -58,7 +62,7 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
       const base64 = (ev.target?.result as string).split(',')[1];
       analyzeFile.mutate({
         fileName: file.name,
-        fileType: file.type,
+        fileType: file.type as typeof allowedImageTypes[number],
         base64Content: base64,
       });
     };
@@ -71,37 +75,6 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
     setError('');
     setResult(null);
     analyzeText.mutate({ text: inputText });
-  };
-
-  const startRecording = async () => {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mr = new MediaRecorder(stream);
-      audioChunksRef.current = [];
-      mr.ondataavailable = (e) => audioChunksRef.current.push(e.data);
-      mr.onstop = async () => {
-        const blob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const base64 = (ev.target?.result as string).split(',')[1];
-          setIsAnalyzing(true);
-          analyzeFile.mutate({ fileName: 'voice.webm', fileType: 'audio/webm', base64Content: base64 });
-        };
-        reader.readAsDataURL(blob);
-        stream.getTracks().forEach(t => t.stop());
-      };
-      mr.start();
-      setMediaRecorder(mr);
-      setIsRecording(true);
-    } catch {
-      setError('تعذّر الوصول إلى الميكروفون');
-    }
-  };
-
-  const stopRecording = () => {
-    mediaRecorder?.stop();
-    setIsRecording(false);
-    setMediaRecorder(null);
   };
 
   if (!isOpen) {
@@ -136,18 +109,18 @@ export function AccountingAIUpload({ onEntriesReady }: Props) {
           >
             <Upload className="w-8 h-8 text-blue-500 mx-auto mb-2" />
             <p className="text-xs font-medium text-gray-700">ملف</p>
-            <p className="text-xs text-gray-400">PDF · Excel · صورة</p>
+            <p className="text-xs text-gray-400">صورة مستند: PNG · JPEG · WebP</p>
           </button>
-          <input ref={fileInputRef} type="file" accept=".pdf,.xlsx,.xls,.png,.jpg,.jpeg,.webp" className="hidden" onChange={handleFileUpload} />
+          <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleFileUpload} />
 
           {/* تسجيل صوتي */}
           <button
-            onClick={isRecording ? stopRecording : startRecording}
-            className={`border-2 border-dashed rounded-xl p-4 text-center transition-colors ${isRecording ? 'border-red-400 bg-red-50 animate-pulse' : 'border-green-300 hover:border-green-500 hover:bg-green-50'}`}
+            onClick={() => setError('التحويل الصوتي غير مفعّل حتى يكتمل ربط معالج صوتي معتمد وفحصه.')}
+            className="border-2 border-dashed border-green-300 rounded-xl p-4 text-center transition-colors hover:border-green-500 hover:bg-green-50"
           >
-            {isRecording ? <Square className="w-8 h-8 text-red-500 mx-auto mb-2" /> : <Mic className="w-8 h-8 text-green-500 mx-auto mb-2" />}
-            <p className="text-xs font-medium text-gray-700">{isRecording ? 'إيقاف' : 'صوت'}</p>
-            <p className="text-xs text-gray-400">{isRecording ? 'جاري التسجيل...' : 'سجّل وصف العملية'}</p>
+            <Mic className="w-8 h-8 text-green-500 mx-auto mb-2" />
+            <p className="text-xs font-medium text-gray-700">الصوت</p>
+            <p className="text-xs text-gray-400">يتطلب ربط معالج صوتي معتمد</p>
           </button>
 
           {/* نص مباشر */}

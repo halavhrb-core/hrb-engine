@@ -44,6 +44,18 @@ d("integration connection requests — real PostgreSQL", () => {
     await expect(caller.beginConnection({ integrationId: "google_maps" })).rejects.toThrow(/مدير المؤسسة/);
   });
 
+  it("reports GPS and insurance as blocked before any provider verification", async () => {
+    const { integrationsRouter } = await import("./integrations");
+    const caller = integrationsRouter.createCaller(ctx("admin", 9842) as never);
+    const center = await caller.connectionCenter();
+    const gps = center.operationalReadiness.find(item => item.connector === "gps");
+    const insurance = center.operationalReadiness.find(item => item.connector === "insurance");
+    expect(gps?.canAcceptOperationalData).toBe(false);
+    expect(gps?.canClaimLiveService).toBe(false);
+    expect(insurance?.canAcceptOperationalData).toBe(false);
+    expect(insurance?.canClaimLiveService).toBe(false);
+  });
+
   it("records an awaiting state rather than false active status or a secret", async () => {
     const { integrationsRouter } = await import("./integrations");
     const caller = integrationsRouter.createCaller(ctx("admin", 9842) as never);
@@ -58,5 +70,6 @@ d("integration connection requests — real PostgreSQL", () => {
     expect(row.status).toBe("AWAITING_AUTHORIZATION");
     expect(row.is_enabled).toBe(false);
     expect(JSON.stringify(row.config)).not.toMatch(/secret|token|password|api[_-]?key/i);
+    await expect(caller.updateStatus({ id: 1, status: "ACTIVE" as never })).rejects.toThrow();
   });
 });

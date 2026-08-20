@@ -576,8 +576,9 @@ DOCUMENT>>>
   analyzeFileForEntries: accountingProcedure
     .input(z.object({
       fileName: z.string().trim().max(255),
-      fileType: z.string().trim().max(150),
-      base64Content: z.string(),
+      fileType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      // يقارب 7.5 MiB قبل التحويل إلى Base64؛ يمنع إنهاك الذاكرة قبل إرسالها إلى المحلل.
+      base64Content: z.string().min(4).max(10_000_000),
     }))
     .mutation(async ({ input }) => {
       if (input.fileType.startsWith('image/')) {
@@ -588,29 +589,10 @@ DOCUMENT>>>
         return parseEntryArray(response);
       }
 
-      // Formats other than images are not extracted yet. The caller is told so
-      // explicitly rather than being handed an empty result that reads as "no
-      // financial data found in this document".
-      const name = input.fileName.toLowerCase();
-      const isSpreadsheet = input.fileType.includes('spreadsheet')
-        || input.fileType.includes('excel')
-        || name.endsWith('.xlsx')
-        || name.endsWith('.xls');
-      const isPdf = input.fileType === 'application/pdf' || name.endsWith('.pdf');
-      const isAudio = input.fileType.startsWith('audio/');
-
-      if (isSpreadsheet || isPdf || isAudio) {
-        throw new TRPCError({
-          code: 'NOT_IMPLEMENTED',
-          message: isAudio
-            ? 'تحويل الملفات الصوتية إلى نص غير مفعّل بعد — يرجى إدخال المحتوى نصياً'
-            : 'استخراج النص من هذا النوع من الملفات غير مفعّل بعد — يرجى إرفاق صورة للمستند أو إدخال محتواه نصياً',
-        });
-      }
-
+      // يحمي اتحاد Zod أعلاه من وصول أي نوع غير صورة إلى هذا المسار.
       throw new TRPCError({
         code: 'BAD_REQUEST',
-        message: 'نوع الملف غير مدعوم للتحليل المالي',
+        message: 'نوع الصورة غير مدعوم للتحليل المالي',
       });
     }),
 });

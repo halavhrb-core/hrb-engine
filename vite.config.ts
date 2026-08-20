@@ -23,7 +23,8 @@ export default defineConfig({
     emptyOutDir: true,
   },
   server: {
-    host: true,
+    // التطوير محلي فقط؛ لا تعرض Vite أو واجهات الاختبار على شبكة المنشأة.
+    host: "127.0.0.1",
     allowedHosts: ["localhost", "127.0.0.1"],
     fs: {
       strict: true,

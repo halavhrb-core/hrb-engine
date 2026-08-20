@@ -29,6 +29,14 @@ export default function IntegrationsDashboard() {
     return byType;
   }, [centerQuery.data]);
 
+  const operationalReadiness = useMemo(() => {
+    const byConnector = new Map<string, { admissionState: "BLOCKED" | "PREPARED" | "VERIFIED"; canAcceptOperationalData: boolean; canClaimLiveService: boolean; missing: readonly string[] }>();
+    for (const item of centerQuery.data?.operationalReadiness ?? []) {
+      byConnector.set(item.connector, item);
+    }
+    return byConnector;
+  }, [centerQuery.data]);
+
   useEffect(() => {
     const refreshWhenReturning = () => {
       centerQuery.refetch();
@@ -79,7 +87,7 @@ export default function IntegrationsDashboard() {
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plug className="h-5 w-5" /></div>
           <div>
             <h1 className="text-xl font-bold text-slate-950">مركز الربط والتكامل</h1>
-            <p className="mt-1 text-sm leading-6 text-slate-600">اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي.</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي، ولا يستقبل GPS أو التأمين بيانات تشغيلية قبل إيصال جاهزية موثق.</p>
           </div>
         </div>
       </header>
@@ -90,6 +98,7 @@ export default function IntegrationsDashboard() {
       <div className="grid gap-3 lg:grid-cols-2">
         {centerQuery.data.catalog.map(adapter => {
           const connection = connections.get(adapter.id);
+          const readiness = operationalReadiness.get(adapter.id);
           const status = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
@@ -108,6 +117,12 @@ export default function IntegrationsDashboard() {
                 <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${view.className}`}><Icon className="h-3.5 w-3.5" />{view.label}</span>
               </div>
               <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">{adapter.prerequisiteAr}</p>
+              {readiness && (
+                <div className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}>
+                  <p className="font-bold">{readiness.canAcceptOperationalData ? "جاهز لاستقبال بيانات تشغيلية" : readiness.admissionState === "PREPARED" ? "الإعداد موجود، لكن البيانات التشغيلية ما زالت محجوبة" : "البيانات التشغيلية محجوبة"}</p>
+                  {!readiness.canAcceptOperationalData && <p className="mt-1">المتبقي: {readiness.missing.join(" · ")}</p>}
+                </div>
+              )}
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <span className="text-[11px] font-medium text-slate-400">{adapter.connectionMode === "OAUTH" ? "تفويض مؤسسي" : adapter.connectionMode === "PROVIDER_PORTAL" ? "بوابة المزود" : "إعداد خادمي محمي"}</span>
                 <button

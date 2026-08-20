@@ -82,6 +82,14 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     prerequisiteAr: "يتطلب اعتماد واجهة وربطًا تشغيليًا رسميًا من الجهة أو الشريك.",
   },
   {
+    id: "gps",
+    nameAr: "تتبع المركبات GPS",
+    descriptionAr: "تتبّع مباشر للمركبات بعد اعتماد مزود أجهزة وتحقق حي لكل مستأجر",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "يتطلب مزود GPS متعاقدًا، بيانات خادمية محمية، وإيصال فحص موقّع؛ لا تظهر مواقع المركبات قبل ذلك.",
+  },
+  {
     id: "insurance",
     nameAr: "تأمين البضائع",
     descriptionAr: "إدارة حالة وثيقة مسؤولية الناقل وربط الحملات بعد اعتماد المزود",

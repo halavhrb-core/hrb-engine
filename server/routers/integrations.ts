@@ -6,6 +6,7 @@ import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { getOperationalReadiness } from "../integrations/operationalReadiness";
 
 type IntegrationRow = {
   id: number;
@@ -50,14 +51,24 @@ async function audit(tenantId: string, actorId: string, action: string, entityId
     VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
 
-const connectionStatus = z.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "ACTIVE", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+const manualConnectionStatus = z.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+
+function requireIntegrationManager(user: { id: number; role: string }) {
+  const isTenantAdmin = user.role === "admin";
+  const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+  if (!isTenantAdmin && !isPlatformOwner) throw new Error("يتطلب إجراء التكامل مدير المؤسسة");
+}
 
 export const integrationsRouter = router({
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   connectionCenter: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const rows = await q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
-    return { catalog: INTEGRATION_CATALOG, connections: rows };
+    return {
+      catalog: INTEGRATION_CATALOG,
+      connections: rows,
+      operationalReadiness: [getOperationalReadiness("gps"), getOperationalReadiness("insurance")],
+    };
   }),
 
   /**
@@ -65,9 +76,7 @@ export const integrationsRouter = router({
    * or marks a provider ACTIVE: the return journey must pass a real health check.
    */
   beginConnection: protectedProcedure.input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
-    const isTenantAdmin = ctx.user.role === "admin";
-    const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
-    if (!isTenantAdmin && !isPlatformOwner) throw new Error("يتطلب بدء الربط مدير المؤسسة");
+    requireIntegrationManager(ctx.user);
     const entry = getIntegrationCatalogEntry(input.integrationId);
     if (!entry) throw new Error("نوع التكامل غير معروف");
     const tenantId = resolveTenantId(ctx.user);
@@ -104,7 +113,8 @@ export const integrationsRouter = router({
     return q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
 
-  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: connectionStatus })).mutation(async ({ ctx, input }) => {
+  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: manualConnectionStatus })).mutation(async ({ ctx, input }) => {
+    requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
     const status = input.status === "INACTIVE" ? "DISABLED" : input.status;
     await exec(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),

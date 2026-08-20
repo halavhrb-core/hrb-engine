@@ -1,9 +1,10 @@
-/**
- * Insurance Integration Adapter
- * Handles carrier liability insurance activation per shipment.
- * DISABLED by default — requires INSURANCE_PROVIDER_URL, INSURANCE_API_KEY, INSURANCE_POLICY_ID
- */
+import { getOperationalReadiness, type OperationalReadiness } from "./operationalReadiness";
 
+/**
+ * Claim data is intentionally a request shape, not proof of cover. It must not
+ * be submitted to a carrier until a provider-specific adapter has been approved
+ * and the policy verification receipt is current.
+ */
 export interface InsuranceClaim {
   shipmentId: string;
   policyId: string;
@@ -14,20 +15,25 @@ export interface InsuranceClaim {
   vehiclePlate: string;
 }
 
-export async function activateCoverage(claim: InsuranceClaim): Promise<{ success: boolean; certificateId?: string; error?: string }> {
-  const apiUrl = process.env.INSURANCE_PROVIDER_URL;
-  const apiKey = process.env.INSURANCE_API_KEY;
-  const policyId = process.env.INSURANCE_POLICY_ID;
-  if (!apiUrl || !apiKey || !policyId) {
-    return { success: false, error: 'Insurance adapter not configured' };
-  }
-  console.log('[Insurance] Would activate coverage for shipment:', claim.shipmentId);
-  return { success: false, error: 'Insurance integration pending activation' };
+export function getInsuranceReadiness(): OperationalReadiness {
+  return getOperationalReadiness("insurance");
 }
 
-export async function verifyCoverage(certificateId: string): Promise<{ active: boolean; expiresAt?: string }> {
-  const apiUrl = process.env.INSURANCE_PROVIDER_URL;
-  if (!apiUrl) return { active: false };
-  console.log('[Insurance] Would verify certificate:', certificateId);
+/**
+ * Safety gate. The old implementation logged “Would activate coverage”, which
+ * could be mistaken for protection. This generic adapter never transmits claim
+ * data and never returns a certificate; a contracted provider adapter must own
+ * the request and write a verified receipt first.
+ */
+export async function activateCoverage(_claim: InsuranceClaim): Promise<{ success: boolean; certificateId?: string; error?: string }> {
+  const readiness = getInsuranceReadiness();
+  return {
+    success: false,
+    error: `INSURANCE_COVERAGE_BLOCKED:${readiness.reasonCode}`,
+  };
+}
+
+/** No certificate can be considered active through the generic adapter. */
+export async function verifyCoverage(_certificateId: string): Promise<{ active: boolean; expiresAt?: string }> {
   return { active: false };
 }

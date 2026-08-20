@@ -1,9 +1,10 @@
-/**
- * GPS Tracking Integration Adapter
- * Connects to GPS hardware providers for real-time vehicle tracking.
- * DISABLED by default — requires GPS_PROVIDER_URL, GPS_API_KEY
- */
+import { getOperationalReadiness, type OperationalReadiness } from "./operationalReadiness";
 
+/**
+ * Contract for a verified position. HRB intentionally does not fabricate a
+ * position if a provider is merely configured: values may enter the platform
+ * only through a provider-specific, verified adapter.
+ */
 export interface GpsPosition {
   vehicleId: string;
   lat: number;
@@ -13,17 +14,23 @@ export interface GpsPosition {
   timestamp: number;
 }
 
-export async function getVehiclePosition(vehicleId: string): Promise<GpsPosition | null> {
-  const providerUrl = process.env.GPS_PROVIDER_URL;
-  const apiKey = process.env.GPS_API_KEY;
-  if (!providerUrl || !apiKey) return null;
-  console.log('[GPS] Would fetch position for:', vehicleId);
+export function getGpsReadiness(): OperationalReadiness {
+  return getOperationalReadiness("gps");
+}
+
+/**
+ * The generic adapter never makes an unaudited provider request. Returning
+ * `null` here does not mean “no vehicle position”; callers must inspect
+ * `getGpsReadiness()` and render the blocked/prepared state honestly.
+ */
+export async function getVehiclePosition(_vehicleId: string): Promise<GpsPosition | null> {
   return null;
 }
 
-export async function getFleetPositions(tenantId: number): Promise<GpsPosition[]> {
-  const providerUrl = process.env.GPS_PROVIDER_URL;
-  if (!providerUrl) return [];
-  console.log('[GPS] Would fetch fleet positions for tenant:', tenantId);
+/**
+ * See getVehiclePosition. A real fleet feed requires an approved provider
+ * adapter, tenant binding, and a signed health receipt before it is registered.
+ */
+export async function getFleetPositions(_tenantId: string): Promise<GpsPosition[]> {
   return [];
 }

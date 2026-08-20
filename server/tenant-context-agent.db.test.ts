@@ -8,7 +8,7 @@ import { appRouter } from "./routers";
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
 
-function owner(id: number, tenantId: string, openId: string): User {
+function admin(id: number, tenantId: string, openId: string): User {
   const now = new Date();
   return { id, openId, name: openId, email: `${openId}@example.invalid`, loginMethod: "integration-test", role: "admin", tenantId, status: "active", createdAt: now, updatedAt: now, lastSignedIn: now, oauthProvider: null, oauthProviderId: null };
 }
@@ -19,12 +19,13 @@ function context(actor: User): TrpcContext {
 
 describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
   let db: Database | null = null;
-  let ownerA: User | null = null;
-  let ownerB: User | null = null;
+  let platformOwner: User | null = null;
+  let tenantAdminB: User | null = null;
   let tenantA = "";
   let tenantB = "";
   let sourceA = "";
   let sourceB = "";
+  const previousOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
 
   beforeAll(async () => {
     db = await getDb();
@@ -35,12 +36,13 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     sourceA = `tenant-context-a-${suffix}`;
     sourceB = `tenant-context-b-${suffix}`;
     await db.execute(sql`INSERT INTO tenants (id, name, plan, is_active) VALUES (${tenantA}, 'Context A', 'starter', true), (${tenantB}, 'Context B', 'starter', true)`);
-    const userA = await db.execute(sql`INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status) VALUES (${`ctx-a-${suffix}`}, 'Context A', ${`ctx-a-${suffix}@example.invalid`}, 'integration-test', 'admin', ${tenantA}, 'active') RETURNING id`);
-    const userB = await db.execute(sql`INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status) VALUES (${`ctx-b-${suffix}`}, 'Context B', ${`ctx-b-${suffix}@example.invalid`}, 'integration-test', 'admin', ${tenantB}, 'active') RETURNING id`);
-    ownerA = owner(Number((userA.rows[0] as { id: number }).id), tenantA, `ctx-a-${suffix}`);
-    ownerB = owner(Number((userB.rows[0] as { id: number }).id), tenantB, `ctx-b-${suffix}`);
+    const userA = await db.execute(sql`INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status) VALUES (${`ctx-a-${suffix}`}, 'Global Platform Owner', ${`ctx-a-${suffix}@example.invalid`}, 'integration-test', 'admin', ${tenantA}, 'active') RETURNING id`);
+    const userB = await db.execute(sql`INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status) VALUES (${`ctx-b-${suffix}`}, 'Tenant Admin B', ${`ctx-b-${suffix}@example.invalid`}, 'integration-test', 'admin', ${tenantB}, 'active') RETURNING id`);
+    platformOwner = admin(Number((userA.rows[0] as { id: number }).id), tenantA, `ctx-a-${suffix}`);
+    tenantAdminB = admin(Number((userB.rows[0] as { id: number }).id), tenantB, `ctx-b-${suffix}`);
+    process.env.PLATFORM_OWNER_USER_IDS = String(platformOwner.id);
 
-    for (const [sourceId, tenantId, userId] of [[sourceA, tenantA, ownerA.id], [sourceB, tenantB, ownerB.id]] as const) {
+    for (const [sourceId, tenantId, userId] of [[sourceA, tenantA, platformOwner.id], [sourceB, tenantB, tenantAdminB.id]] as const) {
       await db.execute(sql`
         INSERT INTO source_registry (source_id, tenant_id, owner_id, classification, purpose, tags, current_version, status, storage_path, mime_type, file_size_bytes, created_at)
         VALUES (${sourceId}, ${tenantId}, ${userId}, 'TENANT_APPROVED_SOURCE', 'tenant context', ${JSON.stringify(["tenant-context", "tenant-approved"])}, 1, 'VERIFIED', ${`sources/${tenantId}/${sourceId}/v1.txt`}, 'text/plain', 64, ${Date.now()})
@@ -53,24 +55,25 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
   });
 
   afterAll(async () => {
-    if (db && ownerA && ownerB) {
+    if (db && platformOwner && tenantAdminB) {
       await db.execute(sql`DELETE FROM source_versions WHERE source_id IN (${sourceA}, ${sourceB})`);
       await db.execute(sql`DELETE FROM source_registry WHERE source_id IN (${sourceA}, ${sourceB})`);
-      await db.execute(sql`DELETE FROM users WHERE id IN (${ownerA.id}, ${ownerB.id})`);
+      await db.execute(sql`DELETE FROM users WHERE id IN (${platformOwner.id}, ${tenantAdminB.id})`);
       await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
     }
+    if (previousOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS; else process.env.PLATFORM_OWNER_USER_IDS = previousOwnerIds;
   });
 
-  it("returns only the active tenant's verified source to its tenant-context agent", async () => {
-    const responseA = await appRouter.createCaller(context(ownerA!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" });
+  it("returns only the global platform owner's active tenant source and denies a tenant admin", async () => {
+    const responseA = await appRouter.createCaller(context(platformOwner!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" });
     expect(responseA.status).toBe("ANSWERABLE");
     expect(responseA.tenant_scope).toBe("SERVER_VERIFIED_MEMBERSHIP");
     expect(responseA.pg_evidence.map((item: { source_id: string }) => item.source_id)).toEqual([sourceA]);
+    expect(JSON.stringify(responseA)).not.toContain(sourceB);
     expect(responseA.answer).toContain("لا يستخدم ملفات عامة أو ذاكرة وكيل آخر");
 
-    const responseB = await appRouter.createCaller(context(ownerB!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" });
-    expect(responseB.status).toBe("ANSWERABLE");
-    expect(responseB.pg_evidence.map((item: { source_id: string }) => item.source_id)).toEqual([sourceB]);
-    expect(JSON.stringify(responseB)).not.toContain(sourceA);
+    await expect(
+      appRouter.createCaller(context(tenantAdminB!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 });

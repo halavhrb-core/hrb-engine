@@ -497,3 +497,10 @@ This is a platform access boundary, not a new defect in HRB code, the corrected 
 | الموقع الدائم | غير منشور بعد | يحتاج مسار النشر الكنسي وسعة تنفيذ n8n ثم تحقق SHA/HTTPS حي |
 
 المعاينة المحلية المؤقتة تعرض بوابة المالك، سجل القدرات، إيصالات التنفيذ، وغرفة الوكلاء المضمّنة. لا تتضمن بيانات عميل أو حساب إنتاجي.
+
+
+## Canonical deploy coverage for Owner Execution Bridge — 2026-08-20
+
+تم تصحيح `scripts/deploy-canonical-safe.sh` ليضم `0029_audit_trail_append_only.sql` و`0030_owner_execution_bridge.sql` ضمن تسلسل migrations نفسه، وليتحقق من وجود جدول `owner_execution_requests` وأعمدته الأساسية وtrigger `audit_trail_append_only_guard` في قاعدة التحقق القابلة للتخلص ثم في القاعدة المستهدفة قبل cutover. يطبع السكربت حالة مفاتيح قناة Owner Execution بصيغة `PRESENT/MISSING` فقط، ولا يطبع أي URL أو token أو قيمة سرية.
+
+هذه تغطية **للمسار الكنسي فقط**. لم تُطبّق migration 0030 على الإنتاج بعد، ولا تُدّعى جاهزية `N8N_OWNER_EXECUTION_CHANNEL` أو نشر حي قبل تنفيذ تدفق النشر الكنسي وصدور دليل SHA/health الفعلي.

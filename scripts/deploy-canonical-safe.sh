@@ -49,6 +49,9 @@ OWNER_EMAILS="$(read_env OWNER_MICROSOFT_EMAILS || true)"
 DEFAULT_TENANT_ID="$(read_env DEFAULT_TENANT_ID || true)"
 HRB_ENCRYPTION_KEY_VALUE="$(read_env HRB_ENCRYPTION_KEY || true)"
 HRB_SECRET_ENCRYPTION_KEY_VALUE="$(read_env HRB_SECRET_ENCRYPTION_KEY || true)"
+OWNER_EXECUTION_N8N_URL="$(read_env HRB_OWNER_EXECUTION_N8N_URL || true)"
+OWNER_EXECUTION_N8N_TOKEN="$(read_env HRB_OWNER_EXECUTION_N8N_TOKEN || true)"
+OWNER_EXECUTION_ENABLED="$(read_env HRB_OWNER_EXECUTION_ENABLED || true)"
 
 [ "${#JWT_SECRET_VALUE}" -ge 32 ] || { echo 'FAIL=JWT_SECRET_NOT_READY'; exit 65; }
 printf '%s' "$DATABASE_URL_VALUE" | grep -Eq '^postgres(ql)?://' || { echo 'FAIL=DATABASE_URL_NOT_POSTGRESQL'; exit 65; }
@@ -56,6 +59,20 @@ printf '%s' "$HRB_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo
 printf '%s' "$HRB_SECRET_ENCRYPTION_KEY_VALUE" | grep -Eq '^[0-9A-Fa-f]{64}$' || { echo 'FAIL=HRB_SECRET_ENCRYPTION_KEY_NOT_READY'; exit 65; }
 echo 'SECRET_ENCRYPTION_KEYS=READY'
 echo 'RUNTIME_PREFLIGHT=PASS'
+for name in HRB_OWNER_EXECUTION_N8N_URL HRB_OWNER_EXECUTION_N8N_TOKEN HRB_OWNER_EXECUTION_ENABLED; do
+  case "$name" in
+    HRB_OWNER_EXECUTION_N8N_URL) value="$OWNER_EXECUTION_N8N_URL" ;;
+    HRB_OWNER_EXECUTION_N8N_TOKEN) value="$OWNER_EXECUTION_N8N_TOKEN" ;;
+    HRB_OWNER_EXECUTION_ENABLED) value="$OWNER_EXECUTION_ENABLED" ;;
+  esac
+  [ -n "$value" ] && echo "$name=PRESENT" || echo "$name=MISSING"
+done
+if [ -n "$OWNER_EXECUTION_N8N_URL" ] && [ -n "$OWNER_EXECUTION_N8N_TOKEN" ] && [ "$OWNER_EXECUTION_ENABLED" = 'true' ]; then
+  OWNER_EXECUTION_CHANNEL=EXECUTION_READY
+else
+  OWNER_EXECUTION_CHANNEL=AUTH_REQUIRED
+fi
+echo "N8N_OWNER_EXECUTION_CHANNEL=$OWNER_EXECUTION_CHANNEL"
 
 MAP_BROWSER_READY=0
 MAP_SERVER_READY=0
@@ -179,6 +196,8 @@ MIGRATIONS=(
   drizzle/0026_ingestion_core_staging.sql
   drizzle/0027_sector_intake_completeness.sql
   drizzle/0028_hr_operational_hardening.sql
+  drizzle/0029_audit_trail_append_only.sql
+  drizzle/0030_owner_execution_bridge.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -191,9 +210,9 @@ apply_migrations_sequentially() {
 }
 
 assert_schema() {
-  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables hr_columns
+  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
-  [ "$tables" -ge 101 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
+  [ "$tables" -ge 102 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
   [ "$gates" = '1:1:1:1:1:1:1' ] || { echo "FAIL=SCHEMA_GATES:$target_db:$gates"; return 1; }
   ai_provider_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('display_name','monthly_budget_sar');")"
@@ -210,6 +229,12 @@ assert_schema() {
   [ "$sector_intake_tables" = '4' ] || { echo "FAIL=SECTOR_INTAKE_SCHEMA:$target_db:$sector_intake_tables"; return 1; }
   hr_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='employees' and column_name in ('employee_no','name_en','national_id','job_title','department','hire_date','email');")"
   [ "$hr_columns" = '7' ] || { echo "FAIL=HR_OPERATIONAL_SCHEMA:$target_db:$hr_columns"; return 1; }
+  owner_execution_table="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name='owner_execution_requests';")"
+  [ "$owner_execution_table" = '1' ] || { echo "FAIL=OWNER_EXECUTION_TABLE:$target_db:$owner_execution_table"; return 1; }
+  owner_execution_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='owner_execution_requests' and column_name in ('request_id','owner_user_id','operation_class','status','task_sha256','attempt_count','max_attempts','recovery_state','receipt');")"
+  [ "$owner_execution_columns" = '9' ] || { echo "FAIL=OWNER_EXECUTION_SCHEMA:$target_db:$owner_execution_columns"; return 1; }
+  audit_append_only_trigger="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from pg_trigger where tgname='audit_trail_append_only_guard' and tgrelid='audit_trail'::regclass and not tgisinternal;")"
+  [ "$audit_append_only_trigger" = '1' ] || { echo "FAIL=AUDIT_APPEND_ONLY_TRIGGER:$target_db:$audit_append_only_trigger"; return 1; }
   printf '%s' "$tables"
 }
 
@@ -416,4 +441,4 @@ LIVE_SHA="$(basename "$LIVE_TARGET")"
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nHR_OPERATIONAL_SCHEMA=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

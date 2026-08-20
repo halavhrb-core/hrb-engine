@@ -10,13 +10,13 @@
  * No evidence → REFUSED_NO_VERIFIED_SOURCE
  *
  * Deterministic baseline: no external model call needed.
- * Platform-admin owner access does not require a tenant membership for canonical
+ * Platform-owner access does not require a tenant membership for canonical
  * file sources. PostgreSQL tenant sources are added only when a server-verified
  * tenant membership is attached to the authenticated owner account.
  */
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { adminProcedure, router } from "../_core/trpc";
+import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { answerFromPrivateSources, listPrivateSourceBoundAgents, routePrivateAgent } from "../_core/sourceBoundAgents";
 
@@ -27,8 +27,8 @@ function ownerVerifiedTenantId(user: unknown): string | null {
 }
 
 export const sourceAgentRouter = router({
-  /** Ask a source-grounded owner agent a question. */
-  ask: adminProcedure
+  /** Ask a source-grounded platform-owner agent a question. */
+  ask: platformOwnerProcedure
     .input(z.object({
       question: z.string().trim().min(1).max(2000),
       agentId: z.string().trim().min(1).max(80).optional(),
@@ -132,8 +132,8 @@ export const sourceAgentRouter = router({
       }
     }),
 
-  /** List all private owner agents without requiring a tenant membership. */
-  listAgents: adminProcedure.query(() => {
+  /** List all private owner agents for the platform owner only. */
+  listAgents: platformOwnerProcedure.query(() => {
     const agents = listPrivateSourceBoundAgents();
     return {
       agents: agents.map(agent => ({
@@ -150,7 +150,7 @@ export const sourceAgentRouter = router({
   }),
 
   /** Get evidence health for one agent. */
-  agentHealth: adminProcedure
+  agentHealth: platformOwnerProcedure
     .input(z.object({ agentId: z.string().trim().min(1).max(80) }))
     .query(async ({ ctx, input }) => {
       const tenantId = ownerVerifiedTenantId(ctx.user);

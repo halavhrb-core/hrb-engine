@@ -35,6 +35,7 @@ import { chartOfAccountsRouter } from './routers/chartOfAccounts';
 import { ownerAdmissionRouter } from './routers/ownerAdmission';
 import { ingestionCoreRouter } from './routers/ingestionCore';
 import { ownerExecutionBridgeRouter } from './routers/ownerExecutionBridge';
+import { decisionPulseRouter } from './routers/decisionPulse';
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -111,6 +112,7 @@ export const appRouter = router({
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
   ownerExecution: ownerExecutionBridgeRouter,
+  decisionPulse: decisionPulseRouter,
   ingestion: ingestionCoreRouter,
 
   employees: router({

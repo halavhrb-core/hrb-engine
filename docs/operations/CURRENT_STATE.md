@@ -504,3 +504,19 @@ This is a platform access boundary, not a new defect in HRB code, the corrected 
 تم تصحيح `scripts/deploy-canonical-safe.sh` ليضم `0029_audit_trail_append_only.sql` و`0030_owner_execution_bridge.sql` ضمن تسلسل migrations نفسه، وليتحقق من وجود جدول `owner_execution_requests` وأعمدته الأساسية وtrigger `audit_trail_append_only_guard` في قاعدة التحقق القابلة للتخلص ثم في القاعدة المستهدفة قبل cutover. يطبع السكربت حالة مفاتيح قناة Owner Execution بصيغة `PRESENT/MISSING` فقط، ولا يطبع أي URL أو token أو قيمة سرية.
 
 هذه تغطية **للمسار الكنسي فقط**. لم تُطبّق migration 0030 على الإنتاج بعد، ولا تُدّعى جاهزية `N8N_OWNER_EXECUTION_CHANNEL` أو نشر حي قبل تنفيذ تدفق النشر الكنسي وصدور دليل SHA/health الفعلي.
+
+
+## Trust Ledger + Decision Pulse — local zero-trust gate — 2026-08-20
+
+| البوابة | الحالة | الدليل |
+|---|---|---|
+| migration غير هدمية لدفتر الثقة وبوابات القرار | PASS محليًا | `drizzle/0031_trust_ledger_decision_pulse.sql` |
+| دفتر ثقة append-only وسلسلة SHA-256 | PASS محليًا | `server/_core/trustLedger.ts` واختبار PostgreSQL الحي |
+| ست بوابات قرار مستقلة واقتراحان للمالك | PASS محليًا | `server/routers/decisionPulse.ts` |
+| اعتماد المالك دون تنفيذ تلقائي | PASS محليًا | النتيجة `dispatch=NOT_PERFORMED` في الاختبار |
+| عزل وكيل سياق المنشأة | PASS محليًا | `server/tenant-context-agent.db.test.ts`، A لا يرى مصدر B |
+| فحص النوع | PASS | `pnpm check` |
+| بناء الإنتاج | PASS | `pnpm build` |
+| تطبيق migration 0031 والنشر على HRB705 | غير منفذ | يتطلب مسار النشر الكنسي وإثبات SHA parity مستقلًا |
+
+التفاصيل والحدود المقصودة: `docs/operations/DECISION_PULSE_TRUST_LEDGER_GATE_EVIDENCE_20260820.md`.

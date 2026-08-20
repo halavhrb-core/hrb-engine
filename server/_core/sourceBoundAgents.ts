@@ -8,6 +8,10 @@ interface AgentDefinition {
   domain: string;
   enabled: boolean;
   private_owner_only: boolean;
+  /** Tenant-context agents never read canonical file sources or other-agent memory. */
+  tenant_only?: boolean;
+  parent_agent?: string;
+  isolation?: "NO_SHARED_MEMORY";
   keywords: string[];
   source_tags: string[];
 }
@@ -236,6 +240,21 @@ export function answerFromPrivateSources(question: string, explicitAgentId?: str
       restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" },
     };
   }
+  // A tenant-context agent is intentionally denied canonical file evidence. It can
+  // answer only through tenant PostgreSQL sources already verified for the active
+  // server-side membership in sourceAgentRouter; no cross-agent or global memory.
+  if (agent.tenant_only) {
+    return {
+      policy: "HRB_SOURCE_BOUND_V1",
+      agent_id: agent.id,
+      agent_name_ar: agent.name_ar,
+      status: "REFUSED_NO_VERIFIED_SOURCE",
+      answer: "وكيل سياق المنشأة لا يستخدم إلا المصادر الخاصة بالمستأجر الحالي بعد اعتمادها. لا توجد في هذا المسار مصادر منشأة موثقة بعد.",
+      evidence: [],
+      restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" },
+    };
+  }
+
   const priority = new Map(governance.source_priority.map((type, index) => [type, index]));
   const sources = governance.canonical_sources
     .filter(source => source.tags.some(tag => agent.source_tags.includes(tag)))

@@ -1,83 +1,27 @@
 {
-  "version": 1,
+  "version": 2,
   "policy": "HRB_SOURCE_BOUND_V1",
   "default_mode": "SOURCE_ONLY",
   "external_knowledge": "DENY",
   "external_web": "DENY",
   "external_provider_auto_call": "DENY",
   "required_gates": 5,
+  "decision_required_gates": 6,
+  "memory_policy": "NO_CROSS_AGENT_MEMORY",
   "agents": [
-    {
-      "id": "platform-maintenance",
-      "name_ar": "وكيل صيانة وتشغيل المنصة",
-      "domain": "platform_operations",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["منصة", "خادم", "تشغيل", "صيانة", "نشر", "اختبار", "حالة", "sha", "خدمة", "postgresql", "n8n", "github"],
-      "source_tags": ["operations", "runtime", "repository", "deployment"]
-    },
-    {
-      "id": "accounting",
-      "name_ar": "وكيل المحاسبة والربط المالي",
-      "domain": "accounting",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["محاسبة", "قيد", "فاتورة", "حساب", "مورد", "عميل", "مخزون", "erp", "تكامل"],
-      "source_tags": ["accounting", "integration", "canonical-data"]
-    },
-    {
-      "id": "saudi-compliance",
-      "name_ar": "وكيل الأنظمة والامتثال السعودي",
-      "domain": "saudi_compliance",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["نظام", "قانون", "امتثال", "خصوصية", "بيانات", "سعودية", "pdpl", "أمن", "تجارة", "موافقة"],
-      "source_tags": ["compliance", "privacy", "security", "real-data-gate"]
-    },
-    {
-      "id": "logistics",
-      "name_ar": "وكيل الخدمات اللوجستية والأسطول",
-      "domain": "logistics",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["لوجستية", "شحنة", "رحلة", "أسطول", "مركبة", "سائق", "مستودع", "تتبع", "خريطة", "gps"],
-      "source_tags": ["logistics", "maps", "canonical-data", "operations"]
-    },
-    {
-      "id": "spare-parts",
-      "name_ar": "وكيل قطع الغيار والمخزون",
-      "domain": "spare_parts_inventory",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["قطع", "غيار", "مخزون", "صنف", "مورد", "مستودع", "شراء", "بيع"],
-      "source_tags": ["inventory", "retail", "accounting", "canonical-data"]
-    },
-    {
-      "id": "integrations",
-      "name_ar": "وكيل الترابط والمفاتيح والتكاملات",
-      "domain": "integrations",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["تكامل", "api", "مفتاح", "oauth", "webhook", "connector", "google", "microsoft", "openai", "deepseek", "sftp"],
-      "source_tags": ["integration", "credentials", "maps", "ai", "operations"]
-    },
-    {
-      "id": "market-research",
-      "name_ar": "وكيل أبحاث السوق ومقارنة الأسعار",
-      "domain": "market_research",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["سوق", "سعر", "مقارنة", "منافس", "منتج", "خدمة", "بحث", "عرض"],
-      "source_tags": ["market", "owner-supplied", "research"]
-    },
-    {
-      "id": "customer-onboarding",
-      "name_ar": "وكيل تسجيل المؤسسات والاشتراكات",
-      "domain": "customer_onboarding",
-      "enabled": true,
-      "private_owner_only": true,
-      "keywords": ["تسجيل", "مؤسسة", "شركة", "اشتراك", "تجربة", "90", "عضوية", "صلاحية", "دخول", "عميل"],
-      "source_tags": ["onboarding", "subscription", "privacy", "operations"]
-    }
+    {"id":"platform-maintenance","name_ar":"وكيل صيانة وتشغيل المنصة","domain":"platform_operations","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["منصة","خادم","تشغيل","صيانة","نشر","اختبار","حالة","sha","خدمة","postgresql","n8n","github"],"source_tags":["operations","runtime","repository","deployment"]},
+    {"id":"accounting","name_ar":"وكيل المحاسبة والربط المالي","domain":"accounting","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["محاسبة","قيد","فاتورة","حساب","مورد","عميل","مخزون","erp","تكامل"],"source_tags":["accounting","integration","canonical-data"]},
+    {"id":"saudi-compliance","name_ar":"وكيل الأنظمة والامتثال السعودي","domain":"saudi_compliance","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["نظام","قانون","امتثال","خصوصية","بيانات","سعودية","pdpl","أمن","تجارة","موافقة"],"source_tags":["compliance","privacy","security","real-data-gate"]},
+    {"id":"logistics","name_ar":"وكيل الخدمات اللوجستية والأسطول","domain":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["لوجستية","شحنة","رحلة","أسطول","مركبة","سائق","مستودع","تتبع","خريطة","gps"],"source_tags":["logistics","maps","canonical-data","operations"]},
+    {"id":"logistics-dispatch","name_ar":"وكيل توزيع الرحلات اللوجستي","domain":"logistics_dispatch","parent_agent":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["توزيع","رحلة","مسار","تأخير","شحنة","تسليم","سائق","موعد"],"source_tags":["logistics","operations","canonical-data"]},
+    {"id":"fleet-readiness","name_ar":"وكيل جاهزية الأسطول","domain":"fleet_readiness","parent_agent":"logistics","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["أسطول","مركبة","صيانة","جاهزية","مهمة","وقود","حمولة"],"source_tags":["logistics","operations","maintenance"]},
+    {"id":"spare-parts","name_ar":"وكيل قطع الغيار والمخزون","domain":"spare_parts_inventory","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","مخزون","صنف","مورد","مستودع","شراء","بيع"],"source_tags":["inventory","retail","accounting","canonical-data"]},
+    {"id":"spare-parts-stock-integrity","name_ar":"وكيل دقة مخزون قطع الغيار","domain":"spare_parts_stock_integrity","parent_agent":"spare-parts","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","جرد","رصيد","عجز","زيادة","صلاحية","مستودع"],"source_tags":["inventory","canonical-data","reconciliation"]},
+    {"id":"spare-parts-procurement","name_ar":"وكيل توريد قطع الغيار","domain":"spare_parts_procurement","parent_agent":"spare-parts","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["قطع","غيار","توريد","مورد","شراء","سعر","مهلة","بديل"],"source_tags":["inventory","accounting","procurement","canonical-data"]},
+    {"id":"grocery-freshness","name_ar":"وكيل صلاحية وتجديد السوبرماركت","domain":"grocery_freshness","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["بقالة","سوبرماركت","صلاحية","باركود","تالف","رف","منتج","تبريد"],"source_tags":["grocery","inventory","cold-chain","canonical-data"]},
+    {"id":"integrations","name_ar":"وكيل الترابط والمفاتيح والتكاملات","domain":"integrations","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["تكامل","api","مفتاح","oauth","webhook","connector","google","microsoft","openai","deepseek","sftp"],"source_tags":["integration","credentials","maps","ai","operations"]},
+    {"id":"market-research","name_ar":"وكيل أبحاث السوق ومقارنة الأسعار","domain":"market_research","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["سوق","سعر","مقارنة","منافس","منتج","خدمة","بحث","عرض"],"source_tags":["market","owner-supplied","research"]},
+    {"id":"customer-onboarding","name_ar":"وكيل تسجيل المؤسسات والاشتراكات","domain":"customer_onboarding","enabled":true,"private_owner_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["تسجيل","مؤسسة","شركة","اشتراك","تجربة","90","عضوية","صلاحية","دخول","عميل"],"source_tags":["onboarding","subscription","privacy","operations"]},
+    {"id":"tenant-context","name_ar":"وكيل سياق المنشأة الخاص","domain":"tenant_private_context","enabled":true,"private_owner_only":true,"tenant_only":true,"isolation":"NO_SHARED_MEMORY","keywords":["منشأتي","شركتي","عميلنا","موظفينا","مخزوني","نواقصي","احتياجاتي","وضعي","فرعي"],"source_tags":["tenant-context","tenant-approved","canonical-data"]}
   ]
 }

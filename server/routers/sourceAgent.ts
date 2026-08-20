@@ -15,6 +15,7 @@
  * tenant membership is attached to the authenticated owner account.
  */
 import { z } from "zod";
+import { sql } from "drizzle-orm";
 import { adminProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { answerFromPrivateSources, listPrivateSourceBoundAgents, routePrivateAgent } from "../_core/sourceBoundAgents";
@@ -48,19 +49,18 @@ export const sourceAgentRouter = router({
             : routePrivateAgent(input.question);
 
           if (agent) {
-            const pgSources = await db.execute({
-              sql: `SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
-                           sv.version, sv.sha256, sv.storage_path
-                    FROM source_registry sr
-                    JOIN source_versions sv ON sr.source_id = sv.source_id
-                         AND sr.tenant_id = sv.tenant_id
-                         AND sr.current_version = sv.version
-                    WHERE sr.tenant_id = $1
-                      AND sr.status = 'VERIFIED'
-                      AND (sr.expires_at IS NULL OR sr.expires_at > $2)
-                    ORDER BY sr.created_at DESC`,
-              params: [tenantId, Date.now()],
-            } as any);
+            const pgSources = await db.execute(sql`
+              SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
+                     sv.version, sv.sha256, sv.storage_path
+              FROM source_registry sr
+              JOIN source_versions sv ON sr.source_id = sv.source_id
+                   AND sr.tenant_id = sv.tenant_id
+                   AND sr.current_version = sv.version
+              WHERE sr.tenant_id = ${tenantId}
+                AND sr.status = 'VERIFIED'
+                AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
+              ORDER BY sr.created_at DESC
+            `);
 
             const pgEvidence = ((pgSources.rows ?? []) as any[])
               .filter(row => {
@@ -82,8 +82,13 @@ export const sourceAgentRouter = router({
               }));
 
             if (pgEvidence.length > 0) {
+              const tenantOnly = Boolean(agent.tenant_only);
               return {
                 ...result,
+                status: "ANSWERABLE" as const,
+                answer: tenantOnly
+                  ? `تم العثور على ${pgEvidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`
+                  : result.answer,
                 pg_evidence: pgEvidence,
                 evidence_count: result.evidence.length + pgEvidence.length,
                 tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
@@ -137,6 +142,9 @@ export const sourceAgentRouter = router({
         domain: agent.domain,
         enabled: agent.enabled,
         source_tags: agent.source_tags,
+        parent_agent: agent.parent_agent ?? null,
+        tenant_only: Boolean(agent.tenant_only),
+        isolation: agent.isolation ?? "NO_SHARED_MEMORY",
       })),
     };
   }),
@@ -154,13 +162,12 @@ export const sourceAgentRouter = router({
       let pgSourceCount = 0;
       let pgVerifiedCount = 0;
       if (db && tenantId) {
-        const pgResult = await db.execute({
-          sql: `SELECT status, COUNT(*)::int AS count
-                FROM source_registry
-                WHERE tenant_id = $1
-                GROUP BY status`,
-          params: [tenantId],
-        } as any);
+        const pgResult = await db.execute(sql`
+          SELECT status, COUNT(*)::int AS count
+          FROM source_registry
+          WHERE tenant_id = ${tenantId}
+          GROUP BY status
+        `);
         for (const row of (pgResult.rows ?? []) as any[]) {
           const count = Number(row.count ?? 0);
           pgSourceCount += count;

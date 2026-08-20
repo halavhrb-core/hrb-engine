@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import OwnerExecutionWorkspace from "@/components/OwnerExecutionWorkspace";
+import DecisionPulseWorkspace from "@/components/DecisionPulseWorkspace";
 import AgentConsole from "./AgentConsole";
 
 function formatArabicNumber(value: number): string {
@@ -352,6 +353,7 @@ export default function PlatformOwner() {
           </div>
         ) : null}
 
+        <DecisionPulseWorkspace />
         <OwnerExecutionWorkspace />
 
         {/* Owner tooling that already exists elsewhere in the app, addressed. */}

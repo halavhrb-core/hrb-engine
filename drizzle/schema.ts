@@ -1,4 +1,4 @@
-import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey, uuid, smallint } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 
 // ── Users (auth) ──
@@ -2213,3 +2213,95 @@ export const ownerExecutionRequests = pgTable('owner_execution_requests', {
   index('owner_execution_requests_owner_created_idx').on(table.ownerUserId, table.createdAt),
   index('owner_execution_requests_status_created_idx').on(table.status, table.createdAt),
 ]);
+
+// ── Trust Ledger + Decision Pulse (drizzle/0031_trust_ledger_decision_pulse.sql) ──
+// These records never authorize a side effect. They prove evidence, independent
+// gate outcomes, and the owner's decision before Owner Execution Bridge may act.
+export const trustLedgerEntries = pgTable("trust_ledger_entries", {
+  entryId: uuid("entry_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  chainId: uuid("chain_id").notNull(),
+  sequenceNo: integer("sequence_no").notNull(),
+  subjectType: varchar("subject_type", { length: 64 }).notNull(),
+  subjectId: varchar("subject_id", { length: 128 }).notNull(),
+  eventType: varchar("event_type", { length: 96 }).notNull(),
+  actorKind: varchar("actor_kind", { length: 32 }).notNull(),
+  actorId: varchar("actor_id", { length: 128 }).notNull(),
+  dataClassification: varchar("data_classification", { length: 32 }).notNull(),
+  sourceRefs: jsonb("source_refs").notNull().default(sql`'[]'::jsonb`),
+  payloadSha256: varchar("payload_sha256", { length: 64 }).notNull(),
+  previousEntryHash: varchar("previous_entry_hash", { length: 64 }),
+  entryHash: varchar("entry_hash", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  uniqueIndex("trust_ledger_tenant_chain_sequence_uq").on(table.tenantId, table.chainId, table.sequenceNo),
+  uniqueIndex("trust_ledger_tenant_entry_hash_uq").on(table.tenantId, table.entryHash),
+  index("trust_ledger_tenant_subject_idx").on(table.tenantId, table.subjectType, table.subjectId, table.createdAt),
+]);
+
+export const decisionPulseCases = pgTable("decision_pulse_cases", {
+  decisionId: uuid("decision_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  requestedBy: integer("requested_by").notNull(),
+  domain: varchar("domain", { length: 64 }).notNull(),
+  requestedAgentId: varchar("requested_agent_id", { length: 80 }),
+  requestSummary: varchar("request_summary", { length: 1000 }).notNull(),
+  requestSha256: varchar("request_sha256", { length: 64 }).notNull(),
+  riskTier: varchar("risk_tier", { length: 16 }).notNull(),
+  status: varchar("status", { length: 32 }).notNull(),
+  evidenceSnapshotSha256: varchar("evidence_snapshot_sha256", { length: 64 }),
+  trustChainId: uuid("trust_chain_id").notNull(),
+  ownerDecisionReason: varchar("owner_decision_reason", { length: 1000 }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  ownerDecidedAt: timestamp("owner_decided_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  index("decision_pulse_tenant_status_idx").on(table.tenantId, table.status, table.createdAt),
+  index("decision_pulse_owner_idx").on(table.tenantId, table.requestedBy, table.createdAt),
+]);
+
+export const decisionPulseGateRuns = pgTable("decision_pulse_gate_runs", {
+  gateRunId: uuid("gate_run_id").primaryKey(),
+  decisionId: uuid("decision_id").notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  gateCode: varchar("gate_code", { length: 32 }).notNull(),
+  stageNo: smallint("stage_no").notNull(),
+  isolationGroup: varchar("isolation_group", { length: 32 }).notNull(),
+  evaluatorRef: varchar("evaluator_ref", { length: 96 }).notNull(),
+  inputSnapshotSha256: varchar("input_snapshot_sha256", { length: 64 }).notNull(),
+  sourceEvidenceSha256: varchar("source_evidence_sha256", { length: 64 }),
+  outcome: varchar("outcome", { length: 16 }).notNull(),
+  reasonCode: varchar("reason_code", { length: 96 }).notNull(),
+  sealedAssessment: jsonb("sealed_assessment").notNull().default(sql`'{}'::jsonb`),
+  resultSha256: varchar("result_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  uniqueIndex("decision_gate_decision_code_uq").on(table.decisionId, table.gateCode),
+  uniqueIndex("decision_gate_decision_stage_uq").on(table.decisionId, table.stageNo),
+  index("decision_gate_tenant_decision_idx").on(table.tenantId, table.decisionId, table.stageNo),
+]);
+
+export const decisionPulseProposals = pgTable("decision_pulse_proposals", {
+  proposalId: uuid("proposal_id").primaryKey(),
+  decisionId: uuid("decision_id").notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  proposalSlot: smallint("proposal_slot").notNull(),
+  originatingGate: varchar("originating_gate", { length: 32 }).notNull(),
+  actionSummary: varchar("action_summary", { length: 1000 }).notNull(),
+  rationaleSummary: varchar("rationale_summary", { length: 2000 }).notNull(),
+  evidenceConfidence: smallint("evidence_confidence").notNull(),
+  certaintyLabel: varchar("certainty_label", { length: 24 }).notNull(),
+  requiredOwnerAction: varchar("required_owner_action", { length: 48 }).notNull(),
+  prohibitions: jsonb("prohibitions").notNull().default(sql`'[]'::jsonb`),
+  proposalSha256: varchar("proposal_sha256", { length: 64 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, table => [
+  uniqueIndex("decision_proposals_decision_slot_uq").on(table.decisionId, table.proposalSlot),
+  uniqueIndex("decision_proposals_decision_gate_uq").on(table.decisionId, table.originatingGate),
+  index("decision_proposals_tenant_decision_idx").on(table.tenantId, table.decisionId, table.proposalSlot),
+]);
+
+export type TrustLedgerEntry = typeof trustLedgerEntries.$inferSelect;
+export type DecisionPulseCase = typeof decisionPulseCases.$inferSelect;
+export type DecisionPulseGateRun = typeof decisionPulseGateRuns.$inferSelect;
+export type DecisionPulseProposal = typeof decisionPulseProposals.$inferSelect;

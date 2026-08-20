@@ -478,3 +478,22 @@ This is a platform access boundary, not a new defect in HRB code, the corrected 
 - لا تعني أي من هذه البوابات نشرًا أو جاهزية إنتاجية؛ حالة `hrb.it.com` وتجهيز Ferad وMicrosoft/Maps E2E تظل غير مثبتة.
 
 **رأس العمل وقت التوثيق:** `b9f1297eecea81e38cc9d19ab1a6ff228d14d9bd` على `hrb-phase3-orchestration`، مطابق لـGitHub عند الدفع.
+
+
+## Owner Execution Bridge and embedded AgentConsole — local gate — 2026-08-20
+
+تم استرداد بوابة مالك المنصة و`AgentConsole` القائمين من نفس النسخة الكنسية، ثم تضمين غرفة الوكلاء داخل `/admin/platform` مع **مساحة تنفيذ المالك**. لم يُبن وكيل بديل ولم يُفعّل أي مزود خارجي أو اعتماد حي ضمن هذا العمل.
+
+| البوابة | الحالة | الدليل |
+|---|---|---|
+| سلطة التنفيذ | PASS محليًا | `platformOwnerProcedure` يفرض قائمة `PLATFORM_OWNER_USER_IDS` الخادمية مع دور `admin` |
+| سجل القدرات | PASS محليًا | `server/routers/ownerExecutionBridge.ts` يفرّق بين `CONNECTED` و`AUTH_REQUIRED` و`UNAVAILABLE` ولا يعرض أسرارًا |
+| إيصالات التنفيذ | PASS محليًا | migration `0030_owner_execution_bridge.sql` وطلب محلي أنشأ receipt مقيدًا بالمالك |
+| الخصوصية | PASS محليًا | الطلبات ذات الجوال/البريد/الإحداثيات الدقيقة تُرفض قبل التخزين أو الإرسال |
+| الموافقة | PASS محليًا | طلبات `EXECUTION` تبدأ `AWAITING_APPROVAL`؛ طلبات القراءة وحدها قابلة للإرسال المباشر |
+| n8n الخارجي | BLOCKED آمنًا | غياب قناة `HRB_OWNER_EXECUTION_N8N_*` يعيد `N8N_EXECUTION_NOT_READY` ولا ينفذ استدعاءً خارجيًا |
+| اختبار جسر التنفيذ | PASS | `3/3` اختبارات PostgreSQL: حصرية المالك، receipt محظور آمنًا، رفض البيانات الحساسة |
+| الانحدار والبناء | PASS محليًا | `486/486` اختبارًا على `63/63` ملفًا، `pnpm check` و`pnpm build` |
+| الموقع الدائم | غير منشور بعد | يحتاج مسار النشر الكنسي وسعة تنفيذ n8n ثم تحقق SHA/HTTPS حي |
+
+المعاينة المحلية المؤقتة تعرض بوابة المالك، سجل القدرات، إيصالات التنفيذ، وغرفة الوكلاء المضمّنة. لا تتضمن بيانات عميل أو حساب إنتاجي.

@@ -45,6 +45,7 @@ import {
   Users,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import OwnerExecutionWorkspace from "@/components/OwnerExecutionWorkspace";
 import AgentConsole from "./AgentConsole";
 
 function formatArabicNumber(value: number): string {
@@ -315,7 +316,7 @@ export default function PlatformOwner() {
             <h2 className="font-semibold text-slate-900">وكيل مالك المنصة</h2>
             <p className="mt-1 text-sm text-slate-500">غرفة الوكلاء الخاصة مدمجة داخل لوحة المالك وتعمل بصلاحية جلسة المالك الموثقة.</p>
           </div>
-          <AgentConsole />
+          <AgentConsole embedded />
         </section>
 
         {selectedTenantId ? (
@@ -350,6 +351,8 @@ export default function PlatformOwner() {
             ) : null}
           </div>
         ) : null}
+
+        <OwnerExecutionWorkspace />
 
         {/* Owner tooling that already exists elsewhere in the app, addressed. */}
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

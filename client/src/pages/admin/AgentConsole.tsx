@@ -50,7 +50,7 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
   },
 };
 
-export default function AgentConsole() {
+export default function AgentConsole({ embedded = false }: { embedded?: boolean }) {
   const { user, loading } = useAuth();
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
   const [question, setQuestion] = useState("");
@@ -68,6 +68,9 @@ export default function AgentConsole() {
     [agents, selectedAgentId],
   );
   const result = askMut.data as any;
+  const shellClassName = embedded
+    ? "rounded-2xl border border-slate-800 bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6"
+    : "min-h-screen bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6";
 
   if (loading) {
     return <div className="flex min-h-screen items-center justify-center bg-[oklch(0.09_0.025_255)]"><Loader2 className="h-8 w-8 animate-spin" /></div>;
@@ -89,7 +92,7 @@ export default function AgentConsole() {
   };
 
   return (
-    <main className="min-h-screen bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6" dir="rtl">
+    <main className={shellClassName} dir="rtl">
       <div className="mx-auto max-w-7xl space-y-5">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />غرفة الوكلاء الخاصة</h1>

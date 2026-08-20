@@ -2184,3 +2184,32 @@ export const payments = pgTable('payments', {
   createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
   updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
 }, table => [uniqueIndex('payments_tenant_external_uq').on(table.tenantId, table.externalId)]);
+
+
+// ── Owner Execution Bridge (drizzle/0030_owner_execution_bridge.sql) ──
+// This ledger is global to the platform owner. It never accepts owner identity
+// or provider credentials from the browser; those are resolved server-side.
+export const ownerExecutionRequests = pgTable('owner_execution_requests', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  requestId: varchar('request_id', { length: 64 }).notNull().unique(),
+  ownerUserId: integer('owner_user_id').notNull(),
+  operationClass: varchar('operation_class', { length: 32 }).notNull(),
+  status: varchar('status', { length: 32 }).notNull(),
+  taskText: text('task_text').notNull(),
+  taskSha256: char('task_sha256', { length: 64 }).notNull(),
+  provider: varchar('provider', { length: 64 }),
+  externalJobId: varchar('external_job_id', { length: 128 }),
+  attemptCount: integer('attempt_count').notNull().default(0),
+  maxAttempts: integer('max_attempts').notNull().default(3),
+  recoveryState: varchar('recovery_state', { length: 32 }).notNull().default('NONE'),
+  errorCode: varchar('error_code', { length: 128 }),
+  receipt: jsonb('receipt').notNull().default({}),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  approvedAt: timestamp('approved_at', { withTimezone: true }),
+  dispatchedAt: timestamp('dispatched_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  index('owner_execution_requests_owner_created_idx').on(table.ownerUserId, table.createdAt),
+  index('owner_execution_requests_status_created_idx').on(table.status, table.createdAt),
+]);

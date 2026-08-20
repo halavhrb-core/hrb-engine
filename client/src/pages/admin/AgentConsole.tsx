@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import OwnerExecutionWorkspace from "@/components/OwnerExecutionWorkspace";
 
 const AGENT_META: Record<string, { purpose: string; examples: string; icon: typeof Bot }> = {
   "platform-maintenance": {
@@ -54,6 +55,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
   const { user, loading } = useAuth();
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
   const [question, setQuestion] = useState("");
+  const [lastSubmittedTask, setLastSubmittedTask] = useState("");
 
   const agentsQ = trpc.sourceAgent.listAgents.useQuery(undefined, {
     enabled: Boolean(user?.role === "admin"),
@@ -88,6 +90,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
   const submit = () => {
     const value = question.trim();
     if (!value || askMut.isPending) return;
+    setLastSubmittedTask(value);
     askMut.mutate({ question: value, agentId: selectedAgentId === "auto" ? undefined : selectedAgentId });
   };
 
@@ -95,8 +98,8 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
     <main className={shellClassName} dir="rtl">
       <div className="mx-auto max-w-7xl space-y-5">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />غرفة الوكلاء الخاصة</h1>
-          <p className="mt-1 text-sm text-gray-400">اختر الوكيل بنفسك أو اترك HRB يوجه السؤال تلقائياً. كل وكيل يعمل بسياسة HRB_SOURCE_BOUND_V1 ولا يجيب بلا مصدر مجتاز للبوابات الخمس.</p>
+          <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />وكيل مالك HRB</h1>
+          <p className="mt-1 text-sm text-gray-400">اسأل عن حالة المنصة أو خدماتها، ثم حوّل نفس الطلب مباشرةً إلى مساحة التنفيذ الموثقة. الخادم يفرض هوية مالك المنصة؛ دور Admin العادي لا يكفي للوصول إلى واجهة الوكيل البرمجية.</p>
         </div>
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
@@ -146,7 +149,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
             <CardTitle className="text-base">اسأل {selectedAgent ? selectedAgent.name_ar : "HRB"}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <Textarea value={question} onChange={event => setQuestion(event.target.value)} placeholder="اكتب المهمة أو السؤال هنا..." className="min-h-28 bg-black/20" />
+            <Textarea value={question} onChange={event => setQuestion(event.target.value)} placeholder="مثال: ما الذي ينقص المنصة الآن؟ ما حالة Microsoft وGoogle Maps؟" className="min-h-28 bg-black/20" />
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex gap-1 text-[11px] text-gray-400">
                 {['G1 الإدخال','G2 الحداثة','G3 السلطة','G4 الاتساق','G5 الملاءمة'].map(g => <Badge key={g} variant="outline">{g}</Badge>)}
@@ -185,6 +188,12 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
             </CardContent>
           </Card>
         )}
+
+        {result && !askMut.error ? (
+          <div className="text-slate-900">
+            <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} />
+          </div>
+        ) : null}
       </div>
     </main>
   );

@@ -43,7 +43,16 @@ const REAL_DATA_PATH_PREFIXES = [
   "appModules.",
   "integrations.",
   "aiOrchestrator.",
+  // This legacy bridge mutates inventory and posts journal entries using a
+  // historical tenant fallback/account placeholders. Keep it fail-closed until
+  // its tenant and chart-of-accounts invariants have executing DB coverage.
+  "logisticsAccounting.",
 ];
+
+// Ingestion Core is tenant-proven, but unlike ordinary tenant-scoped reads it is
+// a production-data admission boundary. Every protected ingestionCore procedure
+// therefore additionally requires the Legal Data Admission Gate to be APPROVED.
+const PROTECTED_REAL_DATA_ADMISSION_PREFIXES = ["ingestionCore."] as const;
 
 /**
  * Namespaces whose application queries have an enforced server-side tenant key
@@ -103,7 +112,22 @@ const requireLegalAdmission = t.middleware(async opts => {
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
-export const protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
+const requireProtectedRealDataAdmission = t.middleware(async opts => {
+  const path = opts.path ?? "";
+  if (!PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some(prefix => path.startsWith(prefix))) {
+    return opts.next();
+  }
+  const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
+  if (!tenantId) throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
+  await assertLegalDataAdmission(tenantId);
+  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
+});
+
+export const protectedProcedure = t.procedure
+  .use(requireUser)
+  .use(requireTenant)
+  .use(requireProtectedRealDataAdmission);
 export const tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
 export const admittedTenantProcedure = t.procedure
   .use(requireUser)

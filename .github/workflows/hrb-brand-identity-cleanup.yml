@@ -1,0 +1,49 @@
+name: HRB Brand Identity Cleanup
+
+on:
+  push:
+    branches:
+      - hrb-phase3-orchestration
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hrb-brand-identity-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  normalize-and-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: hrb-phase3-orchestration
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Normalize HRB identity
+        run: node scripts/normalize-hrb-branding.mjs --write
+
+      - name: Verify HRB identity
+        run: node scripts/normalize-hrb-branding.mjs --check
+
+      - name: Commit normalized operational sources
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          if git diff --quiet; then
+            echo "BRAND_COMMIT=NOT_REQUIRED"
+            exit 0
+          fi
+          git config user.name "HRB Brand Guard"
+          git config user.email "hrb-brand-guard@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(brand): enforce HRB platform identity"
+          git push origin HEAD:hrb-phase3-orchestration
+          echo "BRAND_COMMIT=PUSHED"

@@ -79,7 +79,7 @@ describe("enterprise production guards", () => {
       ({ id: 1, role: "admin", tenantId }) as never;
 
     // A real key resolves.
-    expect(resolveTenantId(withTenant("burq-ghaith"))).toBe("burq-ghaith");
+    expect(resolveTenantId(withTenant("hrb"))).toBe("hrb");
 
     // Absent, blank and malformed references throw rather than silently becoming
     // some other tenant. A fallback here would serve one organisation's data to a
@@ -88,7 +88,7 @@ describe("enterprise production guards", () => {
     expect(() => resolveTenantId(withTenant(null))).toThrow();
     expect(() => resolveTenantId(withTenant(""))).toThrow();
     expect(() => resolveTenantId(withTenant("   "))).toThrow();
-    expect(() => resolveTenantId(withTenant("burq ghaith"))).toThrow();
+    expect(() => resolveTenantId(withTenant("HRB"))).toThrow();
     expect(() => resolveTenantId(withTenant("1 OR 1=1"))).toThrow();
   });
 

@@ -4,7 +4,7 @@
 With the legal-data gate finally open, `inventory.readiness` returned real data:
 
 ```
-{"tenantId":"burq-ghaith","inventory":true,"spareParts":false,"grocery":false}
+{"tenantId":"hrb","inventory":true,"spareParts":false,"grocery":false}
 ```
 
 The next calls failed with PostgreSQL `42703 errorMissingColumn`:

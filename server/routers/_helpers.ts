@@ -12,11 +12,11 @@ import { resolveTenantId as resolveCanonicalTenantId } from "../_core/tenant";
  * contradictory contracts were imported side by side — trpc.ts took the string
  * one, the sector routers here took the numeric one — so every sector query
  * compared a number against tenant_id, a varchar(64) column holding values like
- * 'burq-ghaith'. That mismatch is why customers, vehicles, shipments and trips
+ * 'hrb'. That mismatch is why customers, vehicles, shipments and trips
  * could not compile even though their isolation logic was written correctly.
  *
  * The deployed database settles which contract is right. tenants.id is
- * varchar(64) with rows 'burq-ghaith' and 'rival-logistics', and the tenant_id
+ * varchar(64) with rows 'hrb' and 'rival-logistics', and the tenant_id
  * column on all 40+ scoped tables is varchar(64) to match. Numeric tenant
  * identifiers belong to the unapplied MySQL generation and have no counterpart in
  * the live schema, so the string contract is canonical and this module delegates

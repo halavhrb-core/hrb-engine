@@ -3,7 +3,7 @@ BASE_URL=https://hrbengine-b9cq7xxb.manus.space
 ROOT_STATUS=200
 ROOT_CONTENT_TYPE=text/html;
 ROOT_TIME=charset=UTF-8
-TITLE=HRB ENGINE — منصة برق غيث
+TITLE=HRB — منصة إدارة الأعمال التكاملية
 LINKS_FOUND=9
 API_REFERENCES=0
 MOCK_MARKERS=1

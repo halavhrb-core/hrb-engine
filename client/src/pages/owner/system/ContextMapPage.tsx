@@ -28,7 +28,7 @@ interface BoundedContext {
 const CONTEXTS: BoundedContext[] = [
   {
     id: 'logistics', name: 'Logistics', nameAr: 'اللوجستيات',
-    status: 'ACTIVE', owner: 'برق غيث',
+    status: 'ACTIVE', owner: 'HRB',
     routes: ['/logistics/*'], dependencies: ['accounting', 'hr'],
     apiCount: 7, pageCount: 9, hasDatabase: true, hasTests: true, tenantIsolated: true,
   },

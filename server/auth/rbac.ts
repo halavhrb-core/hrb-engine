@@ -193,7 +193,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
    * for every role. They rendered an authorisation refusal to the platform owner.
    *
    * /insurance is the consequential one: cargo liability cover is the core of the
-   * Burq Ghaith mandate, and the page presenting it was unreachable by its owner.
+   * HRB mandate, and the page presenting it was unreachable by its owner.
    */
   "/insurance": "fleet",
   "/logistics/shipments-list": "fleet",

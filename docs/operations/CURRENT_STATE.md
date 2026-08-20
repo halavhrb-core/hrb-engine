@@ -290,7 +290,7 @@ Draft PR: `#7` — open, unmerged
 
 ### P0 before real customer data
 
-1. Create and verify the official Barq Ghaith tenant registration and owner/admin account.
+1. Create and verify the official HRB tenant registration and owner/admin account.
 2. Tenant-scope every business router and remove it from the permanent lock list only after cross-tenant denial tests pass.
 3. Publish approved privacy notice, DPA, retention/deletion policy, incident response, processor register, and data-residency/cross-border assessment.
 4. Configure HRB-owned production object storage and run upload/download/delete/restore tests.
@@ -309,7 +309,7 @@ Draft PR: `#7` — open, unmerged
 
 ### P1 after protected pilot admission
 
-- Read-only accounting/ERP connector discovery and canonical mapping for Barq Ghaith's existing systems.
+- Read-only accounting/ERP connector discovery and canonical mapping for HRB's existing systems.
 - Reconciliation before any bidirectional write.
 - Canonical data model implementation, knowledge graph, event bus, feature flags, plugin SDK, marketplaces, workflow store, and governed analytics.
 
@@ -317,7 +317,7 @@ Draft PR: `#7` — open, unmerged
 
 - Google Maps keys/billing/API restrictions require Google Cloud account access.
 - Production AI, voice transcription, and object storage require project-owned production secrets/configuration; secret rotation or activation requires the applicable external-account action and approval.
-- Official Barq Ghaith registration facts, authorized administrator, commercial-registration verification evidence, retention decisions, processor contracts, and existing accounting-system specifications must come from the organization or approved provider records.
+- Official HRB registration facts, authorized administrator, commercial-registration verification evidence, retention decisions, processor contracts, and existing accounting-system specifications must come from the organization or approved provider records.
 - Gemini credential is not present in the current n8n credential store.
 - Current usable n8n OpenAI credential exposes general OpenAI models but no Codex model in model discovery; alternative stored OpenAI credentials tested in this task returned authentication failure.
 - n8n execution-read/search connector operations currently return tool-not-found, limiting direct retrieval of the latest provider smoke execution result.

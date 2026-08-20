@@ -75,7 +75,7 @@ const CONTRACTS: Contract[] = [
     status: 'UNKNOWN',
     producers: ['logistics'],
     consumers: ['accounting', 'monitoring'],
-    owner: 'برق غيث',
+    owner: 'HRB',
     lastUpdated: 'مخطط',
     tenantSafe: false,
   },

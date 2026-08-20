@@ -16,7 +16,7 @@ import { resolveTenantId, requireDb } from "./_helpers";
  *
  * That was a second, contradictory definition of the same function name, and it
  * described the unapplied MySQL generation. `tenants.id` is varchar(64) in the
- * deployed database with rows 'burq-ghaith' and 'rival-logistics'. Two rival
+ * deployed database with rows 'hrb' and 'rival-logistics'. Two rival
  * contracts under one name is what made the sector routers compare a number
  * against a varchar column; keeping the numeric test alive would have preserved
  * the ambiguity that caused it.
@@ -27,7 +27,7 @@ function userWithTenant(tenantId: string | null | undefined): User {
 
 describe("resolveTenantId delegation", () => {
   it("returns the string key from the canonical resolver", () => {
-    expect(resolveTenantId(userWithTenant("burq-ghaith"))).toBe("burq-ghaith");
+    expect(resolveTenantId(userWithTenant("hrb"))).toBe("hrb");
   });
 
   it("fails closed rather than substituting a default", () => {

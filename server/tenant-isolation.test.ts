@@ -12,12 +12,12 @@ import { resolveTenantId } from "./routers/_helpers";
  *   expect(() => resolveTenantId(userWithTenant("BURQ"))).toThrow();
  *
  * The deployed database settles it: `tenants.id` is varchar(64) holding
- * 'burq-ghaith' and 'rival-logistics', and `tenant_id` on 40+ scoped tables is
+ * 'hrb' and 'rival-logistics', and `tenant_id` on 40+ scoped tables is
  * varchar(64) to match. Numeric tenant ids belong to the unapplied MySQL
  * generation and have no counterpart in the live schema.
  *
  * Making the old test pass would therefore have required resolveTenantId to
- * REJECT 'burq-ghaith' — disabling the platform's only real tenant. The green
+ * REJECT 'hrb' — disabling the platform's only real tenant. The green
  * test would have certified a broken product. A test named "tenant isolation"
  * that enforces a contract the database does not have is more dangerous than a
  * failing one, because its passing is read as proof.
@@ -31,15 +31,15 @@ function userWithTenant(tenantId: string | null): User {
 
 describe("tenant isolation helper — string contract", () => {
   it("accepts the deployed tenant keys verbatim", () => {
-    expect(resolveTenantId(userWithTenant("burq-ghaith"))).toBe("burq-ghaith");
+    expect(resolveTenantId(userWithTenant("hrb"))).toBe("hrb");
     expect(resolveTenantId(userWithTenant("rival-logistics"))).toBe(
       "rival-logistics",
     );
   });
 
   it("trims surrounding whitespace without altering the key", () => {
-    expect(resolveTenantId(userWithTenant("  burq-ghaith  "))).toBe(
-      "burq-ghaith",
+    expect(resolveTenantId(userWithTenant("  hrb  "))).toBe(
+      "hrb",
     );
   });
 
@@ -72,11 +72,11 @@ describe("tenant isolation helper — string contract", () => {
     // only have been supplied in an attempt to escape one.
     const hostile = [
       "1 OR 1=1",
-      "burq-ghaith' OR '1'='1",
-      "burq-ghaith; DROP TABLE shipments",
-      "burq-ghaith UNION SELECT * FROM users",
+      "hrb' OR '1'='1",
+      "hrb; DROP TABLE shipments",
+      "hrb UNION SELECT * FROM users",
       "../../etc/passwd",
-      "burq ghaith", // interior whitespace cannot be part of a key
+      "HRB", // interior whitespace cannot be part of a key
       "%27",
       "*",
     ];
@@ -86,17 +86,17 @@ describe("tenant isolation helper — string contract", () => {
   });
 
   it("trims a trailing newline rather than refusing a legitimate key", () => {
-    // I first listed "burq-ghaith\n" as an injection attempt. It is not one.
+    // I first listed "hrb\n" as an injection attempt. It is not one.
     // A trailing newline is paste residue from an editor or an HTTP header, and
     // after trimming the value is exactly the real tenant key — nothing leaks
     // and no other tenant becomes reachable. Refusing it would lock a
     // legitimate caller out over an invisible character. Interior whitespace is
     // a different matter and is refused above: it cannot occur in a real key.
-    expect(resolveTenantId(userWithTenant("burq-ghaith\n"))).toBe(
-      "burq-ghaith",
+    expect(resolveTenantId(userWithTenant("hrb\n"))).toBe(
+      "hrb",
     );
-    expect(resolveTenantId(userWithTenant("\tburq-ghaith\r\n"))).toBe(
-      "burq-ghaith",
+    expect(resolveTenantId(userWithTenant("\thrb\r\n"))).toBe(
+      "hrb",
     );
   });
 

@@ -59,8 +59,8 @@ GET  /api/auth/methods            -> {"password":true,"microsoft":true}
 POST /api/auth/login              -> {"ok":true,"role":"admin","redirectTo":"/admin/platform"}
 auth.me                           -> {id:2, openId:"pwd:…", role:"admin"}   ← الجلسة تُعرَف
 كلمة مرور خاطئة / حساب غير موجود  -> نفس الرد 401 (لا يكشف وجود الحساب)
-provision-tenant.mjs burq-ghaith  -> LEGAL DATA GATE: OPEN
-inventory.readiness               -> {tenantId:"burq-ghaith", inventory:true, spareParts:true, grocery:true}
+provision-tenant.mjs hrb  -> LEGAL DATA GATE: OPEN
+inventory.readiness               -> {tenantId:"hrb", inventory:true, spareParts:true, grocery:true}
 inventory.createWarehouse         -> {id:1}  «مستودع السلي الرئيسي»
 inventory.createItem              -> {id:1}  «إطار شاحنة 315/80R22.5» 40 @1350
 inventory.moveStock sale 12       -> {quantityBefore:40, quantityAfter:28}
@@ -70,12 +70,12 @@ inventory.getStats                -> sku_count 1، الكمية 28، القيم�
 ```
 
 ### إثبات العزل بمحاولة اختراق فعلية
-أنشأت مستأجراً ثانياً (`rival-logistics`) وحاولت به قراءة بيانات برق غيث:
+أنشأت مستأجراً ثانياً (`rival-logistics`) وحاولت به قراءة بيانات HRB:
 ```
 rival readiness   -> tenantId:"rival-logistics"   (لا يرى هوية غيره)
-rival getStats    -> sku_count 0                  (صفر من بيانات برق غيث)
+rival getStats    -> sku_count 0                  (صفر من بيانات HRB)
 rival warehouses  -> []                           (لا يرى مستودع السلي)
-rival moveStock على صنف برق غيث id=1 -> 404 ITEM_NOT_FOUND
+rival moveStock على صنف HRB id=1 -> 404 ITEM_NOT_FOUND
 ```
 
 ### البوابات
@@ -123,8 +123,8 @@ rival moveStock على صنف برق غيث id=1 -> 404 ITEM_NOT_FOUND
 واحدة ولا يسجّلانها):
 ```
 node scripts/provision-owner-credential.mjs --email <بريدك>
-node scripts/provision-tenant.mjs --tenant burq-ghaith \
-  --name 'شركة برق غيث اللوجستية' --owner <بريدك> --approved-by '<اسمك>'
+node scripts/provision-tenant.mjs --tenant hrb \
+  --name 'العميل اللوجستية' --owner <بريدك> --approved-by '<اسمك>'
 ```
 
 ## طلبان خارجيان منفصلان (لا يمنعان الدخول)

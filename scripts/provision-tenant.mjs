@@ -3,8 +3,8 @@
  * Provision a real tenant so business routes can actually be reached.
  *
  *   node scripts/provision-tenant.mjs \
- *     --tenant burq-ghaith \
- *     --name 'شركة برق غيث اللوجستية' \
+ *     --tenant hrb \
+ *     --name 'العميل اللوجستية' \
  *     --owner owner@example.com \
  *     --approved-by 'اسم المعتمد'
  *

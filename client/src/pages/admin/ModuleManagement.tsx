@@ -14,7 +14,7 @@ export default function ModuleManagement() {
   const currentQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const tenantListQuery = trpc.modules.listTenants.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   // The tenant key is varchar(64) in the deployed database — values such as
-// 'burq-ghaith'. Holding it as a number here is the client half of the defect that
+// 'hrb'. Holding it as a number here is the client half of the defect that
 // made modules.ts reject every request with FORBIDDEN.
   const [tenantId, setTenantId] = useState<string | null>(null);
   const tenantConfigQuery = trpc.modules.tenantConfig.useQuery(

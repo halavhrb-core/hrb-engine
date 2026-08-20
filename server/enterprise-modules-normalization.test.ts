@@ -3,14 +3,14 @@ import { CORE_MODULES, resolveEnabledModules } from "../shared/enterprise-module
 
 describe("enterprise module normalization", () => {
   it("keeps every core capability enabled in the shared authority", () => {
-    const enabled = resolveEnabledModules({ enabledModules: [] }, "burq-ghaith");
+    const enabled = resolveEnabledModules({ enabledModules: [] }, "hrb");
     for (const core of CORE_MODULES) expect(enabled).toContain(core);
   });
 
   it("maps persisted legacy names to the canonical route module codes", () => {
     const enabled = resolveEnabledModules({
       enabledModules: ["logistics", "projects", "integration", "spare_parts", "warehouse"],
-    }, "burq-ghaith");
+    }, "hrb");
     expect(enabled).toEqual(expect.arrayContaining([
       "logistics",
       "construction",

@@ -25,7 +25,7 @@ function hasDomainPermission(permissions: readonly string[], permission: string)
 async function buildPermittedSummary(
   db: Database,
   // The tenant identifier is a string. tenants.id is varchar(64) in the deployed
-  // database, holding values such as 'burq-ghaith', and the tenant_id column on
+  // database, holding values such as 'hrb', and the tenant_id column on
   // every scoped table matches it. This signature previously declared number,
   // which is why ten queries in this file could not compile even though their
   // isolation was written correctly.

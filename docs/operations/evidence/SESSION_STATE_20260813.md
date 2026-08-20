@@ -134,8 +134,8 @@ but the storage layer for both sectors is present and complete.
 POST /api/auth/login                     → 200, sets app_session_id
 auth.me                                  → {id:2, openId:"pwd:…", role:"admin"}
 wrong password / unknown account         → both 401 INVALID_CREDENTIALS
-provision-tenant.mjs burq-ghaith         → LEGAL DATA GATE: OPEN
-inventory.readiness                      → {tenantId:"burq-ghaith", inventory:true, spareParts:true, grocery:true}
+provision-tenant.mjs hrb         → LEGAL DATA GATE: OPEN
+inventory.readiness                      → {tenantId:"hrb", inventory:true, spareParts:true, grocery:true}
 inventory.getStats                       → real aggregates
 inventory.listWarehouses / summary       → OK
 inventory.sparePartsSummary              → OK
@@ -149,7 +149,7 @@ inventory.getStats after                 → sku_count 1, qty 40→28, value 540
 ```
 
 ## Test owner credential (LOCAL TEST DB ONLY, not production)
-`owner-test@hrb.it.com` / `4bY73dEXyd8FUMZWgzL36T7p` — tenant `burq-ghaith`.
+`owner-test@hrb.it.com` / `4bY73dEXyd8FUMZWgzL36T7p` — tenant `hrb`.
 
 ## Remaining work
 1. Add `server/inventorySchemaContract.test.ts` asserting every column referenced

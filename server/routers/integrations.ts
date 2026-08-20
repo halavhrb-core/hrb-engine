@@ -6,7 +6,7 @@ import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
-import { getOperationalReadiness } from "../integrations/operationalReadiness";
+import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
 
 type IntegrationRow = {
   id: number;
@@ -67,7 +67,10 @@ export const integrationsRouter = router({
     return {
       catalog: INTEGRATION_CATALOG,
       connections: rows,
-      operationalReadiness: [getOperationalReadiness("gps"), getOperationalReadiness("insurance")],
+      operationalReadiness: [
+        projectOperationalReadiness(getOperationalReadiness("gps")),
+        projectOperationalReadiness(getOperationalReadiness("insurance")),
+      ],
     };
   }),
 

@@ -13,8 +13,16 @@ export interface OperationalReadiness {
     | "UNSUPPORTED_PROVIDER_CONTRACT"
     | "AWAITING_PROVIDER_VERIFICATION"
     | "VERIFIED";
+  /** Internal diagnostic references. Never return this to a tenant-facing screen. */
   missing: readonly string[];
+  /** Human-safe next action with no secret or environment reference. */
+  nextRequirementAr: string;
 }
+
+export type ProjectedOperationalReadiness = Pick<
+  OperationalReadiness,
+  "connector" | "admissionState" | "canAcceptOperationalData" | "canClaimLiveService" | "reasonCode" | "nextRequirementAr"
+>;
 
 const providerUrl = z.string().url().refine(value => {
   const parsed = new URL(value);
@@ -40,7 +48,7 @@ function validExternalUrl(value: string | undefined): boolean {
  * The platform deliberately has no generic insurance/GPS request shape: every
  * provider uses a different contract. A URL and a key alone never authorize HRB
  * to claim tracking or coverage. A provider-specific adapter must create a
- * VERIFED receipt before data admission can be turned on.
+ * VERIFIED receipt before data admission can be turned on.
  */
 export function getOperationalReadiness(connector: OperationalConnectorId): OperationalReadiness {
   if (connector === "gps") {
@@ -57,6 +65,7 @@ export function getOperationalReadiness(connector: OperationalConnectorId): Oper
         canClaimLiveService: false,
         reasonCode: "MISSING_CONFIGURATION",
         missing: missing.length > 0 ? missing : ["GPS_PROVIDER_URL must be HTTPS and external"],
+        nextRequirementAr: "إضافة مزود GPS متعاقد إليه والتحقق من الاتصال الخادمي.",
       };
     }
 
@@ -67,6 +76,7 @@ export function getOperationalReadiness(connector: OperationalConnectorId): Oper
       canClaimLiveService: false,
       reasonCode: "UNSUPPORTED_PROVIDER_CONTRACT",
       missing: ["Approved GPS provider adapter and signed health receipt"],
+      nextRequirementAr: "اعتماد موصل مزود GPS وإكمال فحص خادمي موثق قبل استقبال المواقع.",
     };
   }
 
@@ -84,6 +94,7 @@ export function getOperationalReadiness(connector: OperationalConnectorId): Oper
       canClaimLiveService: false,
       reasonCode: "MISSING_CONFIGURATION",
       missing: missing.length > 0 ? missing : ["INSURANCE_PROVIDER_URL must be HTTPS and external"],
+      nextRequirementAr: "إضافة شركة تأمين متعاقد إليها وبيانات الوثيقة عبر القناة المحمية.",
     };
   }
 
@@ -94,7 +105,14 @@ export function getOperationalReadiness(connector: OperationalConnectorId): Oper
     canClaimLiveService: false,
     reasonCode: "UNSUPPORTED_PROVIDER_CONTRACT",
     missing: ["Approved insurer adapter and verified policy receipt"],
+    nextRequirementAr: "اعتماد موصل شركة التأمين والتحقق من الوثيقة قبل أي تغطية أو مطالبة.",
   };
+}
+
+/** Removes diagnostic references before the tenant-facing tRPC boundary. */
+export function projectOperationalReadiness(readiness: OperationalReadiness): ProjectedOperationalReadiness {
+  const { missing: _missing, ...safe } = readiness;
+  return safe;
 }
 
 export function assertOperationalDataAdmission(connector: OperationalConnectorId): void {

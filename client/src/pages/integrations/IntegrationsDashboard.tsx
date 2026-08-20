@@ -30,7 +30,7 @@ export default function IntegrationsDashboard() {
   }, [centerQuery.data]);
 
   const operationalReadiness = useMemo(() => {
-    const byConnector = new Map<string, { admissionState: "BLOCKED" | "PREPARED" | "VERIFIED"; canAcceptOperationalData: boolean; canClaimLiveService: boolean; missing: readonly string[] }>();
+    const byConnector = new Map<string, { admissionState: "BLOCKED" | "PREPARED" | "VERIFIED"; canAcceptOperationalData: boolean; canClaimLiveService: boolean; nextRequirementAr: string }>();
     for (const item of centerQuery.data?.operationalReadiness ?? []) {
       byConnector.set(item.connector, item);
     }
@@ -99,7 +99,10 @@ export default function IntegrationsDashboard() {
         {centerQuery.data.catalog.map(adapter => {
           const connection = connections.get(adapter.id);
           const readiness = operationalReadiness.get(adapter.id);
-          const status = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
+          const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
+          // GPS and insurance may never inherit an old ACTIVE label while the
+          // server gate still rejects operational data or live-service claims.
+          const status: ConnectionStatus = readiness && !readiness.canClaimLiveService ? "NOT_CONFIGURED" : persistedStatus;
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
           const actionLabel = adapter.connectionMode === "OAUTH"
@@ -120,7 +123,7 @@ export default function IntegrationsDashboard() {
               {readiness && (
                 <div className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}>
                   <p className="font-bold">{readiness.canAcceptOperationalData ? "جاهز لاستقبال بيانات تشغيلية" : readiness.admissionState === "PREPARED" ? "الإعداد موجود، لكن البيانات التشغيلية ما زالت محجوبة" : "البيانات التشغيلية محجوبة"}</p>
-                  {!readiness.canAcceptOperationalData && <p className="mt-1">المتبقي: {readiness.missing.join(" · ")}</p>}
+                  {!readiness.canAcceptOperationalData && <p className="mt-1">الخطوة التالية: {readiness.nextRequirementAr}</p>}
                 </div>
               )}
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">

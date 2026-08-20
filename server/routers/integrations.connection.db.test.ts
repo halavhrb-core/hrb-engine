@@ -54,6 +54,7 @@ d("integration connection requests — real PostgreSQL", () => {
     expect(gps?.canClaimLiveService).toBe(false);
     expect(insurance?.canAcceptOperationalData).toBe(false);
     expect(insurance?.canClaimLiveService).toBe(false);
+    expect(JSON.stringify(center.operationalReadiness)).not.toMatch(/GPS_PROVIDER_URL|GPS_API_KEY|INSURANCE_API_KEY|INSURANCE_POLICY_ID/);
   });
 
   it("records an awaiting state rather than false active status or a secret", async () => {

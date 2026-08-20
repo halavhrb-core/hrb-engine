@@ -2121,6 +2121,84 @@ export const intakeCanonicalWrites = pgTable('intake_canonical_writes', {
 export type IntakeBatch = typeof intakeBatches.$inferSelect;
 export type IntakeStagingRecord = typeof intakeStagingRecords.$inferSelect;
 
+// ── HRB Smart Edge / Intelligent Acquisition Layer ─────────────────────────
+// This stores only the HRB-facing identity, consent reference, public key and
+// receipt lineage. The customer's database URL, credentials and export paths
+// stay exclusively on the customer-controlled local device.
+export const smartEdgeConnections = pgTable('smart_edge_connections', {
+  edgeId: uuid('edge_id').primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  edgeLabel: varchar('edge_label', { length: 128 }).notNull(),
+  sectorCode: varchar('sector_code', { length: 32 }).notNull(),
+  sourceKind: varchar('source_kind', { length: 32 }).notNull(),
+  sourceFingerprint: char('source_fingerprint', { length: 64 }).notNull(),
+  devicePublicKey: text('device_public_key').notNull(),
+  requestedBranches: jsonb('requested_branches').notNull().default([]),
+  consentReference: varchar('consent_reference', { length: 256 }).notNull(),
+  connectionState: varchar('connection_state', { length: 32 }).notNull().default('PENDING_APPROVAL'),
+  credentialHash: char('credential_hash', { length: 64 }).notNull(),
+  credentialHint: char('credential_hint', { length: 4 }).notNull(),
+  registeredBy: integer('registered_by').notNull(),
+  approvedBy: integer('approved_by'),
+  approvedAt: bigint('approved_at', { mode: 'number' }),
+  suspendedAt: bigint('suspended_at', { mode: 'number' }),
+  revokedAt: bigint('revoked_at', { mode: 'number' }),
+  lastSeenAt: bigint('last_seen_at', { mode: 'number' }),
+  latestSequence: bigint('latest_sequence', { mode: 'number' }).notNull().default(0),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint('updated_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [
+  uniqueIndex('smart_edge_unique_tenant_label').on(table.tenantId, table.edgeLabel),
+  uniqueIndex('smart_edge_unique_tenant_edge').on(table.tenantId, table.edgeId),
+  index('smart_edge_connections_tenant_state_idx').on(table.tenantId, table.connectionState, table.createdAt),
+]);
+
+export const smartEdgeBatches = pgTable('smart_edge_batches', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  edgeId: uuid('edge_id').notNull(),
+  intakeBatchId: varchar('intake_batch_id', { length: 96 }),
+  edgeSequence: bigint('edge_sequence', { mode: 'number' }).notNull(),
+  batchFingerprint: char('batch_fingerprint', { length: 64 }).notNull(),
+  sourceCheckpoint: jsonb('source_checkpoint').notNull(),
+  recordCount: integer('record_count').notNull(),
+  acceptanceState: varchar('acceptance_state', { length: 32 }).notNull().default('RECEIVED'),
+  receivedAt: bigint('received_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+  stagedAt: bigint('staged_at', { mode: 'number' }),
+  quarantinedAt: bigint('quarantined_at', { mode: 'number' }),
+}, table => [
+  uniqueIndex('smart_edge_batches_unique_sequence').on(table.tenantId, table.edgeId, table.edgeSequence),
+  uniqueIndex('smart_edge_batches_unique_fingerprint').on(table.tenantId, table.edgeId, table.batchFingerprint),
+  uniqueIndex('smart_edge_batches_unique_intake').on(table.tenantId, table.intakeBatchId),
+  index('smart_edge_batches_tenant_edge_received_idx').on(table.tenantId, table.edgeId, table.receivedAt),
+]);
+
+export const smartEdgeQuarantine = pgTable('smart_edge_quarantine', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  edgeId: uuid('edge_id').notNull(),
+  edgeSequence: bigint('edge_sequence', { mode: 'number' }),
+  reasonCode: varchar('reason_code', { length: 96 }).notNull(),
+  payloadFingerprint: char('payload_fingerprint', { length: 64 }).notNull(),
+  metadata: jsonb('metadata').notNull().default({}),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [index('smart_edge_quarantine_tenant_edge_idx').on(table.tenantId, table.edgeId, table.createdAt)]);
+
+export const smartEdgeAuditLog = pgTable('smart_edge_audit_log', {
+  id: bigserial('id', { mode: 'number' }).primaryKey(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  edgeId: uuid('edge_id').notNull(),
+  actorType: varchar('actor_type', { length: 32 }).notNull(),
+  actorReference: varchar('actor_reference', { length: 128 }).notNull(),
+  action: varchar('action', { length: 96 }).notNull(),
+  correlationId: uuid('correlation_id').notNull(),
+  detail: jsonb('detail').notNull().default({}),
+  createdAt: bigint('created_at', { mode: 'number' }).notNull().$defaultFn(() => Date.now()),
+}, table => [index('smart_edge_audit_tenant_edge_idx').on(table.tenantId, table.edgeId, table.createdAt)]);
+
+export type SmartEdgeConnection = typeof smartEdgeConnections.$inferSelect;
+export type SmartEdgeBatch = typeof smartEdgeBatches.$inferSelect;
+
 // ── Sector intake completeness: logistics evidence and grocery payments ─────
 export const tripEvents = pgTable('trip_events', {
   id: bigserial('id', { mode: 'number' }).primaryKey(),

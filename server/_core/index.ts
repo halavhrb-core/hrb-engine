@@ -14,6 +14,7 @@ import { integrationsRouter } from "../integrations/router";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerReleaseRoutes } from "./release";
+import { registerSmartEdgeRoutes } from "../smartEdge/routes";
 import { generateCorrelationId, hrbErrorMiddleware, sanitizeError } from "./errorHandler";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
@@ -48,6 +49,7 @@ async function startServer() {
 
   registerStorageProxy(app);
   registerReleaseRoutes(app);
+  registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
   // Mounted alongside the providers so reaching the platform never depends

@@ -7,7 +7,7 @@ set -Eeuo pipefail
 
 read_env() {
   local name="$1" line val file
-  for file in /etc/hrb/hrb-platform-canonical.env /root/.hrb-link-secrets /etc/hrb/hrb-external-services.env /etc/environment; do
+  for file in /etc/hrb/hrb-platform-canonical.env /etc/hrb/env.production /root/.hrb-link-secrets /etc/hrb/hrb-external-services.env /etc/environment; do
     [ -f "$file" ] || continue
     line="$(grep -E "^[[:space:]]*(export[[:space:]]+)?${name}=" "$file" 2>/dev/null | tail -n1 || true)"
     [ -n "$line" ] || continue

@@ -14,7 +14,7 @@ import process from "node:process";
 import pg from "pg";
 
 const { Client } = pg;
-import { isReadOnlySql, sha256, stableJson, type SmartEdgeBatch, type SmartEdgeRecord } from "./contracts";
+import { isReadOnlySql, stableJson, type SmartEdgeBatch, type SmartEdgeRecord } from "./contracts";
 
 type SourceBase = {
   kind: "EXPORT_FOLDER" | "POSTGRESQL_READ_ONLY";
@@ -61,8 +61,8 @@ type QueueState = {
   sourceCursor: string | null;
 };
 
+type PostgresCursor = { v: 2; updatedAt: string | null; id: string };
 type EncryptedFile = { version: 1; iv: string; tag: string; ciphertext: string };
-
 type Discovery = { kind: string; sourceFingerprint: string; fields: string[]; samples: number; notes: string[] };
 
 const MAX_FILE_BYTES = 50 * 1024 * 1024;
@@ -237,6 +237,40 @@ function externalId(record: Record<string, unknown>, source: SourceBase, fallbac
   return fallback;
 }
 
+function cursorScalar(value: unknown, field: string): string {
+  if (value instanceof Date) return value.toISOString();
+  if (typeof value === "string" || typeof value === "number" || typeof value === "bigint") {
+    const result = String(value);
+    if (result.length > 0) return result;
+  }
+  throw new Error(`POSTGRES_CURSOR_${field}_INVALID`);
+}
+
+function encodePostgresCursor(updatedAt: unknown, id: unknown): string {
+  const cursor: PostgresCursor = {
+    v: 2,
+    updatedAt: updatedAt === undefined || updatedAt === null ? null : cursorScalar(updatedAt, "UPDATED_AT"),
+    id: cursorScalar(id, "ID"),
+  };
+  return JSON.stringify(cursor);
+}
+
+function decodePostgresCursor(value: string | null): PostgresCursor | null {
+  if (!value) return null;
+  try {
+    const parsed = JSON.parse(value) as Partial<PostgresCursor>;
+    if (parsed.v !== 2 || typeof parsed.id !== "string" || !parsed.id || !(parsed.updatedAt === null || typeof parsed.updatedAt === "string")) {
+      throw new Error("POSTGRES_CURSOR_VERSION_INVALID");
+    }
+    return { v: 2, id: parsed.id, updatedAt: parsed.updatedAt };
+  } catch {
+    // Never reinterpret the old single-value cursor: doing so could skip rows
+    // sharing a timestamp or replay the first page forever. Operator resets the
+    // local queue before first production activation of this v2 agent.
+    throw new Error("POSTGRES_CURSOR_V2_RESET_REQUIRED");
+  }
+}
+
 async function collectExportRecords(source: ExportFolderSource, state: QueueState): Promise<{ records: SmartEdgeRecord[]; discoveries: Discovery[] }> {
   const extensions = new Set((source.extensions ?? [".csv", ".json"]).map(extension => extension.startsWith(".") ? extension.toLowerCase() : `.${extension.toLowerCase()}`));
   const entries = await fs.readdir(source.directory, { withFileTypes: true });
@@ -290,11 +324,16 @@ async function collectPostgresRecords(source: PostgresSource, state: QueueState)
     const table = `${quoteIdentifier(source.schema ?? "public")}.${quoteIdentifier(source.table)}`;
     const idColumn = quoteIdentifier(source.idColumn);
     const cursorColumn = source.updatedAtColumn ? quoteIdentifier(source.updatedAtColumn) : null;
+    const cursor = decodePostgresCursor(state.sourceCursor);
     let query = `SELECT * FROM ${table}`;
     const values: unknown[] = [];
-    if (cursorColumn && state.sourceCursor) {
-      query += ` WHERE ${cursorColumn} > $1`;
-      values.push(state.sourceCursor);
+    if (cursorColumn && cursor) {
+      if (cursor.updatedAt === null) throw new Error("POSTGRES_CURSOR_UPDATED_AT_REQUIRED");
+      query += ` WHERE (${cursorColumn} > $1 OR (${cursorColumn} = $1 AND ${idColumn} > $2))`;
+      values.push(cursor.updatedAt, cursor.id);
+    } else if (!cursorColumn && cursor) {
+      query += ` WHERE ${idColumn} > $1`;
+      values.push(cursor.id);
     }
     if (cursorColumn) query += ` ORDER BY ${cursorColumn} ASC, ${idColumn} ASC`;
     else query += ` ORDER BY ${idColumn} ASC`;
@@ -305,7 +344,8 @@ async function collectPostgresRecords(source: PostgresSource, state: QueueState)
     await client.query("ROLLBACK");
     const fields = result.fields.map(field => field.name);
     const entityType = inferEntityType(fields, source.entityType);
-    const records = result.rows.map((row, index) => {
+    const records = result.rows.map(row => {
+      const rawId = row[source.idColumn];
       const rawOccurredAt = source.updatedAtColumn ? row[source.updatedAtColumn] : undefined;
       const occurredAt = rawOccurredAt instanceof Date
         ? rawOccurredAt.toISOString()
@@ -313,11 +353,11 @@ async function collectPostgresRecords(source: PostgresSource, state: QueueState)
           ? new Date(rawOccurredAt).toISOString()
           : undefined;
       return {
-        externalId: externalId(row, source, `${source.table}:${index + 1}`),
+        externalId: externalId(row, source, `${source.table}:${cursorScalar(rawId, "ID")}`),
         entityType,
         rawPayload: row,
         occurredAt,
-        sourceCursor: source.updatedAtColumn && rawOccurredAt !== undefined ? String(rawOccurredAt) : `${source.table}:${index + 1}`,
+        sourceCursor: encodePostgresCursor(rawOccurredAt, rawId),
       };
     });
     return { records, discoveries: [{ kind: "POSTGRESQL_READ_ONLY", sourceFingerprint: source.sourceFingerprint, fields, samples: Math.min(records.length, 20), notes: [`${source.schema ?? "public"}.${source.table}`] }] };
@@ -359,7 +399,7 @@ async function flush(config: AgentConfig, state: QueueState, key: Buffer, device
     const batch = state.pending[0]!;
     const { response, body } = await edgeFetch(config, devicePrivateKey, "/api/smart-edge/batches", batch, "POST");
     if (!response.ok) {
-      if (response.status === 401 || response.status === 403) throw new Error(`REMOTE_AUTH_OR_APPROVAL:${body.error ?? response.status}`);
+      if (response.status === 401 || response.status === 403 || response.status === 412) throw new Error(`REMOTE_AUTH_OR_ADMISSION:${body.error ?? response.status}`);
       if (response.status === 409) throw new Error(`REMOTE_SEQUENCE_OR_QUARANTINE:${body.error ?? response.status}`);
       throw new Error(`REMOTE_RETRY_LATER:${response.status}`);
     }

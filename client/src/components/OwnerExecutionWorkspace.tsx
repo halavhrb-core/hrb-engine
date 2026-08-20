@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Bot, CheckCircle2, Clock3, FileWarning, Loader2, Play, RefreshCw, ShieldCheck, Send } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -21,7 +21,7 @@ function Status({ value }: { value: string }) {
   return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${tone[value] ?? tone.UNAVAILABLE}`}>{value}</span>;
 }
 
-export default function OwnerExecutionWorkspace() {
+export default function OwnerExecutionWorkspace({ prefillTask = "" }: { prefillTask?: string }) {
   const [task, setTask] = useState("");
   const [operationClass, setOperationClass] = useState<"READ_ONLY" | "EXECUTION">("READ_ONLY");
   const capabilities = trpc.ownerExecution.capabilities.useQuery(undefined, { retry: false });
@@ -31,6 +31,13 @@ export default function OwnerExecutionWorkspace() {
   const approve = trpc.ownerExecution.approveAndDispatch.useMutation({ onSuccess: () => void recent.refetch() });
   const retry = trpc.ownerExecution.retry.useMutation({ onSuccess: () => void recent.refetch() });
   const pending = submit.isPending || dispatch.isPending || approve.isPending || retry.isPending;
+  const n8nCapability = capabilities.data?.capabilities.find(item => item.provider === "n8n");
+  const executionChannelReady = n8nCapability?.status === "EXECUTION_READY";
+
+  useEffect(() => {
+    const value = prefillTask.trim();
+    if (value) setTask(value.slice(0, 2000));
+  }, [prefillTask]);
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm" dir="rtl">
@@ -39,7 +46,7 @@ export default function OwnerExecutionWorkspace() {
           <div className="rounded-xl bg-gradient-to-br from-indigo-600 to-cyan-600 p-2.5 text-white"><Bot className="h-5 w-5" /></div>
           <div>
             <h2 className="font-bold text-slate-900">مساحة تنفيذ المالك</h2>
-            <p className="text-xs text-slate-500">التخطيط في الواجهة، والقرار في سياسة HRB، والتنفيذ عبر قناة خادمية فقط.</p>
+            <p className="text-xs text-slate-500">التخطيط في الواجهة، والقرار في سياسة HRB، والتنفيذ عبر قناة خادمية مثبتة فقط.</p>
           </div>
         </div>
         <button type="button" onClick={() => { void capabilities.refetch(); void recent.refetch(); }} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -57,6 +64,12 @@ export default function OwnerExecutionWorkspace() {
             </div>
           ))}
         </div>
+
+        {!executionChannelReady ? (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+            قناة التنفيذ الخارجي ليست E2E جاهزة الآن. يمكنك تسجيل الطلبات والموافقات، لكن HRB لن يرسل أي تنفيذ حتى تعود القناة بحالة EXECUTION_READY مثبتة.
+          </div>
+        ) : null}
 
         <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
           <div className="mb-3 flex items-center gap-2 text-sm font-semibold text-indigo-950"><ShieldCheck className="h-4 w-4" />طلب تنفيذ موثق</div>
@@ -86,9 +99,9 @@ export default function OwnerExecutionWorkspace() {
                 <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><Status value={receipt.status} /><span className="font-mono text-xs text-slate-500">{receipt.request_id}</span></div><span className="text-xs text-slate-500">{receipt.operation_class} · {receipt.executor}</span></div>
                 <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600"><span>محاولات: {receipt.attempts}/{receipt.max_attempts}</span><span>الاسترداد: {receipt.recovery_status}</span>{receipt.error_code ? <span className="text-rose-700">{receipt.error_code}</span> : null}</div>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  {receipt.status === "QUEUED" && receipt.operation_class === "READ_ONLY" ? <button type="button" disabled={pending} onClick={() => dispatch.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700"><Play className="h-3.5 w-3.5" />تشغيل القراءة</button> : null}
-                  {receipt.status === "AWAITING_APPROVAL" ? <button type="button" disabled={pending} onClick={() => approve.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700"><CheckCircle2 className="h-3.5 w-3.5" />موافقة وإرسال</button> : null}
-                  {(["FAILED", "BLOCKED"].includes(receipt.status) && receipt.attempts < receipt.max_attempts) ? <button type="button" disabled={pending} onClick={() => retry.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100"><FileWarning className="h-3.5 w-3.5" />طلب استرداد</button> : null}
+                  {receipt.status === "QUEUED" && receipt.operation_class === "READ_ONLY" ? <button type="button" disabled={pending || !executionChannelReady} onClick={() => dispatch.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-3 py-2 text-xs font-semibold text-white hover:bg-sky-700 disabled:cursor-not-allowed disabled:opacity-50"><Play className="h-3.5 w-3.5" />تشغيل القراءة</button> : null}
+                  {receipt.status === "AWAITING_APPROVAL" ? <button type="button" disabled={pending || !executionChannelReady} onClick={() => approve.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50"><CheckCircle2 className="h-3.5 w-3.5" />موافقة وإرسال</button> : null}
+                  {(["FAILED", "BLOCKED"].includes(receipt.status) && receipt.attempts < receipt.max_attempts) ? <button type="button" disabled={pending || !executionChannelReady} onClick={() => retry.mutate({ requestId: receipt.request_id })} className="inline-flex items-center gap-1 rounded-lg border border-orange-300 bg-orange-50 px-3 py-2 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50"><FileWarning className="h-3.5 w-3.5" />طلب استرداد</button> : null}
                 </div>
               </article>
             ))}

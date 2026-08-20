@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "policy": "HRB_SOURCE_BOUND_V1",
   "default_decision": "DENY",
   "external_web": "DENY",
@@ -40,6 +40,13 @@
   ],
   "canonical_sources": [
     {
+      "id": "owner-platform-state",
+      "path": "docs/operations/OWNER_PLATFORM_STATE.md",
+      "type": "CANONICAL_RUNTIME_EVIDENCE",
+      "tags": ["operations", "runtime", "deployment", "privacy", "maps", "ai", "integration", "credentials", "onboarding", "security"],
+      "owner": "HRB"
+    },
+    {
       "id": "agents-rules",
       "path": "AGENTS.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
@@ -47,10 +54,10 @@
       "owner": "HRB"
     },
     {
-      "id": "current-state",
+      "id": "current-state-history",
       "path": "docs/operations/CURRENT_STATE.md",
-      "type": "CANONICAL_RUNTIME_EVIDENCE",
-      "tags": ["operations", "runtime", "deployment", "privacy", "maps", "ai"],
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["history"],
       "owner": "HRB"
     },
     {
@@ -61,10 +68,10 @@
       "owner": "HRB"
     },
     {
-      "id": "task-ledger",
+      "id": "task-ledger-history",
       "path": "docs/operations/TASK_LEDGER.json",
-      "type": "CANONICAL_RUNTIME_EVIDENCE",
-      "tags": ["operations", "runtime", "evidence", "deployment"],
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": ["history", "evidence"],
       "owner": "HRB"
     },
     {

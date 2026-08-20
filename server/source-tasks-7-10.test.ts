@@ -29,9 +29,9 @@ describe('TASK 7: Source Registry Schema', () => {
 });
 
 describe('TASK 10: Source-Grounded Agent Runtime', () => {
-  it('lists 8 private source-bound agents', () => {
+  it('lists 20 private source-bound agents', () => {
     const agents = listPrivateSourceBoundAgents();
-    expect(agents.length).toBe(8);
+    expect(agents.length).toBe(20);
     expect(agents.every(a => a.private_owner_only === true)).toBe(true);
   });
 

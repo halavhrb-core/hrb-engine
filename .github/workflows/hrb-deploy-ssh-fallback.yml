@@ -1,0 +1,49 @@
+name: HRB Canonical Deploy via SSH
+
+# Emergency/secondary canonical trigger when n8n execution quota is unavailable.
+# Uses the same repository-owned deploy-canonical-safe.sh; it is not a second deploy implementation.
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Canonical SHA to require before deployment
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hrb-production-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    steps:
+      - name: Validate requested SHA
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          [[ '${{ inputs.expected_sha }}' =~ ^[0-9a-f]{40}$ ]] || { echo 'INVALID_EXPECTED_SHA'; exit 64; }
+
+      - name: Deploy canonical SHA on HRB705
+        uses: appleboy/ssh-action@v1.2.0
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        with:
+          host: ${{ secrets.HRB705_SSH_HOST }}
+          username: ${{ secrets.HRB705_SSH_USER }}
+          key: ${{ secrets.HRB705_SSH_PRIVATE_KEY }}
+          port: ${{ secrets.HRB705_SSH_PORT }}
+          envs: EXPECTED_SHA
+          command_timeout: 40m
+          script: |
+            set -Eeuo pipefail
+            cd /opt/hrb-engine
+            git fetch origin hrb-phase3-orchestration --quiet
+            git checkout hrb-phase3-orchestration >/dev/null 2>&1 || true
+            git reset --hard origin/hrb-phase3-orchestration >/dev/null
+            EXPECTED_SHA="$EXPECTED_SHA" bash scripts/deploy-from-ssh.sh

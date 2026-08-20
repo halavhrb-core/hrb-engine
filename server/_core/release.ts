@@ -188,24 +188,33 @@ function checkMaps(): DependencyReport[] {
   ];
 }
 
-export function registerReleaseRoutes(app: Express) {
-  app.get("/version", (_req: Request, res: Response) => {
-    const identity = releaseIdentity();
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({
-      service: "hrb-engine",
-      commit: identity.commit,
-      branch: identity.branch,
-      buildId: identity.buildId,
-      builtAt: identity.builtAt,
-      assetDigest: identity.assetDigest,
-    });
+function respondVersion(res: Response) {
+  const identity = releaseIdentity();
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json({
+    service: "hrb-engine",
+    commit: identity.commit,
+    branch: identity.branch,
+    buildId: identity.buildId,
+    builtAt: identity.builtAt,
+    assetDigest: identity.assetDigest,
   });
+}
 
-  app.get("/healthz", (_req: Request, res: Response) => {
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({ ok: true, service: "hrb-engine" });
-  });
+function respondHealth(res: Response) {
+  // This is deliberately liveness only. Dependency health remains available
+  // through `/ready`, which must not be exposed as a fabricated 200 response.
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json({ ok: true, service: "hrb-engine" });
+}
+
+export function registerReleaseRoutes(app: Express) {
+  // `/api/*` is the public verification namespace. Keep the historical root
+  // routes as aliases for existing operational probes, but register both before
+  // the frontend catch-all so `/api/health` and `/api/version` can never fall
+  // through to index.html.
+  app.get(["/version", "/api/version"], (_req: Request, res: Response) => respondVersion(res));
+  app.get(["/healthz", "/api/health"], (_req: Request, res: Response) => respondHealth(res));
 
   app.get("/ready", async (_req: Request, res: Response) => {
     const dependencies = [await checkDatabase(), await checkMicrosoftIdentity(), ...checkMaps()];

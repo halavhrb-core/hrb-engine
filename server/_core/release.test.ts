@@ -69,3 +69,34 @@ describe("release identity", () => {
     expect(releaseIdentity().commit).toBe("abcdef1234567890abcdef1234567890abcdef12");
   });
 });
+
+
+describe("release API route aliases", () => {
+  it("registers JSON liveness and version aliases under /api before any frontend fallback", async () => {
+    const registered: Array<{ paths: string | string[]; handler: (req: unknown, res: any) => unknown }> = [];
+    const app = {
+      get: (paths: string | string[], handler: (req: unknown, res: any) => unknown) => {
+        registered.push({ paths, handler });
+      },
+    } as any;
+    const { registerReleaseRoutes } = await loadModule();
+    registerReleaseRoutes(app);
+
+    const health = registered.find(route => Array.isArray(route.paths) && route.paths.includes("/api/health"));
+    const version = registered.find(route => Array.isArray(route.paths) && route.paths.includes("/api/version"));
+    expect(health?.paths).toEqual(["/healthz", "/api/health"]);
+    expect(version?.paths).toEqual(["/version", "/api/version"]);
+
+    const response = {
+      setHeader: vi.fn(),
+      status: vi.fn(),
+      json: vi.fn(),
+    };
+    response.status.mockReturnValue(response);
+    health!.handler({}, response);
+
+    expect(response.setHeader).toHaveBeenCalledWith("Cache-Control", "no-store");
+    expect(response.status).toHaveBeenCalledWith(200);
+    expect(response.json).toHaveBeenCalledWith({ ok: true, service: "hrb-engine" });
+  });
+});

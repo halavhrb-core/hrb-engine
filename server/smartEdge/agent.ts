@@ -11,7 +11,9 @@ import { createCipheriv, createDecipheriv, createHash, randomBytes, sign as sign
 import fs from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
-import { Client } from "pg";
+import pg from "pg";
+
+const { Client } = pg;
 import { isReadOnlySql, sha256, stableJson, type SmartEdgeBatch, type SmartEdgeRecord } from "./contracts";
 
 type SourceBase = {

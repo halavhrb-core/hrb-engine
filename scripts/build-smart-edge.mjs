@@ -14,7 +14,6 @@ await build({
   platform: "node",
   target: "node20",
   packages: "external",
-  banner: { js: "#!/usr/bin/env node" },
 });
 
 await writeFile(`${outputDir}/package.json`, JSON.stringify({

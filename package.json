@@ -10,6 +10,8 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
+    "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {

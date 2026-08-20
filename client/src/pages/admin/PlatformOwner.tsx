@@ -45,6 +45,7 @@ import {
   Users,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import AgentConsole from "./AgentConsole";
 
 function formatArabicNumber(value: number): string {
   return new Intl.NumberFormat("ar-SA").format(value);
@@ -308,6 +309,14 @@ export default function PlatformOwner() {
             </div>
           )}
         </div>
+
+        <section aria-label="وكيل مالك المنصة" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4">
+            <h2 className="font-semibold text-slate-900">وكيل مالك المنصة</h2>
+            <p className="mt-1 text-sm text-slate-500">غرفة الوكلاء الخاصة مدمجة داخل لوحة المالك وتعمل بصلاحية جلسة المالك الموثقة.</p>
+          </div>
+          <AgentConsole />
+        </section>
 
         {selectedTenantId ? (
           <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

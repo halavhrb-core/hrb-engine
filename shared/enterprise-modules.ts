@@ -64,6 +64,9 @@ export const CORE_MODULES: readonly ModuleCode[] = MODULE_CODES.filter(code =>
 );
 
 const DEFAULT_TENANT_MODULES: Readonly<Record<string, readonly ModuleCode[]>> = {
+  // Canonical tenant key used by provisioning and the production database.
+  // Keep the early alias only for legacy rows that have not yet been normalized.
+  "BURQ-GHAITH": ["logistics", "monitoring"],
   BURQ: ["logistics", "monitoring"],
 };
 

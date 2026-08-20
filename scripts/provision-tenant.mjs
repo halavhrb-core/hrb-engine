@@ -91,14 +91,24 @@ async function main() {
       fail(`no user found for ${ownerEmail}. Run provision-owner-credential.mjs first.`);
     }
     const { openid: ownerOpenId } = owner.rows[0];
+    // Burq Ghaith is the launch tenant for logistics. Persist this explicitly so
+    // a legacy empty settings object cannot make its operating package disappear.
+    const initialSettings = tenantId.toLowerCase() === "burq-ghaith"
+      ? JSON.stringify({ enterprise: { enabledModules: ["logistics", "monitoring"] } })
+      : JSON.stringify({});
 
     await client.query("BEGIN");
 
     await client.query(
-      `INSERT INTO tenants (id, name, plan, is_active)
-       VALUES ($1, $2, $3, true)
-       ON CONFLICT (id) DO UPDATE SET name = $2, plan = $3, is_active = true, updated_at = now()`,
-      [tenantId, legalName, plan.toLowerCase()],
+      `INSERT INTO tenants (id, name, plan, is_active, settings)
+       VALUES ($1, $2, $3, true, $4::jsonb)
+       ON CONFLICT (id) DO UPDATE SET
+         name = $2,
+         plan = $3,
+         is_active = true,
+         settings = CASE WHEN lower(EXCLUDED.id) = 'burq-ghaith' THEN EXCLUDED.settings ELSE tenants.settings END,
+         updated_at = now()`,
+      [tenantId, legalName, plan.toLowerCase(), initialSettings],
     );
 
     // UNIQUE(user_open_id) means one membership per identity: the isolation model

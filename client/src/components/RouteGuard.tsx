@@ -8,7 +8,7 @@ interface RouteGuardProps {
   platformOwnerOnly?: boolean;
 }
 
-function StateCard({ title, message, action }: { title: string; message: string; action?: () => void }) {
+function StateCard({ title, message, action, actionLabel = "إعادة المحاولة" }: { title: string; message: string; action?: () => void; actionLabel?: string }) {
   return (
     <div className="flex min-h-[50vh] items-center justify-center p-6" dir="rtl">
       <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-6 text-center shadow-sm">
@@ -20,7 +20,7 @@ function StateCard({ title, message, action }: { title: string; message: string;
             onClick={action}
             className="mt-5 rounded-xl bg-[#0052FF] px-4 py-2 text-sm font-semibold text-white"
           >
-            إعادة المحاولة
+            {actionLabel}
           </button>
         )}
       </div>
@@ -44,6 +44,15 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     { route: location.pathname },
     { staleTime: 15_000, retry: 1 },
   );
+  const utils = trpc.useUtils();
+  const activateModule = trpc.modules.activateCurrentTenantModule.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.modules.current.invalidate(),
+        utils.modules.canAccessRoute.invalidate({ route: location.pathname }),
+      ]);
+    },
+  });
 
   if ((moduleCode || platformOwnerOnly) && modulesQuery.isLoading || accessQuery.isLoading) {
     return (
@@ -83,10 +92,16 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
   }
 
   if (moduleCode && !modulesQuery.data?.enabledModules.includes(moduleCode)) {
+    const canActivate = modulesQuery.data?.access.shell === "TENANT_ADMIN"
+      || modulesQuery.data?.access.isPlatformOwner === true;
     return (
       <StateCard
         title="الوحدة غير مفعلة"
-        message="هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المنصة تفعيلها دون حذف أي بيانات."
+        message={activateModule.isError
+          ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
+          : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكنك تفعيلها الآن؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
+        action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode }) : undefined}
+        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
       />
     );
   }

@@ -179,6 +179,50 @@ export const modulesRouter = router({
       .sort((left, right) => left.name.localeCompare(right.name, "ar"));
   }),
 
+  /**
+   * Enables one package for the authenticated tenant only. This is deliberately
+   * narrower than the platform-owner package editor: it accepts no tenant id and
+   * therefore cannot be used to alter another organisation's configuration.
+   */
+  activateCurrentTenantModule: protectedProcedure
+    .input(z.object({ moduleCode: z.enum(MODULE_CODES) }))
+    .mutation(async ({ ctx, input }) => {
+      const isTenantAdmin = ctx.user.role === "admin";
+      const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
+      if (!isTenantAdmin && !isPlatformOwner) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "يتطلب تفعيل الحزمة مدير المؤسسة" });
+      }
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
+
+      const tenant = await findTenantForUser(db, ctx.user.tenantId);
+      const currentSettings = asRecord(tenant.settings);
+      const enterpriseSettings = asRecord(currentSettings.enterprise);
+      const previousModules = resolveEnabledModules(tenant.settings, tenant.id);
+      const enabledModules = normalizeEnabledModules([...previousModules, input.moduleCode]);
+      const nextSettings = {
+        ...currentSettings,
+        enterprise: {
+          ...enterpriseSettings,
+          enabledModules,
+          updatedAt: new Date().toISOString(),
+          updatedBy: ctx.user.id,
+        },
+      };
+      await db.update(tenants).set({ settings: nextSettings }).where(eq(tenants.id, tenant.id));
+      await recordAuditEvent({
+        userId: ctx.user.id,
+        tenantId: String(tenant.id),
+        action: "tenant_module_self_activated",
+        entityType: "tenant",
+        entityId: String(tenant.id),
+        metadata: { moduleCode: input.moduleCode, previousModules, enabledModules },
+        auditStatus: "success",
+      });
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+      return { ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access), success: true as const };
+    }),
+
   /** Admin-only package configuration for one explicitly selected tenant. */
   tenantConfig: platformOwnerProcedure
     .input(z.object({ tenantId: z.string().trim().min(1).max(64) }))

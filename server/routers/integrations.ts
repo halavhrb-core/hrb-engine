@@ -4,13 +4,14 @@ import { sql, type SQL } from "drizzle-orm";
 import { protectedProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
+import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
 type IntegrationRow = {
   id: number;
   tenant_id: string;
   name: string;
   integration_type: string;
-  category: string | null;
   status: string;
   config: unknown;
   last_checked_at: Date | string | null;
@@ -49,12 +50,58 @@ async function audit(tenantId: string, actorId: string, action: string, entityId
     VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
 
-const connectionStatus = z.enum(["NOT_CONFIGURED", "TESTING", "ACTIVE", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+const connectionStatus = z.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "ACTIVE", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
 
 export const integrationsRouter = router({
+  /** Non-secret integration catalogue and this tenant's persisted connection state. */
+  connectionCenter: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const rows = await q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    return { catalog: INTEGRATION_CATALOG, connections: rows };
+  }),
+
+  /**
+   * Starts a tracked provider hand-off for this tenant. It never accepts a secret
+   * or marks a provider ACTIVE: the return journey must pass a real health check.
+   */
+  beginConnection: protectedProcedure.input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+    const isTenantAdmin = ctx.user.role === "admin";
+    const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
+    if (!isTenantAdmin && !isPlatformOwner) throw new Error("يتطلب بدء الربط مدير المؤسسة");
+    const entry = getIntegrationCatalogEntry(input.integrationId);
+    if (!entry) throw new Error("نوع التكامل غير معروف");
+    const tenantId = resolveTenantId(ctx.user);
+    const requestConfig = JSON.stringify({
+      connectionMode: entry.connectionMode,
+      providerUrl: entry.startUrl,
+      requestedAt: new Date().toISOString(),
+      requestedBy: ctx.user.id,
+    });
+    const existing = await q<{ id: number }>(sql`SELECT id FROM integration_registry
+      WHERE tenant_id = ${tenantId} AND integration_type = ${entry.id} ORDER BY id DESC LIMIT 1`);
+    if (existing[0]?.id) {
+      await exec(sql`UPDATE integration_registry SET status = 'AWAITING_AUTHORIZATION', is_enabled = false,
+        config = ${requestConfig}::jsonb, last_checked_at = NOW(), last_check_result = 'AWAITING_AUTH', updated_at = NOW()
+        WHERE id = ${existing[0].id} AND tenant_id = ${tenantId}`);
+    } else {
+      await exec(sql`INSERT INTO integration_registry
+        (tenant_id, name, integration_type, status, config, last_checked_at, last_check_result, is_enabled)
+        VALUES (${tenantId}, ${entry.nameAr}, ${entry.id}, 'AWAITING_AUTHORIZATION', ${requestConfig}::jsonb, NOW(), 'AWAITING_AUTH', false)`);
+    }
+    await audit(tenantId, ctx.user.openId, "INTEGRATION_CONNECTION_REQUESTED", entry.id, { mode: entry.connectionMode });
+    return {
+      started: true as const,
+      integrationId: entry.id,
+      connectionMode: entry.connectionMode,
+      startUrl: entry.startUrl,
+      prerequisiteAr: entry.prerequisiteAr,
+      state: "AWAITING_AUTHORIZATION" as const,
+    };
+  }),
+
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY category, name`);
+    return q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
 
   updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: connectionStatus })).mutation(async ({ ctx, input }) => {

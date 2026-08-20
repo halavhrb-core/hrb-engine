@@ -143,6 +143,21 @@ describe("enterprise production guards", () => {
     });
   });
 
+  it("offers a self-service package activation without accepting another tenant id", () => {
+    const guard = source("client/src/components/RouteGuard.tsx");
+    const modulesRouter = source("server/routers/modules.ts");
+    const start = modulesRouter.indexOf("activateCurrentTenantModule:");
+    const end = modulesRouter.indexOf("tenantConfig: platformOwnerProcedure");
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const procedure = modulesRouter.slice(start, end);
+    expect(procedure).toContain("protectedProcedure");
+    expect(procedure).toContain("findTenantForUser(db, ctx.user.tenantId)");
+    expect(procedure).not.toContain("tenantId: z.string");
+    expect(guard).toContain("activateCurrentTenantModule.useMutation");
+    expect(guard).toContain("تفعيل الحزمة الآن");
+  });
+
   it("separates platform-owner operations from tenant administration", () => {
     const trpc = source("server/_core/trpc.ts");
     const modulesRouter = source("server/routers/modules.ts");

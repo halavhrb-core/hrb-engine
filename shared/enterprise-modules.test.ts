@@ -17,6 +17,12 @@ describe("enterprise module registry", () => {
     expect(enabled).toContain("monitoring");
   });
 
+  it("keeps logistics enabled for the canonical burq-ghaith tenant when legacy settings are empty", () => {
+    const enabled = resolveEnabledModules({}, "burq-ghaith");
+    expect(enabled).toContain("logistics");
+    expect(enabled).toContain("monitoring");
+  });
+
   it("does not force logistics onto a generic tenant", () => {
     const enabled = resolveEnabledModules(null, "GENERIC");
     expect(enabled).not.toContain("logistics");

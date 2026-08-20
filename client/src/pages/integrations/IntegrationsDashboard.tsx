@@ -1,37 +1,126 @@
-import { Plug, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Plug, RefreshCw, ShieldCheck, TimerReset } from "lucide-react";
+import { trpc } from "@/lib/trpc";
 
-const adapters = [
-  { id: 'n8n', name: 'n8n Automation', description: 'أتمتة العمليات والتكاملات', status: 'disabled' as const, envKey: 'N8N_WEBHOOK_URL' },
-  { id: 'whatsapp', name: 'WhatsApp Business', description: 'إشعارات العملاء والسائقين', status: 'disabled' as const, envKey: 'WHATSAPP_API_KEY' },
-  { id: 'zatca', name: 'ZATCA (الفوترة الإلكترونية)', description: 'الربط مع هيئة الزكاة والضريبة', status: 'disabled' as const, envKey: 'ZATCA_API_KEY' },
-  { id: 'tga', name: 'TGA (هيئة النقل)', description: 'الربط مع الهيئة العامة للنقل', status: 'disabled' as const, envKey: 'TGA_API_KEY' },
-  { id: 'gps', name: 'GPS Tracker', description: 'تتبع المركبات عبر أجهزة GPS', status: 'disabled' as const, envKey: 'GPS_PROVIDER_KEY' },
-  { id: 'smtp', name: 'SMTP (البريد)', description: 'إرسال OTP والإشعارات عبر البريد', status: 'disabled' as const, envKey: 'SMTP_HOST' },
-  { id: 'sms', name: 'SMS Gateway', description: 'إرسال رسائل SMS للسائقين والعملاء', status: 'disabled' as const, envKey: 'SMS_API_KEY' },
-  { id: 'insurance', name: 'تأمين البضائع', description: 'ربط وثيقة مسؤولية الناقل (1M ر.س)', status: 'disabled' as const, envKey: 'INSURANCE_API_KEY' },
-  { id: 'maps', name: 'Google Maps', description: 'الخرائط والتوجيه والمسافات', status: 'disabled' as const, envKey: 'GOOGLE_MAPS_API_KEY' },
-];
+type ConnectionStatus = "ACTIVE" | "AWAITING_AUTHORIZATION" | "DEGRADED" | "AUTH_FAILED" | "DISABLED" | "NOT_CONFIGURED" | "TESTING" | "RATE_LIMITED";
 
-const statusConfig = {
-  connected: { label: 'متصل', icon: CheckCircle, color: 'text-green-600 bg-green-50' },
-  disabled: { label: 'غير مفعل', icon: XCircle, color: 'text-gray-500 bg-gray-50' },
-  pending: { label: 'بانتظار الإعداد', icon: Clock, color: 'text-yellow-600 bg-yellow-50' },
+const statusStyle: Record<ConnectionStatus, { label: string; className: string; icon: typeof CheckCircle2 }> = {
+  ACTIVE: { label: "متصل ومتحقق", className: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
+  AWAITING_AUTHORIZATION: { label: "بانتظار إكمال التفويض", className: "bg-amber-50 text-amber-700", icon: TimerReset },
+  TESTING: { label: "جارٍ الفحص", className: "bg-blue-50 text-blue-700", icon: RefreshCw },
+  DEGRADED: { label: "يحتاج مراجعة", className: "bg-orange-50 text-orange-700", icon: CircleAlert },
+  AUTH_FAILED: { label: "تعذر التحقق", className: "bg-red-50 text-red-700", icon: CircleAlert },
+  RATE_LIMITED: { label: "تجاوز الحد", className: "bg-orange-50 text-orange-700", icon: CircleAlert },
+  DISABLED: { label: "غير مفعل", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
+  NOT_CONFIGURED: { label: "لم يبدأ الربط", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
 };
 
 export default function IntegrationsDashboard() {
+  const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+  const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+  const beginConnection = trpc.integrations.beginConnection.useMutation();
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const connections = useMemo(() => {
+    const byType = new Map<string, { status: string; updated_at: string | Date }>();
+    for (const item of centerQuery.data?.connections ?? []) {
+      byType.set(item.integration_type, { status: item.status, updated_at: item.updated_at });
+    }
+    return byType;
+  }, [centerQuery.data]);
+
+  useEffect(() => {
+    const refreshWhenReturning = () => {
+      centerQuery.refetch();
+      microsoftLoginQuery.refetch();
+    };
+    window.addEventListener("focus", refreshWhenReturning);
+    return () => window.removeEventListener("focus", refreshWhenReturning);
+  }, [centerQuery, microsoftLoginQuery]);
+
+  const begin = async (integrationId: string) => {
+    setNotice(null);
+    const result = await beginConnection.mutateAsync({ integrationId });
+    let handoffUrl = result.startUrl;
+    if (integrationId === "microsoft") {
+      const login = await microsoftLoginQuery.refetch();
+      handoffUrl = login.data?.enabled ? login.data.url : null;
+      if (!handoffUrl) {
+        setNotice(login.data?.message ?? "إعداد Microsoft غير مكتمل بعد؛ تم حفظ طلب الربط دون ادعاء نجاح.");
+        return;
+      }
+    }
+    if (handoffUrl) {
+      window.open(handoffUrl, "_blank", "noopener,noreferrer");
+      setNotice("فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.");
+      return;
+    }
+    setNotice(`${result.prerequisiteAr} تم تسجيل طلب الربط وستبقى الحالة بانتظار الفحص الحقيقي.`);
+  };
+
+  if (centerQuery.isLoading) {
+    return <div className="flex min-h-[40vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
+  }
+  if (centerQuery.isError || !centerQuery.data) {
+    return (
+      <div className="p-6" dir="rtl">
+        <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center text-red-800">
+          تعذر قراءة حالة التكاملات بأمان. لم يتم فتح أي موصل.
+          <button type="button" onClick={() => centerQuery.refetch()} className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">إعادة الفحص</button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="p-4 md:p-6 space-y-4" dir="rtl">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><Plug className="w-6 h-6 text-blue-600" />التكاملات والربط</h1>
-      <p className="text-sm text-gray-500">جميع التكاملات معطلة افتراضياً. لتفعيل أي تكامل، أضف مفتاح API المطلوب في متغيرات البيئة.</p>
-      <div className="grid gap-3">
-        {adapters.map(a => {
-          const cfg = statusConfig[a.status];
+    <div className="space-y-5 p-4 md:p-6" dir="rtl">
+      <header className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white p-5">
+        <div className="flex items-start gap-3">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plug className="h-5 w-5" /></div>
+          <div>
+            <h1 className="text-xl font-bold text-slate-950">مركز الربط والتكامل</h1>
+            <p className="mt-1 text-sm leading-6 text-slate-600">اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي.</p>
+          </div>
+        </div>
+      </header>
+
+      {notice && <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><ShieldCheck className="ml-2 inline h-4 w-4" />{notice}</div>}
+      {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
+
+      <div className="grid gap-3 lg:grid-cols-2">
+        {centerQuery.data.catalog.map(adapter => {
+          const connection = connections.get(adapter.id);
+          const status = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
+          const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
+          const Icon = view.icon;
+          const actionLabel = adapter.connectionMode === "OAUTH"
+            ? "تفويض الآن"
+            : adapter.connectionMode === "PROVIDER_PORTAL"
+              ? "فتح بوابة المزود"
+              : "بدء الربط والفحص";
           return (
-            <div key={a.id} className="bg-white rounded-xl border border-gray-100 shadow-sm p-4 flex items-center gap-4 hover:shadow-md transition-shadow">
-              <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${cfg.color}`}><cfg.icon className="w-5 h-5" /></div>
-              <div className="flex-1"><h3 className="font-medium text-sm">{a.name}</h3><p className="text-xs text-gray-500">{a.description}</p></div>
-              <div className="text-left"><span className={`text-xs font-medium px-2 py-1 rounded-full ${cfg.color}`}>{cfg.label}</span><p className="text-[10px] text-gray-400 mt-1 font-mono">{a.envKey}</p></div>
-            </div>
+            <article key={adapter.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-slate-950">{adapter.nameAr}</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">{adapter.descriptionAr}</p>
+                </div>
+                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${view.className}`}><Icon className="h-3.5 w-3.5" />{view.label}</span>
+              </div>
+              <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">{adapter.prerequisiteAr}</p>
+              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <span className="text-[11px] font-medium text-slate-400">{adapter.connectionMode === "OAUTH" ? "تفويض مؤسسي" : adapter.connectionMode === "PROVIDER_PORTAL" ? "بوابة المزود" : "إعداد خادمي محمي"}</span>
+                <button
+                  type="button"
+                  disabled={beginConnection.isPending}
+                  onClick={() => begin(adapter.id)}
+                  className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  {beginConnection.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
+                  {beginConnection.isPending ? "جارٍ البدء…" : actionLabel}
+                </button>
+              </div>
+            </article>
           );
         })}
       </div>

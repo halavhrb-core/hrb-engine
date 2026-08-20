@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, BarChart3, Building2, LayoutGrid, LogIn, ShoppingCart, Truck, Users, Warehouse, Zap } from "lucide-react";
+import GuestAgentGuide from "../components/GuestAgentGuide";
 
 const SECTORS = [
   { id: "logistics", name: "اللوجستيات والنقل", tagline: "إدارة الأساطيل والشحنات والرحلات", modules: ["الرحلات", "الشحنات", "الأسطول", "التتبع المباشر", "السائقون", "طلبات النقل", "المصروفات"], icon: Truck, tone: "bg-blue-600", path: "/sectors/logistics" },
@@ -27,10 +28,11 @@ export default function LandingPage({ onEnter }: Props) {
         <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">منصة واحدة لكل القطاعات</h1>
         <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">نظام تشغيلي متكامل مصمم للسوق السعودي — محاسبة، مخزون، كاشير، شحنات، متابعة وأكثر.</p>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => go("/dashboard")} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm">ابدأ الآن <ArrowLeft className="size-4" /></button>
+          <button type="button" onClick={() => navigate("/login?trial=1")} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm">ابدأ التجربة المجانية <ArrowLeft className="size-4" /></button>
           <button type="button" onClick={() => go("/modules")} className="inline-flex items-center gap-2 rounded-xl border border-border bg-card px-5 py-3 text-sm font-semibold hover:bg-secondary"><LayoutGrid className="size-4" />استعراض كل الوحدات</button>
         </div>
       </section>
+      <GuestAgentGuide onSignIn={() => navigate("/login?trial=1")} />
       <section className="mx-auto max-w-7xl px-5 pb-20 sm:px-6">
         <div className="mb-5"><h2 className="text-xl font-bold">القطاعات المدعومة</h2><p className="mt-1 text-sm text-muted-foreground">وصول سريع إلى بيئة كل قطاع ووحداته التشغيلية.</p></div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">{SECTORS.map((sector) => { const Icon = sector.icon; return <article key={sector.id} className="flex flex-col gap-4 rounded-2xl border border-border bg-card p-5 shadow-sm">

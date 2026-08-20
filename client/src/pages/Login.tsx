@@ -27,6 +27,7 @@ export default function Login({ onLogin }: LoginProps) {
   const [authMode, setAuthMode] = useState<AuthMode>('login')
   const [registerType, setRegisterType] = useState<RegisterType>(null)
   const [showLegal, setShowLegal] = useState(false)
+  const [legalAccepted, setLegalAccepted] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [capsLock, setCapsLock] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
@@ -250,11 +251,14 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   const handleRegister = async () => {
+    if (!legalAccepted) { setShowLegal(true); return }
     if (!regResponsible.trim()) { setAuthError('اسم الشخص المسؤول مطلوب'); return }
     if (!regEmail.trim() && !regPhone.trim()) { setAuthError('البريد أو رقم الجوال مطلوب'); return }
-    setAuthError('')
-    setIsLoading(true)
-    setTimeout(() => { setIsLoading(false); setOtpSent(true); setAuthMode('otp-verify') }, 600)
+    // No self-registration endpoint is mounted in this release. Do not show a
+    // fabricated OTP journey or create a shadow account. The public trial stays
+    // available without data entry; an account is created only through a verified
+    // provider or the approved onboarding flow.
+    setAuthError('التجربة العامة متاحة بلا بيانات. سيظهر التسجيل المتحقق عند تفعيل قناة الهوية المعتمدة.')
   }
 
   const handleSocialLogin = (provider: string) => {
@@ -275,7 +279,11 @@ export default function Login({ onLogin }: LoginProps) {
       .finally(() => setIsLoading(false))
   }
 
-  const handleLegalAccept = () => { setShowLegal(false); onLogin('platform_owner', '/admin/platform') }
+  const handleLegalAccept = () => {
+    setLegalAccepted(true)
+    setShowLegal(false)
+    setAuthError('تم حفظ موافقتك داخل الجلسة الحالية. أكمل البيانات أو استمر في التجربة العامة.')
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4 relative overflow-hidden" dir="rtl"
@@ -548,10 +556,15 @@ export default function Login({ onLogin }: LoginProps) {
 
               {authError && <div className="p-2.5 bg-red-50 border border-red-100 rounded-xl"><p className="text-xs text-red-600 font-semibold">{authError}</p></div>}
 
+              <div className="flex items-start gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+                <input id="legal-acceptance" type="checkbox" checked={legalAccepted} onChange={e => setLegalAccepted(e.target.checked)} className="mt-0.5 size-4" />
+                <label htmlFor="legal-acceptance" className="text-xs leading-5 text-slate-600">أقر بالاطلاع على سياسة الخصوصية وشروط الاستخدام. <button type="button" onClick={() => setShowLegal(true)} className="font-bold text-[#0052FF] hover:underline">قراءة الإقرار</button></label>
+              </div>
               <button onClick={handleRegister} disabled={isLoading}
                 className="w-full py-3.5 bg-[#0052FF] hover:bg-[#003ECB] disabled:opacity-70 text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 transition-all duration-200 text-sm flex items-center justify-center gap-2 active:scale-[0.97]">
-                {isLoading ? <Loader2 size={18} className="animate-spin" /> : 'إنشاء الحساب'}
+                {isLoading ? <Loader2 size={18} className="animate-spin" /> : 'متابعة التسجيل المتحقق'}
               </button>
+              <button type="button" onClick={() => { window.location.href = '/' }} className="w-full py-2 text-xs font-bold text-slate-600 hover:text-[#0052FF]">استمر في التجربة العامة بلا بيانات</button>
 
               <div className="relative my-1">
                 <div className="absolute inset-0 flex items-center"><div className="w-full border-t border-gray-100"></div></div>

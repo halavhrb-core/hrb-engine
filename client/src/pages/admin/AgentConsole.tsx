@@ -51,6 +51,10 @@ const AGENT_META: Record<string, { purpose: string; examples: string; icon: type
   },
 };
 
+function BoolState({ value }: { value: boolean }) {
+  return <Badge className={value ? "bg-green-700" : "bg-amber-700"}>{value ? "مفعّل" : "غير مفعّل"}</Badge>;
+}
+
 export default function AgentConsole({ embedded = false }: { embedded?: boolean }) {
   const { user, loading } = useAuth();
   const [selectedAgentId, setSelectedAgentId] = useState<string>("auto");
@@ -70,6 +74,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
     [agents, selectedAgentId],
   );
   const result = askMut.data as any;
+  const runtime = result?.runtime_status as any;
   const shellClassName = embedded
     ? "rounded-2xl border border-slate-800 bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6"
     : "min-h-screen bg-[oklch(0.09_0.025_255)] p-4 text-white md:p-6";
@@ -176,13 +181,43 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
                     <Badge variant="outline">مصادر: {(result.evidence?.length ?? 0) + (result.pg_evidence?.length ?? 0)}</Badge>
                   </div>
                   <pre className="whitespace-pre-wrap rounded-xl bg-black/30 p-4 text-sm leading-7 text-gray-200">{result.answer}</pre>
+
+                  {runtime ? (
+                    <div className="rounded-xl border border-cyan-900/70 bg-cyan-950/20 p-4">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <strong className="text-sm text-cyan-100">حالة Runtime الحية — بدون قيم أسرار</strong>
+                        <span className="text-[11px] text-gray-500">{runtime.checked_at}</span>
+                      </div>
+                      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                          <p className="mb-2 font-semibold">Microsoft Login</p>
+                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.microsoft_login?.provider_enabled)} /><Badge variant="outline">Personal: {runtime.microsoft_login?.allow_personal_accounts ? "ON" : "OFF"}</Badge><Badge variant="outline">Org: {runtime.microsoft_login?.allow_org_accounts ? "ON" : "OFF"}</Badge></div>
+                          <p className="mt-2 text-gray-400">لا ترقية تلقائية إلى Admin.</p>
+                        </div>
+                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                          <p className="mb-2 font-semibold">قناة تنفيذ المالك</p>
+                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.owner_execution?.enabled)} /><Badge variant="outline">{runtime.owner_execution?.state}</Badge></div>
+                        </div>
+                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                          <p className="mb-2 font-semibold">Microsoft Actions</p>
+                          <BoolState value={Boolean(runtime.action_executors?.microsoft)} />
+                          <p className="mt-2 text-gray-400">مستقل عن تسجيل الدخول.</p>
+                        </div>
+                        <div className="rounded-lg border border-gray-800 p-3 text-xs">
+                          <p className="mb-2 font-semibold">Google Maps Server</p>
+                          <div className="flex flex-wrap gap-1"><BoolState value={Boolean(runtime.google_maps_server?.enabled)} /><Badge variant="outline">Credential: {runtime.google_maps_server?.credential_configured ? "PRESENT" : "MISSING"}</Badge></div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+
                   {(result.evidence ?? []).map((item: any) => (
                     <div key={`${item.source_id}-${item.sha256}`} className="rounded-xl border border-gray-800 p-3 text-xs">
                       <div className="flex flex-wrap items-center gap-2"><Database className="h-4 w-4 text-cyan-400" /><strong>{item.source_id}</strong><code className="text-gray-500">{String(item.sha256).slice(0, 16)}…</code></div>
                       <p className="mt-2 text-gray-400">{item.source_path}</p>
                     </div>
                   ))}
-                  <p className="text-xs text-gray-500">الويب العام ومعرفة النموذج العامة غير مستخدمين في هذا المسار. عدم وجود دليل معتمد يؤدي إلى الرفض.</p>
+                  <p className="text-xs text-gray-500">الويب العام ومعرفة النموذج العامة غير مستخدمين في مسار الأدلة. حالة Runtime المعروضة منفصلة عن مقتطفات المصادر ولا تتضمن أسرارًا.</p>
                 </>
               )}
             </CardContent>

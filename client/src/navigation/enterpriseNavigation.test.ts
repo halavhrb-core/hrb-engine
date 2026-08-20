@@ -2,8 +2,13 @@ import { describe, expect, it } from "vitest";
 import { CORE_MODULES, type ModuleCode } from "@shared/enterprise-modules";
 import { buildEnterpriseNavigation } from "./enterpriseNavigation";
 
-function pathsFor(enabledModules: readonly ModuleCode[], permissions: readonly string[], role = "user") {
-  return buildEnterpriseNavigation({ enabledModules, permissions, role })
+function pathsFor(
+  enabledModules: readonly ModuleCode[],
+  permissions: readonly string[],
+  role = "user",
+  isPlatformOwner = false,
+) {
+  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner })
     .flatMap(group => group.items)
     .map(item => item.path);
 }
@@ -60,11 +65,27 @@ describe("enterprise navigation", () => {
     expect(paths).toContain("/retail");
   });
 
-  it("exposes package management only to administrators", () => {
+  it("reserves multi-tenant package management for the platform owner", () => {
     const regularPaths = pathsFor(CORE_MODULES, ["admin"], "user");
-    const adminPaths = pathsFor(CORE_MODULES, ["*"], "admin");
+    const tenantAdminPaths = pathsFor(CORE_MODULES, ["*"], "admin", false);
+    const ownerPaths = pathsFor(CORE_MODULES, ["*"], "admin", true);
 
     expect(regularPaths).not.toContain("/admin/modules");
-    expect(adminPaths).toContain("/admin/modules");
+    expect(tenantAdminPaths).not.toContain("/admin/modules");
+    expect(ownerPaths).toContain("/admin/modules");
+  });
+
+  it("never renders global platform controls for a tenant administrator", () => {
+    const tenantAdminPaths = pathsFor(CORE_MODULES, ["*"], "admin", false);
+    const ownerPaths = pathsFor(CORE_MODULES, ["*"], "admin", true);
+
+    expect(tenantAdminPaths).not.toContain("/admin/platform-monitor");
+    expect(tenantAdminPaths).not.toContain("/admin/source-manager");
+    expect(tenantAdminPaths).not.toContain("/admin/agent-console");
+    expect(tenantAdminPaths).not.toContain("/settings/microsoft-oauth");
+    expect(ownerPaths).toContain("/admin/platform-monitor");
+    expect(ownerPaths).toContain("/admin/source-manager");
+    expect(ownerPaths).toContain("/admin/agent-console");
+    expect(ownerPaths).toContain("/settings/microsoft-oauth");
   });
 });

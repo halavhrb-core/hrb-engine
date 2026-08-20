@@ -387,24 +387,31 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<SubscriberDashboard />} />
-            <Route path="m/client" element={<ClientView />} />
+            <Route path="subscriber" element={<Navigate to="/" replace />} />
           </Route>
+
+          {/* المستفيد الخارجي له راوتره المقيد بعلاقة حساب-عميل، وليس بحزمة المؤسسة. */}
+          <Route path="m/client" element={<ClientView />} />
 
           <Route element={<RouteGuard moduleCode="settings" />}>
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 
+          {/* إدارة المؤسسة المستأجرة: لا تشمل تشغيل HRB أو مستأجرين آخرين. */}
           <Route element={<RouteGuard moduleCode="admin" />}>
-            <Route path="pricing" element={<PricingEngine />} />
-            <Route path="templates" element={<IndustryTemplates />} />
             <Route path="admin" element={<AdminDashboard />} />
-            <Route path="admin/platform" element={<PlatformOwner />} />
-            <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/users" element={<Users />} />
             <Route path="admin/roles" element={<Roles />} />
             <Route path="admin/audit-log" element={<AuditLog />} />
+          </Route>
+
+          {/* مالك منصة HRB فقط؛ الحارس الخادمي يرفض الرابط المباشر لمدير المستأجر. */}
+          <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
+            <Route path="pricing" element={<PricingEngine />} />
+            <Route path="templates" element={<IndustryTemplates />} />
+            <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />
             <Route path="admin/command-center" element={<CommandCenter />} />
           </Route>
@@ -608,8 +615,8 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>
-            <Route path="sectors/accounting" element={<AccountingSector />} />
-            <Route path="sectors/finance" element={<Navigate to="/sectors/accounting" replace />} />
+            <Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />
+            <Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />
             <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
             <Route path="accounting/invoices-list" element={<InvoicesPage />} />
           </Route>
@@ -620,11 +627,13 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="settings" />}>
             <Route path="settings/activity-log" element={<SettingsActivityLog />} />
+          </Route>
+          <Route element={<RouteGuard moduleCode="settings" platformOwnerOnly />}>
             <Route path="settings/ai-providers" element={<AIProvidersPage />} />
             <Route path="settings/microsoft-oauth" element={<MicrosoftOAuthPage />} />
           </Route>
 
-          <Route element={<RouteGuard moduleCode="admin" />}>
+          <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="command" element={<RootCommandCenter />} />
             <Route path="admin/agent-console" element={<AgentConsole />} />
             <Route path="admin/source-manager" element={<SourceManager />} />

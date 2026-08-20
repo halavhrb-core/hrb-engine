@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
 import { trpc } from '@/lib/trpc';
-import { useLocation } from 'wouter';
+import { useNavigate } from 'react-router-dom';
 import {
   BookOpen, Plus, FileText, TrendingUp, TrendingDown,
   DollarSign, AlertCircle, ArrowLeft, Building2, Fuel,
@@ -13,7 +13,7 @@ import { AccountingAIUpload } from './AccountingAIUpload';
 type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
 
 export default function AccountingSector() {
-  const [, navigate] = useLocation();
+  const navigate = useNavigate();
   const [view, setView] = useState<View>('home');
   const [expenseType, setExpenseType] = useState<'inventory' | 'admin' | 'operational'>('inventory');
 

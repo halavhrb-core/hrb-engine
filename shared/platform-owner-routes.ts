@@ -1,0 +1,37 @@
+/**
+ * Global platform control addresses. These paths are never tenant-admin routes:
+ * a tenant administrator may manage their own people and configuration, but may
+ * not enumerate tenants, operate platform infrastructure, or configure shared
+ * providers. The server enforces this list; the client only uses the capability
+ * returned by the server to avoid showing controls that will be refused.
+ */
+export const PLATFORM_OWNER_ROUTE_PREFIXES = [
+  "/pricing",
+  "/templates",
+  "/admin/platform",
+  "/admin/modules",
+  "/admin/tenants",
+  "/admin/command-center",
+  "/admin/platform-monitor",
+  "/admin/readiness-overview",
+  "/admin/agent-console",
+  "/admin/source-manager",
+  "/admin/activity-log",
+  "/command",
+  "/sectors/ai",
+  "/settings/ai-providers",
+  "/settings/microsoft-oauth",
+] as const;
+
+function normalizedRoute(route: string): string {
+  const pathname = route.split("?", 1)[0]?.split("#", 1)[0] || "/";
+  if (pathname === "/") return "/";
+  return `/${pathname.split("/").filter(Boolean).join("/")}`;
+}
+
+export function isPlatformOwnerRoute(route: string): boolean {
+  const normalized = normalizedRoute(route);
+  return PLATFORM_OWNER_ROUTE_PREFIXES.some(prefix =>
+    normalized === prefix || normalized.startsWith(`${prefix}/`),
+  );
+}

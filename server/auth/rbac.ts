@@ -4,6 +4,8 @@ import type { NextFunction, Request, Response } from "express";
 import { rolePermissions } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { verifyAccessToken } from "./sessions";
+import { isPlatformOwnerIdentity } from "./platformOwner";
+import { isPlatformOwnerRoute } from "../../shared/platform-owner-routes";
 
 export const RBAC_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing",
@@ -38,7 +40,6 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/fleet": "fleet",
   "/tracking": "tracking",
   "/m/driver": "fleet",
-  "/m/client": "fleet",
 
   "/locations": "locations",
   "/locations/branches": "locations",
@@ -203,14 +204,10 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/logistics/linked-transactions": "fleet",
   "/sectors/ai": "admin",
 
-  /*
-   * Driver and client mobile views. Already mapped under /m/driver and /m/client;
-   * these are the unprefixed addresses that are also routed, and both must resolve
-   * or the shorter URL denies while the longer one allows — the kind of split that
-   * makes a screen "sometimes work".
-   */
+  /* Driver mobile aliases remain a fleet capability. The client alias is an
+   * external customer portal with its own account-to-customer boundary and is
+   * intentionally absent from this internal RBAC map. */
   "/driver": "fleet",
-  "/client": "fleet",
 };
 
 function normalizeRoute(route: string): string {
@@ -303,9 +300,22 @@ export function hasAnyPermission(
     || requiredPermissions.some(permission => hasPermission(permissions, permission));
 }
 
-export async function checkRouteAccess(role: string, route: string, tenantId: string = "default"): Promise<boolean> {
+export async function checkRouteAccess(
+  role: string,
+  route: string,
+  tenantId: string = "default",
+  userId?: number,
+): Promise<boolean> {
   const module = getModuleForRoute(route);
   if (module === "unknown") return false;
+
+  // A tenant administrator may legitimately hold the tenant-level `admin`
+  // permission, but that permission is never a substitute for the explicit
+  // global owner identity. This predicate also protects typed/bookmarked URLs;
+  // the navigation is only a convenience layer, not the security boundary.
+  if (isPlatformOwnerRoute(route) && !isPlatformOwnerIdentity({ id: Number(userId), role })) {
+    return false;
+  }
 
   const permissions = await getUserPermissions(role, tenantId);
   return hasPermission(permissions, module);

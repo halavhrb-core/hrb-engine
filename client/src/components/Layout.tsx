@@ -117,9 +117,12 @@ function NavigationTree({
   );
 }
 
-export default function Layout() {
+function OperationalWorkspaceShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["command", "business"]);
+  // الهاتف يعرض قسمًا واحدًا فقط في كل مرة؛ فتح كل الأقسام يحول القائمة إلى
+  // تمرير طويل ويخفي المهمة الفعلية التي فتح المستخدم القائمة من أجلها.
+  const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>("command");
   const location = useLocation();
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
     staleTime: 60_000,
@@ -156,10 +159,13 @@ export default function Layout() {
   const permissions = serverAccess?.permissions
     ?? (settled ? [] : readMirroredPermissions());
   const role = serverAccess?.role ?? (settled ? null : mirroredRole);
+  // This capability is issued by the server after checking the private allow-list.
+  // A client-side role value, including `admin`, is never treated as global ownership.
+  const isPlatformOwner = serverAccess?.isPlatformOwner === true;
 
   const navGroups = useMemo(
-    () => buildEnterpriseNavigation({ enabledModules, permissions, role }),
-    [enabledModules, permissions, role],
+    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner }),
+    [enabledModules, permissions, role, isPlatformOwner],
   );
 
   useEffect(() => {
@@ -177,6 +183,10 @@ export default function Layout() {
     setExpandedGroups(current =>
       current.includes(id) ? current.filter(groupId => groupId !== id) : [...current, id],
     );
+  };
+
+  const toggleMobileGroup = (id: string) => {
+    setMobileExpandedGroup(current => current === id ? null : id);
   };
 
   const currentTitle = findNavigationTitle(navGroups, location.pathname);
@@ -211,7 +221,11 @@ export default function Layout() {
       <header className="app-header">
         <button
           type="button"
-          onClick={() => setDrawerOpen(true)}
+          onClick={() => {
+            const active = navGroups.find(group => group.items.some(item => pathMatches(item.path, location.pathname)));
+            setMobileExpandedGroup(active?.id ?? "command");
+            setDrawerOpen(true);
+          }}
           className="p-2 -mr-2 rounded-xl lg:hidden active:bg-white/10"
           aria-label="فتح القائمة"
         >
@@ -318,7 +332,9 @@ export default function Layout() {
                 <div>
                   <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>HRB ENGINE</p>
                   <p className="text-[10px]" style={{ color: "var(--color-text-secondary)" }}>
-                    {modulesQuery.data?.tenant.name || "منصة إدارة الأعمال"}
+                    {isPlatformOwner
+                      ? "تحكم مالك منصة HRB"
+                      : modulesQuery.data?.tenant.name || "مساحة عمل المؤسسة"}
                   </p>
                 </div>
               </div>
@@ -332,12 +348,12 @@ export default function Layout() {
               </button>
             </div>
 
-            <nav className="space-y-0.5" aria-label="قائمة الجوال">
+            <nav className="max-h-[calc(100dvh-7rem)] space-y-0.5 overflow-y-auto pb-4" aria-label="قائمة الجوال">
               <NavigationTree
                 groups={navGroups}
-                expandedGroups={expandedGroups}
+                expandedGroups={mobileExpandedGroup ? [mobileExpandedGroup] : []}
                 pathname={location.pathname}
-                onToggle={toggleGroup}
+                onToggle={toggleMobileGroup}
                 onNavigate={() => setDrawerOpen(false)}
                 mobile
               />
@@ -347,4 +363,17 @@ export default function Layout() {
       )}
     </div>
   );
+}
+
+/**
+ * External beneficiaries deliberately bypass the tenant operating shell. Their
+ * portal has a separate server-side customer relationship boundary and must not
+ * render a sidebar, tenant badge, or internal quick actions.
+ */
+export default function Layout() {
+  const location = useLocation();
+  if (location.pathname === "/m/client" || location.pathname === "/client") {
+    return <Outlet />;
+  }
+  return <OperationalWorkspaceShell />;
 }

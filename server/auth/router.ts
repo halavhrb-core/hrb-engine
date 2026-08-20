@@ -12,6 +12,7 @@ import { requestOtp, verifyOtp } from "./otp";
 import { createSession, refreshSession, revokeSession, revokeAllUserSessions, verifyAccessToken } from "./sessions";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
+import { isPlatformOwnerIdentity } from "./platformOwner";
 
 export const authRouter = Router();
 
@@ -195,6 +196,7 @@ authRouter.get("/me", async (req: Request, res: Response) => {
       role: user.role,
       tenantId: user.tenantId,
       permissions,
+      isPlatformOwner: isPlatformOwnerIdentity({ id: user.id, role: user.role }),
       status: user.status,
     });
   } catch {
@@ -211,9 +213,14 @@ authRouter.post("/check-access", async (req: Request, res: Response) => {
     if (!payload) return res.status(401).json({ allowed: false });
     const route = typeof req.body?.route === "string" ? req.body.route : "";
     if (!route.startsWith("/")) return res.status(400).json({ allowed: false });
-    const allowed = await checkRouteAccess(payload.role, route, payload.tenantId);
+    const allowed = await checkRouteAccess(payload.role, route, payload.tenantId, payload.userId);
     const permissions = await getUserPermissions(payload.role, payload.tenantId);
-    return res.json({ allowed, permissions, role: payload.role });
+    return res.json({
+      allowed,
+      permissions,
+      role: payload.role,
+      isPlatformOwner: isPlatformOwnerIdentity({ id: payload.userId, role: payload.role }),
+    });
   } catch {
     return res.status(500).json({ allowed: false });
   }

@@ -184,6 +184,25 @@ export const customers = pgTable("customers", {
 });
 export type Customer = typeof customers.$inferSelect;
 
+// Explicit account-to-customer relation for the external beneficiary portal.
+// Customer data is never inferred from a request parameter or an email match.
+export const externalCustomerAccess = pgTable("external_customer_access", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  customerId: integer("customer_id").notNull(),
+  userId: integer("user_id").notNull(),
+  accessState: varchar("access_state", { length: 16 }).notNull().default("ACTIVE"),
+  grantedBy: integer("granted_by").notNull(),
+  grantedAt: bigint("granted_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+  revokedBy: integer("revoked_by"),
+  revokedAt: bigint("revoked_at", { mode: "number" }),
+  createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+  updatedAt: bigint("updated_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+}, table => [
+  uniqueIndex("external_customer_access_unique_assignment").on(table.tenantId, table.customerId, table.userId),
+  index("external_customer_access_active_user_idx").on(table.tenantId, table.userId, table.customerId),
+]);
+
 // ── Shipments ──
 export const shipments = pgTable("shipments", {
   id: integer("id").generatedAlwaysAsIdentity().primaryKey(),

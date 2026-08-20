@@ -222,7 +222,11 @@ describe("App.tsx Route Protection", () => {
     // is the landing surface for an authenticated session and is additionally
     // gated server-side, where every figure it displays comes from a
     // tenant-scoped procedure that refuses an unauthenticated caller.
-    const unexpected = unguarded.filter((p) => p !== "dashboard");
+    // `/m/client` is not a tenant operational module: AppContent requires an
+    // authenticated session and externalCustomerPortal requires one explicit,
+    // active account-to-customer relation before returning any row.
+    const independentlyGuarded = new Set(["m/client"]);
+    const unexpected = unguarded.filter((p) => p !== "dashboard" && !independentlyGuarded.has(p));
     expect(unexpected, `unguarded routes: ${unexpected.join(", ")}`).toEqual([]);
   });
 

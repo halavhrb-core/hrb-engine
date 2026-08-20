@@ -44,6 +44,11 @@ const INTENTIONALLY_UNMAPPED = new Set<string>([
   "*",
   // Index route of the authenticated shell, mapped as "/".
   "",
+  // External beneficiary portal. It is authenticated by AppContent and its data
+  // route enforces tenant + explicit account-to-customer access; it must not be
+  // classified as the tenant's fleet permission.
+  "m/client",
+  "client",
 ]);
 
 function extractRoutedPaths(source: string): string[] {

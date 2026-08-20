@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 interface RouteGuardProps {
   children?: React.ReactNode;
   moduleCode?: ModuleCode;
+  platformOwnerOnly?: boolean;
 }
 
 function StateCard({ title, message, action }: { title: string; message: string; action?: () => void }) {
@@ -32,10 +33,10 @@ function StateCard({ title, message, action }: { title: string; message: string;
  * 1) tenant package activation, and 2) server-authoritative RBAC permission.
  * It can wrap a single page or act as a parent route through <Outlet />.
  */
-export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
+export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
-    enabled: Boolean(moduleCode),
+    enabled: Boolean(moduleCode || platformOwnerOnly),
     staleTime: 60_000,
     retry: 1,
   });
@@ -44,7 +45,7 @@ export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
     { staleTime: 15_000, retry: 1 },
   );
 
-  if ((moduleCode && modulesQuery.isLoading) || accessQuery.isLoading) {
+  if ((moduleCode || platformOwnerOnly) && modulesQuery.isLoading || accessQuery.isLoading) {
     return (
       <div className="flex h-40 items-center justify-center">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -52,7 +53,7 @@ export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
     );
   }
 
-  if (moduleCode && modulesQuery.isError) {
+  if ((moduleCode || platformOwnerOnly) && modulesQuery.isError) {
     return (
       <StateCard
         title="تعذر التحقق من حزم المؤسسة"
@@ -68,6 +69,15 @@ export default function RouteGuard({ children, moduleCode }: RouteGuardProps) {
         title="تعذر التحقق من الصلاحية"
         message="فشل الاتصال بخدمة الصلاحيات، ولذلك لم يُفتح المسار احترازيًا."
         action={() => accessQuery.refetch()}
+      />
+    );
+  }
+
+  if (platformOwnerOnly && modulesQuery.data?.access.isPlatformOwner !== true) {
+    return (
+      <StateCard
+        title="هذه منطقة مالك منصة HRB"
+        message="إدارة المؤسسة لا تمنح صلاحية تشغيل المنصة أو الوصول إلى مستأجرين آخرين."
       />
     );
   }

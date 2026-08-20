@@ -12,6 +12,7 @@
     "test": "vitest run",
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
+    "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {

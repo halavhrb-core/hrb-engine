@@ -78,6 +78,16 @@ describe("route integrity", () => {
     ).toEqual([]);
   });
 
+  it("keeps the beneficiary portal outside the tenant dashboard guard", () => {
+    expect(appSource).toContain('<Route path="m/client" element={<ClientView />} />');
+    expect(appSource).not.toContain('<Route path="m/client" element={<ClientView />} />\n          </Route>');
+  });
+
+  it("redirects legacy accounting sector addresses to the canonical accounting workspace", () => {
+    expect(appSource).toContain('<Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />');
+    expect(appSource).toContain('<Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />');
+  });
+
   it("does not mistake the SPA catch-all for a valid business route", () => {
     expect(patterns).not.toContain("/*");
     expect(resolvesToConcreteRoute("/this-route-does-not-exist", patterns)).toBe(false);

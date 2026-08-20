@@ -81,13 +81,24 @@ import { auditLogsRouter } from './routers/auditLogs';
 import { auditLogRouter } from './routers/auditLog';
 import { auditReadinessRouter } from "./routers/auditReadiness";
 import { matchingRouter } from "./routers/matching";
+import { externalCustomerAccessRouter, externalCustomerPortalRouter } from "./routers/externalCustomerPortal";
+import { isPlatformOwnerIdentity } from "./auth/platformOwner";
 
 export const appRouter = router({
   auditReadiness: auditReadinessRouter,
   matching: matchingRouter,
+  externalCustomerPortal: externalCustomerPortalRouter,
+  externalCustomerAccess: externalCustomerAccessRouter,
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query(opts => opts.ctx.user),
+    me: publicProcedure.query(opts => {
+      if (!opts.ctx.user) return null;
+      return {
+        ...opts.ctx.user,
+        // Boolean capability only; the private owner allow-list never leaves the server.
+        isPlatformOwner: isPlatformOwnerIdentity({ id: opts.ctx.user.id, role: opts.ctx.user.role }),
+      };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });

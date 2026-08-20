@@ -19,7 +19,7 @@ describe("auth route security invariants", () => {
   });
 
   it("uses the canonical fail-closed route permission resolver", () => {
-    expect(routerSource).toContain("checkRouteAccess(payload.role, route, payload.tenantId)");
+    expect(routerSource).toContain("checkRouteAccess(payload.role, route, payload.tenantId, payload.userId)");
     expect(routerSource).not.toContain('permissions.includes("*")');
   });
 

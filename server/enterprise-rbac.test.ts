@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getModuleForRoute, getUserPermissions, hasAnyPermission, hasPermission, RBAC_MODULES } from "./auth/rbac";
+import { checkRouteAccess, getModuleForRoute, getUserPermissions, hasAnyPermission, hasPermission, RBAC_MODULES } from "./auth/rbac";
 
 describe("enterprise RBAC route mapping", () => {
   it("maps physical locations independently from sectors", () => {
@@ -29,6 +29,19 @@ describe("enterprise RBAC route mapping", () => {
 
   it("grants the signed platform-admin role only the explicit permission catalog", async () => {
     await expect(getUserPermissions("admin", "tenant-without-seed")).resolves.toEqual([...RBAC_MODULES]);
+  });
+
+  it("rejects a tenant administrator from global control URLs while admitting only the configured owner", async () => {
+    const previous = process.env.PLATFORM_OWNER_USER_IDS;
+    process.env.PLATFORM_OWNER_USER_IDS = "42";
+    try {
+      await expect(checkRouteAccess("admin", "/admin/platform-monitor", "burq-ghaith", 7)).resolves.toBe(false);
+      await expect(checkRouteAccess("admin", "/admin/platform-monitor", "burq-ghaith", 42)).resolves.toBe(true);
+      await expect(checkRouteAccess("admin", "/admin/users", "burq-ghaith", 7)).resolves.toBe(true);
+    } finally {
+      if (previous === undefined) delete process.env.PLATFORM_OWNER_USER_IDS;
+      else process.env.PLATFORM_OWNER_USER_IDS = previous;
+    }
   });
 
   it("rejects wildcard and unknown permission names", () => {

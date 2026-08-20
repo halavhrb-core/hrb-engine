@@ -12,6 +12,7 @@ import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
 import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 type TenantRow = typeof tenants.$inferSelect;
@@ -91,7 +92,12 @@ function tenantSummary(tenant: TenantRow) {
 
 function publicTenantConfiguration(
   tenant: TenantRow,
-  access: { role: string; permissions: string[] },
+  access: {
+    role: string;
+    permissions: string[];
+    isPlatformOwner: boolean;
+    shell: "PLATFORM_OWNER" | "TENANT_ADMIN" | "TENANT_USER";
+  },
 ) {
   return {
     tenant: {
@@ -107,10 +113,23 @@ function publicTenantConfiguration(
   };
 }
 
-async function accessForUser(role: string, tenantRef?: string | null) {
+async function accessForUser(
+  role: string,
+  tenantRef?: string | null,
+  userId?: number,
+): Promise<{
+  role: string;
+  permissions: string[];
+  isPlatformOwner: boolean;
+  shell: "PLATFORM_OWNER" | "TENANT_ADMIN" | "TENANT_USER";
+}> {
+  const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
   return {
     role,
     permissions: await getUserPermissions(role, tenantRef || "default"),
+    isPlatformOwner,
+    // The browser receives only this boolean; the server allow-list is never exposed.
+    shell: isPlatformOwner ? "PLATFORM_OWNER" : role === "admin" ? "TENANT_ADMIN" : "TENANT_USER",
   };
 }
 
@@ -143,7 +162,7 @@ export const modulesRouter = router({
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
-    const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
     return publicTenantConfiguration(tenant, access);
   }),
 
@@ -170,7 +189,7 @@ export const modulesRouter = router({
       }
 
       const tenant = await findTenantById(db, input.tenantId);
-      const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
       return publicTenantConfiguration(tenant, access);
     }),
 
@@ -198,6 +217,7 @@ export const modulesRouter = router({
         ctx.user.role,
         input.route,
         ctx.user.tenantId || "default",
+        ctx.user.id,
       );
 
       return { allowed, module };
@@ -251,7 +271,7 @@ export const modulesRouter = router({
         auditStatus: "success",
       });
 
-      const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
       return {
         ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access),
         success: true as const,

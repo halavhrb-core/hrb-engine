@@ -27,7 +27,10 @@ export interface NavigationItem {
   label: string;
   requiredModule: ModuleCode;
   requiredPermissions?: readonly string[];
+  /** Tenant-local administration, such as users and roles. */
   adminOnly?: boolean;
+  /** Global HRB control plane: requires server-issued platform-owner capability. */
+  platformOwnerOnly?: boolean;
 }
 
 export interface NavigationGroup {
@@ -41,6 +44,7 @@ export interface NavigationContext {
   enabledModules: readonly ModuleCode[];
   permissions: readonly string[];
   role?: string | null;
+  isPlatformOwner?: boolean;
 }
 
 /**
@@ -160,21 +164,22 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "reports", path: "/reports", label: "التقارير", requiredModule: "reports", requiredPermissions: ["reports"] },
       { id: "reports-center", path: "/reports/center", label: "مركز التقارير التنفيذي", requiredModule: "reports", requiredPermissions: ["reports"] },
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
-      { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "platform-owner", path: "/admin/platform", label: "بوابة مالك HRB", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "users", path: "/admin/users", label: "المستخدمون", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "roles", path: "/admin/roles", label: "الأدوار والصلاحيات", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
       { id: "audit", path: "/admin/audit-log", label: "سجل التدقيق", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "command-center", path: "/admin/command-center", label: "غرفة القيادة ⚡", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "root-command", path: "/command", label: "مركز القيادة السيادي", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "platform-monitor", path: "/admin/platform-monitor", label: "مراقب المنصة", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "readiness-overview", path: "/admin/readiness-overview", label: "نظرة الجاهزية", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "agent-console", path: "/admin/agent-console", label: "وحدة تحكم الوكيل", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "source-manager", path: "/admin/source-manager", label: "مدير المصادر", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
-      { id: "ai-sector", path: "/sectors/ai", label: "منسّق الذكاء الاصطناعي", requiredModule: "admin", requiredPermissions: ["admin"], adminOnly: true },
+      { id: "command-center", path: "/admin/command-center", label: "غرفة القيادة ⚡", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "root-command", path: "/command", label: "مركز القيادة السيادي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "platform-monitor", path: "/admin/platform-monitor", label: "مراقب المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "readiness-overview", path: "/admin/readiness-overview", label: "نظرة الجاهزية", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "agent-console", path: "/admin/agent-console", label: "وحدة تحكم الوكيل", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "source-manager", path: "/admin/source-manager", label: "مدير المصادر", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "ai-sector", path: "/sectors/ai", label: "منسّق الذكاء الاصطناعي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "settings", path: "/settings", label: "الإعدادات", requiredModule: "settings", requiredPermissions: ["settings"] },
       { id: "activity-log", path: "/settings/activity-log", label: "سجل النشاط", requiredModule: "settings", requiredPermissions: ["settings"] },
-      { id: "ai-providers", path: "/settings/ai-providers", label: "مزوّدو الذكاء الاصطناعي", requiredModule: "settings", requiredPermissions: ["settings"] },
-      { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "ربط Microsoft", requiredModule: "settings", requiredPermissions: ["settings"] },
+      { id: "ai-providers", path: "/settings/ai-providers", label: "مزوّدو الذكاء الاصطناعي", requiredModule: "settings", requiredPermissions: ["settings"], platformOwnerOnly: true },
+      { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "ربط Microsoft", requiredModule: "settings", requiredPermissions: ["settings"], platformOwnerOnly: true },
     ],
   },
 ] as const;
@@ -189,11 +194,13 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
   const enabledModules = new Set<ModuleCode>(context.enabledModules);
   const permissions = new Set(context.permissions);
   const isAdmin = context.role === "admin";
+  const isPlatformOwner = context.isPlatformOwner === true;
 
   return ENTERPRISE_NAVIGATION.map(group => ({
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
+      if (item.platformOwnerOnly && !isPlatformOwner) return false;
       if (item.adminOnly && !isAdmin && !permissions.has("*")) return false;
       return canUsePermission(item, permissions, isAdmin);
     }),

@@ -65,8 +65,10 @@ describe("operational route contract", () => {
     expect(getModuleForRoute("/command")).toBe("admin");
     expect(getModuleForRoute("/sectors/ai/logistics")).toBe("admin");
     expect(getModuleForRoute("/sectors/audit-readiness")).toBe("accounting");
-    expect(getModuleForRoute("/m/client")).toBe("fleet");
-    expect(getModuleForRoute("/client")).toBe("fleet");
+    // The beneficiary portal is not a fleet workspace. It is guarded by the
+    // authenticated externalCustomerPortal procedure and an explicit customer link.
+    expect(getModuleForRoute("/m/client")).toBe("unknown");
+    expect(getModuleForRoute("/client")).toBe("unknown");
     expect(getModuleForRoute("/sectors/maintenance")).toBe("inventory");
   });
 });

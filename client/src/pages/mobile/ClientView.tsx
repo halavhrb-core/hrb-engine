@@ -43,8 +43,16 @@ export default function ClientView() {
   const [trackingInput, setTrackingInput] = useState('');
   const [appliedSearch, setAppliedSearch] = useState('');
 
-  const shipmentsQuery = trpc.shipments.list.useQuery(
+  const overviewQuery = trpc.externalCustomerPortal.overview.useQuery(undefined, {
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const shipmentsQuery = trpc.externalCustomerPortal.listShipments.useQuery(
     { page: 1, limit: 20, ...(appliedSearch ? { search: appliedSearch } : {}) },
+    { retry: false, refetchOnWindowFocus: false },
+  );
+  const invoicesQuery = trpc.externalCustomerPortal.listInvoices.useQuery(
+    { page: 1, limit: 5 },
     { retry: false, refetchOnWindowFocus: false },
   );
 
@@ -58,8 +66,10 @@ export default function ClientView() {
     <div className="min-h-screen bg-background" dir="rtl">
       {/* Header */}
       <header className="bg-primary text-primary-foreground p-4">
-        <h1 className="text-lg font-bold">تتبع شحناتي</h1>
-        <p className="text-xs text-primary-foreground/70 mt-1">بوابة العميل — HRB</p>
+        <h1 className="text-lg font-bold">مساحة خدماتي</h1>
+        <p className="text-xs text-primary-foreground/70 mt-1">
+          {overviewQuery.data?.customer.name ? `مرحبًا ${overviewQuery.data.customer.name}` : "بوابة المستفيد — HRB"}
+        </p>
       </header>
 
       {/* Tracking Search */}
@@ -149,6 +159,32 @@ export default function ClientView() {
           })
         )}
       </div>
+
+      <section className="px-4 pb-8" aria-labelledby="invoices-heading">
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 id="invoices-heading" className="font-semibold text-foreground">فواتيري المسموحة</h2>
+          {!invoicesQuery.isLoading && !invoicesQuery.isError ? (
+            <span className="text-xs text-muted-foreground">{invoicesQuery.data?.total ?? 0}</span>
+          ) : null}
+        </div>
+        {invoicesQuery.isError ? (
+          <p className="rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">لا توجد فاتورة متاحة للعرض أو لم يُعتمد الوصول بعد.</p>
+        ) : invoicesQuery.data?.data.length ? (
+          <div className="space-y-2">
+            {invoicesQuery.data.data.map(invoice => (
+              <div key={invoice.id} className="rounded-xl border border-border bg-card p-3 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="font-medium">{invoice.invoiceNumber}</span>
+                  <span className="text-xs text-muted-foreground">{invoice.status}</span>
+                </div>
+                <p className="mt-1 text-xs text-muted-foreground">المبلغ: {invoice.amount ?? "—"} ر.س</p>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="rounded-xl bg-muted/30 p-3 text-sm text-muted-foreground">لا توجد فواتير مرتبطة بحسابك.</p>
+        )}
+      </section>
     </div>
   );
 }

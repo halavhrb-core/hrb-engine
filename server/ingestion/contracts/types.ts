@@ -1,4 +1,4 @@
-export type SectorCode = 'SPARE_PARTS' | 'GROCERY' | 'LOGISTICS';
+export type SectorCode = 'SPARE_PARTS' | 'GROCERY' | 'LOGISTICS' | 'MANUFACTURING' | 'AGRICULTURE';
 
 export type MappingRuleTemplate = {
   entityType: string;
@@ -10,7 +10,7 @@ export type MappingRuleTemplate = {
 
 export type CanonicalWrite = {
   targetEntityType: string;
-  table: 'spare_parts' | 'grocery_items' | 'shipments' | 'trip_events' | 'cold_chain_profiles' | 'delivery_evidence' | 'payments';
+  table: 'spare_parts' | 'grocery_items' | 'shipments' | 'trip_events' | 'cold_chain_profiles' | 'delivery_evidence' | 'payments' | 'manufacturing_products' | 'production_batches' | 'farm_fields' | 'crop_cycles';
   // Allowlisted columns only. No dynamic table or arbitrary payload key reaches SQL.
   columns: readonly string[];
 };

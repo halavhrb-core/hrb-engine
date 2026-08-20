@@ -46,6 +46,7 @@ describeDb("DECISION_PULSE + TRUST_LEDGER — live PostgreSQL", () => {
   afterAll(async () => {
     // trust_ledger_entries are intentionally append-only and the test database is disposable.
     if (db && owner && nonOwner) {
+      await db.execute(sql`DELETE FROM owner_execution_requests WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_proposals WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_gate_runs WHERE tenant_id = ${tenantId}`);
       await db.execute(sql`DELETE FROM decision_pulse_cases WHERE tenant_id = ${tenantId}`);
@@ -91,6 +92,20 @@ describeDb("DECISION_PULSE + TRUST_LEDGER — live PostgreSQL", () => {
     const approved = await caller.decisionPulse.decide({ decisionId: created.decisionId, action: "APPROVE_READ_ONLY", reason: "أوافق على فحص قراءة فقط محدود بالمصادر وبلا أي إرسال خارجي." });
     expect(approved.status).toBe("APPROVED");
     expect(approved.dispatch).toBe("NOT_PERFORMED");
+    expect(approved.linkedExecutionRequestId).toMatch(/^[0-9a-f-]{36}$/i);
+    expect(approved.nextRequiredAction).toBe("INDEPENDENT_EXECUTION_APPROVAL_REQUIRED");
+
+    const linkedReceipt = await caller.ownerExecution.getReceipt({ requestId: approved.linkedExecutionRequestId! });
+    expect(linkedReceipt.status).toBe("AWAITING_APPROVAL");
+    expect(linkedReceipt.decision_id).toBe(created.decisionId);
+    expect(linkedReceipt.independent_approval_at).toBeNull();
+
+    // A second bridge approval may update the request state, but it cannot execute
+    // while the server-side n8n channel is not configured.
+    const afterIndependentApproval = await caller.ownerExecution.approveAndDispatch({ requestId: approved.linkedExecutionRequestId! });
+    expect(afterIndependentApproval.status).toBe("BLOCKED");
+    expect(afterIndependentApproval.error_code).toBe("N8N_EXECUTION_NOT_READY");
+    expect(afterIndependentApproval.independent_approval_at).toBeTruthy();
 
     const ledger = await db!.execute(sql`
       SELECT sequence_no, entry_hash, previous_entry_hash FROM trust_ledger_entries

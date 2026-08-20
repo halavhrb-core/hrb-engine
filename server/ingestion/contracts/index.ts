@@ -1,15 +1,19 @@
 import { groceryContract, groceryPaymentContract } from './grocery.contract';
 import { coldChainProfileContract, deliveryEvidenceContract, logisticsContract, tripEventContract } from './logistics.contract';
 import { sparePartsContract } from './spare-parts.contract';
+import { manufacturingProductContract, productionBatchContract } from './manufacturing.contract';
+import { cropCycleContract, farmFieldContract } from './agriculture.contract';
 import type { SectorCode, SectorDataContract } from './types';
 
 const contracts: Record<SectorCode, readonly SectorDataContract[]> = {
   SPARE_PARTS: [sparePartsContract],
   GROCERY: [groceryContract, groceryPaymentContract],
   LOGISTICS: [logisticsContract, tripEventContract, coldChainProfileContract, deliveryEvidenceContract],
+  MANUFACTURING: [manufacturingProductContract, productionBatchContract],
+  AGRICULTURE: [farmFieldContract, cropCycleContract],
 };
 
-export { coldChainProfileContract, deliveryEvidenceContract, groceryContract, groceryPaymentContract, logisticsContract, sparePartsContract, tripEventContract };
+export { coldChainProfileContract, deliveryEvidenceContract, groceryContract, groceryPaymentContract, logisticsContract, sparePartsContract, tripEventContract, manufacturingProductContract, productionBatchContract, farmFieldContract, cropCycleContract };
 export { optionalFiniteNumber, optionalNumber, requireNonNegativeInteger, requireString } from './types';
 export type { CanonicalWrite, MappingRuleTemplate, SectorCode, SectorDataContract } from './types';
 

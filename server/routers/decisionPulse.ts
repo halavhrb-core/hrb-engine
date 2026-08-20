@@ -146,6 +146,26 @@ function proposalB(question: string, agentName: string, evidenceCount: number, r
   };
 }
 
+async function createIndependentExecutionRequest(args: {
+  db: any;
+  decisionId: string;
+  tenantId: string;
+  ownerUserId: number;
+  decisionSummary: string;
+}) {
+  const requestId = randomUUID();
+  const task = `Decision Pulse read-only verification for approved decision ${args.decisionId}: ${redactForOwner(args.decisionSummary, 400)}`;
+  const taskSha = sha256({ task, decision_id: args.decisionId, tenant_id: args.tenantId });
+  await args.db.execute(sql`
+    INSERT INTO owner_execution_requests
+      (request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256, linked_at, receipt)
+    VALUES
+      (${requestId}, ${args.tenantId}, ${args.decisionId}, ${args.ownerUserId}, 'READ_ONLY', 'AWAITING_APPROVAL', ${task}, ${taskSha}, now(),
+       ${JSON.stringify({ policy: "HRB_TWO_KEY_APPROVAL_V1", source: "decision_pulse", automatic_link: "CREATED_NOT_DISPATCHED", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
+  `);
+  return { requestId, taskSha };
+}
+
 async function loadCase(db: any, decisionId: string, tenantId: string) {
   const result = await db.execute(sql`
     SELECT decision_id, tenant_id, requested_by, domain, requested_agent_id, request_summary,
@@ -312,14 +332,36 @@ export const decisionPulseRouter = router({
       SET status = ${nextStatus}, owner_decision_reason = ${redactForOwner(input.reason, 1000)}, owner_decided_at = now(), updated_at = now()
       WHERE decision_id = ${input.decisionId} AND tenant_id = ${tenantId} AND status = 'AWAITING_OWNER'
     `);
+    const linkedExecution = input.action === "APPROVE_READ_ONLY"
+      ? await createIndependentExecutionRequest({
+          db,
+          decisionId: input.decisionId,
+          tenantId,
+          ownerUserId: Number(ctx.user.id),
+          decisionSummary: String(decision.request_summary),
+        })
+      : null;
     await appendTrustLedgerEntry(db, {
       tenantId, chainId, subjectType: "decision_pulse_case", subjectId: input.decisionId,
       eventType: input.action === "APPROVE_READ_ONLY" ? "OWNER_APPROVED_READ_ONLY" : "OWNER_REJECTED",
       actorKind: "USER", actorId: String(ctx.user.id), dataClassification: "INTERNAL_SANITIZED", sourceRefs: [],
-      payload: { decision: input.action, reason_sha256: sha256(input.reason), dispatch: "NOT_PERFORMED" },
+      payload: {
+        decision: input.action,
+        reason_sha256: sha256(input.reason),
+        linked_execution_request_id: linkedExecution?.requestId ?? null,
+        linked_execution_task_sha256: linkedExecution?.taskSha ?? null,
+        dispatch: "NOT_PERFORMED",
+        second_independent_approval: linkedExecution ? "REQUIRED" : "NOT_APPLICABLE",
+      },
     });
     await recordAuditEvent({ action: "decision_pulse_owner_decision", entityType: "decision_pulse_case", entityId: input.decisionId, userId: ctx.user.id,
-      metadata: { action: input.action, dispatch: "NOT_PERFORMED" } });
-    return { decisionId: input.decisionId, status: nextStatus, dispatch: "NOT_PERFORMED" as const };
+      metadata: { action: input.action, linkedExecutionRequestId: linkedExecution?.requestId ?? null, dispatch: "NOT_PERFORMED" } });
+    return {
+      decisionId: input.decisionId,
+      status: nextStatus,
+      linkedExecutionRequestId: linkedExecution?.requestId ?? null,
+      dispatch: "NOT_PERFORMED" as const,
+      nextRequiredAction: linkedExecution ? "INDEPENDENT_EXECUTION_APPROVAL_REQUIRED" as const : "NONE" as const,
+    };
   }),
 });

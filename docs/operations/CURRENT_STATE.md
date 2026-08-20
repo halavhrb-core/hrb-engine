@@ -520,3 +520,21 @@ This is a platform access boundary, not a new defect in HRB code, the corrected 
 | تطبيق migration 0031 والنشر على HRB705 | غير منفذ | يتطلب مسار النشر الكنسي وإثبات SHA parity مستقلًا |
 
 التفاصيل والحدود المقصودة: `docs/operations/DECISION_PULSE_TRUST_LEDGER_GATE_EVIDENCE_20260820.md`.
+
+## Independent approval bridge and sector intake extension — local gate — 2026-08-20
+
+تم توسيع جسر التنفيذ المنفصل بحيث ينشئ اعتماد `Decision Pulse` للقراءة فقط طلب تنفيذ **مرتبطًا** في حالة `AWAITING_APPROVAL`، لكنه لا يرسله. يلزم تأكيد ثان مستقل من المالك عبر `ownerExecution.approveAndDispatch` قبل أن تستطيع القناة الخادمية محاولة الإرسال. إذا لم تكن قناة `HRB_OWNER_EXECUTION_N8N_*` جاهزة، ينتهي الطلب بـ`N8N_EXECUTION_NOT_READY` دون استدعاء خارجي.
+
+كما أضيفت عقود استقبال موحدة لقطاعي التصنيع والزراعة فوق `Ingestion Core` نفسه، وليس عبر آليات قطاعية منفصلة. يغطي الأساس الحالي منتجات التصنيع ودفعات الإنتاج وحقول المزرعة ودورات المحاصيل، مع تسلسل: `stage → dry-run → human approval → apply → reconcile → rollback`. لا توجد بيانات عميل أو اتصال مصدر حي ضمن هذه البوابة.
+
+| البوابة | الحالة | الدليل |
+|---|---|---|
+| ربط اعتماد القرار بطلب تنفيذ مستقل | PASS محليًا | `0032_decision_execution_independent_approval.sql` واختبار `decision-pulse-trust-ledger.db.test.ts` |
+| منع الإرسال قبل الموافقة المستقلة الثانية | PASS محليًا | الطلب المرتبط يبدأ `AWAITING_APPROVAL`؛ اعتماد القرار يعيد `dispatch=NOT_PERFORMED` |
+| عقود وجداول التصنيع والزراعة | PASS محليًا | `0033_manufacturing_agriculture_intake_foundation.sql` |
+| E2E للتصنيع والزراعة | PASS محليًا | `2/2` في `ingestion-core.manufacturing-agriculture.db.test.ts` |
+| حزمة العزل والقرار والجسر والاستقبال | PASS محليًا | `13/13` اختبارًا على 6 ملفات PostgreSQL اختبارية |
+| فحص النوع وبناء الإنتاج | PASS محليًا | `pnpm check` و`pnpm build` |
+| تطبيق migrations 0032/0033 أو النشر على HRB705 | غير منفذ | يحتاج قناة النشر الكنسية وإثبات SHA/health حي |
+
+واجهة المالك تعرض الآن حالة الربط الفعلية للقطاعات الخمسة من `ingestion.sectorReadiness`. الحالة لا تدّعي اتصال عميل: `NO_CLIENT_BATCH` تعني عدم وجود دفعة عميل، و`VERIFIED_BATCH_PRESENT` لا تظهر إلا عند وجود دفعة مقبولة فعليًا ضمن المستأجر.

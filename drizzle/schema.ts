@@ -2305,3 +2305,69 @@ export type TrustLedgerEntry = typeof trustLedgerEntries.$inferSelect;
 export type DecisionPulseCase = typeof decisionPulseCases.$inferSelect;
 export type DecisionPulseGateRun = typeof decisionPulseGateRuns.$inferSelect;
 export type DecisionPulseProposal = typeof decisionPulseProposals.$inferSelect;
+
+// ── Manufacturing and agriculture intake foundation ─────────────────────────
+export const manufacturingProducts = pgTable('manufacturing_products', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  sku: varchar('sku', { length: 128 }).notNull(),
+  name: varchar('name', { length: 256 }).notNull(),
+  category: varchar('category', { length: 128 }),
+  unit: varchar('unit', { length: 32 }).notNull().default('piece'),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex('manufacturing_products_tenant_sku_uq').on(table.tenantId, table.sku),
+  index('manufacturing_products_tenant_active_idx').on(table.tenantId, table.isActive, table.category),
+]);
+
+export const productionBatches = pgTable('production_batches', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  batchCode: varchar('batch_code', { length: 128 }).notNull(),
+  productId: integer('product_id').notNull(),
+  plannedQuantity: numeric('planned_quantity', { precision: 14, scale: 3 }),
+  producedQuantity: numeric('produced_quantity', { precision: 14, scale: 3 }),
+  status: varchar('status', { length: 32 }).notNull().default('PLANNED'),
+  startedAt: timestamp('started_at', { withTimezone: true }),
+  completedAt: timestamp('completed_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex('production_batches_tenant_batch_uq').on(table.tenantId, table.batchCode),
+  index('production_batches_tenant_status_idx').on(table.tenantId, table.status, table.createdAt),
+]);
+
+export const farmFields = pgTable('farm_fields', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  fieldCode: varchar('field_code', { length: 128 }).notNull(),
+  name: varchar('name', { length: 256 }).notNull(),
+  region: varchar('region', { length: 128 }),
+  areaHectares: numeric('area_hectares', { precision: 12, scale: 3 }),
+  irrigationType: varchar('irrigation_type', { length: 32 }),
+  isActive: boolean('is_active').notNull().default(true),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex('farm_fields_tenant_code_uq').on(table.tenantId, table.fieldCode),
+  index('farm_fields_tenant_active_idx').on(table.tenantId, table.isActive, table.region),
+]);
+
+export const cropCycles = pgTable('crop_cycles', {
+  id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
+  tenantId: varchar('tenant_id', { length: 64 }).notNull(),
+  cycleCode: varchar('cycle_code', { length: 128 }).notNull(),
+  fieldId: integer('field_id').notNull(),
+  cropType: varchar('crop_type', { length: 128 }).notNull(),
+  cultivationMode: varchar('cultivation_mode', { length: 32 }).notNull(),
+  plantedAt: date('planted_at'),
+  expectedHarvestAt: date('expected_harvest_at'),
+  status: varchar('status', { length: 32 }).notNull().default('PLANNED'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex('crop_cycles_tenant_cycle_uq').on(table.tenantId, table.cycleCode),
+  index('crop_cycles_tenant_status_idx').on(table.tenantId, table.status, table.cropType),
+]);

@@ -6,6 +6,7 @@ import { platformOwnerProcedure, router } from "../_core/trpc";
 import { assertExternalTextAllowed, detectSensitiveData } from "../_core/privacyGate";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
+import { resolveTenantId } from "../_core/tenant";
 
 export const PROVIDER_CAPABILITY_STATES = [
   "CONNECTED",
@@ -21,6 +22,8 @@ type RequestStatus = "QUEUED" | "AWAITING_APPROVAL" | "RUNNING" | "RETRYING" | "
 
 type RequestRow = {
   request_id: string;
+  tenant_id: string | null;
+  decision_id: string | null;
   owner_user_id: number;
   operation_class: OperationClass;
   status: RequestStatus;
@@ -35,6 +38,8 @@ type RequestRow = {
   receipt: Record<string, unknown>;
   created_at: string;
   approved_at: string | null;
+  linked_at: string | null;
+  independent_approval_at: string | null;
   dispatched_at: string | null;
   completed_at: string | null;
   updated_at: string;
@@ -89,6 +94,10 @@ function taskHash(task: string) {
 function safeReceipt(row: RequestRow) {
   return {
     request_id: row.request_id,
+    tenant_scope: row.tenant_id ? "SERVER_VERIFIED" : "LEGACY_UNSCOPED",
+    decision_id: row.decision_id,
+    linked_at: row.linked_at,
+    independent_approval_at: row.independent_approval_at,
     status: row.status,
     operation_class: row.operation_class,
     executor: row.provider ?? "NOT_DISPATCHED",
@@ -108,14 +117,14 @@ function safeReceipt(row: RequestRow) {
   };
 }
 
-async function loadRequest(requestId: string, ownerUserId: number): Promise<RequestRow> {
+async function loadRequest(requestId: string, ownerUserId: number, tenantId: string): Promise<RequestRow> {
   const db = await requireDb();
   const result = await db.execute(sql`
-    SELECT request_id, owner_user_id, operation_class, status, task_text, task_sha256,
+    SELECT request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256,
            provider, external_job_id, attempt_count, max_attempts, recovery_state,
-           error_code, receipt, created_at, approved_at, dispatched_at, completed_at, updated_at
+           error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
     FROM owner_execution_requests
-    WHERE request_id = ${requestId} AND owner_user_id = ${ownerUserId}
+    WHERE request_id = ${requestId} AND owner_user_id = ${ownerUserId} AND tenant_id = ${tenantId}
     LIMIT 1
   `);
   const row = result.rows[0] as RequestRow | undefined;
@@ -129,6 +138,19 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
   const enabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
   const db = await requireDb();
 
+  // Linked decisions require a separate execution-bridge confirmation; approval of
+  // Decision Pulse alone can only create this request, never dispatch it.
+  if (row.decision_id && !row.independent_approval_at) {
+    await db.execute(sql`
+      UPDATE owner_execution_requests
+      SET status = 'BLOCKED', error_code = 'INDEPENDENT_EXECUTION_APPROVAL_REQUIRED',
+          recovery_state = 'OWNER_SECOND_APPROVAL_REQUIRED', updated_at = now(),
+          receipt = ${JSON.stringify({ policy: "HRB_TWO_KEY_APPROVAL_V1", reason: "A linked decision requires an independent execution approval." })}::jsonb
+      WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+    `);
+    return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
+  }
+
   if (!endpoint || !token || !enabled) {
     await db.execute(sql`
       UPDATE owner_execution_requests
@@ -137,7 +159,7 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
           receipt = ${JSON.stringify({ provider_status: "AUTH_REQUIRED", reason: "Server-side n8n execution channel is not ready." })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
     `);
-    return loadRequest(row.request_id, ownerUserId);
+    return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
   }
 
   // The privacy gate blocks PII and requires the global external-processing
@@ -186,7 +208,7 @@ async function dispatchRequest(row: RequestRow, ownerUserId: number): Promise<Re
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
     `);
   }
-  return loadRequest(row.request_id, ownerUserId);
+  return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
 }
 
 export const ownerExecutionBridgeRouter = router({
@@ -196,6 +218,7 @@ export const ownerExecutionBridgeRouter = router({
   })),
 
   submit: platformOwnerProcedure.input(taskInput).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user as any);
     const sensitive = detectSensitiveData(input.task);
     if (sensitive.length) {
       throw new TRPCError({ code: "BAD_REQUEST", message: `أزل البيانات الشخصية أو الحساسة قبل حفظ الطلب: ${sensitive.join("، ")}` });
@@ -205,10 +228,10 @@ export const ownerExecutionBridgeRouter = router({
     const initialStatus: RequestStatus = input.operationClass === "EXECUTION" ? "AWAITING_APPROVAL" : "QUEUED";
     await db.execute(sql`
       INSERT INTO owner_execution_requests
-        (request_id, owner_user_id, operation_class, status, task_text, task_sha256, receipt)
+        (request_id, tenant_id, owner_user_id, operation_class, status, task_text, task_sha256, receipt)
       VALUES
-        (${requestId}, ${Number(ctx.user.id)}, ${input.operationClass}, ${initialStatus}, ${input.task}, ${taskHash(input.task)},
-         ${JSON.stringify({ policy: "HRB_OWNER_EXECUTION_V1", source: "owner_workspace", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
+        (${requestId}, ${tenantId}, ${Number(ctx.user.id)}, ${input.operationClass}, ${initialStatus}, ${input.task}, ${taskHash(input.task)},
+         ${JSON.stringify({ policy: "HRB_OWNER_EXECUTION_V1", source: "owner_workspace", tenant_scope: "SERVER_VERIFIED", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
     `);
     await recordAuditEvent({
       action: "owner_execution_requested",
@@ -217,11 +240,12 @@ export const ownerExecutionBridgeRouter = router({
       userId: ctx.user.id,
       metadata: { operationClass: input.operationClass, task_sha256: taskHash(input.task), status: initialStatus },
     });
-    return safeReceipt(await loadRequest(requestId, Number(ctx.user.id)));
+    return safeReceipt(await loadRequest(requestId, Number(ctx.user.id), tenantId));
   }),
 
   dispatchReadOnly: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
+    const tenantId = resolveTenantId(ctx.user as any);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
     if (row.operation_class !== "READ_ONLY") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "يتطلب الطلب التنفيذي بوابة الموافقة قبل الإرسال" });
     if (row.status !== "QUEUED" && row.status !== "RETRYING") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "حالة الطلب لا تسمح بالإرسال" });
     const receipt = safeReceipt(await dispatchRequest(row, Number(ctx.user.id)));
@@ -230,24 +254,27 @@ export const ownerExecutionBridgeRouter = router({
   }),
 
   approveAndDispatch: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
-    if (row.operation_class !== "EXECUTION" || row.status !== "AWAITING_APPROVAL") {
-      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لا يوجد طلب تنفيذي بانتظار موافقة المالك" });
+    const tenantId = resolveTenantId(ctx.user as any);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
+    const requiresIndependentApproval = row.operation_class === "EXECUTION" || (row.operation_class === "READ_ONLY" && Boolean(row.decision_id));
+    if (!requiresIndependentApproval || row.status !== "AWAITING_APPROVAL") {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لا يوجد طلب مرتبط أو تنفيذي بانتظار موافقة مستقلة من المالك" });
     }
     const db = await requireDb();
     await db.execute(sql`
       UPDATE owner_execution_requests
-      SET status = 'QUEUED', approved_at = now(), updated_at = now(), recovery_state = 'OWNER_APPROVED'
-      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
+      SET status = 'QUEUED', approved_at = now(), independent_approval_at = now(), updated_at = now(), recovery_state = 'OWNER_SECOND_APPROVAL_GRANTED'
+      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${tenantId}
     `);
-    const queued = await loadRequest(row.request_id, Number(ctx.user.id));
+    const queued = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     const receipt = safeReceipt(await dispatchRequest(queued, Number(ctx.user.id)));
     await recordAuditEvent({ action: "owner_execution_approved_and_dispatched", entityType: "owner_execution_request", entityId: row.request_id, userId: ctx.user.id, metadata: { status: receipt.status } });
     return receipt;
   }),
 
   retry: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
+    const tenantId = resolveTenantId(ctx.user as any);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
     if (!['FAILED', 'BLOCKED'].includes(row.status) || row.attempt_count >= row.max_attempts) {
       throw new TRPCError({ code: "PRECONDITION_FAILED", message: "لا يسمح مسار الاسترداد بإعادة محاولة هذا الطلب" });
     }
@@ -257,22 +284,22 @@ export const ownerExecutionBridgeRouter = router({
       SET status = 'RETRYING', updated_at = now(), recovery_state = 'RETRY_REQUESTED'
       WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
     `);
-    const retried = await loadRequest(row.request_id, Number(ctx.user.id));
+    const retried = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     return safeReceipt(await dispatchRequest(retried, Number(ctx.user.id)));
   }),
 
   getReceipt: platformOwnerProcedure.input(requestInput).query(async ({ ctx, input }) =>
-    safeReceipt(await loadRequest(input.requestId, Number(ctx.user.id))),
+    safeReceipt(await loadRequest(input.requestId, Number(ctx.user.id), resolveTenantId(ctx.user as any))),
   ),
 
   recent: platformOwnerProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const result = await db.execute(sql`
-      SELECT request_id, owner_user_id, operation_class, status, task_text, task_sha256,
+      SELECT request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256,
              provider, external_job_id, attempt_count, max_attempts, recovery_state,
-             error_code, receipt, created_at, approved_at, dispatched_at, completed_at, updated_at
+             error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
       FROM owner_execution_requests
-      WHERE owner_user_id = ${Number(ctx.user.id)}
+      WHERE owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${resolveTenantId(ctx.user as any)}
       ORDER BY created_at DESC
       LIMIT 30
     `);

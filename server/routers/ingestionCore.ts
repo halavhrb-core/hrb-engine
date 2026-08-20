@@ -2,12 +2,12 @@ import { createHash, randomUUID } from 'crypto';
 import { TRPCError } from '@trpc/server';
 import { sql } from 'drizzle-orm';
 import { z } from 'zod';
-import { router, protectedProcedure } from '../_core/trpc';
+import { router, protectedProcedure, platformOwnerProcedure } from '../_core/trpc';
 import { resolveTenantId } from '../_core/tenant';
 import { getDb } from '../db';
-import { contractFor, contractForEntity, requireNonNegativeInteger, requireString, optionalFiniteNumber, optionalNumber, type SectorCode, type SectorDataContract } from '../ingestion/contracts';
+import { contractFor, contractForEntity, requireNonNegativeInteger, requireString, optionalFiniteNumber, optionalNumber, sectorContracts, type SectorCode, type SectorDataContract } from '../ingestion/contracts';
 
-const SECTORS = ['SPARE_PARTS', 'GROCERY', 'LOGISTICS'] as const;
+const SECTORS = ['SPARE_PARTS', 'GROCERY', 'LOGISTICS', 'MANUFACTURING', 'AGRICULTURE'] as const;
 const MAX_STAGE_RECORDS = 1_000;
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 
@@ -128,6 +128,62 @@ async function insertCanonicalRecord(tenantId: string, contract: SectorDataContr
       const existing = await tx.execute(sql`SELECT id FROM payments WHERE tenant_id = ${tenantId} AND external_id = ${externalId}`);
       return { targetId: Number((existing.rows as { id: number }[])[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
+    if (contract.canonicalWrite.table === 'manufacturing_products') {
+      const sku = requireString(payload.sku, 'sku').toUpperCase();
+      const name = requireString(payload.name, 'name');
+      const inserted = await tx.execute(sql`INSERT INTO manufacturing_products (tenant_id, sku, name, category, unit)
+        VALUES (${tenantId}, ${sku}, ${name}, ${typeof payload.category === 'string' ? payload.category : null}, ${typeof payload.unit === 'string' ? payload.unit : 'piece'})
+        ON CONFLICT (tenant_id, sku) DO NOTHING RETURNING id`);
+      const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
+      if (targetId) return { targetId, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing = await tx.execute(sql`SELECT id FROM manufacturing_products WHERE tenant_id = ${tenantId} AND sku = ${sku}`);
+      return { targetId: Number((existing.rows as { id: number }[])[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === 'production_batches') {
+      const batchCode = requireString(payload.batchCode, 'batchCode').toUpperCase();
+      const productSku = requireString(payload.productSku, 'productSku').toUpperCase();
+      const product = await tx.execute(sql`SELECT id FROM manufacturing_products WHERE tenant_id = ${tenantId} AND sku = ${productSku} LIMIT 1`);
+      const productId = Number((product.rows as { id?: number }[])[0]?.id ?? 0);
+      if (!productId) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'MANUFACTURING_PRODUCT_REFERENCE_NOT_FOUND' });
+      const status = typeof payload.status === 'string' ? payload.status.toUpperCase() : 'PLANNED';
+      if (!['PLANNED', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].includes(status)) throw new Error('INVALID_status');
+      const inserted = await tx.execute(sql`INSERT INTO production_batches (tenant_id, batch_code, product_id, planned_quantity, produced_quantity, status)
+        VALUES (${tenantId}, ${batchCode}, ${productId}, ${optionalNumber(payload.plannedQuantity, 'plannedQuantity')}, ${optionalNumber(payload.producedQuantity, 'producedQuantity')}, ${status})
+        ON CONFLICT (tenant_id, batch_code) DO NOTHING RETURNING id`);
+      const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
+      if (targetId) return { targetId, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing = await tx.execute(sql`SELECT id FROM production_batches WHERE tenant_id = ${tenantId} AND batch_code = ${batchCode}`);
+      return { targetId: Number((existing.rows as { id: number }[])[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === 'farm_fields') {
+      const fieldCode = requireString(payload.fieldCode, 'fieldCode').toUpperCase();
+      const name = requireString(payload.name, 'name');
+      const irrigationType = typeof payload.irrigationType === 'string' ? payload.irrigationType.toUpperCase() : null;
+      if (irrigationType && !['PIVOT', 'DRIP', 'FLOOD', 'OTHER'].includes(irrigationType)) throw new Error('INVALID_irrigationType');
+      const inserted = await tx.execute(sql`INSERT INTO farm_fields (tenant_id, field_code, name, region, area_hectares, irrigation_type)
+        VALUES (${tenantId}, ${fieldCode}, ${name}, ${typeof payload.region === 'string' ? payload.region : null}, ${optionalNumber(payload.areaHectares, 'areaHectares')}, ${irrigationType})
+        ON CONFLICT (tenant_id, field_code) DO NOTHING RETURNING id`);
+      const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
+      if (targetId) return { targetId, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing = await tx.execute(sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode}`);
+      return { targetId: Number((existing.rows as { id: number }[])[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === 'crop_cycles') {
+      const cycleCode = requireString(payload.cycleCode, 'cycleCode').toUpperCase();
+      const fieldCode = requireString(payload.fieldCode, 'fieldCode').toUpperCase();
+      const field = await tx.execute(sql`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode} LIMIT 1`);
+      const fieldId = Number((field.rows as { id?: number }[])[0]?.id ?? 0);
+      if (!fieldId) throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'FARM_FIELD_REFERENCE_NOT_FOUND' });
+      const cultivationMode = requireString(payload.cultivationMode, 'cultivationMode').toUpperCase();
+      if (!['CONTINUOUS', 'SEASONAL'].includes(cultivationMode)) throw new Error('INVALID_cultivationMode');
+      const inserted = await tx.execute(sql`INSERT INTO crop_cycles (tenant_id, cycle_code, field_id, crop_type, cultivation_mode, planted_at, expected_harvest_at)
+        VALUES (${tenantId}, ${cycleCode}, ${fieldId}, ${requireString(payload.cropType, 'cropType')}, ${cultivationMode}, ${typeof payload.plantedAt === 'string' ? payload.plantedAt : null}, ${typeof payload.expectedHarvestAt === 'string' ? payload.expectedHarvestAt : null})
+        ON CONFLICT (tenant_id, cycle_code) DO NOTHING RETURNING id`);
+      const targetId = Number((inserted.rows as { id?: number }[])[0]?.id ?? 0);
+      if (targetId) return { targetId, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing = await tx.execute(sql`SELECT id FROM crop_cycles WHERE tenant_id = ${tenantId} AND cycle_code = ${cycleCode}`);
+      return { targetId: Number((existing.rows as { id: number }[])[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
     const trackingNumber = requireString(payload.trackingNumber, 'trackingNumber').toUpperCase();
     const originCity = requireString(payload.originCity, 'originCity');
     const destinationCity = requireString(payload.destinationCity, 'destinationCity');
@@ -165,6 +221,14 @@ async function deleteCanonicalRecord(tenantId: string, targetEntityType: string,
             ? await db.execute(sql`DELETE FROM delivery_evidence WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
             : targetEntityType === 'PAYMENT'
               ? await db.execute(sql`DELETE FROM payments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
+              : targetEntityType === 'MANUFACTURING_PRODUCT'
+                ? await db.execute(sql`DELETE FROM manufacturing_products WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
+                : targetEntityType === 'PRODUCTION_BATCH'
+                  ? await db.execute(sql`DELETE FROM production_batches WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
+                  : targetEntityType === 'FARM_FIELD'
+                    ? await db.execute(sql`DELETE FROM farm_fields WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
+                    : targetEntityType === 'CROP_CYCLE'
+                      ? await db.execute(sql`DELETE FROM crop_cycles WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
               : targetEntityType === 'SHIPMENT'
                 ? await db.execute(sql`DELETE FROM shipments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`)
                 : (() => { throw new TRPCError({ code: 'PRECONDITION_FAILED', message: 'UNKNOWN_CANONICAL_ENTITY' }); })();
@@ -421,6 +485,36 @@ export const ingestionCoreRouter = router({
       await audit(tenantId, input.batchId, user.id, 'BATCH_ROLLED_BACK', { reason: input.reason, stagingRecords: result[0]?.count ?? 0, canonicalWrites: canonicalDeleted });
       return { batchId: input.batchId, status: 'ROLLED_BACK' as const, idempotent: false, rolledBackRecords: result[0]?.count ?? 0 };
     }),
+
+  sectorReadiness: platformOwnerProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user as any);
+    const result = [];
+    for (const sectorCode of SECTORS) {
+      const counts = await rows<{ batch_count: number; accepted_count: number; latest_batch_at: number | null }>(sql`
+        SELECT COUNT(*)::int AS batch_count,
+               COUNT(*) FILTER (WHERE status = 'ACCEPTED')::int AS accepted_count,
+               MAX(created_at)::bigint AS latest_batch_at
+        FROM intake_batches
+        WHERE tenant_id = ${tenantId} AND sector_code = ${sectorCode}
+      `);
+      const mapping = await rows<{ rule_count: number }>(sql`
+        SELECT COUNT(*)::int AS rule_count
+        FROM intake_mapping_rules
+        WHERE tenant_id = ${tenantId} AND sector_code = ${sectorCode} AND is_active = true
+      `);
+      const c = counts[0] ?? { batch_count: 0, accepted_count: 0, latest_batch_at: null };
+      result.push({
+        sectorCode,
+        contractEntities: sectorContracts(sectorCode).map(contract => contract.entityType),
+        batchCount: c.batch_count,
+        acceptedBatchCount: c.accepted_count,
+        activeMappingRuleCount: mapping[0]?.rule_count ?? 0,
+        latestBatchAt: c.latest_batch_at,
+        connectionState: c.batch_count === 0 ? 'NO_CLIENT_BATCH' as const : c.accepted_count > 0 ? 'VERIFIED_BATCH_PRESENT' as const : 'STAGED_OR_REVIEW_REQUIRED' as const,
+      });
+    }
+    return { tenantId, sectors: result };
+  }),
 
   getBatchStatus: protectedProcedure
     .input(z.object({ batchId: z.string().trim().min(1).max(96) }))

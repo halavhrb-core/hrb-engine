@@ -47,6 +47,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import OwnerExecutionWorkspace from "@/components/OwnerExecutionWorkspace";
 import DecisionPulseWorkspace from "@/components/DecisionPulseWorkspace";
+import SectorIntegrationReadiness from "@/components/SectorIntegrationReadiness";
 import AgentConsole from "./AgentConsole";
 
 function formatArabicNumber(value: number): string {
@@ -353,6 +354,7 @@ export default function PlatformOwner() {
           </div>
         ) : null}
 
+        <SectorIntegrationReadiness />
         <DecisionPulseWorkspace />
         <OwnerExecutionWorkspace />
 

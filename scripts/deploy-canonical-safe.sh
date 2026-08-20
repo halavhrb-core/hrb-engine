@@ -198,6 +198,9 @@ MIGRATIONS=(
   drizzle/0028_hr_operational_hardening.sql
   drizzle/0029_audit_trail_append_only.sql
   drizzle/0030_owner_execution_bridge.sql
+  drizzle/0031_trust_ledger_decision_pulse.sql
+  drizzle/0032_decision_execution_independent_approval.sql
+  drizzle/0033_manufacturing_agriculture_intake_foundation.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -210,9 +213,9 @@ apply_migrations_sequentially() {
 }
 
 assert_schema() {
-  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger
+  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables manufacturing_agriculture_tables hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger decision_pulse_tables trust_ledger_append_only_trigger
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
-  [ "$tables" -ge 102 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
+  [ "$tables" -ge 110 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
   [ "$gates" = '1:1:1:1:1:1:1' ] || { echo "FAIL=SCHEMA_GATES:$target_db:$gates"; return 1; }
   ai_provider_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('display_name','monthly_budget_sar');")"
@@ -227,14 +230,20 @@ assert_schema() {
   [ "$intake_tables" = '6' ] || { echo "FAIL=INGESTION_CORE_SCHEMA:$target_db:$intake_tables"; return 1; }
   sector_intake_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('trip_events','cold_chain_profiles','delivery_evidence','payments');")"
   [ "$sector_intake_tables" = '4' ] || { echo "FAIL=SECTOR_INTAKE_SCHEMA:$target_db:$sector_intake_tables"; return 1; }
+  manufacturing_agriculture_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('manufacturing_products','production_batches','farm_fields','crop_cycles');")"
+  [ "$manufacturing_agriculture_tables" = '4' ] || { echo "FAIL=MANUFACTURING_AGRICULTURE_SCHEMA:$target_db:$manufacturing_agriculture_tables"; return 1; }
   hr_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='employees' and column_name in ('employee_no','name_en','national_id','job_title','department','hire_date','email');")"
   [ "$hr_columns" = '7' ] || { echo "FAIL=HR_OPERATIONAL_SCHEMA:$target_db:$hr_columns"; return 1; }
   owner_execution_table="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name='owner_execution_requests';")"
   [ "$owner_execution_table" = '1' ] || { echo "FAIL=OWNER_EXECUTION_TABLE:$target_db:$owner_execution_table"; return 1; }
-  owner_execution_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='owner_execution_requests' and column_name in ('request_id','owner_user_id','operation_class','status','task_sha256','attempt_count','max_attempts','recovery_state','receipt');")"
-  [ "$owner_execution_columns" = '9' ] || { echo "FAIL=OWNER_EXECUTION_SCHEMA:$target_db:$owner_execution_columns"; return 1; }
+  owner_execution_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='owner_execution_requests' and column_name in ('request_id','tenant_id','decision_id','owner_user_id','operation_class','status','task_sha256','attempt_count','max_attempts','recovery_state','receipt','independent_approval_at');")"
+  [ "$owner_execution_columns" = '12' ] || { echo "FAIL=OWNER_EXECUTION_SCHEMA:$target_db:$owner_execution_columns"; return 1; }
   audit_append_only_trigger="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from pg_trigger where tgname='audit_trail_append_only_guard' and tgrelid='audit_trail'::regclass and not tgisinternal;")"
   [ "$audit_append_only_trigger" = '1' ] || { echo "FAIL=AUDIT_APPEND_ONLY_TRIGGER:$target_db:$audit_append_only_trigger"; return 1; }
+  decision_pulse_tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name in ('trust_ledger_entries','decision_pulse_cases','decision_pulse_gate_runs','decision_pulse_proposals');")"
+  [ "$decision_pulse_tables" = '4' ] || { echo "FAIL=DECISION_PULSE_SCHEMA:$target_db:$decision_pulse_tables"; return 1; }
+  trust_ledger_append_only_trigger="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from pg_trigger where tgname='trust_ledger_entries_append_only_guard' and tgrelid='trust_ledger_entries'::regclass and not tgisinternal;")"
+  [ "$trust_ledger_append_only_trigger" = '1' ] || { echo "FAIL=TRUST_LEDGER_APPEND_ONLY_TRIGGER:$target_db:$trust_ledger_append_only_trigger"; return 1; }
   printf '%s' "$tables"
 }
 
@@ -441,4 +450,8 @@ LIVE_SHA="$(basename "$LIVE_TARGET")"
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS
+TRUST_LEDGER_SCHEMA=PASS
+TRUST_LEDGER_APPEND_ONLY=PASS
+DECISION_PULSE_SCHEMA=PASS
+OWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

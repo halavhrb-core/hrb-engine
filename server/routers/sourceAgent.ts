@@ -6,13 +6,8 @@
  * DENIED: public web, model memory, unapproved connector, cross-agent memory,
  *         PENDING/REVOKED/EXPIRED sources
  *
- * Every answer includes: source_id, version, SHA-256, citation/excerpt
- * No evidence → REFUSED_NO_VERIFIED_SOURCE
- *
- * Deterministic baseline: no external model call needed.
- * Platform-owner access does not require a tenant membership for canonical
- * file sources. PostgreSQL tenant sources are added only when a server-verified
- * tenant membership is attached to the authenticated owner account.
+ * Every evidence answer includes source identity + SHA-256. Safe runtime status is
+ * returned separately from source evidence and never includes credential values.
  */
 import { z } from "zod";
 import { sql } from "drizzle-orm";
@@ -24,6 +19,73 @@ function ownerVerifiedTenantId(user: unknown): string | null {
   const value = String((user as { tenantId?: string | null } | null)?.tenantId ?? "").trim();
   if (!value || value === "1" || value.toLowerCase() === "default") return null;
   return /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(value) ? value : null;
+}
+
+async function readSafeOwnerRuntimeStatus() {
+  const db = await getDb();
+  let microsoftLogin = {
+    provider_enabled: false,
+    allow_personal_accounts: false,
+    allow_org_accounts: false,
+    observed: false,
+  };
+
+  if (db) {
+    try {
+      const ms = await db.execute(sql`
+        SELECT is_enabled, allow_personal_accounts, allow_org_accounts
+        FROM oauth_providers
+        WHERE provider = 'microsoft'
+        ORDER BY updated_at DESC
+        LIMIT 1
+      `);
+      const row = ms.rows[0] as any;
+      if (row) {
+        microsoftLogin = {
+          provider_enabled: Boolean(row.is_enabled),
+          allow_personal_accounts: Boolean(row.allow_personal_accounts),
+          allow_org_accounts: Boolean(row.allow_org_accounts),
+          observed: true,
+        };
+      }
+    } catch {
+      // Runtime status is advisory metadata. Evidence answers must continue to
+      // fail/answer according to source governance even if this safe probe fails.
+    }
+  }
+
+  const ownerExecutionEnabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
+  const ownerExecutionEndpointConfigured = Boolean(process.env.HRB_OWNER_EXECUTION_N8N_URL?.trim());
+  const ownerExecutionCredentialConfigured = Boolean(process.env.HRB_OWNER_EXECUTION_N8N_TOKEN?.trim());
+
+  return {
+    checked_at: new Date().toISOString(),
+    microsoft_login: {
+      ...microsoftLogin,
+      role_policy: "PROVISIONED_USER_KEEPS_HRB_ROLE" as const,
+      auto_admin: false,
+      unknown_user_auto_create: false,
+    },
+    owner_execution: {
+      enabled: ownerExecutionEnabled,
+      endpoint_configured: ownerExecutionEndpointConfigured,
+      credential_configured: ownerExecutionCredentialConfigured,
+      state: ownerExecutionEnabled && ownerExecutionEndpointConfigured && ownerExecutionCredentialConfigured
+        ? "CONFIGURED_REQUIRES_E2E_PROOF" as const
+        : "DISABLED_FAIL_CLOSED" as const,
+    },
+    action_executors: {
+      microsoft: process.env.HRB_MICROSOFT_EXECUTION_ENABLED === "true",
+      github: process.env.HRB_GITHUB_EXECUTION_ENABLED === "true",
+      hrb705: process.env.HRB705_EXECUTION_ENABLED === "true",
+      google_gemini: process.env.HRB_GEMINI_EXECUTION_ENABLED === "true",
+    },
+    google_maps_server: {
+      enabled: process.env.HRB_GOOGLE_MAPS_SERVER_ENABLED === "true",
+      credential_configured: Boolean(process.env.GOOGLE_MAPS_SERVER_API_KEY?.trim()),
+    },
+    secret_values_included: false,
+  };
 }
 
 export const sourceAgentRouter = router({
@@ -38,6 +100,7 @@ export const sourceAgentRouter = router({
 
       try {
         const result = answerFromPrivateSources(input.question, input.agentId);
+        const runtimeStatus = await readSafeOwnerRuntimeStatus();
 
         // Canonical file evidence is always available to the platform owner.
         // Tenant PostgreSQL evidence is read only when the authenticated session
@@ -92,6 +155,7 @@ export const sourceAgentRouter = router({
                 pg_evidence: pgEvidence,
                 evidence_count: result.evidence.length + pgEvidence.length,
                 tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
+                runtime_status: runtimeStatus,
               };
             }
           }
@@ -102,6 +166,7 @@ export const sourceAgentRouter = router({
           pg_evidence: [],
           evidence_count: result.evidence.length,
           tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+          runtime_status: runtimeStatus,
         };
       } catch (error: any) {
         if (error?.message === "SOURCE_GOVERNANCE_POLICY_INVALID") {
@@ -148,6 +213,9 @@ export const sourceAgentRouter = router({
       })),
     };
   }),
+
+  /** Safe live integration/control status for the global platform owner. */
+  runtimeStatus: platformOwnerProcedure.query(async () => readSafeOwnerRuntimeStatus()),
 
   /** Get evidence health for one agent. */
   agentHealth: platformOwnerProcedure

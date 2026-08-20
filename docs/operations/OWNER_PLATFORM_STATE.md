@@ -6,7 +6,7 @@
 **Branch:** `hrb-phase3-orchestration`  
 **Production:** `https://hrb.it.com` / HRB705  
 
-> This document is the first source for owner-agent questions about the current platform. Older operational notes and the historical task ledger are not current runtime truth when they conflict with this file.
+> This document is the first source for owner-agent questions about the current platform. Older operational notes and the historical task ledger are not current runtime truth when they conflict with this file. Deployment SHA parity is always verified separately by the canonical release gate.
 
 ## 1. Platform owner and administrative authority
 
@@ -36,9 +36,10 @@ Do not report Microsoft OAuth as unset, disabled, or missing. Those statements i
 
 ## 3. HRB owner agent
 
-- The private source-bound agent API is restricted server-side with `platformOwnerProcedure` for asking questions, listing private agents, and agent health.
+- The private source-bound agent API is restricted server-side with `platformOwnerProcedure` for asking questions, listing private agents, runtime status, and agent health.
 - The owner agent remains evidence-bound by `HRB_SOURCE_BOUND_V1`; it does not use public web/model memory as operational truth.
-- The owner console is the control point for platform diagnosis. The same question can be prefilled into the audited Owner Execution Workspace after the evidence answer.
+- Safe Runtime status is returned separately from source evidence and contains booleans/states only; no credential values are returned.
+- The owner console is the control point for platform diagnosis. The same question is prefilled into the audited Owner Execution Workspace after the evidence answer.
 - A regular tenant `admin` is not sufficient for the owner-agent API.
 - The owner agent is the primary orchestration interface, but it does not bypass explicit approval, privacy, tenant isolation, real-data admission, or destructive-operation controls.
 
@@ -48,8 +49,9 @@ Current runtime state:
 
 - Owner execution request storage, receipts, retry state, audit trail, READ_ONLY class, and EXECUTION approval class exist in HRB.
 - Production `HRB_OWNER_EXECUTION_ENABLED=false` intentionally.
-- Reason: the current n8n Cloud production webhook ingress returned HTTP `403` even when tested without an Authorization header. Therefore n8n dispatch is **NOT E2E PROVEN** and must not be advertised as execution-ready.
-- The UI may register an owner request and approval, but outbound dispatch must remain disabled until the channel is independently proven.
+- Reason: the tested n8n Cloud production webhook ingress returned HTTP `403` even when tested without an Authorization header. Therefore n8n dispatch is **NOT E2E PROVEN** and must not be advertised as execution-ready.
+- Temporary n8n owner-webhook nodes created for that test were removed after the failed E2E and the control-plane workflow was republished cleanly.
+- The UI may register an owner request and approval, but outbound dispatch remains disabled until the channel is independently proven.
 - Unsupported or sensitive execution paths fail closed.
 - Do not set Microsoft, GitHub, HRB705, Google/Gemini execution flags merely because login/API credentials exist; every executor needs its own proven server-side channel.
 
@@ -78,11 +80,10 @@ Never tell the owner to recreate Microsoft OAuth just because Graph execution is
 
 ## 8. What is actually missing now
 
-P0 / direct owner-agent experience:
+Direct owner-agent execution gap:
 
-1. Deploy the owner-agent hardening and integrated execution-workspace UI from the canonical branch and verify deployed SHA parity.
-2. Resolve the n8n Cloud webhook-ingress `403`, then obtain a successful read-only E2E receipt before re-enabling `HRB_OWNER_EXECUTION_ENABLED`.
-3. Keep Microsoft login available for provisioned regular users; create/activate regular HRB user accounts through the normal HRB user lifecycle when real users are ready. Do not make them admins merely to use Microsoft.
+1. Resolve the n8n Cloud webhook-ingress `403`, then obtain a successful read-only E2E receipt before re-enabling `HRB_OWNER_EXECUTION_ENABLED`.
+2. Keep Microsoft login available for provisioned regular users; create/activate regular HRB user accounts through the normal HRB user lifecycle when real users are ready. Do not make them admins merely to use Microsoft.
 
 Independent integration work:
 

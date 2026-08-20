@@ -15,7 +15,7 @@ import { resolveTenantId } from "./routers/_helpers";
  * recorded here because each one would otherwise look like a weakened test:
  *
  * 1. It asserted a NUMERIC tenant contract (`resolveTenantId("42") === 42`).
- *    `tenants.id` is varchar(64) holding 'hrb'; passing that assertion
+ *    `tenants.id` is varchar(64) holding 'burq-ghaith'; passing that assertion
  *    would require rejecting the platform's only real tenant.
  *
  * 2. It required `trips.ts` to contain the string "assertTripBelongsToTenant".
@@ -75,7 +75,7 @@ describe("permission normalisation", () => {
 
 describe("tenant identity", () => {
   it("fails closed for missing, malformed, or injected tenant identity", () => {
-    expect(resolveTenantId(userWithTenant("hrb"))).toBe("hrb");
+    expect(resolveTenantId(userWithTenant("burq-ghaith"))).toBe("burq-ghaith");
     for (const invalid of [null, "", "default", "1", "0", "1 OR 1=1", "1abc'"]) {
       expect(() => resolveTenantId(userWithTenant(invalid))).toThrow();
     }

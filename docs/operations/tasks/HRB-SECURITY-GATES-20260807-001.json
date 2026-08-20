@@ -1,7 +1,7 @@
 {
   "task_id": "HRB-SECURITY-GATES-20260807-001",
   "parent_task_id": "HRB-REAL-WIRING-FULL-WRAP-20260806-V1",
-  "objective": "Close tenant-isolation, privacy, voice, storage, and external-integration gates before HRB real-data onboarding",
+  "objective": "Close tenant-isolation, privacy, voice, storage, and external-integration gates before Barq Ghaith real-data onboarding",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "base_sha": "52e004caac421cab02b93e4ac2903fb6f472b2bc",

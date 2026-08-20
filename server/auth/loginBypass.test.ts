@@ -47,8 +47,8 @@ describe("authentication cannot be bypassed", () => {
 
   it("never labels a synthetic account with the production tenant name", () => {
     // A demo account carrying the real client's company name is how a screen
-    // showed "HRB اللوجستية" while holding no real data.
-    expect(authRouterCode).not.toContain('tenantName: "HRB اللوجستية"');
+    // showed "برق غيث اللوجستية" while holding no real data.
+    expect(authRouterCode).not.toContain('tenantName: "برق غيث اللوجستية"');
   });
 
   it("grants no wildcard permission set from the login route", () => {

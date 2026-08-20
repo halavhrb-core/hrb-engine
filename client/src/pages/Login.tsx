@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { Shield, Mail, Key, ArrowRight, ArrowLeft, User, Phone, Building2, CheckCircle2, XCircle, Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react'
+import { Shield, Truck, Mail, Key, ArrowRight, ArrowLeft, User, Phone, Building2, CheckCircle2, XCircle, Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react'
 import KSALegalWaiverModal from '../components/KSALegalWaiverModal'
 
 interface LoginProps {
@@ -292,13 +292,13 @@ export default function Login({ onLogin }: LoginProps) {
           <div className="text-center">
             <div className="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center mb-3 relative"
               style={{ background: 'linear-gradient(135deg, #0052FF 0%, #003ECB 100%)' }}>
-              <Building2 size={24} className="text-white" />
+              <Truck size={24} className="text-white" />
               <div className="absolute -bottom-1 -left-1 w-5 h-5 bg-green-500 rounded-lg flex items-center justify-center border-2 border-white">
                 <Shield size={10} className="text-white" />
               </div>
             </div>
-            <h1 className="text-xl font-black text-gray-900 tracking-tight">HRB — منصة إدارة الأعمال التكاملية</h1>
-            <p className="text-xs mt-1 text-gray-500">منصة إدارة الأعمال التكاملية متعددة القطاعات</p>
+            <h1 className="text-xl font-black text-gray-900 tracking-tight">منصة HRB برق غيث</h1>
+            <p className="text-xs mt-1 text-gray-500">إدارة العمليات المتكاملة لإدارة الأعمال</p>
           </div>
 
           {/* Tabs */}
@@ -617,7 +617,7 @@ export default function Login({ onLogin }: LoginProps) {
 
         {/* Footer */}
         <p className="text-[11px] text-center text-gray-400 mt-4 font-medium">
-          HRB ENGINE V6.3 • منصة HRB لإدارة الأعمال • جميع الحقوق محفوظة 2026
+          HRB ENGINE V6.3 • منصة برق غيث لإدارة الأعمال • جميع الحقوق محفوظة 2026
         </p>
         {showLegal && <KSALegalWaiverModal open={showLegal} onAccept={handleLegalAccept} onClose={() => setShowLegal(false)} />}
       </div>

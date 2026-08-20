@@ -97,7 +97,7 @@
 ## 8 اختبارات كانت تشهد زوراً (صُحّح الاختبار، لا الضمانة)
 | # | الاختبار | كان يشهد بـ |
 |---|---|---|
-| 1 | `tenant-isolation` | مفتاح مستأجر **رقمي** — إنجاحه يعطّل `hrb` |
+| 1 | `tenant-isolation` | مفتاح مستأجر **رقمي** — إنجاحه يعطّل `burq-ghaith` |
 | 2 | `security-boundaries` | `protectedProcedure` أضعف من `enterpriseProcedure` المطبَّق |
 | 3 | `auth.test` wildcard | `permissions:["*"]` تمنح أي اسم — زحف صلاحيات |
 | 4 | `auth.test` secret | سرّ 8 و26 حرفاً — توقيع HS256 قابل للتخمين |

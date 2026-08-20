@@ -86,6 +86,6 @@ describe("legal-data admission gate", () => {
     expect(() => resolveTenantId({ tenantId: "default" } as never)).toThrow();
     expect(() => resolveTenantId({ tenantId: "1" } as never)).toThrow();
     expect(() => resolveTenantId(null)).toThrow();
-    expect(resolveTenantId({ tenantId: "hrb" } as never)).toBe("hrb");
+    expect(resolveTenantId({ tenantId: "burq-ghaith" } as never)).toBe("burq-ghaith");
   });
 });

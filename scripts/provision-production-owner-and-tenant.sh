@@ -22,7 +22,7 @@ read_env() {
 }
 
 TENANT_ID="$(read_env DEFAULT_TENANT_ID || true)"
-[ -n "$TENANT_ID" ] && [ "$TENANT_ID" != "default" ] || TENANT_ID="hrb"
+[ -n "$TENANT_ID" ] && [ "$TENANT_ID" != "default" ] || TENANT_ID="burq-ghaith"
 DATABASE_URL="$(read_env DATABASE_URL || true)"
 OWNER_BOOTSTRAP_PASSWORD="$(read_env OWNER_BOOTSTRAP_PASSWORD || true)"
 
@@ -50,7 +50,7 @@ printf '%s\n' 'OWNER_PROVISION=PASS'
 # The tenant script owns the membership, registration, subscription, and legal gate writes.
 node scripts/provision-tenant.mjs \
   --tenant "$TENANT_ID" \
-  --name 'العميل اللوجستية' \
+  --name 'شركة برق غيث اللوجستية' \
   --owner ferad@halavhrb.com \
   --approved-by 'HRB Platform Owner' \
   --plan FULL_PLATFORM 2>&1 |

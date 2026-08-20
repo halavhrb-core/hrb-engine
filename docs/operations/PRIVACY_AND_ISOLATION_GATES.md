@@ -42,7 +42,7 @@ Task: `HRB-REAL-WIRING-FULL-WRAP-20260806-V1`
 | Voice external transcription | CLOSED by default |
 | Manus Forge production storage | CLOSED |
 | HRB-owned encrypted storage | CONFIGURATION REQUIRED |
-| HRB real-data onboarding | BLOCKED until tenant-scoped SQL E2E passes |
+| Barq Ghaith real-data onboarding | BLOCKED until tenant-scoped SQL E2E passes |
 
 ## Required before opening real data
 
@@ -52,6 +52,6 @@ Task: `HRB-REAL-WIRING-FULL-WRAP-20260806-V1`
 4. Configure and test HRB-owned encrypted object storage.
 5. Configure project-owned AI credentials and approve the external-processing policy.
 6. Pass voice upload, object verification, transcription, restart persistence, retention, and deletion tests.
-7. Record the HRB membership and RBAC assignments server-side.
+7. Record the Barq Ghaith membership and RBAC assignments server-side.
 
 No real customer data is authorized merely by deploying these gates. Opening the real-data gate requires a later evidence-backed commit and explicit recorded state change.

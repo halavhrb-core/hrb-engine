@@ -24,7 +24,7 @@ const DB_URL = process.env.DATABASE_URL ?? "";
 const RUN = DB_URL.startsWith("postgres");
 const d = RUN ? describe : describe.skip;
 
-const TENANT_A = "hrb";
+const TENANT_A = "burq-ghaith";
 const TENANT_B = "rival-logistics";
 
 function callerFor(tenantId: string): { ctx: { user: User } } {

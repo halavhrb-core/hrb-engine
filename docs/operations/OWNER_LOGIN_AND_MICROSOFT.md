@@ -27,8 +27,8 @@ node scripts/provision-owner-credential.mjs --email <بريد-المالك> --st
 
 ```bash
 node scripts/provision-tenant.mjs \
-  --tenant hrb \
-  --name 'العميل اللوجستية' \
+  --tenant burq-ghaith \
+  --name 'شركة برق غيث اللوجستية' \
   --owner <بريد-المالك> \
   --approved-by 'HRB Platform Owner'
 ```

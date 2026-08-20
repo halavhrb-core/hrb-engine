@@ -36,7 +36,7 @@ function asRecord(value: unknown): Record<string, unknown> {
 }
 
 // tenants.id is varchar in the deployed table — the tenant key is textual
-// ('hrb'), not numeric.
+// ('burq-ghaith'), not numeric.
 async function findTenantById(db: Database, tenantId: string): Promise<TenantRow> {
   const rows = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (rows[0]) return rows[0];
@@ -61,7 +61,7 @@ async function findTenantForUser(db: Database, tenantRef?: string | null): Promi
   }
 
   // The tenant key is textual in the deployed schema — tenants.id is varchar and
-  // this platform's tenant is 'hrb'. Two numeric gates stood here: a
+  // this platform's tenant is 'burq-ghaith'. Two numeric gates stood here: a
   // /^[1-9]\d*$/ test and a Number.isSafeInteger check behind it. The regex
   // rejected every textual key, so every call to this router threw FORBIDDEN,
   // deterministically, for every user.
@@ -120,7 +120,7 @@ export const modulesRouter = router({
     const db = await getDb();
     if (!db) {
       // This branch previously returned all fourteen modules, permissions ["*"], a
-      // hardcoded tenant named "HRB اللوجستية", and role: ctx.user.role || "admin",
+      // hardcoded tenant named "برق غيث اللوجستية", and role: ctx.user.role || "admin",
       // so a caller with no role became an administrator whenever the database was
       // unreachable. That makes taking the database down a profitable attack rather
       // than an outage: an attacker who can exhaust connections gains owner-level

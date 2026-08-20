@@ -2,6 +2,7 @@ import { createHash, randomUUID, verify as verifySignature } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { createContext } from "../_core/context";
+import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { resolveTenantId } from "../_core/tenant";
 import { getDb } from "../db";
 import {
@@ -44,6 +45,10 @@ function credentialHash(value: string) {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
+function validEdgeId(value: unknown): value is string {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
 async function ownerSession(req: Request, res: Response) {
   const ctx = await createContext({ req, res } as any);
   if (!ctx.user || ctx.user.role !== "admin") return null;
@@ -52,6 +57,13 @@ async function ownerSession(req: Request, res: Response) {
   } catch {
     return null;
   }
+}
+
+async function requireLegalAdmission(tenantId: string, res: Response): Promise<boolean> {
+  const admission = await evaluateLegalDataAdmission(tenantId);
+  if (admission.allowed) return true;
+  res.status(412).json({ error: "LEGAL_DATA_ADMISSION_REQUIRED", status: admission.status });
+  return false;
 }
 
 async function edgeSession(edgeId: string, key: string): Promise<EdgeRow | null> {
@@ -159,12 +171,9 @@ export function registerSmartEdgeRoutes(app: Express) {
         consentReference: input.consentReference,
       });
     } catch {
-      // Labels are tenant-unique. Never leak database details to the browser.
       return res.status(409).json({ error: "EDGE_LABEL_ALREADY_EXISTS" });
     }
 
-    // The secret is returned exactly once to the authenticated owner for local
-    // installation. It is never written to the database or to the audit log.
     return res.status(201).json({
       edgeId,
       connectionState: "PENDING_APPROVAL",
@@ -191,12 +200,14 @@ export function registerSmartEdgeRoutes(app: Express) {
     noStore(res);
     const owner = await ownerSession(req, res);
     if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    if (!(await requireLegalAdmission(owner.tenantId, res))) return;
     const edgeId = req.params.edgeId;
-    if (!/^[0-9a-f-]{36}$/i.test(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
     const updated = await db.execute(sql`UPDATE smart_edge_connections
-      SET connection_state = 'APPROVED', approved_by = ${owner.user.id}, approved_at = ${Date.now()}, updated_at = ${Date.now()}
+      SET connection_state = 'APPROVED', approved_by = ${owner.user.id}, approved_at = ${Date.now()},
+          suspended_at = NULL, updated_at = ${Date.now()}
       WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state = 'PENDING_APPROVAL'
       RETURNING edge_id`);
     if (!updated.rows[0]) return res.status(409).json({ error: "EDGE_NOT_PENDING_OR_NOT_FOUND" });
@@ -209,7 +220,7 @@ export function registerSmartEdgeRoutes(app: Express) {
     const owner = await ownerSession(req, res);
     if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
     const edgeId = req.params.edgeId;
-    if (!/^[0-9a-f-]{36}$/i.test(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
     const updated = await db.execute(sql`UPDATE smart_edge_connections
@@ -221,12 +232,56 @@ export function registerSmartEdgeRoutes(app: Express) {
     return res.status(200).json({ edgeId, connectionState: "SUSPENDED" });
   });
 
+  app.post("/api/smart-edge/registrations/:edgeId/revoke", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const updated = await db.execute(sql`UPDATE smart_edge_connections
+      SET connection_state = 'REVOKED', revoked_at = ${Date.now()}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state <> 'REVOKED'
+      RETURNING edge_id`);
+    if (!updated.rows[0]) return res.status(409).json({ error: "EDGE_ALREADY_REVOKED_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_REVOKED", {});
+    return res.status(200).json({ edgeId, connectionState: "REVOKED" });
+  });
+
+  app.post("/api/smart-edge/registrations/:edgeId/rotate-key", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const credential = createEdgeCredential();
+    const updated = await db.execute(sql`UPDATE smart_edge_connections
+      SET credential_hash = ${credential.hash}, credential_hint = ${credential.hint}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state <> 'REVOKED'
+      RETURNING edge_id, connection_state`);
+    const row = updated.rows[0] as { edge_id?: string; connection_state?: string } | undefined;
+    if (!row) return res.status(409).json({ error: "EDGE_REVOKED_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_CREDENTIAL_ROTATED", {
+      credentialHint: credential.hint,
+    });
+    return res.status(200).json({
+      edgeId,
+      connectionState: row.connection_state,
+      edgeCredential: credential.value,
+      credentialHint: credential.hint,
+    });
+  });
+
   app.get("/api/smart-edge/status/:edgeId", async (req, res) => {
     noStore(res);
     const key = secretFrom(req);
     if (!key) return res.status(401).json({ error: "EDGE_CREDENTIAL_REQUIRED" });
     const edge = await edgeSession(req.params.edgeId, key);
     if (!edge || !hasValidDeviceSignature(req, edge)) return res.status(401).json({ error: "EDGE_DEVICE_AUTHENTICATION_INVALID" });
+    if (edge.connection_state === "REVOKED") return res.status(403).json({ error: "EDGE_REVOKED" });
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
     await db.execute(sql`UPDATE smart_edge_connections SET last_seen_at = ${Date.now()}, updated_at = ${Date.now()}
@@ -242,11 +297,15 @@ export function registerSmartEdgeRoutes(app: Express) {
     noStore(res);
     const key = secretFrom(req);
     if (!key) return res.status(401).json({ error: "EDGE_CREDENTIAL_REQUIRED" });
+    const requestedEdgeId = req.body && typeof req.body === "object" ? (req.body as Record<string, unknown>).edgeId : null;
+    if (!validEdgeId(requestedEdgeId)) return res.status(400).json({ error: "INVALID_EDGE_BATCH" });
+    const edge = await edgeSession(requestedEdgeId, key);
+    if (!edge || !hasValidDeviceSignature(req, edge)) return res.status(401).json({ error: "EDGE_DEVICE_AUTHENTICATION_INVALID" });
+    if (!(await requireLegalAdmission(edge.tenant_id, res))) return;
+
     const parsed = parseBatch(req);
     if (!parsed.success) return res.status(400).json({ error: "INVALID_EDGE_BATCH" });
     const input = parsed.data;
-    const edge = await edgeSession(input.edgeId, key);
-    if (!edge || !hasValidDeviceSignature(req, edge)) return res.status(401).json({ error: "EDGE_DEVICE_AUTHENTICATION_INVALID" });
     if (edge.connection_state !== "APPROVED") {
       await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_NOT_APPROVED", input, {
         connectionState: edge.connection_state,
@@ -307,8 +366,6 @@ export function registerSmartEdgeRoutes(app: Express) {
     const intakeBatchId = `EDGE-${edge.edge_id.slice(0, 8)}-${input.sequence}-${fingerprint.slice(0, 12)}`;
     try {
       await db.transaction(async tx => {
-        // Locking serialises sequence assignment for one local edge and prevents
-        // concurrent push requests from both passing the next-sequence check.
         const locked = await tx.execute(sql`SELECT latest_sequence, connection_state FROM smart_edge_connections
           WHERE tenant_id = ${edge.tenant_id} AND edge_id = ${edge.edge_id} FOR UPDATE`);
         const current = locked.rows[0] as { latest_sequence: number; connection_state: string } | undefined;
@@ -356,8 +413,6 @@ export function registerSmartEdgeRoutes(app: Express) {
           ${correlationId()}, ${JSON.stringify({ intakeBatchId, sequence: input.sequence, recordCount: input.records.length, fingerprint })}::jsonb)`);
       });
     } catch {
-      // Do not expose SQL or state details to a local source. The agent retains
-      // its encrypted local queue and retries status before resubmission.
       await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_RECEIPT_CONFLICT", input, {});
       return res.status(409).json({ error: "EDGE_RECEIPT_CONFLICT" });
     }

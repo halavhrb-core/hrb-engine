@@ -169,7 +169,7 @@ export default function InsurancePage() {
 
           {/* Comparison Card */}
           <div className="bg-gradient-to-br from-blue-900 to-blue-700 rounded-xl p-5 text-white">
-            <h3 className="font-bold text-lg mb-3">الميزة التنافسية — برق غيث vs التأمين التقليدي</h3>
+            <h3 className="font-bold text-lg mb-3">خدمات التأمين المتكاملة</h3>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div className="bg-white/10 rounded-lg p-3">
                 <div className="text-blue-200 text-xs mb-1">التأمين التقليدي</div>
@@ -181,7 +181,7 @@ export default function InsurancePage() {
                 </ul>
               </div>
               <div className="bg-white/20 rounded-lg p-3 border border-white/30">
-                <div className="text-yellow-300 text-xs mb-1 font-semibold">منصة HRB — برق غيث ✦</div>
+                <div className="text-yellow-300 text-xs mb-1 font-semibold">تكامل التأمين داخل HRB ✦</div>
                 <ul className="space-y-1">
                   <li>• وثيقة سنوية مفتوحة بسقف 1M</li>
                   <li>• تفعيل آلي عبر API في ثوانٍ</li>
@@ -309,7 +309,7 @@ export default function InsurancePage() {
             { label: "نوع الوثيقة", value: "مسؤولية الناقل البري المفتوحة (Carrier's Liability)" },
             { label: "سقف التغطية الإجمالي", value: "1,000,000 ريال سعودي" },
             { label: "سقف التغطية للحملة الواحدة", value: "250,000 ريال سعودي" },
-            { label: "نطاق التغطية", value: "النقل للغير + النقل الخاص (برق غيث)" },
+            { label: "نطاق التغطية", value: "النقل للغير + النقل الخاص" },
             { label: "تاريخ الانتهاء", value: policy.expiryDate },
             { label: "الحالة", value: "سارية ومفعّلة" },
             { label: "التكامل مع HRB", value: "API تلقائي عبر n8n — تفعيل فوري" },

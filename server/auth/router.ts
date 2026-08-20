@@ -61,7 +61,7 @@ function normalizeEmail(value: unknown): string | null {
 // A DEMO_USERS map used to sit here holding three plaintext passwords
 // (admin123 / demo2026 / hrb2026), checked *before* the database was consulted,
 // returning permissions: ["*"], one of them with role "owner", and all of them
-// labelled tenantName "برق غيث اللوجستية". It issued an unsigned base64 token
+// labelled tenantName "العميل اللوجستي". It issued an unsigned base64 token
 // which the request context then accepted as a verified identity, completing a
 // full authentication bypass that touched neither a signature nor the database.
 //

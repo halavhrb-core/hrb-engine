@@ -120,7 +120,7 @@ export const modulesRouter = router({
     const db = await getDb();
     if (!db) {
       // This branch previously returned all fourteen modules, permissions ["*"], a
-      // hardcoded tenant named "برق غيث اللوجستية", and role: ctx.user.role || "admin",
+      // hardcoded tenant named "العميل اللوجستي", and role: ctx.user.role || "admin",
       // so a caller with no role became an administrator whenever the database was
       // unreachable. That makes taking the database down a profitable attack rather
       // than an outage: an attacker who can exhaust connections gains owner-level

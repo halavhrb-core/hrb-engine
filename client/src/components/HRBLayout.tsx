@@ -88,7 +88,7 @@ export default function HRBLayout({ children }: { children: React.ReactNode }) {
         </div>
         <div>
           <p className="font-bold text-sm text-foreground leading-tight">HRB Engine</p>
-          <p className="text-xs text-muted-foreground">برق غيث اللوجستية</p>
+          <p className="text-xs text-muted-foreground">منصة إدارة الأعمال التكاملية</p>
         </div>
       </div>
       <nav className="flex-1 py-3 overflow-y-auto px-1">

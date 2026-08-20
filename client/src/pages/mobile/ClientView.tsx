@@ -59,7 +59,7 @@ export default function ClientView() {
       {/* Header */}
       <header className="bg-primary text-primary-foreground p-4">
         <h1 className="text-lg font-bold">تتبع شحناتي</h1>
-        <p className="text-xs text-primary-foreground/70 mt-1">شركة برق غيث لإدارة الأعمال</p>
+        <p className="text-xs text-primary-foreground/70 mt-1">بوابة العميل — HRB</p>
       </header>
 
       {/* Tracking Search */}

@@ -36,8 +36,6 @@ function asRecord(value: unknown): Record<string, unknown> {
   return {};
 }
 
-// tenants.id is varchar in the deployed table — the tenant key is textual
-// ('burq-ghaith'), not numeric.
 async function findTenantById(db: Database, tenantId: string): Promise<TenantRow> {
   const rows = await db.select().from(tenants).where(eq(tenants.id, tenantId)).limit(1);
   if (rows[0]) return rows[0];
@@ -51,25 +49,16 @@ async function findTenantById(db: Database, tenantId: string): Promise<TenantRow
 async function findTenantForUser(db: Database, tenantRef?: string | null): Promise<TenantRow> {
   const normalizedRef = tenantRef?.trim();
 
-  if (!normalizedRef || normalizedRef === "default") {
-    const rows = await db.select().from(tenants).where(eq(tenants.id, "BURQ")).limit(1);
-    if (rows[0]) return rows[0];
-
+  // A missing tenant is not an alias for a customer. Historically "default"
+  // was rewritten to BURQ, which made a platform-owner refresh render the
+  // prospect's workspace. Unprovisioned identities now fail closed instead.
+  if (!normalizedRef || normalizedRef === "default" || normalizedRef === "platform") {
     throw new TRPCError({
-      code: "NOT_FOUND",
-      message: "لم يتم العثور على المؤسسة الافتراضية المرتبطة بهذه الجلسة",
+      code: "PRECONDITION_FAILED",
+      message: "هذا الحساب غير مرتبط بمؤسسة مستأجرة مفعلة",
     });
   }
 
-  // The tenant key is textual in the deployed schema — tenants.id is varchar and
-  // this platform's tenant is 'burq-ghaith'. Two numeric gates stood here: a
-  // /^[1-9]\d*$/ test and a Number.isSafeInteger check behind it. The regex
-  // rejected every textual key, so every call to this router threw FORBIDDEN,
-  // deterministically, for every user.
-  //
-  // modules.current supplies the sidebar's module list and modules.canAccessRoute
-  // is what RouteGuard consults before rendering any page. Both live in this file.
-  // The owner's control room was never missing — it was behind a failing coercion.
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(normalizedRef)) {
     throw new TRPCError({
       code: "FORBIDDEN",
@@ -128,8 +117,30 @@ async function accessForUser(
     role,
     permissions: await getUserPermissions(role, tenantRef || "default"),
     isPlatformOwner,
-    // The browser receives only this boolean; the server allow-list is never exposed.
     shell: isPlatformOwner ? "PLATFORM_OWNER" : role === "admin" ? "TENANT_ADMIN" : "TENANT_USER",
+  };
+}
+
+async function platformOwnerConfiguration(role: string, userId: number) {
+  return {
+    // This is a platform scope descriptor, not a row in tenants and not a
+    // subscription. It keeps the existing client contract stable without
+    // impersonating any customer workspace.
+    tenant: {
+      id: "platform",
+      code: "HRB",
+      name: "HRB Platform",
+      plan: "platform",
+      status: "active" as const,
+    },
+    enabledModules: [...MODULE_CODES],
+    catalog: ENTERPRISE_MODULE_CATALOG,
+    access: {
+      role,
+      permissions: await getUserPermissions(role, "platform"),
+      isPlatformOwner: true,
+      shell: "PLATFORM_OWNER" as const,
+    },
   };
 }
 
@@ -138,27 +149,14 @@ export const modulesRouter = router({
   current: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
-      // This branch previously returned all fourteen modules, permissions ["*"], a
-      // hardcoded tenant named "العميل اللوجستي", and role: ctx.user.role || "admin",
-      // so a caller with no role became an administrator whenever the database was
-      // unreachable. That makes taking the database down a profitable attack rather
-      // than an outage: an attacker who can exhaust connections gains owner-level
-      // access to the control room.
-      //
-      // It is the fourth instance of the same pattern in this repository, after
-      // DEMO_USERS in auth/router.ts, the unsigned token branch in _core/context.ts,
-      // and the open branch in assertEnterpriseAccess. The pattern is an architectural
-      // decision that the platform should keep working without a database; that is
-      // defensible in development and indefensible in production, and the two were
-      // never distinguished.
-      //
-      // The compiler had been reporting this as a type error in Layout.tsx — string[]
-      // not assignable to ModuleCode[] — and the `as string[]` cast existed to silence
-      // it. See release-evidence/TYPE_SUPPRESSION_CENSUS.md.
       throw new TRPCError({
         code: "SERVICE_UNAVAILABLE",
         message: "قاعدة البيانات غير متاحة — لا يمكن تحديد الوحدات المفعّلة",
       });
+    }
+
+    if (isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role })) {
+      return platformOwnerConfiguration(ctx.user.role, ctx.user.id);
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
@@ -180,16 +178,21 @@ export const modulesRouter = router({
   }),
 
   /**
-   * Enables one package for the authenticated tenant only. This is deliberately
-   * narrower than the platform-owner package editor: it accepts no tenant id and
-   * therefore cannot be used to alter another organisation's configuration.
+   * Enables one package for the authenticated tenant only. Platform owners must
+   * select a tenant explicitly through setEnabledModules and can never mutate a
+   * customer by inheriting the session tenant.
    */
   activateCurrentTenantModule: protectedProcedure
     .input(z.object({ moduleCode: z.enum(MODULE_CODES) }))
     .mutation(async ({ ctx, input }) => {
-      const isTenantAdmin = ctx.user.role === "admin";
       const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
-      if (!isTenantAdmin && !isPlatformOwner) {
+      if (isPlatformOwner) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "مالك المنصة يجب أن يحدد المؤسسة صراحةً قبل تعديل حزمها",
+        });
+      }
+      if (ctx.user.role !== "admin") {
         throw new TRPCError({ code: "FORBIDDEN", message: "يتطلب تفعيل الحزمة مدير المؤسسة" });
       }
       const db = await getDb();
@@ -223,7 +226,7 @@ export const modulesRouter = router({
       return { ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access), success: true as const };
     }),
 
-  /** Admin-only package configuration for one explicitly selected tenant. */
+  /** Platform-owner package configuration for one explicitly selected tenant. */
   tenantConfig: platformOwnerProcedure
     .input(z.object({ tenantId: z.string().trim().min(1).max(64) }))
     .query(async ({ ctx, input }) => {
@@ -244,14 +247,6 @@ export const modulesRouter = router({
       const module = getModuleForRoute(input.route);
       const db = await getDb();
       if (!db) {
-        // This is the gate RouteGuard consults before rendering any page. Returning
-        // allowed: true when the database is unreachable opened every route in the
-        // platform — including the owner control room and the privacy centre — to any
-        // authenticated caller, because authentication is not authorisation.
-        //
-        // Failing closed here means an outage locks the platform rather than unlocking
-        // it. That is the correct direction for a permission check: a gate that cannot
-        // read its rules must not assume permission.
         throw new TRPCError({
           code: "SERVICE_UNAVAILABLE",
           message: "قاعدة البيانات غير متاحة — لا يمكن التحقق من صلاحية الوصول",
@@ -268,8 +263,8 @@ export const modulesRouter = router({
     }),
 
   /**
-   * Admin-only update. Core ERP modules are always retained; only sector/service packages
-   * can effectively be enabled or disabled. Existing tenant settings are preserved.
+   * Platform-owner update. The tenant id is mandatory and explicit: no fallback
+   * to the owner's session scope is permitted.
    */
   setEnabledModules: platformOwnerProcedure
     .input(z.object({
@@ -282,9 +277,7 @@ export const modulesRouter = router({
         throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
       }
 
-      const tenant = input.tenantId
-        ? await findTenantById(db, input.tenantId)
-        : await findTenantForUser(db, ctx.user.tenantId);
+      const tenant = await findTenantById(db, input.tenantId);
       const currentSettings = asRecord(tenant.settings);
       const enterpriseSettings = asRecord(currentSettings.enterprise);
       const previousModules = resolveEnabledModules(tenant.settings, tenant.id);

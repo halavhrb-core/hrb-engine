@@ -203,6 +203,7 @@ MIGRATIONS=(
   drizzle/0032_decision_execution_independent_approval.sql
   drizzle/0033_manufacturing_agriculture_intake_foundation.sql
   drizzle/0034_smart_edge_acquisition.sql
+  drizzle/0035_external_customer_access.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -215,7 +216,7 @@ apply_migrations_sequentially() {
 }
 
 assert_schema() {
-  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables manufacturing_agriculture_tables smart_edge_tables smart_edge_constraints hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger decision_pulse_tables trust_ledger_append_only_trigger
+  local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables manufacturing_agriculture_tables smart_edge_tables smart_edge_constraints external_customer_access_table hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger decision_pulse_tables trust_ledger_append_only_trigger
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
   [ "$tables" -ge 114 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
@@ -238,6 +239,8 @@ assert_schema() {
   [ "$smart_edge_tables" = '4' ] || { echo "FAIL=SMART_EDGE_SCHEMA:$target_db:$smart_edge_tables"; return 1; }
   smart_edge_constraints="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from pg_constraint where conname in ('smart_edge_batches_edge_fk','smart_edge_batches_unique_sequence','smart_edge_batches_unique_fingerprint','smart_edge_batches_unique_intake');")"
   [ "$smart_edge_constraints" = '4' ] || { echo "FAIL=SMART_EDGE_CONSTRAINTS:$target_db:$smart_edge_constraints"; return 1; }
+  external_customer_access_table="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name='external_customer_access';")"
+  [ "$external_customer_access_table" = '1' ] || { echo "FAIL=EXTERNAL_CUSTOMER_ACCESS_SCHEMA:$target_db:$external_customer_access_table"; return 1; }
   hr_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='employees' and column_name in ('employee_no','name_en','national_id','job_title','department','hire_date','email');")"
   [ "$hr_columns" = '7' ] || { echo "FAIL=HR_OPERATIONAL_SCHEMA:$target_db:$hr_columns"; return 1; }
   owner_execution_table="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public' and table_name='owner_execution_requests';")"
@@ -329,6 +332,11 @@ NODE
   fi
 else
   echo 'GOOGLE_MAPS_SERVER_PROBE=NOT_CONFIGURED'
+fi
+
+if [ "${HRB_DEPLOY_PRECHECK_ONLY:-false}" = 'true' ]; then
+  printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\n' "$REMOTE_SHA"
+  exit 0
 fi
 
 SWITCHED=0
@@ -457,4 +465,4 @@ LIVE_SHA="$(basename "$LIVE_TARGET")"
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"

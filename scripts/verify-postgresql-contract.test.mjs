@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import { inspectContent } from "./verify-postgresql-contract.mjs";
 
 test("accepts PostgreSQL Drizzle configuration", () => {
@@ -15,4 +16,13 @@ test("detects every prohibited MySQL contract", () => {
 
 test("does not flag prose containing the word MySQL", () => {
   assert.deepEqual(inspectContent("Migration note: remove MySQL safely.", "README.md"), []);
+});
+
+
+test("canonical deploy includes external customer access migration and isolated precheck", () => {
+  const source = fs.readFileSync(new URL("./deploy-canonical-safe.sh", import.meta.url), "utf8");
+  assert.match(source, /drizzle\/0035_external_customer_access\.sql/);
+  assert.match(source, /external_customer_access/);
+  assert.match(source, /HRB_DEPLOY_PRECHECK_ONLY/);
+  assert.match(source, /EXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS/);
 });

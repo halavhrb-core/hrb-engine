@@ -16,7 +16,6 @@ import { isPlatformOwnerIdentity } from "./platformOwner";
 
 export const authRouter = Router();
 
-// ═══ Helper: get IP from request ═══
 function getIp(req: Request): string {
   return (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() || req.socket.remoteAddress || "";
 }
@@ -57,25 +56,6 @@ function normalizeEmail(value: unknown): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
 }
 
-// ═══ Existing account login → Request OTP ═══
-//
-// A DEMO_USERS map used to sit here holding three plaintext passwords
-// (admin123 / demo2026 / hrb2026), checked *before* the database was consulted,
-// returning permissions: ["*"], one of them with role "owner", and all of them
-// labelled tenantName "العميل اللوجستي". It issued an unsigned base64 token
-// which the request context then accepted as a verified identity, completing a
-// full authentication bypass that touched neither a signature nor the database.
-//
-// It is deleted outright rather than gated behind an environment flag. Its
-// purpose was to make the UI look alive without a database, and that is exactly
-// how a screen came to display the real client's company name while holding no
-// real data — the failure the owner kept reporting as "you say it works and I
-// see nothing of mine". A demo path that fabricates the production tenant's
-// identity cannot coexist with a truthful platform, and an env flag is one
-// misconfiguration away from reopening it in production.
-//
-// Regression coverage: server/auth/loginBypass.test.ts
-
 authRouter.post("/login", async (req: Request, res: Response) => {
   try {
     const email = normalizeEmail(req.body?.email);
@@ -93,7 +73,8 @@ authRouter.post("/login", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Verify login OTP → Create server session ═══
+// OTP and password login return the same server-authoritative landing decision.
+// `role=admin` alone never means platform ownership.
 authRouter.post("/verify-otp", async (req: Request, res: Response) => {
   try {
     const email = normalizeEmail(req.body?.email);
@@ -111,10 +92,21 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
     setRefreshCookie(req, res, session.refreshToken);
     const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+    const redirectTo = isPlatformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard";
     return res.json({
       success: true,
       accessToken: session.accessToken,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: user.tenantId, permissions },
+      redirectTo,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tenantId: user.tenantId,
+        permissions,
+        isPlatformOwner,
+      },
     });
   } catch (error) {
     console.error("[Auth] OTP verification failed:", error);
@@ -122,7 +114,6 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Rotate Refresh Token from HttpOnly cookie ═══
 authRouter.post("/refresh", async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.[REFRESH_COOKIE_NAME];
@@ -140,7 +131,6 @@ authRouter.post("/refresh", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Logout current server session ═══
 authRouter.post("/logout", async (req: Request, res: Response) => {
   try {
     const token = req.cookies?.[REFRESH_COOKIE_NAME];
@@ -151,7 +141,6 @@ authRouter.post("/logout", async (req: Request, res: Response) => {
   return res.json({ success: true });
 });
 
-// ═══ Logout all devices ═══
 authRouter.post("/logout-all", async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
@@ -168,7 +157,6 @@ authRouter.post("/logout-all", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Get current user + permissions ═══
 authRouter.get("/me", async (req: Request, res: Response) => {
   try {
     const authHeader = req.headers.authorization;
@@ -204,7 +192,6 @@ authRouter.get("/me", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Check route access using the canonical fail-closed RBAC map ═══
 authRouter.post("/check-access", async (req: Request, res: Response) => {
   try {
     const auth = req.headers.authorization;
@@ -226,18 +213,16 @@ authRouter.post("/check-access", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ OAuth: Initiate ═══
 authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const { provider } = req.params;
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
 
-  // Store state + verifier in cookie (short-lived)
   res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
-    maxAge: 600_000, // 10 min
+    maxAge: 600_000,
   });
 
   let authUrl: string;
@@ -261,7 +246,6 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   return res.redirect(authUrl);
 });
 
-// ═══ OAuth: Callback ═══
 authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
   try {
     const { provider } = req.params;
@@ -271,14 +255,11 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect(`/?auth_error=${encodeURIComponent(oauthError as string)}`);
     }
 
-    // Validate state
     const cookieData = req.cookies?.oauth_state;
     if (!cookieData) return res.redirect("/?auth_error=invalid_state");
 
     const { state: savedState, codeVerifier } = JSON.parse(cookieData);
     if (state !== savedState) return res.redirect("/?auth_error=state_mismatch");
-
-    // Clear cookie
     res.clearCookie("oauth_state");
 
     let userInfo: any;
@@ -296,7 +277,6 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
         return res.redirect("/?auth_error=unknown_provider");
     }
 
-    // Find or create user
     const db = await getDb();
     if (!db) return res.redirect("/?auth_error=db_unavailable");
 
@@ -307,11 +287,9 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       .limit(1);
 
     if (userRows.length === 0) {
-      // Check if email already exists
       userRows = await db.select().from(users).where(eq(users.email, userInfo.email)).limit(1);
 
       if (userRows.length > 0) {
-        // Link OAuth to existing account
         await db
           .update(users)
           .set({ oauthProvider: provider, oauthProviderId: userInfo.providerId, lastSignedIn: new Date() })
@@ -328,10 +306,8 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect("/?auth_error=account_disabled");
     }
 
-    // Create session
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
 
-    // Audit
     await recordAuditEvent({
       userId: user.id,
       tenantId: user.tenantId,
@@ -349,18 +325,12 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ OAuth: Apple POST callback (form_post response_mode) ═══
 authRouter.post("/callback/apple", async (req: Request, res: Response) => {
-  // Apple uses form_post, so code comes in body
   req.query = { code: req.body.code, state: req.body.state };
-  // Reuse GET handler logic
-  const { provider } = { provider: "apple" };
-  req.params = { provider };
-  // Forward to GET handler
+  req.params = { provider: "apple" };
   return (authRouter as any).handle(req, res);
 });
 
-// ═══ OAuth: Provider status ═══
 authRouter.get("/providers", (_req: Request, res: Response) => {
   return res.json({
     google: { configured: googleOAuth.isConfigured(), status: googleOAuth.isConfigured() ? "ready" : "configuration_required" },
@@ -369,14 +339,15 @@ authRouter.get("/providers", (_req: Request, res: Response) => {
   });
 });
 
-// ═══ Platform Stats (real data from DB) ═══
+// Platform-wide statistics are a global-owner function. `admin + default tenant`
+// is not an ownership proof and is deliberately insufficient.
 authRouter.get("/stats", async (req: Request, res: Response) => {
   try {
     const auth = req.headers.authorization;
     if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(auth.slice(7));
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-    if (payload.role !== "admin" || payload.tenantId !== "default") {
+    if (!isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })) {
       return res.status(403).json({ error: "Platform owner access required" });
     }
 
@@ -399,7 +370,6 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Forgot Password → Request OTP for an existing active account ═══
 authRouter.post("/forgot-password", async (req: Request, res: Response) => {
   try {
     const email = normalizeEmail(req.body?.email);
@@ -415,7 +385,6 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
   }
 });
 
-// ═══ Verify Commercial Registration ═══
 authRouter.get("/verify-cr", async (req: Request, res: Response) => {
   try {
     const cr = req.query.cr as string;

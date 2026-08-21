@@ -1,12 +1,10 @@
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell,
   Building2,
   ChevronDown,
-  LayoutDashboard,
   Menu,
-  User,
   X,
 } from "lucide-react";
 import { CORE_MODULES, type ModuleCode } from "@shared/enterprise-modules";
@@ -20,15 +18,6 @@ import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import VoiceCommand from "./VoiceCommand";
 import LanguageSwitcher from "./LanguageSwitcher";
 
-/**
- * Reads the permission mirror written by useRBAC from `modules.current`.
- *
- * Used only to avoid an empty sidebar on the very first paint, before the query
- * resolves. It is never a fallback for a failed query: sessionStorage is
- * editable in devtools, so treating it as authority would let a user grant
- * themselves navigation. When the query fails, the sidebar shows nothing rather
- * than trusting this value.
- */
 function readMirroredPermissions(): string[] {
   try {
     const parsed: unknown = JSON.parse(sessionStorage.getItem("hrb_permissions") || "[]");
@@ -120,8 +109,6 @@ function NavigationTree({
 function OperationalWorkspaceShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["command", "business"]);
-  // الهاتف يعرض قسمًا واحدًا فقط في كل مرة؛ فتح كل الأقسام يحول القائمة إلى
-  // تمرير طويل ويخفي المهمة الفعلية التي فتح المستخدم القائمة من أجلها.
   const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>("command");
   const location = useLocation();
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
@@ -137,20 +124,6 @@ function OperationalWorkspaceShell() {
     }
   })();
 
-  // Navigation is derived from what the server says this tenant has, and fails
-  // closed when the server has not said yet or could not answer.
-  //
-  // The fallbacks these replaced were `?? CORE_MODULES` and
-  // `?? readStoredPermissions()`. Both asserted access in the absence of an
-  // answer: a failed query produced a sidebar built from every core module and
-  // from a permission list the user can edit in devtools. It also made the
-  // sidebar flicker — links for modules this tenant may not have appeared, then
-  // vanished when the real answer arrived, which reads as the dashboard emptying
-  // itself.
-  //
-  // The mirror is still consulted while the query is in flight, so the first
-  // paint after a reload is not blank, but only then. Once the query has settled,
-  // its answer is the only input, and an error yields an empty navigation.
   const settled = !modulesQuery.isLoading;
   const serverAccess = modulesQuery.data?.access;
 
@@ -159,8 +132,6 @@ function OperationalWorkspaceShell() {
   const permissions = serverAccess?.permissions
     ?? (settled ? [] : readMirroredPermissions());
   const role = serverAccess?.role ?? (settled ? null : mirroredRole);
-  // This capability is issued by the server after checking the private allow-list.
-  // A client-side role value, including `admin`, is never treated as global ownership.
   const isPlatformOwner = serverAccess?.isPlatformOwner === true;
 
   const navGroups = useMemo(
@@ -192,9 +163,6 @@ function OperationalWorkspaceShell() {
   const currentTitle = findNavigationTitle(navGroups, location.pathname);
 
   const bottomTabs = useMemo(() => {
-    // الهاتف يبدأ بالعمليات اليومية للمستأجر، لا بقائمة عامة ثابتة.
-    // كل معرّف هنا يعود إلى سجل التنقل المحروس نفسه؛ إن لم يملك المستخدمه
-    // أو لم تكن الحزمة مفعّلة، يختار من المسارات الفعلية المتاحة في fallback.
     const preferredIds = ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
@@ -216,6 +184,13 @@ function OperationalWorkspaceShell() {
     return tabs.slice(0, 5);
   }, [navGroups]);
 
+  // A global owner session is never a customer workspace. Refreshing the bare
+  // domain or /dashboard always returns the owner to the HRB control plane before
+  // any tenant dashboard outlet can mount or issue tenant-scoped queries.
+  if (isPlatformOwner && (location.pathname === "/" || location.pathname === "/dashboard")) {
+    return <Navigate to="/admin/platform" replace />;
+  }
+
   return (
     <div className="app-shell" dir="rtl">
       <header className="app-header">
@@ -223,7 +198,7 @@ function OperationalWorkspaceShell() {
           type="button"
           onClick={() => {
             const active = navGroups.find(group => group.items.some(item => pathMatches(item.path, location.pathname)));
-            setMobileExpandedGroup(active?.id ?? "command");
+            setMobileExpandedGroup(active?.id ?? "governance");
             setDrawerOpen(true);
           }}
           className="p-2 -mr-2 rounded-xl lg:hidden active:bg-white/10"
@@ -235,15 +210,17 @@ function OperationalWorkspaceShell() {
         <div className="mr-auto flex items-center gap-1">
           <VoiceCommand />
           <LanguageSwitcher />
-          <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10" aria-label="التنبيهات">
-            <Bell className="w-5 h-5 text-white/70" />
-          </NavLink>
+          {!isPlatformOwner && (
+            <NavLink to="/alerts" className="relative p-2 rounded-xl active:bg-white/10" aria-label="التنبيهات">
+              <Bell className="w-5 h-5 text-white/70" />
+            </NavLink>
+          )}
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
-            title={modulesQuery.data?.tenant.name || "HRB Engine"}
-            aria-label={modulesQuery.data?.tenant.name || "HRB Engine"}
+            title={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data?.tenant.name || "HRB Engine"}
+            aria-label={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data?.tenant.name || "HRB Engine"}
           >
-            {(modulesQuery.data?.tenant.code || "HRB").slice(0, 3).toUpperCase()}
+            {isPlatformOwner ? "HRB" : (modulesQuery.data?.tenant.code || "HRB").slice(0, 3).toUpperCase()}
           </div>
         </div>
       </header>
@@ -257,17 +234,25 @@ function OperationalWorkspaceShell() {
               </div>
               <div>
                 <p className="text-sm font-bold text-white">HRB ENGINE</p>
-                <p className="text-[10px] text-white/50">منصة إدارة الأعمال متعددة القطاعات</p>
+                <p className="text-[10px] text-white/50">
+                  {isPlatformOwner ? "نطاق التحكم العالمي للمنصة" : "منصة إدارة الأعمال متعددة القطاعات"}
+                </p>
               </div>
             </div>
           </div>
 
           <div className="p-2 border-b border-white/10">
-            <WorkspaceSwitcher
-              tenantName={modulesQuery.data?.tenant.name}
-              tenantCode={modulesQuery.data?.tenant.code}
-              isLoading={modulesQuery.isLoading}
-            />
+            {isPlatformOwner ? (
+              <div className="rounded-xl border border-blue-400/20 bg-blue-400/10 px-3 py-2 text-xs text-blue-100">
+                نطاق مالك HRB — لا توجد مؤسسة عميل محددة
+              </div>
+            ) : (
+              <WorkspaceSwitcher
+                tenantName={modulesQuery.data?.tenant.name}
+                tenantCode={modulesQuery.data?.tenant.code}
+                isLoading={modulesQuery.isLoading}
+              />
+            )}
           </div>
 
           {modulesQuery.isError && (
@@ -276,7 +261,7 @@ function OperationalWorkspaceShell() {
               onClick={() => modulesQuery.refetch()}
               className="m-2 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-right text-xs text-amber-200"
             >
-              تعذر تحميل حزم المؤسسة. اضغط لإعادة المحاولة.
+              تعذر تحميل نطاق الوصول. اضغط لإعادة المحاولة.
             </button>
           )}
 
@@ -292,7 +277,9 @@ function OperationalWorkspaceShell() {
           <div className="p-3 border-t border-white/10 text-[11px] text-white/45">
             {modulesQuery.isLoading
               ? "جاري التحقق من الحزم والصلاحيات..."
-              : `${enabledModules.length} وحدة مفعلة للمؤسسة الحالية`}
+              : isPlatformOwner
+                ? "نطاق مالك HRB — لا يوجد مستأجر ضمن الجلسة"
+                : `${enabledModules.length} وحدة مفعلة للمؤسسة الحالية`}
           </div>
         </aside>
 
@@ -365,11 +352,7 @@ function OperationalWorkspaceShell() {
   );
 }
 
-/**
- * External beneficiaries deliberately bypass the tenant operating shell. Their
- * portal has a separate server-side customer relationship boundary and must not
- * render a sidebar, tenant badge, or internal quick actions.
- */
+/** External beneficiaries deliberately bypass the tenant operating shell. */
 export default function Layout() {
   const location = useLocation();
   if (location.pathname === "/m/client" || location.pathname === "/client") {

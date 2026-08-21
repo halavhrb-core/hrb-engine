@@ -1,0 +1,7 @@
+# HRB deterministic recovery verification — example only.
+# Install on a trusted replacement host after secrets and PostgreSQL are configured.
+# Runs daily at 03:15 Asia/Riyadh server time. It performs no deploy, migration, or production write.
+15 3 * * * HRB_SCHEDULE_MODE=verify /opt/hrb-engine/scripts/hrb-scheduled-recovery.sh
+
+# Optional weekly portable source bundle, Sundays at 03:45.
+45 3 * * 0 HRB_SCHEDULE_MODE=bundle /opt/hrb-engine/scripts/hrb-scheduled-recovery.sh

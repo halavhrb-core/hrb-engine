@@ -3,11 +3,13 @@ import { and, eq, gt } from "drizzle-orm";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { auditTrail, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
+import { isPlatformOwnerIdentity } from "./platformOwner";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
 const TOKEN_ISSUER = "hrb-engine";
 const TOKEN_AUDIENCE = "hrb-api";
+const PLATFORM_OWNER_SCOPE = "platform";
 
 export interface AccessTokenClaims {
   userId: number;
@@ -27,6 +29,12 @@ function getSecret(): Uint8Array {
 
 function hashToken(token: string): string {
   return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+function sessionScopeForUser(user: { id: number; role: string; tenantId?: string | null }): string {
+  if (isPlatformOwnerIdentity({ id: user.id, role: user.role })) return PLATFORM_OWNER_SCOPE;
+  const tenantId = user.tenantId?.trim();
+  return tenantId || "default";
 }
 
 /** Parse only the signed claims required by the session-backed authorization contract. */
@@ -78,6 +86,8 @@ export async function createAccessToken(
 /**
  * Verifies the signature and then checks the server-side session and current user state.
  * Logout, session revocation, tenant movement and role/status changes therefore fail closed.
+ * Platform ownership has its own non-customer session scope, so an owner can never inherit
+ * the default/prospect tenant merely because the users table historically required tenant_id.
  */
 export async function verifyAccessToken(token: string): Promise<AccessTokenClaims | null> {
   try {
@@ -105,6 +115,7 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
 
     const userRows = await db
       .select({
+        id: users.id,
         role: users.role,
         tenantId: users.tenantId,
         status: users.status,
@@ -113,14 +124,10 @@ export async function verifyAccessToken(token: string): Promise<AccessTokenClaim
       .where(eq(users.id, claims.userId))
       .limit(1);
     const user = userRows[0];
-    if (
-      !user
-      || user.status !== "active"
-      || user.role !== claims.role
-      || (user.tenantId || "default") !== claims.tenantId
-    ) {
-      return null;
-    }
+    if (!user || user.status !== "active" || user.role !== claims.role) return null;
+
+    const currentScope = sessionScopeForUser(user);
+    if (currentScope !== claims.tenantId) return null;
 
     return claims;
   } catch {
@@ -141,6 +148,7 @@ export async function createSession(
     throw new Error("Active user not found");
   }
   const user = userRows[0];
+  const sessionScope = sessionScopeForUser(user);
 
   const refreshToken = crypto.randomBytes(64).toString("hex");
   const refreshTokenHash = hashToken(refreshToken);
@@ -148,8 +156,7 @@ export async function createSession(
 
   const inserted = await db.insert(sessions).values({
     userId,
-    tenantId: user.tenantId || "default",
-    // Never persist the bearer credential itself. Keep only its one-way hash.
+    tenantId: sessionScope,
     refreshToken: refreshTokenHash,
     refreshTokenHash,
     deviceInfo: deviceInfo || null,
@@ -165,18 +172,18 @@ export async function createSession(
   const accessToken = await createAccessToken(
     userId,
     user.role,
-    user.tenantId || "default",
+    sessionScope,
     sessionId,
   );
 
   await db.insert(auditTrail).values({
-    tenantId: user.tenantId || "default",
+    tenantId: sessionScope,
     actorId: String(userId),
     action: "session_created",
     entityType: "session",
     entityId: String(sessionId),
     ipAddress: ipAddress ?? null,
-    newValue: { outcome: "success" },
+    newValue: { outcome: "success", scope: sessionScope === PLATFORM_OWNER_SCOPE ? "platform" : "tenant" },
   });
 
   return { accessToken, refreshToken };
@@ -261,11 +268,7 @@ export async function revokeAllUserSessions(userId: number, ipAddress?: string):
   const db = await getDb();
   if (!db) return;
 
-  const userRows = await db
-    .select({ tenantId: users.tenantId })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
+  const userRows = await db.select({ tenantId: users.tenantId }).from(users).where(eq(users.id, userId)).limit(1);
 
   await db.update(sessions).set({ revoked: true }).where(eq(sessions.userId, userId));
   await db.insert(auditTrail).values({

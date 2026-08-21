@@ -1,12 +1,9 @@
-# Exact Manus Resume Instruction
+# Canonical External Agent Resume Instruction — Manus / Claude
 
-Use this as one continuation task. Do not start a new scope or charge repeated work.
+Use this single continuation instruction. Do not create a parallel implementation, branch, tenant, deployment path, or duplicate task ledger.
 
 ```text
-استأنف نفس المهمة الحالية ولا تبدأ مشروعًا أو نطاقًا جديدًا.
-
-Idempotency Key:
-HRB-REAL-WIRING-FULL-WRAP-20260806-V1
+استأنف نفس مهمة إغلاق HRB الحالية من آخر HEAD فعلي للفرع الرسمي فقط.
 
 Repository:
 halavhrb-core/hrb-engine
@@ -14,101 +11,86 @@ halavhrb-core/hrb-engine
 Branch:
 hrb-phase3-orchestration
 
-Minimum verified resume baseline:
-10eb13ec9db6c2aca69a3ae9f99984b5caff5260
-
 قبل أي تعديل:
-1. Fetch آخر Head فعلي للفرع، ولا ترجع إلى SHA أقدم من baseline أعلاه.
-2. اقرأ AGENTS.md ثم CURRENT_STATE.md ثم HRB_OPERATING_SOURCE.md ثم TASK_LEDGER.json ثم config/domains.yaml ثم Git history وPR #7.
-3. اعتبر كل RESTORE_EXISTING وFIX_DEFECT وCONNECT_EXISTING واستكمال من الـHead الحالي = صفر نقاط مكررة.
-4. لا تعِد بناء أو احتساب ما تم إنجازه سابقًا.
+1. Fetch آخر HEAD للفرع ولا تعتمد SHA محفوظًا في هذه الوثيقة.
+2. اقرأ AGENTS.md وCURRENT_STATE.md وHRB_OPERATING_SOURCE.md وTASK_LEDGER.json وPR #7 ثم افحص Git history الحديث.
+3. ابحث عن تنفيذ موجود قبل إنشاء Route/Component/API/Agent/Workflow/Migration/Permission جديد. أصلح أو وحّد الموجود أولًا.
+4. لا تستخدم main، لا Force Push، لا تنشئ مستودعًا أو فرع تجميع بديلًا.
 
-الهدف الوحيد:
-إكمال الإطلاق التجريبي المحمي لشركة برق غيث، مع إبقاء Legal Data Admission Gate في حالة LOCKED وعدم إدخال أو نقل أي بيانات حقيقية حتى اكتمال التسجيل الرسمي للمؤسسة واختبارات القبول.
+الهدف الكنسي الحالي:
+إغلاق منصة HRB كمنصة SaaS متعددة المستأجرين مع فصل صريح بين مالك HRB، مدير المستأجر، مستخدم المستأجر، المتفرج/المراجع، والمستفيد الخارجي؛ ثم إثبات الجاهزية قبل أي بيانات عميل حقيقية أو نقل خادم نهائي.
 
-نفّذ بالترتيب:
+تصحيح إلزامي — برق غيث:
+- شركة برق غيث اللوجستية ليست مستأجرًا فعليًا ولا اشتراكًا مفعّلًا في هذه المرحلة.
+- لا تجعل BURQ أو burq-ghaith أو أي alias مستأجرًا افتراضيًا لمالك HRB.
+- لا تمنح logistics أو monitoring أو أي حزمة بسبب اسم/كود العميل وحده.
+- حساب مالك HRB هو Control Plane عالمي فقط؛ تحديث / أو /dashboard يجب أن ينتهي في /admin/platform ولا يقرأ Dashboard عميل.
+- مالك HRB لا يدخل مسارات tenant operational بكتابة الرابط مباشرة. أي إدارة لحزمة عميل من المالك تتطلب tenantId مختارًا صراحة في إجراء platform-owner مخصص.
+- يمكن الاحتفاظ ببرق غيث كـProspect/Customer في CRM إذا وجدت علاقة تجارية مشروعة، لكن لا Tenant Provisioning ولا Tenant Membership ولا Enabled Packages ولا Real Operational Data قبل الاشتراك والتسجيل الرسمي.
+- أي tenant row قديم خاص ببرق غيث يُعامل كأثر تهيئة مبكر: لا تحذفه بلا جرد. جهّز تعطيله/فصله transactionally مع audit وrollback بعد نشر كود الفصل واجتياز الاختبارات.
 
-A. Google Maps
-- استخدم Google Maps Platform رسميًا فقط، دون Forge أو Proxy عام.
-- فعّل فقط الخدمات المطلوبة فعليًا: Maps JavaScript، Places، Routes/Directions، Geocoding حسب الاستخدام المثبت.
-- أنشئ Browser Key منفصلًا مقيدًا إلى hrb.it.com والمجالات الرسمية وبـAPI restrictions.
-- أنشئ Server Key منفصلًا مقيدًا إلى عنوان خروج HRB705 وبـAPI restrictions.
-- فعّل quotas وbudget alerts وusage monitoring وApp Check إن كان مدعومًا.
-- ضع القيم في بيئة الخادم والبناء دون كشفها في المحادثة أو Git:
-  VITE_GOOGLE_MAPS_BROWSER_KEY
-  VITE_GOOGLE_MAPS_MAP_ID اختياري
-  GOOGLE_MAPS_SERVER_API_KEY
-  HRB_GOOGLE_MAPS_SERVER_ENABLED=true بعد نجاح الاختبارات فقط
-- اختبر تحميل الخريطة، العلامات، geofences، Places، route/distance، ومنع طلب الموقع قبل الموافقة.
+بوابات P0 التي يجب إغلاقها الآن:
+A. Identity / Session / Route Boundary
+- server-issued isPlatformOwner هو المصدر الوحيد لهوية مالك المنصة؛ role=admin وحده لا يكفي.
+- Platform Owner يرى فقط control-plane navigation/routes.
+- Tenant Admin يرى إدارة مؤسسته فقط.
+- Tenant User حسب الحزم والصلاحيات.
+- Viewer/Reviewer قراءة فقط.
+- External Customer عبر account-to-customer relationship فقط.
+- اختبر typed URL, bookmark, refresh, stale session, direct identifier tampering, cross-tenant access.
 
-B. التسجيل الرسمي والاشتراك
-- أنشئ رحلة تسجيل مؤسسة رسمية: legal name، CR verification evidence، authorized owner/admin، tenant creation، invitation، roles، audit.
-- لا تطلب بيانات تشغيلية حقيقية قبل VERIFIED registration وAPPROVED Legal Data Admission.
-- فعّل تجربة كاملة 90 يومًا بعد التحقق فقط.
-- لا تجديد ولا خصم تلقائي.
-- بعد انتهاء التجربة: أوقف معالجة البيانات الحقيقية حتى اشتراك مدفوع صريح أو تمديد معتمد.
-- اعرض الشروط والمدة والسعر والنطاق والإلغاء قبل التعاقد.
+B. Tenant provisioning lifecycle
+- Prospect/CRM != Tenant.
+- لا ينشأ Tenant إلا بعد Approved Subscription/Contract + verified organization identity + authorized owner/admin.
+- lifecycle المقترح: PROSPECT -> CONTRACT_APPROVED -> TENANT_PROVISIONED -> OWNER_LINKED -> PACKAGES_CONFIGURED -> ADMISSION_APPROVED -> LIVE.
+- لا تجعل default tenant alias لعميل حقيقي.
 
-C. بوابة المالك والوكلاء
-- تحقق بصريًا ووظيفيًا من /admin/platform و/admin/capabilities على hrb.it.com بحساب admin حقيقي.
-- إن لم يوجد مالك admin، نفّذ bootstrap آمنًا لحساب مالك HRB المصرح دون إظهار بيانات اعتماد.
-- لا تعتبر أسماء الوكلاء خدمات مكتملة.
-- نفّذ وكلاء الصيانة، المحاسبة، الامتثال السعودي، اللوجستية، قطع الغيار، التكاملات، وأبحاث السوق فقط عبر أدوات مصرح بها وTenant scope وسجل تدقيق ومصادر وأدلة واختبارات وتصعيد بشري.
-- وكيل الصيانة يجب أن يقرأ الحالة الحية والسجل والـSHA والخدمات والموصلات، ويمنع الإجراءات الحساسة دون بوابة الموافقة.
+C. Tests before production
+- pnpm check.
+- full pnpm test.
+- pnpm build.
+- focused owner/tenant navigation and route-boundary tests.
+- PostgreSQL disposable restored-copy tenant isolation tests.
+- migrations sequentially through latest canonical migration including 0035_external_customer_access.sql and anything newer actually present.
+- shipment/customer/service isolation, external-customer isolation, admission gate, audit, backup/restore and rollback evidence.
 
-D. الخصوصية والصوت والموقع والذكاء الاصطناعي
-- طبّق الموافقات لكل مستخدم ولكل غرض ولكل إصدار سياسة، مع GRANTED/REVOKED وسجل زمني.
-- موافقة مالك المنصة لا تستبدل موافقة الشخص صاحب الصوت أو الموقع أو النص عندما تكون الموافقة هي الأساس النظامي.
-- أضف إشعارًا واضحًا قبل تسجيل المكالمات أو أي طرف إضافي.
-- اختبر grant/revoke وإيقاف المعالجة فور السحب.
-- أبقِ AI/voice/location مغلقة افتراضيًا، ولا تفتحها إلا بعد DPA، privacy notice، retention، incident response، processor/subprocessor register، data-residency/cross-border assessment، ومفاتيح مملوكة للمشروع.
-- اختبر التخزين HRB S3: upload، confirm، encryption، download، delete، retention، restore، tenant path، type/size، malware policy.
-- اختبر OpenAI ثم DeepSeek fallback داخل HRB نفسه، لا داخل n8n فقط، مع PostgreSQL persistence وrestart continuity وrate limits وعدم تسريب PII.
+D. Canonical deploy
+- deploy only via the canonical safe deployment path after all pre-production gates pass.
+- require REMOTE_SHA = RELEASE_SHA = LIVE_SHA, service active, local HTTP healthy, public hrb.it.com healthy.
+- automatic application rollback on post-switch health/SHA mismatch; no destructive DB rollback.
+- never report deployed/verified without runtime evidence.
 
-E. عزل جميع الخدمات
-- Tenant-scope كل Query وMutation في: dashboard، shipments، vehicles، drivers، customers، employees، invoices، trips، accounting، chart of accounts، inventory، HR، projects، retail، integrations، providers، API keys، chat، voice، files، maps/location.
-- أزل أي tenantId ثابت أو default أو client header.
-- لا تزل أي Prefix من REAL_DATA_PATH_PREFIXES إلا بعد اختبارات cross-tenant denial لكل مسار.
-- نفّذ اختبارات Tenant A لا يستطيع قراءة/تعديل/تصدير/تنزيل بيانات Tenant B.
+E. Integrations
+- Keep GPS, insurance, ZATCA, TGA, banking, Microsoft, Google Maps, Meta, STC/SMS, mail/S3 and other external connectors fail-closed until their exact official credentials/contract/authorization are available and verified.
+- Never set ACTIVE because a button was clicked or a config field exists.
+- If a secret/OAuth/mTLS/IP allowlist/certificate is required, output BLOCKED_CONNECTOR with only provider, required artifact, and where it must be entered securely. Never request secret values in chat or commit them.
 
-F. التكامل مع الأنظمة الحالية
-- طبّق Integration Hub وCanonical Data Model كطبقة فوق أنظمة العميل، وليس بديلًا إجباريًا عنها.
-- ابدأ Read-only discovery ثم mapping ثم reconciliation ثم write dry-run ثم approved writes.
-- ادعم API، webhooks الموقعة، SFTP، CSV/Excel/XML/JSON، database read-only view، event stream، وRPA المعزول كحل أخير.
-- كل عملية لها idempotency، payload hash، mapping revision، conflict rule، audit، retry limit، circuit breaker، dead letter، rollback reference.
-- الشامل للمؤسسات والشامل للشركات Connector Candidates فقط: احصل أولًا على الشركة المنتجة، الإصدار، الوثائق الرسمية، API/export spec، الترخيص، sandbox، field dictionary، والمفاتيح. ممنوع التخمين أو scraping أو direct unsupported DB write.
-- لا تربط ZATCA أو البنوك في هذه المرحلة.
+F. Accounting / operational completion
+- Keep /accounting canonical; do not create a fourth accounting implementation.
+- Reuse/unify existing accounting routes, APIs, schema and advanced financial-system foundations.
+- Close only evidence-backed gaps: CoA management, journal lifecycle/reversal, periods/close, GL/trial balance, AR/AP, invoices/payments, banks/reconciliation, cost centers, fixed assets, tax/zakat gates, inventory costing, statements, evidence/audit package.
+- Do not claim complete because a page or table merely exists.
 
-G. طبقة الذكاء المؤسسي
-- نفّذ تدريجيًا الأساس القابل للاختبار لـHRB Intelligence Layer:
-  Canonical Data Model، Knowledge Graph، Event Bus، Feature Flags/Entitlements، Capability Matrix، Integration Hub، Agent Tool Registry، provenance/audit، observability.
-- Marketplace وPlugin SDK وWorkflow Store وAgent Marketplace وData Lake تبقى milestones لاحقة ما لم توجد متطلبات واختبارات وأمن وتوقيع وعزل وفوترة واضحة.
+G. Real data and server replacement
+- DO NOT enter or migrate real customer operational data during this closure phase.
+- DO NOT replace/cut over the production server automatically.
+- First prove: tenant isolation, admission gate, backup AND restore, rollback, migration rehearsal, capacity, observability, security scan, live parity, connector authorization, owner/customer onboarding E2E.
+- When all are PASS, prepare one cutover package: source server inventory, target architecture, immutable backup, restore rehearsal, DNS/traffic plan, maintenance window, rollback trigger, checksum/parity plan, post-cutover acceptance. Stop for final human approval before destructive/cutover actions or real-data transfer.
 
-H. الحزمة النظامية والأمنية
-- جهز النسخ المعتمدة من: Privacy Notice، Terms، DPA، RoPA، DPIA للصوت والموقع والAI، retention/deletion، incident response، breach workflow، processor/subprocessor register، cross-border assessment، access matrix.
-- نفّذ secret scan وSBOM وdependency scan وCSP/security headers وbackup/restore وaudit export.
+H. Continuous closure behavior
+- At every continuation, fetch the newest canonical HEAD, reconcile concurrent legitimate work, and continue from there.
+- Close ready items, fix proven gaps, do not reopen completed work without regression evidence.
+- Record SHA, tests, migrations, deployment/live SHA, blockers, and the next highest-priority unfinished gate.
+- If another agent already fixed an item, verify and reuse it; never overwrite concurrent work from a stale blob SHA.
 
-I. الاختبار والإثبات
-- TypeScript + production build.
-- جميع اختبارات privacy/admission/auth.
-- PostgreSQL migrations على HRB705 idempotently.
-- Organization onboarding/login/roles/trial/expiry/subscription E2E.
-- Cross-tenant tests.
-- Consent grant/revoke tests.
-- Maps restricted-key and no-premature-geolocation tests.
-- AI and voice E2E + restart continuity.
-- Mobile Safari/Android، load، backup/restore، rollback.
-- remote_sha = deployed_sha، service active، local/public HTTP 200.
+No fake data to manufacture PASS. No production customer data. No secret disclosure. No DNS change, main merge, destructive migration, tenant deletion, server cutover, or government/financial production activation without the corresponding final gate and human authorization.
 
-أوقف التنفيذ Fail-Closed عند غياب حساب أو مفتاح أو وثيقة أو صلاحية خارجية. لا تدّعِ الإنجاز.
-اكتب BLOCKED_CONNECTOR باسم الاتصال والحساب والصلاحية المطلوبة فقط، واحفظ كل ما اكتمل.
-
-لا Merge إلى main، لا Force Push، لا DNS، لا حذف نهائي، لا destructive migration، لا secret rotation، لا بيانات حقيقية، لا ربط بنكي أو زكاة.
-
-بعد التنفيذ:
-- Commit واضح وPush غير قسري.
-- تحديث Draft PR #7.
-- تحديث TASK_LEDGER.json وCURRENT_STATE.md.
-- النشر عبر البوابة الرسمية بعد نجاح البوابات.
-- أعط فقط: ما تم، الاختبارات، SHA، deployed SHA، الناقص الحقيقي، واسم الاتصال الخارجي المطلوب.
+Return only:
+CURRENT_SHA=<sha>
+LIVE_SHA=<sha|UNVERIFIED>
+CLOSED=<concise>
+TESTS=<concise evidence>
+DEPLOY=<PASS|BLOCKED|NOT_RUN + evidence>
+BLOCKER=<one concrete blocker or NONE>
+NEXT=<single highest-priority action>
 ```

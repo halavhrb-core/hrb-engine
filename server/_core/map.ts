@@ -122,7 +122,24 @@ export async function makeRequest<T = unknown>(
     );
   }
 
-  return (await response.json()) as T;
+  const payload: unknown = await response.json();
+  if (payload && typeof payload === "object") {
+    const record = payload as Record<string, unknown>;
+    const apiStatus = typeof record.status === "string" ? record.status : null;
+    // Google Maps Web Services commonly report authorization, quota and input
+    // failures inside a JSON body while still returning HTTP 200. Treating that
+    // transport-level success as an integration success would make readiness
+    // probes and callers lie. ZERO_RESULTS is a valid empty result, not a fault.
+    if (apiStatus && apiStatus !== "OK" && apiStatus !== "ZERO_RESULTS") {
+      const detail =
+        typeof record.error_message === "string" && record.error_message.trim()
+          ? `: ${record.error_message.trim().slice(0, 500)}`
+          : "";
+      throw new Error(`Google Maps API returned ${apiStatus}${detail}`);
+    }
+  }
+
+  return payload as T;
 }
 
 // ============================================================================

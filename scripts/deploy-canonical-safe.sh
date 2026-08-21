@@ -14,12 +14,12 @@ LOCK=/var/lock/hrb-autodeploy.lock
 exec 9>"$LOCK"
 flock -w 120 9 || { echo 'FAIL=DEPLOY_LOCK_TIMEOUT'; exit 64; }
 
-REPO=/opt/hrb-engine
-BRANCH=hrb-phase3-orchestration
-RELEASES=/opt/hrb-engine-releases
-CURRENT=/opt/hrb-engine-current
-PREVIOUS=/opt/hrb-engine-previous
-BACKUP_DIR=/var/backups/hrb
+REPO="${HRB_REPO_DIR:-/opt/hrb-engine}"
+BRANCH="${HRB_CANONICAL_BRANCH:-hrb-phase3-orchestration}"
+RELEASES="${HRB_RELEASES_DIR:-/opt/hrb-engine-releases}"
+CURRENT="${HRB_CURRENT_LINK:-/opt/hrb-engine-current}"
+PREVIOUS="${HRB_PREVIOUS_LINK:-/opt/hrb-engine-previous}"
+BACKUP_DIR="${HRB_BACKUP_DIR:-/var/backups/hrb}"
 mkdir -p "$RELEASES" "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"
 umask 077

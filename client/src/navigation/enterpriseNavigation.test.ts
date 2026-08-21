@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CORE_MODULES, type ModuleCode } from "@shared/enterprise-modules";
+import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
 import { buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 function pathsFor(
@@ -68,7 +68,7 @@ describe("enterprise navigation", () => {
   it("reserves multi-tenant package management for the platform owner", () => {
     const regularPaths = pathsFor(CORE_MODULES, ["admin"], "user");
     const tenantAdminPaths = pathsFor(CORE_MODULES, ["*"], "admin", false);
-    const ownerPaths = pathsFor(CORE_MODULES, ["*"], "admin", true);
+    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
     expect(regularPaths).not.toContain("/admin/modules");
     expect(tenantAdminPaths).not.toContain("/admin/modules");
@@ -77,7 +77,7 @@ describe("enterprise navigation", () => {
 
   it("never renders global platform controls for a tenant administrator", () => {
     const tenantAdminPaths = pathsFor(CORE_MODULES, ["*"], "admin", false);
-    const ownerPaths = pathsFor(CORE_MODULES, ["*"], "admin", true);
+    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
     expect(tenantAdminPaths).not.toContain("/admin/platform-monitor");
     expect(tenantAdminPaths).not.toContain("/admin/source-manager");
@@ -87,5 +87,17 @@ describe("enterprise navigation", () => {
     expect(ownerPaths).toContain("/admin/source-manager");
     expect(ownerPaths).toContain("/admin/agent-console");
     expect(ownerPaths).toContain("/settings/microsoft-oauth");
+  });
+
+  it("never renders tenant operational destinations inside the platform-owner shell", () => {
+    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
+
+    expect(ownerPaths).toContain("/admin/platform");
+    expect(ownerPaths).toContain("/admin/modules");
+    expect(ownerPaths).not.toContain("/");
+    expect(ownerPaths).not.toContain("/crm");
+    expect(ownerPaths).not.toContain("/accounting");
+    expect(ownerPaths).not.toContain("/logistics/shipments");
+    expect(ownerPaths).not.toContain("/admin/users");
   });
 });

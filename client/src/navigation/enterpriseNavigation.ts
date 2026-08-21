@@ -130,17 +130,6 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "matching", path: "/sectors/matching", label: "محرك المطابقة والتعريفات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "linked-transactions", path: "/logistics/linked-transactions", label: "الحركات المرتبطة", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "driver-app", path: "/m/driver", label: "تطبيق السائق", requiredModule: "logistics", requiredPermissions: ["fleet"] },
-      /*
-        `logistics`, not `dashboard`.
-
-        ClientView's route sits under the dashboard RouteGuard because a customer
-        tracking their own shipment is not a fleet operator. The sidebar entry is
-        a different question: it lives inside the logistics group, and
-        `dashboard` is a core module every tenant has, so requiring it here made
-        the whole logistics group visible to tenants that never bought the
-        logistics package — caught by enterpriseNavigation.test.ts once that
-        suite was actually included in the test run.
-      */
       { id: "client-app", path: "/m/client", label: "بوابة العميل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
     ],
   },
@@ -200,7 +189,16 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
-      if (item.platformOwnerOnly && !isPlatformOwner) return false;
+
+      // Global owners and tenant users have separate shells. A platform owner
+      // sees only control-plane destinations and never inherits a customer's
+      // operational menu merely because the owner role carries broad permissions.
+      if (isPlatformOwner) {
+        if (!item.platformOwnerOnly) return false;
+      } else if (item.platformOwnerOnly) {
+        return false;
+      }
+
       if (item.adminOnly && !isAdmin && !permissions.has("*")) return false;
       return canUsePermission(item, permissions, isAdmin);
     }),

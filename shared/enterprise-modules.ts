@@ -63,13 +63,6 @@ export const CORE_MODULES: readonly ModuleCode[] = MODULE_CODES.filter(code =>
   ENTERPRISE_MODULE_CATALOG.some(module => module.id === code && module.kind === "core"),
 );
 
-const DEFAULT_TENANT_MODULES: Readonly<Record<string, readonly ModuleCode[]>> = {
-  // Canonical tenant key used by provisioning and the production database.
-  // Keep the early alias only for legacy rows that have not yet been normalized.
-  "BURQ-GHAITH": ["logistics", "monitoring"],
-  BURQ: ["logistics", "monitoring"],
-};
-
 /** Legacy names persisted by early migrations before the catalog was finalized. */
 const LEGACY_MODULE_ALIASES: Readonly<Record<string, ModuleCode>> = {
   projects: "construction",
@@ -124,11 +117,14 @@ export function normalizeEnabledModules(values: readonly unknown[]): ModuleCode[
   return MODULE_CODES.filter(code => selected.has(code));
 }
 
-export function resolveEnabledModules(settings: unknown, tenantCode?: string | null): ModuleCode[] {
+/**
+ * Tenant packages are explicit. A prospect/customer name must never grant sector or
+ * service modules merely because its code is recognised. When a provisioned tenant
+ * has no package configuration yet, only the core ERP modules are returned.
+ */
+export function resolveEnabledModules(settings: unknown, _tenantCode?: string | null): ModuleCode[] {
   const explicit = configuredModules(settings);
-  if (explicit) return normalizeEnabledModules(explicit);
-  const defaults = tenantCode ? DEFAULT_TENANT_MODULES[tenantCode.toUpperCase()] ?? [] : [];
-  return normalizeEnabledModules(defaults);
+  return normalizeEnabledModules(explicit ?? []);
 }
 
 export function isModuleEnabled(enabledModules: readonly ModuleCode[], module: ModuleCode): boolean {

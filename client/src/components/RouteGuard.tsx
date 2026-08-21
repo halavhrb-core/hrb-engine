@@ -31,7 +31,8 @@ function StateCard({ title, message, action, actionLabel = "إعادة المح�
 /**
  * Protects routes twice:
  * 1) tenant package activation, and 2) server-authoritative RBAC permission.
- * It can wrap a single page or act as a parent route through <Outlet />.
+ * Platform-owner routes are a separate global control plane and never imply
+ * membership in the tenant shown by an operational route.
  */
 export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
@@ -54,7 +55,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     },
   });
 
-  if ((moduleCode || platformOwnerOnly) && modulesQuery.isLoading || accessQuery.isLoading) {
+  if (((moduleCode || platformOwnerOnly) && modulesQuery.isLoading) || accessQuery.isLoading) {
     return (
       <div className="flex h-40 items-center justify-center">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -65,8 +66,8 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
   if ((moduleCode || platformOwnerOnly) && modulesQuery.isError) {
     return (
       <StateCard
-        title="تعذر التحقق من حزم المؤسسة"
-        message="لم نتمكن من قراءة إعدادات المؤسسة بأمان. لم يتم فتح الوحدة احترازيًا."
+        title="تعذر التحقق من نطاق الوصول"
+        message="لم نتمكن من قراءة إعدادات الوصول بأمان. لم يتم فتح الوحدة احترازيًا."
         action={() => modulesQuery.refetch()}
       />
     );
@@ -92,14 +93,19 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
   }
 
   if (moduleCode && !modulesQuery.data?.enabledModules.includes(moduleCode)) {
-    const canActivate = modulesQuery.data?.access.shell === "TENANT_ADMIN"
-      || modulesQuery.data?.access.isPlatformOwner === true;
+    // A global platform owner never activates a package through an implicit
+    // session tenant. The owner must select the tenant explicitly from the
+    // control plane; only the tenant's own administrator may self-activate here.
+    const canActivate = modulesQuery.data?.access.shell === "TENANT_ADMIN";
+    const ownerScope = modulesQuery.data?.access.isPlatformOwner === true;
     return (
       <StateCard
         title="الوحدة غير مفعلة"
-        message={activateModule.isError
-          ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
-          : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكنك تفعيلها الآن؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
+        message={ownerScope
+          ? "اختر المؤسسة صراحةً من بوابة مالك HRB لإدارة حزمها؛ لم يتم ربط جلسة المالك بأي عميل."
+          : activateModule.isError
+            ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
+            : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
         action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode }) : undefined}
         actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
       />

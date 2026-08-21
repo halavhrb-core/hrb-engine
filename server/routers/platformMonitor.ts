@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { z } from "zod";
-import { adminProcedure, router } from "../_core/trpc";
+import { adminProcedure, platformOwnerProcedure, router } from "../_core/trpc";
+import { runLiveReadinessCheck } from "../platform/liveReadiness";
 
 interface LedgerTask {
   task_id: string;
@@ -116,6 +117,11 @@ export const platformMonitorRouter = router({
   ask: adminProcedure
     .input(z.object({ question: z.string().trim().min(3).max(500) }))
     .mutation(({ input }) => answerQuestion(input.question)),
+
+  /** Owner-only one-click receipt. It uses only a PostgreSQL READ ONLY transaction. */
+  liveReadiness: platformOwnerProcedure.mutation(async () =>
+    runLiveReadinessCheck(process.env.DATABASE_URL),
+  ),
 
   healthCheck: adminProcedure.mutation(async () => {
     const services: Record<string, { status: string; latency_ms?: number; detail?: string }> = {};

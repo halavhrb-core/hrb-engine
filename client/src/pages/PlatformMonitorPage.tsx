@@ -14,6 +14,7 @@ export default function PlatformMonitorPage() {
   const status = trpc.platformMonitor.status.useQuery(undefined, { refetchInterval: 60_000 });
   const ask = trpc.platformMonitor.ask.useMutation();
   const structural = trpc.platformObserver.inspect.useMutation();
+  const liveReadiness = trpc.platformMonitor.liveReadiness.useMutation();
   const microsoft = trpc.msOAuth.status.useQuery();
 
   const submit = () => {
@@ -33,6 +34,14 @@ export default function PlatformMonitorPage() {
           </div>
           <div className="flex flex-wrap gap-2">
             <Link href="/settings/microsoft-oauth" className="rounded-lg bg-blue-600 px-3 py-2 text-sm font-bold text-white">إعداد Microsoft</Link>
+            <button
+              onClick={() => liveReadiness.mutate()}
+              disabled={liveReadiness.isPending}
+              className="flex items-center gap-2 rounded-lg bg-emerald-600 px-3 py-2 text-sm font-bold text-white disabled:opacity-50"
+            >
+              <Activity size={16} className={liveReadiness.isPending ? "animate-pulse" : ""} />
+              {liveReadiness.isPending ? "جاري الفحص الآمن…" : "فحص HRB705 الآن"}
+            </button>
             <button onClick={() => status.refetch()} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
               <RefreshCw size={16} className={status.isFetching ? "animate-spin" : ""} /> تحديث
             </button>
@@ -40,6 +49,28 @@ export default function PlatformMonitorPage() {
         </header>
 
         {status.error && <div className="rounded-xl border border-red-500/40 bg-red-500/10 p-4 text-red-400">تعذر قراءة سجل المنصة: {status.error.message}</div>}
+
+        <section className="rounded-2xl border bg-card p-5">
+          <h2 className="font-bold">إيصال فحص HRB705</h2>
+          <p className="mt-1 text-sm text-muted-foreground">عملية قراءة فقط: لا نشر، لا ترحيل، لا تعديل قاعدة بيانات، ولا عرض بيانات عملاء أو مفاتيح.</p>
+          {liveReadiness.error && <p className="mt-3 text-sm text-red-500">تعذر إكمال الفحص: {liveReadiness.error.message}</p>}
+          {liveReadiness.data && (
+            <pre className="mt-4 whitespace-pre-wrap rounded-xl bg-secondary/50 p-4 text-xs leading-6 text-foreground" dir="ltr">
+{`HRB705_SSH=${liveReadiness.data.HRB705_SSH}
+POSTGRES_RUNNING=${liveReadiness.data.POSTGRES_RUNNING}
+DB_CONNECTION=${liveReadiness.data.DB_CONNECTION}
+DB_TABLES=${liveReadiness.data.DB_TABLES ?? "N/A"}
+INGESTION_TABLES_PRESENT=${liveReadiness.data.INGESTION_TABLES_PRESENT}
+INTAKE_BATCHES_COUNT=${liveReadiness.data.INTAKE_BATCHES_COUNT ?? "N/A"}
+STAGING_ROWS_COUNT=${liveReadiness.data.STAGING_ROWS_COUNT ?? "N/A"}
+RECONCILIATION_COUNT=${liveReadiness.data.RECONCILIATION_COUNT ?? "N/A"}
+TENANT_ISOLATION_CHECK=${liveReadiness.data.TENANT_ISOLATION_CHECK}
+API_SMOKE=${liveReadiness.data.API_SMOKE}
+LIVE_SYNC=${liveReadiness.data.LIVE_SYNC}
+ERROR_SUMMARY=${liveReadiness.data.ERROR_SUMMARY}`}
+            </pre>
+          )}
+        </section>
 
         <section className="grid gap-4 sm:grid-cols-3">
           <div className="rounded-2xl border bg-card p-5">

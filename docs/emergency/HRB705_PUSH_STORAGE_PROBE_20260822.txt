@@ -1,0 +1,72 @@
+EVAC_PUSH_STORAGE_PROBE=BEGIN
+gh_auth=PASS
+repo=/opt/hrb-ui-lab/site/source
+push_dry_run=PASS
+repo=/opt/hrb-manus-export-20260726T221551Z
+push_dry_run=PASS
+repo=/opt/hrb-engine
+push_dry_run=PASS
+storage_mounts_begin
+container=hrb-postgres
+mount=/var/lib/docker/volumes/hrb-bridge-stack_postgres_data/_data size_kb=333984
+container=hrb-minio
+mount=/var/hrb/s3-data size_kb=272
+container=hrb-backend-pr7-preview-postgres-1
+mount=/var/lib/docker/volumes/hrb-backend-pr7-preview_preview_postgres/_data size_kb=48296
+storage_mounts_end
+docker_volume_sizes_begin
+Local Volumes space usage:
+
+VOLUME NAME                                                        LINKS     SIZE
+d62effa25687b57fa89ba02fdf30484e9077af741b81ea63108fb2e0037f8001   0         0B
+hrb-bridge-stack_caddy_config                                      1         0B
+n8n_postgres_data                                                  0         71.42MB
+31fdea371cba4073b921e63c82fd1cf8ef27743bc9e4449728d04027282f950a   0         53.16MB
+supabase_db-config                                                 0         17.82kB
+b21644231df18dab15aee0c9f20b73f77cc16f32c69db7cb0f325eb842102537   0         0B
+barq_bao_data                                                      0         0B
+2a0f5c71fe0307b809f43fc38bdddee1c1e487b8235f6a5d1cb3a09f5a23a6e3   0         0B
+81f1e4fe3d6bd180bc6e2c267abfacd7c66b05f44e4432151909838b10bffa15   0         0B
+ccab0317210d5e5c1da2a94853dbe9c30f61cf17d0bffdee7cb23626a60a63f7   0         0B
+fb0c3333d8810312a0d2cd613f918fea552505c324f28d7a06205870d222b047   0         0B
+hrb-bridge-stack_caddy_data                                        1         0B
+13c7e8224e2b0340da644d5feb22b10230b52b7b5f939bdb95ddbe14f026aea7   0         0B
+hrb-bridge-stack_postgres_data                                     1         341.7MB
+hrb-backend-pr7-preview_preview_uploads                            1         0B
+7b0cfd0d7bf485d6ed1b6202eacd6f001fd17644db32f3a0ee5bb77576ef01b5   0         53.05MB
+b52d9883b6aa97d98fa16d1d0ffb6c362d192581ee60206e70c92485edd17a6d   1         510B
+40b242026b0163d1b6d5d1d0b9c16d0d67fef5e59f12d269e2701c618b22aec4   0         0B
+c5d4745637927d67ab2fff44d2d237cbc8f915c2139958ed21b4222d5d0ef08c   0         52.64MB
+eadf249befcf8804b4770628f33e144be7af8854d4202b57aaae97b88c54535a   0         53.05MB
+970183614a308fcc41f23da6d1c5e5c7dcffdad99e572d2ea2cf6f25acbe514a   0         52.68MB
+ai_production_app_caddy_data                                       0         0B
+f858a1186e2a6dd66ba195cf2181f2ea91fc5701691b94be60406defa2c85c0e   0         0B
+n8n_n8n_data                                                       0         160B
+hrb-backend-pr7-preview_preview_postgres                           1         49.27MB
+ccf544fe800cec383f8a06bf50a91bdd278bf37c4eec7eaa8947ddd45fb9e0a6   0         47.61MB
+ba3e804bd0bf5a9a02dfaecc83550cf65cb7035a97d442ff613c8e9f2a6d59d3   0         52.95MB
+2a22d9e56fa157746f1dbc12a31720e97bd2c79b965ff0aa6ae693df3dac6696   0         90.25MB
+61c013cb3172791be0fc0b9d5e51da44726856c7ae3fc9bdcf0d5e6c03136045   0         0B
+ai_production_app_caddy_config                                     0         0B
+ai_production_app_redis_data                                       0         89B
+hrb-manus-export-20260726t221551z_hrb_manus_redisdata              0         266B
+barq_caddy_data                                                    0         12.09kB
+hrb-manus-export-20260726t221551z_hrb_manus_pgdata                 0         48.25MB
+supabase_deno-cache                                                0         458.7kB
+4a47997de13d8b8174c6528ad2182e3cab8a4910734575112273af24b63a6a75   0         49.95MB
+9be235f1c474e8054a7609328c040ba216665e22fe333c2019403baef7a4bb52   0         47.61MB
+1a6a27a54539a358625a6d074c63ad3c0878b42f147c0a137f8172b6aaf71ac1   0         47.74MB
+a26315f7cb1d0b1ab76e26ae154947398855c5e240b8daa8b9b6cf326627e34c   0         52.55MB
+fce291ef23cc91b276730ddaba8803483dd528498637cca9be55bc6aededa7b3   0         53.05MB
+ai_production_app_postgres_data                                    0         0B
+portainer_data                                                     0         34.16kB
+36044925b2628334ff5ce8e3fa84f79de81de1feca11b6664fe508c6988f8fdf   0         52.95MB
+eb668054883cc299bee76f38053ad7c396b93c663f59a96d1cc2450404f4a30e   0         53.05MB
+026cf67013d5b5c8d0628abde4528c08d8b933c7aaa2e2b23360a3b7815331b1   0         47.74MB
+acf8d6ea24f7b56c30ea61055f060a092ee1940e02e245ccd105517c64deac28   0         53.23MB
+e9d35b2ae2aebeeb6258fdca99f32161f784f8e7d0c235f8afb00682fe717976   0         53.23MB
+c908e4669a591b475fb6e63efb878dc43e8fe0e82a660bb50f8378d66ca4f418   0         53.16MB
+
+Build cache usage: 6.941GB
+docker_volume_sizes_end
+EVAC_PUSH_STORAGE_PROBE=END

@@ -1,0 +1,4 @@
+HRB_DB_ENCRYPTION=PASS
+encrypted_bytes=360224
+encrypted_sha256=e5f613b0168dc852f867247590c2081071d672c8c965f713596ffeed1a2e3156
+wrapped_bytes=384

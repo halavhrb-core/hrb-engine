@@ -1,0 +1,4 @@
+EVAC_RELEASE_CHECK=BEGIN
+release not found
+gh_release_rc=1
+EVAC_RELEASE_CHECK=END

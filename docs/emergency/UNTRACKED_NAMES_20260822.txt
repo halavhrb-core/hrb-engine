@@ -1,0 +1,13 @@
+UNTRACKED_NAMES=BEGIN
+repo=/opt/hrb-ui-lab/site/source
+docs/inventory/HRB_ENGINEERING_INVENTORY_20260802_223347.md
+docs/inventory/HRB_FILES_MANIFEST_20260802_223347.csv
+docs/inventory/HRB_PLATFORM_INVENTORY_20260802_223347.json
+docs/inventory/LATEST_INVENTORY.txt
+e3-orchestration
+repo=/opt/hrb-manus-export-20260726T221551Z
+.env.runtime
+.npmrc
+docker-compose.runtime.yml
+package-lock.json
+UNTRACKED_NAMES=END

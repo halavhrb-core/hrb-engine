@@ -1,0 +1,71 @@
+HRB_EVAC_FAST_V3=BEGIN
+timestamp=2026-08-22T13:33:14Z
+HRB705
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/sda2        247563916 64736008 170229656      28% /
+PATHS
+size_kb=1082824 path=/opt/hrb-engine
+size_kb=688272 path=/opt/hrb-manus-export-20260726T221551Z
+size_kb=1084276 path=/opt/hrb-ui-lab
+size_kb=80996 path=/opt/hrb-stack
+size_kb=11648 path=/opt/hrb-python-venv
+size_kb=4284 path=/opt/hrb-backups
+size_kb=52 path=/opt/hrb-transfer
+size_kb=36 path=/opt/platform
+size_kb=32 path=/opt/hrb-control
+size_kb=4 path=/opt/hrb-source
+size_kb=4 path=/opt/hrb
+size_kb=48 path=/root/ai_production_app
+size_kb=148 path=/root/HRB_MASTER_INVENTORY
+REPOS
+repo=/opt/hrb-engine
+branch=hrb-phase3-orchestration
+head=f939394a33030dfa64466189f31058254497ae86
+tracked=2729
+untracked=0
+changed=0
+origin_read=PASS
+repo=/opt/hrb-manus-export-20260726T221551Z
+branch=manus/full-working-export-hrb
+head=170f0dc937538d82bef445e9194956a531220159
+tracked=754
+untracked=4
+changed=5
+origin_read=PASS
+repo=/opt/hrb-ui-lab/site/source
+branch=hrb-phase3-orchestration
+head=1e565e58d1aaee906a7295119ba9b4535f3f688a
+tracked=4479
+untracked=5
+changed=1983
+origin_read=PASS
+TOOLS
+git=PRESENT
+tar=PRESENT
+gzip=PRESENT
+zstd=PRESENT
+openssl=PRESENT
+split=PRESENT
+sha256sum=PRESENT
+aws=PRESENT
+gh=PRESENT
+DOCKER
+containers=16
+volumes=48
+hrb-backend-pr7-preview-api-1|Up 16 hours (healthy)|hrb-backend-pr7-preview-api
+hrb-backend-pr7-preview-migrate-1|Exited (0) 16 hours ago|hrb-backend-pr7-preview-migrate
+hrb-minio|Up 3 days|minio/minio
+hrb-backend-pr7-preview-postgres-1|Up 7 days (healthy)|postgres:16
+hrb-postgres|Up 7 days (healthy)|postgres:15-alpine
+hrb-nats|Up 3 days (unhealthy)|nats:2.10-alpine
+hrb-caddy|Created|caddy:2-alpine
+hrb-grpc-bridge|Created|hrb-bridge-stack-grpc_bridge
+hrb-ops-room|Created|hrb-bridge-stack-ops_room
+hrb-arrow-bridge|Created|hrb-bridge-stack-arrow_bridge
+hrb-hrbp1|Created|hrb-bridge-stack-hrbp1
+hrb-nats-bridge|Created|hrb-bridge-stack-nats_bridge
+hrb-kernel|Created|hrb-bridge-stack-kernel
+hrb-redis|Exited (0) 9 days ago|redis:7-alpine
+hrb_backend_app|Up 7 days|hrb_engine_ready
+hrb_caddy|Up 7 days|caddy:2.8-alpine
+HRB_EVAC_FAST_V3=END

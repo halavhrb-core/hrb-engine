@@ -9,6 +9,7 @@ import {
 import { RevenueExpenseChart, NetProfitChart } from './AccountingCharts';
 import { ExportButtons } from './AccountingExport';
 import { AccountingAIUpload } from './AccountingAIUpload';
+import { ACCOUNTING_DECISION_GATES } from '@shared/accounting-decision-gates';
 
 type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
 
@@ -126,6 +127,27 @@ export default function AccountingSector() {
           </div>
           <AccountingAIUpload onEntriesReady={handleAIEntries} />
         </div>
+
+        <section className="mx-4 mt-4 rounded-2xl border border-blue-200 bg-blue-50 p-4" aria-label="بوابات القرار المحاسبي">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="font-bold text-blue-950">قرار محاسبي محكوم</h2>
+              <p className="mt-1 text-xs leading-5 text-blue-800">لا يتحول اقتراح أو استيراد أو إدخال يدوي إلى رصيد أو تقرير حتى يمر بالتوازن والاعتماد المستقل والترحيل.</p>
+            </div>
+            <span className="rounded-full bg-white px-2 py-1 text-[11px] font-semibold text-blue-700">4 بوابات</span>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {ACCOUNTING_DECISION_GATES.map((gate, index) => (
+              <div key={gate.stage} className="rounded-xl border border-blue-100 bg-white p-2.5">
+                <p className="text-[11px] font-bold text-blue-700">{index + 1}. {gate.title}</p>
+                <p className="mt-1 text-[10px] leading-4 text-slate-600">{gate.description}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-3 rounded-xl bg-white/70 px-3 py-2 text-[11px] leading-5 text-slate-700">
+            <strong>الاستيراد والنسخ:</strong> لا يبدأ استيراد مالي مباشر من Excel أو Google Drive أو جهاز آخر قبل ربط موثق ومطابقة أعمدة ومراجعة مسودة. النسخ المحلي متاح عبر حزمة الاسترداد؛ النسخ السحابي يظهر «غير مرتبط» حتى نجاح التفويض.
+          </div>
+        </section>
 
         {/* KPIs */}
         <div className="p-4 grid grid-cols-2 gap-3">
@@ -316,7 +338,7 @@ export default function AccountingSector() {
                 </div>
                 <div className="text-left">
                   <span className={`text-xs px-2 py-1 rounded-full font-medium ${entry.status === 'posted' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'}`}>
-                    {entry.status === 'posted' ? '✓ مرحّل' : '⏳ مسودة'}
+                    {entry.status === 'posted' ? '✓ مرحّل' : entry.approved_by ? '✓ معتمد بانتظار الترحيل' : '⏳ مسودة غير مؤثرة'}
                   </span>
                   <p className="text-sm font-bold text-blue-700 mt-2">{Number(entry.total_debit).toLocaleString()} ر.س</p>
                 </div>

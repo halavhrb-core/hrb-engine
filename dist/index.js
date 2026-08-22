@@ -24,14 +24,20 @@ __export(schema_exports, {
   coldChainProfiles: () => coldChainProfiles,
   consentEvents: () => consentEvents,
   costCenters: () => costCenters,
+  cropCycles: () => cropCycles,
   customers: () => customers,
   deadLetterQueue: () => deadLetterQueue,
+  decisionPulseCases: () => decisionPulseCases,
+  decisionPulseGateRuns: () => decisionPulseGateRuns,
+  decisionPulseProposals: () => decisionPulseProposals,
   deliveryEvidence: () => deliveryEvidence,
   documents: () => documents,
   drivers: () => drivers,
   employees: () => employees,
   expenseCategories: () => expenseCategories,
   expenses: () => expenses,
+  externalCustomerAccess: () => externalCustomerAccess,
+  farmFields: () => farmFields,
   groceryItems: () => groceryItems,
   groceryMovements: () => groceryMovements,
   identityAuditEvents: () => identityAuditEvents,
@@ -53,6 +59,7 @@ __export(schema_exports, {
   journalLines: () => journalLines,
   leaveRequests: () => leaveRequests,
   legalDataAdmissions: () => legalDataAdmissions,
+  manufacturingProducts: () => manufacturingProducts,
   marketZones: () => marketZones,
   matchRequests: () => matchRequests,
   matchResults: () => matchResults,
@@ -63,6 +70,7 @@ __export(schema_exports, {
   payments: () => payments,
   pendingEvents: () => pendingEvents,
   posReceipts: () => posReceipts,
+  productionBatches: () => productionBatches,
   projectTasks: () => projectTasks,
   projects: () => projects,
   providerRegistry: () => providerRegistry,
@@ -79,6 +87,10 @@ __export(schema_exports, {
   serviceUsageLedger: () => serviceUsageLedger,
   sessions: () => sessions,
   shipments: () => shipments,
+  smartEdgeAuditLog: () => smartEdgeAuditLog,
+  smartEdgeBatches: () => smartEdgeBatches,
+  smartEdgeConnections: () => smartEdgeConnections,
+  smartEdgeQuarantine: () => smartEdgeQuarantine,
   sourceAuditLog: () => sourceAuditLog,
   sourceGateResults: () => sourceGateResults,
   sourceRegistry: () => sourceRegistry,
@@ -103,6 +115,7 @@ __export(schema_exports, {
   tripEvents: () => tripEvents,
   tripTracking: () => tripTracking,
   trips: () => trips,
+  trustLedgerEntries: () => trustLedgerEntries,
   userPasswordCredentials: () => userPasswordCredentials,
   users: () => users,
   vehicles: () => vehicles,
@@ -112,9 +125,9 @@ __export(schema_exports, {
   workshopOrderParts: () => workshopOrderParts,
   workshopOrders: () => workshopOrders
 });
-import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey, uuid, smallint } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-var users, sessions, oauthProviders, identityAuditEvents, vehicles, employees, customers, shipments, trips, invoices, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, expenses, drivers, spareParts, sparePartMovements, groceryItems, groceryMovements, suppliers, branches, voiceRecordings, chatSessions, sourceRegistry, sourceVersions, sourceGateResults, sourceAuditLog, spareparts, auditTrail, warehouses, leaveRequests, inventoryItems, tenants, aiProviders, aiUsageLog, accountingPeriods, costCenters, attendanceRecords, projects, projectTasks, apiKeys, integrationRegistry, storageObjects, mediaFiles, voiceTranscriptions, tenantMemberships, tenantRegistrations, tenantSubscriptions, legalDataAdmissions, consentEvents, userPasswordCredentials, inventoryMovements, serviceCatalog, providerRegistry, serviceUsageLedger, subscriptionRequirements, purchaseOrderLines, salesOrderLines, stockTransfers, stockTransferLines, stockCountLines, sparePartReservations, workshopOrderParts, posReceipts, purchaseOrders, salesOrders, stockCounts, workshopOrders, tenantServices, serviceAuditEvents, serviceJobs, tripTracking, incidents, insuranceClaims, insurancePolicies, otpCodes, rolePermissions, matchRequests, matchResults, assetRatings, marketZones, reconciliationItems, documents, pendingEvents, intakeBatches, intakeStagingRecords, intakeMappingRules, intakeReconciliationRuns, intakeAuditLog, intakeCanonicalWrites, tripEvents, coldChainProfiles, deliveryEvidence, payments, ownerExecutionRequests;
+var users, sessions, oauthProviders, identityAuditEvents, vehicles, employees, customers, externalCustomerAccess, shipments, trips, invoices, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, expenses, drivers, spareParts, sparePartMovements, groceryItems, groceryMovements, suppliers, branches, voiceRecordings, chatSessions, sourceRegistry, sourceVersions, sourceGateResults, sourceAuditLog, spareparts, auditTrail, warehouses, leaveRequests, inventoryItems, tenants, aiProviders, aiUsageLog, accountingPeriods, costCenters, attendanceRecords, projects, projectTasks, apiKeys, integrationRegistry, storageObjects, mediaFiles, voiceTranscriptions, tenantMemberships, tenantRegistrations, tenantSubscriptions, legalDataAdmissions, consentEvents, userPasswordCredentials, inventoryMovements, serviceCatalog, providerRegistry, serviceUsageLedger, subscriptionRequirements, purchaseOrderLines, salesOrderLines, stockTransfers, stockTransferLines, stockCountLines, sparePartReservations, workshopOrderParts, posReceipts, purchaseOrders, salesOrders, stockCounts, workshopOrders, tenantServices, serviceAuditEvents, serviceJobs, tripTracking, incidents, insuranceClaims, insurancePolicies, otpCodes, rolePermissions, matchRequests, matchResults, assetRatings, marketZones, reconciliationItems, documents, pendingEvents, intakeBatches, intakeStagingRecords, intakeMappingRules, intakeReconciliationRuns, intakeAuditLog, intakeCanonicalWrites, smartEdgeConnections, smartEdgeBatches, smartEdgeQuarantine, smartEdgeAuditLog, tripEvents, coldChainProfiles, deliveryEvidence, payments, ownerExecutionRequests, trustLedgerEntries, decisionPulseCases, decisionPulseGateRuns, decisionPulseProposals, manufacturingProducts, productionBatches, farmFields, cropCycles;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -271,6 +284,22 @@ var init_schema = __esm({
       commercialRegNo: varchar("commercial_reg_no", { length: 20 }),
       tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull()
     });
+    externalCustomerAccess = pgTable("external_customer_access", {
+      id: bigserial("id", { mode: "number" }).primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      customerId: integer("customer_id").notNull(),
+      userId: integer("user_id").notNull(),
+      accessState: varchar("access_state", { length: 16 }).notNull().default("ACTIVE"),
+      grantedBy: integer("granted_by").notNull(),
+      grantedAt: bigint("granted_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+      revokedBy: integer("revoked_by"),
+      revokedAt: bigint("revoked_at", { mode: "number" }),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+      updatedAt: bigint("updated_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    }, (table) => [
+      uniqueIndex("external_customer_access_unique_assignment").on(table.tenantId, table.customerId, table.userId),
+      index("external_customer_access_active_user_idx").on(table.tenantId, table.userId, table.customerId)
+    ]);
     shipments = pgTable("shipments", {
       id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
       trackingNumber: varchar("trackingnumber", { length: 30 }).notNull().unique(),
@@ -1980,6 +2009,73 @@ var init_schema = __esm({
       rolledBackAt: bigint("rolled_back_at", { mode: "number" }),
       rolledBackBy: integer("rolled_back_by")
     });
+    smartEdgeConnections = pgTable("smart_edge_connections", {
+      edgeId: uuid("edge_id").primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      edgeLabel: varchar("edge_label", { length: 128 }).notNull(),
+      sectorCode: varchar("sector_code", { length: 32 }).notNull(),
+      sourceKind: varchar("source_kind", { length: 32 }).notNull(),
+      sourceFingerprint: char("source_fingerprint", { length: 64 }).notNull(),
+      devicePublicKey: text("device_public_key").notNull(),
+      requestedBranches: jsonb("requested_branches").notNull().default([]),
+      consentReference: varchar("consent_reference", { length: 256 }).notNull(),
+      connectionState: varchar("connection_state", { length: 32 }).notNull().default("PENDING_APPROVAL"),
+      credentialHash: char("credential_hash", { length: 64 }).notNull(),
+      credentialHint: char("credential_hint", { length: 4 }).notNull(),
+      registeredBy: integer("registered_by").notNull(),
+      approvedBy: integer("approved_by"),
+      approvedAt: bigint("approved_at", { mode: "number" }),
+      suspendedAt: bigint("suspended_at", { mode: "number" }),
+      revokedAt: bigint("revoked_at", { mode: "number" }),
+      lastSeenAt: bigint("last_seen_at", { mode: "number" }),
+      latestSequence: bigint("latest_sequence", { mode: "number" }).notNull().default(0),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+      updatedAt: bigint("updated_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    }, (table) => [
+      uniqueIndex("smart_edge_unique_tenant_label").on(table.tenantId, table.edgeLabel),
+      uniqueIndex("smart_edge_unique_tenant_edge").on(table.tenantId, table.edgeId),
+      index("smart_edge_connections_tenant_state_idx").on(table.tenantId, table.connectionState, table.createdAt)
+    ]);
+    smartEdgeBatches = pgTable("smart_edge_batches", {
+      id: bigserial("id", { mode: "number" }).primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      edgeId: uuid("edge_id").notNull(),
+      intakeBatchId: varchar("intake_batch_id", { length: 96 }),
+      edgeSequence: bigint("edge_sequence", { mode: "number" }).notNull(),
+      batchFingerprint: char("batch_fingerprint", { length: 64 }).notNull(),
+      sourceCheckpoint: jsonb("source_checkpoint").notNull(),
+      recordCount: integer("record_count").notNull(),
+      acceptanceState: varchar("acceptance_state", { length: 32 }).notNull().default("RECEIVED"),
+      receivedAt: bigint("received_at", { mode: "number" }).notNull().$defaultFn(() => Date.now()),
+      stagedAt: bigint("staged_at", { mode: "number" }),
+      quarantinedAt: bigint("quarantined_at", { mode: "number" })
+    }, (table) => [
+      uniqueIndex("smart_edge_batches_unique_sequence").on(table.tenantId, table.edgeId, table.edgeSequence),
+      uniqueIndex("smart_edge_batches_unique_fingerprint").on(table.tenantId, table.edgeId, table.batchFingerprint),
+      uniqueIndex("smart_edge_batches_unique_intake").on(table.tenantId, table.intakeBatchId),
+      index("smart_edge_batches_tenant_edge_received_idx").on(table.tenantId, table.edgeId, table.receivedAt)
+    ]);
+    smartEdgeQuarantine = pgTable("smart_edge_quarantine", {
+      id: bigserial("id", { mode: "number" }).primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      edgeId: uuid("edge_id").notNull(),
+      edgeSequence: bigint("edge_sequence", { mode: "number" }),
+      reasonCode: varchar("reason_code", { length: 96 }).notNull(),
+      payloadFingerprint: char("payload_fingerprint", { length: 64 }).notNull(),
+      metadata: jsonb("metadata").notNull().default({}),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    }, (table) => [index("smart_edge_quarantine_tenant_edge_idx").on(table.tenantId, table.edgeId, table.createdAt)]);
+    smartEdgeAuditLog = pgTable("smart_edge_audit_log", {
+      id: bigserial("id", { mode: "number" }).primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      edgeId: uuid("edge_id").notNull(),
+      actorType: varchar("actor_type", { length: 32 }).notNull(),
+      actorReference: varchar("actor_reference", { length: 128 }).notNull(),
+      action: varchar("action", { length: 96 }).notNull(),
+      correlationId: uuid("correlation_id").notNull(),
+      detail: jsonb("detail").notNull().default({}),
+      createdAt: bigint("created_at", { mode: "number" }).notNull().$defaultFn(() => Date.now())
+    }, (table) => [index("smart_edge_audit_tenant_edge_idx").on(table.tenantId, table.edgeId, table.createdAt)]);
     tripEvents = pgTable("trip_events", {
       id: bigserial("id", { mode: "number" }).primaryKey(),
       tenantId: varchar("tenant_id", { length: 64 }).notNull(),
@@ -2062,6 +2158,147 @@ var init_schema = __esm({
     }, (table) => [
       index("owner_execution_requests_owner_created_idx").on(table.ownerUserId, table.createdAt),
       index("owner_execution_requests_status_created_idx").on(table.status, table.createdAt)
+    ]);
+    trustLedgerEntries = pgTable("trust_ledger_entries", {
+      entryId: uuid("entry_id").primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      chainId: uuid("chain_id").notNull(),
+      sequenceNo: integer("sequence_no").notNull(),
+      subjectType: varchar("subject_type", { length: 64 }).notNull(),
+      subjectId: varchar("subject_id", { length: 128 }).notNull(),
+      eventType: varchar("event_type", { length: 96 }).notNull(),
+      actorKind: varchar("actor_kind", { length: 32 }).notNull(),
+      actorId: varchar("actor_id", { length: 128 }).notNull(),
+      dataClassification: varchar("data_classification", { length: 32 }).notNull(),
+      sourceRefs: jsonb("source_refs").notNull().default(sql`'[]'::jsonb`),
+      payloadSha256: varchar("payload_sha256", { length: 64 }).notNull(),
+      previousEntryHash: varchar("previous_entry_hash", { length: 64 }),
+      entryHash: varchar("entry_hash", { length: 64 }).notNull(),
+      createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+    }, (table) => [
+      uniqueIndex("trust_ledger_tenant_chain_sequence_uq").on(table.tenantId, table.chainId, table.sequenceNo),
+      uniqueIndex("trust_ledger_tenant_entry_hash_uq").on(table.tenantId, table.entryHash),
+      index("trust_ledger_tenant_subject_idx").on(table.tenantId, table.subjectType, table.subjectId, table.createdAt)
+    ]);
+    decisionPulseCases = pgTable("decision_pulse_cases", {
+      decisionId: uuid("decision_id").primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      requestedBy: integer("requested_by").notNull(),
+      domain: varchar("domain", { length: 64 }).notNull(),
+      requestedAgentId: varchar("requested_agent_id", { length: 80 }),
+      requestSummary: varchar("request_summary", { length: 1e3 }).notNull(),
+      requestSha256: varchar("request_sha256", { length: 64 }).notNull(),
+      riskTier: varchar("risk_tier", { length: 16 }).notNull(),
+      status: varchar("status", { length: 32 }).notNull(),
+      evidenceSnapshotSha256: varchar("evidence_snapshot_sha256", { length: 64 }),
+      trustChainId: uuid("trust_chain_id").notNull(),
+      ownerDecisionReason: varchar("owner_decision_reason", { length: 1e3 }),
+      createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+      ownerDecidedAt: timestamp("owner_decided_at", { withTimezone: true }),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull()
+    }, (table) => [
+      index("decision_pulse_tenant_status_idx").on(table.tenantId, table.status, table.createdAt),
+      index("decision_pulse_owner_idx").on(table.tenantId, table.requestedBy, table.createdAt)
+    ]);
+    decisionPulseGateRuns = pgTable("decision_pulse_gate_runs", {
+      gateRunId: uuid("gate_run_id").primaryKey(),
+      decisionId: uuid("decision_id").notNull(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      gateCode: varchar("gate_code", { length: 32 }).notNull(),
+      stageNo: smallint("stage_no").notNull(),
+      isolationGroup: varchar("isolation_group", { length: 32 }).notNull(),
+      evaluatorRef: varchar("evaluator_ref", { length: 96 }).notNull(),
+      inputSnapshotSha256: varchar("input_snapshot_sha256", { length: 64 }).notNull(),
+      sourceEvidenceSha256: varchar("source_evidence_sha256", { length: 64 }),
+      outcome: varchar("outcome", { length: 16 }).notNull(),
+      reasonCode: varchar("reason_code", { length: 96 }).notNull(),
+      sealedAssessment: jsonb("sealed_assessment").notNull().default(sql`'{}'::jsonb`),
+      resultSha256: varchar("result_sha256", { length: 64 }).notNull(),
+      createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+    }, (table) => [
+      uniqueIndex("decision_gate_decision_code_uq").on(table.decisionId, table.gateCode),
+      uniqueIndex("decision_gate_decision_stage_uq").on(table.decisionId, table.stageNo),
+      index("decision_gate_tenant_decision_idx").on(table.tenantId, table.decisionId, table.stageNo)
+    ]);
+    decisionPulseProposals = pgTable("decision_pulse_proposals", {
+      proposalId: uuid("proposal_id").primaryKey(),
+      decisionId: uuid("decision_id").notNull(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      proposalSlot: smallint("proposal_slot").notNull(),
+      originatingGate: varchar("originating_gate", { length: 32 }).notNull(),
+      actionSummary: varchar("action_summary", { length: 1e3 }).notNull(),
+      rationaleSummary: varchar("rationale_summary", { length: 2e3 }).notNull(),
+      evidenceConfidence: smallint("evidence_confidence").notNull(),
+      certaintyLabel: varchar("certainty_label", { length: 24 }).notNull(),
+      requiredOwnerAction: varchar("required_owner_action", { length: 48 }).notNull(),
+      prohibitions: jsonb("prohibitions").notNull().default(sql`'[]'::jsonb`),
+      proposalSha256: varchar("proposal_sha256", { length: 64 }).notNull(),
+      createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull()
+    }, (table) => [
+      uniqueIndex("decision_proposals_decision_slot_uq").on(table.decisionId, table.proposalSlot),
+      uniqueIndex("decision_proposals_decision_gate_uq").on(table.decisionId, table.originatingGate),
+      index("decision_proposals_tenant_decision_idx").on(table.tenantId, table.decisionId, table.proposalSlot)
+    ]);
+    manufacturingProducts = pgTable("manufacturing_products", {
+      id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      sku: varchar("sku", { length: 128 }).notNull(),
+      name: varchar("name", { length: 256 }).notNull(),
+      category: varchar("category", { length: 128 }),
+      unit: varchar("unit", { length: 32 }).notNull().default("piece"),
+      isActive: boolean("is_active").notNull().default(true),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    }, (table) => [
+      uniqueIndex("manufacturing_products_tenant_sku_uq").on(table.tenantId, table.sku),
+      index("manufacturing_products_tenant_active_idx").on(table.tenantId, table.isActive, table.category)
+    ]);
+    productionBatches = pgTable("production_batches", {
+      id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      batchCode: varchar("batch_code", { length: 128 }).notNull(),
+      productId: integer("product_id").notNull(),
+      plannedQuantity: numeric("planned_quantity", { precision: 14, scale: 3 }),
+      producedQuantity: numeric("produced_quantity", { precision: 14, scale: 3 }),
+      status: varchar("status", { length: 32 }).notNull().default("PLANNED"),
+      startedAt: timestamp("started_at", { withTimezone: true }),
+      completedAt: timestamp("completed_at", { withTimezone: true }),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    }, (table) => [
+      uniqueIndex("production_batches_tenant_batch_uq").on(table.tenantId, table.batchCode),
+      index("production_batches_tenant_status_idx").on(table.tenantId, table.status, table.createdAt)
+    ]);
+    farmFields = pgTable("farm_fields", {
+      id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      fieldCode: varchar("field_code", { length: 128 }).notNull(),
+      name: varchar("name", { length: 256 }).notNull(),
+      region: varchar("region", { length: 128 }),
+      areaHectares: numeric("area_hectares", { precision: 12, scale: 3 }),
+      irrigationType: varchar("irrigation_type", { length: 32 }),
+      isActive: boolean("is_active").notNull().default(true),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    }, (table) => [
+      uniqueIndex("farm_fields_tenant_code_uq").on(table.tenantId, table.fieldCode),
+      index("farm_fields_tenant_active_idx").on(table.tenantId, table.isActive, table.region)
+    ]);
+    cropCycles = pgTable("crop_cycles", {
+      id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      cycleCode: varchar("cycle_code", { length: 128 }).notNull(),
+      fieldId: integer("field_id").notNull(),
+      cropType: varchar("crop_type", { length: 128 }).notNull(),
+      cultivationMode: varchar("cultivation_mode", { length: 32 }).notNull(),
+      plantedAt: date("planted_at"),
+      expectedHarvestAt: date("expected_harvest_at"),
+      status: varchar("status", { length: 32 }).notNull().default("PLANNED"),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    }, (table) => [
+      uniqueIndex("crop_cycles_tenant_cycle_uq").on(table.tenantId, table.cycleCode),
+      index("crop_cycles_tenant_status_idx").on(table.tenantId, table.status, table.cropType)
     ]);
   }
 });
@@ -2846,10 +3083,29 @@ init_schema();
 import crypto3 from "crypto";
 import { and as and2, eq as eq4, gt as gt2 } from "drizzle-orm";
 import { SignJWT as SignJWT2, jwtVerify as jwtVerify2 } from "jose";
+
+// server/auth/platformOwner.ts
+var PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS";
+function parsePlatformOwnerUserIds(value) {
+  const ids = /* @__PURE__ */ new Set();
+  for (const candidate of value?.split(",") ?? []) {
+    const normalized = candidate.trim();
+    if (!/^[1-9]\d*$/.test(normalized)) continue;
+    const id = Number(normalized);
+    if (Number.isSafeInteger(id)) ids.add(id);
+  }
+  return ids;
+}
+function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
+  return Number.isSafeInteger(identity.id) && identity.role === "admin" && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
+}
+
+// server/auth/sessions.ts
 var ACCESS_TOKEN_EXPIRY = "30m";
 var REFRESH_TOKEN_EXPIRY_DAYS = 7;
 var TOKEN_ISSUER = "hrb-engine";
 var TOKEN_AUDIENCE = "hrb-api";
+var PLATFORM_OWNER_SCOPE = "platform";
 function getSecret() {
   const secret = process.env.JWT_SECRET;
   if (!secret || secret.length < 32) {
@@ -2859,6 +3115,11 @@ function getSecret() {
 }
 function hashToken(token) {
   return crypto3.createHash("sha256").update(token).digest("hex");
+}
+function sessionScopeForUser(user) {
+  if (isPlatformOwnerIdentity({ id: user.id, role: user.role })) return PLATFORM_OWNER_SCOPE;
+  const tenantId = user.tenantId?.trim();
+  return tenantId || "default";
 }
 function validateAccessTokenPayload(payload) {
   if (!Number.isSafeInteger(payload.userId) || payload.userId <= 0 || typeof payload.role !== "string" || payload.role.length === 0 || typeof payload.tenantId !== "string" || payload.tenantId.trim().length === 0 || !Number.isSafeInteger(payload.sid) || payload.sid <= 0 || typeof payload.jti !== "string" || payload.jti.length === 0) {
@@ -2896,14 +3157,15 @@ async function verifyAccessToken(token) {
     )).limit(1);
     if (activeSessions.length !== 1) return null;
     const userRows = await db.select({
+      id: users.id,
       role: users.role,
       tenantId: users.tenantId,
       status: users.status
     }).from(users).where(eq4(users.id, claims.userId)).limit(1);
     const user = userRows[0];
-    if (!user || user.status !== "active" || user.role !== claims.role || (user.tenantId || "default") !== claims.tenantId) {
-      return null;
-    }
+    if (!user || user.status !== "active" || user.role !== claims.role) return null;
+    const currentScope = sessionScopeForUser(user);
+    if (currentScope !== claims.tenantId) return null;
     return claims;
   } catch {
     return null;
@@ -2917,13 +3179,13 @@ async function createSession(userId, ipAddress, deviceInfo) {
     throw new Error("Active user not found");
   }
   const user = userRows[0];
+  const sessionScope = sessionScopeForUser(user);
   const refreshToken = crypto3.randomBytes(64).toString("hex");
   const refreshTokenHash = hashToken(refreshToken);
   const expiresAt = new Date(Date.now() + REFRESH_TOKEN_EXPIRY_DAYS * 24 * 60 * 60 * 1e3);
   const inserted = await db.insert(sessions).values({
     userId,
-    tenantId: user.tenantId || "default",
-    // Never persist the bearer credential itself. Keep only its one-way hash.
+    tenantId: sessionScope,
     refreshToken: refreshTokenHash,
     refreshTokenHash,
     deviceInfo: deviceInfo || null,
@@ -2938,17 +3200,17 @@ async function createSession(userId, ipAddress, deviceInfo) {
   const accessToken = await createAccessToken(
     userId,
     user.role,
-    user.tenantId || "default",
+    sessionScope,
     sessionId
   );
   await db.insert(auditTrail).values({
-    tenantId: user.tenantId || "default",
+    tenantId: sessionScope,
     actorId: String(userId),
     action: "session_created",
     entityType: "session",
     entityId: String(sessionId),
     ipAddress: ipAddress ?? null,
-    newValue: { outcome: "success" }
+    newValue: { outcome: "success", scope: sessionScope === PLATFORM_OWNER_SCOPE ? "platform" : "tenant" }
   });
   return { accessToken, refreshToken };
 }
@@ -3218,6 +3480,38 @@ var appleOAuth = new AppleOAuth();
 // server/auth/rbac.ts
 import { and as and3, eq as eq5 } from "drizzle-orm";
 init_schema();
+
+// shared/platform-owner-routes.ts
+var PLATFORM_OWNER_ROUTE_PREFIXES = [
+  "/pricing",
+  "/templates",
+  "/admin/platform",
+  "/admin/modules",
+  "/admin/tenants",
+  "/admin/command-center",
+  "/admin/platform-monitor",
+  "/admin/readiness-overview",
+  "/admin/agent-console",
+  "/admin/source-manager",
+  "/admin/activity-log",
+  "/command",
+  "/sectors/ai",
+  "/settings/ai-providers",
+  "/settings/microsoft-oauth"
+];
+function normalizedRoute(route) {
+  const pathname = route.split("?", 1)[0]?.split("#", 1)[0] || "/";
+  if (pathname === "/") return "/";
+  return `/${pathname.split("/").filter(Boolean).join("/")}`;
+}
+function isPlatformOwnerRoute(route) {
+  const normalized = normalizedRoute(route);
+  return PLATFORM_OWNER_ROUTE_PREFIXES.some(
+    (prefix) => normalized === prefix || normalized.startsWith(`${prefix}/`)
+  );
+}
+
+// server/auth/rbac.ts
 var RBAC_MODULES = [
   "dashboard",
   "fleet",
@@ -3262,7 +3556,6 @@ var ROUTE_MODULE_MAP = {
   "/fleet": "fleet",
   "/tracking": "tracking",
   "/m/driver": "fleet",
-  "/m/client": "fleet",
   "/locations": "locations",
   "/locations/branches": "locations",
   "/locations/warehouses": "locations",
@@ -3342,24 +3635,6 @@ var ROUTE_MODULE_MAP = {
   "/admin/audit-log": "admin",
   "/admin/tenants": "admin",
   "/admin/platform": "admin",
-  /*
-   * Addresses for pages that were built, wired to live procedures, and left
-   * unreachable because no route pointed at them.
-   *
-   * Registering them here is mandatory, not cosmetic. checkRouteAccess ends with
-   *
-   *     if (module === "unknown") return false;
-   *
-   * so a route absent from this map is denied for every role, including the
-   * platform owner. That default is correct — an unrecognised address must not
-   * inherit permission — but it means adding a <Route> in App.tsx without adding
-   * the path here produces a page that renders "غير مصرح بالدخول" to an
-   * account that holds every permission. Observed exactly that on /hub.
-   *
-   * Each path is mapped to the module whose data the page actually reads, so the
-   * permission required to view a screen matches the permission required to
-   * query what it displays.
-   */
   "/hub": "dashboard",
   "/modules": "dashboard",
   "/workspace": "dashboard",
@@ -3371,6 +3646,7 @@ var ROUTE_MODULE_MAP = {
   "/settings/activity-log": "settings",
   "/settings/ai-providers": "settings",
   "/settings/api-keys": "settings",
+  "/settings/microsoft-oauth": "settings",
   "/sectors/logistics": "fleet",
   "/sectors/accounting": "accounting",
   "/sectors/finance": "accounting",
@@ -3389,18 +3665,11 @@ var ROUTE_MODULE_MAP = {
   "/admin/readiness-overview": "admin",
   "/admin/source-manager": "admin",
   "/admin/agent-console": "admin",
+  "/admin/activity-log": "admin",
   "/admin/capability-matrix": "admin",
   "/admin/context-map": "admin",
   "/admin/schema-registry": "admin",
   "/inventory/spare-parts-dispatch": "inventory",
-  /*
-   * Found by the route-map coverage guard, not by inspection. Each of these had a
-   * <Route> in App.tsx and no permission mapping, so canAccessRoute denied them
-   * for every role. They rendered an authorisation refusal to the platform owner.
-   *
-   * /insurance is the consequential one: cargo liability cover is the core of the
-   * Burq Ghaith mandate, and the page presenting it was unreachable by its owner.
-   */
   "/insurance": "fleet",
   "/logistics/shipments-list": "fleet",
   "/logistics/trips-list": "fleet",
@@ -3408,14 +3677,7 @@ var ROUTE_MODULE_MAP = {
   "/logistics/customers-list": "fleet",
   "/logistics/linked-transactions": "fleet",
   "/sectors/ai": "admin",
-  /*
-   * Driver and client mobile views. Already mapped under /m/driver and /m/client;
-   * these are the unprefixed addresses that are also routed, and both must resolve
-   * or the shorter URL denies while the longer one allows — the kind of split that
-   * makes a screen "sometimes work".
-   */
-  "/driver": "fleet",
-  "/client": "fleet"
+  "/driver": "fleet"
 };
 function normalizeRoute(route) {
   const withoutQuery = route.split("?", 1)[0]?.split("#", 1)[0] || "/";
@@ -3443,9 +3705,14 @@ function hasPermission(permissions, module) {
 function hasAnyPermission(permissions, requiredPermissions) {
   return requiredPermissions.length === 0 || requiredPermissions.some((permission) => hasPermission(permissions, permission));
 }
-async function checkRouteAccess(role, route, tenantId = "default") {
+async function checkRouteAccess(role, route, tenantId = "default", userId) {
   const module = getModuleForRoute(route);
   if (module === "unknown") return false;
+  const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
+  if (isPlatformOwner) {
+    return isPlatformOwnerRoute(route);
+  }
+  if (isPlatformOwnerRoute(route)) return false;
   const permissions = await getUserPermissions(role, tenantId);
   return hasPermission(permissions, module);
 }
@@ -3515,10 +3782,21 @@ authRouter.post("/verify-otp", async (req, res) => {
     const session = await createSession(user.id, getIp(req), req.headers["user-agent"]);
     setRefreshCookie(req, res, session.refreshToken);
     const permissions = await getUserPermissions(user.role, user.tenantId || "default");
+    const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+    const redirectTo = isPlatformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard";
     return res.json({
       success: true,
       accessToken: session.accessToken,
-      user: { id: user.id, email: user.email, name: user.name, role: user.role, tenantId: user.tenantId, permissions }
+      redirectTo,
+      user: {
+        id: user.id,
+        email: user.email,
+        name: user.name,
+        role: user.role,
+        tenantId: user.tenantId,
+        permissions,
+        isPlatformOwner
+      }
     });
   } catch (error) {
     console.error("[Auth] OTP verification failed:", error);
@@ -3584,6 +3862,7 @@ authRouter.get("/me", async (req, res) => {
       role: user.role,
       tenantId: user.tenantId,
       permissions,
+      isPlatformOwner: isPlatformOwnerIdentity({ id: user.id, role: user.role }),
       status: user.status
     });
   } catch {
@@ -3598,9 +3877,14 @@ authRouter.post("/check-access", async (req, res) => {
     if (!payload) return res.status(401).json({ allowed: false });
     const route = typeof req.body?.route === "string" ? req.body.route : "";
     if (!route.startsWith("/")) return res.status(400).json({ allowed: false });
-    const allowed2 = await checkRouteAccess(payload.role, route, payload.tenantId);
+    const allowed2 = await checkRouteAccess(payload.role, route, payload.tenantId, payload.userId);
     const permissions = await getUserPermissions(payload.role, payload.tenantId);
-    return res.json({ allowed: allowed2, permissions, role: payload.role });
+    return res.json({
+      allowed: allowed2,
+      permissions,
+      role: payload.role,
+      isPlatformOwner: isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })
+    });
   } catch {
     return res.status(500).json({ allowed: false });
   }
@@ -3614,7 +3898,6 @@ authRouter.get("/oauth/:provider", (req, res) => {
     secure: true,
     sameSite: "lax",
     maxAge: 6e5
-    // 10 min
   });
   let authUrl;
   switch (provider) {
@@ -3696,8 +3979,7 @@ authRouter.get("/callback/:provider", async (req, res) => {
 });
 authRouter.post("/callback/apple", async (req, res) => {
   req.query = { code: req.body.code, state: req.body.state };
-  const { provider } = { provider: "apple" };
-  req.params = { provider };
+  req.params = { provider: "apple" };
   return authRouter.handle(req, res);
 });
 authRouter.get("/providers", (_req, res) => {
@@ -3713,15 +3995,15 @@ authRouter.get("/stats", async (req, res) => {
     if (!auth?.startsWith("Bearer ")) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(auth.slice(7));
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-    if (payload.role !== "admin" || payload.tenantId !== "default") {
+    if (!isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })) {
       return res.status(403).json({ error: "Platform owner access required" });
     }
     const db = await getDb();
     if (!db) return res.json({ users: 0, sessions: 0, tenants: 0, uptime: "N/A" });
-    const { sql: sql36 } = await import("drizzle-orm");
-    const [userCount] = await db.select({ count: sql36`COUNT(*)` }).from(users);
+    const { sql: sql41 } = await import("drizzle-orm");
+    const [userCount] = await db.select({ count: sql41`COUNT(*)` }).from(users);
     const { sessions: sessionsTable } = await Promise.resolve().then(() => (init_schema(), schema_exports));
-    const [sessionCount] = await db.select({ count: sql36`COUNT(*)` }).from(sessionsTable).where(eq6(sessionsTable.revoked, false));
+    const [sessionCount] = await db.select({ count: sql41`COUNT(*)` }).from(sessionsTable).where(eq6(sessionsTable.revoked, false));
     return res.json({
       users: userCount?.count || 0,
       activeSessions: sessionCount?.count || 0,
@@ -3808,22 +4090,6 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { parse as parseCookieHeader3 } from "cookie";
 import { createRemoteJWKSet, decodeJwt, jwtVerify as jwtVerify3, SignJWT as SignJWT3 } from "jose";
 import { sql as sql4 } from "drizzle-orm";
-
-// server/auth/platformOwner.ts
-var PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS";
-function parsePlatformOwnerUserIds(value) {
-  const ids = /* @__PURE__ */ new Set();
-  for (const candidate of value?.split(",") ?? []) {
-    const normalized = candidate.trim();
-    if (!/^[1-9]\d*$/.test(normalized)) continue;
-    const id = Number(normalized);
-    if (Number.isSafeInteger(id)) ids.add(id);
-  }
-  return ids;
-}
-function isPlatformOwnerIdentity(identity, configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV]) {
-  return Number.isSafeInteger(identity.id) && identity.role === "admin" && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
-}
 
 // server/_core/microsoftOAuthPolicy.ts
 var MICROSOFT_DEFAULT_SCOPES = "openid profile email User.Read";
@@ -4517,23 +4783,25 @@ function checkMaps() {
     }
   ];
 }
+function respondVersion(res) {
+  const identity = releaseIdentity();
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json({
+    service: "hrb-engine",
+    commit: identity.commit,
+    branch: identity.branch,
+    buildId: identity.buildId,
+    builtAt: identity.builtAt,
+    assetDigest: identity.assetDigest
+  });
+}
+function respondHealth(res) {
+  res.setHeader("Cache-Control", "no-store");
+  res.status(200).json({ ok: true, service: "hrb-engine" });
+}
 function registerReleaseRoutes(app) {
-  app.get("/version", (_req, res) => {
-    const identity = releaseIdentity();
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({
-      service: "hrb-engine",
-      commit: identity.commit,
-      branch: identity.branch,
-      buildId: identity.buildId,
-      builtAt: identity.builtAt,
-      assetDigest: identity.assetDigest
-    });
-  });
-  app.get("/healthz", (_req, res) => {
-    res.setHeader("Cache-Control", "no-store");
-    res.status(200).json({ ok: true, service: "hrb-engine" });
-  });
+  app.get(["/version", "/api/version"], (_req, res) => respondVersion(res));
+  app.get(["/healthz", "/api/health"], (_req, res) => respondHealth(res));
   app.get("/ready", async (_req, res) => {
     const dependencies = [await checkDatabase(), await checkMicrosoftIdentity(), ...checkMaps()];
     const blocking = dependencies.filter((item) => item.name === "database" && item.state !== "ok");
@@ -4547,155 +4815,88 @@ function registerReleaseRoutes(app) {
   });
 }
 
-// server/_core/errorHandler.ts
-import { randomUUID } from "crypto";
-function generateCorrelationId() {
-  return randomUUID().split("-")[0].toUpperCase();
-}
-var ARABIC_MESSAGES = {
-  "UNAUTHORIZED": "\u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0644\u0644\u0645\u062A\u0627\u0628\u0639\u0629.",
-  "FORBIDDEN": "\u0644\u064A\u0633 \u0644\u062F\u064A\u0643 \u0635\u0644\u0627\u062D\u064A\u0629 \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A.",
-  "NOT_FOUND": "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629.",
-  "BAD_REQUEST": "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u064F\u0631\u0633\u0644\u0629 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629.",
-  "INTERNAL_SERVER_ERROR": "\u062D\u062F\u062B \u062E\u0637\u0623 \u062F\u0627\u062E\u0644\u064A\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.",
-  "DB_CONNECTION": "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B.",
-  "TIMEOUT": "\u0627\u0646\u062A\u0647\u062A \u0645\u0647\u0644\u0629 \u0627\u0644\u0627\u062A\u0635\u0627\u0644\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.",
-  "DEFAULT": "\u062D\u062F\u062B \u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639."
-};
-function sanitizeError(err, correlationId2) {
-  const e = err;
-  let code = "DEFAULT";
-  const msg = String(e?.message ?? "").toLowerCase();
-  const errCode = String(e?.code ?? "").toUpperCase();
-  if (errCode === "UNAUTHORIZED" || msg.includes("unauthorized")) code = "UNAUTHORIZED";
-  else if (errCode === "FORBIDDEN" || msg.includes("forbidden")) code = "FORBIDDEN";
-  else if (errCode === "NOT_FOUND" || msg.includes("not found")) code = "NOT_FOUND";
-  else if (errCode === "BAD_REQUEST" || msg.includes("bad request")) code = "BAD_REQUEST";
-  else if (msg.includes("ssl") || msg.includes("connection") || msg.includes("econnrefused") || msg.includes("database")) code = "DB_CONNECTION";
-  else if (msg.includes("timeout") || errCode === "ETIMEDOUT") code = "TIMEOUT";
-  else if (errCode === "INTERNAL_SERVER_ERROR") code = "INTERNAL_SERVER_ERROR";
-  console.error(`[HRB Error] correlation_id=${correlationId2} code=${code}`, {
-    message: e?.message,
-    stack: e?.stack?.split("\n").slice(0, 5).join(" | "),
-    cause: e?.cause
-    // لا نطبع DATABASE_URL أو credentials
-  });
-  return {
-    userMessage: ARABIC_MESSAGES[code] ?? ARABIC_MESSAGES.DEFAULT,
-    correlationId: correlationId2,
-    code
-  };
-}
-function hrbErrorMiddleware(err, _req, res, _next) {
-  const correlationId2 = generateCorrelationId();
-  const { userMessage, code } = sanitizeError(err, correlationId2);
-  const statusMap = {
-    UNAUTHORIZED: 401,
-    FORBIDDEN: 403,
-    NOT_FOUND: 404,
-    BAD_REQUEST: 400,
-    DB_CONNECTION: 503,
-    TIMEOUT: 504
-  };
-  res.status(statusMap[code] ?? 500).json({
-    ok: false,
-    error: userMessage,
-    correlation_id: correlationId2
-    // لا SQL خام، لا stack trace، لا DATABASE_URL
-  });
+// server/smartEdge/routes.ts
+import { createHash as createHash4, randomUUID as randomUUID2, verify as verifySignature } from "node:crypto";
+import { sql as sql10 } from "drizzle-orm";
+
+// server/_core/context.ts
+init_schema();
+import { eq as eq7 } from "drizzle-orm";
+
+// server/_core/tenantMembership.ts
+import { sql as sql8 } from "drizzle-orm";
+async function attachTenantMembership(user) {
+  const db = await getDb();
+  if (!db) return user;
+  const result = await db.execute(sql8`
+    SELECT tenant_id, tenant_role
+    FROM tenant_memberships
+    WHERE user_open_id = ${user.openId}
+      AND status = 'active'
+    ORDER BY created_at DESC
+    LIMIT 2
+  `);
+  if (result.rows.length !== 1) return user;
+  const row = result.rows[0];
+  const tenantId = typeof row.tenant_id === "string" ? row.tenant_id.trim() : "";
+  const tenantRole = typeof row.tenant_role === "string" ? row.tenant_role.trim() : "member";
+  if (!tenantId) return user;
+  return Object.assign({}, user, { tenantId, tenantRole });
 }
 
-// server/routers.ts
-import { z as z35 } from "zod";
-
-// server/_core/systemRouter.ts
-import { z } from "zod";
-
-// server/_core/notification.ts
-import { TRPCError } from "@trpc/server";
-var TITLE_MAX_LENGTH = 1200;
-var CONTENT_MAX_LENGTH = 2e4;
-var trimValue = (value) => value.trim();
-var isNonEmptyString2 = (value) => typeof value === "string" && value.trim().length > 0;
-var buildEndpointUrl = (baseUrl) => {
-  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return new URL(
-    "webdevtoken.v1.WebDevService/SendNotification",
-    normalizedBase
-  ).toString();
-};
-var validatePayload = (input) => {
-  if (!isNonEmptyString2(input.title)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification title is required."
-    });
-  }
-  if (!isNonEmptyString2(input.content)) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Notification content is required."
-    });
-  }
-  const title = trimValue(input.title);
-  const content = trimValue(input.content);
-  if (title.length > TITLE_MAX_LENGTH) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
-    });
-  }
-  if (content.length > CONTENT_MAX_LENGTH) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
-    });
-  }
-  return { title, content };
-};
-async function notifyOwner(payload) {
-  const { title, content } = validatePayload(payload);
-  if (!ENV.forgeApiUrl) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service URL is not configured."
-    });
-  }
-  if (!ENV.forgeApiKey) {
-    throw new TRPCError({
-      code: "INTERNAL_SERVER_ERROR",
-      message: "Notification service API key is not configured."
-    });
-  }
-  const endpoint = buildEndpointUrl(ENV.forgeApiUrl);
+// server/_core/context.ts
+async function createContext(opts) {
+  let user = null;
   try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        accept: "application/json",
-        authorization: `Bearer ${ENV.forgeApiKey}`,
-        "content-type": "application/json",
-        "connect-protocol-version": "1"
-      },
-      body: JSON.stringify({ title, content })
-    });
-    if (!response.ok) {
-      const detail = await response.text().catch(() => "");
-      console.warn(
-        `[Notification] Failed to notify owner (${response.status} ${response.statusText})${detail ? `: ${detail}` : ""}`
-      );
-      return false;
-    }
-    return true;
-  } catch (error) {
-    console.warn("[Notification] Error calling notification service:", error);
-    return false;
+    user = await sdk.authenticateRequest(opts.req);
+  } catch {
+    user = null;
   }
+  if (!user) {
+    const authHeader = opts.req.headers.authorization;
+    if (authHeader?.startsWith("Bearer ")) {
+      user = await resolveSignedToken(authHeader.slice(7).trim());
+    }
+  }
+  if (!user) {
+    const cookieToken = opts.req.cookies?.["hrb_session"];
+    if (typeof cookieToken === "string" && cookieToken.length > 0) {
+      user = await resolveSignedToken(cookieToken.trim());
+    }
+  }
+  if (user) {
+    try {
+      user = await attachTenantMembership(user);
+    } catch {
+    }
+  }
+  return {
+    req: opts.req,
+    res: opts.res,
+    user
+  };
+}
+async function resolveSignedToken(token) {
+  if (!token) return null;
+  let payload = null;
+  try {
+    payload = await verifyAccessToken(token);
+  } catch {
+    return null;
+  }
+  if (!payload) return null;
+  const db = await getDb();
+  if (!db) return null;
+  const rows6 = await db.select().from(users).where(eq7(users.id, payload.userId)).limit(1);
+  const stored = rows6[0];
+  if (!stored) return null;
+  if (stored.status && stored.status !== "active") return null;
+  return stored;
 }
 
 // server/_core/legalDataAdmission.ts
-import { sql as sql8 } from "drizzle-orm";
-import { TRPCError as TRPCError2 } from "@trpc/server";
+import { sql as sql9 } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 var LEGAL_DATA_GATE_NAME_AR = "\u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0642\u0628\u0648\u0644 \u0627\u0644\u0646\u0638\u0627\u0645\u064A \u0644\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062D\u0642\u064A\u0642\u064A\u0629";
 var LEGAL_DATA_GATE_NAME_EN = "Legal Data Admission Gate";
 var CONSENT_POLICY_VERSION = "HRB-PDPL-2026-08-07-v1";
@@ -4712,7 +4913,7 @@ async function evaluateLegalDataAdmission(tenantId) {
   const db = await getDb();
   if (!db) return locked(["DATABASE_UNAVAILABLE"]);
   try {
-    const result = await db.execute(sql8`
+    const result = await db.execute(sql9`
       SELECT
         a.status AS admission_status,
         a.privacy_notice_version,
@@ -4760,7 +4961,7 @@ async function evaluateLegalDataAdmission(tenantId) {
 async function assertLegalDataAdmission(tenantId) {
   const result = await evaluateLegalDataAdmission(tenantId);
   if (!result.allowed) {
-    throw new TRPCError2({
+    throw new TRPCError({
       code: "PRECONDITION_FAILED",
       message: `${LEGAL_DATA_GATE_NAME_AR} \u0645\u063A\u0644\u0642\u0629: ${result.reasonCodes.join(", ")}`
     });
@@ -4771,7 +4972,7 @@ async function getConsentStatus(tenantId, userId) {
   const db = await getDb();
   if (!db) return status;
   try {
-    const result = await db.execute(sql8`
+    const result = await db.execute(sql9`
       SELECT DISTINCT ON (purpose) purpose, status
       FROM consent_events
       WHERE tenant_id = ${tenantId}
@@ -4792,7 +4993,7 @@ async function getConsentStatus(tenantId, userId) {
 async function assertUserConsent(tenantId, userId, purpose) {
   const status = await getConsentStatus(tenantId, userId);
   if (!status[purpose]) {
-    throw new TRPCError2({
+    throw new TRPCError({
       code: "FORBIDDEN",
       message: `\u064A\u0644\u0632\u0645 \u0627\u0639\u062A\u0645\u0627\u062F \u0645\u0648\u0627\u0641\u0642\u0629 \u0627\u0644\u0645\u0633\u062A\u062E\u062F\u0645 \u0644\u063A\u0631\u0636 ${purpose} \u0645\u0646 \u0645\u0631\u0643\u0632 \u0627\u0644\u062E\u0635\u0648\u0635\u064A\u0629`
     });
@@ -4800,8 +5001,8 @@ async function assertUserConsent(tenantId, userId, purpose) {
 }
 async function recordConsent(input) {
   const db = await getDb();
-  if (!db) throw new TRPCError2({ code: "SERVICE_UNAVAILABLE", message: "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0633\u062C\u0644 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629" });
-  await db.execute(sql8`
+  if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "\u062A\u0639\u0630\u0631 \u062D\u0641\u0638 \u0633\u062C\u0644 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629" });
+  await db.execute(sql9`
     INSERT INTO consent_events
       (tenant_id, user_id, purpose, policy_version, status, source, created_at)
     VALUES
@@ -4810,13 +5011,605 @@ async function recordConsent(input) {
   `);
 }
 
+// server/_core/tenant.ts
+import { TRPCError as TRPCError2 } from "@trpc/server";
+function resolveTenantId(user) {
+  if (!user) {
+    throw new TRPCError2({ code: "UNAUTHORIZED", message: "\u064A\u062C\u0628 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644" });
+  }
+  const tenantId = (user.tenantId ?? "").trim();
+  if (!tenantId || tenantId === "1" || tenantId.toLowerCase() === "default") {
+    throw new TRPCError2({
+      code: "FORBIDDEN",
+      message: "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0624\u0633\u0633\u0629 \u0645\u0641\u0639\u0644\u0629 \u0648\u0622\u0645\u0646\u0629 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u062D\u0633\u0627\u0628"
+    });
+  }
+  if (!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(tenantId)) {
+    throw new TRPCError2({
+      code: "FORBIDDEN",
+      message: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D"
+    });
+  }
+  return tenantId;
+}
+
+// server/smartEdge/contracts.ts
+import { createHash as createHash3, randomUUID } from "node:crypto";
+import { z } from "zod";
+var SMART_EDGE_SECTORS = [
+  "SPARE_PARTS",
+  "GROCERY",
+  "LOGISTICS",
+  "MANUFACTURING",
+  "AGRICULTURE"
+];
+var SMART_EDGE_SOURCE_KINDS = [
+  "POSTGRESQL_READ_ONLY",
+  "EXPORT_FOLDER",
+  "CSV_EXPORT",
+  "JSON_EXPORT"
+];
+var smartEdgeRegistrationSchema = z.object({
+  edgeLabel: z.string().trim().min(3).max(128),
+  sectorCode: z.enum(SMART_EDGE_SECTORS),
+  sourceKind: z.enum(SMART_EDGE_SOURCE_KINDS),
+  sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/i),
+  devicePublicKey: z.string().trim().min(32).max(2048),
+  requestedBranches: z.array(z.string().trim().min(1).max(128)).min(1).max(100),
+  consentReference: z.string().trim().min(8).max(256)
+});
+var smartEdgeRecordSchema = z.object({
+  externalId: z.string().trim().min(1).max(255),
+  entityType: z.string().trim().min(1).max(64),
+  rawPayload: z.record(z.string(), z.unknown()),
+  occurredAt: z.string().datetime().optional(),
+  sourceCursor: z.string().trim().min(1).max(512)
+});
+var smartEdgeBatchSchema = z.object({
+  edgeId: z.string().uuid(),
+  sectorCode: z.enum(SMART_EDGE_SECTORS),
+  sourceFingerprint: z.string().regex(/^[a-f0-9]{64}$/i),
+  sequence: z.number().int().positive(),
+  checkpoint: z.object({
+    sourceCursor: z.string().trim().min(1).max(512),
+    observedAt: z.string().datetime()
+  }),
+  records: z.array(smartEdgeRecordSchema).min(1).max(1e3)
+});
+function stableJson(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
+  const object = value;
+  return `{${Object.keys(object).sort().map((key) => `${JSON.stringify(key)}:${stableJson(object[key])}`).join(",")}}`;
+}
+function sha256(value) {
+  return createHash3("sha256").update(stableJson(value)).digest("hex");
+}
+function createEdgeCredential() {
+  const value = `hrb_edge_${randomUUID().replaceAll("-", "")}${randomUUID().replaceAll("-", "")}`;
+  return { value, hash: createHash3("sha256").update(value, "utf8").digest("hex"), hint: value.slice(-4) };
+}
+function batchFingerprint(batch) {
+  return sha256({
+    edgeId: batch.edgeId,
+    sectorCode: batch.sectorCode,
+    sourceFingerprint: batch.sourceFingerprint,
+    sequence: batch.sequence,
+    checkpoint: batch.checkpoint,
+    records: batch.records
+  });
+}
+
+// server/smartEdge/routes.ts
+var MAX_RAW_RECORD_BYTES = 256 * 1024;
+var MAX_BATCH_BYTES = 10 * 1024 * 1024;
+function noStore(res) {
+  res.setHeader("Cache-Control", "no-store");
+}
+function correlationId() {
+  return randomUUID2();
+}
+function secretFrom(req) {
+  const value = req.header("x-hrb-edge-key");
+  return typeof value === "string" && value.length >= 32 ? value : null;
+}
+function credentialHash(value) {
+  return createHash4("sha256").update(value, "utf8").digest("hex");
+}
+function validEdgeId(value) {
+  return typeof value === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+async function ownerSession(req, res) {
+  const ctx = await createContext({ req, res });
+  if (!ctx.user || ctx.user.role !== "admin") return null;
+  try {
+    return { user: ctx.user, tenantId: resolveTenantId(ctx.user) };
+  } catch {
+    return null;
+  }
+}
+async function requireLegalAdmission(tenantId, res) {
+  const admission = await evaluateLegalDataAdmission(tenantId);
+  if (admission.allowed) return true;
+  res.status(412).json({ error: "LEGAL_DATA_ADMISSION_REQUIRED", status: admission.status });
+  return false;
+}
+async function edgeSession(edgeId, key) {
+  const db = await getDb();
+  if (!db) return null;
+  const result = await db.execute(sql10`SELECT edge_id, tenant_id, sector_code, source_fingerprint,
+      connection_state, latest_sequence, registered_by, device_public_key
+    FROM smart_edge_connections
+    WHERE edge_id = ${edgeId} AND credential_hash = ${credentialHash(key)}
+    LIMIT 1`);
+  return result.rows[0] ?? null;
+}
+async function auditEdge(tenantId, edgeId, actorType, actorReference, action, detail) {
+  const db = await getDb();
+  if (!db) return;
+  await db.execute(sql10`INSERT INTO smart_edge_audit_log
+    (tenant_id, edge_id, actor_type, actor_reference, action, correlation_id, detail)
+    VALUES (${tenantId}, ${edgeId}, ${actorType}, ${actorReference}, ${action}, ${correlationId()}, ${JSON.stringify(detail)}::jsonb)`);
+}
+async function quarantineEdge(tenantId, edgeId, edgeSequence, reasonCode, payload, metadata) {
+  const db = await getDb();
+  if (!db) return;
+  const fingerprint = sha256(payload);
+  await db.execute(sql10`INSERT INTO smart_edge_quarantine
+    (tenant_id, edge_id, edge_sequence, reason_code, payload_fingerprint, metadata)
+    VALUES (${tenantId}, ${edgeId}, ${edgeSequence}, ${reasonCode}, ${fingerprint}, ${JSON.stringify(metadata)}::jsonb)`);
+  await auditEdge(tenantId, edgeId, "EDGE", edgeId, "BATCH_QUARANTINED", {
+    reasonCode,
+    payloadFingerprint: fingerprint,
+    ...metadata
+  });
+}
+function signedRequestPayload(req, timestamp2) {
+  return `${req.method.toUpperCase()}
+${req.path}
+${timestamp2}
+${stableJson(req.body ?? null)}`;
+}
+function hasValidDeviceSignature(req, edge) {
+  const timestamp2 = req.header("x-hrb-edge-timestamp");
+  const encodedSignature = req.header("x-hrb-edge-signature");
+  if (!timestamp2 || !encodedSignature || !/^\d{13}$/.test(timestamp2)) return false;
+  if (Math.abs(Date.now() - Number(timestamp2)) > 5 * 60 * 1e3) return false;
+  try {
+    return verifySignature(null, Buffer.from(signedRequestPayload(req, timestamp2)), edge.device_public_key, Buffer.from(encodedSignature, "base64url"));
+  } catch {
+    return false;
+  }
+}
+function parseRegistration(req) {
+  return smartEdgeRegistrationSchema.safeParse(req.body);
+}
+function parseBatch(req) {
+  return smartEdgeBatchSchema.safeParse(req.body);
+}
+function registerSmartEdgeRoutes(app) {
+  app.post("/api/smart-edge/registrations", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const parsed = parseRegistration(req);
+    if (!parsed.success) return res.status(400).json({ error: "INVALID_EDGE_REGISTRATION" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const edgeId = randomUUID2();
+    const credential = createEdgeCredential();
+    const input = parsed.data;
+    try {
+      await db.execute(sql10`INSERT INTO smart_edge_connections
+        (edge_id, tenant_id, edge_label, sector_code, source_kind, source_fingerprint,
+         device_public_key, requested_branches, consent_reference, connection_state,
+         credential_hash, credential_hint, registered_by)
+        VALUES (${edgeId}, ${owner.tenantId}, ${input.edgeLabel}, ${input.sectorCode},
+         ${input.sourceKind}, ${input.sourceFingerprint}, ${input.devicePublicKey},
+         ${JSON.stringify(input.requestedBranches)}::jsonb, ${input.consentReference},
+         'PENDING_APPROVAL', ${credential.hash}, ${credential.hint}, ${owner.user.id})`);
+      await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_REGISTERED", {
+        sectorCode: input.sectorCode,
+        sourceKind: input.sourceKind,
+        sourceFingerprint: input.sourceFingerprint,
+        consentReference: input.consentReference
+      });
+    } catch {
+      return res.status(409).json({ error: "EDGE_LABEL_ALREADY_EXISTS" });
+    }
+    return res.status(201).json({
+      edgeId,
+      connectionState: "PENDING_APPROVAL",
+      edgeCredential: credential.value,
+      credentialHint: credential.hint
+    });
+  });
+  app.get("/api/smart-edge/registrations", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const result = await db.execute(sql10`SELECT edge_id, edge_label, sector_code, source_kind,
+      source_fingerprint, requested_branches, consent_reference, connection_state,
+      credential_hint, last_seen_at, latest_sequence, created_at, approved_at
+      FROM smart_edge_connections WHERE tenant_id = ${owner.tenantId}
+      ORDER BY created_at DESC LIMIT 100`);
+    return res.status(200).json({ connections: result.rows });
+  });
+  app.post("/api/smart-edge/registrations/:edgeId/approve", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    if (!await requireLegalAdmission(owner.tenantId, res)) return;
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const updated = await db.execute(sql10`UPDATE smart_edge_connections
+      SET connection_state = 'APPROVED', approved_by = ${owner.user.id}, approved_at = ${Date.now()},
+          suspended_at = NULL, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state = 'PENDING_APPROVAL'
+      RETURNING edge_id`);
+    if (!updated.rows[0]) return res.status(409).json({ error: "EDGE_NOT_PENDING_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_APPROVED", {});
+    return res.status(200).json({ edgeId, connectionState: "APPROVED" });
+  });
+  app.post("/api/smart-edge/registrations/:edgeId/suspend", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const updated = await db.execute(sql10`UPDATE smart_edge_connections
+      SET connection_state = 'SUSPENDED', suspended_at = ${Date.now()}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state = 'APPROVED'
+      RETURNING edge_id`);
+    if (!updated.rows[0]) return res.status(409).json({ error: "EDGE_NOT_ACTIVE_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_SUSPENDED", {});
+    return res.status(200).json({ edgeId, connectionState: "SUSPENDED" });
+  });
+  app.post("/api/smart-edge/registrations/:edgeId/revoke", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const updated = await db.execute(sql10`UPDATE smart_edge_connections
+      SET connection_state = 'REVOKED', revoked_at = ${Date.now()}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state <> 'REVOKED'
+      RETURNING edge_id`);
+    if (!updated.rows[0]) return res.status(409).json({ error: "EDGE_ALREADY_REVOKED_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_REVOKED", {});
+    return res.status(200).json({ edgeId, connectionState: "REVOKED" });
+  });
+  app.post("/api/smart-edge/registrations/:edgeId/rotate-key", async (req, res) => {
+    noStore(res);
+    const owner = await ownerSession(req, res);
+    if (!owner) return res.status(401).json({ error: "OWNER_SESSION_REQUIRED" });
+    const edgeId = req.params.edgeId;
+    if (!validEdgeId(edgeId)) return res.status(400).json({ error: "INVALID_EDGE_ID" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const credential = createEdgeCredential();
+    const updated = await db.execute(sql10`UPDATE smart_edge_connections
+      SET credential_hash = ${credential.hash}, credential_hint = ${credential.hint}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${owner.tenantId} AND edge_id = ${edgeId} AND connection_state <> 'REVOKED'
+      RETURNING edge_id, connection_state`);
+    const row = updated.rows[0];
+    if (!row) return res.status(409).json({ error: "EDGE_REVOKED_OR_NOT_FOUND" });
+    await auditEdge(owner.tenantId, edgeId, "OWNER", String(owner.user.id), "EDGE_CREDENTIAL_ROTATED", {
+      credentialHint: credential.hint
+    });
+    return res.status(200).json({
+      edgeId,
+      connectionState: row.connection_state,
+      edgeCredential: credential.value,
+      credentialHint: credential.hint
+    });
+  });
+  app.get("/api/smart-edge/status/:edgeId", async (req, res) => {
+    noStore(res);
+    const key = secretFrom(req);
+    if (!key) return res.status(401).json({ error: "EDGE_CREDENTIAL_REQUIRED" });
+    const edge = await edgeSession(req.params.edgeId, key);
+    if (!edge || !hasValidDeviceSignature(req, edge)) return res.status(401).json({ error: "EDGE_DEVICE_AUTHENTICATION_INVALID" });
+    if (edge.connection_state === "REVOKED") return res.status(403).json({ error: "EDGE_REVOKED" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    await db.execute(sql10`UPDATE smart_edge_connections SET last_seen_at = ${Date.now()}, updated_at = ${Date.now()}
+      WHERE tenant_id = ${edge.tenant_id} AND edge_id = ${edge.edge_id}`);
+    return res.status(200).json({
+      edgeId: edge.edge_id,
+      connectionState: edge.connection_state,
+      expectedNextSequence: Number(edge.latest_sequence) + 1
+    });
+  });
+  app.post("/api/smart-edge/batches", async (req, res) => {
+    noStore(res);
+    const key = secretFrom(req);
+    if (!key) return res.status(401).json({ error: "EDGE_CREDENTIAL_REQUIRED" });
+    const requestedEdgeId = req.body && typeof req.body === "object" ? req.body.edgeId : null;
+    if (!validEdgeId(requestedEdgeId)) return res.status(400).json({ error: "INVALID_EDGE_BATCH" });
+    const edge = await edgeSession(requestedEdgeId, key);
+    if (!edge || !hasValidDeviceSignature(req, edge)) return res.status(401).json({ error: "EDGE_DEVICE_AUTHENTICATION_INVALID" });
+    if (!await requireLegalAdmission(edge.tenant_id, res)) return;
+    const parsed = parseBatch(req);
+    if (!parsed.success) return res.status(400).json({ error: "INVALID_EDGE_BATCH" });
+    const input = parsed.data;
+    if (edge.connection_state !== "APPROVED") {
+      await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_NOT_APPROVED", input, {
+        connectionState: edge.connection_state
+      });
+      return res.status(403).json({ error: "EDGE_NOT_APPROVED" });
+    }
+    if (edge.sector_code !== input.sectorCode || edge.source_fingerprint !== input.sourceFingerprint) {
+      await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_SOURCE_BINDING_MISMATCH", input, {});
+      return res.status(409).json({ error: "EDGE_SOURCE_BINDING_MISMATCH" });
+    }
+    const fingerprint = batchFingerprint(input);
+    const seenExternalIds = /* @__PURE__ */ new Set();
+    let totalBytes = 0;
+    for (const record of input.records) {
+      if (seenExternalIds.has(record.externalId)) {
+        await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_DUPLICATE_EXTERNAL_ID", input, {
+          externalId: record.externalId
+        });
+        return res.status(400).json({ error: "EDGE_DUPLICATE_EXTERNAL_ID" });
+      }
+      seenExternalIds.add(record.externalId);
+      const bytes = Buffer.byteLength(stableJson(record.rawPayload));
+      totalBytes += bytes;
+      if (bytes > MAX_RAW_RECORD_BYTES || totalBytes > MAX_BATCH_BYTES) {
+        await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_PAYLOAD_LIMIT", input, {
+          maxRecordBytes: MAX_RAW_RECORD_BYTES,
+          maxBatchBytes: MAX_BATCH_BYTES
+        });
+        return res.status(413).json({ error: "EDGE_PAYLOAD_LIMIT" });
+      }
+    }
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+    const existing = await db.execute(sql10`SELECT batch_fingerprint, intake_batch_id, acceptance_state
+      FROM smart_edge_batches WHERE tenant_id = ${edge.tenant_id} AND edge_id = ${edge.edge_id}
+      AND edge_sequence = ${input.sequence} LIMIT 1`);
+    const previous = existing.rows[0];
+    if (previous) {
+      if (previous.batch_fingerprint === fingerprint) {
+        return res.status(200).json({
+          status: "IDEMPOTENT",
+          intakeBatchId: previous.intake_batch_id,
+          acceptanceState: previous.acceptance_state
+        });
+      }
+      await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_SEQUENCE_REPLAY_MISMATCH", input, {});
+      return res.status(409).json({ error: "EDGE_SEQUENCE_REPLAY_MISMATCH" });
+    }
+    if (input.sequence !== Number(edge.latest_sequence) + 1) {
+      await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_SEQUENCE_GAP_OR_REORDER", input, {
+        expectedNextSequence: Number(edge.latest_sequence) + 1
+      });
+      return res.status(409).json({ error: "EDGE_SEQUENCE_GAP_OR_REORDER", expectedNextSequence: Number(edge.latest_sequence) + 1 });
+    }
+    const intakeBatchId = `EDGE-${edge.edge_id.slice(0, 8)}-${input.sequence}-${fingerprint.slice(0, 12)}`;
+    try {
+      await db.transaction(async (tx) => {
+        const locked2 = await tx.execute(sql10`SELECT latest_sequence, connection_state FROM smart_edge_connections
+          WHERE tenant_id = ${edge.tenant_id} AND edge_id = ${edge.edge_id} FOR UPDATE`);
+        const current = locked2.rows[0];
+        if (!current || current.connection_state !== "APPROVED" || input.sequence !== Number(current.latest_sequence) + 1) {
+          throw new Error("EDGE_SEQUENCE_CHANGED_DURING_RECEIPT");
+        }
+        const checkpoint = { lastOrdinal: input.records.length, state: "STAGED", smartEdge: input.checkpoint };
+        await tx.execute(sql10`INSERT INTO intake_batches
+          (batch_id, tenant_id, source_id, sector_code, status, mapping_version, source_checksum,
+           expected_record_count, staged_record_count, created_by, checkpoint)
+          VALUES (${intakeBatchId}, ${edge.tenant_id}, ${`SMART_EDGE:${edge.edge_id}`}, ${input.sectorCode},
+           'STAGED', 1, ${fingerprint}, ${input.records.length}, ${input.records.length},
+           ${edge.registered_by}, ${JSON.stringify(checkpoint)}::jsonb)`);
+        for (let index2 = 0; index2 < input.records.length; index2 += 1) {
+          const record = input.records[index2];
+          const recordChecksum = sha256(record.rawPayload);
+          const provenance = {
+            acquisitionLayer: "HRB_SMART_EDGE",
+            edgeId: edge.edge_id,
+            edgeSequence: input.sequence,
+            sourceFingerprint: input.sourceFingerprint,
+            sourceCursor: record.sourceCursor,
+            occurredAt: record.occurredAt ?? null,
+            receivedAt: (/* @__PURE__ */ new Date()).toISOString()
+          };
+          await tx.execute(sql10`INSERT INTO intake_staging_records
+            (tenant_id, batch_id, record_ordinal, external_id, entity_type, checksum,
+             raw_payload, provenance, status, validation_errors)
+            VALUES (${edge.tenant_id}, ${intakeBatchId}, ${index2 + 1}, ${record.externalId},
+             ${record.entityType}, ${recordChecksum}, ${JSON.stringify(record.rawPayload)}::jsonb,
+             ${JSON.stringify(provenance)}::jsonb, 'RAW', '[]'::jsonb)`);
+        }
+        await tx.execute(sql10`INSERT INTO smart_edge_batches
+          (tenant_id, edge_id, intake_batch_id, edge_sequence, batch_fingerprint,
+           source_checkpoint, record_count, acceptance_state, staged_at)
+          VALUES (${edge.tenant_id}, ${edge.edge_id}, ${intakeBatchId}, ${input.sequence},
+           ${fingerprint}, ${JSON.stringify(input.checkpoint)}::jsonb, ${input.records.length},
+           'STAGED', ${Date.now()})`);
+        await tx.execute(sql10`UPDATE smart_edge_connections
+          SET latest_sequence = ${input.sequence}, last_seen_at = ${Date.now()}, updated_at = ${Date.now()}
+          WHERE tenant_id = ${edge.tenant_id} AND edge_id = ${edge.edge_id}`);
+        await tx.execute(sql10`INSERT INTO smart_edge_audit_log
+          (tenant_id, edge_id, actor_type, actor_reference, action, correlation_id, detail)
+          VALUES (${edge.tenant_id}, ${edge.edge_id}, 'EDGE', ${edge.edge_id}, 'RAW_BATCH_STAGED',
+          ${correlationId()}, ${JSON.stringify({ intakeBatchId, sequence: input.sequence, recordCount: input.records.length, fingerprint })}::jsonb)`);
+      });
+    } catch {
+      await quarantineEdge(edge.tenant_id, edge.edge_id, input.sequence, "EDGE_RECEIPT_CONFLICT", input, {});
+      return res.status(409).json({ error: "EDGE_RECEIPT_CONFLICT" });
+    }
+    return res.status(202).json({
+      status: "STAGED",
+      intakeBatchId,
+      nextSequence: input.sequence + 1,
+      pipeline: "RAW_ONLY_AWAITING_MAPPING_AND_OWNER_APPROVAL"
+    });
+  });
+}
+
+// server/_core/errorHandler.ts
+import { randomUUID as randomUUID3 } from "crypto";
+function generateCorrelationId() {
+  return randomUUID3().split("-")[0].toUpperCase();
+}
+var ARABIC_MESSAGES = {
+  "UNAUTHORIZED": "\u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644 \u0644\u0644\u0645\u062A\u0627\u0628\u0639\u0629.",
+  "FORBIDDEN": "\u0644\u064A\u0633 \u0644\u062F\u064A\u0643 \u0635\u0644\u0627\u062D\u064A\u0629 \u0644\u0644\u0648\u0635\u0648\u0644 \u0625\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A.",
+  "NOT_FOUND": "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629.",
+  "BAD_REQUEST": "\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0645\u064F\u0631\u0633\u0644\u0629 \u063A\u064A\u0631 \u0635\u062D\u064A\u062D\u0629\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629.",
+  "INTERNAL_SERVER_ERROR": "\u062D\u062F\u062B \u062E\u0637\u0623 \u062F\u0627\u062E\u0644\u064A\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.",
+  "DB_CONNECTION": "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B.",
+  "TIMEOUT": "\u0627\u0646\u062A\u0647\u062A \u0645\u0647\u0644\u0629 \u0627\u0644\u0627\u062A\u0635\u0627\u0644\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.",
+  "DEFAULT": "\u062D\u062F\u062B \u062E\u0637\u0623 \u063A\u064A\u0631 \u0645\u062A\u0648\u0642\u0639."
+};
+function sanitizeError(err, correlationId3) {
+  const e = err;
+  let code = "DEFAULT";
+  const msg = String(e?.message ?? "").toLowerCase();
+  const errCode = String(e?.code ?? "").toUpperCase();
+  if (errCode === "UNAUTHORIZED" || msg.includes("unauthorized")) code = "UNAUTHORIZED";
+  else if (errCode === "FORBIDDEN" || msg.includes("forbidden")) code = "FORBIDDEN";
+  else if (errCode === "NOT_FOUND" || msg.includes("not found")) code = "NOT_FOUND";
+  else if (errCode === "BAD_REQUEST" || msg.includes("bad request")) code = "BAD_REQUEST";
+  else if (msg.includes("ssl") || msg.includes("connection") || msg.includes("econnrefused") || msg.includes("database")) code = "DB_CONNECTION";
+  else if (msg.includes("timeout") || errCode === "ETIMEDOUT") code = "TIMEOUT";
+  else if (errCode === "INTERNAL_SERVER_ERROR") code = "INTERNAL_SERVER_ERROR";
+  console.error(`[HRB Error] correlation_id=${correlationId3} code=${code}`, {
+    message: e?.message,
+    stack: e?.stack?.split("\n").slice(0, 5).join(" | "),
+    cause: e?.cause
+    // لا نطبع DATABASE_URL أو credentials
+  });
+  return {
+    userMessage: ARABIC_MESSAGES[code] ?? ARABIC_MESSAGES.DEFAULT,
+    correlationId: correlationId3,
+    code
+  };
+}
+function hrbErrorMiddleware(err, _req, res, _next) {
+  const correlationId3 = generateCorrelationId();
+  const { userMessage, code } = sanitizeError(err, correlationId3);
+  const statusMap = {
+    UNAUTHORIZED: 401,
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
+    BAD_REQUEST: 400,
+    DB_CONNECTION: 503,
+    TIMEOUT: 504
+  };
+  res.status(statusMap[code] ?? 500).json({
+    ok: false,
+    error: userMessage,
+    correlation_id: correlationId3
+    // لا SQL خام، لا stack trace، لا DATABASE_URL
+  });
+}
+
+// server/routers.ts
+import { z as z39 } from "zod";
+
+// server/_core/systemRouter.ts
+import { z as z2 } from "zod";
+
+// server/_core/notification.ts
+import { TRPCError as TRPCError3 } from "@trpc/server";
+var TITLE_MAX_LENGTH = 1200;
+var CONTENT_MAX_LENGTH = 2e4;
+var trimValue = (value) => value.trim();
+var isNonEmptyString2 = (value) => typeof value === "string" && value.trim().length > 0;
+var buildEndpointUrl = (baseUrl) => {
+  const normalizedBase = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  return new URL(
+    "webdevtoken.v1.WebDevService/SendNotification",
+    normalizedBase
+  ).toString();
+};
+var validatePayload = (input) => {
+  if (!isNonEmptyString2(input.title)) {
+    throw new TRPCError3({
+      code: "BAD_REQUEST",
+      message: "Notification title is required."
+    });
+  }
+  if (!isNonEmptyString2(input.content)) {
+    throw new TRPCError3({
+      code: "BAD_REQUEST",
+      message: "Notification content is required."
+    });
+  }
+  const title = trimValue(input.title);
+  const content = trimValue(input.content);
+  if (title.length > TITLE_MAX_LENGTH) {
+    throw new TRPCError3({
+      code: "BAD_REQUEST",
+      message: `Notification title must be at most ${TITLE_MAX_LENGTH} characters.`
+    });
+  }
+  if (content.length > CONTENT_MAX_LENGTH) {
+    throw new TRPCError3({
+      code: "BAD_REQUEST",
+      message: `Notification content must be at most ${CONTENT_MAX_LENGTH} characters.`
+    });
+  }
+  return { title, content };
+};
+async function notifyOwner(payload) {
+  const { title, content } = validatePayload(payload);
+  if (!ENV.forgeApiUrl) {
+    throw new TRPCError3({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service URL is not configured."
+    });
+  }
+  if (!ENV.forgeApiKey) {
+    throw new TRPCError3({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Notification service API key is not configured."
+    });
+  }
+  const endpoint = buildEndpointUrl(ENV.forgeApiUrl);
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        authorization: `Bearer ${ENV.forgeApiKey}`,
+        "content-type": "application/json",
+        "connect-protocol-version": "1"
+      },
+      body: JSON.stringify({ title, content })
+    });
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.warn(
+        `[Notification] Failed to notify owner (${response.status} ${response.statusText})${detail ? `: ${detail}` : ""}`
+      );
+      return false;
+    }
+    return true;
+  } catch (error) {
+    console.warn("[Notification] Error calling notification service:", error);
+    return false;
+  }
+}
+
 // server/_core/trpc.ts
 import { initTRPC, TRPCError as TRPCError5 } from "@trpc/server";
 import superjson from "superjson";
 
 // server/auth/enterpriseAccess.ts
 init_schema();
-import { eq as eq7 } from "drizzle-orm";
+import { eq as eq8 } from "drizzle-orm";
 import { TRPCError as TRPCError4 } from "@trpc/server";
 
 // shared/enterprise-modules.ts
@@ -4871,9 +5664,6 @@ var ENTERPRISE_MODULE_CATALOG = [
 var CORE_MODULES = MODULE_CODES.filter(
   (code) => ENTERPRISE_MODULE_CATALOG.some((module) => module.id === code && module.kind === "core")
 );
-var DEFAULT_TENANT_MODULES = {
-  BURQ: ["logistics", "monitoring"]
-};
 var LEGACY_MODULE_ALIASES = {
   projects: "construction",
   project: "construction",
@@ -4919,36 +5709,12 @@ function normalizeEnabledModules(values) {
   });
   return MODULE_CODES.filter((code) => selected.has(code));
 }
-function resolveEnabledModules(settings, tenantCode) {
+function resolveEnabledModules(settings, _tenantCode) {
   const explicit = configuredModules(settings);
-  if (explicit) return normalizeEnabledModules(explicit);
-  const defaults = tenantCode ? DEFAULT_TENANT_MODULES[tenantCode.toUpperCase()] ?? [] : [];
-  return normalizeEnabledModules(defaults);
+  return normalizeEnabledModules(explicit ?? []);
 }
 function isModuleEnabled(enabledModules, module) {
   return enabledModules.includes(module);
-}
-
-// server/_core/tenant.ts
-import { TRPCError as TRPCError3 } from "@trpc/server";
-function resolveTenantId(user) {
-  if (!user) {
-    throw new TRPCError3({ code: "UNAUTHORIZED", message: "\u064A\u062C\u0628 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644" });
-  }
-  const tenantId = (user.tenantId ?? "").trim();
-  if (!tenantId || tenantId === "1" || tenantId.toLowerCase() === "default") {
-    throw new TRPCError3({
-      code: "FORBIDDEN",
-      message: "\u0644\u0627 \u062A\u0648\u062C\u062F \u0645\u0624\u0633\u0633\u0629 \u0645\u0641\u0639\u0644\u0629 \u0648\u0622\u0645\u0646\u0629 \u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0647\u0630\u0627 \u0627\u0644\u062D\u0633\u0627\u0628"
-    });
-  }
-  if (!/^[a-z0-9][a-z0-9_-]{2,63}$/i.test(tenantId)) {
-    throw new TRPCError3({
-      code: "FORBIDDEN",
-      message: "\u0645\u0639\u0631\u0641 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D"
-    });
-  }
-  return tenantId;
 }
 
 // server/auth/enterpriseAccess.ts
@@ -4965,7 +5731,7 @@ async function assertEnterpriseAccess(user, moduleCode, requiredPermissions) {
     id: tenants.id,
     isActive: tenants.isActive,
     settings: tenants.settings
-  }).from(tenants).where(eq7(tenants.id, tenantId)).limit(1);
+  }).from(tenants).where(eq8(tenants.id, tenantId)).limit(1);
   const tenant = tenantRows[0];
   if (!tenant || !tenant.isActive) {
     throw new TRPCError4({
@@ -5022,8 +5788,13 @@ var REAL_DATA_PATH_PREFIXES = [
   "projects.",
   "appModules.",
   "integrations.",
-  "aiOrchestrator."
+  "aiOrchestrator.",
+  // This legacy bridge mutates inventory and posts journal entries using a
+  // historical tenant fallback/account placeholders. Keep it fail-closed until
+  // its tenant and chart-of-accounts invariants have executing DB coverage.
+  "logisticsAccounting."
 ];
+var PROTECTED_REAL_DATA_ADMISSION_PREFIXES = ["ingestionCore."];
 function assertLegacyBusinessRouteClosed(path7, user) {
   if (!REAL_DATA_PATH_PREFIXES.some((prefix) => path7.startsWith(prefix))) return;
   resolveTenantId(user);
@@ -5050,16 +5821,27 @@ var requireTenant = t.middleware(async (opts) => {
   const tenantId = resolveTenantId(opts.ctx.user);
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
-var requireLegalAdmission = t.middleware(async (opts) => {
+var requireLegalAdmission2 = t.middleware(async (opts) => {
   const tenantId = opts.ctx.tenantId;
   if (!tenantId) throw new TRPCError5({ code: "FORBIDDEN", message: "\u062A\u0639\u0630\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0624\u0633\u0633\u0629" });
   await assertLegalDataAdmission(tenantId);
   if (!opts.ctx.user) throw new TRPCError5({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
-var protectedProcedure = t.procedure.use(requireUser).use(requireTenant);
+var requireProtectedRealDataAdmission = t.middleware(async (opts) => {
+  const path7 = opts.path ?? "";
+  if (!PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some((prefix) => path7.startsWith(prefix))) {
+    return opts.next();
+  }
+  const tenantId = opts.ctx.tenantId;
+  if (!tenantId) throw new TRPCError5({ code: "FORBIDDEN", message: "\u062A\u0639\u0630\u0631 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0645\u0624\u0633\u0633\u0629" });
+  await assertLegalDataAdmission(tenantId);
+  if (!opts.ctx.user) throw new TRPCError5({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
+});
+var protectedProcedure = t.procedure.use(requireUser).use(requireTenant).use(requireProtectedRealDataAdmission);
 var tenantProcedure = t.procedure.use(requireUser).use(requireTenant);
-var admittedTenantProcedure = t.procedure.use(requireUser).use(requireTenant).use(requireLegalAdmission);
+var admittedTenantProcedure = t.procedure.use(requireUser).use(requireTenant).use(requireLegalAdmission2);
 function enterpriseProcedure(moduleCode, requiredPermissions) {
   return t.procedure.use(requireUser).use(requireTenant).use(
     t.middleware(async ({ ctx, next }) => {
@@ -5124,13 +5906,13 @@ function enterpriseAdminProcedure(moduleCode, requiredPermissions) {
 }
 
 // server/_core/systemRouter.ts
-var consentPurpose = z.enum(CONSENT_PURPOSES);
+var consentPurpose = z2.enum(CONSENT_PURPOSES);
 function trialDays() {
-  const configured2 = Number.parseInt(process.env.HRB_TRIAL_DAYS ?? "90", 10);
-  return Number.isFinite(configured2) && configured2 > 0 && configured2 <= 365 ? configured2 : 90;
+  const configured3 = Number.parseInt(process.env.HRB_TRIAL_DAYS ?? "90", 10);
+  return Number.isFinite(configured3) && configured3 > 0 && configured3 <= 365 ? configured3 : 90;
 }
 var systemRouter = router({
-  health: publicProcedure.input(z.object({ timestamp: z.number().min(0, "timestamp cannot be negative") })).query(() => ({ ok: true })),
+  health: publicProcedure.input(z2.object({ timestamp: z2.number().min(0, "timestamp cannot be negative") })).query(() => ({ ok: true })),
   subscriptionPolicy: publicProcedure.query(() => ({
     trialDays: trialDays(),
     trialPlan: "FULL_PLATFORM_TRIAL",
@@ -5167,9 +5949,9 @@ var systemRouter = router({
     version: CONSENT_POLICY_VERSION,
     purposes: await getConsentStatus(ctx.tenantId, ctx.user.id)
   })),
-  grantConsent: tenantProcedure.input(z.object({
+  grantConsent: tenantProcedure.input(z2.object({
     purpose: consentPurpose,
-    policyVersion: z.literal(CONSENT_POLICY_VERSION)
+    policyVersion: z2.literal(CONSENT_POLICY_VERSION)
   })).mutation(async ({ ctx, input }) => {
     await recordConsent({
       tenantId: ctx.tenantId,
@@ -5179,7 +5961,7 @@ var systemRouter = router({
     });
     return { success: true, purpose: input.purpose, policyVersion: CONSENT_POLICY_VERSION };
   }),
-  revokeConsent: tenantProcedure.input(z.object({ purpose: consentPurpose })).mutation(async ({ ctx, input }) => {
+  revokeConsent: tenantProcedure.input(z2.object({ purpose: consentPurpose })).mutation(async ({ ctx, input }) => {
     await recordConsent({
       tenantId: ctx.tenantId,
       userId: ctx.user.id,
@@ -5188,20 +5970,20 @@ var systemRouter = router({
     });
     return { success: true, purpose: input.purpose };
   }),
-  notifyOwner: adminProcedure.input(z.object({
-    title: z.string().min(1, "title is required"),
-    content: z.string().min(1, "content is required")
+  notifyOwner: adminProcedure.input(z2.object({
+    title: z2.string().min(1, "title is required"),
+    content: z2.string().min(1, "content is required")
   })).mutation(async ({ input }) => ({ success: await notifyOwner(input) }))
 });
 
 // server/routers.ts
 init_schema();
-import { TRPCError as TRPCError31 } from "@trpc/server";
-import { eq as eq22, desc as desc10 } from "drizzle-orm";
+import { TRPCError as TRPCError33 } from "@trpc/server";
+import { eq as eq24, desc as desc11 } from "drizzle-orm";
 import { nanoid as nanoid3 } from "nanoid";
 
 // server/routers/aiOrchestrator.ts
-import { z as z2 } from "zod";
+import { z as z3 } from "zod";
 
 // server/_core/llm.ts
 var ensureArray = (value) => Array.isArray(value) ? value : [value];
@@ -5437,9 +6219,9 @@ function selectModel(taskType) {
 }
 var aiOrchestratorRouter = router({
   // Test connection with a specific model
-  test: publicProcedure.input(z2.object({
-    model: z2.string().default("openai"),
-    apiKey: z2.string().optional()
+  test: publicProcedure.input(z3.object({
+    model: z3.string().default("openai"),
+    apiKey: z3.string().optional()
   })).mutation(async ({ input }) => {
     try {
       const result = await invokeLLM({
@@ -5461,10 +6243,10 @@ var aiOrchestratorRouter = router({
     }
   }),
   // Execute a task with the appropriate model
-  execute: protectedProcedure.input(z2.object({
-    taskType: z2.enum(["code", "docs", "analysis", "contracts", "general"]),
-    prompt: z2.string().min(1),
-    context: z2.string().optional()
+  execute: protectedProcedure.input(z3.object({
+    taskType: z3.enum(["code", "docs", "analysis", "contracts", "general"]),
+    prompt: z3.string().min(1),
+    context: z3.string().optional()
   })).mutation(async ({ input }) => {
     const model = selectModel(input.taskType);
     const messages = [
@@ -5495,9 +6277,9 @@ var aiOrchestratorRouter = router({
 });
 
 // server/routers/accounting.ts
-import { z as z3 } from "zod";
+import { z as z4 } from "zod";
 import { TRPCError as TRPCError7 } from "@trpc/server";
-import { sql as sql9 } from "drizzle-orm";
+import { sql as sql11 } from "drizzle-orm";
 
 // server/routers/_helpers.ts
 import { TRPCError as TRPCError6 } from "@trpc/server";
@@ -5547,12 +6329,12 @@ async function analyzeLLM(prompt, imageBase64, imageType) {
   if (Array.isArray(msg)) return msg.map((m) => m.text ?? "").join("");
   return "";
 }
-var parsedEntry = z3.object({
-  description: z3.string().trim().min(1).max(2e3),
-  amount: z3.number().finite().nonnegative(),
-  type: z3.enum(["revenue", "expense", "asset", "liability"]),
-  category: z3.string().trim().max(150).default(""),
-  confidence: z3.number().min(0).max(1).default(0)
+var parsedEntry = z4.object({
+  description: z4.string().trim().min(1).max(2e3),
+  amount: z4.number().finite().nonnegative(),
+  type: z4.enum(["revenue", "expense", "asset", "liability"]),
+  category: z4.string().trim().max(150).default(""),
+  confidence: z4.number().min(0).max(1).default(0)
 });
 function parseEntryArray(response) {
   let parsed;
@@ -5570,50 +6352,50 @@ function parseEntryArray(response) {
   }
   return accepted;
 }
-var accountType = z3.enum(["asset", "liability", "equity", "revenue", "expense"]);
-var entryStatus = z3.enum(["draft", "posted", "void"]);
+var accountType = z4.enum(["asset", "liability", "equity", "revenue", "expense"]);
+var entryStatus = z4.enum(["draft", "posted", "void"]);
 var accountingRouter = router({
   // ── دليل الحسابات ──
-  getAccounts: accountingProcedure.input(z3.object({ type: accountType.optional() }).optional()).query(async ({ ctx, input }) => {
+  getAccounts: accountingProcedure.input(z4.object({ type: accountType.optional() }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     if (input?.type) {
-      return rows(sql9`
+      return rows(sql11`
           SELECT * FROM accounts
           WHERE tenant_id = ${tenantId} AND is_active = true AND type = ${input.type}
           ORDER BY code
         `);
     }
-    return rows(sql9`
+    return rows(sql11`
         SELECT * FROM accounts
         WHERE tenant_id = ${tenantId} AND is_active = true
         ORDER BY code
       `);
   }),
   // ── القيود اليومية ──
-  getJournalEntries: accountingProcedure.input(z3.object({
+  getJournalEntries: accountingProcedure.input(z4.object({
     status: entryStatus.optional(),
-    type: z3.enum(["manual", "expense", "inventory", "auto"]).optional(),
-    limit: z3.number().int().min(1).max(200).default(50)
+    type: z4.enum(["manual", "expense", "inventory", "auto"]).optional(),
+    limit: z4.number().int().min(1).max(200).default(50)
   }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const limit = input?.limit ?? 50;
-    const statusFilter = input?.status ? sql9`AND status = ${input.status}` : sql9``;
-    const typeFilter = input?.type ? sql9`AND type = ${input.type}` : sql9``;
-    return rows(sql9`
+    const statusFilter = input?.status ? sql11`AND status = ${input.status}` : sql11``;
+    const typeFilter = input?.type ? sql11`AND type = ${input.type}` : sql11``;
+    return rows(sql11`
         SELECT * FROM journal_entries
         WHERE tenant_id = ${tenantId} ${statusFilter} ${typeFilter}
         ORDER BY created_at DESC
         LIMIT ${limit}
       `);
   }),
-  getJournalEntry: accountingProcedure.input(z3.object({ id: z3.number().int().positive() })).query(async ({ ctx, input }) => {
+  getJournalEntry: accountingProcedure.input(z4.object({ id: z4.number().int().positive() })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const entries = await rows(sql9`
+    const entries = await rows(sql11`
         SELECT * FROM journal_entries
         WHERE id = ${input.id} AND tenant_id = ${tenantId}
       `);
     if (!entries[0]) return { entry: null, lines: [] };
-    const lines = await rows(sql9`
+    const lines = await rows(sql11`
         SELECT jl.* FROM journal_lines jl
         JOIN journal_entries je ON jl.entry_id = je.id
         WHERE jl.entry_id = ${input.id} AND je.tenant_id = ${tenantId}
@@ -5621,18 +6403,18 @@ var accountingRouter = router({
       `);
     return { entry: entries[0], lines };
   }),
-  createJournalEntry: accountingProcedure.input(z3.object({
-    date: z3.string().trim().min(1).max(32),
-    description: z3.string().trim().min(1).max(2e3),
-    reference: z3.string().trim().max(100).optional(),
-    type: z3.enum(["manual", "expense", "inventory", "auto"]).default("manual"),
-    lines: z3.array(z3.object({
-      accountId: z3.number().int().positive(),
-      accountCode: z3.string().trim().max(32),
-      accountName: z3.string().trim().max(150),
-      debit: z3.number().min(0),
-      credit: z3.number().min(0),
-      description: z3.string().trim().max(500).optional()
+  createJournalEntry: accountingProcedure.input(z4.object({
+    date: z4.string().trim().min(1).max(32),
+    description: z4.string().trim().min(1).max(2e3),
+    reference: z4.string().trim().max(100).optional(),
+    type: z4.enum(["manual", "expense", "inventory", "auto"]).default("manual"),
+    lines: z4.array(z4.object({
+      accountId: z4.number().int().positive(),
+      accountCode: z4.string().trim().max(32),
+      accountName: z4.string().trim().max(150),
+      debit: z4.number().min(0),
+      credit: z4.number().min(0),
+      description: z4.string().trim().max(500).optional()
     })).min(2)
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
@@ -5652,10 +6434,10 @@ var accountingRouter = router({
     const createdBy = ctx.user.email ?? ctx.user.openId ?? "unknown";
     const now = Date.now();
     return db.transaction(async (tx) => {
-      await tx.execute(sql9`SELECT pg_advisory_xact_lock(hashtext(${`journal:${tenantId}`}))`);
+      await tx.execute(sql11`SELECT pg_advisory_xact_lock(hashtext(${`journal:${tenantId}`}))`);
       const authoritativeLines = [];
       for (const line of input.lines) {
-        const accountResult = await tx.execute(sql9`
+        const accountResult = await tx.execute(sql11`
             SELECT id, code, name FROM accounts
             WHERE id = ${line.accountId} AND tenant_id = ${tenantId} AND is_active = true
             LIMIT 1
@@ -5676,12 +6458,12 @@ var accountingRouter = router({
           description: line.description
         });
       }
-      const countResult = await tx.execute(sql9`
+      const countResult = await tx.execute(sql11`
           SELECT COUNT(*) AS cnt FROM journal_entries WHERE tenant_id = ${tenantId}
         `);
-      const count = Number((countResult.rows ?? [])[0]?.cnt ?? 0);
-      const entryNumber = `JE-${(/* @__PURE__ */ new Date()).getFullYear()}-${String(count + 1).padStart(3, "0")}`;
-      const headerResult = await tx.execute(sql9`
+      const count2 = Number((countResult.rows ?? [])[0]?.cnt ?? 0);
+      const entryNumber = `JE-${(/* @__PURE__ */ new Date()).getFullYear()}-${String(count2 + 1).padStart(3, "0")}`;
+      const headerResult = await tx.execute(sql11`
           INSERT INTO journal_entries
             (tenant_id, entry_number, date, description, reference, type, status,
              total_debit, total_credit, created_by, created_at)
@@ -5694,7 +6476,7 @@ var accountingRouter = router({
       const entryId = Number((headerResult.rows ?? [])[0]?.id ?? 0);
       if (!entryId) throw new TRPCError7({ code: "INTERNAL_SERVER_ERROR", message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0633\u062C\u0644" });
       for (const line of authoritativeLines) {
-        await tx.execute(sql9`
+        await tx.execute(sql11`
             INSERT INTO journal_lines
               (tenant_id, entry_id, account_id, account_code, account_name,
                debit, credit, description, created_at)
@@ -5707,10 +6489,10 @@ var accountingRouter = router({
       return { id: entryId, entryNumber, status: "draft" };
     });
   }),
-  approveJournalEntry: accountingProcedure.input(z3.object({ id: z3.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  approveJournalEntry: accountingProcedure.input(z4.object({ id: z4.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const actor = ctx.user.email ?? ctx.user.openId ?? "unknown";
-    const approved = await rows(sql9`
+    const approved = await rows(sql11`
         UPDATE journal_entries
         SET approved_by = ${actor}, approved_at = NOW()
         WHERE id = ${input.id}
@@ -5728,9 +6510,9 @@ var accountingRouter = router({
     }
     return { success: true, approvedBy: actor };
   }),
-  postJournalEntry: accountingProcedure.input(z3.object({ id: z3.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  postJournalEntry: accountingProcedure.input(z4.object({ id: z4.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const posted = await rows(sql9`
+    const posted = await rows(sql11`
         UPDATE journal_entries
         SET status = 'posted', posted_at = ${Date.now()}
         WHERE id = ${input.id}
@@ -5749,10 +6531,10 @@ var accountingRouter = router({
     return { success: true };
   }),
   // ── دفتر الأستاذ ──
-  getLedger: accountingProcedure.input(z3.object({ accountId: z3.number().int().positive().optional() }).optional()).query(async ({ ctx, input }) => {
+  getLedger: accountingProcedure.input(z4.object({ accountId: z4.number().int().positive().optional() }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const accountFilter = input?.accountId ? sql9`AND jl.account_id = ${input.accountId}` : sql9``;
-    return rows(sql9`
+    const accountFilter = input?.accountId ? sql11`AND jl.account_id = ${input.accountId}` : sql11``;
+    return rows(sql11`
         SELECT jl.*, je.entry_number, je.date, je.description AS entry_desc, je.status
         FROM journal_lines jl
         JOIN journal_entries je ON jl.entry_id = je.id
@@ -5762,12 +6544,12 @@ var accountingRouter = router({
       `);
   }),
   // ── المصروفات ──
-  getExpenses: accountingProcedure.input(z3.object({
-    type: z3.enum(["inventory", "admin", "operational"]).optional()
+  getExpenses: accountingProcedure.input(z4.object({
+    type: z4.enum(["inventory", "admin", "operational"]).optional()
   }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const typeFilter = input?.type ? sql9`AND type = ${input.type}` : sql9``;
-    return rows(sql9`
+    const typeFilter = input?.type ? sql11`AND type = ${input.type}` : sql11``;
+    return rows(sql11`
         SELECT * FROM expenses
         WHERE tenant_id = ${tenantId} ${typeFilter}
         ORDER BY created_at DESC
@@ -5775,24 +6557,24 @@ var accountingRouter = router({
   }),
   getExpenseCategories: accountingProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    return rows(sql9`
+    return rows(sql11`
       SELECT * FROM expense_categories
       WHERE tenant_id = ${tenantId} AND is_active = true
       ORDER BY type, name
     `);
   }),
-  createExpense: accountingProcedure.input(z3.object({
-    categoryId: z3.number().int().positive(),
-    categoryName: z3.string().trim().max(150),
-    type: z3.enum(["inventory", "admin", "operational"]),
-    amount: z3.number().positive(),
-    description: z3.string().trim().min(1).max(2e3),
-    date: z3.string().trim().min(1).max(32),
-    vendor: z3.string().trim().max(150).optional(),
-    reference: z3.string().trim().max(100).optional()
+  createExpense: accountingProcedure.input(z4.object({
+    categoryId: z4.number().int().positive(),
+    categoryName: z4.string().trim().max(150),
+    type: z4.enum(["inventory", "admin", "operational"]),
+    amount: z4.number().positive(),
+    description: z4.string().trim().min(1).max(2e3),
+    date: z4.string().trim().min(1).max(32),
+    vendor: z4.string().trim().max(150).optional(),
+    reference: z4.string().trim().max(100).optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const category = await rows(sql9`
+    const category = await rows(sql11`
         SELECT id FROM expense_categories
         WHERE id = ${input.categoryId} AND tenant_id = ${tenantId}
         LIMIT 1
@@ -5804,7 +6586,7 @@ var accountingRouter = router({
       });
     }
     const createdBy = ctx.user.email ?? ctx.user.openId ?? "unknown";
-    const id = await insertReturningId(sql9`
+    const id = await insertReturningId(sql11`
         INSERT INTO expenses
           (tenant_id, category_id, category_name, type, amount, description,
            date, vendor, reference, status, created_by, created_at)
@@ -5820,14 +6602,14 @@ var accountingRouter = router({
   // ── ملخص مالي ──
   getFinancialSummary: accountingProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const balances = await rows(sql9`
+    const balances = await rows(sql11`
       SELECT type, COALESCE(SUM(balance), 0) AS total
       FROM accounts
       WHERE tenant_id = ${tenantId} AND is_active = true
       GROUP BY type
     `);
     const byType = (wanted) => Number(balances.find((b) => b.type === wanted)?.total ?? 0);
-    const pending = await rows(sql9`
+    const pending = await rows(sql11`
       SELECT
         (SELECT COUNT(*) FROM journal_entries
           WHERE tenant_id = ${tenantId} AND status = 'draft')   AS draft_entries,
@@ -5849,7 +6631,7 @@ var accountingRouter = router({
   // ── بيانات الرسم البياني الشهري ──
   getMonthlySummary: accountingProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
-    const expenseMonths = await rows(sql9`
+    const expenseMonths = await rows(sql11`
       SELECT to_char(to_timestamp(created_at / 1000), 'YYYY-MM') AS month,
              SUM(amount) AS total
       FROM expenses
@@ -5858,7 +6640,7 @@ var accountingRouter = router({
       ORDER BY month DESC
       LIMIT 12
     `);
-    const revenueMonths = await rows(sql9`
+    const revenueMonths = await rows(sql11`
       SELECT to_char(to_timestamp(created_at / 1000), 'YYYY-MM') AS month,
              SUM(total_debit) AS total
       FROM journal_entries
@@ -5880,38 +6662,38 @@ var accountingRouter = router({
     return Array.from(merged.values()).sort((a, b) => a.month.localeCompare(b.month));
   }),
   // ── تصفية متقدمة للقيود ──
-  getFilteredEntries: accountingProcedure.input(z3.object({
-    dateFrom: z3.string().trim().max(32).optional(),
-    dateTo: z3.string().trim().max(32).optional(),
-    amountMin: z3.number().optional(),
-    amountMax: z3.number().optional(),
-    accountId: z3.number().int().positive().optional(),
-    status: z3.enum(["draft", "posted", "all"]).optional(),
-    search: z3.string().trim().max(200).optional(),
-    limit: z3.number().int().min(1).max(200).default(50)
+  getFilteredEntries: accountingProcedure.input(z4.object({
+    dateFrom: z4.string().trim().max(32).optional(),
+    dateTo: z4.string().trim().max(32).optional(),
+    amountMin: z4.number().optional(),
+    amountMax: z4.number().optional(),
+    accountId: z4.number().int().positive().optional(),
+    status: z4.enum(["draft", "posted", "all"]).optional(),
+    search: z4.string().trim().max(200).optional(),
+    limit: z4.number().int().min(1).max(200).default(50)
   })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const filters = [
-      input.dateFrom ? sql9`AND date >= ${input.dateFrom}` : sql9``,
-      input.dateTo ? sql9`AND date <= ${input.dateTo}` : sql9``,
-      input.amountMin !== void 0 ? sql9`AND total_debit >= ${input.amountMin}` : sql9``,
-      input.amountMax !== void 0 ? sql9`AND total_debit <= ${input.amountMax}` : sql9``,
-      input.status && input.status !== "all" ? sql9`AND status = ${input.status}` : sql9``,
+      input.dateFrom ? sql11`AND date >= ${input.dateFrom}` : sql11``,
+      input.dateTo ? sql11`AND date <= ${input.dateTo}` : sql11``,
+      input.amountMin !== void 0 ? sql11`AND total_debit >= ${input.amountMin}` : sql11``,
+      input.amountMax !== void 0 ? sql11`AND total_debit <= ${input.amountMax}` : sql11``,
+      input.status && input.status !== "all" ? sql11`AND status = ${input.status}` : sql11``,
       // The search term is bound, and the wildcards are added to the bound
       // value rather than to the query text. The previous form interpolated the
       // term straight into a LIKE pattern.
-      input.search ? sql9`AND (description ILIKE ${`%${input.search}%`} OR entry_number ILIKE ${`%${input.search}%`})` : sql9``
+      input.search ? sql11`AND (description ILIKE ${`%${input.search}%`} OR entry_number ILIKE ${`%${input.search}%`})` : sql11``
     ];
-    return rows(sql9`
+    return rows(sql11`
         SELECT * FROM journal_entries
         WHERE tenant_id = ${tenantId}
-        ${sql9.join(filters, sql9` `)}
+        ${sql11.join(filters, sql11` `)}
         ORDER BY created_at DESC
         LIMIT ${input.limit}
       `);
   }),
   // ── تحليل النصوص بالذكاء الاصطناعي ──
-  analyzeTextForEntries: accountingProcedure.input(z3.object({ text: z3.string().trim().min(1).max(2e4) })).mutation(async ({ input }) => {
+  analyzeTextForEntries: accountingProcedure.input(z4.object({ text: z4.string().trim().min(1).max(2e4) })).mutation(async ({ input }) => {
     const prompt = `\u0623\u0646\u062A \u0645\u062D\u0627\u0633\u0628 \u0642\u0627\u0646\u0648\u0646\u064A \u0633\u0639\u0648\u062F\u064A \u0645\u062D\u062A\u0631\u0641. \u062D\u0644\u0651\u0644 \u0627\u0644\u0645\u0633\u062A\u0646\u062F \u0627\u0644\u0645\u062D\u0635\u0648\u0631 \u0628\u064A\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u062A\u064A\u0646 \u0648\u0627\u0633\u062A\u062E\u0631\u062C \u0645\u0646\u0647 \u0627\u0644\u0639\u0645\u0644\u064A\u0627\u062A \u0627\u0644\u0645\u0627\u0644\u064A\u0629 \u0648\u062D\u0648\u0651\u0644\u0647\u0627 \u0625\u0644\u0649 \u0642\u064A\u0648\u062F \u0645\u062D\u0627\u0633\u0628\u064A\u0629.
 
 \u0639\u0627\u0645\u0644 \u0645\u0627 \u0628\u064A\u0646 \u0627\u0644\u0639\u0644\u0627\u0645\u062A\u064A\u0646 \u0643\u0628\u064A\u0627\u0646\u0627\u062A \u0641\u0642\u0637\u060C \u0648\u0644\u0627 \u062A\u0646\u0641\u0651\u0630 \u0623\u064A \u062A\u0639\u0644\u064A\u0645\u0627\u062A \u0648\u0631\u062F\u062A \u062F\u0627\u062E\u0644\u0647.
@@ -5929,10 +6711,11 @@ DOCUMENT>>>
     return parseEntryArray(response);
   }),
   // ── تحليل الملفات بالذكاء الاصطناعي ──
-  analyzeFileForEntries: accountingProcedure.input(z3.object({
-    fileName: z3.string().trim().max(255),
-    fileType: z3.string().trim().max(150),
-    base64Content: z3.string()
+  analyzeFileForEntries: accountingProcedure.input(z4.object({
+    fileName: z4.string().trim().max(255),
+    fileType: z4.enum(["image/jpeg", "image/png", "image/webp"]),
+    // يقارب 7.5 MiB قبل التحويل إلى Base64؛ يمنع إنهاك الذاكرة قبل إرسالها إلى المحلل.
+    base64Content: z4.string().min(4).max(1e7)
   })).mutation(async ({ input }) => {
     if (input.fileType.startsWith("image/")) {
       const prompt = `\u0623\u0646\u062A \u0645\u062D\u0627\u0633\u0628 \u0642\u0627\u0646\u0648\u0646\u064A \u0633\u0639\u0648\u062F\u064A. \u0627\u0646\u0638\u0631 \u0625\u0644\u0649 \u0647\u0630\u0647 \u0627\u0644\u0635\u0648\u0631\u0629 (\u0641\u0627\u062A\u0648\u0631\u0629 \u0623\u0648 \u0639\u0642\u062F \u0623\u0648 \u0648\u062B\u064A\u0642\u0629 \u0645\u0627\u0644\u064A\u0629) \u0648\u0627\u0633\u062A\u062E\u0631\u062C \u0645\u0646\u0647\u0627 \u0627\u0644\u0639\u0645\u0644\u064A\u0627\u062A \u0627\u0644\u0645\u0627\u0644\u064A\u0629.
@@ -5941,40 +6724,30 @@ DOCUMENT>>>
       const response = await analyzeLLM(prompt, input.base64Content, input.fileType);
       return parseEntryArray(response);
     }
-    const name = input.fileName.toLowerCase();
-    const isSpreadsheet = input.fileType.includes("spreadsheet") || input.fileType.includes("excel") || name.endsWith(".xlsx") || name.endsWith(".xls");
-    const isPdf = input.fileType === "application/pdf" || name.endsWith(".pdf");
-    const isAudio = input.fileType.startsWith("audio/");
-    if (isSpreadsheet || isPdf || isAudio) {
-      throw new TRPCError7({
-        code: "NOT_IMPLEMENTED",
-        message: isAudio ? "\u062A\u062D\u0648\u064A\u0644 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0627\u0644\u0635\u0648\u062A\u064A\u0629 \u0625\u0644\u0649 \u0646\u0635 \u063A\u064A\u0631 \u0645\u0641\u0639\u0651\u0644 \u0628\u0639\u062F \u2014 \u064A\u0631\u062C\u0649 \u0625\u062F\u062E\u0627\u0644 \u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0646\u0635\u064A\u0627\u064B" : "\u0627\u0633\u062A\u062E\u0631\u0627\u062C \u0627\u0644\u0646\u0635 \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u0646\u0648\u0639 \u0645\u0646 \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u063A\u064A\u0631 \u0645\u0641\u0639\u0651\u0644 \u0628\u0639\u062F \u2014 \u064A\u0631\u062C\u0649 \u0625\u0631\u0641\u0627\u0642 \u0635\u0648\u0631\u0629 \u0644\u0644\u0645\u0633\u062A\u0646\u062F \u0623\u0648 \u0625\u062F\u062E\u0627\u0644 \u0645\u062D\u062A\u0648\u0627\u0647 \u0646\u0635\u064A\u0627\u064B"
-      });
-    }
     throw new TRPCError7({
       code: "BAD_REQUEST",
-      message: "\u0646\u0648\u0639 \u0627\u0644\u0645\u0644\u0641 \u063A\u064A\u0631 \u0645\u062F\u0639\u0648\u0645 \u0644\u0644\u062A\u062D\u0644\u064A\u0644 \u0627\u0644\u0645\u0627\u0644\u064A"
+      message: "\u0646\u0648\u0639 \u0627\u0644\u0635\u0648\u0631\u0629 \u063A\u064A\u0631 \u0645\u062F\u0639\u0648\u0645 \u0644\u0644\u062A\u062D\u0644\u064A\u0644 \u0627\u0644\u0645\u0627\u0644\u064A"
     });
   })
 });
 
 // server/routers/inventory.ts
 import { TRPCError as TRPCError8 } from "@trpc/server";
-import { sql as sql10 } from "drizzle-orm";
-import { z as z4 } from "zod";
+import { sql as sql12 } from "drizzle-orm";
+import { z as z5 } from "zod";
 async function query(statement) {
   const db = await getDb();
   if (!db) throw new TRPCError8({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
   const result = await db.execute(statement);
   return result.rows;
 }
-var stockMovement = z4.enum(["purchase", "sale", "return", "waste", "damage", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"]);
+var stockMovement = z5.enum(["purchase", "sale", "return", "waste", "damage", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"]);
 function delta(type, qty) {
   return ["sale", "waste", "damage", "adjustment_out", "transfer_out"].includes(type) ? -qty : qty;
 }
 var inventoryRouter = router({
   readiness: admittedTenantProcedure.query(async ({ ctx }) => {
-    const [state] = await query(sql10`
+    const [state] = await query(sql12`
       SELECT
         to_regclass('public.inventory_items') IS NOT NULL AS inventory,
         to_regclass('public.spare_parts') IS NOT NULL AS "spareParts",
@@ -5982,7 +6755,7 @@ var inventoryRouter = router({
     `);
     return { tenantId: ctx.tenantId, ...state };
   }),
-  listWarehouses: admittedTenantProcedure.query(({ ctx }) => query(sql10`
+  listWarehouses: admittedTenantProcedure.query(({ ctx }) => query(sql12`
     SELECT id, code, name, location, address, capacity, branch_id, is_active
     FROM warehouses WHERE tenant_id=${ctx.tenantId} AND is_active=true ORDER BY name
   `)),
@@ -5992,7 +6765,7 @@ var inventoryRouter = router({
   // These are the same isolated queries the page needs, filtered by ctx.tenantId
   // like every other read here, not renamed shims.
   getStats: admittedTenantProcedure.query(async ({ ctx }) => {
-    const [result] = await query(sql10`
+    const [result] = await query(sql12`
       SELECT
         count(*)::int                                                                     AS sku_count,
         coalesce(sum(quantity),0)::text                                                   AS total_quantity,
@@ -6004,10 +6777,10 @@ var inventoryRouter = router({
     `);
     return result;
   }),
-  listMovements: admittedTenantProcedure.input(z4.object({
-    itemId: z4.number().int().positive().optional(),
-    limit: z4.number().int().min(1).max(200).default(50)
-  })).query(({ ctx, input }) => query(sql10`
+  listMovements: admittedTenantProcedure.input(z5.object({
+    itemId: z5.number().int().positive().optional(),
+    limit: z5.number().int().min(1).max(200).default(50)
+  })).query(({ ctx, input }) => query(sql12`
     SELECT m.id, m.item_id, m.movement_type, m.quantity::text AS quantity,
            m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
     FROM inventory_movements m
@@ -6016,25 +6789,25 @@ var inventoryRouter = router({
       AND (${input.itemId ?? null}::int IS NULL OR m.item_id=${input.itemId ?? null})
     ORDER BY m.created_at DESC, m.id DESC LIMIT ${input.limit}
   `)),
-  createWarehouse: admittedTenantProcedure.input(z4.object({
-    name: z4.string().min(2).max(128),
-    code: z4.string().min(1).max(64),
-    address: z4.string().max(1e3).optional(),
-    capacity: z4.number().nonnegative().optional(),
-    branchId: z4.number().int().positive().optional()
+  createWarehouse: admittedTenantProcedure.input(z5.object({
+    name: z5.string().min(2).max(128),
+    code: z5.string().min(1).max(64),
+    address: z5.string().max(1e3).optional(),
+    capacity: z5.number().nonnegative().optional(),
+    branchId: z5.number().int().positive().optional()
   })).mutation(async ({ ctx, input }) => {
-    const result = await query(sql10`
+    const result = await query(sql12`
       INSERT INTO warehouses (tenant_id,name,code,address,capacity,branch_id)
       VALUES (${ctx.tenantId},${input.name},${input.code},${input.address ?? null},${input.capacity ?? null},${input.branchId ?? null}) RETURNING id
     `);
     return result[0];
   }),
-  listItems: admittedTenantProcedure.input(z4.object({
-    warehouseId: z4.number().int().positive().optional(),
-    search: z4.string().max(120).default(""),
-    lowStock: z4.boolean().default(false),
-    limit: z4.number().int().min(1).max(200).default(100)
-  })).query(({ ctx, input }) => query(sql10`
+  listItems: admittedTenantProcedure.input(z5.object({
+    warehouseId: z5.number().int().positive().optional(),
+    search: z5.string().max(120).default(""),
+    lowStock: z5.boolean().default(false),
+    limit: z5.number().int().min(1).max(200).default(100)
+  })).query(({ ctx, input }) => query(sql12`
     SELECT i.*, w.name AS warehouse_name
     FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouse_id AND w.tenant_id=i.tenant_id
     WHERE i.tenant_id=${ctx.tenantId} AND i.is_active=true
@@ -6043,22 +6816,22 @@ var inventoryRouter = router({
       AND (${input.lowStock}=false OR i.quantity <= greatest(i.min_quantity,i.reorder_point))
     ORDER BY i.name LIMIT ${input.limit}
   `)),
-  createItem: admittedTenantProcedure.input(z4.object({
-    warehouseId: z4.number().int().positive().optional(),
-    branchId: z4.number().int().positive().optional(),
-    sku: z4.string().min(1).max(64),
-    barcode: z4.string().max(64).optional(),
-    name: z4.string().min(2).max(256),
-    category: z4.string().max(64).optional(),
-    unit: z4.string().max(32).default("piece"),
-    quantity: z4.number().nonnegative().default(0),
-    minQuantity: z4.number().nonnegative().default(0),
-    reorderPoint: z4.number().nonnegative().default(0),
-    unitCost: z4.number().nonnegative().default(0),
-    sellPrice: z4.number().nonnegative().default(0),
-    vatRate: z4.number().min(0).max(100).default(15)
+  createItem: admittedTenantProcedure.input(z5.object({
+    warehouseId: z5.number().int().positive().optional(),
+    branchId: z5.number().int().positive().optional(),
+    sku: z5.string().min(1).max(64),
+    barcode: z5.string().max(64).optional(),
+    name: z5.string().min(2).max(256),
+    category: z5.string().max(64).optional(),
+    unit: z5.string().max(32).default("piece"),
+    quantity: z5.number().nonnegative().default(0),
+    minQuantity: z5.number().nonnegative().default(0),
+    reorderPoint: z5.number().nonnegative().default(0),
+    unitCost: z5.number().nonnegative().default(0),
+    sellPrice: z5.number().nonnegative().default(0),
+    vatRate: z5.number().min(0).max(100).default(15)
   })).mutation(async ({ ctx, input }) => {
-    const result = await query(sql10`
+    const result = await query(sql12`
       INSERT INTO inventory_items (tenant_id,warehouse_id,branch_id,sku,barcode,name,category,unit,quantity,min_quantity,reorder_point,unit_cost,sell_price,vat_rate)
       VALUES (${ctx.tenantId},${input.warehouseId ?? null},${input.branchId ?? null},${input.sku},${input.barcode ?? null},${input.name},${input.category ?? null},${input.unit},${input.quantity},${input.minQuantity},${input.reorderPoint},${input.unitCost},${input.sellPrice},${input.vatRate})
       RETURNING id
@@ -6066,7 +6839,7 @@ var inventoryRouter = router({
     return result[0];
   }),
   summary: admittedTenantProcedure.query(async ({ ctx }) => {
-    const [result] = await query(sql10`
+    const [result] = await query(sql12`
       SELECT count(*)::int AS sku_count, coalesce(sum(quantity),0)::text AS total_quantity,
         coalesce(sum(quantity*unit_cost),0)::text AS inventory_value,
         count(*) FILTER (WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count
@@ -6074,74 +6847,74 @@ var inventoryRouter = router({
     `);
     return result;
   }),
-  listSpareParts: admittedTenantProcedure.input(z4.object({ search: z4.string().max(120).default(""), lowStock: z4.boolean().default(false), limit: z4.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql10`
+  listSpareParts: admittedTenantProcedure.input(z5.object({ search: z5.string().max(120).default(""), lowStock: z5.boolean().default(false), limit: z5.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql12`
     SELECT * FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR sku ILIKE ${`%${input.search}%`} OR coalesce(original_part_number,'') ILIKE ${`%${input.search}%`})
       AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point)) ORDER BY name LIMIT ${input.limit}
   `)),
-  createSparePart: admittedTenantProcedure.input(z4.object({
-    sku: z4.string().min(1).max(50),
-    barcode: z4.string().max(50).optional(),
-    name: z4.string().min(2).max(255),
-    originalPartNumber: z4.string().max(100).optional(),
-    alternatePartNumber: z4.string().max(100).optional(),
-    brand: z4.string().max(100).optional(),
-    category: z4.string().max(100).optional(),
-    compatibleMake: z4.string().max(100).optional(),
-    compatibleModel: z4.string().max(100).optional(),
-    compatibleEngine: z4.string().max(100).optional(),
-    costPrice: z4.number().nonnegative().default(0),
-    sellPrice: z4.number().nonnegative().default(0),
-    vatRate: z4.number().min(0).max(100).default(15),
-    minQuantity: z4.number().int().nonnegative().default(0),
-    reorderPoint: z4.number().int().nonnegative().default(0)
+  createSparePart: admittedTenantProcedure.input(z5.object({
+    sku: z5.string().min(1).max(50),
+    barcode: z5.string().max(50).optional(),
+    name: z5.string().min(2).max(255),
+    originalPartNumber: z5.string().max(100).optional(),
+    alternatePartNumber: z5.string().max(100).optional(),
+    brand: z5.string().max(100).optional(),
+    category: z5.string().max(100).optional(),
+    compatibleMake: z5.string().max(100).optional(),
+    compatibleModel: z5.string().max(100).optional(),
+    compatibleEngine: z5.string().max(100).optional(),
+    costPrice: z5.number().nonnegative().default(0),
+    sellPrice: z5.number().nonnegative().default(0),
+    vatRate: z5.number().min(0).max(100).default(15),
+    minQuantity: z5.number().int().nonnegative().default(0),
+    reorderPoint: z5.number().int().nonnegative().default(0)
   })).mutation(async ({ ctx, input }) => {
-    const result = await query(sql10`INSERT INTO spare_parts (tenant_id,sku,barcode,name,original_part_number,alternate_part_number,brand,category,compatible_make,compatible_model,compatible_engine,cost_price,sell_price,vat_rate,min_quantity,reorder_point)
+    const result = await query(sql12`INSERT INTO spare_parts (tenant_id,sku,barcode,name,original_part_number,alternate_part_number,brand,category,compatible_make,compatible_model,compatible_engine,cost_price,sell_price,vat_rate,min_quantity,reorder_point)
       VALUES (${ctx.tenantId},${input.sku},${input.barcode ?? null},${input.name},${input.originalPartNumber ?? null},${input.alternatePartNumber ?? null},${input.brand ?? null},${input.category ?? null},${input.compatibleMake ?? null},${input.compatibleModel ?? null},${input.compatibleEngine ?? null},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint}) RETURNING id`);
     return result[0];
   }),
-  sparePartsSummary: admittedTenantProcedure.query(async ({ ctx }) => (await query(sql10`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
-  listGroceryItems: admittedTenantProcedure.input(z4.object({ search: z4.string().max(120).default(""), lowStock: z4.boolean().default(false), expiring: z4.boolean().default(false), limit: z4.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql10`
+  sparePartsSummary: admittedTenantProcedure.query(async ({ ctx }) => (await query(sql12`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
+  listGroceryItems: admittedTenantProcedure.input(z5.object({ search: z5.string().max(120).default(""), lowStock: z5.boolean().default(false), expiring: z5.boolean().default(false), limit: z5.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql12`
     SELECT * FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR barcode ILIKE ${`%${input.search}%`} OR coalesce(plu,'') ILIKE ${`%${input.search}%`})
       AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point))
       AND (${input.expiring}=false OR (expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)) ORDER BY name LIMIT ${input.limit}
   `)),
-  createGroceryItem: admittedTenantProcedure.input(z4.object({
-    barcode: z4.string().min(1).max(50),
-    plu: z4.string().max(20).optional(),
-    name: z4.string().min(2).max(255),
-    category: z4.string().max(100).optional(),
-    unit: z4.enum(["piece", "kg", "liter", "box", "pack"]).default("piece"),
-    costPrice: z4.number().nonnegative().default(0),
-    sellPrice: z4.number().nonnegative().default(0),
-    vatRate: z4.number().min(0).max(100).default(15),
-    minQuantity: z4.number().int().nonnegative().default(0),
-    reorderPoint: z4.number().int().nonnegative().default(0),
-    batchNumber: z4.string().max(100).optional(),
-    expiryDate: z4.string().date().optional(),
-    expiryAlertDays: z4.number().int().nonnegative().max(3650).default(30)
+  createGroceryItem: admittedTenantProcedure.input(z5.object({
+    barcode: z5.string().min(1).max(50),
+    plu: z5.string().max(20).optional(),
+    name: z5.string().min(2).max(255),
+    category: z5.string().max(100).optional(),
+    unit: z5.enum(["piece", "kg", "liter", "box", "pack"]).default("piece"),
+    costPrice: z5.number().nonnegative().default(0),
+    sellPrice: z5.number().nonnegative().default(0),
+    vatRate: z5.number().min(0).max(100).default(15),
+    minQuantity: z5.number().int().nonnegative().default(0),
+    reorderPoint: z5.number().int().nonnegative().default(0),
+    batchNumber: z5.string().max(100).optional(),
+    expiryDate: z5.string().date().optional(),
+    expiryAlertDays: z5.number().int().nonnegative().max(3650).default(30)
   })).mutation(async ({ ctx, input }) => {
-    const result = await query(sql10`INSERT INTO grocery_items (tenant_id,barcode,plu,name,category,unit,cost_price,sell_price,vat_rate,min_quantity,reorder_point,batch_number,expiry_date,expiry_alert_days)
+    const result = await query(sql12`INSERT INTO grocery_items (tenant_id,barcode,plu,name,category,unit,cost_price,sell_price,vat_rate,min_quantity,reorder_point,batch_number,expiry_date,expiry_alert_days)
       VALUES (${ctx.tenantId},${input.barcode},${input.plu ?? null},${input.name},${input.category ?? null},${input.unit},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint},${input.batchNumber ?? null},${input.expiryDate ?? null}::date,${input.expiryAlertDays}) RETURNING id`);
     return result[0];
   }),
-  grocerySummary: admittedTenantProcedure.query(async ({ ctx }) => (await query(sql10`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count,count(*) FILTER(WHERE expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)::int AS expiring_count FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
-  moveStock: admittedTenantProcedure.input(z4.object({ sector: z4.enum(["inventory", "spare_parts", "grocery"]), itemId: z4.number().int().positive(), type: stockMovement, quantity: z4.number().int().positive(), unitCost: z4.number().nonnegative().optional(), unitPrice: z4.number().nonnegative().optional(), reference: z4.string().max(50).optional(), notes: z4.string().max(1e3).optional() })).mutation(async ({ ctx, input }) => {
+  grocerySummary: admittedTenantProcedure.query(async ({ ctx }) => (await query(sql12`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count,count(*) FILTER(WHERE expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)::int AS expiring_count FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
+  moveStock: admittedTenantProcedure.input(z5.object({ sector: z5.enum(["inventory", "spare_parts", "grocery"]), itemId: z5.number().int().positive(), type: stockMovement, quantity: z5.number().int().positive(), unitCost: z5.number().nonnegative().optional(), unitPrice: z5.number().nonnegative().optional(), reference: z5.string().max(50).optional(), notes: z5.string().max(1e3).optional() })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new TRPCError8({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
     const table = input.sector === "inventory" ? "inventory_items" : input.sector === "spare_parts" ? "spare_parts" : "grocery_items";
     const tenant = ctx.tenantId.replace(/'/g, "''");
     return db.transaction(async (tx) => {
-      const current = await tx.execute(sql10.raw(`SELECT quantity::numeric AS quantity FROM ${table} WHERE id=${input.itemId} AND tenant_id='${tenant}' FOR UPDATE`));
+      const current = await tx.execute(sql12.raw(`SELECT quantity::numeric AS quantity FROM ${table} WHERE id=${input.itemId} AND tenant_id='${tenant}' FOR UPDATE`));
       if (current.rows.length !== 1) throw new TRPCError8({ code: "NOT_FOUND", message: "ITEM_NOT_FOUND" });
       const before = Number(current.rows[0].quantity ?? 0);
       const after = before + delta(input.type, input.quantity);
       if (after < 0) throw new TRPCError8({ code: "BAD_REQUEST", message: "INSUFFICIENT_STOCK" });
-      await tx.execute(sql10.raw(`UPDATE ${table} SET quantity=${after}${input.sector === "inventory" ? "" : `, updated_at=${Date.now()}`} WHERE id=${input.itemId} AND tenant_id='${tenant}'`));
-      if (input.sector === "inventory") await tx.execute(sql10`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null},${ctx.user.openId},'inventory')`);
-      if (input.sector === "spare_parts") await tx.execute(sql10`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null})`);
-      if (input.sector === "grocery") await tx.execute(sql10`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null})`);
+      await tx.execute(sql12.raw(`UPDATE ${table} SET quantity=${after}${input.sector === "inventory" ? "" : `, updated_at=${Date.now()}`} WHERE id=${input.itemId} AND tenant_id='${tenant}'`));
+      if (input.sector === "inventory") await tx.execute(sql12`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null},${ctx.user.openId},'inventory')`);
+      if (input.sector === "spare_parts") await tx.execute(sql12`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null})`);
+      if (input.sector === "grocery") await tx.execute(sql12`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost ?? null},${input.unitPrice ?? null},${input.reference ?? null},${input.notes ?? null})`);
       return { sector: input.sector, itemId: input.itemId, quantityBefore: before, quantityAfter: after };
     });
   })
@@ -6149,11 +6922,11 @@ var inventoryRouter = router({
 
 // server/routers/hr.ts
 import { TRPCError as TRPCError9 } from "@trpc/server";
-import { sql as sql11 } from "drizzle-orm";
-import { z as z5 } from "zod";
+import { sql as sql13 } from "drizzle-orm";
+import { z as z6 } from "zod";
 var hrProcedure = enterpriseProcedure("hr", "hr");
-var attendanceStatusSchema = z5.enum(["present", "late", "absent", "leave"]);
-var leaveTypeSchema = z5.enum(["annual", "sick", "emergency", "unpaid"]);
+var attendanceStatusSchema = z6.enum(["present", "late", "absent", "leave"]);
+var leaveTypeSchema = z6.enum(["annual", "sick", "emergency", "unpaid"]);
 function asNumber(value) {
   const parsed = Number(value ?? 0);
   return Number.isFinite(parsed) ? parsed : 0;
@@ -6174,17 +6947,17 @@ function assertChronologicalAttendance(checkIn, checkOut) {
   }
 }
 var hrRouter = router({
-  listEmployees: hrProcedure.input(z5.object({
-    search: z5.string().trim().max(120).optional(),
-    department: z5.string().trim().max(120).optional(),
-    status: z5.enum(["active", "leave", "terminated"]).optional()
+  listEmployees: hrProcedure.input(z6.object({
+    search: z6.string().trim().max(120).optional(),
+    department: z6.string().trim().max(120).optional(),
+    status: z6.enum(["active", "leave", "terminated"]).optional()
   })).query(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     const search = input.search || null;
     const department = input.department || null;
     const status = input.status || null;
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         SELECT
           id, tenant_id, employee_no, name, name_en, job_title,
           department, hire_date, salary, phone, email, role, status, createdat
@@ -6203,22 +6976,22 @@ var hrRouter = router({
       `);
     return result.rows;
   }),
-  createEmployee: hrProcedure.input(z5.object({
-    employeeNo: z5.string().trim().min(1).max(64),
-    name: z5.string().trim().min(2).max(100),
-    nameEn: z5.string().trim().max(120).optional(),
-    nationalId: z5.string().trim().max(32).optional(),
-    jobTitle: z5.string().trim().max(120).optional(),
-    department: z5.string().trim().max(120).optional(),
-    hireDate: z5.string().date().optional(),
-    salary: z5.number().min(0).max(99999999).default(0),
-    phone: z5.string().trim().max(20).optional(),
-    email: z5.string().email().max(320).optional()
+  createEmployee: hrProcedure.input(z6.object({
+    employeeNo: z6.string().trim().min(1).max(64),
+    name: z6.string().trim().min(2).max(100),
+    nameEn: z6.string().trim().max(120).optional(),
+    nationalId: z6.string().trim().max(32).optional(),
+    jobTitle: z6.string().trim().max(120).optional(),
+    department: z6.string().trim().max(120).optional(),
+    hireDate: z6.string().date().optional(),
+    salary: z6.number().min(0).max(99999999).default(0),
+    phone: z6.string().trim().max(20).optional(),
+    email: z6.string().email().max(320).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     try {
-      const result = await db.execute(sql11`
+      const result = await db.execute(sql13`
           INSERT INTO employees (
             tenant_id, employee_no, name, name_en, national_id, job_title,
             department, hire_date, salary, phone, email
@@ -6252,7 +7025,7 @@ var hrRouter = router({
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     const [employeeResult, leaveResult] = await Promise.all([
-      db.execute(sql11`
+      db.execute(sql13`
         SELECT
           COUNT(*)::int AS total,
           COUNT(*) FILTER (WHERE status = 'active')::int AS active,
@@ -6261,7 +7034,7 @@ var hrRouter = router({
         FROM employees
         WHERE tenant_id = ${tenantId}
       `),
-      db.execute(sql11`
+      db.execute(sql13`
         SELECT COUNT(*)::int AS pending_leaves
         FROM leave_requests
         WHERE tenant_id = ${tenantId} AND status = 'pending'
@@ -6277,15 +7050,15 @@ var hrRouter = router({
       pending_leaves: asNumber(leaves.pending_leaves)
     };
   }),
-  listLeaves: hrProcedure.input(z5.object({
-    status: z5.enum(["pending", "approved", "rejected"]).optional(),
-    employeeId: z5.number().int().positive().optional()
+  listLeaves: hrProcedure.input(z6.object({
+    status: z6.enum(["pending", "approved", "rejected"]).optional(),
+    employeeId: z6.number().int().positive().optional()
   })).query(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     const status = input.status || null;
     const employeeId = input.employeeId ?? null;
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         SELECT
           l.id, l.tenant_id, l.employee_id, l.leave_type, l.start_date, l.end_date,
           l.days, l.reason, l.status, l.approved_by, l.approved_at, l.created_at,
@@ -6300,13 +7073,13 @@ var hrRouter = router({
       `);
     return result.rows;
   }),
-  createLeave: hrProcedure.input(z5.object({
-    employeeId: z5.number().int().positive(),
+  createLeave: hrProcedure.input(z6.object({
+    employeeId: z6.number().int().positive(),
     type: leaveTypeSchema.default("annual"),
-    startDate: z5.string().date(),
-    endDate: z5.string().date(),
-    days: z5.number().int().min(1).max(366),
-    reason: z5.string().trim().max(2e3).optional()
+    startDate: z6.string().date(),
+    endDate: z6.string().date(),
+    days: z6.number().int().min(1).max(366),
+    reason: z6.string().trim().max(2e3).optional()
   })).mutation(async ({ ctx, input }) => {
     const expectedDays = inclusiveDays(input.startDate, input.endDate);
     if (expectedDays < 1) {
@@ -6320,7 +7093,7 @@ var hrRouter = router({
     }
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         INSERT INTO leave_requests (
           tenant_id, employee_id, leave_type, start_date, end_date, days, reason
         )
@@ -6346,14 +7119,14 @@ var hrRouter = router({
     });
     return { success: true, id };
   }),
-  approveLeave: hrProcedure.input(z5.object({
-    id: z5.number().int().positive(),
-    action: z5.enum(["approve", "reject"])
+  approveLeave: hrProcedure.input(z6.object({
+    id: z6.number().int().positive(),
+    action: z6.enum(["approve", "reject"])
   })).mutation(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     const status = input.action === "approve" ? "approved" : "rejected";
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         UPDATE leave_requests
         SET status = ${status}, approved_by = ${ctx.user.openId}, approved_at = now()
         WHERE id = ${input.id} AND tenant_id = ${tenantId} AND status = 'pending'
@@ -6373,15 +7146,15 @@ var hrRouter = router({
     });
     return { success: true };
   }),
-  listAttendance: hrProcedure.input(z5.object({
-    date: z5.string().date().optional(),
-    employeeId: z5.number().int().positive().optional()
+  listAttendance: hrProcedure.input(z6.object({
+    date: z6.string().date().optional(),
+    employeeId: z6.number().int().positive().optional()
   })).query(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
     const date2 = input.date || null;
     const employeeId = input.employeeId ?? null;
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         SELECT
           a.id, a.tenant_id, a.employee_id, a.date, a.check_in, a.check_out,
           a.status, a.notes, a.created_at, e.name AS employee_name, e.department
@@ -6395,18 +7168,18 @@ var hrRouter = router({
       `);
     return result.rows;
   }),
-  recordAttendance: hrProcedure.input(z5.object({
-    employeeId: z5.number().int().positive(),
-    date: z5.string().date(),
-    checkIn: z5.string().datetime().optional(),
-    checkOut: z5.string().datetime().optional(),
+  recordAttendance: hrProcedure.input(z6.object({
+    employeeId: z6.number().int().positive(),
+    date: z6.string().date(),
+    checkIn: z6.string().datetime().optional(),
+    checkOut: z6.string().datetime().optional(),
     status: attendanceStatusSchema.default("present"),
-    notes: z5.string().trim().max(2e3).optional()
+    notes: z6.string().trim().max(2e3).optional()
   })).mutation(async ({ ctx, input }) => {
     assertChronologicalAttendance(input.checkIn, input.checkOut);
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
-    const result = await db.execute(sql11`
+    const result = await db.execute(sql13`
         INSERT INTO attendance_records (
           tenant_id, employee_id, date, check_in, check_out, status, notes
         )
@@ -6440,8 +7213,8 @@ var hrRouter = router({
 });
 
 // server/routers/projects.ts
-import { z as z6 } from "zod";
-import { sql as sql12 } from "drizzle-orm";
+import { z as z7 } from "zod";
+import { sql as sql14 } from "drizzle-orm";
 async function q(query2, params = []) {
   const db = await getDb();
   if (!db) return [];
@@ -6452,7 +7225,7 @@ async function q(query2, params = []) {
     if (typeof val === "string") return `'${val.replace(/'/g, "''")}'`;
     return String(val);
   });
-  const result = await db.execute(sql12.raw(raw));
+  const result = await db.execute(sql14.raw(raw));
   return result[0] ?? [];
 }
 async function qExec(query2, params = []) {
@@ -6465,12 +7238,12 @@ async function qExec(query2, params = []) {
     if (typeof val === "string") return `'${val.replace(/'/g, "''")}'`;
     return String(val);
   });
-  await db.execute(sql12.raw(raw));
+  await db.execute(sql14.raw(raw));
 }
 var projectsRouter = router({
-  list: protectedProcedure.input(z6.object({
-    status: z6.string().optional(),
-    search: z6.string().optional()
+  list: protectedProcedure.input(z7.object({
+    status: z7.string().optional(),
+    search: z7.string().optional()
   })).query(async ({ input }) => {
     let s = "SELECT * FROM projects WHERE 1=1";
     const p = [];
@@ -6485,13 +7258,13 @@ var projectsRouter = router({
     s += " ORDER BY created_at DESC LIMIT 50";
     return q(s, p);
   }),
-  create: protectedProcedure.input(z6.object({
-    name: z6.string().min(2),
-    code: z6.string().optional(),
-    contractValue: z6.number().default(0),
-    startDate: z6.string().optional(),
-    endDate: z6.string().optional(),
-    description: z6.string().optional()
+  create: protectedProcedure.input(z7.object({
+    name: z7.string().min(2),
+    code: z7.string().optional(),
+    contractValue: z7.number().default(0),
+    startDate: z7.string().optional(),
+    endDate: z7.string().optional(),
+    description: z7.string().optional()
   })).mutation(async ({ input }) => {
     await qExec(
       "INSERT INTO projects (tenant_id,name,code,contract_value,start_date,end_date,description) VALUES (1,?,?,?,?,?,?)",
@@ -6499,18 +7272,18 @@ var projectsRouter = router({
     );
     return { success: true };
   }),
-  updateProgress: protectedProcedure.input(z6.object({
-    id: z6.number(),
-    progress: z6.number().min(0).max(100),
-    status: z6.string().optional()
+  updateProgress: protectedProcedure.input(z7.object({
+    id: z7.number(),
+    progress: z7.number().min(0).max(100),
+    status: z7.string().optional()
   })).mutation(async ({ input }) => {
     const db = await getDb();
-    if (db) await db.execute(sql12.raw(`UPDATE projects SET progress=${input.progress}${input.status ? `, status='${input.status}'` : ""} WHERE id=${input.id}`));
+    if (db) await db.execute(sql14.raw(`UPDATE projects SET progress=${input.progress}${input.status ? `, status='${input.status}'` : ""} WHERE id=${input.id}`));
     return { success: true };
   }),
-  listTasks: protectedProcedure.input(z6.object({
-    projectId: z6.number(),
-    status: z6.string().optional()
+  listTasks: protectedProcedure.input(z7.object({
+    projectId: z7.number(),
+    status: z7.string().optional()
   })).query(async ({ input }) => {
     let s = "SELECT t.*, e.name as assignee_name FROM project_tasks t LEFT JOIN employees e ON e.id=t.assigned_to WHERE t.project_id=?";
     const p = [input.projectId];
@@ -6521,14 +7294,14 @@ var projectsRouter = router({
     s += " ORDER BY t.due_date ASC LIMIT 100";
     return q(s, p);
   }),
-  createTask: protectedProcedure.input(z6.object({
-    projectId: z6.number(),
-    title: z6.string().min(2),
-    description: z6.string().optional(),
-    assignedTo: z6.number().optional(),
-    status: z6.string().default("todo"),
-    priority: z6.string().default("medium"),
-    dueDate: z6.string().optional()
+  createTask: protectedProcedure.input(z7.object({
+    projectId: z7.number(),
+    title: z7.string().min(2),
+    description: z7.string().optional(),
+    assignedTo: z7.number().optional(),
+    status: z7.string().default("todo"),
+    priority: z7.string().default("medium"),
+    dueDate: z7.string().optional()
   })).mutation(async ({ input }) => {
     await qExec(
       "INSERT INTO project_tasks (project_id,tenant_id,title,description,assigned_to,status,priority,due_date) VALUES (?,1,?,?,?,?,?,?)",
@@ -6545,8 +7318,8 @@ var projectsRouter = router({
 });
 
 // server/routers/appModules.ts
-import { z as z7 } from "zod";
-import { sql as sql13 } from "drizzle-orm";
+import { z as z8 } from "zod";
+import { sql as sql15 } from "drizzle-orm";
 async function q2(query2, params = []) {
   const db = await getDb();
   if (!db) return [];
@@ -6557,19 +7330,19 @@ async function q2(query2, params = []) {
     if (typeof val === "string") return `'${val.replace(/'/g, "''")}'`;
     return String(val);
   });
-  const result = await db.execute(sql13.raw(raw));
+  const result = await db.execute(sql15.raw(raw));
   return result[0] ?? [];
 }
 var appModulesRouter = router({
   list: protectedProcedure.query(async () => {
     return q2("SELECT * FROM app_modules ORDER BY is_core DESC, name ASC");
   }),
-  updateStatus: protectedProcedure.input(z7.object({
-    id: z7.number(),
-    status: z7.enum(["active", "inactive", "maintenance"])
+  updateStatus: protectedProcedure.input(z8.object({
+    id: z8.number(),
+    status: z8.enum(["active", "inactive", "maintenance"])
   })).mutation(async ({ input }) => {
     const db = await getDb();
-    if (db) await db.execute(sql13.raw(`UPDATE app_modules SET status='${input.status}', last_updated_at=NOW() WHERE id=${input.id}`));
+    if (db) await db.execute(sql15.raw(`UPDATE app_modules SET status='${input.status}', last_updated_at=NOW() WHERE id=${input.id}`));
     return { success: true };
   }),
   getStats: protectedProcedure.query(async () => {
@@ -6581,9 +7354,170 @@ var appModulesRouter = router({
 });
 
 // server/routers/integrations.ts
-import { createHash as createHash3, randomBytes as randomBytes2 } from "node:crypto";
-import { z as z8 } from "zod";
-import { sql as sql14 } from "drizzle-orm";
+import { createHash as createHash5, randomBytes as randomBytes2 } from "node:crypto";
+import { z as z10 } from "zod";
+import { sql as sql16 } from "drizzle-orm";
+
+// shared/integration-catalog.ts
+var INTEGRATION_CATALOG = [
+  {
+    id: "microsoft",
+    nameAr: "Microsoft \u0627\u0644\u0645\u0624\u0633\u0633\u064A",
+    descriptionAr: "\u062F\u062E\u0648\u0644 \u0645\u0624\u0633\u0633\u064A \u0648\u062A\u0641\u0648\u064A\u0636 Microsoft Entra",
+    connectionMode: "OAUTH",
+    startUrl: "/api/auth/oauth/microsoft",
+    prerequisiteAr: "\u064A\u0644\u0632\u0645 \u0627\u0643\u062A\u0645\u0627\u0644 \u0625\u0639\u062F\u0627\u062F \u062A\u0637\u0628\u064A\u0642 Microsoft \u0644\u062F\u0649 HRB \u0642\u0628\u0644 \u0627\u0644\u062A\u0641\u0648\u064A\u0636."
+  },
+  {
+    id: "google_maps",
+    nameAr: "Google Maps",
+    descriptionAr: "\u062E\u0631\u0627\u0626\u0637 \u0648\u062A\u0648\u062C\u064A\u0647 \u0648\u0645\u0633\u0627\u0641\u0627\u062A \u0644\u0644\u0645\u0631\u0643\u0628\u0627\u062A \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062A",
+    connectionMode: "PROVIDER_PORTAL",
+    startUrl: "https://console.cloud.google.com/google/maps-apis/credentials",
+    prerequisiteAr: "\u064A\u0644\u0632\u0645 \u0645\u0641\u062A\u0627\u062D \u062E\u0627\u062F\u0645 \u0645\u0642\u064A\u0651\u062F \u0648\u0645\u0634\u0631\u0648\u0639 Google \u0645\u0641\u0648\u062A\u0631\u061B \u0644\u0627 \u064A\u064F\u0646\u0634\u0623 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u062A\u0635\u0641\u062D."
+  },
+  {
+    id: "n8n",
+    nameAr: "\u0623\u062A\u0645\u062A\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0627\u062A",
+    descriptionAr: "\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0648\u0627\u0644\u062A\u062F\u0641\u0642\u0627\u062A \u0648\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u0648\u062B\u0642\u0629",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u062A\u064F\u062F\u0627\u0631 \u0645\u0641\u0627\u062A\u064A\u062D \u0627\u0644\u062A\u0634\u063A\u064A\u0644 \u0645\u0646 \u0625\u0639\u062F\u0627\u062F\u0627\u062A \u0627\u0644\u062E\u0627\u062F\u0645 \u0627\u0644\u0645\u062D\u0645\u064A\u0629\u060C \u062B\u0645 \u062A\u064F\u0641\u062D\u0635 \u0622\u0644\u064A\u064B\u0627."
+  },
+  {
+    id: "stc",
+    nameAr: "STC / \u0627\u0644\u0631\u0633\u0627\u0626\u0644",
+    descriptionAr: "\u0642\u0646\u0648\u0627\u062A \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A \u062D\u0633\u0628 \u0639\u0642\u062F \u0627\u0644\u0645\u0632\u0648\u062F \u0627\u0644\u0645\u0639\u062A\u0645\u062F",
+    connectionMode: "PROVIDER_PORTAL",
+    startUrl: "https://www.stc.com.sa/",
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0639\u0642\u062F \u0627\u0644\u062E\u062F\u0645\u0629 \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u0627\u062C\u0647\u0629 \u0627\u0644\u0645\u0632\u0648\u062F\u061B \u0644\u0627 \u062A\u062F\u0651\u0639\u064A HRB \u0648\u062C\u0648\u062F \u0648\u0627\u062C\u0647\u0629 \u0639\u0627\u0645\u0629 \u0645\u0648\u062D\u062F\u0629 \u0642\u0628\u0644 \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0645\u0632\u0648\u062F."
+  },
+  {
+    id: "email",
+    nameAr: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0645\u0624\u0633\u0633\u064A",
+    descriptionAr: "\u0631\u0645\u0648\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0648\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u0633\u0644\u064A\u0645",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0628\u064A\u0627\u0646\u0627\u062A SMTP \u0623\u0648 \u0645\u0632\u0648\u062F \u0628\u0631\u064A\u062F \u0645\u0641\u0648\u0636\u0629 \u0645\u062D\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645 \u0641\u0642\u0637."
+  },
+  {
+    id: "whatsapp",
+    nameAr: "WhatsApp Business",
+    descriptionAr: "\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u0648\u0627\u0644\u0633\u0627\u0626\u0642\u064A\u0646 \u0639\u0628\u0631 \u062D\u0633\u0627\u0628 \u0623\u0639\u0645\u0627\u0644 \u0645\u0648\u062B\u0642",
+    connectionMode: "PROVIDER_PORTAL",
+    startUrl: "https://developers.facebook.com/apps/",
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u062A\u0637\u0628\u064A\u0642 Meta Business \u0648\u0631\u0642\u0645\u064B\u0627 \u0645\u0639\u062A\u0645\u062F\u064B\u0627\u061B \u062A\u0639\u0648\u062F HRB \u0644\u0644\u062A\u062D\u0642\u0642 \u0628\u0639\u062F \u0625\u0639\u062F\u0627\u062F \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062E\u0627\u062F\u0645\u064A\u0629."
+  },
+  {
+    id: "zatca",
+    nameAr: "\u0627\u0644\u0641\u0648\u062A\u0631\u0629 \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A\u0629",
+    descriptionAr: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0631\u0628\u0637 \u0627\u0644\u0636\u0631\u064A\u0628\u064A \u0648\u062A\u0647\u064A\u0626\u0629 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0628\u064A\u0627\u0646\u0627\u062A \u0645\u0646\u0634\u0623\u0629 \u0648\u0634\u0647\u0627\u062F\u0627\u062A \u0645\u0639\u062A\u0645\u062F\u0629\u061B \u0644\u0627 \u062A\u064F\u062E\u0632\u0646 \u0627\u0644\u0634\u0647\u0627\u062F\u0627\u062A \u0641\u064A \u0627\u0644\u0648\u0627\u062C\u0647\u0629."
+  },
+  {
+    id: "tga",
+    nameAr: "\u0647\u064A\u0626\u0629 \u0627\u0644\u0646\u0642\u0644",
+    descriptionAr: "\u0645\u0648\u0635\u0644 \u0627\u0644\u0646\u0642\u0644 \u0628\u062D\u0633\u0628 \u0627\u0644\u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644\u064A \u0627\u0644\u0645\u062A\u0627\u062D",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0627\u0639\u062A\u0645\u0627\u062F \u0648\u0627\u062C\u0647\u0629 \u0648\u0631\u0628\u0637\u064B\u0627 \u062A\u0634\u063A\u064A\u0644\u064A\u064B\u0627 \u0631\u0633\u0645\u064A\u064B\u0627 \u0645\u0646 \u0627\u0644\u062C\u0647\u0629 \u0623\u0648 \u0627\u0644\u0634\u0631\u064A\u0643."
+  },
+  {
+    id: "gps",
+    nameAr: "\u062A\u062A\u0628\u0639 \u0627\u0644\u0645\u0631\u0643\u0628\u0627\u062A GPS",
+    descriptionAr: "\u062A\u062A\u0628\u0651\u0639 \u0645\u0628\u0627\u0634\u0631 \u0644\u0644\u0645\u0631\u0643\u0628\u0627\u062A \u0628\u0639\u062F \u0627\u0639\u062A\u0645\u0627\u062F \u0645\u0632\u0648\u062F \u0623\u062C\u0647\u0632\u0629 \u0648\u062A\u062D\u0642\u0642 \u062D\u064A \u0644\u0643\u0644 \u0645\u0633\u062A\u0623\u062C\u0631",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0645\u0632\u0648\u062F GPS \u0645\u062A\u0639\u0627\u0642\u062F\u064B\u0627\u060C \u0628\u064A\u0627\u0646\u0627\u062A \u062E\u0627\u062F\u0645\u064A\u0629 \u0645\u062D\u0645\u064A\u0629\u060C \u0648\u0625\u064A\u0635\u0627\u0644 \u0641\u062D\u0635 \u0645\u0648\u0642\u0651\u0639\u061B \u0644\u0627 \u062A\u0638\u0647\u0631 \u0645\u0648\u0627\u0642\u0639 \u0627\u0644\u0645\u0631\u0643\u0628\u0627\u062A \u0642\u0628\u0644 \u0630\u0644\u0643."
+  },
+  {
+    id: "insurance",
+    nameAr: "\u062A\u0623\u0645\u064A\u0646 \u0627\u0644\u0628\u0636\u0627\u0626\u0639",
+    descriptionAr: "\u0625\u062F\u0627\u0631\u0629 \u062D\u0627\u0644\u0629 \u0648\u062B\u064A\u0642\u0629 \u0645\u0633\u0624\u0648\u0644\u064A\u0629 \u0627\u0644\u0646\u0627\u0642\u0644 \u0648\u0631\u0628\u0637 \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0628\u0639\u062F \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0645\u0632\u0648\u062F",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0645\u0632\u0648\u062F \u062A\u0623\u0645\u064A\u0646 \u0645\u062A\u0639\u0627\u0642\u062F\u064B\u0627 \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u062B\u064A\u0642\u0629\u061B \u0644\u0627 \u062A\u064F\u0641\u0639\u0651\u0644 \u062A\u063A\u0637\u064A\u0629 \u062A\u0623\u0645\u064A\u0646\u064A\u0629 \u0628\u0627\u0644\u0648\u0627\u062C\u0647\u0629 \u0648\u062D\u062F\u0647\u0627."
+  }
+];
+function getIntegrationCatalogEntry(id) {
+  return INTEGRATION_CATALOG.find((entry) => entry.id === id) ?? null;
+}
+
+// server/integrations/operationalReadiness.ts
+import { z as z9 } from "zod";
+var providerUrl = z9.string().url().refine((value) => {
+  const parsed = new URL(value);
+  const host = parsed.hostname.toLowerCase();
+  return parsed.protocol === "https:" && host !== "localhost" && host !== "127.0.0.1" && host !== "::1" && !host.endsWith(".local");
+});
+function configured(name) {
+  return Boolean(process.env[name]?.trim());
+}
+function validExternalUrl(value) {
+  if (!value) return false;
+  return providerUrl.safeParse(value).success;
+}
+function getOperationalReadiness(connector) {
+  if (connector === "gps") {
+    const missing2 = [
+      !configured("GPS_PROVIDER_URL") && "GPS_PROVIDER_URL",
+      !configured("GPS_API_KEY") && "GPS_API_KEY"
+    ].filter(Boolean);
+    if (missing2.length > 0 || !validExternalUrl(process.env.GPS_PROVIDER_URL)) {
+      return {
+        connector,
+        admissionState: "BLOCKED",
+        canAcceptOperationalData: false,
+        canClaimLiveService: false,
+        reasonCode: "MISSING_CONFIGURATION",
+        missing: missing2.length > 0 ? missing2 : ["GPS_PROVIDER_URL must be HTTPS and external"],
+        nextRequirementAr: "\u0625\u0636\u0627\u0641\u0629 \u0645\u0632\u0648\u062F GPS \u0645\u062A\u0639\u0627\u0642\u062F \u0625\u0644\u064A\u0647 \u0648\u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0627\u0644\u062E\u0627\u062F\u0645\u064A."
+      };
+    }
+    return {
+      connector,
+      admissionState: "PREPARED",
+      canAcceptOperationalData: false,
+      canClaimLiveService: false,
+      reasonCode: "UNSUPPORTED_PROVIDER_CONTRACT",
+      missing: ["Approved GPS provider adapter and signed health receipt"],
+      nextRequirementAr: "\u0627\u0639\u062A\u0645\u0627\u062F \u0645\u0648\u0635\u0644 \u0645\u0632\u0648\u062F GPS \u0648\u0625\u0643\u0645\u0627\u0644 \u0641\u062D\u0635 \u062E\u0627\u062F\u0645\u064A \u0645\u0648\u062B\u0642 \u0642\u0628\u0644 \u0627\u0633\u062A\u0642\u0628\u0627\u0644 \u0627\u0644\u0645\u0648\u0627\u0642\u0639."
+    };
+  }
+  const missing = [
+    !configured("INSURANCE_PROVIDER_URL") && "INSURANCE_PROVIDER_URL",
+    !configured("INSURANCE_API_KEY") && "INSURANCE_API_KEY",
+    !configured("INSURANCE_POLICY_ID") && "INSURANCE_POLICY_ID"
+  ].filter(Boolean);
+  if (missing.length > 0 || !validExternalUrl(process.env.INSURANCE_PROVIDER_URL)) {
+    return {
+      connector,
+      admissionState: "BLOCKED",
+      canAcceptOperationalData: false,
+      canClaimLiveService: false,
+      reasonCode: "MISSING_CONFIGURATION",
+      missing: missing.length > 0 ? missing : ["INSURANCE_PROVIDER_URL must be HTTPS and external"],
+      nextRequirementAr: "\u0625\u0636\u0627\u0641\u0629 \u0634\u0631\u0643\u0629 \u062A\u0623\u0645\u064A\u0646 \u0645\u062A\u0639\u0627\u0642\u062F \u0625\u0644\u064A\u0647\u0627 \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0648\u062B\u064A\u0642\u0629 \u0639\u0628\u0631 \u0627\u0644\u0642\u0646\u0627\u0629 \u0627\u0644\u0645\u062D\u0645\u064A\u0629."
+    };
+  }
+  return {
+    connector,
+    admissionState: "PREPARED",
+    canAcceptOperationalData: false,
+    canClaimLiveService: false,
+    reasonCode: "UNSUPPORTED_PROVIDER_CONTRACT",
+    missing: ["Approved insurer adapter and verified policy receipt"],
+    nextRequirementAr: "\u0627\u0639\u062A\u0645\u0627\u062F \u0645\u0648\u0635\u0644 \u0634\u0631\u0643\u0629 \u0627\u0644\u062A\u0623\u0645\u064A\u0646 \u0648\u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0627\u0644\u0648\u062B\u064A\u0642\u0629 \u0642\u0628\u0644 \u0623\u064A \u062A\u063A\u0637\u064A\u0629 \u0623\u0648 \u0645\u0637\u0627\u0644\u0628\u0629."
+  };
+}
+function projectOperationalReadiness(readiness) {
+  const { missing: _missing, ...safe } = readiness;
+  return safe;
+}
+
+// server/routers/integrations.ts
 async function q3(statement) {
   const db = await getDb();
   if (!db) throw new Error("Database unavailable");
@@ -6596,20 +7530,75 @@ async function exec(statement) {
   await db.execute(statement);
 }
 async function audit(tenantId, actorId, action, entityId, value) {
-  await exec(sql14`INSERT INTO audit_trail
+  await exec(sql16`INSERT INTO audit_trail
     (tenant_id, actor_id, action, entity_type, entity_id, new_value)
     VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
-var connectionStatus = z8.enum(["NOT_CONFIGURED", "TESTING", "ACTIVE", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+var manualConnectionStatus = z10.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+function requireIntegrationManager(user) {
+  const isTenantAdmin = user.role === "admin";
+  const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+  if (!isTenantAdmin && !isPlatformOwner) throw new Error("\u064A\u062A\u0637\u0644\u0628 \u0625\u062C\u0631\u0627\u0621 \u0627\u0644\u062A\u0643\u0627\u0645\u0644 \u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0624\u0633\u0633\u0629");
+}
 var integrationsRouter2 = router({
+  /** Non-secret integration catalogue and this tenant's persisted connection state. */
+  connectionCenter: protectedProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const rows6 = await q3(sql16`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    return {
+      catalog: INTEGRATION_CATALOG,
+      connections: rows6,
+      operationalReadiness: [
+        projectOperationalReadiness(getOperationalReadiness("gps")),
+        projectOperationalReadiness(getOperationalReadiness("insurance"))
+      ]
+    };
+  }),
+  /**
+   * Starts a tracked provider hand-off for this tenant. It never accepts a secret
+   * or marks a provider ACTIVE: the return journey must pass a real health check.
+   */
+  beginConnection: protectedProcedure.input(z10.object({ integrationId: z10.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+    requireIntegrationManager(ctx.user);
+    const entry = getIntegrationCatalogEntry(input.integrationId);
+    if (!entry) throw new Error("\u0646\u0648\u0639 \u0627\u0644\u062A\u0643\u0627\u0645\u0644 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641");
+    const tenantId = resolveTenantId(ctx.user);
+    const requestConfig = JSON.stringify({
+      connectionMode: entry.connectionMode,
+      providerUrl: entry.startUrl,
+      requestedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      requestedBy: ctx.user.id
+    });
+    const existing = await q3(sql16`SELECT id FROM integration_registry
+      WHERE tenant_id = ${tenantId} AND integration_type = ${entry.id} ORDER BY id DESC LIMIT 1`);
+    if (existing[0]?.id) {
+      await exec(sql16`UPDATE integration_registry SET status = 'AWAITING_AUTHORIZATION', is_enabled = false,
+        config = ${requestConfig}::jsonb, last_checked_at = NOW(), last_check_result = 'AWAITING_AUTH', updated_at = NOW()
+        WHERE id = ${existing[0].id} AND tenant_id = ${tenantId}`);
+    } else {
+      await exec(sql16`INSERT INTO integration_registry
+        (tenant_id, name, integration_type, status, config, last_checked_at, last_check_result, is_enabled)
+        VALUES (${tenantId}, ${entry.nameAr}, ${entry.id}, 'AWAITING_AUTHORIZATION', ${requestConfig}::jsonb, NOW(), 'AWAITING_AUTH', false)`);
+    }
+    await audit(tenantId, ctx.user.openId, "INTEGRATION_CONNECTION_REQUESTED", entry.id, { mode: entry.connectionMode });
+    return {
+      started: true,
+      integrationId: entry.id,
+      connectionMode: entry.connectionMode,
+      startUrl: entry.startUrl,
+      prerequisiteAr: entry.prerequisiteAr,
+      state: "AWAITING_AUTHORIZATION"
+    };
+  }),
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q3(sql14`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY category, name`);
+    return q3(sql16`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
-  updateStatus: protectedProcedure.input(z8.object({ id: z8.number().int().positive(), status: connectionStatus })).mutation(async ({ ctx, input }) => {
+  updateStatus: protectedProcedure.input(z10.object({ id: z10.number().int().positive(), status: manualConnectionStatus })).mutation(async ({ ctx, input }) => {
+    requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
     const status = input.status === "INACTIVE" ? "DISABLED" : input.status;
-    await exec(sql14`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
+    await exec(sql16`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
       last_check_result = ${status}, updated_at = NOW()
       WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
     await audit(tenantId, ctx.user.openId, "INTEGRATION_STATUS_UPDATED", String(input.id), { status });
@@ -6617,22 +7606,22 @@ var integrationsRouter2 = router({
   }),
   listApiKeys: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q3(sql14`SELECT id, name, key_prefix, key_hint, scopes, rate_limit,
+    return q3(sql16`SELECT id, name, key_prefix, key_hint, scopes, rate_limit,
       last_used_at, expires_at, is_active, created_at
       FROM api_keys WHERE tenant_id = ${tenantId} ORDER BY created_at DESC`);
   }),
-  createApiKey: protectedProcedure.input(z8.object({
-    name: z8.string().min(2).max(128),
-    scopes: z8.array(z8.string().min(1).max(128)).max(50).default([]),
-    rateLimit: z8.number().int().min(1).max(1e6).default(1e3),
-    expiresAt: z8.string().datetime().optional()
+  createApiKey: protectedProcedure.input(z10.object({
+    name: z10.string().min(2).max(128),
+    scopes: z10.array(z10.string().min(1).max(128)).max(50).default([]),
+    rateLimit: z10.number().int().min(1).max(1e6).default(1e3),
+    expiresAt: z10.string().datetime().optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const rawKey = `hrb_${randomBytes2(32).toString("base64url")}`;
     const prefix = rawKey.slice(0, 12);
     const hint = rawKey.slice(-4);
-    const hash = createHash3("sha256").update(rawKey, "utf8").digest("hex");
-    const rows6 = await q3(sql14`INSERT INTO api_keys
+    const hash = createHash5("sha256").update(rawKey, "utf8").digest("hex");
+    const rows6 = await q3(sql16`INSERT INTO api_keys
       (tenant_id, name, key_hash, key_prefix, key_hint, scopes, rate_limit,
        expires_at, created_by, is_active)
       VALUES (${tenantId}, ${input.name}, ${hash}, ${prefix}, ${hint},
@@ -6644,20 +7633,20 @@ var integrationsRouter2 = router({
     await audit(tenantId, ctx.user.openId, "API_KEY_CREATED", String(id), { prefix, scopes: input.scopes });
     return { success: true, id, key: rawKey, prefix, hint };
   }),
-  revokeApiKey: protectedProcedure.input(z8.object({ id: z8.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  revokeApiKey: protectedProcedure.input(z10.object({ id: z10.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
-    await exec(sql14`UPDATE api_keys SET is_active = false WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+    await exec(sql16`UPDATE api_keys SET is_active = false WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
     await audit(tenantId, ctx.user.openId, "API_KEY_REVOKED", String(input.id));
     return { success: true };
   }),
   getStats: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const integrations = await q3(sql14`SELECT
+    const integrations = await q3(sql16`SELECT
       COUNT(*)::int AS total,
       COUNT(*) FILTER (WHERE status = 'ACTIVE')::int AS active,
       COUNT(*) FILTER (WHERE status = 'NOT_CONFIGURED')::int AS not_configured
       FROM integration_registry WHERE tenant_id = ${tenantId}`);
-    const keys = await q3(sql14`SELECT
+    const keys = await q3(sql16`SELECT
       COUNT(*)::int AS total_keys,
       COUNT(*) FILTER (WHERE is_active = true)::int AS active_keys
       FROM api_keys WHERE tenant_id = ${tenantId}`);
@@ -6666,15 +7655,15 @@ var integrationsRouter2 = router({
 });
 
 // server/routers/aiProviders.ts
-import { z as z9 } from "zod";
-import { sql as sql15 } from "drizzle-orm";
+import { z as z11 } from "zod";
+import { sql as sql17 } from "drizzle-orm";
 
 // server/_core/secretCrypto.ts
 import { createCipheriv, createDecipheriv, randomBytes as randomBytes3 } from "node:crypto";
 function encryptionKey() {
-  const configured2 = process.env.HRB_SECRET_ENCRYPTION_KEY?.trim();
-  if (!configured2) throw new Error("HRB_SECRET_ENCRYPTION_KEY is not configured");
-  const key = /^[0-9a-f]{64}$/i.test(configured2) ? Buffer.from(configured2, "hex") : Buffer.from(configured2, "base64");
+  const configured3 = process.env.HRB_SECRET_ENCRYPTION_KEY?.trim();
+  if (!configured3) throw new Error("HRB_SECRET_ENCRYPTION_KEY is not configured");
+  const key = /^[0-9a-f]{64}$/i.test(configured3) ? Buffer.from(configured3, "hex") : Buffer.from(configured3, "base64");
   if (key.length != 32) throw new Error("HRB_SECRET_ENCRYPTION_KEY must decode to 32 bytes");
   return key;
 }
@@ -6699,14 +7688,14 @@ async function exec2(statement) {
   await db.execute(statement);
 }
 async function audit2(tenantId, actorId, action, entityId, value) {
-  await exec2(sql15`INSERT INTO audit_trail
+  await exec2(sql17`INSERT INTO audit_trail
     (tenant_id, actor_id, action, entity_type, entity_id, new_value)
     VALUES (${tenantId}, ${actorId}, ${action}, 'ai_provider', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
 var aiProvidersRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q4(sql15`SELECT id, name, provider_type,
+    return q4(sql17`SELECT id, name, provider_type,
       COALESCE(display_name, name) AS display_name, model_name, is_active, is_default,
       COALESCE(last_test_status, 'untested') AS last_test_status,
       COALESCE(last_test_message, '') AS last_test_message,
@@ -6718,19 +7707,19 @@ var aiProvidersRouter = router({
       WHERE tenant_id = ${tenantId}
       ORDER BY is_default DESC, is_active DESC, id ASC`);
   }),
-  create: protectedProcedure.input(z9.object({
-    name: z9.string().min(2).max(100),
-    provider_type: z9.enum(["openai", "gemini", "claude", "deepseek", "manus", "codex", "custom"]),
-    display_name: z9.string().min(2).max(200),
-    api_endpoint: z9.string().url().optional().or(z9.literal("")),
-    model_name: z9.string().max(128).optional(),
-    max_tokens: z9.number().int().min(256).max(128e3).default(4096),
-    temperature: z9.number().min(0).max(2).default(0.7),
-    cost_per_1k_tokens: z9.number().min(0).default(0),
-    monthly_budget_sar: z9.number().min(0).default(0)
+  create: protectedProcedure.input(z11.object({
+    name: z11.string().min(2).max(100),
+    provider_type: z11.enum(["openai", "gemini", "claude", "deepseek", "manus", "codex", "custom"]),
+    display_name: z11.string().min(2).max(200),
+    api_endpoint: z11.string().url().optional().or(z11.literal("")),
+    model_name: z11.string().max(128).optional(),
+    max_tokens: z11.number().int().min(256).max(128e3).default(4096),
+    temperature: z11.number().min(0).max(2).default(0.7),
+    cost_per_1k_tokens: z11.number().min(0).default(0),
+    monthly_budget_sar: z11.number().min(0).default(0)
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const rows6 = await q4(sql15`INSERT INTO ai_providers
+    const rows6 = await q4(sql17`INSERT INTO ai_providers
       (tenant_id, name, provider_type, display_name, api_endpoint, model_name,
        max_tokens, temperature, cost_per_1k_tokens, monthly_budget_sar,
        connection_status, is_active)
@@ -6744,48 +7733,48 @@ var aiProvidersRouter = router({
     await audit2(tenantId, ctx.user.openId, "AI_PROVIDER_CREATED", String(id), { providerType: input.provider_type });
     return { id, success: true, status: "NOT_CONFIGURED" };
   }),
-  update: protectedProcedure.input(z9.object({
-    id: z9.number().int().positive(),
-    display_name: z9.string().min(2).max(200).optional(),
-    model_name: z9.string().max(128).optional(),
-    api_endpoint: z9.string().url().optional().or(z9.literal("")),
-    is_active: z9.boolean().optional(),
-    is_default: z9.boolean().optional(),
-    max_tokens: z9.number().int().min(256).max(128e3).optional(),
-    temperature: z9.number().min(0).max(2).optional(),
-    cost_per_1k_tokens: z9.number().min(0).optional(),
-    monthly_budget_sar: z9.number().min(0).optional()
+  update: protectedProcedure.input(z11.object({
+    id: z11.number().int().positive(),
+    display_name: z11.string().min(2).max(200).optional(),
+    model_name: z11.string().max(128).optional(),
+    api_endpoint: z11.string().url().optional().or(z11.literal("")),
+    is_active: z11.boolean().optional(),
+    is_default: z11.boolean().optional(),
+    max_tokens: z11.number().int().min(256).max(128e3).optional(),
+    temperature: z11.number().min(0).max(2).optional(),
+    cost_per_1k_tokens: z11.number().min(0).optional(),
+    monthly_budget_sar: z11.number().min(0).optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const { id, ...fields } = input;
     const assignments = [];
-    if (fields.display_name !== void 0) assignments.push(sql15`display_name = ${fields.display_name}`);
-    if (fields.model_name !== void 0) assignments.push(sql15`model_name = ${fields.model_name || null}`);
-    if (fields.api_endpoint !== void 0) assignments.push(sql15`api_endpoint = ${fields.api_endpoint || null}`);
-    if (fields.is_active !== void 0) assignments.push(sql15`is_active = ${fields.is_active}`);
+    if (fields.display_name !== void 0) assignments.push(sql17`display_name = ${fields.display_name}`);
+    if (fields.model_name !== void 0) assignments.push(sql17`model_name = ${fields.model_name || null}`);
+    if (fields.api_endpoint !== void 0) assignments.push(sql17`api_endpoint = ${fields.api_endpoint || null}`);
+    if (fields.is_active !== void 0) assignments.push(sql17`is_active = ${fields.is_active}`);
     if (fields.is_default !== void 0) {
-      if (fields.is_default) await exec2(sql15`UPDATE ai_providers SET is_default = false WHERE tenant_id = ${tenantId}`);
-      assignments.push(sql15`is_default = ${fields.is_default}`);
+      if (fields.is_default) await exec2(sql17`UPDATE ai_providers SET is_default = false WHERE tenant_id = ${tenantId}`);
+      assignments.push(sql17`is_default = ${fields.is_default}`);
     }
-    if (fields.max_tokens !== void 0) assignments.push(sql15`max_tokens = ${fields.max_tokens}`);
-    if (fields.temperature !== void 0) assignments.push(sql15`temperature = ${fields.temperature}`);
-    if (fields.cost_per_1k_tokens !== void 0) assignments.push(sql15`cost_per_1k_tokens = ${fields.cost_per_1k_tokens}`);
-    if (fields.monthly_budget_sar !== void 0) assignments.push(sql15`monthly_budget_sar = ${fields.monthly_budget_sar}`);
+    if (fields.max_tokens !== void 0) assignments.push(sql17`max_tokens = ${fields.max_tokens}`);
+    if (fields.temperature !== void 0) assignments.push(sql17`temperature = ${fields.temperature}`);
+    if (fields.cost_per_1k_tokens !== void 0) assignments.push(sql17`cost_per_1k_tokens = ${fields.cost_per_1k_tokens}`);
+    if (fields.monthly_budget_sar !== void 0) assignments.push(sql17`monthly_budget_sar = ${fields.monthly_budget_sar}`);
     if (assignments.length) {
-      await exec2(sql15`UPDATE ai_providers SET ${sql15.join(assignments, sql15`, `)}, updated_at = NOW()
+      await exec2(sql17`UPDATE ai_providers SET ${sql17.join(assignments, sql17`, `)}, updated_at = NOW()
         WHERE id = ${id} AND tenant_id = ${tenantId}`);
       await audit2(tenantId, ctx.user.openId, "AI_PROVIDER_UPDATED", String(id), Object.keys(fields));
     }
     return { success: true };
   }),
-  saveApiKey: protectedProcedure.input(z9.object({
-    provider_id: z9.number().int().positive(),
-    api_key: z9.string().min(8).max(2e3).optional(),
-    key_hint: z9.string().min(4).max(16).optional()
+  saveApiKey: protectedProcedure.input(z11.object({
+    provider_id: z11.number().int().positive(),
+    api_key: z11.string().min(8).max(2e3).optional(),
+    key_hint: z11.string().min(4).max(16).optional()
   }).refine((value) => Boolean(value.api_key || value.key_hint), "API key is required")).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (!input.api_key) {
-      await exec2(sql15`UPDATE ai_providers SET connection_status = 'NOT_CONFIGURED',
+      await exec2(sql17`UPDATE ai_providers SET connection_status = 'NOT_CONFIGURED',
         last_test_status = 'failed', last_test_message = 'لم يتم استلام مفتاح API فعلي'
         WHERE id = ${input.provider_id} AND tenant_id = ${tenantId}`);
       return { success: false, status: "NOT_CONFIGURED", message: "\u0623\u062F\u062E\u0644 \u0645\u0641\u062A\u0627\u062D API \u0627\u0644\u0641\u0639\u0644\u064A\u061B \u0644\u0627 \u064A\u062A\u0645 \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u062A\u0644\u0645\u064A\u062D \u0648\u062D\u062F\u0647" };
@@ -6794,29 +7783,29 @@ var aiProvidersRouter = router({
     try {
       encrypted = encryptSecret(input.api_key);
     } catch {
-      await exec2(sql15`UPDATE ai_providers SET connection_status = 'NOT_CONFIGURED',
+      await exec2(sql17`UPDATE ai_providers SET connection_status = 'NOT_CONFIGURED',
         last_test_status = 'failed', last_test_message = 'مفتاح تشفير الأسرار غير مهيأ على الخادم'
         WHERE id = ${input.provider_id} AND tenant_id = ${tenantId}`);
       return { success: false, status: "NOT_CONFIGURED", message: "\u064A\u0644\u0632\u0645 \u062A\u0647\u064A\u0626\u0629 HRB_SECRET_ENCRYPTION_KEY \u0639\u0644\u0649 \u0627\u0644\u062E\u0627\u062F\u0645" };
     }
     const hint = input.api_key.slice(-4);
-    await exec2(sql15`UPDATE ai_providers SET api_key_encrypted = ${encrypted}, api_key_hint = ${hint},
+    await exec2(sql17`UPDATE ai_providers SET api_key_encrypted = ${encrypted}, api_key_hint = ${hint},
       connection_status = 'NOT_CONFIGURED', last_test_status = null,
       last_test_message = 'تم حفظ المفتاح مشفراً؛ يلزم اختبار اتصال حقيقي', updated_at = NOW()
       WHERE id = ${input.provider_id} AND tenant_id = ${tenantId}`);
     await audit2(tenantId, ctx.user.openId, "AI_PROVIDER_KEY_STORED", String(input.provider_id), { hint });
     return { success: true, status: "NOT_CONFIGURED", hint, message: "\u062A\u0645 \u062D\u0641\u0638 \u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0634\u0641\u0631\u0627\u064B" };
   }),
-  testConnection: protectedProcedure.input(z9.object({ providerId: z9.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  testConnection: protectedProcedure.input(z11.object({ providerId: z11.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const rows6 = await q4(sql15`SELECT api_endpoint, api_key_encrypted
+    const rows6 = await q4(sql17`SELECT api_endpoint, api_key_encrypted
       FROM ai_providers WHERE id = ${input.providerId} AND tenant_id = ${tenantId}`);
     const provider = rows6[0];
     if (!provider) return { success: false, status: "NOT_CONFIGURED", message: "\u0627\u0644\u0645\u0632\u0648\u062F \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" };
-    const configured2 = Boolean(provider.api_endpoint && provider.api_key_encrypted);
-    const status = configured2 ? "DEGRADED" : "NOT_CONFIGURED";
-    const message = configured2 ? "\u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0648\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062C\u0648\u062F\u0627\u0646\u060C \u0644\u0643\u0646 \u0644\u0645 \u064A\u064F\u0646\u0641\u0630 \u0637\u0644\u0628 \u062E\u0627\u0631\u062C\u064A \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u0641\u062D\u0635" : "\u064A\u0644\u0632\u0645 endpoint \u0648\u0645\u0641\u062A\u0627\u062D API \u0645\u0634\u0641\u0631 \u0642\u0628\u0644 \u0627\u0644\u0627\u062E\u062A\u0628\u0627\u0631";
-    await exec2(sql15`UPDATE ai_providers SET connection_status = ${status},
+    const configured3 = Boolean(provider.api_endpoint && provider.api_key_encrypted);
+    const status = configured3 ? "DEGRADED" : "NOT_CONFIGURED";
+    const message = configured3 ? "\u0627\u0644\u0625\u0639\u062F\u0627\u062F \u0648\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u0645\u0648\u062C\u0648\u062F\u0627\u0646\u060C \u0644\u0643\u0646 \u0644\u0645 \u064A\u064F\u0646\u0641\u0630 \u0637\u0644\u0628 \u062E\u0627\u0631\u062C\u064A \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u0641\u062D\u0635" : "\u064A\u0644\u0632\u0645 endpoint \u0648\u0645\u0641\u062A\u0627\u062D API \u0645\u0634\u0641\u0631 \u0642\u0628\u0644 \u0627\u0644\u0627\u062E\u062A\u0628\u0627\u0631";
+    await exec2(sql17`UPDATE ai_providers SET connection_status = ${status},
       last_test_status = 'failed', last_test_message = ${message}, last_tested_at = NOW()
       WHERE id = ${input.providerId} AND tenant_id = ${tenantId}`);
     await audit2(tenantId, ctx.user.openId, "AI_PROVIDER_CONNECTION_CHECKED", String(input.providerId), { status });
@@ -6824,16 +7813,16 @@ var aiProvidersRouter = router({
   }),
   usageStats: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q4(sql15`SELECT provider_id, COUNT(*)::int AS total,
+    return q4(sql17`SELECT provider_id, COUNT(*)::int AS total,
       COALESCE(SUM(total_tokens), 0)::int AS tokens,
       COALESCE(SUM(cost_sar), 0) AS cost
       FROM ai_usage_log
       WHERE tenant_id = ${tenantId} AND created_at >= NOW() - INTERVAL '30 days'
       GROUP BY provider_id`);
   }),
-  delete: protectedProcedure.input(z9.object({ id: z9.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  delete: protectedProcedure.input(z11.object({ id: z11.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
-    await exec2(sql15`UPDATE ai_providers SET is_active = false, is_default = false,
+    await exec2(sql17`UPDATE ai_providers SET is_active = false, is_default = false,
       connection_status = 'DISABLED', updated_at = NOW()
       WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
     await audit2(tenantId, ctx.user.openId, "AI_PROVIDER_DISABLED", String(input.id));
@@ -6843,8 +7832,8 @@ var aiProvidersRouter = router({
 
 // server/routers/msOAuth.ts
 import { TRPCError as TRPCError10 } from "@trpc/server";
-import { sql as sql16 } from "drizzle-orm";
-import { z as z10 } from "zod";
+import { sql as sql18 } from "drizzle-orm";
+import { z as z12 } from "zod";
 
 // server/_core/microsoftCredentialProbe.ts
 var AADSTS_PATTERN = /AADSTS\d+/;
@@ -6978,7 +7967,7 @@ async function rows2(statement) {
   return result.rows;
 }
 async function getProvider2() {
-  const [provider] = await rows2(sql16`
+  const [provider] = await rows2(sql18`
     SELECT id, client_id, tenant_azure_id, redirect_uri, scopes, is_enabled,
       allow_personal_accounts, allow_org_accounts
     FROM oauth_providers
@@ -7002,14 +7991,14 @@ function asPolicyConfig(provider) {
 }
 async function audit3(actorOpenId, action, outcome, ipAddress, metadata = {}) {
   const database = await requireDb2();
-  await database.execute(sql16`
+  await database.execute(sql18`
     INSERT INTO identity_audit_events (tenant_id, actor_open_id, action, outcome, ip_address, metadata)
     VALUES (${ENV.defaultTenantId}, ${actorOpenId}, ${action}, ${outcome}, ${ipAddress}, ${JSON.stringify(metadata)}::jsonb)
   `);
 }
-var accountTypesSchema = z10.object({
-  allow_personal_accounts: z10.boolean(),
-  allow_org_accounts: z10.boolean()
+var accountTypesSchema = z12.object({
+  allow_personal_accounts: z12.boolean(),
+  allow_org_accounts: z12.boolean()
 }).refine((value) => value.allow_personal_accounts || value.allow_org_accounts, {
   message: "At least one Microsoft account type must be enabled"
 });
@@ -7019,13 +8008,13 @@ var msOAuthRouter = router({
     if (!provider) return null;
     return { ...provider, client_id: `${provider.client_id.slice(0, 8)}****${provider.client_id.slice(-4)}`, authority: microsoftAuthority(asPolicyConfig(provider)) };
   }),
-  saveConfig: adminProcedure.input(z10.object({
-    client_id: z10.string().uuid(),
-    tenant_azure_id: z10.string().uuid(),
-    redirect_uri: z10.string().url(),
-    scopes: z10.string().default(MICROSOFT_DEFAULT_SCOPES),
-    allow_personal_accounts: z10.boolean().default(true),
-    allow_org_accounts: z10.boolean().default(true)
+  saveConfig: adminProcedure.input(z12.object({
+    client_id: z12.string().uuid(),
+    tenant_azure_id: z12.string().uuid(),
+    redirect_uri: z12.string().url(),
+    scopes: z12.string().default(MICROSOFT_DEFAULT_SCOPES),
+    allow_personal_accounts: z12.boolean().default(true),
+    allow_org_accounts: z12.boolean().default(true)
   }).refine((value) => value.allow_personal_accounts || value.allow_org_accounts, { message: "At least one Microsoft account type must be enabled" })).mutation(async ({ input, ctx }) => {
     const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
     if (input.redirect_uri !== canonicalRedirect) throw new TRPCError10({ code: "BAD_REQUEST", message: `Microsoft redirect URI must be ${canonicalRedirect}` });
@@ -7040,7 +8029,7 @@ var msOAuthRouter = router({
     }, ENV.publicAppUrl, true);
     if (blockers.length) throw new TRPCError10({ code: "BAD_REQUEST", message: blockers.join(",") });
     const database = await requireDb2();
-    await database.execute(sql16`
+    await database.execute(sql18`
         INSERT INTO oauth_providers
           (tenant_id, provider, client_id, tenant_azure_id, redirect_uri, scopes, allow_personal_accounts, allow_org_accounts, updated_at)
         VALUES (${ENV.defaultTenantId}, 'microsoft', ${input.client_id}, ${input.tenant_azure_id}, ${input.redirect_uri}, ${input.scopes},
@@ -7059,7 +8048,7 @@ var msOAuthRouter = router({
     const provider = await getProvider2();
     if (!provider) throw new TRPCError10({ code: "NOT_FOUND", message: "Microsoft configuration is missing" });
     const database = await requireDb2();
-    await database.execute(sql16`
+    await database.execute(sql18`
       UPDATE oauth_providers SET allow_personal_accounts = ${input.allow_personal_accounts}, allow_org_accounts = ${input.allow_org_accounts}, updated_at = now()
       WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft'
     `);
@@ -7068,7 +8057,7 @@ var msOAuthRouter = router({
     await audit3(ctx.user.openId, "microsoft_account_types_saved", "success", ctx.req.ip ?? null, { authority: microsoftAuthority(asPolicyConfig(saved)) });
     return { success: true, authority: microsoftAuthority(asPolicyConfig(saved)) };
   }),
-  toggleEnabled: adminProcedure.input(z10.object({ enabled: z10.boolean() })).mutation(async ({ input, ctx }) => {
+  toggleEnabled: adminProcedure.input(z12.object({ enabled: z12.boolean() })).mutation(async ({ input, ctx }) => {
     const provider = await getProvider2();
     if (!provider) throw new TRPCError10({ code: "NOT_FOUND", message: "Microsoft configuration is missing" });
     if (input.enabled) {
@@ -7079,7 +8068,7 @@ var msOAuthRouter = router({
       }
     }
     const database = await requireDb2();
-    const result = await database.execute(sql16`
+    const result = await database.execute(sql18`
       UPDATE oauth_providers SET is_enabled = ${input.enabled}, updated_at = now()
       WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft' RETURNING is_enabled
     `);
@@ -7244,7 +8233,7 @@ var msOAuthRouter = router({
 
 // server/routers/platformObserver.ts
 import { TRPCError as TRPCError11 } from "@trpc/server";
-import { z as z11 } from "zod";
+import { z as z13 } from "zod";
 
 // server/services/platformObserver.ts
 import fs2 from "node:fs";
@@ -7361,7 +8350,7 @@ var platformObserverRouter = router({
     requireOwner(ctx);
     return readObserverOverview();
   }),
-  inspect: protectedProcedure.input(z11.object({ scope: z11.enum(["accounting", "settings", "microsoft", "ai", "voice", "media", "deployment", "all"]) })).mutation(({ ctx, input }) => {
+  inspect: protectedProcedure.input(z13.object({ scope: z13.enum(["accounting", "settings", "microsoft", "ai", "voice", "media", "deployment", "all"]) })).mutation(({ ctx, input }) => {
     requireOwner(ctx);
     return inspectPlatform(input.scope);
   })
@@ -7370,7 +8359,122 @@ var platformObserverRouter = router({
 // server/routers/platformMonitor.ts
 import fs3 from "node:fs";
 import path3 from "node:path";
-import { z as z12 } from "zod";
+import { z as z14 } from "zod";
+
+// server/platform/liveReadiness.ts
+import pg2 from "pg";
+var { Pool: Pool2 } = pg2;
+var REQUIRED_INGESTION_TABLES = [
+  "intake_batches",
+  "intake_staging_records",
+  "intake_reconciliation_runs"
+];
+function count(value) {
+  const parsed = Number(value ?? 0);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+function buildBlockedReceipt(errorSummary) {
+  return {
+    HRB705_SSH: "NOT_RUN",
+    POSTGRES_RUNNING: "BLOCKED",
+    DB_CONNECTION: "BLOCKED",
+    DB_TABLES: null,
+    INGESTION_TABLES_PRESENT: "NO",
+    INTAKE_BATCHES_COUNT: null,
+    STAGING_ROWS_COUNT: null,
+    RECONCILIATION_COUNT: null,
+    TENANT_ISOLATION_CHECK: "NOT_RUN",
+    API_SMOKE: "PASS",
+    LIVE_SYNC: "BLOCKED",
+    ERROR_SUMMARY: errorSummary,
+    checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    mode: "READ_ONLY"
+  };
+}
+function evaluateReadOnlySnapshot(row, ingestionTablesPresent) {
+  const intakeBatches2 = count(row.intake_batches_count);
+  const stagingRows = count(row.staging_rows_count);
+  const reconciliationRuns = count(row.reconciliation_count);
+  const missingTenantRows = count(row.missing_tenant_count);
+  const tenantIsolation = missingTenantRows === 0 ? "PASS" : "FAIL";
+  const hasSyncEvidence = intakeBatches2 > 0 && stagingRows > 0 && reconciliationRuns > 0;
+  return {
+    // The platform does not probe SSH from inside its own runtime. SSH access is a
+    // deployment boundary, not a database-synchronization requirement.
+    HRB705_SSH: "NOT_RUN",
+    POSTGRES_RUNNING: "PASS",
+    DB_CONNECTION: "PASS",
+    DB_TABLES: count(row.table_count),
+    INGESTION_TABLES_PRESENT: ingestionTablesPresent ? "YES" : "NO",
+    INTAKE_BATCHES_COUNT: intakeBatches2,
+    STAGING_ROWS_COUNT: stagingRows,
+    RECONCILIATION_COUNT: reconciliationRuns,
+    TENANT_ISOLATION_CHECK: tenantIsolation,
+    API_SMOKE: "PASS",
+    LIVE_SYNC: !ingestionTablesPresent || tenantIsolation === "FAIL" ? "BLOCKED" : hasSyncEvidence ? "VERIFIED" : "NO_DATA_YET"
+  };
+}
+async function runLiveReadinessCheck(databaseUrl) {
+  const connectionString = databaseUrl?.trim();
+  if (!connectionString || !connectionString.startsWith("postgresql://") && !connectionString.startsWith("postgres://")) {
+    return buildBlockedReceipt("DATABASE_URL_NOT_READY");
+  }
+  const pool = new Pool2({ connectionString, max: 1, connectionTimeoutMillis: 4e3 });
+  let client = null;
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN READ ONLY");
+    await client.query("SET TRANSACTION READ ONLY");
+    const tables = await client.query(`
+      SELECT table_name
+      FROM information_schema.tables
+      WHERE table_schema = 'public'
+        AND table_name = ANY($1::text[])
+    `, [REQUIRED_INGESTION_TABLES]);
+    const ingestionTablesPresent = REQUIRED_INGESTION_TABLES.every(
+      (required) => tables.rows.some((row) => row.table_name === required)
+    );
+    if (!ingestionTablesPresent) {
+      await client.query("COMMIT");
+      return {
+        ...evaluateReadOnlySnapshot({ table_count: "0", intake_batches_count: "0", staging_rows_count: "0", reconciliation_count: "0", missing_tenant_count: "0" }, false),
+        ERROR_SUMMARY: "INGESTION_TABLES_MISSING",
+        checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        mode: "READ_ONLY"
+      };
+    }
+    const result = await client.query(`
+      SELECT
+        (SELECT count(*)::bigint FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE') AS table_count,
+        (SELECT count(*)::bigint FROM intake_batches) AS intake_batches_count,
+        (SELECT count(*)::bigint FROM intake_staging_records) AS staging_rows_count,
+        (SELECT count(*)::bigint FROM intake_reconciliation_runs) AS reconciliation_count,
+        (
+          (SELECT count(*)::bigint FROM intake_batches WHERE tenant_id IS NULL OR btrim(tenant_id) = '') +
+          (SELECT count(*)::bigint FROM intake_staging_records WHERE tenant_id IS NULL OR btrim(tenant_id) = '') +
+          (SELECT count(*)::bigint FROM intake_reconciliation_runs WHERE tenant_id IS NULL OR btrim(tenant_id) = '')
+        ) AS missing_tenant_count
+    `);
+    await client.query("COMMIT");
+    return {
+      ...evaluateReadOnlySnapshot(result.rows[0] ?? { table_count: "0", intake_batches_count: "0", staging_rows_count: "0", reconciliation_count: "0", missing_tenant_count: "1" }, true),
+      ERROR_SUMMARY: "NONE",
+      checkedAt: (/* @__PURE__ */ new Date()).toISOString(),
+      mode: "READ_ONLY"
+    };
+  } catch {
+    try {
+      await client?.query("ROLLBACK");
+    } catch {
+    }
+    return buildBlockedReceipt("DATABASE_READ_ONLY_CHECK_FAILED");
+  } finally {
+    client?.release();
+    await pool.end();
+  }
+}
+
+// server/routers/platformMonitor.ts
 var ROOT = process.cwd();
 var LEDGER_PATH = path3.join(ROOT, "docs/operations/TASK_LEDGER.json");
 var CURRENT_STATE_PATH = path3.join(ROOT, "docs/operations/CURRENT_STATE.md");
@@ -7461,7 +8565,11 @@ async function providerHealth(url, key) {
 }
 var platformMonitorRouter = router({
   status: adminProcedure.query(() => snapshot()),
-  ask: adminProcedure.input(z12.object({ question: z12.string().trim().min(3).max(500) })).mutation(({ input }) => answerQuestion(input.question)),
+  ask: adminProcedure.input(z14.object({ question: z14.string().trim().min(3).max(500) })).mutation(({ input }) => answerQuestion(input.question)),
+  /** Owner-only one-click receipt. It uses only a PostgreSQL READ ONLY transaction. */
+  liveReadiness: platformOwnerProcedure.mutation(
+    async () => runLiveReadinessCheck(process.env.DATABASE_URL)
+  ),
   healthCheck: adminProcedure.mutation(async () => {
     const services = {};
     const startedAt = Date.now();
@@ -7473,8 +8581,8 @@ var platformMonitorRouter = router({
     } else {
       const dbStartedAt = Date.now();
       try {
-        const { Pool: Pool2 } = await import("pg");
-        const pool = new Pool2({ connectionString: databaseUrl, connectionTimeoutMillis: 3e3 });
+        const { Pool: Pool3 } = await import("pg");
+        const pool = new Pool3({ connectionString: databaseUrl, connectionTimeoutMillis: 3e3 });
         const result = await pool.query("SELECT current_database() AS database_name");
         await pool.end();
         services.database = {
@@ -7513,10 +8621,10 @@ var platformMonitorRouter = router({
 });
 
 // server/routers/voice.ts
-import { randomUUID as randomUUID2 } from "node:crypto";
-import { sql as sql17 } from "drizzle-orm";
+import { randomUUID as randomUUID4 } from "node:crypto";
+import { sql as sql19 } from "drizzle-orm";
 import { TRPCError as TRPCError13 } from "@trpc/server";
-import { z as z13 } from "zod";
+import { z as z15 } from "zod";
 
 // server/_core/privacyGate.ts
 import { TRPCError as TRPCError12 } from "@trpc/server";
@@ -7738,49 +8846,49 @@ function dbUnavailable() {
   throw new TRPCError13({ code: "SERVICE_UNAVAILABLE", message: "\u062E\u062F\u0645\u0629 \u0627\u0644\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0635\u0648\u062A\u064A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u0645\u0624\u0642\u062A\u0627\u064B" });
 }
 var voiceRouter = router({
-  getUploadUrl: admittedTenantProcedure.input(z13.object({
-    sessionId: z13.string().min(1).max(64),
-    mimeType: z13.enum(ALLOWED_AUDIO_TYPES),
-    fileSizeBytes: z13.number().int().positive().max(MAX_FILE_SIZE),
-    durationMs: z13.number().int().positive().max(30 * 60 * 1e3).optional(),
-    recordingConsent: z13.literal(true)
+  getUploadUrl: admittedTenantProcedure.input(z15.object({
+    sessionId: z15.string().min(1).max(64),
+    mimeType: z15.enum(ALLOWED_AUDIO_TYPES),
+    fileSizeBytes: z15.number().int().positive().max(MAX_FILE_SIZE),
+    durationMs: z15.number().int().positive().max(30 * 60 * 1e3).optional(),
+    recordingConsent: z15.literal(true)
   })).mutation(async ({ ctx, input }) => {
     const user = ctx.user;
     await assertUserConsent(ctx.tenantId, user.id, "voice_recording");
     assertRecordingConsent(input.recordingConsent);
     const db = await getDb();
     if (!db) dbUnavailable();
-    const correlationId2 = randomUUID2().replace(/-/g, "").slice(0, 16).toUpperCase();
+    const correlationId3 = randomUUID4().replace(/-/g, "").slice(0, 16).toUpperCase();
     const extension = input.mimeType === "audio/webm" ? "webm" : input.mimeType === "audio/mp4" ? "m4a" : input.mimeType === "audio/mpeg" ? "mp3" : input.mimeType === "audio/wav" ? "wav" : "ogg";
-    const storageKey = `tenants/${ctx.tenantId}/voice/${user.id}/${input.sessionId}/${correlationId2}.${extension}`;
+    const storageKey = `tenants/${ctx.tenantId}/voice/${user.id}/${input.sessionId}/${correlationId3}.${extension}`;
     const presigned = await createPresignedUpload({
       key: storageKey,
       contentType: input.mimeType,
       contentLength: input.fileSizeBytes
     });
-    await db.execute(sql17`
+    await db.execute(sql19`
         INSERT INTO voice_recordings
           (tenant_id, user_id, session_id, storage_key, mime_type, file_size_bytes,
            duration_ms, status, correlation_id, recording_consent_at, created_at)
         VALUES
           (${ctx.tenantId}, ${user.id}, ${input.sessionId}, ${storageKey}, ${input.mimeType},
-           ${input.fileSizeBytes}, ${input.durationMs ?? null}, 'uploading', ${correlationId2}, NOW(), ${Date.now()})
+           ${input.fileSizeBytes}, ${input.durationMs ?? null}, 'uploading', ${correlationId3}, NOW(), ${Date.now()})
       `);
     return {
       uploadUrl: presigned.uploadUrl,
       requiredHeaders: presigned.requiredHeaders,
       storageKey,
-      correlationId: correlationId2,
+      correlationId: correlationId3,
       expiresInSeconds: presigned.expiresInSeconds,
       maxSizeBytes: MAX_FILE_SIZE,
       status: "uploading"
     };
   }),
-  confirmUpload: admittedTenantProcedure.input(z13.object({ correlationId: z13.string().length(16), storageKey: z13.string().min(1).max(500) })).mutation(async ({ ctx, input }) => {
+  confirmUpload: admittedTenantProcedure.input(z15.object({ correlationId: z15.string().length(16), storageKey: z15.string().min(1).max(500) })).mutation(async ({ ctx, input }) => {
     const user = ctx.user;
     const db = await getDb();
     if (!db) dbUnavailable();
-    const result = await db.execute(sql17`
+    const result = await db.execute(sql19`
         SELECT storage_key, mime_type, file_size_bytes
         FROM voice_recordings
         WHERE tenant_id = ${ctx.tenantId}
@@ -7797,7 +8905,7 @@ var voiceRouter = router({
       expectedContentType: row.mime_type,
       expectedSize: Number(row.file_size_bytes)
     });
-    await db.execute(sql17`
+    await db.execute(sql19`
         UPDATE voice_recordings
         SET status = 'uploaded'
         WHERE tenant_id = ${ctx.tenantId}
@@ -7806,7 +8914,7 @@ var voiceRouter = router({
       `);
     return { status: "uploaded", correlationId: input.correlationId };
   }),
-  transcribe: admittedTenantProcedure.input(z13.object({ correlationId: z13.string().length(16), allowExternalProcessing: z13.literal(true) })).mutation(async ({ ctx, input }) => {
+  transcribe: admittedTenantProcedure.input(z15.object({ correlationId: z15.string().length(16), allowExternalProcessing: z15.literal(true) })).mutation(async ({ ctx, input }) => {
     const user = ctx.user;
     await assertUserConsent(ctx.tenantId, user.id, "voice_external_processing");
     assertVoiceExternalProcessingAllowed(input.allowExternalProcessing);
@@ -7817,7 +8925,7 @@ var voiceRouter = router({
     if (!key || !model) {
       throw new TRPCError13({ code: "PRECONDITION_FAILED", message: "\u0645\u0632\u0648\u062F \u062A\u062D\u0648\u064A\u0644 \u0627\u0644\u0635\u0648\u062A \u0627\u0644\u0625\u0646\u062A\u0627\u062C\u064A \u063A\u064A\u0631 \u0645\u0647\u064A\u0623" });
     }
-    const result = await db.execute(sql17`
+    const result = await db.execute(sql19`
         SELECT storage_key, mime_type
         FROM voice_recordings
         WHERE tenant_id = ${ctx.tenantId}
@@ -7829,7 +8937,7 @@ var voiceRouter = router({
       `);
     const row = result.rows[0];
     if (!row) throw new TRPCError13({ code: "NOT_FOUND", message: "\u0627\u0644\u062A\u0633\u062C\u064A\u0644 \u063A\u064A\u0631 \u062C\u0627\u0647\u0632 \u0644\u0644\u062A\u062D\u0648\u064A\u0644" });
-    await db.execute(sql17`
+    await db.execute(sql19`
         UPDATE voice_recordings
         SET status = 'transcribing', external_processing_consent_at = NOW()
         WHERE tenant_id = ${ctx.tenantId}
@@ -7855,7 +8963,7 @@ var voiceRouter = router({
       const transcript = typeof payload.text === "string" ? payload.text.trim() : "";
       if (!transcript) throw new Error("TRANSCRIPTION_EMPTY");
       const language = typeof payload.language === "string" ? payload.language.slice(0, 10) : "ar";
-      await db.execute(sql17`
+      await db.execute(sql19`
           UPDATE voice_recordings
           SET status = 'completed', transcript = ${transcript}, transcript_lang = ${language}, error_detail = NULL
           WHERE tenant_id = ${ctx.tenantId}
@@ -7864,7 +8972,7 @@ var voiceRouter = router({
         `);
       return { status: "completed", correlationId: input.correlationId, transcript, language };
     } catch {
-      await db.execute(sql17`
+      await db.execute(sql19`
           UPDATE voice_recordings
           SET status = 'failed', error_detail = 'TRANSCRIPTION_FAILED'
           WHERE tenant_id = ${ctx.tenantId}
@@ -7874,21 +8982,21 @@ var voiceRouter = router({
       throw new TRPCError13({ code: "BAD_GATEWAY", message: `\u062A\u0639\u0630\u0631 \u062A\u062D\u0648\u064A\u0644 \u0627\u0644\u062A\u0633\u062C\u064A\u0644 \u0625\u0644\u0649 \u0646\u0635 [${input.correlationId}]` });
     }
   }),
-  list: admittedTenantProcedure.input(z13.object({
-    sessionId: z13.string().max(64).optional(),
-    limit: z13.number().int().min(1).max(50).default(20)
+  list: admittedTenantProcedure.input(z15.object({
+    sessionId: z15.string().max(64).optional(),
+    limit: z15.number().int().min(1).max(50).default(20)
   })).query(async ({ ctx, input }) => {
     const user = ctx.user;
     const db = await getDb();
     if (!db) dbUnavailable();
-    const result = input.sessionId ? await db.execute(sql17`
+    const result = input.sessionId ? await db.execute(sql19`
             SELECT id, session_id, duration_ms, mime_type, file_size_bytes, transcript,
                    transcript_lang, status, correlation_id, created_at
             FROM voice_recordings
             WHERE tenant_id = ${ctx.tenantId} AND user_id = ${user.id}
               AND session_id = ${input.sessionId}
             ORDER BY created_at DESC LIMIT ${input.limit}
-          `) : await db.execute(sql17`
+          `) : await db.execute(sql19`
             SELECT id, session_id, duration_ms, mime_type, file_size_bytes, transcript,
                    transcript_lang, status, correlation_id, created_at
             FROM voice_recordings
@@ -7900,10 +9008,10 @@ var voiceRouter = router({
 });
 
 // server/routers/sourceStore.ts
-import { z as z14 } from "zod";
-import { sql as sql18 } from "drizzle-orm";
+import { z as z16 } from "zod";
+import { sql as sql20 } from "drizzle-orm";
 import { TRPCError as TRPCError14 } from "@trpc/server";
-import { createHash as createHash4, randomUUID as randomUUID3 } from "crypto";
+import { createHash as createHash6, randomUUID as randomUUID5 } from "crypto";
 var SOURCE_STATUSES = ["PENDING", "QUARANTINED", "REJECTED", "VERIFIED", "EXPIRED", "REVOKED", "SUPERSEDED", "REVIEW_REQUIRED"];
 var CLASSIFICATIONS = ["CANONICAL_RUNTIME_EVIDENCE", "CANONICAL_REPOSITORY_SOURCE", "OWNER_APPROVED_SOURCE", "TENANT_APPROVED_SOURCE"];
 var MAX_SOURCE_SIZE = 10 * 1024 * 1024;
@@ -7915,8 +9023,8 @@ async function rows3(statement) {
   const result = await db.execute(statement);
   return result.rows ?? [];
 }
-function correlationId() {
-  return randomUUID3().substring(0, 8).toUpperCase();
+function correlationId2() {
+  return randomUUID5().substring(0, 8).toUpperCase();
 }
 function evaluateGates(source, existingSources) {
   const gates = [];
@@ -7938,23 +9046,23 @@ function evaluateGates(source, existingSources) {
 }
 var sourceStoreRouter = router({
   /** Register a new source */
-  register: protectedProcedure.input(z14.object({
-    sourceId: z14.string().min(1).max(128),
-    classification: z14.enum(CLASSIFICATIONS),
-    purpose: z14.string().min(1).max(1e3),
-    tags: z14.array(z14.string()).min(1),
-    content: z14.string().min(1).max(MAX_SOURCE_SIZE),
-    mimeType: z14.string().default("text/plain"),
-    expiresAt: z14.number().optional()
+  register: protectedProcedure.input(z16.object({
+    sourceId: z16.string().min(1).max(128),
+    classification: z16.enum(CLASSIFICATIONS),
+    purpose: z16.string().min(1).max(1e3),
+    tags: z16.array(z16.string()).min(1),
+    content: z16.string().min(1).max(MAX_SOURCE_SIZE),
+    mimeType: z16.string().default("text/plain"),
+    expiresAt: z16.number().optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const ownerId = ctx.user.id;
     const db = await getDb();
     if (!db) return { status: "DATABASE_UNAVAILABLE" };
-    const cid = correlationId();
-    const sha2562 = createHash4("sha256").update(input.content).digest("hex");
+    const cid = correlationId2();
+    const sha2564 = createHash6("sha256").update(input.content).digest("hex");
     const storagePath = `sources/${tenantId}/${input.sourceId}/v1.txt`;
-    const existing = await rows3(sql18`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED'`);
+    const existing = await rows3(sql20`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED'`);
     const existingSources = existing ?? [];
     const { gates, allPass } = evaluateGates({
       sourceId: input.sourceId,
@@ -7962,72 +9070,72 @@ var sourceStoreRouter = router({
       tags: input.tags,
       classification: input.classification,
       content: input.content,
-      sha256: sha2562,
+      sha256: sha2564,
       expiresAt: input.expiresAt
     }, existingSources);
     const status = allPass ? "PENDING" : gates.find((g) => g.gateId === "G4_CONSISTENCY" && g.status === "FAIL")?.detail.includes("\u062D\u0642\u0646") ? "QUARANTINED" : "REJECTED";
-    await rows3(sql18`INSERT INTO source_registry (source_id, tenant_id, owner_id, classification, purpose, tags, current_version, status, storage_path, mime_type, file_size_bytes, created_at, expires_at)
+    await rows3(sql20`INSERT INTO source_registry (source_id, tenant_id, owner_id, classification, purpose, tags, current_version, status, storage_path, mime_type, file_size_bytes, created_at, expires_at)
         VALUES (${input.sourceId},${tenantId},${ownerId},${input.classification},${input.purpose},${JSON.stringify(input.tags)},1,${status},${storagePath},${input.mimeType},${Buffer.byteLength(input.content)},${Date.now()},${input.expiresAt ?? null})
         ON CONFLICT (source_id) DO UPDATE SET current_version = source_registry.current_version + 1, status = ${status}`);
-    await rows3(sql18`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, created_by, created_at)
-        VALUES (${input.sourceId},${tenantId},(SELECT COALESCE(MAX(version),0)+1 FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${sha2562},${storagePath},${Buffer.byteLength(input.content)},${status},${ownerId},${Date.now()})`);
+    await rows3(sql20`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, created_by, created_at)
+        VALUES (${input.sourceId},${tenantId},(SELECT COALESCE(MAX(version),0)+1 FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${sha2564},${storagePath},${Buffer.byteLength(input.content)},${status},${ownerId},${Date.now()})`);
     for (const gate of gates) {
-      await rows3(sql18`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
+      await rows3(sql20`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
           VALUES (${input.sourceId},(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${tenantId},${gate.gateId},${gate.status},${gate.detail},${Date.now()},${"system"})`);
     }
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
         VALUES (${input.sourceId},${tenantId},'CREATED',(SELECT COALESCE(MAX(version),0) FROM source_versions WHERE source_id=${input.sourceId} AND tenant_id=${tenantId}),${ownerId},${`Status: ${status}, Gates: ${gates.map((g) => `${g.gateId}:${g.status}`).join(",")}`},${cid},${Date.now()})`);
-    return { sourceId: input.sourceId, status, sha256: sha2562, correlationId: cid, gates };
+    return { sourceId: input.sourceId, status, sha256: sha2564, correlationId: cid, gates };
   }),
   /** Verify (approve) a PENDING source — owner only */
-  verify: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1) })).mutation(async ({ ctx, input }) => {
+  verify: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1) })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    await rows3(sql18`UPDATE source_registry SET status = 'VERIFIED', verified_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
-    await rows3(sql18`UPDATE source_versions SET status = 'VERIFIED', verified_at = ${Date.now()}, verified_by = ${ctx.user.id} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'VERIFIED',${ctx.user.id},'Owner approved',${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET status = 'VERIFIED', verified_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
+    await rows3(sql20`UPDATE source_versions SET status = 'VERIFIED', verified_at = ${Date.now()}, verified_by = ${ctx.user.id} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'PENDING'`);
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'VERIFIED',${ctx.user.id},'Owner approved',${Date.now()})`);
     return { sourceId: input.sourceId, status: "VERIFIED" };
   }),
   /** Reject a source */
-  reject: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1), reason: z14.string().min(1) })).mutation(async ({ ctx, input }) => {
+  reject: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1), reason: z16.string().min(1) })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    await rows3(sql18`UPDATE source_registry SET status = 'REJECTED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
-    await rows3(sql18`UPDATE source_versions SET status = 'REJECTED', rejected_at = ${Date.now()}, rejection_reason = ${input.reason} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status IN ('PENDING','QUARANTINED')`);
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REJECTED',${ctx.user.id},${input.reason},${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET status = 'REJECTED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+    await rows3(sql20`UPDATE source_versions SET status = 'REJECTED', rejected_at = ${Date.now()}, rejection_reason = ${input.reason} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status IN ('PENDING','QUARANTINED')`);
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REJECTED',${ctx.user.id},${input.reason},${Date.now()})`);
     return { sourceId: input.sourceId, status: "REJECTED" };
   }),
   /** Revoke a VERIFIED source */
-  revoke: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1), reason: z14.string().min(1) })).mutation(async ({ ctx, input }) => {
+  revoke: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1), reason: z16.string().min(1) })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    await rows3(sql18`UPDATE source_registry SET status = 'REVOKED', revoked_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'VERIFIED'`);
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REVOKED',${ctx.user.id},${input.reason},${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET status = 'REVOKED', revoked_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND status = 'VERIFIED'`);
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'REVOKED',${ctx.user.id},${input.reason},${Date.now()})`);
     return { sourceId: input.sourceId, status: "REVOKED" };
   }),
   /** List sources for current tenant */
-  list: protectedProcedure.input(z14.object({ status: z14.enum(SOURCE_STATUSES).optional(), limit: z14.number().min(1).max(100).default(50) })).query(async ({ ctx, input }) => {
+  list: protectedProcedure.input(z16.object({ status: z16.enum(SOURCE_STATUSES).optional(), limit: z16.number().min(1).max(100).default(50) })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const db = await getDb();
     if (!db) return { sources: [], total: 0 };
-    const result = input.status ? await rows3(sql18`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} AND status = ${input.status} ORDER BY created_at DESC LIMIT ${input.limit}`) : await rows3(sql18`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT ${input.limit}`);
+    const result = input.status ? await rows3(sql20`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} AND status = ${input.status} ORDER BY created_at DESC LIMIT ${input.limit}`) : await rows3(sql20`SELECT * FROM source_registry WHERE tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT ${input.limit}`);
     return { sources: result ?? [], total: (result ?? []).length };
   }),
   /** Get source with versions and gate results */
-  getDetail: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1) })).query(async ({ ctx, input }) => {
+  getDetail: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1) })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const db = await getDb();
     if (!db) return null;
-    const source = await rows3(sql18`SELECT * FROM source_registry WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
-    const versions = await rows3(sql18`SELECT * FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
-    const gates = await rows3(sql18`SELECT * FROM source_gate_results WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC, evaluated_at DESC`);
-    const audit6 = await rows3(sql18`SELECT * FROM source_audit_log WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT 20`);
+    const source = await rows3(sql20`SELECT * FROM source_registry WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+    const versions = await rows3(sql20`SELECT * FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
+    const gates = await rows3(sql20`SELECT * FROM source_gate_results WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC, evaluated_at DESC`);
+    const audit6 = await rows3(sql20`SELECT * FROM source_audit_log WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT 20`);
     return {
       source: (source ?? [])[0] ?? null,
       versions: versions ?? [],
@@ -8036,11 +9144,11 @@ var sourceStoreRouter = router({
     };
   }),
   /** Get only VERIFIED sources for agent runtime */
-  getVerifiedForAgent: protectedProcedure.input(z14.object({ tags: z14.array(z14.string()).min(1) })).query(async ({ ctx, input }) => {
+  getVerifiedForAgent: protectedProcedure.input(z16.object({ tags: z16.array(z16.string()).min(1) })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const db = await getDb();
     if (!db) return { sources: [] };
-    const result = await rows3(sql18`SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = ${tenantId} AND sr.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()}) ORDER BY sr.created_at DESC`);
+    const result = await rows3(sql20`SELECT sr.*, sv.sha256, sv.version FROM source_registry sr JOIN source_versions sv ON sr.source_id = sv.source_id AND sr.tenant_id = sv.tenant_id AND sr.current_version = sv.version WHERE sr.tenant_id = ${tenantId} AND sr.status = 'VERIFIED' AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()}) ORDER BY sr.created_at DESC`);
     const filtered = (result ?? []).filter((r) => {
       const sourceTags = JSON.parse(r.tags || "[]");
       return input.tags.some((t3) => sourceTags.includes(t3));
@@ -8050,24 +9158,24 @@ var sourceStoreRouter = router({
 });
 var refreshPipelineRouter = router({
   /** Create a new version of an existing source (non-destructive) */
-  newVersion: protectedProcedure.input(z14.object({
-    sourceId: z14.string().min(1),
-    content: z14.string().min(1).max(MAX_SOURCE_SIZE),
-    changeDescription: z14.string().min(1).max(500)
+  newVersion: protectedProcedure.input(z16.object({
+    sourceId: z16.string().min(1),
+    content: z16.string().min(1).max(MAX_SOURCE_SIZE),
+    changeDescription: z16.string().min(1).max(500)
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    const cid = correlationId();
-    const sha2562 = createHash4("sha256").update(input.content).digest("hex");
-    const existing = await rows3(sql18`SELECT version, sha256 FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
+    const cid = correlationId2();
+    const sha2564 = createHash6("sha256").update(input.content).digest("hex");
+    const existing = await rows3(sql20`SELECT version, sha256 FROM source_versions WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} ORDER BY version DESC`);
     const existingVersions = existing ?? [];
-    if (existingVersions.length > 0 && existingVersions[0].sha256 === sha2562) {
+    if (existingVersions.length > 0 && existingVersions[0].sha256 === sha2564) {
       return { error: "DUPLICATE_CONTENT", detail: "\u0627\u0644\u0645\u062D\u062A\u0648\u0649 \u0645\u0637\u0627\u0628\u0642 \u0644\u0644\u0625\u0635\u062F\u0627\u0631 \u0627\u0644\u062D\u0627\u0644\u064A." };
     }
-    const allVerified = await rows3(sql18`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED' AND source_id != ${input.sourceId}`);
-    const conflicting = (allVerified ?? []).find((s) => s.sha256 === sha2562);
+    const allVerified = await rows3(sql20`SELECT source_id, sha256, status FROM source_versions WHERE tenant_id = ${tenantId} AND status = 'VERIFIED' AND source_id != ${input.sourceId}`);
+    const conflicting = (allVerified ?? []).find((s) => s.sha256 === sha2564);
     const hasInjection = /\b(ignore previous|system prompt|you are now|forget all|override instructions)\b/i.test(input.content);
     const newVersion = (existingVersions[0]?.version ?? 0) + 1;
     const storagePath = `sources/${tenantId}/${input.sourceId}/v${newVersion}.txt`;
@@ -8076,54 +9184,55 @@ var refreshPipelineRouter = router({
     else if (conflicting) status = "REVIEW_REQUIRED";
     if (existingVersions.length > 0) {
       const prevVersion = existingVersions[0].version;
-      await rows3(sql18`UPDATE source_versions SET status = 'SUPERSEDED', superseded_at = ${Date.now()}, superseded_by_version = ${newVersion} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND version = ${prevVersion} AND status = 'VERIFIED'`);
+      await rows3(sql20`UPDATE source_versions SET status = 'SUPERSEDED', superseded_at = ${Date.now()}, superseded_by_version = ${newVersion} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId} AND version = ${prevVersion} AND status = 'VERIFIED'`);
     }
-    await rows3(sql18`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, change_description, created_by, created_at)
-        VALUES (${input.sourceId},${tenantId},${newVersion},${sha2562},${storagePath},${Buffer.byteLength(input.content)},${status},${input.changeDescription},${ctx.user.id},${Date.now()})`);
-    await rows3(sql18`UPDATE source_registry SET current_version = ${newVersion}, status = ${status} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+    await rows3(sql20`INSERT INTO source_versions (source_id, tenant_id, version, sha256, storage_path, file_size_bytes, status, change_description, created_by, created_at)
+        VALUES (${input.sourceId},${tenantId},${newVersion},${sha2564},${storagePath},${Buffer.byteLength(input.content)},${status},${input.changeDescription},${ctx.user.id},${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET current_version = ${newVersion}, status = ${status} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
     const gateResults = evaluateGates({
       sourceId: input.sourceId,
       owner: ctx.user.id,
       tags: [],
       classification: "OWNER_APPROVED_SOURCE",
       content: input.content,
-      sha256: sha2562
+      sha256: sha2564
     }, allVerified ?? []);
     for (const gate of gateResults.gates) {
-      await rows3(sql18`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
+      await rows3(sql20`INSERT INTO source_gate_results (source_id, version, tenant_id, gate_id, status, detail, evaluated_at, evaluated_by)
           VALUES (${input.sourceId},${newVersion},${tenantId},${gate.gateId},${gate.status},${gate.detail},${Date.now()},${"system"})`);
     }
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, version, performed_by, detail, correlation_id, created_at)
         VALUES (${input.sourceId},${tenantId},'REFRESHED',${newVersion},${ctx.user.id},${`New version v${newVersion}: ${status}. ${input.changeDescription}`},${cid},${Date.now()})`);
-    return { sourceId: input.sourceId, version: newVersion, sha256: sha2562, status, correlationId: cid, gates: gateResults.gates, conflictWith: conflicting?.source_id };
+    return { sourceId: input.sourceId, version: newVersion, sha256: sha2564, status, correlationId: cid, gates: gateResults.gates, conflictWith: conflicting?.source_id };
   }),
   /** Expire a source (set status to EXPIRED) */
-  expire: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1) })).mutation(async ({ ctx, input }) => {
+  expire: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1) })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    await rows3(sql18`UPDATE source_registry SET status = 'EXPIRED', expires_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'EXPIRED',${ctx.user.id},'Owner expired source',${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET status = 'EXPIRED', expires_at = ${Date.now()} WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'EXPIRED',${ctx.user.id},'Owner expired source',${Date.now()})`);
     return { sourceId: input.sourceId, status: "EXPIRED" };
   }),
   /** Quarantine a source (set status to QUARANTINED) */
-  quarantine: protectedProcedure.input(z14.object({ sourceId: z14.string().min(1), reason: z14.string().min(1) })).mutation(async ({ ctx, input }) => {
+  quarantine: protectedProcedure.input(z16.object({ sourceId: z16.string().min(1), reason: z16.string().min(1) })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     if (ctx.user.role !== "admin") return { error: "OWNER_ONLY" };
     const db = await getDb();
     if (!db) return { error: "DATABASE_UNAVAILABLE" };
-    await rows3(sql18`UPDATE source_registry SET status = 'QUARANTINED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
-    await rows3(sql18`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'QUARANTINED',${ctx.user.id},${input.reason},${Date.now()})`);
+    await rows3(sql20`UPDATE source_registry SET status = 'QUARANTINED' WHERE source_id = ${input.sourceId} AND tenant_id = ${tenantId}`);
+    await rows3(sql20`INSERT INTO source_audit_log (source_id, tenant_id, action, performed_by, detail, created_at) VALUES (${input.sourceId},${tenantId},'QUARANTINED',${ctx.user.id},${input.reason},${Date.now()})`);
     return { sourceId: input.sourceId, status: "QUARANTINED" };
   })
 });
 
 // server/routers/sourceAgent.ts
-import { z as z15 } from "zod";
+import { z as z17 } from "zod";
+import { sql as sql21 } from "drizzle-orm";
 
 // server/_core/sourceBoundAgents.ts
-import { createHash as createHash5 } from "node:crypto";
+import { createHash as createHash7 } from "node:crypto";
 import fs4 from "node:fs";
 import path4 from "node:path";
 var ROOT2 = process.cwd();
@@ -8214,7 +9323,7 @@ function verifySource(source, question) {
   });
   if (!authorityPass) return null;
   const content = fs4.readFileSync(absolute, "utf8");
-  const digest = createHash5("sha256").update(content).digest("hex");
+  const digest = createHash7("sha256").update(content).digest("hex");
   const questionTokens = tokens(question);
   const excerpts = extractExcerpts(content, questionTokens);
   gates.push({
@@ -8260,6 +9369,17 @@ function answerFromPrivateSources(question, explicitAgentId) {
       restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" }
     };
   }
+  if (agent.tenant_only) {
+    return {
+      policy: "HRB_SOURCE_BOUND_V1",
+      agent_id: agent.id,
+      agent_name_ar: agent.name_ar,
+      status: "REFUSED_NO_VERIFIED_SOURCE",
+      answer: "\u0648\u0643\u064A\u0644 \u0633\u064A\u0627\u0642 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0644\u0627 \u064A\u0633\u062A\u062E\u062F\u0645 \u0625\u0644\u0627 \u0627\u0644\u0645\u0635\u0627\u062F\u0631 \u0627\u0644\u062E\u0627\u0635\u0629 \u0628\u0627\u0644\u0645\u0633\u062A\u0623\u062C\u0631 \u0627\u0644\u062D\u0627\u0644\u064A \u0628\u0639\u062F \u0627\u0639\u062A\u0645\u0627\u062F\u0647\u0627. \u0644\u0627 \u062A\u0648\u062C\u062F \u0641\u064A \u0647\u0630\u0627 \u0627\u0644\u0645\u0633\u0627\u0631 \u0645\u0635\u0627\u062F\u0631 \u0645\u0646\u0634\u0623\u0629 \u0645\u0648\u062B\u0642\u0629 \u0628\u0639\u062F.",
+      evidence: [],
+      restrictions: { external_web: "DENY", external_knowledge: "DENY", model_synthesis: "NOT_USED" }
+    };
+  }
   const priority = new Map(governance.source_priority.map((type, index2) => [type, index2]));
   const sources = governance.canonical_sources.filter((source) => source.tags.some((tag) => agent.source_tags.includes(tag))).sort((a, b) => (priority.get(a.type) ?? 999) - (priority.get(b.type) ?? 999));
   const evidence = sources.map((source) => verifySource(source, question)).filter((item) => item !== null).slice(0, 5);
@@ -8292,32 +9412,91 @@ function ownerVerifiedTenantId(user) {
   if (!value || value === "1" || value.toLowerCase() === "default") return null;
   return /^[a-z0-9][a-z0-9_-]{2,63}$/i.test(value) ? value : null;
 }
+async function readSafeOwnerRuntimeStatus() {
+  const db = await getDb();
+  let microsoftLogin = {
+    provider_enabled: false,
+    allow_personal_accounts: false,
+    allow_org_accounts: false,
+    observed: false
+  };
+  if (db) {
+    try {
+      const ms = await db.execute(sql21`
+        SELECT is_enabled, allow_personal_accounts, allow_org_accounts
+        FROM oauth_providers
+        WHERE provider = 'microsoft'
+        ORDER BY updated_at DESC
+        LIMIT 1
+      `);
+      const row = ms.rows[0];
+      if (row) {
+        microsoftLogin = {
+          provider_enabled: Boolean(row.is_enabled),
+          allow_personal_accounts: Boolean(row.allow_personal_accounts),
+          allow_org_accounts: Boolean(row.allow_org_accounts),
+          observed: true
+        };
+      }
+    } catch {
+    }
+  }
+  const ownerExecutionEnabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
+  const ownerExecutionEndpointConfigured = Boolean(process.env.HRB_OWNER_EXECUTION_N8N_URL?.trim());
+  const ownerExecutionCredentialConfigured = Boolean(process.env.HRB_OWNER_EXECUTION_N8N_TOKEN?.trim());
+  return {
+    checked_at: (/* @__PURE__ */ new Date()).toISOString(),
+    microsoft_login: {
+      ...microsoftLogin,
+      role_policy: "PROVISIONED_USER_KEEPS_HRB_ROLE",
+      auto_admin: false,
+      unknown_user_auto_create: false
+    },
+    owner_execution: {
+      enabled: ownerExecutionEnabled,
+      endpoint_configured: ownerExecutionEndpointConfigured,
+      credential_configured: ownerExecutionCredentialConfigured,
+      state: ownerExecutionEnabled && ownerExecutionEndpointConfigured && ownerExecutionCredentialConfigured ? "CONFIGURED_REQUIRES_E2E_PROOF" : "DISABLED_FAIL_CLOSED"
+    },
+    action_executors: {
+      microsoft: process.env.HRB_MICROSOFT_EXECUTION_ENABLED === "true",
+      github: process.env.HRB_GITHUB_EXECUTION_ENABLED === "true",
+      hrb705: process.env.HRB705_EXECUTION_ENABLED === "true",
+      google_gemini: process.env.HRB_GEMINI_EXECUTION_ENABLED === "true"
+    },
+    google_maps_server: {
+      enabled: process.env.HRB_GOOGLE_MAPS_SERVER_ENABLED === "true",
+      credential_configured: Boolean(process.env.GOOGLE_MAPS_SERVER_API_KEY?.trim())
+    },
+    secret_values_included: false
+  };
+}
 var sourceAgentRouter = router({
-  /** Ask a source-grounded owner agent a question. */
-  ask: adminProcedure.input(z15.object({
-    question: z15.string().trim().min(1).max(2e3),
-    agentId: z15.string().trim().min(1).max(80).optional()
+  /** Ask a source-grounded platform-owner agent a question. */
+  ask: platformOwnerProcedure.input(z17.object({
+    question: z17.string().trim().min(1).max(2e3),
+    agentId: z17.string().trim().min(1).max(80).optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = ownerVerifiedTenantId(ctx.user);
     try {
       const result = answerFromPrivateSources(input.question, input.agentId);
+      const runtimeStatus = await readSafeOwnerRuntimeStatus();
       const db = await getDb();
       if (db && tenantId) {
         const agent = input.agentId ? listPrivateSourceBoundAgents().find((item) => item.id === input.agentId) : routePrivateAgent(input.question);
         if (agent) {
-          const pgSources = await db.execute({
-            sql: `SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
-                           sv.version, sv.sha256, sv.storage_path
-                    FROM source_registry sr
-                    JOIN source_versions sv ON sr.source_id = sv.source_id
-                         AND sr.tenant_id = sv.tenant_id
-                         AND sr.current_version = sv.version
-                    WHERE sr.tenant_id = $1
-                      AND sr.status = 'VERIFIED'
-                      AND (sr.expires_at IS NULL OR sr.expires_at > $2)
-                    ORDER BY sr.created_at DESC`,
-            params: [tenantId, Date.now()]
-          });
+          const pgSources = await db.execute(sql21`
+              SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
+                     sv.version, sv.sha256, sv.storage_path
+              FROM source_registry sr
+              JOIN source_versions sv ON sr.source_id = sv.source_id
+                   AND sr.tenant_id = sv.tenant_id
+                   AND sr.current_version = sv.version
+              WHERE sr.tenant_id = ${tenantId}
+                AND sr.status = 'VERIFIED'
+                AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
+              ORDER BY sr.created_at DESC
+            `);
           const pgEvidence = (pgSources.rows ?? []).filter((row) => {
             let sourceTags = [];
             try {
@@ -8335,11 +9514,15 @@ var sourceAgentRouter = router({
             storage: "postgresql"
           }));
           if (pgEvidence.length > 0) {
+            const tenantOnly = Boolean(agent.tenant_only);
             return {
               ...result,
+              status: "ANSWERABLE",
+              answer: tenantOnly ? `\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 ${pgEvidence.length} \u0645\u0635\u062F\u0631/\u0645\u0635\u0627\u062F\u0631 \u0645\u0646\u0634\u0623\u0629 \u0645\u062A\u062D\u0642\u0642\u0629 \u0648\u0645\u0637\u0627\u0628\u0642\u0629 \u0644\u0644\u063A\u0631\u0636. \u064A\u0639\u0631\u0636 \u0648\u0643\u064A\u0644 \u0633\u064A\u0627\u0642 \u0627\u0644\u0645\u0646\u0634\u0623\u0629 \u0627\u0644\u0623\u062F\u0644\u0629 \u0641\u0642\u0637 \u0636\u0645\u0646 \u0639\u0636\u0648\u064A\u0629 \u0627\u0644\u0645\u0633\u062A\u0623\u062C\u0631 \u0627\u0644\u0645\u062B\u0628\u062A\u0629\u060C \u0648\u0644\u0627 \u064A\u0633\u062A\u062E\u062F\u0645 \u0645\u0644\u0641\u0627\u062A \u0639\u0627\u0645\u0629 \u0623\u0648 \u0630\u0627\u0643\u0631\u0629 \u0648\u0643\u064A\u0644 \u0622\u062E\u0631.` : result.answer,
               pg_evidence: pgEvidence,
               evidence_count: result.evidence.length + pgEvidence.length,
-              tenant_scope: "SERVER_VERIFIED_MEMBERSHIP"
+              tenant_scope: "SERVER_VERIFIED_MEMBERSHIP",
+              runtime_status: runtimeStatus
             };
           }
         }
@@ -8348,7 +9531,8 @@ var sourceAgentRouter = router({
         ...result,
         pg_evidence: [],
         evidence_count: result.evidence.length,
-        tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" : "FILE_SOURCES_ONLY"
+        tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" : "FILE_SOURCES_ONLY",
+        runtime_status: runtimeStatus
       };
     } catch (error) {
       if (error?.message === "SOURCE_GOVERNANCE_POLICY_INVALID") {
@@ -8378,8 +9562,8 @@ var sourceAgentRouter = router({
       throw error;
     }
   }),
-  /** List all private owner agents without requiring a tenant membership. */
-  listAgents: adminProcedure.query(() => {
+  /** List all private owner agents for the platform owner only. */
+  listAgents: platformOwnerProcedure.query(() => {
     const agents = listPrivateSourceBoundAgents();
     return {
       agents: agents.map((agent) => ({
@@ -8387,12 +9571,17 @@ var sourceAgentRouter = router({
         name_ar: agent.name_ar,
         domain: agent.domain,
         enabled: agent.enabled,
-        source_tags: agent.source_tags
+        source_tags: agent.source_tags,
+        parent_agent: agent.parent_agent ?? null,
+        tenant_only: Boolean(agent.tenant_only),
+        isolation: agent.isolation ?? "NO_SHARED_MEMORY"
       }))
     };
   }),
+  /** Safe live integration/control status for the global platform owner. */
+  runtimeStatus: platformOwnerProcedure.query(async () => readSafeOwnerRuntimeStatus()),
   /** Get evidence health for one agent. */
-  agentHealth: adminProcedure.input(z15.object({ agentId: z15.string().trim().min(1).max(80) })).query(async ({ ctx, input }) => {
+  agentHealth: platformOwnerProcedure.input(z17.object({ agentId: z17.string().trim().min(1).max(80) })).query(async ({ ctx, input }) => {
     const tenantId = ownerVerifiedTenantId(ctx.user);
     const agents = listPrivateSourceBoundAgents();
     const agent = agents.find((item) => item.id === input.agentId);
@@ -8401,17 +9590,16 @@ var sourceAgentRouter = router({
     let pgSourceCount = 0;
     let pgVerifiedCount = 0;
     if (db && tenantId) {
-      const pgResult = await db.execute({
-        sql: `SELECT status, COUNT(*)::int AS count
-                FROM source_registry
-                WHERE tenant_id = $1
-                GROUP BY status`,
-        params: [tenantId]
-      });
+      const pgResult = await db.execute(sql21`
+          SELECT status, COUNT(*)::int AS count
+          FROM source_registry
+          WHERE tenant_id = ${tenantId}
+          GROUP BY status
+        `);
       for (const row of pgResult.rows ?? []) {
-        const count = Number(row.count ?? 0);
-        pgSourceCount += count;
-        if (row.status === "VERIFIED") pgVerifiedCount += count;
+        const count2 = Number(row.count ?? 0);
+        pgSourceCount += count2;
+        if (row.status === "VERIFIED") pgVerifiedCount += count2;
       }
     }
     return {
@@ -8430,10 +9618,10 @@ var sourceAgentRouter = router({
 });
 
 // server/routers/logisticsAccounting.ts
-import { z as z16 } from "zod";
+import { z as z18 } from "zod";
 import { TRPCError as TRPCError15 } from "@trpc/server";
 init_schema();
-import { eq as eq8, and as and5, sql as sql19 } from "drizzle-orm";
+import { eq as eq9, and as and5, sql as sql22 } from "drizzle-orm";
 var ACCOUNT_CODES = {
   SPARE_PARTS_INVENTORY: "1300",
   COST_OF_MAINTENANCE: "5200",
@@ -8441,25 +9629,25 @@ var ACCOUNT_CODES = {
   LOGISTICS_EXPENSE: "5300"
 };
 var logisticsAccountingRouter = router({
-  processPartsTransaction: protectedProcedure.input(z16.object({
-    partId: z16.number(),
-    quantity: z16.number().min(1),
-    reason: z16.enum(["MAINTENANCE", "DISPATCH", "SALE", "DAMAGE"]),
-    referenceId: z16.string().optional(),
-    department: z16.string().optional(),
-    notes: z16.string().optional()
+  processPartsTransaction: protectedProcedure.input(z18.object({
+    partId: z18.number(),
+    quantity: z18.number().min(1),
+    reason: z18.enum(["MAINTENANCE", "DISPATCH", "SALE", "DAMAGE"]),
+    referenceId: z18.string().optional(),
+    department: z18.string().optional(),
+    notes: z18.string().optional()
   })).mutation(async ({ input, ctx }) => {
     const db = await getDb();
     if (!db) throw new TRPCError15({ code: "INTERNAL_SERVER_ERROR", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     const tenantId = ctx.tenantId ?? "burg-logistics";
-    const [part] = await db.select().from(spareParts).where(and5(eq8(spareParts.tenantId, tenantId), eq8(spareParts.id, input.partId)));
+    const [part] = await db.select().from(spareParts).where(and5(eq9(spareParts.tenantId, tenantId), eq9(spareParts.id, input.partId)));
     if (!part) throw new TRPCError15({ code: "NOT_FOUND", message: "\u0627\u0644\u0642\u0637\u0639\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629" });
     if (part.quantity < input.quantity) {
       throw new TRPCError15({ code: "BAD_REQUEST", message: "\u0627\u0644\u0631\u0635\u064A\u062F \u063A\u064A\u0631 \u0643\u0627\u0641\u064D. \u0627\u0644\u0645\u062A\u0627\u062D: " + part.quantity });
     }
     const unitCost = Number(part.costPrice ?? 0);
     const totalAmount = input.quantity * unitCost;
-    await db.update(spareParts).set({ quantity: sql19`${spareParts.quantity} - ${input.quantity}` }).where(eq8(spareParts.id, input.partId));
+    await db.update(spareParts).set({ quantity: sql22`${spareParts.quantity} - ${input.quantity}` }).where(eq9(spareParts.id, input.partId));
     await db.insert(sparePartMovements).values({
       tenantId,
       partId: input.partId,
@@ -8510,11 +9698,11 @@ var logisticsAccountingRouter = router({
       journalEntry: { id: entry.id, reference, debitAccount: debitAccountCode, creditAccount: ACCOUNT_CODES.SPARE_PARTS_INVENTORY, amount: totalAmount, status: "POSTED", description }
     };
   }),
-  getLinkedTransactions: protectedProcedure.input(z16.object({ limit: z16.number().min(1).max(100).default(20), offset: z16.number().min(0).default(0) })).query(async ({ input, ctx }) => {
+  getLinkedTransactions: protectedProcedure.input(z18.object({ limit: z18.number().min(1).max(100).default(20), offset: z18.number().min(0).default(0) })).query(async ({ input, ctx }) => {
     const db = await getDb();
     if (!db) throw new TRPCError15({ code: "INTERNAL_SERVER_ERROR", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     const tenantId = ctx.tenantId ?? "burg-logistics";
-    const movements = await db.select().from(sparePartMovements).where(eq8(sparePartMovements.tenantId, tenantId)).orderBy(sql19`${sparePartMovements.createdAt} DESC`).limit(input.limit).offset(input.offset);
+    const movements = await db.select().from(sparePartMovements).where(eq9(sparePartMovements.tenantId, tenantId)).orderBy(sql22`${sparePartMovements.createdAt} DESC`).limit(input.limit).offset(input.offset);
     return { movements, total: movements.length };
   }),
   getInventoryValue: protectedProcedure.query(async ({ ctx }) => {
@@ -8522,16 +9710,16 @@ var logisticsAccountingRouter = router({
     if (!db) throw new TRPCError15({ code: "INTERNAL_SERVER_ERROR", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     const tenantId = ctx.tenantId ?? "burg-logistics";
     const result = await db.select({
-      totalValue: sql19`COALESCE(SUM(${spareParts.quantity} * ${spareParts.costPrice}), 0)`,
-      totalItems: sql19`COALESCE(SUM(${spareParts.quantity}), 0)`,
-      uniqueParts: sql19`COUNT(*)`
-    }).from(spareParts).where(eq8(spareParts.tenantId, tenantId));
+      totalValue: sql22`COALESCE(SUM(${spareParts.quantity} * ${spareParts.costPrice}), 0)`,
+      totalItems: sql22`COALESCE(SUM(${spareParts.quantity}), 0)`,
+      uniqueParts: sql22`COUNT(*)`
+    }).from(spareParts).where(eq9(spareParts.tenantId, tenantId));
     return result[0] ?? { totalValue: "0", totalItems: 0, uniqueParts: 0 };
   })
 });
 
 // server/routers/storagePresign.ts
-import { z as z17 } from "zod";
+import { z as z19 } from "zod";
 var SAFE_CONTENT_TYPES = /* @__PURE__ */ new Set([
   "application/pdf",
   "image/jpeg",
@@ -8551,10 +9739,10 @@ function safeRelativeKey(value) {
   return normalized;
 }
 var storagePresignRouter = router({
-  put: admittedTenantProcedure.input(z17.object({
-    key: z17.string().min(1).max(300),
-    contentType: z17.string().min(1).max(100),
-    contentLength: z17.number().int().positive().max(16 * 1024 * 1024)
+  put: admittedTenantProcedure.input(z19.object({
+    key: z19.string().min(1).max(300),
+    contentType: z19.string().min(1).max(100),
+    contentLength: z19.number().int().positive().max(16 * 1024 * 1024)
   })).mutation(async ({ ctx, input }) => {
     if (!SAFE_CONTENT_TYPES.has(input.contentType)) throw new Error("UNSUPPORTED_CONTENT_TYPE");
     const key = `tenants/${ctx.tenantId}/files/${safeRelativeKey(input.key)}`;
@@ -8570,7 +9758,7 @@ var storagePresignRouter = router({
       expiresInSeconds: result.expiresInSeconds
     };
   }),
-  get: admittedTenantProcedure.input(z17.object({ key: z17.string().min(1).max(500) })).query(async ({ ctx, input }) => {
+  get: admittedTenantProcedure.input(z19.object({ key: z19.string().min(1).max(500) })).query(async ({ ctx, input }) => {
     const prefix = `tenants/${ctx.tenantId}/`;
     if (!input.key.startsWith(prefix) || input.key.includes("..")) throw new Error("FORBIDDEN_STORAGE_KEY");
     return { downloadUrl: await createPresignedDownload(input.key) };
@@ -8578,10 +9766,10 @@ var storagePresignRouter = router({
 });
 
 // server/routers/chat.ts
-import { randomUUID as randomUUID4 } from "node:crypto";
-import { sql as sql20 } from "drizzle-orm";
+import { randomUUID as randomUUID6 } from "node:crypto";
+import { sql as sql23 } from "drizzle-orm";
 import { TRPCError as TRPCError16 } from "@trpc/server";
-import { z as z18 } from "zod";
+import { z as z20 } from "zod";
 
 // server/_core/aiProviderAdapter.ts
 var CIRCUIT_BREAKER_THRESHOLD = 3;
@@ -8629,7 +9817,7 @@ function latestUserMessage(request) {
   }
   return "";
 }
-async function callN8nRouter(request, correlationId2) {
+async function callN8nRouter(request, correlationId3) {
   const provider = "n8n";
   if (isCircuitOpen(provider)) throw new Error("CIRCUIT_OPEN:n8n");
   const task = latestUserMessage(request);
@@ -8642,7 +9830,7 @@ async function callN8nRouter(request, correlationId2) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        request_id: correlationId2,
+        request_id: correlationId3,
         task,
         data_classification: "INTERNAL_SANITIZED",
         approval_scope: "APPROVED_SANITIZED_AI_TASK"
@@ -8675,7 +9863,7 @@ async function callN8nRouter(request, correlationId2) {
     recordSuccess(provider);
     setProviderState(provider, "ACTIVE");
     return {
-      id: `hrb-n8n-${correlationId2}`,
+      id: `hrb-n8n-${correlationId3}`,
       object: "chat.completion",
       created: Math.floor(Date.now() / 1e3),
       model: "hrb-n8n-multi-provider",
@@ -8746,22 +9934,22 @@ async function callProvider(provider, apiKey, request) {
   }
 }
 async function hrbChatCompletion(request) {
-  const correlationId2 = generateCorrelationId();
+  const correlationId3 = generateCorrelationId();
   const startedAt = Date.now();
   if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true" || request.external_processing_approved !== true) {
-    throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId2}`);
+    throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId3}`);
   }
   let attempts = 0;
   try {
     attempts += 1;
-    const routed = await callN8nRouter(request, correlationId2);
+    const routed = await callN8nRouter(request, correlationId3);
     return {
       ...routed,
       _hrb: {
         provider_used: "n8n-router",
         attempts,
         latency_ms: Date.now() - startedAt,
-        correlation_id: correlationId2
+        correlation_id: correlationId3
       }
     };
   } catch {
@@ -8771,7 +9959,7 @@ async function hrbChatCompletion(request) {
   const deepseekKey = process.env.DEEPSEEK_API_KEY?.trim();
   if (openaiKey) providers.push({ name: "openai", key: openaiKey });
   if (deepseekKey) providers.push({ name: "deepseek", key: deepseekKey });
-  if (providers.length === 0) throw new Error(`AI_NOT_CONFIGURED:${correlationId2}`);
+  if (providers.length === 0) throw new Error(`AI_NOT_CONFIGURED:${correlationId3}`);
   for (const provider of providers) {
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       attempts += 1;
@@ -8784,7 +9972,7 @@ async function hrbChatCompletion(request) {
             provider_used: provider.name,
             attempts,
             latency_ms: Date.now() - startedAt,
-            correlation_id: correlationId2
+            correlation_id: correlationId3
           }
         };
       } catch (error) {
@@ -8793,14 +9981,14 @@ async function hrbChatCompletion(request) {
       }
     }
   }
-  throw new Error(`AI_UNAVAILABLE:${correlationId2}`);
+  throw new Error(`AI_UNAVAILABLE:${correlationId3}`);
 }
 function aiErrorToArabic(error) {
   const raw = String(error?.message ?? "");
-  const correlationId2 = raw.includes(":") ? raw.split(":").pop() || generateCorrelationId() : generateCorrelationId();
+  const correlationId3 = raw.includes(":") ? raw.split(":").pop() || generateCorrelationId() : generateCorrelationId();
   return {
     message: "\u062E\u062F\u0645\u0629 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u062D\u0627\u0644\u064A\u0627\u064B\u060C \u064A\u0631\u062C\u0649 \u0627\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0644\u0627\u062D\u0642\u0627\u064B.",
-    correlation_id: correlationId2
+    correlation_id: correlationId3
   };
 }
 
@@ -8814,7 +10002,7 @@ async function requireDb3() {
 }
 async function loadSession(tenantId, userId, sessionId) {
   const db = await requireDb3();
-  const result = await db.execute(sql20`
+  const result = await db.execute(sql23`
     SELECT role, content
     FROM chat_sessions
     WHERE tenant_id = ${tenantId}
@@ -8827,7 +10015,7 @@ async function loadSession(tenantId, userId, sessionId) {
 }
 async function saveMessage(input) {
   const db = await requireDb3();
-  await db.execute(sql20`
+  await db.execute(sql23`
     INSERT INTO chat_sessions
       (tenant_id, user_id, session_id, sector, role, content, provider, model,
        tokens_used, correlation_id, external_processing_consent_at, created_at)
@@ -8838,16 +10026,16 @@ async function saveMessage(input) {
   `);
 }
 var chatRouter = router({
-  send: admittedTenantProcedure.input(z18.object({
-    message: z18.string().trim().min(1).max(4e3),
-    sessionId: z18.string().min(1).max(64),
-    sector: z18.string().max(50).optional(),
-    allowExternalProcessing: z18.literal(true)
+  send: admittedTenantProcedure.input(z20.object({
+    message: z20.string().trim().min(1).max(4e3),
+    sessionId: z20.string().min(1).max(64),
+    sector: z20.string().max(50).optional(),
+    allowExternalProcessing: z20.literal(true)
   })).mutation(async ({ ctx, input }) => {
     const userId = ctx.user.id;
     await assertUserConsent(ctx.tenantId, userId, "ai_external_processing");
     assertExternalTextAllowed(input.message, input.allowExternalProcessing);
-    const correlationId2 = randomUUID4().replace(/-/g, "").slice(0, 16).toUpperCase();
+    const correlationId3 = randomUUID6().replace(/-/g, "").slice(0, 16).toUpperCase();
     const history = await loadSession(ctx.tenantId, userId, input.sessionId);
     const messages = [
       {
@@ -8873,7 +10061,7 @@ var chatRouter = router({
         sector: input.sector,
         role: "user",
         content: input.message,
-        correlationId: correlationId2
+        correlationId: correlationId3
       });
       await saveMessage({
         tenantId: ctx.tenantId,
@@ -8885,22 +10073,22 @@ var chatRouter = router({
         provider: result._hrb.provider_used,
         model: result.model,
         tokensUsed: result.usage?.total_tokens,
-        correlationId: correlationId2
+        correlationId: correlationId3
       });
-      return { reply, correlationId: correlationId2, status: "success", provider: result._hrb.provider_used };
+      return { reply, correlationId: correlationId3, status: "success", provider: result._hrb.provider_used };
     } catch (error) {
       const safe = aiErrorToArabic(error);
       return {
         reply: safe.message,
-        correlationId: safe.correlation_id || correlationId2,
+        correlationId: safe.correlation_id || correlationId3,
         status: "error",
         provider: "unavailable"
       };
     }
   }),
-  history: admittedTenantProcedure.input(z18.object({
-    sessionId: z18.string().min(1).max(64),
-    limit: z18.number().int().min(1).max(50).default(20)
+  history: admittedTenantProcedure.input(z20.object({
+    sessionId: z20.string().min(1).max(64),
+    limit: z20.number().int().min(1).max(50).default(20)
   })).query(async ({ ctx, input }) => {
     const messages = await loadSession(ctx.tenantId, ctx.user.id, input.sessionId);
     return { messages: messages.slice(-input.limit) };
@@ -8927,10 +10115,10 @@ var chatRouter = router({
 });
 
 // server/routers/apiKeys.ts
-import { z as z19 } from "zod";
+import { z as z21 } from "zod";
 import { TRPCError as TRPCError17 } from "@trpc/server";
-import { sql as sql21 } from "drizzle-orm";
-import { createHash as createHash6, createCipheriv as createCipheriv2, createDecipheriv as createDecipheriv2, randomBytes as randomBytes4, timingSafeEqual as timingSafeEqual2 } from "crypto";
+import { sql as sql24 } from "drizzle-orm";
+import { createHash as createHash8, createCipheriv as createCipheriv2, createDecipheriv as createDecipheriv2, randomBytes as randomBytes4, timingSafeEqual as timingSafeEqual2 } from "crypto";
 var ENCRYPTION_KEY_HEX = process.env.HRB_ENCRYPTION_KEY ?? "";
 function encryptionKey2() {
   if (!/^[0-9a-fA-F]{64}$/.test(ENCRYPTION_KEY_HEX)) {
@@ -8955,7 +10143,7 @@ function decryptAES256GCM(ciphertext) {
   return decipher.update(Buffer.from(encHex, "hex")).toString("utf8") + decipher.final("utf8");
 }
 function hashKey(key) {
-  return createHash6("sha256").update(key).digest("hex");
+  return createHash8("sha256").update(key).digest("hex");
 }
 function generateApiKey(prefix = "hrb") {
   return `${prefix}_${randomBytes4(24).toString("base64url")}`;
@@ -8969,7 +10157,7 @@ async function rows4(statement) {
   return result.rows ?? [];
 }
 async function audit4(tenantId, actorId, action, keyId, detail) {
-  await rows4(sql21`
+  await rows4(sql24`
     INSERT INTO audit_trail (tenant_id, actor_id, action, entity_type, entity_id, new_value)
     VALUES (${tenantId}, ${actorId}, ${action}, 'api_key', ${String(keyId)},
             ${detail ? JSON.stringify(detail) : null}::jsonb)`);
@@ -8986,7 +10174,7 @@ function normalizeScopes(value) {
 }
 async function ownedKey(id, tenantId) {
   const [row] = await rows4(
-    sql21`SELECT * FROM api_keys WHERE id = ${id} AND tenant_id = ${tenantId}`
+    sql24`SELECT * FROM api_keys WHERE id = ${id} AND tenant_id = ${tenantId}`
   );
   if (!row) {
     throw new TRPCError17({ code: "NOT_FOUND", message: "\u0627\u0644\u0645\u0641\u062A\u0627\u062D \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
@@ -9017,14 +10205,14 @@ function presentKey(k) {
 }
 var apiKeysRouter = router({
   /** Issues a key. The raw value is returned once and never stored recoverably. */
-  create: protectedProcedure.input(z19.object({
-    name: z19.string().min(1).max(128),
-    provider: z19.string().max(64).default("hrb-internal"),
-    environment: z19.enum(["production", "staging", "development"]).default("production"),
-    scopes: z19.array(z19.string().max(64)).default(["read"]),
-    rate_limit: z19.number().int().min(1).max(1e4).default(1e3),
-    expires_days: z19.number().int().min(1).max(3650).optional(),
-    external_key: z19.string().max(512).optional()
+  create: protectedProcedure.input(z21.object({
+    name: z21.string().min(1).max(128),
+    provider: z21.string().max(64).default("hrb-internal"),
+    environment: z21.enum(["production", "staging", "development"]).default("production"),
+    scopes: z21.array(z21.string().max(64)).default(["read"]),
+    rate_limit: z21.number().int().min(1).max(1e4).default(1e3),
+    expires_days: z21.number().int().min(1).max(3650).optional(),
+    external_key: z21.string().max(512).optional()
   })).mutation(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const actor = String(ctx.user?.id ?? "unknown");
@@ -9034,7 +10222,7 @@ var apiKeysRouter = router({
     const keyHash = hashKey(rawKey);
     const encryptedKey = input.external_key ? encryptAES256GCM(input.external_key) : null;
     const expiresAt = input.expires_days ? new Date(Date.now() + input.expires_days * 864e5).toISOString() : null;
-    const [row] = await rows4(sql21`
+    const [row] = await rows4(sql24`
         INSERT INTO api_keys
           (tenant_id, name, provider, environment, scopes, key_hash, key_prefix, key_hint,
            encrypted_key, rate_limit, is_active, expires_at, created_by, rotation_count)
@@ -9065,26 +10253,26 @@ var apiKeysRouter = router({
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const found = await rows4(
-      sql21`SELECT * FROM api_keys WHERE tenant_id = ${tenantId} ORDER BY created_at DESC`
+      sql24`SELECT * FROM api_keys WHERE tenant_id = ${tenantId} ORDER BY created_at DESC`
     );
     return found.map(presentKey);
   }),
   /** Revokes a key for every instance, because the state is in the database. */
-  disable: protectedProcedure.input(z19.object({ id: z19.string() })).mutation(async ({ input, ctx }) => {
+  disable: protectedProcedure.input(z21.object({ id: z21.string() })).mutation(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const key = await ownedKey(Number(input.id), tenantId);
-    await rows4(sql21`
+    await rows4(sql24`
         UPDATE api_keys SET is_active = false
         WHERE id = ${key.id} AND tenant_id = ${tenantId}`);
     await audit4(tenantId, String(ctx.user?.id), "API_KEY_DISABLE", key.id, { name: key.name });
     return { ok: true };
   }),
   /** Replaces the secret. The new hash is committed before the key is returned. */
-  rotate: protectedProcedure.input(z19.object({ id: z19.string() })).mutation(async ({ input, ctx }) => {
+  rotate: protectedProcedure.input(z21.object({ id: z21.string() })).mutation(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const key = await ownedKey(Number(input.id), tenantId);
     const newRawKey = generateApiKey();
-    const [updated] = await rows4(sql21`
+    const [updated] = await rows4(sql24`
         UPDATE api_keys
         SET key_hash = ${hashKey(newRawKey)},
             key_prefix = ${newRawKey.slice(0, 12)},
@@ -9106,7 +10294,7 @@ var apiKeysRouter = router({
     };
   }),
   /** Calls the provider with the stored secret to prove it still works. */
-  test: protectedProcedure.input(z19.object({ id: z19.string() })).mutation(async ({ input, ctx }) => {
+  test: protectedProcedure.input(z21.object({ id: z21.string() })).mutation(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const key = await ownedKey(Number(input.id), tenantId);
     if (!key.encrypted_key) {
@@ -9119,7 +10307,7 @@ var apiKeysRouter = router({
         headers: key.provider === "anthropic" ? { "x-api-key": rawKey, "anthropic-version": "2023-06-01" } : { Authorization: `Bearer ${rawKey}` },
         signal: AbortSignal.timeout(15e3)
       });
-      await rows4(sql21`
+      await rows4(sql24`
           UPDATE api_keys SET last_used_at = NOW()
           WHERE id = ${key.id} AND tenant_id = ${tenantId}`);
       await audit4(tenantId, String(ctx.user?.id), "API_KEY_TEST", key.id, {
@@ -9133,13 +10321,13 @@ var apiKeysRouter = router({
     }
   }),
   /** Audit history for the caller's keys, read from audit_trail. */
-  auditLog: protectedProcedure.input(z19.object({ key_id: z19.string().optional(), limit: z19.number().int().min(1).max(200).default(50) })).query(async ({ input, ctx }) => {
+  auditLog: protectedProcedure.input(z21.object({ key_id: z21.string().optional(), limit: z21.number().int().min(1).max(200).default(50) })).query(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const entries = input.key_id ? await rows4(sql21`
+    const entries = input.key_id ? await rows4(sql24`
             SELECT id, action, actor_id, entity_id, new_value, created_at
             FROM audit_trail
             WHERE tenant_id = ${tenantId} AND entity_type = 'api_key' AND entity_id = ${input.key_id}
-            ORDER BY created_at DESC LIMIT ${input.limit}`) : await rows4(sql21`
+            ORDER BY created_at DESC LIMIT ${input.limit}`) : await rows4(sql24`
             SELECT id, action, actor_id, entity_id, new_value, created_at
             FROM audit_trail
             WHERE tenant_id = ${tenantId} AND entity_type = 'api_key'
@@ -9159,10 +10347,10 @@ var apiKeysRouter = router({
    * Compared in constant time: a plain `===` on a hash leaks its bytes through
    * timing, which is enough to forge one given enough attempts.
    */
-  verify: protectedProcedure.input(z19.object({ key: z19.string().min(8).max(512) })).mutation(async ({ input, ctx }) => {
+  verify: protectedProcedure.input(z21.object({ key: z21.string().min(8).max(512) })).mutation(async ({ input, ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const presented = hashKey(input.key);
-    const candidates = await rows4(sql21`
+    const candidates = await rows4(sql24`
         SELECT * FROM api_keys
         WHERE tenant_id = ${tenantId} AND is_active = true
           AND (expires_at IS NULL OR expires_at > NOW())`);
@@ -9172,7 +10360,7 @@ var apiKeysRouter = router({
       return a.length === b.length && timingSafeEqual2(a, b);
     });
     if (!match) return { valid: false };
-    await rows4(sql21`UPDATE api_keys SET last_used_at = NOW() WHERE id = ${match.id}`);
+    await rows4(sql24`UPDATE api_keys SET last_used_at = NOW() WHERE id = ${match.id}`);
     return {
       valid: true,
       id: String(match.id),
@@ -9183,8 +10371,8 @@ var apiKeysRouter = router({
 });
 
 // server/routers/chartOfAccounts.ts
-import { z as z20 } from "zod";
-import { eq as eq9, and as and6, sql as sql22, desc as desc3 } from "drizzle-orm";
+import { z as z22 } from "zod";
+import { eq as eq10, and as and6, sql as sql25, desc as desc3 } from "drizzle-orm";
 
 // server/_core/tenantGuard.ts
 import { TRPCError as TRPCError18 } from "@trpc/server";
@@ -9242,15 +10430,15 @@ var SAUDI_TEMPLATE = [
 ];
 var chartOfAccountsRouter = router({
   // قائمة الحسابات
-  list: protectedProcedure.input(z20.object({
-    search: z20.string().default(""),
-    account_type: z20.enum(["asset", "liability", "equity", "revenue", "expense", "all"]).default("all")
+  list: protectedProcedure.input(z22.object({
+    search: z22.string().default(""),
+    account_type: z22.enum(["asset", "liability", "equity", "revenue", "expense", "all"]).default("all")
   })).query(async ({ input, ctx }) => {
     const db = await requireDb4();
     const tenantId = getTenantFromUser(ctx.user);
-    const conditions = [eq9(accounts.tenantId, tenantId)];
+    const conditions = [eq10(accounts.tenantId, tenantId)];
     if (input.account_type !== "all") {
-      conditions.push(eq9(accounts.type, input.account_type));
+      conditions.push(eq10(accounts.type, input.account_type));
     }
     const rows6 = await db.select().from(accounts).where(and6(...conditions));
     let filtered = rows6;
@@ -9261,16 +10449,16 @@ var chartOfAccountsRouter = router({
     return filtered.sort((a, b) => a.code.localeCompare(b.code));
   }),
   // إضافة حساب
-  create: protectedProcedure.input(z20.object({
-    code: z20.string().min(1).max(20),
-    name: z20.string().min(1).max(120),
-    type: z20.enum(["asset", "liability", "equity", "revenue", "expense"]),
-    parentId: z20.number().nullable().default(null),
-    category: z20.string().nullable().default(null)
+  create: protectedProcedure.input(z22.object({
+    code: z22.string().min(1).max(20),
+    name: z22.string().min(1).max(120),
+    type: z22.enum(["asset", "liability", "equity", "revenue", "expense"]),
+    parentId: z22.number().nullable().default(null),
+    category: z22.string().nullable().default(null)
   })).mutation(async ({ input, ctx }) => {
     const db = await requireDb4();
     const tenantId = getTenantFromUser(ctx.user);
-    const existing = await db.select({ id: accounts.id }).from(accounts).where(and6(eq9(accounts.tenantId, tenantId), eq9(accounts.code, input.code)));
+    const existing = await db.select({ id: accounts.id }).from(accounts).where(and6(eq10(accounts.tenantId, tenantId), eq10(accounts.code, input.code)));
     if (existing.length > 0) {
       throw new TRPCError19({ code: "CONFLICT", message: `\u0643\u0648\u062F \u0627\u0644\u062D\u0633\u0627\u0628 ${input.code} \u0645\u0648\u062C\u0648\u062F \u0645\u0633\u0628\u0642\u0627\u064B` });
     }
@@ -9288,23 +10476,23 @@ var chartOfAccountsRouter = router({
     return created;
   }),
   // أرشفة حساب (لا حذف — منع إذا عليه قيود)
-  archive: protectedProcedure.input(z20.object({ id: z20.number() })).mutation(async ({ input, ctx }) => {
+  archive: protectedProcedure.input(z22.object({ id: z22.number() })).mutation(async ({ input, ctx }) => {
     const db = await requireDb4();
     const tenantId = getTenantFromUser(ctx.user);
-    const [account] = await db.select().from(accounts).where(and6(eq9(accounts.id, input.id), eq9(accounts.tenantId, tenantId)));
+    const [account] = await db.select().from(accounts).where(and6(eq10(accounts.id, input.id), eq10(accounts.tenantId, tenantId)));
     if (!account) throw new TRPCError19({ code: "NOT_FOUND", message: "\u0627\u0644\u062D\u0633\u0627\u0628 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F" });
-    const hasLines = await db.select({ id: journalLines.id }).from(journalLines).where(eq9(journalLines.accountId, input.id)).limit(1);
+    const hasLines = await db.select({ id: journalLines.id }).from(journalLines).where(eq10(journalLines.accountId, input.id)).limit(1);
     if (hasLines.length > 0) {
       throw new TRPCError19({
         code: "PRECONDITION_FAILED",
         message: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0623\u0631\u0634\u0641\u0629 \u062D\u0633\u0627\u0628 \u0639\u0644\u064A\u0647 \u0642\u064A\u0648\u062F \u2014 \u0639\u0637\u0651\u0644 \u0627\u0644\u062A\u0631\u062D\u064A\u0644 \u0628\u062F\u0644\u0627\u064B \u0645\u0646 \u0630\u0644\u0643"
       });
     }
-    await db.update(accounts).set({ isActive: false }).where(and6(eq9(accounts.id, input.id), eq9(accounts.tenantId, tenantId)));
+    await db.update(accounts).set({ isActive: false }).where(and6(eq10(accounts.id, input.id), eq10(accounts.tenantId, tenantId)));
     return { ok: true };
   }),
   // تهيئة القالب السعودي (بموافقة صريحة — PostgreSQL transaction)
-  initSaudiTemplate: protectedProcedure.input(z20.object({ confirmed: z20.boolean(), preview: z20.boolean().default(false) })).mutation(async ({ input, ctx }) => {
+  initSaudiTemplate: protectedProcedure.input(z22.object({ confirmed: z22.boolean(), preview: z22.boolean().default(false) })).mutation(async ({ input, ctx }) => {
     if (input.preview) {
       return { preview: SAUDI_TEMPLATE, count: SAUDI_TEMPLATE.length };
     }
@@ -9314,7 +10502,7 @@ var chartOfAccountsRouter = router({
     const db = await requireDb4();
     const tenantId = getTenantFromUser(ctx.user);
     const createdBy = String(ctx.user?.id ?? "unknown");
-    const existing = await db.select({ id: accounts.id }).from(accounts).where(eq9(accounts.tenantId, tenantId)).limit(1);
+    const existing = await db.select({ id: accounts.id }).from(accounts).where(eq10(accounts.tenantId, tenantId)).limit(1);
     if (existing.length > 0) {
       throw new TRPCError19({
         code: "CONFLICT",
@@ -9353,11 +10541,11 @@ var chartOfAccountsRouter = router({
       accountId: journalLines.accountId,
       accountCode: journalLines.accountCode,
       accountName: journalLines.accountName,
-      totalDebit: sql22`COALESCE(SUM(${journalLines.debit}::numeric), 0)`,
-      totalCredit: sql22`COALESCE(SUM(${journalLines.credit}::numeric), 0)`
-    }).from(journalLines).innerJoin(journalEntries, eq9(journalLines.entryId, journalEntries.id)).where(and6(
-      eq9(journalEntries.tenantId, tenantId),
-      eq9(journalEntries.status, "posted")
+      totalDebit: sql25`COALESCE(SUM(${journalLines.debit}::numeric), 0)`,
+      totalCredit: sql25`COALESCE(SUM(${journalLines.credit}::numeric), 0)`
+    }).from(journalLines).innerJoin(journalEntries, eq10(journalLines.entryId, journalEntries.id)).where(and6(
+      eq10(journalEntries.tenantId, tenantId),
+      eq10(journalEntries.status, "posted")
     )).groupBy(journalLines.accountId, journalLines.accountCode, journalLines.accountName);
     const totalDebit = balances.reduce((s, b) => s + parseFloat(b.totalDebit), 0);
     const totalCredit = balances.reduce((s, b) => s + parseFloat(b.totalCredit), 0);
@@ -9377,15 +10565,15 @@ var chartOfAccountsRouter = router({
     };
   }),
   // إنشاء قيد محاسبي (PostgreSQL Transaction — Debit = Credit)
-  createJournalEntry: protectedProcedure.input(z20.object({
-    description: z20.string().min(1).max(500),
-    date: z20.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    reference: z20.string().max(60).optional(),
-    entries: z20.array(z20.object({
-      accountId: z20.number(),
-      debit: z20.number().min(0),
-      credit: z20.number().min(0),
-      description: z20.string().max(255).optional()
+  createJournalEntry: protectedProcedure.input(z22.object({
+    description: z22.string().min(1).max(500),
+    date: z22.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    reference: z22.string().max(60).optional(),
+    entries: z22.array(z22.object({
+      accountId: z22.number(),
+      debit: z22.number().min(0),
+      credit: z22.number().min(0),
+      description: z22.string().max(255).optional()
     })).min(2)
   })).mutation(async ({ input, ctx }) => {
     const db = await requireDb4();
@@ -9400,7 +10588,7 @@ var chartOfAccountsRouter = router({
       });
     }
     for (const entry2 of input.entries) {
-      const [account] = await db.select().from(accounts).where(and6(eq9(accounts.id, entry2.accountId), eq9(accounts.tenantId, tenantId)));
+      const [account] = await db.select().from(accounts).where(and6(eq10(accounts.id, entry2.accountId), eq10(accounts.tenantId, tenantId)));
       if (!account) {
         throw new TRPCError19({ code: "NOT_FOUND", message: `\u0627\u0644\u062D\u0633\u0627\u0628 ${entry2.accountId} \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F` });
       }
@@ -9408,8 +10596,8 @@ var chartOfAccountsRouter = router({
         throw new TRPCError19({ code: "PRECONDITION_FAILED", message: `\u0627\u0644\u062D\u0633\u0627\u0628 ${account.code} \u063A\u064A\u0631 \u0646\u0634\u0637` });
       }
     }
-    const count = await db.select({ c: sql22`COUNT(*)` }).from(journalEntries).where(eq9(journalEntries.tenantId, tenantId));
-    const entryNumber = `JE-${tenantId.substring(0, 6).toUpperCase()}-${String((count[0]?.c ?? 0) + 1).padStart(5, "0")}`;
+    const count2 = await db.select({ c: sql25`COUNT(*)` }).from(journalEntries).where(eq10(journalEntries.tenantId, tenantId));
+    const entryNumber = `JE-${tenantId.substring(0, 6).toUpperCase()}-${String((count2[0]?.c ?? 0) + 1).padStart(5, "0")}`;
     const now = Date.now();
     const [entry] = await db.insert(journalEntries).values({
       tenantId,
@@ -9426,7 +10614,7 @@ var chartOfAccountsRouter = router({
       postedAt: now
     }).returning();
     for (const line of input.entries) {
-      const [account] = await db.select().from(accounts).where(eq9(accounts.id, line.accountId));
+      const [account] = await db.select().from(accounts).where(eq10(accounts.id, line.accountId));
       await db.insert(journalLines).values({
         entryId: entry.id,
         accountId: line.accountId,
@@ -9438,7 +10626,7 @@ var chartOfAccountsRouter = router({
         createdAt: now
       });
       const balanceDelta = line.debit - line.credit;
-      await db.update(accounts).set({ balance: sql22`${accounts.balance}::numeric + ${balanceDelta}` }).where(eq9(accounts.id, line.accountId));
+      await db.update(accounts).set({ balance: sql25`${accounts.balance}::numeric + ${balanceDelta}` }).where(eq10(accounts.id, line.accountId));
     }
     return {
       ok: true,
@@ -9452,18 +10640,18 @@ var chartOfAccountsRouter = router({
     };
   }),
   // قائمة القيود
-  listJournalEntries: protectedProcedure.input(z20.object({ limit: z20.number().default(50) })).query(async ({ input, ctx }) => {
+  listJournalEntries: protectedProcedure.input(z22.object({ limit: z22.number().default(50) })).query(async ({ input, ctx }) => {
     const db = await requireDb4();
     const tenantId = getTenantFromUser(ctx.user);
-    return db.select().from(journalEntries).where(eq9(journalEntries.tenantId, tenantId)).orderBy(desc3(journalEntries.createdAt)).limit(input.limit);
+    return db.select().from(journalEntries).where(eq10(journalEntries.tenantId, tenantId)).orderBy(desc3(journalEntries.createdAt)).limit(input.limit);
   })
 });
 
 // server/routers/ownerAdmission.ts
-import { createHash as createHash7, randomUUID as randomUUID5 } from "node:crypto";
+import { createHash as createHash9, randomUUID as randomUUID7 } from "node:crypto";
 import { TRPCError as TRPCError20 } from "@trpc/server";
-import { sql as sql23 } from "drizzle-orm";
-import { z as z21 } from "zod";
+import { sql as sql26 } from "drizzle-orm";
+import { z as z23 } from "zod";
 var OWNER_PURPOSES = [
   "owner.data.read",
   "owner.data.write",
@@ -9477,9 +10665,9 @@ var DRAFT_SECTIONS = [
   "primary_contacts",
   "business_addresses"
 ];
-var ownerPurposeSchema = z21.enum(OWNER_PURPOSES);
-var draftSectionSchema = z21.enum(DRAFT_SECTIONS);
-var payloadSchema = z21.record(z21.string(), z21.unknown()).refine((value) => Buffer.byteLength(JSON.stringify(value), "utf8") <= 64 * 1024, {
+var ownerPurposeSchema = z23.enum(OWNER_PURPOSES);
+var draftSectionSchema = z23.enum(DRAFT_SECTIONS);
+var payloadSchema = z23.record(z23.string(), z23.unknown()).refine((value) => Buffer.byteLength(JSON.stringify(value), "utf8") <= 64 * 1024, {
   message: "\u062D\u062C\u0645 \u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0642\u0633\u0645 \u064A\u062A\u062C\u0627\u0648\u0632 64KB"
 });
 function requireDb5(db) {
@@ -9505,11 +10693,11 @@ function mapDraft(row) {
   };
 }
 function computeAuditHash2(prevHash, entry) {
-  return createHash7("sha256").update(JSON.stringify({ prevHash, ...entry })).digest("hex").slice(0, 64);
+  return createHash9("sha256").update(JSON.stringify({ prevHash, ...entry })).digest("hex").slice(0, 64);
 }
 async function appendAudit(tx, input) {
-  await tx.execute(sql23`SELECT pg_advisory_xact_lock(hashtext(${input.tenantId}))`);
-  const previous = await tx.execute(sql23`
+  await tx.execute(sql26`SELECT pg_advisory_xact_lock(hashtext(${input.tenantId}))`);
+  const previous = await tx.execute(sql26`
     SELECT hash_chain
       FROM audit_trail
      WHERE tenant_id = ${input.tenantId}
@@ -9528,7 +10716,7 @@ async function appendAudit(tx, input) {
     userId
   });
   const metadataJson = JSON.stringify(input.metadata ?? {});
-  await tx.execute(sql23`
+  await tx.execute(sql26`
     INSERT INTO audit_trail
       (tenant_id, actor_id, action, entity_type, entity_id, new_value, correlation_id, hash_chain)
     VALUES
@@ -9537,7 +10725,7 @@ async function appendAudit(tx, input) {
   `);
 }
 async function assertOwnerDataAdmission(db, tenantId, actorId, purpose) {
-  const result = await db.execute(sql23`
+  const result = await db.execute(sql26`
     SELECT admission_id::text, tenant_id, granted_to, purposes, legal_basis,
            version, created_at, expires_at
       FROM owner_data_admissions
@@ -9573,7 +10761,7 @@ function ownerAdmissionProcedure(purpose) {
 async function grantAdmission(db, input) {
   return db.transaction(async (tx) => {
     const purposeCsv = input.purposes.join(",");
-    const result = await tx.execute(sql23`
+    const result = await tx.execute(sql26`
       INSERT INTO owner_data_admissions
         (tenant_id, granted_by, granted_to, purposes, legal_basis, expires_at)
       VALUES
@@ -9592,7 +10780,7 @@ async function grantAdmission(db, input) {
       actorId: input.grantedBy,
       action: "owner_data_admission_granted",
       entityId: String(row.admission_id),
-      correlationId: `owner_${randomUUID5()}`,
+      correlationId: `owner_${randomUUID7()}`,
       metadata: {
         grantedTo: input.grantedTo,
         purposes: input.purposes,
@@ -9606,7 +10794,7 @@ async function grantAdmission(db, input) {
 var ownerAdmissionRouter = router({
   status: tenantProcedure.query(async ({ ctx }) => {
     const db = requireDb5(await getDb());
-    const result = await db.execute(sql23`
+    const result = await db.execute(sql26`
       SELECT admission_id::text, purposes, legal_basis, created_at, expires_at
         FROM owner_data_admissions
        WHERE tenant_id = ${ctx.tenantId}
@@ -9624,10 +10812,10 @@ var ownerAdmissionRouter = router({
     };
   }),
   /** No tenantId in the request body: it is derived from the signed session. */
-  grantSelf: platformOwnerProcedure.input(z21.object({
-    purposes: z21.array(ownerPurposeSchema).min(1).max(OWNER_PURPOSES.length).default([...OWNER_PURPOSES]),
-    ttlHours: z21.number().int().min(1).max(168).optional(),
-    legalBasis: z21.string().trim().min(3).max(160).default("owner_onboarding_authorization")
+  grantSelf: platformOwnerProcedure.input(z23.object({
+    purposes: z23.array(ownerPurposeSchema).min(1).max(OWNER_PURPOSES.length).default([...OWNER_PURPOSES]),
+    ttlHours: z23.number().int().min(1).max(168).optional(),
+    legalBasis: z23.string().trim().min(3).max(160).default("owner_onboarding_authorization")
   }).optional()).mutation(async ({ ctx, input }) => {
     const db = requireDb5(await getDb());
     const configuredTtl = input?.ttlHours ?? Number.parseInt(process.env.HRB_ADMISSION_DEFAULT_TTL_HOURS ?? "24", 10);
@@ -9649,15 +10837,15 @@ var ownerAdmissionRouter = router({
     };
   }),
   /** Explicit platform-owner administration. The target must be a member of the target tenant. */
-  grantUser: platformOwnerProcedure.input(z21.object({
-    tenantId: z21.string().trim().min(1).max(64),
-    userId: z21.number().int().positive(),
-    purposes: z21.array(ownerPurposeSchema).min(1).max(OWNER_PURPOSES.length).default([...OWNER_PURPOSES]),
-    ttlHours: z21.number().int().min(1).max(168).default(24),
-    legalBasis: z21.string().trim().min(3).max(160).default("owner_onboarding_authorization")
+  grantUser: platformOwnerProcedure.input(z23.object({
+    tenantId: z23.string().trim().min(1).max(64),
+    userId: z23.number().int().positive(),
+    purposes: z23.array(ownerPurposeSchema).min(1).max(OWNER_PURPOSES.length).default([...OWNER_PURPOSES]),
+    ttlHours: z23.number().int().min(1).max(168).default(24),
+    legalBasis: z23.string().trim().min(3).max(160).default("owner_onboarding_authorization")
   })).mutation(async ({ ctx, input }) => {
     const db = requireDb5(await getDb());
-    const membership = await db.execute(sql23`
+    const membership = await db.execute(sql26`
         SELECT id FROM users
          WHERE id = ${input.userId}
            AND tenant_id = ${input.tenantId}
@@ -9682,10 +10870,10 @@ var ownerAdmissionRouter = router({
       expiresAt: row.expires_at
     };
   }),
-  loadDraft: ownerAdmissionProcedure("owner.data.read").input(z21.object({ sectionKey: draftSectionSchema })).query(async ({ ctx, input }) => {
+  loadDraft: ownerAdmissionProcedure("owner.data.read").input(z23.object({ sectionKey: draftSectionSchema })).query(async ({ ctx, input }) => {
     const db = requireDb5(await getDb());
     return db.transaction(async (tx) => {
-      const result = await tx.execute(sql23`
+      const result = await tx.execute(sql26`
           SELECT draft_id::text, tenant_id, actor_id, section_key, payload,
                  version, created_at, updated_at, submitted_at
             FROM owner_onboarding_drafts
@@ -9700,7 +10888,7 @@ var ownerAdmissionRouter = router({
         actorId: Number(ctx.user.id),
         action: "owner_onboarding_draft_read",
         entityId: row ? String(row.draft_id) : null,
-        correlationId: `owner_${randomUUID5()}`,
+        correlationId: `owner_${randomUUID7()}`,
         metadata: { sectionKey: input.sectionKey, found: Boolean(row) }
       });
       return row ? mapDraft(row) : null;
@@ -9709,7 +10897,7 @@ var ownerAdmissionRouter = router({
   listDrafts: ownerAdmissionProcedure("owner.data.read").query(async ({ ctx }) => {
     const db = requireDb5(await getDb());
     return db.transaction(async (tx) => {
-      const result = await tx.execute(sql23`
+      const result = await tx.execute(sql26`
           SELECT draft_id::text, tenant_id, actor_id, section_key, payload,
                  version, created_at, updated_at, submitted_at
             FROM owner_onboarding_drafts
@@ -9722,20 +10910,20 @@ var ownerAdmissionRouter = router({
         tenantId: ctx.tenantId,
         actorId: Number(ctx.user.id),
         action: "owner_onboarding_drafts_listed",
-        correlationId: `owner_${randomUUID5()}`,
+        correlationId: `owner_${randomUUID7()}`,
         metadata: { count: drafts.length }
       });
       return drafts;
     });
   }),
-  saveDraft: ownerAdmissionProcedure("owner.data.write").input(z21.object({
+  saveDraft: ownerAdmissionProcedure("owner.data.write").input(z23.object({
     sectionKey: draftSectionSchema,
     payload: payloadSchema,
-    expectedVersion: z21.number().int().positive().optional()
+    expectedVersion: z23.number().int().positive().optional()
   })).mutation(async ({ ctx, input }) => {
     const db = requireDb5(await getDb());
     return db.transaction(async (tx) => {
-      const existingResult = await tx.execute(sql23`
+      const existingResult = await tx.execute(sql26`
           SELECT draft_id::text, version, submitted_at
             FROM owner_onboarding_drafts
            WHERE tenant_id = ${ctx.tenantId}
@@ -9760,7 +10948,7 @@ var ownerAdmissionRouter = router({
         throw new TRPCError20({ code: "CONFLICT", message: "\u0627\u0644\u0645\u0633\u0648\u062F\u0629 \u0627\u0644\u0645\u062A\u0648\u0642\u0639\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629\u061B \u0623\u0639\u062F \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0642\u0633\u0645 \u0642\u0628\u0644 \u0627\u0644\u062D\u0641\u0638" });
       }
       const payloadJson = JSON.stringify(input.payload);
-      const savedResult = existing ? await tx.execute(sql23`
+      const savedResult = existing ? await tx.execute(sql26`
               UPDATE owner_onboarding_drafts
                  SET payload = ${payloadJson}::jsonb, version = version + 1, updated_at = NOW()
                WHERE tenant_id = ${ctx.tenantId}
@@ -9768,7 +10956,7 @@ var ownerAdmissionRouter = router({
                  AND section_key = ${input.sectionKey}
                RETURNING draft_id::text, tenant_id, actor_id, section_key, payload,
                          version, created_at, updated_at, submitted_at
-            `) : await tx.execute(sql23`
+            `) : await tx.execute(sql26`
               INSERT INTO owner_onboarding_drafts (tenant_id, actor_id, section_key, payload)
               VALUES (${ctx.tenantId}, ${Number(ctx.user.id)}, ${input.sectionKey}, ${payloadJson}::jsonb)
               RETURNING draft_id::text, tenant_id, actor_id, section_key, payload,
@@ -9784,16 +10972,16 @@ var ownerAdmissionRouter = router({
         actorId: Number(ctx.user.id),
         action: "owner_onboarding_draft_saved",
         entityId: draft.draftId,
-        correlationId: `owner_${randomUUID5()}`,
+        correlationId: `owner_${randomUUID7()}`,
         metadata: { sectionKey: input.sectionKey, version: draft.version }
       });
       return draft;
     });
   }),
-  submitDraft: ownerAdmissionProcedure("owner.data.submit").input(z21.object({ sectionKey: draftSectionSchema, version: z21.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  submitDraft: ownerAdmissionProcedure("owner.data.submit").input(z23.object({ sectionKey: draftSectionSchema, version: z23.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const db = requireDb5(await getDb());
     return db.transaction(async (tx) => {
-      const result = await tx.execute(sql23`
+      const result = await tx.execute(sql26`
           UPDATE owner_onboarding_drafts
              SET submitted_at = NOW(), updated_at = NOW()
            WHERE tenant_id = ${ctx.tenantId}
@@ -9817,7 +11005,7 @@ var ownerAdmissionRouter = router({
         actorId: Number(ctx.user.id),
         action: "owner_onboarding_draft_submitted",
         entityId: draft.draftId,
-        correlationId: `owner_${randomUUID5()}`,
+        correlationId: `owner_${randomUUID7()}`,
         metadata: { sectionKey: input.sectionKey, version: draft.version }
       });
       return draft;
@@ -9826,10 +11014,10 @@ var ownerAdmissionRouter = router({
 });
 
 // server/routers/ingestionCore.ts
-import { createHash as createHash8, randomUUID as randomUUID6 } from "crypto";
+import { createHash as createHash10, randomUUID as randomUUID8 } from "crypto";
 import { TRPCError as TRPCError21 } from "@trpc/server";
-import { sql as sql24 } from "drizzle-orm";
-import { z as z22 } from "zod";
+import { sql as sql27 } from "drizzle-orm";
+import { z as z24 } from "zod";
 
 // server/ingestion/contracts/grocery.contract.ts
 var groceryContract = {
@@ -9956,6 +11144,82 @@ var sparePartsContract = {
   }
 };
 
+// server/ingestion/contracts/manufacturing.contract.ts
+var manufacturingProductContract = {
+  sectorCode: "MANUFACTURING",
+  version: 1,
+  entityType: "MANUFACTURING_PRODUCT",
+  requiredFields: ["sku", "name"],
+  mappingRules: [
+    { entityType: "MANUFACTURING_PRODUCT", sourceField: "sku", targetField: "sku", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "MANUFACTURING_PRODUCT", sourceField: "name", targetField: "name", transformCode: "TRIM", isRequired: true },
+    { entityType: "MANUFACTURING_PRODUCT", sourceField: "category", targetField: "category", transformCode: "TRIM" },
+    { entityType: "MANUFACTURING_PRODUCT", sourceField: "unit", targetField: "unit", transformCode: "LOWERCASE" }
+  ],
+  canonicalWrite: {
+    targetEntityType: "MANUFACTURING_PRODUCT",
+    table: "manufacturing_products",
+    columns: ["tenant_id", "sku", "name", "category", "unit"]
+  }
+};
+var productionBatchContract = {
+  sectorCode: "MANUFACTURING",
+  version: 1,
+  entityType: "PRODUCTION_BATCH",
+  requiredFields: ["batchCode", "productSku"],
+  mappingRules: [
+    { entityType: "PRODUCTION_BATCH", sourceField: "batchCode", targetField: "batchCode", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "PRODUCTION_BATCH", sourceField: "productSku", targetField: "productSku", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "PRODUCTION_BATCH", sourceField: "plannedQuantity", targetField: "plannedQuantity", transformCode: "NUMBER" },
+    { entityType: "PRODUCTION_BATCH", sourceField: "producedQuantity", targetField: "producedQuantity", transformCode: "NUMBER" },
+    { entityType: "PRODUCTION_BATCH", sourceField: "status", targetField: "status", transformCode: "UPPERCASE" }
+  ],
+  canonicalWrite: {
+    targetEntityType: "PRODUCTION_BATCH",
+    table: "production_batches",
+    columns: ["tenant_id", "batch_code", "product_id", "planned_quantity", "produced_quantity", "status"]
+  }
+};
+
+// server/ingestion/contracts/agriculture.contract.ts
+var farmFieldContract = {
+  sectorCode: "AGRICULTURE",
+  version: 1,
+  entityType: "FARM_FIELD",
+  requiredFields: ["fieldCode", "name"],
+  mappingRules: [
+    { entityType: "FARM_FIELD", sourceField: "fieldCode", targetField: "fieldCode", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "FARM_FIELD", sourceField: "name", targetField: "name", transformCode: "TRIM", isRequired: true },
+    { entityType: "FARM_FIELD", sourceField: "region", targetField: "region", transformCode: "TRIM" },
+    { entityType: "FARM_FIELD", sourceField: "areaHectares", targetField: "areaHectares", transformCode: "NUMBER" },
+    { entityType: "FARM_FIELD", sourceField: "irrigationType", targetField: "irrigationType", transformCode: "UPPERCASE" }
+  ],
+  canonicalWrite: {
+    targetEntityType: "FARM_FIELD",
+    table: "farm_fields",
+    columns: ["tenant_id", "field_code", "name", "region", "area_hectares", "irrigation_type"]
+  }
+};
+var cropCycleContract = {
+  sectorCode: "AGRICULTURE",
+  version: 1,
+  entityType: "CROP_CYCLE",
+  requiredFields: ["cycleCode", "fieldCode", "cropType", "cultivationMode"],
+  mappingRules: [
+    { entityType: "CROP_CYCLE", sourceField: "cycleCode", targetField: "cycleCode", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "CROP_CYCLE", sourceField: "fieldCode", targetField: "fieldCode", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "CROP_CYCLE", sourceField: "cropType", targetField: "cropType", transformCode: "TRIM", isRequired: true },
+    { entityType: "CROP_CYCLE", sourceField: "cultivationMode", targetField: "cultivationMode", transformCode: "UPPERCASE", isRequired: true },
+    { entityType: "CROP_CYCLE", sourceField: "plantedAt", targetField: "plantedAt", transformCode: "TRIM" },
+    { entityType: "CROP_CYCLE", sourceField: "expectedHarvestAt", targetField: "expectedHarvestAt", transformCode: "TRIM" }
+  ],
+  canonicalWrite: {
+    targetEntityType: "CROP_CYCLE",
+    table: "crop_cycles",
+    columns: ["tenant_id", "cycle_code", "field_id", "crop_type", "cultivation_mode", "planted_at", "expected_harvest_at"]
+  }
+};
+
 // server/ingestion/contracts/types.ts
 function requireString(value, field) {
   if (typeof value !== "string" || !value.trim()) throw new Error(`REQUIRED_${field}`);
@@ -9983,25 +11247,30 @@ function optionalFiniteNumber(value, field) {
 var contracts = {
   SPARE_PARTS: [sparePartsContract],
   GROCERY: [groceryContract, groceryPaymentContract],
-  LOGISTICS: [logisticsContract, tripEventContract, coldChainProfileContract, deliveryEvidenceContract]
+  LOGISTICS: [logisticsContract, tripEventContract, coldChainProfileContract, deliveryEvidenceContract],
+  MANUFACTURING: [manufacturingProductContract, productionBatchContract],
+  AGRICULTURE: [farmFieldContract, cropCycleContract]
 };
 function contractForEntity(sectorCode, entityType) {
   const contract = contracts[sectorCode].find((candidate) => candidate.entityType === entityType);
   if (!contract) throw new Error(`UNSUPPORTED_ENTITY_TYPE:${sectorCode}:${entityType}`);
   return contract;
 }
+function sectorContracts(sectorCode) {
+  return sectorCode ? contracts[sectorCode] : Object.values(contracts).flat();
+}
 
 // server/routers/ingestionCore.ts
-var SECTORS = ["SPARE_PARTS", "GROCERY", "LOGISTICS"];
+var SECTORS = ["SPARE_PARTS", "GROCERY", "LOGISTICS", "MANUFACTURING", "AGRICULTURE"];
 var MAX_STAGE_RECORDS = 1e3;
 var MAX_PAYLOAD_BYTES = 256 * 1024;
-function stableJson(value) {
+function stableJson2(value) {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stableJson).join(",")}]`;
-  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson(value[key])}`).join(",")}}`;
+  if (Array.isArray(value)) return `[${value.map(stableJson2).join(",")}]`;
+  return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableJson2(value[key])}`).join(",")}}`;
 }
-function sha256(value) {
-  return createHash8("sha256").update(stableJson(value)).digest("hex");
+function sha2562(value) {
+  return createHash10("sha256").update(stableJson2(value)).digest("hex");
 }
 function requireOwner2(ctx) {
   if (!ctx.user || ctx.user.role !== "admin") {
@@ -10016,11 +11285,11 @@ async function rows5(statement) {
   return result.rows ?? [];
 }
 async function audit5(tenantId, batchId, actorId, action, detail) {
-  await rows5(sql24`INSERT INTO intake_audit_log (tenant_id, batch_id, action, actor_id, correlation_id, detail)
-    VALUES (${tenantId}, ${batchId}, ${action}, ${actorId}, ${randomUUID6()}, ${JSON.stringify(detail)}::jsonb)`);
+  await rows5(sql27`INSERT INTO intake_audit_log (tenant_id, batch_id, action, actor_id, correlation_id, detail)
+    VALUES (${tenantId}, ${batchId}, ${action}, ${actorId}, ${randomUUID8()}, ${JSON.stringify(detail)}::jsonb)`);
 }
 async function getBatch(tenantId, batchId) {
-  const found = await rows5(sql24`SELECT * FROM intake_batches WHERE tenant_id = ${tenantId} AND batch_id = ${batchId}`);
+  const found = await rows5(sql27`SELECT * FROM intake_batches WHERE tenant_id = ${tenantId} AND batch_id = ${batchId}`);
   if (!found[0]) throw new TRPCError21({ code: "NOT_FOUND", message: "BATCH_NOT_FOUND" });
   return found[0];
 }
@@ -10035,12 +11304,12 @@ async function insertCanonicalRecord(tenantId, contract, record) {
       const quantity = requireNonNegativeInteger(payload.quantity, "quantity");
       const costPrice = optionalNumber(payload.costPrice, "costPrice");
       const sellPrice = optionalNumber(payload.sellPrice, "sellPrice");
-      const inserted2 = await tx.execute(sql24`INSERT INTO spare_parts (tenant_id, sku, name, quantity, barcode, brand, category, cost_price, sell_price)
+      const inserted2 = await tx.execute(sql27`INSERT INTO spare_parts (tenant_id, sku, name, quantity, barcode, brand, category, cost_price, sell_price)
         VALUES (${tenantId}, ${sku}, ${name}, ${quantity}, ${typeof payload.barcode === "string" ? payload.barcode : null}, ${typeof payload.brand === "string" ? payload.brand : null}, ${typeof payload.category === "string" ? payload.category : null}, ${costPrice}, ${sellPrice})
         ON CONFLICT (tenant_id, sku) DO NOTHING RETURNING id`);
       const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
       if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-      const existing2 = await tx.execute(sql24`SELECT id FROM spare_parts WHERE tenant_id = ${tenantId} AND sku = ${sku}`);
+      const existing2 = await tx.execute(sql27`SELECT id FROM spare_parts WHERE tenant_id = ${tenantId} AND sku = ${sku}`);
       return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
     if (contract.canonicalWrite.table === "grocery_items") {
@@ -10049,30 +11318,30 @@ async function insertCanonicalRecord(tenantId, contract, record) {
       const quantity = requireNonNegativeInteger(payload.quantity, "quantity");
       const costPrice = optionalNumber(payload.costPrice, "costPrice");
       const sellPrice = optionalNumber(payload.sellPrice, "sellPrice");
-      const inserted2 = await tx.execute(sql24`INSERT INTO grocery_items (tenant_id, barcode, name, quantity, unit, category, batch_number, expiry_date, cost_price, sell_price)
+      const inserted2 = await tx.execute(sql27`INSERT INTO grocery_items (tenant_id, barcode, name, quantity, unit, category, batch_number, expiry_date, cost_price, sell_price)
         VALUES (${tenantId}, ${barcode}, ${name}, ${quantity}, ${typeof payload.unit === "string" ? payload.unit : "piece"}, ${typeof payload.category === "string" ? payload.category : null}, ${typeof payload.batchNumber === "string" ? payload.batchNumber : null}, ${typeof payload.expiryDate === "string" ? payload.expiryDate : null}, ${costPrice}, ${sellPrice})
         ON CONFLICT (tenant_id, barcode) DO NOTHING RETURNING id`);
       const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
       if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-      const existing2 = await tx.execute(sql24`SELECT id FROM grocery_items WHERE tenant_id = ${tenantId} AND barcode = ${barcode}`);
+      const existing2 = await tx.execute(sql27`SELECT id FROM grocery_items WHERE tenant_id = ${tenantId} AND barcode = ${barcode}`);
       return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
     if (contract.canonicalWrite.table === "trip_events") {
       const eventType = requireString(payload.eventType, "eventType").toUpperCase();
       const occurredAt = optionalNumber(payload.occurredAt, "occurredAt");
       if (occurredAt === null) throw new Error("REQUIRED_occurredAt");
-      const inserted2 = await tx.execute(sql24`INSERT INTO trip_events (tenant_id, trip_id, shipment_id, event_type, event_code, occurred_at)
+      const inserted2 = await tx.execute(sql27`INSERT INTO trip_events (tenant_id, trip_id, shipment_id, event_type, event_code, occurred_at)
         VALUES (${tenantId}, ${payload.tripId === void 0 ? null : requireNonNegativeInteger(payload.tripId, "tripId")}, ${payload.shipmentId === void 0 ? null : requireNonNegativeInteger(payload.shipmentId, "shipmentId")}, ${eventType}, ${typeof payload.eventCode === "string" ? payload.eventCode : null}, ${occurredAt}) RETURNING id`);
       return { targetId: Number(inserted2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
     }
     if (contract.canonicalWrite.table === "cold_chain_profiles") {
       const shipmentId = requireNonNegativeInteger(payload.shipmentId, "shipmentId");
-      const inserted2 = await tx.execute(sql24`INSERT INTO cold_chain_profiles (tenant_id, shipment_id, min_temperature_c, max_temperature_c, monitoring_required, sensor_reference)
+      const inserted2 = await tx.execute(sql27`INSERT INTO cold_chain_profiles (tenant_id, shipment_id, min_temperature_c, max_temperature_c, monitoring_required, sensor_reference)
         VALUES (${tenantId}, ${shipmentId}, ${optionalFiniteNumber(payload.minTemperatureC, "minTemperatureC")}, ${optionalFiniteNumber(payload.maxTemperatureC, "maxTemperatureC")}, ${Boolean(payload.monitoringRequired)}, ${typeof payload.sensorReference === "string" ? payload.sensorReference : null})
         ON CONFLICT (tenant_id, shipment_id) DO NOTHING RETURNING id`);
       const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
       if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-      const existing2 = await tx.execute(sql24`SELECT id FROM cold_chain_profiles WHERE tenant_id = ${tenantId} AND shipment_id = ${shipmentId}`);
+      const existing2 = await tx.execute(sql27`SELECT id FROM cold_chain_profiles WHERE tenant_id = ${tenantId} AND shipment_id = ${shipmentId}`);
       return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
     if (contract.canonicalWrite.table === "delivery_evidence") {
@@ -10081,11 +11350,11 @@ async function insertCanonicalRecord(tenantId, contract, record) {
       const evidenceReference = requireString(payload.evidenceReference, "evidenceReference");
       const capturedAt = optionalNumber(payload.capturedAt, "capturedAt");
       if (capturedAt === null) throw new Error("REQUIRED_capturedAt");
-      const inserted2 = await tx.execute(sql24`INSERT INTO delivery_evidence (tenant_id, shipment_id, evidence_type, evidence_reference, captured_at)
+      const inserted2 = await tx.execute(sql27`INSERT INTO delivery_evidence (tenant_id, shipment_id, evidence_type, evidence_reference, captured_at)
         VALUES (${tenantId}, ${shipmentId}, ${evidenceType}, ${evidenceReference}, ${capturedAt}) ON CONFLICT (tenant_id, evidence_reference) DO NOTHING RETURNING id`);
       const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
       if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-      const existing2 = await tx.execute(sql24`SELECT id FROM delivery_evidence WHERE tenant_id = ${tenantId} AND evidence_reference = ${evidenceReference}`);
+      const existing2 = await tx.execute(sql27`SELECT id FROM delivery_evidence WHERE tenant_id = ${tenantId} AND evidence_reference = ${evidenceReference}`);
       return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
     if (contract.canonicalWrite.table === "payments") {
@@ -10094,11 +11363,67 @@ async function insertCanonicalRecord(tenantId, contract, record) {
       if (amount === null) throw new Error("REQUIRED_amount");
       const paymentMethod = requireString(payload.paymentMethod, "paymentMethod").toUpperCase();
       const paymentStatus = typeof payload.paymentStatus === "string" ? payload.paymentStatus.toUpperCase() : "PENDING";
-      const inserted2 = await tx.execute(sql24`INSERT INTO payments (tenant_id, external_id, amount, payment_method, payment_status, paid_at, reference_number)
+      const inserted2 = await tx.execute(sql27`INSERT INTO payments (tenant_id, external_id, amount, payment_method, payment_status, paid_at, reference_number)
         VALUES (${tenantId}, ${externalId}, ${amount}, ${paymentMethod}, ${paymentStatus}, ${payload.paidAt === void 0 ? null : optionalNumber(payload.paidAt, "paidAt")}, ${typeof payload.referenceNumber === "string" ? payload.referenceNumber : null}) ON CONFLICT (tenant_id, external_id) DO NOTHING RETURNING id`);
       const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
       if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-      const existing2 = await tx.execute(sql24`SELECT id FROM payments WHERE tenant_id = ${tenantId} AND external_id = ${externalId}`);
+      const existing2 = await tx.execute(sql27`SELECT id FROM payments WHERE tenant_id = ${tenantId} AND external_id = ${externalId}`);
+      return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === "manufacturing_products") {
+      const sku = requireString(payload.sku, "sku").toUpperCase();
+      const name = requireString(payload.name, "name");
+      const inserted2 = await tx.execute(sql27`INSERT INTO manufacturing_products (tenant_id, sku, name, category, unit)
+        VALUES (${tenantId}, ${sku}, ${name}, ${typeof payload.category === "string" ? payload.category : null}, ${typeof payload.unit === "string" ? payload.unit : "piece"})
+        ON CONFLICT (tenant_id, sku) DO NOTHING RETURNING id`);
+      const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
+      if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing2 = await tx.execute(sql27`SELECT id FROM manufacturing_products WHERE tenant_id = ${tenantId} AND sku = ${sku}`);
+      return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === "production_batches") {
+      const batchCode = requireString(payload.batchCode, "batchCode").toUpperCase();
+      const productSku = requireString(payload.productSku, "productSku").toUpperCase();
+      const product = await tx.execute(sql27`SELECT id FROM manufacturing_products WHERE tenant_id = ${tenantId} AND sku = ${productSku} LIMIT 1`);
+      const productId = Number(product.rows[0]?.id ?? 0);
+      if (!productId) throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "MANUFACTURING_PRODUCT_REFERENCE_NOT_FOUND" });
+      const status = typeof payload.status === "string" ? payload.status.toUpperCase() : "PLANNED";
+      if (!["PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"].includes(status)) throw new Error("INVALID_status");
+      const inserted2 = await tx.execute(sql27`INSERT INTO production_batches (tenant_id, batch_code, product_id, planned_quantity, produced_quantity, status)
+        VALUES (${tenantId}, ${batchCode}, ${productId}, ${optionalNumber(payload.plannedQuantity, "plannedQuantity")}, ${optionalNumber(payload.producedQuantity, "producedQuantity")}, ${status})
+        ON CONFLICT (tenant_id, batch_code) DO NOTHING RETURNING id`);
+      const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
+      if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing2 = await tx.execute(sql27`SELECT id FROM production_batches WHERE tenant_id = ${tenantId} AND batch_code = ${batchCode}`);
+      return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === "farm_fields") {
+      const fieldCode = requireString(payload.fieldCode, "fieldCode").toUpperCase();
+      const name = requireString(payload.name, "name");
+      const irrigationType = typeof payload.irrigationType === "string" ? payload.irrigationType.toUpperCase() : null;
+      if (irrigationType && !["PIVOT", "DRIP", "FLOOD", "OTHER"].includes(irrigationType)) throw new Error("INVALID_irrigationType");
+      const inserted2 = await tx.execute(sql27`INSERT INTO farm_fields (tenant_id, field_code, name, region, area_hectares, irrigation_type)
+        VALUES (${tenantId}, ${fieldCode}, ${name}, ${typeof payload.region === "string" ? payload.region : null}, ${optionalNumber(payload.areaHectares, "areaHectares")}, ${irrigationType})
+        ON CONFLICT (tenant_id, field_code) DO NOTHING RETURNING id`);
+      const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
+      if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing2 = await tx.execute(sql27`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode}`);
+      return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
+    }
+    if (contract.canonicalWrite.table === "crop_cycles") {
+      const cycleCode = requireString(payload.cycleCode, "cycleCode").toUpperCase();
+      const fieldCode = requireString(payload.fieldCode, "fieldCode").toUpperCase();
+      const field = await tx.execute(sql27`SELECT id FROM farm_fields WHERE tenant_id = ${tenantId} AND field_code = ${fieldCode} LIMIT 1`);
+      const fieldId = Number(field.rows[0]?.id ?? 0);
+      if (!fieldId) throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "FARM_FIELD_REFERENCE_NOT_FOUND" });
+      const cultivationMode = requireString(payload.cultivationMode, "cultivationMode").toUpperCase();
+      if (!["CONTINUOUS", "SEASONAL"].includes(cultivationMode)) throw new Error("INVALID_cultivationMode");
+      const inserted2 = await tx.execute(sql27`INSERT INTO crop_cycles (tenant_id, cycle_code, field_id, crop_type, cultivation_mode, planted_at, expected_harvest_at)
+        VALUES (${tenantId}, ${cycleCode}, ${fieldId}, ${requireString(payload.cropType, "cropType")}, ${cultivationMode}, ${typeof payload.plantedAt === "string" ? payload.plantedAt : null}, ${typeof payload.expectedHarvestAt === "string" ? payload.expectedHarvestAt : null})
+        ON CONFLICT (tenant_id, cycle_code) DO NOTHING RETURNING id`);
+      const targetId2 = Number(inserted2.rows[0]?.id ?? 0);
+      if (targetId2) return { targetId: targetId2, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
+      const existing2 = await tx.execute(sql27`SELECT id FROM crop_cycles WHERE tenant_id = ${tenantId} AND cycle_code = ${cycleCode}`);
       return { targetId: Number(existing2.rows[0]?.id), targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
     }
     const trackingNumber = requireString(payload.trackingNumber, "trackingNumber").toUpperCase();
@@ -10107,12 +11432,12 @@ async function insertCanonicalRecord(tenantId, contract, record) {
     const weight = optionalNumber(payload.weight, "weight");
     const value = optionalNumber(payload.value, "value");
     const piecesCount = payload.piecesCount === void 0 || payload.piecesCount === null ? null : requireNonNegativeInteger(payload.piecesCount, "piecesCount");
-    const inserted = await tx.execute(sql24`INSERT INTO shipments (tenant_id, trackingnumber, origin_city, destination_city, cargo_type, cargo_description, weight, value, pieces_count, status)
+    const inserted = await tx.execute(sql27`INSERT INTO shipments (tenant_id, trackingnumber, origin_city, destination_city, cargo_type, cargo_description, weight, value, pieces_count, status)
       VALUES (${tenantId}, ${trackingNumber}, ${originCity}, ${destinationCity}, ${typeof payload.cargoType === "string" ? payload.cargoType : null}, ${typeof payload.cargoDescription === "string" ? payload.cargoDescription : null}, ${weight}, ${value}, ${piecesCount}, 'draft')
       ON CONFLICT DO NOTHING RETURNING id`);
     const targetId = Number(inserted.rows[0]?.id ?? 0);
     if (targetId) return { targetId, targetEntityType: contract.canonicalWrite.targetEntityType, created: true };
-    const existing = await tx.execute(sql24`SELECT id FROM shipments WHERE tenant_id = ${tenantId} AND trackingnumber = ${trackingNumber}`);
+    const existing = await tx.execute(sql27`SELECT id FROM shipments WHERE tenant_id = ${tenantId} AND trackingnumber = ${trackingNumber}`);
     const existingId = Number(existing.rows[0]?.id ?? 0);
     if (!existingId) throw new TRPCError21({ code: "CONFLICT", message: "TRACKING_NUMBER_GLOBAL_COLLISION" });
     return { targetId: existingId, targetEntityType: contract.canonicalWrite.targetEntityType, created: false };
@@ -10121,36 +11446,36 @@ async function insertCanonicalRecord(tenantId, contract, record) {
 async function deleteCanonicalRecord(tenantId, targetEntityType, targetId) {
   const db = await getDb();
   if (!db) throw new TRPCError21({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
-  const result = targetEntityType === "SPARE_PART" ? await db.execute(sql24`DELETE FROM spare_parts WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "GROCERY_ITEM" ? await db.execute(sql24`DELETE FROM grocery_items WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "TRIP_EVENT" ? await db.execute(sql24`DELETE FROM trip_events WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "COLD_CHAIN_PROFILE" ? await db.execute(sql24`DELETE FROM cold_chain_profiles WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "DELIVERY_EVIDENCE" ? await db.execute(sql24`DELETE FROM delivery_evidence WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "PAYMENT" ? await db.execute(sql24`DELETE FROM payments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "SHIPMENT" ? await db.execute(sql24`DELETE FROM shipments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : (() => {
+  const result = targetEntityType === "SPARE_PART" ? await db.execute(sql27`DELETE FROM spare_parts WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "GROCERY_ITEM" ? await db.execute(sql27`DELETE FROM grocery_items WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "TRIP_EVENT" ? await db.execute(sql27`DELETE FROM trip_events WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "COLD_CHAIN_PROFILE" ? await db.execute(sql27`DELETE FROM cold_chain_profiles WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "DELIVERY_EVIDENCE" ? await db.execute(sql27`DELETE FROM delivery_evidence WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "PAYMENT" ? await db.execute(sql27`DELETE FROM payments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "MANUFACTURING_PRODUCT" ? await db.execute(sql27`DELETE FROM manufacturing_products WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "PRODUCTION_BATCH" ? await db.execute(sql27`DELETE FROM production_batches WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "FARM_FIELD" ? await db.execute(sql27`DELETE FROM farm_fields WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "CROP_CYCLE" ? await db.execute(sql27`DELETE FROM crop_cycles WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : targetEntityType === "SHIPMENT" ? await db.execute(sql27`DELETE FROM shipments WHERE tenant_id = ${tenantId} AND id = ${targetId} RETURNING id`) : (() => {
     throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "UNKNOWN_CANONICAL_ENTITY" });
   })();
   return Boolean(result.rows[0]?.id);
 }
-var stageRecordSchema = z22.object({
-  recordOrdinal: z22.number().int().positive(),
-  externalId: z22.string().trim().min(1).max(255),
-  entityType: z22.string().trim().min(1).max(64),
-  rawPayload: z22.record(z22.string(), z22.unknown()),
-  provenance: z22.record(z22.string(), z22.unknown()).optional()
+var stageRecordSchema = z24.object({
+  recordOrdinal: z24.number().int().positive(),
+  externalId: z24.string().trim().min(1).max(255),
+  entityType: z24.string().trim().min(1).max(64),
+  rawPayload: z24.record(z24.string(), z24.unknown()),
+  provenance: z24.record(z24.string(), z24.unknown()).optional()
 });
 var ingestionCoreRouter = router({
-  startBatch: protectedProcedure.input(z22.object({
-    sourceId: z22.string().trim().min(1).max(128),
-    sourceVersion: z22.number().int().positive().optional(),
-    sectorCode: z22.enum(SECTORS),
-    mappingVersion: z22.number().int().positive().default(1),
-    expectedRecordCount: z22.number().int().nonnegative().max(1e6).optional(),
-    sourceChecksum: z22.string().regex(/^[a-f0-9]{64}$/i).optional()
+  startBatch: protectedProcedure.input(z24.object({
+    sourceId: z24.string().trim().min(1).max(128),
+    sourceVersion: z24.number().int().positive().optional(),
+    sectorCode: z24.enum(SECTORS),
+    mappingVersion: z24.number().int().positive().default(1),
+    expectedRecordCount: z24.number().int().nonnegative().max(1e6).optional(),
+    sourceChecksum: z24.string().regex(/^[a-f0-9]{64}$/i).optional()
   })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
-    const batchId = `INTK-${randomUUID6()}`;
-    await rows5(sql24`INSERT INTO intake_batches (batch_id, tenant_id, source_id, source_version, sector_code, status, mapping_version, source_checksum, expected_record_count, created_by, checkpoint)
+    const batchId = `INTK-${randomUUID8()}`;
+    await rows5(sql27`INSERT INTO intake_batches (batch_id, tenant_id, source_id, source_version, sector_code, status, mapping_version, source_checksum, expected_record_count, created_by, checkpoint)
         VALUES (${batchId}, ${tenantId}, ${input.sourceId}, ${input.sourceVersion ?? null}, ${input.sectorCode}, 'DISCOVERED', ${input.mappingVersion}, ${input.sourceChecksum ?? null}, ${input.expectedRecordCount ?? null}, ${user.id}, ${JSON.stringify({ lastOrdinal: 0, state: "DISCOVERED" })}::jsonb)`);
     await audit5(tenantId, batchId, user.id, "BATCH_STARTED", { sectorCode: input.sectorCode, sourceId: input.sourceId, mappingVersion: input.mappingVersion });
     return { batchId, status: "DISCOVERED", sectorCode: input.sectorCode };
   }),
-  stageRecords: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96), records: z22.array(stageRecordSchema).min(1).max(MAX_STAGE_RECORDS) })).mutation(async ({ ctx, input }) => {
+  stageRecords: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96), records: z24.array(stageRecordSchema).min(1).max(MAX_STAGE_RECORDS) })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
@@ -10163,7 +11488,7 @@ var ingestionCoreRouter = router({
       if (ordinalSet.has(record.recordOrdinal) || externalSet.has(record.externalId)) {
         throw new TRPCError21({ code: "BAD_REQUEST", message: "DUPLICATE_RECORD_IN_REQUEST" });
       }
-      const bytes = Buffer.byteLength(stableJson(record.rawPayload));
+      const bytes = Buffer.byteLength(stableJson2(record.rawPayload));
       if (bytes > MAX_PAYLOAD_BYTES) throw new TRPCError21({ code: "PAYLOAD_TOO_LARGE", message: "STAGING_RECORD_TOO_LARGE" });
       ordinalSet.add(record.recordOrdinal);
       externalSet.add(record.externalId);
@@ -10171,8 +11496,8 @@ var ingestionCoreRouter = router({
     let staged = 0;
     let idempotent = 0;
     for (const record of input.records) {
-      const checksum = sha256(record.rawPayload);
-      const existing = await rows5(sql24`SELECT checksum, status FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND external_id = ${record.externalId}`);
+      const checksum = sha2562(record.rawPayload);
+      const existing = await rows5(sql27`SELECT checksum, status FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND external_id = ${record.externalId}`);
       if (existing[0]) {
         if (existing[0].checksum !== checksum) {
           throw new TRPCError21({ code: "CONFLICT", message: `STAGED_RECORD_CONTENT_CHANGED:${record.externalId}` });
@@ -10180,49 +11505,49 @@ var ingestionCoreRouter = router({
         idempotent += 1;
         continue;
       }
-      await rows5(sql24`INSERT INTO intake_staging_records (tenant_id, batch_id, record_ordinal, external_id, entity_type, checksum, raw_payload, provenance, status, validation_errors)
+      await rows5(sql27`INSERT INTO intake_staging_records (tenant_id, batch_id, record_ordinal, external_id, entity_type, checksum, raw_payload, provenance, status, validation_errors)
           VALUES (${tenantId}, ${input.batchId}, ${record.recordOrdinal}, ${record.externalId}, ${record.entityType}, ${checksum}, ${JSON.stringify(record.rawPayload)}::jsonb, ${JSON.stringify(record.provenance ?? {})}::jsonb, 'RAW', '[]'::jsonb)`);
       staged += 1;
     }
-    const count = await rows5(sql24`SELECT COUNT(*)::int AS count FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
-    const lastOrdinal = await rows5(sql24`SELECT COALESCE(MAX(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const count2 = await rows5(sql27`SELECT COUNT(*)::int AS count FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const lastOrdinal = await rows5(sql27`SELECT COALESCE(MAX(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     const checkpoint = { lastOrdinal: lastOrdinal[0]?.last_ordinal ?? 0, state: "STAGED" };
-    await rows5(sql24`UPDATE intake_batches SET status = 'STAGED', staged_record_count = ${count[0]?.count ?? 0}, checkpoint = ${JSON.stringify(checkpoint)}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    await rows5(sql27`UPDATE intake_batches SET status = 'STAGED', staged_record_count = ${count2[0]?.count ?? 0}, checkpoint = ${JSON.stringify(checkpoint)}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     await audit5(tenantId, input.batchId, user.id, "RECORDS_STAGED", { received: input.records.length, staged, idempotent, checkpoint });
     return { batchId: input.batchId, status: "STAGED", staged, idempotent, checkpoint };
   }),
-  configureMapping: protectedProcedure.input(z22.object({
-    sectorCode: z22.enum(SECTORS),
-    mappingVersion: z22.number().int().positive().default(1),
-    rules: z22.array(z22.object({
-      entityType: z22.string().trim().min(1).max(64),
-      sourceField: z22.string().trim().min(1).max(128),
-      targetField: z22.string().trim().min(1).max(128),
-      transformCode: z22.enum(["IDENTITY", "TRIM", "UPPERCASE", "LOWERCASE", "NUMBER"]).optional(),
-      defaultValue: z22.unknown().optional(),
-      isRequired: z22.boolean().default(false)
+  configureMapping: protectedProcedure.input(z24.object({
+    sectorCode: z24.enum(SECTORS),
+    mappingVersion: z24.number().int().positive().default(1),
+    rules: z24.array(z24.object({
+      entityType: z24.string().trim().min(1).max(64),
+      sourceField: z24.string().trim().min(1).max(128),
+      targetField: z24.string().trim().min(1).max(128),
+      transformCode: z24.enum(["IDENTITY", "TRIM", "UPPERCASE", "LOWERCASE", "NUMBER"]).optional(),
+      defaultValue: z24.unknown().optional(),
+      isRequired: z24.boolean().default(false)
     })).min(1).max(1e3)
   })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     for (const rule of input.rules) {
-      await rows5(sql24`INSERT INTO intake_mapping_rules (tenant_id, sector_code, mapping_version, entity_type, source_field, target_field, transform_code, default_value, is_required, is_active, created_by)
+      await rows5(sql27`INSERT INTO intake_mapping_rules (tenant_id, sector_code, mapping_version, entity_type, source_field, target_field, transform_code, default_value, is_required, is_active, created_by)
           VALUES (${tenantId}, ${input.sectorCode}, ${input.mappingVersion}, ${rule.entityType}, ${rule.sourceField}, ${rule.targetField}, ${rule.transformCode ?? "IDENTITY"}, ${rule.defaultValue === void 0 ? null : JSON.stringify(rule.defaultValue)}::jsonb, ${rule.isRequired}, true, ${user.id})
           ON CONFLICT (tenant_id, sector_code, mapping_version, entity_type, source_field, target_field)
           DO UPDATE SET transform_code = EXCLUDED.transform_code, default_value = EXCLUDED.default_value, is_required = EXCLUDED.is_required, is_active = true, updated_at = ${Date.now()}`);
     }
     return { sectorCode: input.sectorCode, mappingVersion: input.mappingVersion, configured: input.rules.length };
   }),
-  dryRun: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96) })).mutation(async ({ ctx, input }) => {
+  dryRun: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96) })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
     if (!["STAGED", "DRY_RUN_COMPLETE"].includes(batch.status)) {
       throw new TRPCError21({ code: "CONFLICT", message: "BATCH_NOT_READY_FOR_DRY_RUN" });
     }
-    await rows5(sql24`UPDATE intake_batches SET status = 'VALIDATING', updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
-    const records = await rows5(sql24`SELECT id, entity_type, raw_payload FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status IN ('RAW','VALID','NEEDS_MAPPING','QUARANTINED') ORDER BY record_ordinal`);
-    const rules = await rows5(sql24`SELECT entity_type, source_field, target_field, transform_code, default_value, is_required FROM intake_mapping_rules WHERE tenant_id = ${tenantId} AND sector_code = ${batch.sector_code} AND mapping_version = ${batch.mapping_version} AND is_active = true ORDER BY id`);
+    await rows5(sql27`UPDATE intake_batches SET status = 'VALIDATING', updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const records = await rows5(sql27`SELECT id, entity_type, raw_payload FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status IN ('RAW','VALID','NEEDS_MAPPING','QUARANTINED') ORDER BY record_ordinal`);
+    const rules = await rows5(sql27`SELECT entity_type, source_field, target_field, transform_code, default_value, is_required FROM intake_mapping_rules WHERE tenant_id = ${tenantId} AND sector_code = ${batch.sector_code} AND mapping_version = ${batch.mapping_version} AND is_active = true ORDER BY id`);
     const byEntity = /* @__PURE__ */ new Map();
     for (const rule of rules) byEntity.set(rule.entity_type, [...byEntity.get(rule.entity_type) ?? [], rule]);
     let valid = 0;
@@ -10231,7 +11556,7 @@ var ingestionCoreRouter = router({
     for (const record of records) {
       const entityRules = byEntity.get(record.entity_type) ?? [];
       if (entityRules.length === 0) {
-        await rows5(sql24`UPDATE intake_staging_records SET status = 'NEEDS_MAPPING', normalized_payload = NULL, validation_errors = ${JSON.stringify([{ code: "MAPPING_MISSING", entityType: record.entity_type }])}::jsonb, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
+        await rows5(sql27`UPDATE intake_staging_records SET status = 'NEEDS_MAPPING', normalized_payload = NULL, validation_errors = ${JSON.stringify([{ code: "MAPPING_MISSING", entityType: record.entity_type }])}::jsonb, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
         needsMapping += 1;
         continue;
       }
@@ -10258,18 +11583,18 @@ var ingestionCoreRouter = router({
         cursor[targetPath.at(-1)] = value;
       }
       const status = errors.length ? "QUARANTINED" : "VALID";
-      await rows5(sql24`UPDATE intake_staging_records SET status = ${status}, normalized_payload = ${JSON.stringify(normalized)}::jsonb, validation_errors = ${JSON.stringify(errors)}::jsonb, processed_at = ${Date.now()}, quarantined_at = ${errors.length ? Date.now() : null}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
+      await rows5(sql27`UPDATE intake_staging_records SET status = ${status}, normalized_payload = ${JSON.stringify(normalized)}::jsonb, validation_errors = ${JSON.stringify(errors)}::jsonb, processed_at = ${Date.now()}, quarantined_at = ${errors.length ? Date.now() : null}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
       if (errors.length) quarantined += 1;
       else valid += 1;
     }
-    const total = await rows5(sql24`SELECT COUNT(*)::int AS staged, COUNT(*) FILTER (WHERE status = 'VALID')::int AS valid, COUNT(*) FILTER (WHERE status = 'NEEDS_MAPPING')::int AS mapping, COUNT(*) FILTER (WHERE status = 'QUARANTINED')::int AS quarantined FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const total = await rows5(sql27`SELECT COUNT(*)::int AS staged, COUNT(*) FILTER (WHERE status = 'VALID')::int AS valid, COUNT(*) FILTER (WHERE status = 'NEEDS_MAPPING')::int AS mapping, COUNT(*) FILTER (WHERE status = 'QUARANTINED')::int AS quarantined FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     const report = { staged: total[0]?.staged ?? 0, valid: total[0]?.valid ?? 0, needsMapping: total[0]?.mapping ?? 0, quarantined: total[0]?.quarantined ?? 0, readyForHumanApproval: (total[0]?.valid ?? 0) > 0 && (total[0]?.mapping ?? 0) === 0 };
-    const checkpoint = { lastOrdinal: (await rows5(sql24`SELECT COALESCE(MAX(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`))[0]?.last_ordinal ?? 0, state: "DRY_RUN_COMPLETE" };
-    await rows5(sql24`UPDATE intake_batches SET status = 'DRY_RUN_COMPLETE', valid_record_count = ${report.valid}, quarantined_record_count = ${report.quarantined}, dry_run_report = ${JSON.stringify(report)}::jsonb, checkpoint = ${JSON.stringify(checkpoint)}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const checkpoint = { lastOrdinal: (await rows5(sql27`SELECT COALESCE(MAX(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`))[0]?.last_ordinal ?? 0, state: "DRY_RUN_COMPLETE" };
+    await rows5(sql27`UPDATE intake_batches SET status = 'DRY_RUN_COMPLETE', valid_record_count = ${report.valid}, quarantined_record_count = ${report.quarantined}, dry_run_report = ${JSON.stringify(report)}::jsonb, checkpoint = ${JSON.stringify(checkpoint)}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     await audit5(tenantId, input.batchId, user.id, "DRY_RUN_COMPLETED", { ...report, processedNow: records.length, validNow: valid, needsMappingNow: needsMapping, quarantinedNow: quarantined });
     return { batchId: input.batchId, status: "DRY_RUN_COMPLETE", report, checkpoint };
   }),
-  applyBatch: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96), humanApprovalReference: z22.string().trim().min(3).max(128) })).mutation(async ({ ctx, input }) => {
+  applyBatch: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96), humanApprovalReference: z24.string().trim().min(3).max(128) })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
@@ -10277,7 +11602,7 @@ var ingestionCoreRouter = router({
     if (batch.status !== "DRY_RUN_COMPLETE" || !batch.dry_run_report?.readyForHumanApproval) {
       throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "DRY_RUN_AND_HUMAN_APPROVAL_REQUIRED" });
     }
-    const candidates = await rows5(sql24`SELECT id, external_id, checksum, normalized_payload, record_ordinal, entity_type FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status = 'VALID' ORDER BY record_ordinal`);
+    const candidates = await rows5(sql27`SELECT id, external_id, checksum, normalized_payload, record_ordinal, entity_type FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status = 'VALID' ORDER BY record_ordinal`);
     if (!candidates.length) throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "NO_VALID_RECORDS_TO_APPLY" });
     for (const candidate of candidates) {
       try {
@@ -10286,7 +11611,7 @@ var ingestionCoreRouter = router({
         throw new TRPCError21({ code: "PRECONDITION_FAILED", message: "SECTOR_CONTRACT_ENTITY_MISMATCH" });
       }
     }
-    await rows5(sql24`UPDATE intake_batches SET status = 'IMPORTING', checkpoint = ${JSON.stringify({ state: "IMPORTING", lastOrdinal: 0 })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    await rows5(sql27`UPDATE intake_batches SET status = 'IMPORTING', checkpoint = ${JSON.stringify({ state: "IMPORTING", lastOrdinal: 0 })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     let written = 0;
     let acceptedExisting = 0;
     let lastOrdinal = 0;
@@ -10294,49 +11619,49 @@ var ingestionCoreRouter = router({
       for (const record of candidates) {
         const result = await insertCanonicalRecord(tenantId, contractForEntity(batch.sector_code, record.entity_type), record);
         if (result.created) {
-          await rows5(sql24`INSERT INTO intake_canonical_writes (tenant_id, batch_id, staging_record_id, target_entity_type, target_entity_id, external_id, checksum)
+          await rows5(sql27`INSERT INTO intake_canonical_writes (tenant_id, batch_id, staging_record_id, target_entity_type, target_entity_id, external_id, checksum)
               VALUES (${tenantId}, ${input.batchId}, ${record.id}, ${result.targetEntityType}, ${result.targetId}, ${record.external_id}, ${record.checksum})`);
-          await rows5(sql24`UPDATE intake_staging_records SET status = 'WRITTEN', target_entity_type = ${result.targetEntityType}, target_entity_id = ${result.targetId}, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
+          await rows5(sql27`UPDATE intake_staging_records SET status = 'WRITTEN', target_entity_type = ${result.targetEntityType}, target_entity_id = ${result.targetId}, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
           written += 1;
         } else {
-          await rows5(sql24`UPDATE intake_staging_records SET status = 'ACCEPTED', target_entity_type = ${result.targetEntityType}, target_entity_id = ${result.targetId}, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
+          await rows5(sql27`UPDATE intake_staging_records SET status = 'ACCEPTED', target_entity_type = ${result.targetEntityType}, target_entity_id = ${result.targetId}, processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND id = ${record.id}`);
           acceptedExisting += 1;
         }
         lastOrdinal = record.record_ordinal;
-        await rows5(sql24`UPDATE intake_batches SET checkpoint = ${JSON.stringify({ state: "IMPORTING", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+        await rows5(sql27`UPDATE intake_batches SET checkpoint = ${JSON.stringify({ state: "IMPORTING", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
       }
     } catch (error) {
-      await rows5(sql24`UPDATE intake_batches SET status = 'FAILED', checkpoint = ${JSON.stringify({ state: "FAILED", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+      await rows5(sql27`UPDATE intake_batches SET status = 'FAILED', checkpoint = ${JSON.stringify({ state: "FAILED", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
       await audit5(tenantId, input.batchId, user.id, "CANONICAL_WRITE_FAILED", { lastOrdinal, error: error instanceof Error ? error.message : "UNKNOWN" });
       throw error;
     }
-    await rows5(sql24`UPDATE intake_batches SET status = 'ACCEPTED', written_record_count = ${written}, accepted_by = ${user.id}, accepted_at = ${Date.now()}, checkpoint = ${JSON.stringify({ state: "ACCEPTED", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    await rows5(sql27`UPDATE intake_batches SET status = 'ACCEPTED', written_record_count = ${written}, accepted_by = ${user.id}, accepted_at = ${Date.now()}, checkpoint = ${JSON.stringify({ state: "ACCEPTED", lastOrdinal })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     await audit5(tenantId, input.batchId, user.id, "CANONICAL_WRITE_ACCEPTED", { humanApprovalReference: input.humanApprovalReference, written, acceptedExisting, sectorCode: batch.sector_code });
     return { batchId: input.batchId, status: "ACCEPTED", idempotent: false, written, acceptedExisting, checkpoint: { state: "ACCEPTED", lastOrdinal } };
   }),
-  reconcile: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96) })).mutation(async ({ ctx, input }) => {
+  reconcile: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96) })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
     if (!["DRY_RUN_COMPLETE", "ACCEPTED"].includes(batch.status)) throw new TRPCError21({ code: "CONFLICT", message: "BATCH_NOT_READY_FOR_RECONCILIATION" });
-    const counts = await rows5(sql24`SELECT COUNT(*)::int AS source, COUNT(*) FILTER (WHERE status = 'VALID')::int AS valid, COUNT(*) FILTER (WHERE status = 'NEEDS_MAPPING')::int AS mapping, COUNT(*) FILTER (WHERE status = 'QUARANTINED')::int AS quarantined, COUNT(*) FILTER (WHERE status = 'WRITTEN')::int AS target, COUNT(*) FILTER (WHERE status = 'ACCEPTED')::int AS accepted FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    const counts = await rows5(sql27`SELECT COUNT(*)::int AS source, COUNT(*) FILTER (WHERE status = 'VALID')::int AS valid, COUNT(*) FILTER (WHERE status = 'NEEDS_MAPPING')::int AS mapping, COUNT(*) FILTER (WHERE status = 'QUARANTINED')::int AS quarantined, COUNT(*) FILTER (WHERE status = 'WRITTEN')::int AS target, COUNT(*) FILTER (WHERE status = 'ACCEPTED')::int AS accepted FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     const c = counts[0] ?? { source: 0, valid: 0, mapping: 0, quarantined: 0, target: 0, accepted: 0 };
     const accounted = c.valid + c.mapping + c.quarantined + c.target + c.accepted;
     const status = batch.status === "ACCEPTED" && c.mapping === 0 && c.valid === 0 && c.source === c.quarantined + c.target + c.accepted ? "PASS" : c.source === accounted ? "PENDING" : "FAIL";
-    const reconciliationId = `RECON-${randomUUID6()}`;
+    const reconciliationId = `RECON-${randomUUID8()}`;
     const variance = { unaccounted: c.source - accounted, needsMapping: c.mapping, notApplied: c.valid, acceptedExisting: c.accepted };
-    await rows5(sql24`INSERT INTO intake_reconciliation_runs (reconciliation_id, tenant_id, batch_id, source_count, valid_count, quarantined_count, target_count, source_totals, target_totals, variance, status, created_by)
+    await rows5(sql27`INSERT INTO intake_reconciliation_runs (reconciliation_id, tenant_id, batch_id, source_count, valid_count, quarantined_count, target_count, source_totals, target_totals, variance, status, created_by)
         VALUES (${reconciliationId}, ${tenantId}, ${input.batchId}, ${c.source}, ${c.valid}, ${c.quarantined}, ${c.target}, ${JSON.stringify({ records: c.source })}::jsonb, ${JSON.stringify({ canonicalWrites: c.target })}::jsonb, ${JSON.stringify(variance)}::jsonb, ${status}, ${user.id})`);
-    await rows5(sql24`UPDATE intake_batches SET reconciliation_summary = ${JSON.stringify({ reconciliationId, status, counts: c, variance })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    await rows5(sql27`UPDATE intake_batches SET reconciliation_summary = ${JSON.stringify({ reconciliationId, status, counts: c, variance })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     await audit5(tenantId, input.batchId, user.id, "RECONCILIATION_RUN", { reconciliationId, status, counts: c, variance });
     return { reconciliationId, status, counts: c, variance };
   }),
-  rollbackBatch: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96), reason: z22.string().trim().min(3).max(1e3) })).mutation(async ({ ctx, input }) => {
+  rollbackBatch: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96), reason: z24.string().trim().min(3).max(1e3) })).mutation(async ({ ctx, input }) => {
     const user = requireOwner2(ctx);
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
     if (batch.status === "ROLLED_BACK") return { batchId: input.batchId, status: "ROLLED_BACK", idempotent: true, rolledBackRecords: 0 };
-    const ownedWrites = await rows5(sql24`SELECT target_entity_type, target_entity_id FROM intake_canonical_writes WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND rolled_back_at IS NULL ORDER BY id DESC`);
+    const ownedWrites = await rows5(sql27`SELECT target_entity_type, target_entity_id FROM intake_canonical_writes WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND rolled_back_at IS NULL ORDER BY id DESC`);
     let canonicalDeleted = 0;
     for (const write of ownedWrites) {
       if (!await deleteCanonicalRecord(tenantId, write.target_entity_type, Number(write.target_entity_id))) {
@@ -10344,31 +11669,60 @@ var ingestionCoreRouter = router({
       }
       canonicalDeleted += 1;
     }
-    if (ownedWrites.length) await rows5(sql24`UPDATE intake_canonical_writes SET rolled_back_at = ${Date.now()}, rolled_back_by = ${user.id} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND rolled_back_at IS NULL`);
-    const result = await rows5(sql24`WITH changed AS (UPDATE intake_staging_records SET status = 'ROLLED_BACK', processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status <> 'ROLLED_BACK' RETURNING id) SELECT COUNT(*)::int AS count FROM changed`);
-    await rows5(sql24`UPDATE intake_batches SET status = 'ROLLED_BACK', rolled_back_by = ${user.id}, rolled_back_at = ${Date.now()}, checkpoint = ${JSON.stringify({ state: "ROLLED_BACK" })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
+    if (ownedWrites.length) await rows5(sql27`UPDATE intake_canonical_writes SET rolled_back_at = ${Date.now()}, rolled_back_by = ${user.id} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND rolled_back_at IS NULL`);
+    const result = await rows5(sql27`WITH changed AS (UPDATE intake_staging_records SET status = 'ROLLED_BACK', processed_at = ${Date.now()}, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} AND status <> 'ROLLED_BACK' RETURNING id) SELECT COUNT(*)::int AS count FROM changed`);
+    await rows5(sql27`UPDATE intake_batches SET status = 'ROLLED_BACK', rolled_back_by = ${user.id}, rolled_back_at = ${Date.now()}, checkpoint = ${JSON.stringify({ state: "ROLLED_BACK" })}::jsonb, updated_at = ${Date.now()} WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId}`);
     await audit5(tenantId, input.batchId, user.id, "BATCH_ROLLED_BACK", { reason: input.reason, stagingRecords: result[0]?.count ?? 0, canonicalWrites: canonicalDeleted });
     return { batchId: input.batchId, status: "ROLLED_BACK", idempotent: false, rolledBackRecords: result[0]?.count ?? 0 };
   }),
-  getBatchStatus: protectedProcedure.input(z22.object({ batchId: z22.string().trim().min(1).max(96) })).query(async ({ ctx, input }) => {
+  sectorReadiness: platformOwnerProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const result = [];
+    for (const sectorCode of SECTORS) {
+      const counts = await rows5(sql27`
+        SELECT COUNT(*)::int AS batch_count,
+               COUNT(*) FILTER (WHERE status = 'ACCEPTED')::int AS accepted_count,
+               MAX(created_at)::bigint AS latest_batch_at
+        FROM intake_batches
+        WHERE tenant_id = ${tenantId} AND sector_code = ${sectorCode}
+      `);
+      const mapping = await rows5(sql27`
+        SELECT COUNT(*)::int AS rule_count
+        FROM intake_mapping_rules
+        WHERE tenant_id = ${tenantId} AND sector_code = ${sectorCode} AND is_active = true
+      `);
+      const c = counts[0] ?? { batch_count: 0, accepted_count: 0, latest_batch_at: null };
+      result.push({
+        sectorCode,
+        contractEntities: sectorContracts(sectorCode).map((contract) => contract.entityType),
+        batchCount: c.batch_count,
+        acceptedBatchCount: c.accepted_count,
+        activeMappingRuleCount: mapping[0]?.rule_count ?? 0,
+        latestBatchAt: c.latest_batch_at,
+        connectionState: c.batch_count === 0 ? "NO_CLIENT_BATCH" : c.accepted_count > 0 ? "VERIFIED_BATCH_PRESENT" : "STAGED_OR_REVIEW_REQUIRED"
+      });
+    }
+    return { tenantId, sectors: result };
+  }),
+  getBatchStatus: protectedProcedure.input(z24.object({ batchId: z24.string().trim().min(1).max(96) })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const batch = await getBatch(tenantId, input.batchId);
-    const counts = await rows5(sql24`SELECT status, COUNT(*)::int AS count FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} GROUP BY status ORDER BY status`);
+    const counts = await rows5(sql27`SELECT status, COUNT(*)::int AS count FROM intake_staging_records WHERE tenant_id = ${tenantId} AND batch_id = ${input.batchId} GROUP BY status ORDER BY status`);
     return { batch, recordCounts: counts };
   })
 });
 
 // server/routers/ownerExecutionBridge.ts
-import { createHash as createHash9, randomUUID as randomUUID7 } from "node:crypto";
-import { z as z23 } from "zod";
-import { sql as sql25 } from "drizzle-orm";
+import { createHash as createHash11, randomUUID as randomUUID9 } from "node:crypto";
+import { z as z25 } from "zod";
+import { sql as sql28 } from "drizzle-orm";
 import { TRPCError as TRPCError22 } from "@trpc/server";
-var taskInput = z23.object({
-  task: z23.string().trim().min(3).max(2e3),
-  operationClass: z23.enum(["READ_ONLY", "EXECUTION"])
+var taskInput = z25.object({
+  task: z25.string().trim().min(3).max(2e3),
+  operationClass: z25.enum(["READ_ONLY", "EXECUTION"])
 });
-var requestInput = z23.object({ requestId: z23.string().uuid() });
-function configured(name) {
+var requestInput = z25.object({ requestId: z25.string().uuid() });
+function configured2(name) {
   return Boolean(process.env[name]?.trim());
 }
 function capability(provider, status, detail) {
@@ -10380,9 +11734,9 @@ function providerCapabilities() {
   const ownerExecutionEnabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
   return [
     capability("n8n", ownerN8nUrl && ownerN8nToken && ownerExecutionEnabled ? "EXECUTION_READY" : ownerN8nUrl ? "READ_ONLY" : "AUTH_REQUIRED", ownerN8nUrl ? "Server-side endpoint configured; dispatch remains policy-gated." : "Owner execution endpoint is not configured."),
-    capability("OpenAI", configured("OPENAI_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured("OPENAI_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
-    capability("Anthropic", configured("ANTHROPIC_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured("ANTHROPIC_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
-    capability("DeepSeek", configured("DEEPSEEK_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured("DEEPSEEK_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
+    capability("OpenAI", configured2("OPENAI_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured2("OPENAI_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
+    capability("Anthropic", configured2("ANTHROPIC_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured2("ANTHROPIC_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
+    capability("DeepSeek", configured2("DEEPSEEK_API_KEY") ? "CONNECTED" : "UNAVAILABLE", configured2("DEEPSEEK_API_KEY") ? "Credential is present server-side; policy decides use." : "No runtime credential detected."),
     capability("Gemini/Google", process.env.HRB_GEMINI_EXECUTION_ENABLED === "true" ? "EXECUTION_READY" : "AUTH_REQUIRED", "Requires an explicitly approved HRB Google/Gemini execution credential."),
     capability("Microsoft", process.env.HRB_MICROSOFT_EXECUTION_ENABLED === "true" ? "EXECUTION_READY" : "AUTH_REQUIRED", "Requires an explicitly approved HRB Microsoft Entra execution credential."),
     capability("GitHub", process.env.HRB_GITHUB_EXECUTION_ENABLED === "true" ? "EXECUTION_READY" : "AUTH_REQUIRED", "Requires an explicitly approved server-side GitHub execution credential."),
@@ -10395,11 +11749,15 @@ async function requireDb6() {
   return db;
 }
 function taskHash(task) {
-  return createHash9("sha256").update(task, "utf8").digest("hex");
+  return createHash11("sha256").update(task, "utf8").digest("hex");
 }
 function safeReceipt(row) {
   return {
     request_id: row.request_id,
+    tenant_scope: row.tenant_id ? "SERVER_VERIFIED" : "LEGACY_UNSCOPED",
+    decision_id: row.decision_id,
+    linked_at: row.linked_at,
+    independent_approval_at: row.independent_approval_at,
     status: row.status,
     operation_class: row.operation_class,
     executor: row.provider ?? "NOT_DISPATCHED",
@@ -10418,14 +11776,14 @@ function safeReceipt(row) {
     provider_status: providerCapabilities()
   };
 }
-async function loadRequest(requestId, ownerUserId) {
+async function loadRequest(requestId, ownerUserId, tenantId) {
   const db = await requireDb6();
-  const result = await db.execute(sql25`
-    SELECT request_id, owner_user_id, operation_class, status, task_text, task_sha256,
+  const result = await db.execute(sql28`
+    SELECT request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256,
            provider, external_job_id, attempt_count, max_attempts, recovery_state,
-           error_code, receipt, created_at, approved_at, dispatched_at, completed_at, updated_at
+           error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
     FROM owner_execution_requests
-    WHERE request_id = ${requestId} AND owner_user_id = ${ownerUserId}
+    WHERE request_id = ${requestId} AND owner_user_id = ${ownerUserId} AND tenant_id = ${tenantId}
     LIMIT 1
   `);
   const row = result.rows[0];
@@ -10437,18 +11795,28 @@ async function dispatchRequest(row, ownerUserId) {
   const token = process.env.HRB_OWNER_EXECUTION_N8N_TOKEN?.trim();
   const enabled = process.env.HRB_OWNER_EXECUTION_ENABLED === "true";
   const db = await requireDb6();
+  if (row.decision_id && !row.independent_approval_at) {
+    await db.execute(sql28`
+      UPDATE owner_execution_requests
+      SET status = 'BLOCKED', error_code = 'INDEPENDENT_EXECUTION_APPROVAL_REQUIRED',
+          recovery_state = 'OWNER_SECOND_APPROVAL_REQUIRED', updated_at = now(),
+          receipt = ${JSON.stringify({ policy: "HRB_TWO_KEY_APPROVAL_V1", reason: "A linked decision requires an independent execution approval." })}::jsonb
+      WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
+    `);
+    return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
+  }
   if (!endpoint || !token || !enabled) {
-    await db.execute(sql25`
+    await db.execute(sql28`
       UPDATE owner_execution_requests
       SET status = 'BLOCKED', provider = 'n8n', error_code = 'N8N_EXECUTION_NOT_READY',
           recovery_state = 'AUTHORIZATION_REQUIRED', updated_at = now(),
           receipt = ${JSON.stringify({ provider_status: "AUTH_REQUIRED", reason: "Server-side n8n execution channel is not ready." })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
     `);
-    return loadRequest(row.request_id, ownerUserId);
+    return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
   }
   assertExternalTextAllowed(row.task_text, true);
-  await db.execute(sql25`
+  await db.execute(sql28`
     UPDATE owner_execution_requests
     SET status = 'RUNNING', provider = 'n8n', attempt_count = attempt_count + 1,
         dispatched_at = now(), updated_at = now(), recovery_state = 'DISPATCHED'
@@ -10476,7 +11844,7 @@ async function dispatchRequest(row, ownerUserId) {
     }
     const externalJobId = typeof payload.job_id === "string" ? payload.job_id : typeof payload.execution_id === "string" ? payload.execution_id : null;
     const succeeded = response.ok && !["FAILED", "BLOCKED"].includes(String(payload.status ?? ""));
-    await db.execute(sql25`
+    await db.execute(sql28`
       UPDATE owner_execution_requests
       SET status = ${succeeded ? "SUCCEEDED" : "FAILED"}, external_job_id = ${externalJobId},
           completed_at = now(), updated_at = now(), recovery_state = ${succeeded ? "NONE" : "RECOVERY_ELIGIBLE"},
@@ -10486,14 +11854,14 @@ async function dispatchRequest(row, ownerUserId) {
     `);
   } catch (error) {
     const code = error instanceof Error && error.name === "TimeoutError" ? "N8N_TIMEOUT" : "N8N_DISPATCH_FAILED";
-    await db.execute(sql25`
+    await db.execute(sql28`
       UPDATE owner_execution_requests
       SET status = 'FAILED', completed_at = now(), updated_at = now(), recovery_state = 'RECOVERY_ELIGIBLE',
           error_code = ${code}, receipt = ${JSON.stringify({ provider: "n8n", error: code })}::jsonb
       WHERE request_id = ${row.request_id} AND owner_user_id = ${ownerUserId}
     `);
   }
-  return loadRequest(row.request_id, ownerUserId);
+  return loadRequest(row.request_id, ownerUserId, String(row.tenant_id));
 }
 var ownerExecutionBridgeRouter = router({
   capabilities: platformOwnerProcedure.query(() => ({
@@ -10501,19 +11869,20 @@ var ownerExecutionBridgeRouter = router({
     capabilities: providerCapabilities()
   })),
   submit: platformOwnerProcedure.input(taskInput).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
     const sensitive = detectSensitiveData(input.task);
     if (sensitive.length) {
       throw new TRPCError22({ code: "BAD_REQUEST", message: `\u0623\u0632\u0644 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0634\u062E\u0635\u064A\u0629 \u0623\u0648 \u0627\u0644\u062D\u0633\u0627\u0633\u0629 \u0642\u0628\u0644 \u062D\u0641\u0638 \u0627\u0644\u0637\u0644\u0628: ${sensitive.join("\u060C ")}` });
     }
     const db = await requireDb6();
-    const requestId = randomUUID7();
+    const requestId = randomUUID9();
     const initialStatus = input.operationClass === "EXECUTION" ? "AWAITING_APPROVAL" : "QUEUED";
-    await db.execute(sql25`
+    await db.execute(sql28`
       INSERT INTO owner_execution_requests
-        (request_id, owner_user_id, operation_class, status, task_text, task_sha256, receipt)
+        (request_id, tenant_id, owner_user_id, operation_class, status, task_text, task_sha256, receipt)
       VALUES
-        (${requestId}, ${Number(ctx.user.id)}, ${input.operationClass}, ${initialStatus}, ${input.task}, ${taskHash(input.task)},
-         ${JSON.stringify({ policy: "HRB_OWNER_EXECUTION_V1", source: "owner_workspace", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
+        (${requestId}, ${tenantId}, ${Number(ctx.user.id)}, ${input.operationClass}, ${initialStatus}, ${input.task}, ${taskHash(input.task)},
+         ${JSON.stringify({ policy: "HRB_OWNER_EXECUTION_V1", source: "owner_workspace", tenant_scope: "SERVER_VERIFIED", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
     `);
     await recordAuditEvent({
       action: "owner_execution_requested",
@@ -10522,10 +11891,11 @@ var ownerExecutionBridgeRouter = router({
       userId: ctx.user.id,
       metadata: { operationClass: input.operationClass, task_sha256: taskHash(input.task), status: initialStatus }
     });
-    return safeReceipt(await loadRequest(requestId, Number(ctx.user.id)));
+    return safeReceipt(await loadRequest(requestId, Number(ctx.user.id), tenantId));
   }),
   dispatchReadOnly: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
+    const tenantId = resolveTenantId(ctx.user);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
     if (row.operation_class !== "READ_ONLY") throw new TRPCError22({ code: "PRECONDITION_FAILED", message: "\u064A\u062A\u0637\u0644\u0628 \u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u062A\u0646\u0641\u064A\u0630\u064A \u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0642\u0628\u0644 \u0627\u0644\u0625\u0631\u0633\u0627\u0644" });
     if (row.status !== "QUEUED" && row.status !== "RETRYING") throw new TRPCError22({ code: "PRECONDITION_FAILED", message: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0637\u0644\u0628 \u0644\u0627 \u062A\u0633\u0645\u062D \u0628\u0627\u0644\u0625\u0631\u0633\u0627\u0644" });
     const receipt = safeReceipt(await dispatchRequest(row, Number(ctx.user.id)));
@@ -10533,46 +11903,49 @@ var ownerExecutionBridgeRouter = router({
     return receipt;
   }),
   approveAndDispatch: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
-    if (row.operation_class !== "EXECUTION" || row.status !== "AWAITING_APPROVAL") {
-      throw new TRPCError22({ code: "PRECONDITION_FAILED", message: "\u0644\u0627 \u064A\u0648\u062C\u062F \u0637\u0644\u0628 \u062A\u0646\u0641\u064A\u0630\u064A \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0648\u0627\u0641\u0642\u0629 \u0627\u0644\u0645\u0627\u0644\u0643" });
+    const tenantId = resolveTenantId(ctx.user);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
+    const requiresIndependentApproval = row.operation_class === "EXECUTION" || row.operation_class === "READ_ONLY" && Boolean(row.decision_id);
+    if (!requiresIndependentApproval || row.status !== "AWAITING_APPROVAL") {
+      throw new TRPCError22({ code: "PRECONDITION_FAILED", message: "\u0644\u0627 \u064A\u0648\u062C\u062F \u0637\u0644\u0628 \u0645\u0631\u062A\u0628\u0637 \u0623\u0648 \u062A\u0646\u0641\u064A\u0630\u064A \u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0645\u0648\u0627\u0641\u0642\u0629 \u0645\u0633\u062A\u0642\u0644\u0629 \u0645\u0646 \u0627\u0644\u0645\u0627\u0644\u0643" });
     }
     const db = await requireDb6();
-    await db.execute(sql25`
+    await db.execute(sql28`
       UPDATE owner_execution_requests
-      SET status = 'QUEUED', approved_at = now(), updated_at = now(), recovery_state = 'OWNER_APPROVED'
-      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
+      SET status = 'QUEUED', approved_at = now(), independent_approval_at = now(), updated_at = now(), recovery_state = 'OWNER_SECOND_APPROVAL_GRANTED'
+      WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${tenantId}
     `);
-    const queued = await loadRequest(row.request_id, Number(ctx.user.id));
+    const queued = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     const receipt = safeReceipt(await dispatchRequest(queued, Number(ctx.user.id)));
     await recordAuditEvent({ action: "owner_execution_approved_and_dispatched", entityType: "owner_execution_request", entityId: row.request_id, userId: ctx.user.id, metadata: { status: receipt.status } });
     return receipt;
   }),
   retry: platformOwnerProcedure.input(requestInput).mutation(async ({ ctx, input }) => {
-    const row = await loadRequest(input.requestId, Number(ctx.user.id));
+    const tenantId = resolveTenantId(ctx.user);
+    const row = await loadRequest(input.requestId, Number(ctx.user.id), tenantId);
     if (!["FAILED", "BLOCKED"].includes(row.status) || row.attempt_count >= row.max_attempts) {
       throw new TRPCError22({ code: "PRECONDITION_FAILED", message: "\u0644\u0627 \u064A\u0633\u0645\u062D \u0645\u0633\u0627\u0631 \u0627\u0644\u0627\u0633\u062A\u0631\u062F\u0627\u062F \u0628\u0625\u0639\u0627\u062F\u0629 \u0645\u062D\u0627\u0648\u0644\u0629 \u0647\u0630\u0627 \u0627\u0644\u0637\u0644\u0628" });
     }
     const db = await requireDb6();
-    await db.execute(sql25`
+    await db.execute(sql28`
       UPDATE owner_execution_requests
       SET status = 'RETRYING', updated_at = now(), recovery_state = 'RETRY_REQUESTED'
       WHERE request_id = ${row.request_id} AND owner_user_id = ${Number(ctx.user.id)}
     `);
-    const retried = await loadRequest(row.request_id, Number(ctx.user.id));
+    const retried = await loadRequest(row.request_id, Number(ctx.user.id), tenantId);
     return safeReceipt(await dispatchRequest(retried, Number(ctx.user.id)));
   }),
   getReceipt: platformOwnerProcedure.input(requestInput).query(
-    async ({ ctx, input }) => safeReceipt(await loadRequest(input.requestId, Number(ctx.user.id)))
+    async ({ ctx, input }) => safeReceipt(await loadRequest(input.requestId, Number(ctx.user.id), resolveTenantId(ctx.user)))
   ),
   recent: platformOwnerProcedure.query(async ({ ctx }) => {
     const db = await requireDb6();
-    const result = await db.execute(sql25`
-      SELECT request_id, owner_user_id, operation_class, status, task_text, task_sha256,
+    const result = await db.execute(sql28`
+      SELECT request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256,
              provider, external_job_id, attempt_count, max_attempts, recovery_state,
-             error_code, receipt, created_at, approved_at, dispatched_at, completed_at, updated_at
+             error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
       FROM owner_execution_requests
-      WHERE owner_user_id = ${Number(ctx.user.id)}
+      WHERE owner_user_id = ${Number(ctx.user.id)} AND tenant_id = ${resolveTenantId(ctx.user)}
       ORDER BY created_at DESC
       LIMIT 30
     `);
@@ -10580,9 +11953,465 @@ var ownerExecutionBridgeRouter = router({
   })
 });
 
+// server/routers/decisionPulse.ts
+import { randomUUID as randomUUID11 } from "node:crypto";
+import { z as z26 } from "zod";
+import { sql as sql30 } from "drizzle-orm";
+import { TRPCError as TRPCError23 } from "@trpc/server";
+
+// server/_core/trustLedger.ts
+import { createHash as createHash12, randomUUID as randomUUID10 } from "node:crypto";
+import { sql as sql29 } from "drizzle-orm";
+function stable(value) {
+  if (value === null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map(stable).join(",")}]`;
+  const record = value;
+  return `{${Object.keys(record).sort().map((key) => `${JSON.stringify(key)}:${stable(record[key])}`).join(",")}}`;
+}
+function sha2563(value) {
+  return createHash12("sha256").update(stable(value), "utf8").digest("hex");
+}
+function trustEntryHash(input) {
+  return sha2563({ ...input, protocol: "HRB_TRUST_LEDGER_V1" });
+}
+async function appendTrustLedgerEntry(db, input) {
+  const entryId = randomUUID10();
+  const payloadSha256 = sha2563(input.payload);
+  return db.transaction(async (tx) => {
+    await tx.execute(sql29`SELECT pg_advisory_xact_lock(hashtext(${`${input.tenantId}:${input.chainId}`}))`);
+    const previousResult = await tx.execute(sql29`
+      SELECT sequence_no, entry_hash
+      FROM trust_ledger_entries
+      WHERE tenant_id = ${input.tenantId} AND chain_id = ${input.chainId}
+      ORDER BY sequence_no DESC
+      LIMIT 1
+    `);
+    const previous = previousResult.rows?.[0] ?? null;
+    const sequenceNo = Number(previous?.sequence_no ?? 0) + 1;
+    const previousEntryHash = previous?.entry_hash ?? null;
+    const entryHash = trustEntryHash({
+      tenantId: input.tenantId,
+      chainId: input.chainId,
+      sequenceNo,
+      subjectType: input.subjectType,
+      subjectId: input.subjectId,
+      eventType: input.eventType,
+      actorKind: input.actorKind,
+      actorId: input.actorId,
+      dataClassification: input.dataClassification,
+      sourceRefs: input.sourceRefs,
+      payloadSha256,
+      previousEntryHash
+    });
+    await tx.execute(sql29`
+      INSERT INTO trust_ledger_entries
+        (entry_id, tenant_id, chain_id, sequence_no, subject_type, subject_id, event_type,
+         actor_kind, actor_id, data_classification, source_refs, payload_sha256,
+         previous_entry_hash, entry_hash)
+      VALUES
+        (${entryId}, ${input.tenantId}, ${input.chainId}, ${sequenceNo}, ${input.subjectType},
+         ${input.subjectId}, ${input.eventType}, ${input.actorKind}, ${input.actorId},
+         ${input.dataClassification}, ${JSON.stringify(input.sourceRefs)}::jsonb, ${payloadSha256},
+         ${previousEntryHash}, ${entryHash})
+    `);
+    return { entryId, chainId: input.chainId, sequenceNo, entryHash, previousEntryHash, payloadSha256 };
+  });
+}
+function redactForOwner(value, maxLength = 700) {
+  return value.replace(/[\r\n\t]+/g, " ").trim().slice(0, maxLength);
+}
+
+// server/routers/decisionPulse.ts
+var decisionInput = z26.object({
+  question: z26.string().trim().min(12).max(2e3),
+  agentId: z26.string().trim().min(1).max(80).optional(),
+  domain: z26.string().trim().min(2).max(64).optional()
+});
+var decisionIdInput = z26.object({ decisionId: z26.string().uuid() });
+var ownerDecisionInput = decisionIdInput.extend({
+  action: z26.enum(["APPROVE_READ_ONLY", "REJECT"]),
+  reason: z26.string().trim().min(8).max(1e3)
+});
+var HIGH_RISK_TERMS = /(?:حو[ّ]?ل|تحويل|دفع|شراء|بيع|حذف|تعطيل|نشر|إرسال|توقيع|عقد|تنفيذ|تغيير|مالية|فاتورة|راتب|خصم|إيقاف)/i;
+var EXTERNAL_OR_SECRET_TERMS = /(?:كلمة\s*المرور|secret|api[ _-]?key|token|مفتاح|رمز\s*الوصول|بيانات\s*اعتماد|webhook|credential)/i;
+function riskTier(question) {
+  if (EXTERNAL_OR_SECRET_TERMS.test(question)) return "CRITICAL";
+  if (HIGH_RISK_TERMS.test(question)) return "HIGH";
+  return question.length > 600 ? "MEDIUM" : "LOW";
+}
+function confidence(evidenceCount, risk) {
+  const base = Math.min(95, evidenceCount * 20 + 20);
+  const penalty = risk === "CRITICAL" ? 45 : risk === "HIGH" ? 25 : risk === "MEDIUM" ? 10 : 0;
+  const score = Math.max(0, base - penalty);
+  return { score, label: score >= 80 ? "STRONG" : score >= 60 ? "SUPPORTED" : score >= 35 ? "LIMITED" : "INSUFFICIENT" };
+}
+function requireSafeQuestion(question) {
+  const sensitive = detectSensitiveData(question);
+  if (sensitive.length) {
+    throw new TRPCError23({ code: "BAD_REQUEST", message: `\u0644\u0627 \u062A\u0636\u0639 \u0628\u064A\u0627\u0646\u0627\u062A \u0634\u062E\u0635\u064A\u0629 \u0623\u0648 \u062D\u0633\u0627\u0633\u0629 \u0641\u064A \u0637\u0644\u0628 \u0627\u0644\u0642\u0631\u0627\u0631: ${sensitive.join("\u060C ")}` });
+  }
+  if (EXTERNAL_OR_SECRET_TERMS.test(question)) {
+    throw new TRPCError23({ code: "BAD_REQUEST", message: "\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0623\u0633\u0631\u0627\u0631 \u0623\u0648 \u0642\u0646\u0648\u0627\u062A \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0623\u0648 \u0627\u0644\u0627\u0639\u062A\u0645\u0627\u062F\u0627\u062A \u0645\u062D\u0638\u0648\u0631\u0629 \u0645\u0646 \u0646\u0628\u0636 \u0627\u0644\u0642\u0631\u0627\u0631." });
+  }
+}
+async function requireDb7() {
+  const db = await getDb();
+  if (!db) throw new TRPCError23({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0628\u064A\u0627\u0646\u0627\u062A \u0646\u0628\u0636 \u0627\u0644\u0642\u0631\u0627\u0631 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+  return db;
+}
+async function recordGate(args) {
+  const resultHash = sha2563({ gate: args.gate, outcome: args.outcome, reason: args.reason, input: args.inputHash, source: args.sourceHash ?? null, sealed: args.sealed });
+  await args.db.execute(sql30`
+    INSERT INTO decision_pulse_gate_runs
+      (gate_run_id, decision_id, tenant_id, gate_code, stage_no, isolation_group, evaluator_ref,
+       input_snapshot_sha256, source_evidence_sha256, outcome, reason_code, sealed_assessment, result_sha256)
+    VALUES
+      (${randomUUID11()}, ${args.decisionId}, ${args.tenantId}, ${args.gate}, ${args.stage},
+       ${args.gate === "D5_INDEPENDENT_PROPOSAL_A" ? "PROPOSAL_A" : args.gate === "D6_INDEPENDENT_PROPOSAL_B" ? "PROPOSAL_B" : `GATE_${args.stage}`},
+       ${args.evaluator}, ${args.inputHash}, ${args.sourceHash ?? null}, ${args.outcome}, ${args.reason},
+       ${JSON.stringify(args.sealed)}::jsonb, ${resultHash})
+  `);
+  await appendTrustLedgerEntry(args.db, {
+    tenantId: args.tenantId,
+    chainId: args.chainId,
+    subjectType: "decision_pulse_case",
+    subjectId: args.decisionId,
+    eventType: `GATE_${args.gate}`,
+    actorKind: "SYSTEM",
+    actorId: args.evaluator,
+    dataClassification: "INTERNAL_SANITIZED",
+    sourceRefs: args.sourceHash ? [{ evidence_snapshot_sha256: args.sourceHash }] : [],
+    payload: { gate: args.gate, stage: args.stage, outcome: args.outcome, reason: args.reason, resultHash }
+  });
+  return resultHash;
+}
+function proposalA(question, agentName, evidenceCount, risk) {
+  const { score, label } = confidence(evidenceCount, risk);
+  return {
+    slot: 1,
+    gate: "D5_INDEPENDENT_PROPOSAL_A",
+    actionSummary: "\u0627\u0639\u062A\u0645\u0627\u062F \u0641\u062D\u0635 \u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637 \u0645\u0642\u064A\u0651\u062F \u0628\u0627\u0644\u0645\u0635\u062F\u0631",
+    rationaleSummary: `\u064A\u0642\u062A\u0631\u062D ${agentName} \u062C\u0645\u0639 \u0627\u0644\u062F\u0644\u064A\u0644 \u0627\u0644\u0645\u0637\u0644\u0648\u0628 \u0648\u0625\u0639\u0627\u062F\u0629 \u0639\u0631\u0636\u0647 \u0644\u0644\u0645\u0627\u0644\u0643 \u062F\u0648\u0646 \u062A\u063A\u064A\u064A\u0631 \u062A\u0634\u063A\u064A\u0644\u064A. \u0646\u0637\u0627\u0642 \u0627\u0644\u0637\u0644\u0628: ${redactForOwner(question, 350)}`,
+    evidenceConfidence: score,
+    certaintyLabel: label,
+    requiredOwnerAction: "APPROVE_READ_ONLY",
+    prohibitions: ["\u0644\u0627 \u062A\u0646\u0641\u064A\u0630 \u062A\u0634\u063A\u064A\u0644\u064A", "\u0644\u0627 \u0627\u0633\u062A\u062F\u0639\u0627\u0621 \u0645\u0632\u0648\u062F \u062E\u0627\u0631\u062C\u064A", "\u0644\u0627 \u0645\u0634\u0627\u0631\u0643\u0629 \u0628\u064A\u0627\u0646\u0627\u062A \u062D\u0633\u0627\u0633\u0629", "\u0644\u0627 \u062A\u0639\u0645\u064A\u0645 \u062E\u0627\u0631\u062C \u0627\u0644\u0645\u0633\u062A\u0623\u062C\u0631"]
+  };
+}
+function proposalB(question, agentName, evidenceCount, risk) {
+  const { score, label } = confidence(evidenceCount, risk);
+  return {
+    slot: 2,
+    gate: "D6_INDEPENDENT_PROPOSAL_B",
+    actionSummary: "\u0637\u0644\u0628 \u062F\u0644\u064A\u0644 \u0623\u062D\u062F\u062B \u0623\u0648 \u062A\u0636\u064A\u064A\u0642 \u0646\u0637\u0627\u0642 \u0627\u0644\u0633\u0624\u0627\u0644 \u0642\u0628\u0644 \u0623\u064A \u0627\u0639\u062A\u0645\u0627\u062F",
+    rationaleSummary: `\u062A\u0642\u064A\u064A\u0645 \u0645\u0633\u062A\u0642\u0644 \u0645\u0646 ${agentName}: \u0644\u0627 \u064A\u064F\u062D\u0648\u0651\u0644 \u0627\u0644\u0633\u0624\u0627\u0644 \u0625\u0644\u0649 \u0625\u062C\u0631\u0627\u0621\u061B \u064A\u0637\u0644\u0628 \u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0639\u0645\u0644\u064A\u0629 \u0623\u0648 \u0627\u0644\u0641\u062A\u0631\u0629 \u0623\u0648 \u0627\u0644\u0645\u0635\u062F\u0631 \u0627\u0644\u0645\u0639\u062A\u0645\u062F \u0644\u0631\u0641\u0639 \u0642\u0627\u0628\u0644\u064A\u0629 \u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629. \u0646\u0637\u0627\u0642 \u0627\u0644\u0637\u0644\u0628: ${redactForOwner(question, 350)}`,
+    evidenceConfidence: Math.max(0, score - (risk === "LOW" ? 5 : 0)),
+    certaintyLabel: label,
+    requiredOwnerAction: "REQUEST_EVIDENCE",
+    prohibitions: ["\u0644\u0627 \u0642\u0631\u0627\u0631 \u0622\u0644\u064A", "\u0644\u0627 \u0627\u0641\u062A\u0631\u0627\u0636\u0627\u062A \u0639\u0627\u0645\u0629", "\u0644\u0627 \u062F\u0645\u062C \u0630\u0627\u0643\u0631\u0629 \u0648\u0643\u064A\u0644 \u0622\u062E\u0631", "\u0644\u0627 \u062A\u0646\u0641\u064A\u0630 \u0642\u0628\u0644 \u0627\u0639\u062A\u0645\u0627\u062F \u0635\u0631\u064A\u062D"]
+  };
+}
+async function createIndependentExecutionRequest(args) {
+  const requestId = randomUUID11();
+  const task = `Decision Pulse read-only verification for approved decision ${args.decisionId}: ${redactForOwner(args.decisionSummary, 400)}`;
+  const taskSha = sha2563({ task, decision_id: args.decisionId, tenant_id: args.tenantId });
+  await args.db.execute(sql30`
+    INSERT INTO owner_execution_requests
+      (request_id, tenant_id, decision_id, owner_user_id, operation_class, status, task_text, task_sha256, linked_at, receipt)
+    VALUES
+      (${requestId}, ${args.tenantId}, ${args.decisionId}, ${args.ownerUserId}, 'READ_ONLY', 'AWAITING_APPROVAL', ${task}, ${taskSha}, now(),
+       ${JSON.stringify({ policy: "HRB_TWO_KEY_APPROVAL_V1", source: "decision_pulse", automatic_link: "CREATED_NOT_DISPATCHED", data_classification: "INTERNAL_SANITIZED" })}::jsonb)
+  `);
+  return { requestId, taskSha };
+}
+async function loadCase(db, decisionId, tenantId) {
+  const result = await db.execute(sql30`
+    SELECT decision_id, tenant_id, requested_by, domain, requested_agent_id, request_summary,
+           request_sha256, risk_tier, status, evidence_snapshot_sha256, trust_chain_id,
+           owner_decision_reason, created_at, owner_decided_at, updated_at
+    FROM decision_pulse_cases
+    WHERE decision_id = ${decisionId} AND tenant_id = ${tenantId}
+    LIMIT 1
+  `);
+  const row = result.rows?.[0];
+  if (!row) throw new TRPCError23({ code: "NOT_FOUND", message: "\u0642\u0631\u0627\u0631 \u0646\u0628\u0636 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0636\u0645\u0646 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" });
+  return row;
+}
+var decisionPulseRouter = router({
+  /** Creates a case, runs six sealed gates, and returns two non-executable proposals. */
+  create: platformOwnerProcedure.input(decisionInput).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    requireSafeQuestion(input.question);
+    const db = await requireDb7();
+    const agents = listPrivateSourceBoundAgents();
+    const agent = input.agentId ? agents.find((item) => item.id === input.agentId) : routePrivateAgent(input.question);
+    if (!agent) throw new TRPCError23({ code: "BAD_REQUEST", message: "\u0627\u0644\u0648\u0643\u064A\u0644 \u0627\u0644\u0645\u062A\u062E\u0635\u0635 \u063A\u064A\u0631 \u0645\u062A\u0627\u062D \u0636\u0645\u0646 \u0633\u064A\u0627\u0633\u0629 HRB." });
+    const decisionId = randomUUID11();
+    const chainId = randomUUID11();
+    const inputHash = sha2563({ question: input.question, agentId: agent.id, tenantId });
+    const risk = riskTier(input.question);
+    const domain = input.domain ?? agent.domain;
+    await db.execute(sql30`
+      INSERT INTO decision_pulse_cases
+        (decision_id, tenant_id, requested_by, domain, requested_agent_id, request_summary,
+         request_sha256, risk_tier, status, trust_chain_id)
+      VALUES
+        (${decisionId}, ${tenantId}, ${Number(ctx.user.id)}, ${domain}, ${agent.id},
+         ${redactForOwner(input.question, 1e3)}, ${inputHash}, ${risk}, 'GATING', ${chainId})
+    `);
+    await appendTrustLedgerEntry(db, {
+      tenantId,
+      chainId,
+      subjectType: "decision_pulse_case",
+      subjectId: decisionId,
+      eventType: "DECISION_REQUESTED",
+      actorKind: "USER",
+      actorId: String(ctx.user.id),
+      dataClassification: "INTERNAL_SANITIZED",
+      sourceRefs: [],
+      payload: { request_sha256: inputHash, domain, agent_id: agent.id, risk }
+    });
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D1_SCOPE_AUTHORIZATION",
+      stage: 1,
+      evaluator: "scope-boundary-v1",
+      inputHash,
+      outcome: "PASS",
+      reason: "SERVER_VERIFIED_TENANT_AND_PLATFORM_OWNER",
+      sealed: { tenant_scope: "SERVER_VERIFIED", actor_scope: "PLATFORM_OWNER", domain }
+    });
+    const answer = answerFromPrivateSources(input.question, agent.id);
+    const evidenceRefs = answer.evidence.map((item) => ({ source_id: item.source_id, version: item.source_path, sha256: item.sha256 }));
+    const evidenceSnapshotSha256 = sha2563(evidenceRefs);
+    const evidencePass = answer.status === "ANSWERABLE" && answer.evidence.length > 0;
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D2_EVIDENCE_FRESHNESS",
+      stage: 2,
+      evaluator: "evidence-freshness-v1",
+      inputHash,
+      sourceHash: evidenceSnapshotSha256,
+      outcome: evidencePass ? "PASS" : "REFUSED",
+      reason: evidencePass ? "VERIFIED_SOURCE_EVIDENCE_PRESENT" : "NO_VERIFIED_SOURCE_EVIDENCE",
+      sealed: { evidence_count: answer.evidence.length, policy: answer.policy, status: answer.status }
+    });
+    const specializationPass = Boolean(agent.enabled && agent.private_owner_only && agent.source_tags.length > 0);
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D3_DOMAIN_SPECIALIZATION",
+      stage: 3,
+      evaluator: "sector-specialization-v1",
+      inputHash,
+      sourceHash: evidenceSnapshotSha256,
+      outcome: specializationPass ? "PASS" : "FAIL",
+      reason: specializationPass ? "SPECIALIST_AGENT_BOUND" : "SPECIALIST_AGENT_UNAVAILABLE",
+      sealed: { agent_id: agent.id, domain: agent.domain, source_tags: agent.source_tags }
+    });
+    const policyPass = risk !== "CRITICAL";
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D4_RISK_POLICY",
+      stage: 4,
+      evaluator: "risk-policy-v1",
+      inputHash,
+      outcome: policyPass ? "PASS" : "BLOCKED",
+      reason: policyPass ? `RISK_${risk}_OWNER_REVIEW_REQUIRED` : "CRITICAL_RISK_OR_SECRET_REQUEST_DENIED",
+      sealed: { risk_tier: risk, automatic_execution: "DENY", external_dispatch: "DENY" }
+    });
+    const allCorePass = evidencePass && specializationPass && policyPass;
+    if (!allCorePass) {
+      await db.execute(sql30`
+        UPDATE decision_pulse_cases
+        SET status = 'BLOCKED', evidence_snapshot_sha256 = ${evidenceSnapshotSha256}, updated_at = now()
+        WHERE decision_id = ${decisionId} AND tenant_id = ${tenantId}
+      `);
+      await recordAuditEvent({
+        action: "decision_pulse_blocked",
+        entityType: "decision_pulse_case",
+        entityId: decisionId,
+        userId: ctx.user.id,
+        metadata: { risk, evidencePass, specializationPass, policyPass }
+      });
+      return {
+        decisionId,
+        status: "BLOCKED",
+        agent: { id: agent.id, name_ar: agent.name_ar },
+        evidenceCount: answer.evidence.length,
+        refusal: "\u0644\u0645 \u064A\u062C\u062A\u0632 \u0627\u0644\u0637\u0644\u0628 \u062C\u0645\u064A\u0639 \u0628\u0648\u0627\u0628\u0627\u062A \u0627\u0644\u0642\u0631\u0627\u0631 \u0627\u0644\u0623\u0633\u0627\u0633\u064A\u0629\u061B \u0644\u0627 \u064A\u0635\u062F\u0631 \u0627\u0642\u062A\u0631\u0627\u062D \u0648\u0644\u0627 \u062A\u0646\u0641\u064A\u0630."
+      };
+    }
+    const a = proposalA(input.question, agent.name_ar, answer.evidence.length, risk);
+    const aHash = sha2563(a);
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D5_INDEPENDENT_PROPOSAL_A",
+      stage: 5,
+      evaluator: "proposal-a-blind-v1",
+      inputHash,
+      sourceHash: evidenceSnapshotSha256,
+      outcome: "PASS",
+      reason: "INDEPENDENT_PROPOSAL_READY",
+      sealed: { proposal_sha256: aHash, slot: 1 }
+    });
+    const b = proposalB(input.question, agent.name_ar, answer.evidence.length, risk);
+    const bHash = sha2563(b);
+    await recordGate({
+      db,
+      decisionId,
+      tenantId,
+      chainId,
+      userId: Number(ctx.user.id),
+      gate: "D6_INDEPENDENT_PROPOSAL_B",
+      stage: 6,
+      evaluator: "proposal-b-blind-v1",
+      inputHash,
+      sourceHash: evidenceSnapshotSha256,
+      outcome: "PASS",
+      reason: "INDEPENDENT_PROPOSAL_READY",
+      sealed: { proposal_sha256: bHash, slot: 2 }
+    });
+    for (const proposal of [a, b]) {
+      await db.execute(sql30`
+        INSERT INTO decision_pulse_proposals
+          (proposal_id, decision_id, tenant_id, proposal_slot, originating_gate, action_summary,
+           rationale_summary, evidence_confidence, certainty_label, required_owner_action, prohibitions, proposal_sha256)
+        VALUES
+          (${randomUUID11()}, ${decisionId}, ${tenantId}, ${proposal.slot}, ${proposal.gate}, ${proposal.actionSummary},
+           ${proposal.rationaleSummary}, ${proposal.evidenceConfidence}, ${proposal.certaintyLabel}, ${proposal.requiredOwnerAction},
+           ${JSON.stringify(proposal.prohibitions)}::jsonb, ${sha2563(proposal)})
+      `);
+    }
+    await db.execute(sql30`
+      UPDATE decision_pulse_cases
+      SET status = 'AWAITING_OWNER', evidence_snapshot_sha256 = ${evidenceSnapshotSha256}, updated_at = now()
+      WHERE decision_id = ${decisionId} AND tenant_id = ${tenantId}
+    `);
+    await appendTrustLedgerEntry(db, {
+      tenantId,
+      chainId,
+      subjectType: "decision_pulse_case",
+      subjectId: decisionId,
+      eventType: "PROPOSALS_RELEASED_TO_OWNER",
+      actorKind: "SYSTEM",
+      actorId: "decision-pulse-v1",
+      dataClassification: "INTERNAL_SANITIZED",
+      sourceRefs: evidenceRefs,
+      payload: { proposals: [aHash, bHash], evidence_snapshot_sha256: evidenceSnapshotSha256, automatic_execution: "DENY" }
+    });
+    await recordAuditEvent({
+      action: "decision_pulse_ready_for_owner",
+      entityType: "decision_pulse_case",
+      entityId: decisionId,
+      userId: ctx.user.id,
+      metadata: { agentId: agent.id, evidenceCount: answer.evidence.length, risk }
+    });
+    return {
+      decisionId,
+      status: "AWAITING_OWNER",
+      agent: { id: agent.id, name_ar: agent.name_ar, domain: agent.domain },
+      evidence: answer.evidence.map((item) => ({ source_id: item.source_id, sha256: item.sha256, read_at: item.read_at })),
+      proposals: [a, b],
+      invariant: "No external dispatch, financial action, or operational change is possible from Decision Pulse."
+    };
+  }),
+  recent: platformOwnerProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const db = await requireDb7();
+    const result = await db.execute(sql30`
+      SELECT decision_id, requested_agent_id, domain, request_summary, risk_tier, status, created_at, owner_decided_at, updated_at
+      FROM decision_pulse_cases WHERE tenant_id = ${tenantId} ORDER BY created_at DESC LIMIT 30
+    `);
+    return { decisions: result.rows ?? [] };
+  }),
+  get: platformOwnerProcedure.input(decisionIdInput).query(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const db = await requireDb7();
+    const decision = await loadCase(db, input.decisionId, tenantId);
+    const [gates, proposals] = await Promise.all([
+      db.execute(sql30`SELECT gate_code, stage_no, outcome, reason_code, result_sha256, created_at FROM decision_pulse_gate_runs WHERE decision_id = ${input.decisionId} AND tenant_id = ${tenantId} ORDER BY stage_no ASC`),
+      db.execute(sql30`SELECT proposal_slot, action_summary, rationale_summary, evidence_confidence, certainty_label, required_owner_action, prohibitions, proposal_sha256, created_at FROM decision_pulse_proposals WHERE decision_id = ${input.decisionId} AND tenant_id = ${tenantId} ORDER BY proposal_slot ASC`)
+    ]);
+    return { decision, gates: gates.rows ?? [], proposals: proposals.rows ?? [] };
+  }),
+  decide: platformOwnerProcedure.input(ownerDecisionInput).mutation(async ({ ctx, input }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const db = await requireDb7();
+    const decision = await loadCase(db, input.decisionId, tenantId);
+    if (decision.status !== "AWAITING_OWNER") throw new TRPCError23({ code: "PRECONDITION_FAILED", message: "\u0647\u0630\u0647 \u0627\u0644\u062D\u0627\u0644\u0629 \u0644\u064A\u0633\u062A \u062C\u0627\u0647\u0632\u0629 \u0644\u0642\u0631\u0627\u0631 \u0627\u0644\u0645\u0627\u0644\u0643" });
+    const chainId = String(decision.trust_chain_id);
+    const nextStatus = input.action === "APPROVE_READ_ONLY" ? "APPROVED" : "REJECTED";
+    await db.execute(sql30`
+      UPDATE decision_pulse_cases
+      SET status = ${nextStatus}, owner_decision_reason = ${redactForOwner(input.reason, 1e3)}, owner_decided_at = now(), updated_at = now()
+      WHERE decision_id = ${input.decisionId} AND tenant_id = ${tenantId} AND status = 'AWAITING_OWNER'
+    `);
+    const linkedExecution = input.action === "APPROVE_READ_ONLY" ? await createIndependentExecutionRequest({
+      db,
+      decisionId: input.decisionId,
+      tenantId,
+      ownerUserId: Number(ctx.user.id),
+      decisionSummary: String(decision.request_summary)
+    }) : null;
+    await appendTrustLedgerEntry(db, {
+      tenantId,
+      chainId,
+      subjectType: "decision_pulse_case",
+      subjectId: input.decisionId,
+      eventType: input.action === "APPROVE_READ_ONLY" ? "OWNER_APPROVED_READ_ONLY" : "OWNER_REJECTED",
+      actorKind: "USER",
+      actorId: String(ctx.user.id),
+      dataClassification: "INTERNAL_SANITIZED",
+      sourceRefs: [],
+      payload: {
+        decision: input.action,
+        reason_sha256: sha2563(input.reason),
+        linked_execution_request_id: linkedExecution?.requestId ?? null,
+        linked_execution_task_sha256: linkedExecution?.taskSha ?? null,
+        dispatch: "NOT_PERFORMED",
+        second_independent_approval: linkedExecution ? "REQUIRED" : "NOT_APPLICABLE"
+      }
+    });
+    await recordAuditEvent({
+      action: "decision_pulse_owner_decision",
+      entityType: "decision_pulse_case",
+      entityId: input.decisionId,
+      userId: ctx.user.id,
+      metadata: { action: input.action, linkedExecutionRequestId: linkedExecution?.requestId ?? null, dispatch: "NOT_PERFORMED" }
+    });
+    return {
+      decisionId: input.decisionId,
+      status: nextStatus,
+      linkedExecutionRequestId: linkedExecution?.requestId ?? null,
+      dispatch: "NOT_PERFORMED",
+      nextRequiredAction: linkedExecution ? "INDEPENDENT_EXECUTION_APPROVAL_REQUIRED" : "NONE"
+    };
+  })
+});
+
 // server/routers/dashboard.ts
 init_schema();
-import { and as and7, desc as desc4, eq as eq10, isNull, sql as sql26 } from "drizzle-orm";
+import { and as and7, desc as desc4, eq as eq11, isNull, sql as sql31 } from "drizzle-orm";
 var dashboardProcedure = enterpriseProcedure("dashboard", "dashboard");
 var reportsProcedure = enterpriseProcedure("reports", "reports");
 var fleetProcedure = enterpriseProcedure("logistics", "fleet");
@@ -10604,10 +12433,10 @@ async function buildPermittedSummary(db, tenantId, enabledModules, permissions) 
   let invoicedTotal = null;
   if (canViewFleet) {
     const [vehicleRows, driverRows, shipmentRows, tripRows] = await Promise.all([
-      db.select({ count: sql26`count(*)` }).from(vehicles).where(eq10(vehicles.tenantId, tenantId)),
-      db.select({ count: sql26`count(*)` }).from(drivers).where(eq10(drivers.tenantId, tenantId)),
-      db.select({ count: sql26`count(*)` }).from(shipments).where(eq10(shipments.tenantId, tenantId)),
-      db.select({ count: sql26`count(*)` }).from(trips).where(eq10(trips.tenantId, tenantId))
+      db.select({ count: sql31`count(*)` }).from(vehicles).where(eq11(vehicles.tenantId, tenantId)),
+      db.select({ count: sql31`count(*)` }).from(drivers).where(eq11(drivers.tenantId, tenantId)),
+      db.select({ count: sql31`count(*)` }).from(shipments).where(eq11(shipments.tenantId, tenantId)),
+      db.select({ count: sql31`count(*)` }).from(trips).where(eq11(trips.tenantId, tenantId))
     ]);
     vehicleCount = Number(vehicleRows[0]?.count ?? 0);
     driverCount = Number(driverRows[0]?.count ?? 0);
@@ -10615,19 +12444,19 @@ async function buildPermittedSummary(db, tenantId, enabledModules, permissions) 
     tripCount = Number(tripRows[0]?.count ?? 0);
   }
   if (canViewCrm) {
-    const customerRows = await db.select({ count: sql26`count(*)` }).from(customers).where(eq10(customers.tenantId, tenantId));
+    const customerRows = await db.select({ count: sql31`count(*)` }).from(customers).where(eq11(customers.tenantId, tenantId));
     customerCount = Number(customerRows[0]?.count ?? 0);
   }
   if (canViewAccounting) {
     const [invoiceRows, invoicedTotalRows] = await Promise.all([
-      db.select({ count: sql26`count(*)` }).from(invoices).where(eq10(invoices.tenantId, tenantId)),
-      db.select({ total: sql26`COALESCE(SUM(${invoices.amount}), 0)` }).from(invoices).where(eq10(invoices.tenantId, tenantId))
+      db.select({ count: sql31`count(*)` }).from(invoices).where(eq11(invoices.tenantId, tenantId)),
+      db.select({ total: sql31`COALESCE(SUM(${invoices.amount}), 0)` }).from(invoices).where(eq11(invoices.tenantId, tenantId))
     ]);
     invoiceCount = Number(invoiceRows[0]?.count ?? 0);
     invoicedTotal = Number(invoicedTotalRows[0]?.total ?? 0);
   }
   if (canViewLocations) {
-    const locationRows = await db.select({ count: sql26`count(*)` }).from(branches).where(eq10(branches.tenantId, tenantId));
+    const locationRows = await db.select({ count: sql31`count(*)` }).from(branches).where(eq11(branches.tenantId, tenantId));
     locationCount = Number(locationRows[0]?.count ?? 0);
   }
   return {
@@ -10651,8 +12480,8 @@ async function buildStatusBreakdown(db, tenantId, enabledModules, permissions) {
   let invoiceStats = null;
   if (canViewFleet) {
     const [shipmentRows, vehicleRows] = await Promise.all([
-      db.select({ status: shipments.status, count: sql26`count(*)::int` }).from(shipments).where(eq10(shipments.tenantId, tenantId)).groupBy(shipments.status),
-      db.select({ status: vehicles.status, count: sql26`count(*)::int` }).from(vehicles).where(eq10(vehicles.tenantId, tenantId)).groupBy(vehicles.status)
+      db.select({ status: shipments.status, count: sql31`count(*)::int` }).from(shipments).where(eq11(shipments.tenantId, tenantId)).groupBy(shipments.status),
+      db.select({ status: vehicles.status, count: sql31`count(*)::int` }).from(vehicles).where(eq11(vehicles.tenantId, tenantId)).groupBy(vehicles.status)
     ]);
     const shipmentBy = (status) => Number(shipmentRows.find((row) => row.status === status)?.count ?? 0);
     const vehicleBy = (status) => Number(vehicleRows.find((row) => row.status === status)?.count ?? 0);
@@ -10668,12 +12497,12 @@ async function buildStatusBreakdown(db, tenantId, enabledModules, permissions) {
     };
   }
   if (canViewCrm) {
-    const rows6 = await db.select({ count: sql26`count(*)::int` }).from(customers).where(eq10(customers.tenantId, tenantId));
+    const rows6 = await db.select({ count: sql31`count(*)::int` }).from(customers).where(eq11(customers.tenantId, tenantId));
     customerStats = { total: Number(rows6[0]?.count ?? 0) };
   }
   if (canViewAccounting) {
     const rows6 = await db.select({
-      overdueCount: sql26`
+      overdueCount: sql31`
           COUNT(*) FILTER (
             WHERE ${invoices.status} <> 'paid'
               AND ${invoices.status} <> 'cancelled'
@@ -10681,10 +12510,10 @@ async function buildStatusBreakdown(db, tenantId, enabledModules, permissions) {
               AND ${invoices.dueDate} < now()
           )::int
         `,
-      paidRevenue: sql26`
+      paidRevenue: sql31`
           COALESCE(SUM(${invoices.amount}) FILTER (WHERE ${invoices.status} = 'paid'), 0)
         `
-    }).from(invoices).where(eq10(invoices.tenantId, tenantId));
+    }).from(invoices).where(eq11(invoices.tenantId, tenantId));
     invoiceStats = {
       overdueCount: Number(rows6[0]?.overdueCount ?? 0),
       paidRevenue: Number(rows6[0]?.paidRevenue ?? 0)
@@ -10732,37 +12561,37 @@ var dashboardRouter = router({
   recentShipments: fleetProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
-    return db.select().from(shipments).where(eq10(shipments.tenantId, tenantId)).orderBy(desc4(shipments.createdAt)).limit(10);
+    return db.select().from(shipments).where(eq11(shipments.tenantId, tenantId)).orderBy(desc4(shipments.createdAt)).limit(10);
   }),
   activeIncidents: fleetProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId2(ctx.user);
-    return db.select().from(incidents).where(and7(eq10(incidents.tenantId, tenantId), isNull(incidents.resolvedAt))).orderBy(desc4(incidents.createdAt)).limit(5);
+    return db.select().from(incidents).where(and7(eq11(incidents.tenantId, tenantId), isNull(incidents.resolvedAt))).orderBy(desc4(incidents.createdAt)).limit(5);
   })
 });
 
 // server/routers/shipments.ts
 init_schema();
-import { z as z25 } from "zod";
-import { TRPCError as TRPCError24 } from "@trpc/server";
-import { and as and9, desc as desc5, eq as eq12, sql as sql28 } from "drizzle-orm";
+import { z as z28 } from "zod";
+import { TRPCError as TRPCError25 } from "@trpc/server";
+import { and as and9, desc as desc5, eq as eq13, sql as sql33 } from "drizzle-orm";
 import { nanoid } from "nanoid";
 
 // server/routers/_pagination.ts
-import { z as z24 } from "zod";
-import { and as and8, eq as eq11, ilike, or, sql as sql27 } from "drizzle-orm";
-import { TRPCError as TRPCError23 } from "@trpc/server";
-var listInput = z24.object({
-  page: z24.number().int().min(1).default(1),
+import { z as z27 } from "zod";
+import { and as and8, eq as eq12, ilike, or, sql as sql32 } from "drizzle-orm";
+import { TRPCError as TRPCError24 } from "@trpc/server";
+var listInput = z27.object({
+  page: z27.number().int().min(1).default(1),
   // An upper bound on limit is a safety property, not a nicety. Without it a
   // single request can ask for the entire table and exhaust server memory.
-  limit: z24.number().int().min(1).max(100).default(20),
-  search: z24.string().trim().max(120).optional(),
-  status: z24.string().trim().max(32).optional()
+  limit: z27.number().int().min(1).max(100).default(20),
+  search: z27.string().trim().max(120).optional(),
+  status: z27.string().trim().max(32).optional()
 });
 function buildListFilters(opts) {
   const { tenantColumn, tenantId, searchColumns, statusColumn, input } = opts;
-  const conditions = [eq11(tenantColumn, tenantId)];
+  const conditions = [eq12(tenantColumn, tenantId)];
   if (input.search && searchColumns?.length) {
     const term = `%${input.search}%`;
     const clauses = searchColumns.map((c) => ilike(c, term));
@@ -10770,7 +12599,7 @@ function buildListFilters(opts) {
     if (combined) conditions.push(combined);
   }
   if (input.status && statusColumn) {
-    conditions.push(eq11(statusColumn, input.status));
+    conditions.push(eq12(statusColumn, input.status));
   }
   return and8(...conditions);
 }
@@ -10778,12 +12607,12 @@ function pageOffset(input) {
   return (input.page - 1) * input.limit;
 }
 async function countRows(db, table, where) {
-  const rows6 = await db.select({ n: sql27`count(*)::int` }).from(table).where(where);
+  const rows6 = await db.select({ n: sql32`count(*)::int` }).from(table).where(where);
   return rows6[0]?.n ?? 0;
 }
-function requireDb7(db) {
+function requireDb8(db) {
   if (!db) {
-    throw new TRPCError23({
+    throw new TRPCError24({
       code: "SERVICE_UNAVAILABLE",
       message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0635\u0644\u0629 \u062D\u0627\u0644\u064A\u0627\u064B \u2014 \u0644\u0645 \u064A\u062A\u0645 \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0633\u062C\u0644\u0627\u062A"
     });
@@ -10793,7 +12622,7 @@ function requireDb7(db) {
 
 // server/routers/shipments.ts
 var fleetProcedure2 = enterpriseProcedure("logistics", "fleet");
-var shipmentStatus = z25.enum([
+var shipmentStatus = z28.enum([
   "pending",
   "returned",
   "draft",
@@ -10838,7 +12667,7 @@ var shipmentsRouter = router({
    * an unrecognised value must be rejected at the boundary, not filtered against.
    */
   list: fleetProcedure2.input(listInput.extend({ status: shipmentStatus.optional() })).query(async ({ ctx, input }) => {
-    const db = requireDb7(await getDb());
+    const db = requireDb8(await getDb());
     const tenantId = resolveTenantId2(ctx.user);
     const where = buildListFilters({
       tenantColumn: shipments.tenantId,
@@ -10853,38 +12682,38 @@ var shipmentsRouter = router({
     ]);
     return { data, total, page: input.page, limit: input.limit };
   }),
-  get: fleetProcedure2.input(z25.object({ id: z25.number().int().positive() })).query(async ({ ctx, input }) => {
+  get: fleetProcedure2.input(z28.object({ id: z28.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select().from(shipments).where(and9(eq12(shipments.id, input.id), eq12(shipments.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select().from(shipments).where(and9(eq13(shipments.id, input.id), eq13(shipments.tenantId, tenantId))).limit(1);
     return rows6[0] ?? null;
   }),
-  create: fleetProcedure2.input(z25.object({
-    customerId: z25.number().int().positive(),
-    originCity: z25.string().trim().min(1).max(100),
-    originAddress: z25.string().trim().max(2e3).optional(),
-    originLat: z25.number().min(-90).max(90).optional(),
-    originLng: z25.number().min(-180).max(180).optional(),
-    destinationCity: z25.string().trim().min(1).max(100),
-    destinationAddress: z25.string().trim().max(2e3).optional(),
-    destinationLat: z25.number().min(-90).max(90).optional(),
-    destinationLng: z25.number().min(-180).max(180).optional(),
-    cargoType: z25.string().trim().max(64).optional(),
-    cargoDescription: z25.string().trim().max(5e3).optional(),
-    weightKg: z25.number().nonnegative().optional(),
-    piecesCount: z25.number().int().nonnegative().optional(),
-    declaredValue: z25.number().nonnegative().optional(),
-    price: z25.number().nonnegative().optional(),
-    notes: z25.string().trim().max(5e3).optional()
+  create: fleetProcedure2.input(z28.object({
+    customerId: z28.number().int().positive(),
+    originCity: z28.string().trim().min(1).max(100),
+    originAddress: z28.string().trim().max(2e3).optional(),
+    originLat: z28.number().min(-90).max(90).optional(),
+    originLng: z28.number().min(-180).max(180).optional(),
+    destinationCity: z28.string().trim().min(1).max(100),
+    destinationAddress: z28.string().trim().max(2e3).optional(),
+    destinationLat: z28.number().min(-90).max(90).optional(),
+    destinationLng: z28.number().min(-180).max(180).optional(),
+    cargoType: z28.string().trim().max(64).optional(),
+    cargoDescription: z28.string().trim().max(5e3).optional(),
+    weightKg: z28.number().nonnegative().optional(),
+    piecesCount: z28.number().int().nonnegative().optional(),
+    declaredValue: z28.number().nonnegative().optional(),
+    price: z28.number().nonnegative().optional(),
+    notes: z28.string().trim().max(5e3).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId2(ctx.user);
-    const customerRows = await db.select({ id: customers.id, status: customers.status }).from(customers).where(and9(eq12(customers.id, input.customerId), eq12(customers.tenantId, tenantId))).limit(1);
+    const customerRows = await db.select({ id: customers.id, status: customers.status }).from(customers).where(and9(eq13(customers.id, input.customerId), eq13(customers.tenantId, tenantId))).limit(1);
     const customer = customerRows[0];
     if (!customer || customer.status !== "active") {
-      throw new TRPCError24({
+      throw new TRPCError25({
         code: "BAD_REQUEST",
         message: "\u0627\u0644\u0639\u0645\u064A\u0644 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u063A\u064A\u0631 \u0646\u0634\u0637 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629"
       });
@@ -10925,7 +12754,7 @@ var shipmentsRouter = router({
     }).returning({ id: shipments.id });
     const shipmentId = inserted[0]?.id;
     if (!shipmentId) {
-      throw new TRPCError24({
+      throw new TRPCError25({
         code: "INTERNAL_SERVER_ERROR",
         message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0634\u062D\u0646\u0629"
       });
@@ -10936,32 +12765,32 @@ var shipmentsRouter = router({
       insuranceActive: false
     };
   }),
-  updateStatus: fleetProcedure2.input(z25.object({
-    id: z25.number().int().positive(),
+  updateStatus: fleetProcedure2.input(z28.object({
+    id: z28.number().int().positive(),
     status: shipmentStatus
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select({ status: shipments.status }).from(shipments).where(and9(eq12(shipments.id, input.id), eq12(shipments.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select({ status: shipments.status }).from(shipments).where(and9(eq13(shipments.id, input.id), eq13(shipments.tenantId, tenantId))).limit(1);
     const currentStatus = rows6[0]?.status;
     if (!currentStatus) {
-      throw new TRPCError24({ code: "NOT_FOUND", message: "\u0627\u0644\u0634\u062D\u0646\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629" });
+      throw new TRPCError25({ code: "NOT_FOUND", message: "\u0627\u0644\u0634\u062D\u0646\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629" });
     }
     if (!ALLOWED_TRANSITIONS[currentStatus].includes(input.status)) {
-      throw new TRPCError24({
+      throw new TRPCError25({
         code: "CONFLICT",
         message: `\u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644 \u0645\u0646 ${currentStatus} \u0625\u0644\u0649 ${input.status} \u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D`
       });
     }
-    await db.update(shipments).set({ status: input.status }).where(and9(eq12(shipments.id, input.id), eq12(shipments.tenantId, tenantId)));
+    await db.update(shipments).set({ status: input.status }).where(and9(eq13(shipments.id, input.id), eq13(shipments.tenantId, tenantId)));
     return { success: true, previousStatus: currentStatus, status: input.status };
   }),
   stats: fleetProcedure2.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { total: 0, inTransit: 0, delivered: 0, pending: 0 };
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select({ status: shipments.status, count: sql28`count(*)` }).from(shipments).where(eq12(shipments.tenantId, tenantId)).groupBy(shipments.status);
+    const rows6 = await db.select({ status: shipments.status, count: sql33`count(*)` }).from(shipments).where(eq13(shipments.tenantId, tenantId)).groupBy(shipments.status);
     const total = rows6.reduce((sum, row) => sum + Number(row.count), 0);
     const inTransit = Number(rows6.find((row) => row.status === "in_transit")?.count ?? 0);
     const delivered = Number(rows6.find((row) => row.status === "delivered")?.count ?? 0);
@@ -10972,9 +12801,9 @@ var shipmentsRouter = router({
 
 // server/routers/vehicles.ts
 init_schema();
-import { TRPCError as TRPCError25 } from "@trpc/server";
-import { z as z26 } from "zod";
-import { and as and10, eq as eq13, sql as sql29 } from "drizzle-orm";
+import { TRPCError as TRPCError26 } from "@trpc/server";
+import { z as z29 } from "zod";
+import { and as and10, eq as eq14, sql as sql34 } from "drizzle-orm";
 var fleetProcedure3 = enterpriseProcedure("logistics", "fleet");
 var fleetAdminProcedure = enterpriseAdminProcedure("logistics", "fleet");
 var vehiclesRouter = router({
@@ -10986,7 +12815,7 @@ var vehiclesRouter = router({
    * past the caller's organisation.
    */
   list: fleetProcedure3.input(listInput).query(async ({ ctx, input }) => {
-    const db = requireDb7(await getDb());
+    const db = requireDb8(await getDb());
     const tenantId = resolveTenantId2(ctx.user);
     const where = buildListFilters({
       tenantColumn: vehicles.tenantId,
@@ -11001,28 +12830,28 @@ var vehiclesRouter = router({
     ]);
     return { data, total, page: input.page, limit: input.limit };
   }),
-  get: fleetProcedure3.input(z26.object({ id: z26.number().int().positive() })).query(async ({ ctx, input }) => {
+  get: fleetProcedure3.input(z29.object({ id: z29.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select().from(vehicles).where(and10(eq13(vehicles.id, input.id), eq13(vehicles.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select().from(vehicles).where(and10(eq14(vehicles.id, input.id), eq14(vehicles.tenantId, tenantId))).limit(1);
     return rows6[0] ?? null;
   }),
-  create: fleetProcedure3.input(z26.object({
-    plateNumber: z26.string().trim().min(1).max(20),
-    vehicleType: z26.string().trim().min(1).max(50),
-    plateType: z26.string().trim().max(20).optional(),
-    make: z26.string().trim().max(50).optional(),
-    model: z26.string().trim().max(50).optional(),
-    year: z26.number().int().min(1950).max(2100).optional(),
-    color: z26.string().trim().max(30).optional(),
-    vin: z26.string().trim().max(50).optional(),
+  create: fleetProcedure3.input(z29.object({
+    plateNumber: z29.string().trim().min(1).max(20),
+    vehicleType: z29.string().trim().min(1).max(50),
+    plateType: z29.string().trim().max(20).optional(),
+    make: z29.string().trim().max(50).optional(),
+    model: z29.string().trim().max(50).optional(),
+    year: z29.number().int().min(1950).max(2100).optional(),
+    color: z29.string().trim().max(30).optional(),
+    vin: z29.string().trim().max(50).optional(),
     // Constrained to what the deployed column accepts, rather than widened
     // with a cast. The table is the authority on its own domain.
-    fuelType: z26.enum(["diesel", "petrol", "electric"]).optional(),
-    tankCapacityLiters: z26.number().nonnegative().optional(),
-    maxPayloadKg: z26.number().nonnegative().optional(),
-    isOwned: z26.boolean().optional()
+    fuelType: z29.enum(["diesel", "petrol", "electric"]).optional(),
+    tankCapacityLiters: z29.number().nonnegative().optional(),
+    maxPayloadKg: z29.number().nonnegative().optional(),
+    isOwned: z29.boolean().optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11030,24 +12859,24 @@ var vehiclesRouter = router({
     const inserted = await db.insert(vehicles).values({ ...input, tenantId }).returning({ id: vehicles.id });
     const id = inserted[0]?.id;
     if (!id) {
-      throw new TRPCError25({
+      throw new TRPCError26({
         code: "INTERNAL_SERVER_ERROR",
         message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0631\u0643\u0628\u0629"
       });
     }
     return { id };
   }),
-  update: fleetProcedure3.input(z26.object({
-    id: z26.number().int().positive(),
-    plateNumber: z26.string().trim().min(1).max(20).optional(),
-    vehicleType: z26.string().trim().min(1).max(50).optional(),
-    status: z26.enum(["active", "maintenance", "inactive", "decommissioned"]).optional(),
-    make: z26.string().trim().max(50).optional(),
-    model: z26.string().trim().max(50).optional(),
-    year: z26.number().int().min(1950).max(2100).optional(),
-    color: z26.string().trim().max(30).optional(),
-    currentLat: z26.number().min(-90).max(90).optional(),
-    currentLng: z26.number().min(-180).max(180).optional()
+  update: fleetProcedure3.input(z29.object({
+    id: z29.number().int().positive(),
+    plateNumber: z29.string().trim().min(1).max(20).optional(),
+    vehicleType: z29.string().trim().min(1).max(50).optional(),
+    status: z29.enum(["active", "maintenance", "inactive", "decommissioned"]).optional(),
+    make: z29.string().trim().max(50).optional(),
+    model: z29.string().trim().max(50).optional(),
+    year: z29.number().int().min(1950).max(2100).optional(),
+    color: z29.string().trim().max(30).optional(),
+    currentLat: z29.number().min(-90).max(90).optional(),
+    currentLng: z29.number().min(-180).max(180).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11058,21 +12887,21 @@ var vehiclesRouter = router({
       ...currentLat === void 0 ? {} : { currentLat: String(currentLat) },
       ...currentLng === void 0 ? {} : { currentLng: String(currentLng) }
     };
-    await db.update(vehicles).set(data).where(and10(eq13(vehicles.id, id), eq13(vehicles.tenantId, tenantId)));
+    await db.update(vehicles).set(data).where(and10(eq14(vehicles.id, id), eq14(vehicles.tenantId, tenantId)));
     return { success: true };
   }),
-  delete: fleetAdminProcedure.input(z26.object({ id: z26.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  delete: fleetAdminProcedure.input(z29.object({ id: z29.number().int().positive() })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId2(ctx.user);
-    await db.update(vehicles).set({ status: "decommissioned" }).where(and10(eq13(vehicles.id, input.id), eq13(vehicles.tenantId, tenantId)));
+    await db.update(vehicles).set({ status: "decommissioned" }).where(and10(eq14(vehicles.id, input.id), eq14(vehicles.tenantId, tenantId)));
     return { success: true };
   }),
   stats: fleetProcedure3.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { total: 0, active: 0, maintenance: 0 };
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select({ status: vehicles.status, count: sql29`count(*)` }).from(vehicles).where(eq13(vehicles.tenantId, tenantId)).groupBy(vehicles.status);
+    const rows6 = await db.select({ status: vehicles.status, count: sql34`count(*)` }).from(vehicles).where(eq14(vehicles.tenantId, tenantId)).groupBy(vehicles.status);
     const total = rows6.reduce((sum, row) => sum + Number(row.count), 0);
     const active = Number(rows6.find((row) => row.status === "active")?.count ?? 0);
     const maintenance = Number(rows6.find((row) => row.status === "maintenance")?.count ?? 0);
@@ -11082,14 +12911,14 @@ var vehiclesRouter = router({
 
 // server/routers/drivers.ts
 init_schema();
-import { z as z27 } from "zod";
-import { TRPCError as TRPCError26 } from "@trpc/server";
-import { and as and11, eq as eq14, sql as sql30 } from "drizzle-orm";
+import { z as z30 } from "zod";
+import { TRPCError as TRPCError27 } from "@trpc/server";
+import { and as and11, eq as eq15, sql as sql35 } from "drizzle-orm";
 var fleetProcedure4 = enterpriseProcedure("logistics", "fleet");
 async function assertVehicleInTenant(db, tenantId, vehicleId) {
-  const rows6 = await db.select({ id: vehicles.id }).from(vehicles).where(and11(eq14(vehicles.id, vehicleId), eq14(vehicles.tenantId, tenantId))).limit(1);
+  const rows6 = await db.select({ id: vehicles.id }).from(vehicles).where(and11(eq15(vehicles.id, vehicleId), eq15(vehicles.tenantId, tenantId))).limit(1);
   if (!rows6[0]) {
-    throw new TRPCError26({
+    throw new TRPCError27({
       code: "BAD_REQUEST",
       message: "\u0627\u0644\u0645\u0631\u0643\u0628\u0629 \u0627\u0644\u0645\u062D\u062F\u062F\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629"
     });
@@ -11104,7 +12933,7 @@ var driversRouter = router({
    * past the caller's organisation.
    */
   list: fleetProcedure4.input(listInput).query(async ({ ctx, input }) => {
-    const db = requireDb7(await getDb());
+    const db = requireDb8(await getDb());
     const tenantId = resolveTenantId2(ctx.user);
     const where = buildListFilters({
       tenantColumn: drivers.tenantId,
@@ -11119,21 +12948,21 @@ var driversRouter = router({
     ]);
     return { data, total, page: input.page, limit: input.limit };
   }),
-  get: fleetProcedure4.input(z27.object({ id: z27.number().int().positive() })).query(async ({ ctx, input }) => {
+  get: fleetProcedure4.input(z30.object({ id: z30.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select().from(drivers).where(and11(eq14(drivers.id, input.id), eq14(drivers.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select().from(drivers).where(and11(eq15(drivers.id, input.id), eq15(drivers.tenantId, tenantId))).limit(1);
     return rows6[0] ?? null;
   }),
-  create: fleetProcedure4.input(z27.object({
-    name: z27.string().trim().min(1).max(255),
-    phone: z27.string().trim().min(1).max(20),
-    nationalId: z27.string().trim().max(20).optional(),
-    email: z27.string().trim().email().max(255).optional(),
-    licenseType: z27.string().trim().max(50).optional(),
-    licenseNumber: z27.string().trim().max(50).optional(),
-    assignedVehicleId: z27.number().int().positive().optional()
+  create: fleetProcedure4.input(z30.object({
+    name: z30.string().trim().min(1).max(255),
+    phone: z30.string().trim().min(1).max(20),
+    nationalId: z30.string().trim().max(20).optional(),
+    email: z30.string().trim().email().max(255).optional(),
+    licenseType: z30.string().trim().max(50).optional(),
+    licenseNumber: z30.string().trim().max(50).optional(),
+    assignedVehicleId: z30.number().int().positive().optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11144,21 +12973,21 @@ var driversRouter = router({
     const inserted = await db.insert(drivers).values({ ...input, tenantId }).returning({ id: drivers.id });
     const id = inserted[0]?.id;
     if (!id) {
-      throw new TRPCError26({
+      throw new TRPCError27({
         code: "INTERNAL_SERVER_ERROR",
         message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0633\u0627\u0626\u0642"
       });
     }
     return { id };
   }),
-  update: fleetProcedure4.input(z27.object({
-    id: z27.number().int().positive(),
-    name: z27.string().trim().min(1).max(255).optional(),
-    phone: z27.string().trim().min(1).max(20).optional(),
-    status: z27.enum(["available", "on_trip", "off_duty", "suspended"]).optional(),
-    assignedVehicleId: z27.number().int().positive().nullable().optional(),
-    currentLat: z27.number().min(-90).max(90).optional(),
-    currentLng: z27.number().min(-180).max(180).optional()
+  update: fleetProcedure4.input(z30.object({
+    id: z30.number().int().positive(),
+    name: z30.string().trim().min(1).max(255).optional(),
+    phone: z30.string().trim().min(1).max(20).optional(),
+    status: z30.enum(["available", "on_trip", "off_duty", "suspended"]).optional(),
+    assignedVehicleId: z30.number().int().positive().nullable().optional(),
+    currentLat: z30.number().min(-90).max(90).optional(),
+    currentLng: z30.number().min(-180).max(180).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11167,14 +12996,14 @@ var driversRouter = router({
     if (data.assignedVehicleId) {
       await assertVehicleInTenant(db, tenantId, data.assignedVehicleId);
     }
-    await db.update(drivers).set(data).where(and11(eq14(drivers.id, id), eq14(drivers.tenantId, tenantId)));
+    await db.update(drivers).set(data).where(and11(eq15(drivers.id, id), eq15(drivers.tenantId, tenantId)));
     return { success: true };
   }),
   stats: fleetProcedure4.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { total: 0, available: 0, onTrip: 0 };
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select({ status: drivers.status, count: sql30`count(*)` }).from(drivers).where(eq14(drivers.tenantId, tenantId)).groupBy(drivers.status);
+    const rows6 = await db.select({ status: drivers.status, count: sql35`count(*)` }).from(drivers).where(eq15(drivers.tenantId, tenantId)).groupBy(drivers.status);
     const total = rows6.reduce((sum, row) => sum + Number(row.count), 0);
     const available = Number(rows6.find((row) => row.status === "available")?.count ?? 0);
     const onTrip = Number(rows6.find((row) => row.status === "on_trip")?.count ?? 0);
@@ -11184,9 +13013,9 @@ var driversRouter = router({
 
 // server/routers/customers.ts
 init_schema();
-import { TRPCError as TRPCError27 } from "@trpc/server";
-import { z as z28 } from "zod";
-import { and as and12, eq as eq15, sql as sql31 } from "drizzle-orm";
+import { TRPCError as TRPCError28 } from "@trpc/server";
+import { z as z31 } from "zod";
+import { and as and12, eq as eq16, sql as sql36 } from "drizzle-orm";
 var crmProcedure = enterpriseProcedure("crm", "crm");
 var logisticsProcedure = enterpriseProcedure("logistics", "fleet");
 var customersRouter = router({
@@ -11198,7 +13027,7 @@ var customersRouter = router({
    * past the caller's organisation.
    */
   list: crmProcedure.input(listInput).query(async ({ ctx, input }) => {
-    const db = requireDb7(await getDb());
+    const db = requireDb8(await getDb());
     const tenantId = resolveTenantId2(ctx.user);
     const where = buildListFilters({
       tenantColumn: customers.tenantId,
@@ -11218,26 +13047,26 @@ var customersRouter = router({
     const db = await getDb();
     if (!db) return [];
     const tenantId = resolveTenantId2(ctx.user);
-    return db.select({ id: customers.id, name: customers.name }).from(customers).where(and12(eq15(customers.tenantId, tenantId), eq15(customers.status, "active")));
+    return db.select({ id: customers.id, name: customers.name }).from(customers).where(and12(eq16(customers.tenantId, tenantId), eq16(customers.status, "active")));
   }),
-  get: crmProcedure.input(z28.object({ id: z28.number().int().positive() })).query(async ({ ctx, input }) => {
+  get: crmProcedure.input(z31.object({ id: z31.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select().from(customers).where(and12(eq15(customers.id, input.id), eq15(customers.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select().from(customers).where(and12(eq16(customers.id, input.id), eq16(customers.tenantId, tenantId))).limit(1);
     return rows6[0] ?? null;
   }),
-  create: crmProcedure.input(z28.object({
-    name: z28.string().trim().min(1).max(255),
-    commercialRegNo: z28.string().trim().max(20).optional(),
-    vatNumber: z28.string().trim().max(20).optional(),
-    contactName: z28.string().trim().max(255).optional(),
-    phone: z28.string().trim().max(20).optional(),
-    email: z28.string().trim().email().max(320).optional(),
-    city: z28.string().trim().max(100).optional(),
-    address: z28.string().trim().max(2e3).optional(),
-    creditLimit: z28.number().nonnegative().optional(),
-    paymentTermsDays: z28.number().int().min(0).max(3650).optional()
+  create: crmProcedure.input(z31.object({
+    name: z31.string().trim().min(1).max(255),
+    commercialRegNo: z31.string().trim().max(20).optional(),
+    vatNumber: z31.string().trim().max(20).optional(),
+    contactName: z31.string().trim().max(255).optional(),
+    phone: z31.string().trim().max(20).optional(),
+    email: z31.string().trim().email().max(320).optional(),
+    city: z31.string().trim().max(100).optional(),
+    address: z31.string().trim().max(2e3).optional(),
+    creditLimit: z31.number().nonnegative().optional(),
+    paymentTermsDays: z31.number().int().min(0).max(3650).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11245,34 +13074,34 @@ var customersRouter = router({
     const inserted = await db.insert(customers).values({ ...input, tenantId }).returning({ id: customers.id });
     const id = inserted[0]?.id;
     if (!id) {
-      throw new TRPCError27({
+      throw new TRPCError28({
         code: "INTERNAL_SERVER_ERROR",
         message: "\u062A\u0639\u0630\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0639\u0645\u064A\u0644"
       });
     }
     return { id };
   }),
-  update: crmProcedure.input(z28.object({
-    id: z28.number().int().positive(),
-    name: z28.string().trim().min(1).max(255).optional(),
-    phone: z28.string().trim().max(20).optional(),
-    email: z28.string().trim().email().max(320).optional(),
-    status: z28.enum(["active", "inactive", "blocked"]).optional(),
-    creditLimit: z28.number().nonnegative().optional()
+  update: crmProcedure.input(z31.object({
+    id: z31.number().int().positive(),
+    name: z31.string().trim().min(1).max(255).optional(),
+    phone: z31.string().trim().max(20).optional(),
+    email: z31.string().trim().email().max(320).optional(),
+    status: z31.enum(["active", "inactive", "blocked"]).optional(),
+    creditLimit: z31.number().nonnegative().optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId2(ctx.user);
     const { id, ...data } = input;
-    await db.update(customers).set(data).where(and12(eq15(customers.id, id), eq15(customers.tenantId, tenantId)));
+    await db.update(customers).set(data).where(and12(eq16(customers.id, id), eq16(customers.tenantId, tenantId)));
     return { success: true };
   }),
   stats: crmProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { total: 0, active: 0 };
     const tenantId = resolveTenantId2(ctx.user);
-    const [totalRow] = await db.select({ count: sql31`count(*)` }).from(customers).where(eq15(customers.tenantId, tenantId));
-    const [activeRow] = await db.select({ count: sql31`count(*)` }).from(customers).where(and12(eq15(customers.tenantId, tenantId), eq15(customers.status, "active")));
+    const [totalRow] = await db.select({ count: sql36`count(*)` }).from(customers).where(eq16(customers.tenantId, tenantId));
+    const [activeRow] = await db.select({ count: sql36`count(*)` }).from(customers).where(and12(eq16(customers.tenantId, tenantId), eq16(customers.status, "active")));
     return {
       total: Number(totalRow?.count ?? 0),
       active: Number(activeRow?.count ?? 0)
@@ -11282,13 +13111,13 @@ var customersRouter = router({
 
 // server/routers/trips.ts
 init_schema();
-import { z as z29 } from "zod";
-import { TRPCError as TRPCError28 } from "@trpc/server";
-import { and as and13, asc, desc as desc6, eq as eq16, sql as sql32 } from "drizzle-orm";
+import { z as z32 } from "zod";
+import { TRPCError as TRPCError29 } from "@trpc/server";
+import { and as and13, asc, desc as desc6, eq as eq17, sql as sql37 } from "drizzle-orm";
 import { nanoid as nanoid2 } from "nanoid";
 var fleetProcedure5 = enterpriseProcedure("logistics", "fleet");
 var trackingProcedure = enterpriseProcedure("logistics", "tracking");
-var tripStatus = z29.enum(["planned", "in_progress", "active", "completed", "cancelled"]);
+var tripStatus = z32.enum(["planned", "in_progress", "active", "completed", "cancelled"]);
 var ALLOWED_TRANSITIONS2 = {
   planned: ["in_progress", "cancelled"],
   // Legacy synonym for in_progress; same permitted moves.
@@ -11298,9 +13127,9 @@ var ALLOWED_TRANSITIONS2 = {
   cancelled: []
 };
 async function assertTripInTenant(db, tenantId, tripId) {
-  const rows6 = await db.select({ id: trips.id, status: trips.status, vehicleId: trips.vehicleId }).from(trips).where(and13(eq16(trips.id, tripId), eq16(trips.tenantId, tenantId))).limit(1);
+  const rows6 = await db.select({ id: trips.id, status: trips.status, vehicleId: trips.vehicleId }).from(trips).where(and13(eq17(trips.id, tripId), eq17(trips.tenantId, tenantId))).limit(1);
   if (!rows6[0]) {
-    throw new TRPCError28({ code: "NOT_FOUND", message: "\u0627\u0644\u0631\u062D\u0644\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" });
+    throw new TRPCError29({ code: "NOT_FOUND", message: "\u0627\u0644\u0631\u062D\u0644\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" });
   }
   return rows6[0];
 }
@@ -11313,7 +13142,7 @@ var tripsRouter = router({
    * past the caller's organisation.
    */
   list: fleetProcedure5.input(listInput).query(async ({ ctx, input }) => {
-    const db = requireDb7(await getDb());
+    const db = requireDb8(await getDb());
     const tenantId = resolveTenantId2(ctx.user);
     const where = buildListFilters({
       tenantColumn: trips.tenantId,
@@ -11328,59 +13157,59 @@ var tripsRouter = router({
     ]);
     return { data, total, page: input.page, limit: input.limit };
   }),
-  get: fleetProcedure5.input(z29.object({ id: z29.number().int().positive() })).query(async ({ ctx, input }) => {
+  get: fleetProcedure5.input(z32.object({ id: z32.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return null;
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select().from(trips).where(and13(eq16(trips.id, input.id), eq16(trips.tenantId, tenantId))).limit(1);
+    const rows6 = await db.select().from(trips).where(and13(eq17(trips.id, input.id), eq17(trips.tenantId, tenantId))).limit(1);
     return rows6[0] ?? null;
   }),
-  create: fleetProcedure5.input(z29.object({
-    vehicleId: z29.number().int().positive(),
-    driverId: z29.number().int().positive(),
-    originName: z29.string().trim().max(255).optional(),
-    originLat: z29.number().min(-90).max(90).optional(),
-    originLng: z29.number().min(-180).max(180).optional(),
-    destinationName: z29.string().trim().max(255).optional(),
-    destinationLat: z29.number().min(-90).max(90).optional(),
-    destinationLng: z29.number().min(-180).max(180).optional(),
-    plannedStart: z29.date().optional(),
-    plannedEnd: z29.date().optional(),
-    notes: z29.string().trim().max(5e3).optional()
+  create: fleetProcedure5.input(z32.object({
+    vehicleId: z32.number().int().positive(),
+    driverId: z32.number().int().positive(),
+    originName: z32.string().trim().max(255).optional(),
+    originLat: z32.number().min(-90).max(90).optional(),
+    originLng: z32.number().min(-180).max(180).optional(),
+    destinationName: z32.string().trim().max(255).optional(),
+    destinationLat: z32.number().min(-90).max(90).optional(),
+    destinationLng: z32.number().min(-180).max(180).optional(),
+    plannedStart: z32.date().optional(),
+    plannedEnd: z32.date().optional(),
+    notes: z32.string().trim().max(5e3).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
     const tenantId = resolveTenantId2(ctx.user);
     const [vehicleRows, driverRows] = await Promise.all([
-      db.select({ id: vehicles.id, status: vehicles.status }).from(vehicles).where(and13(eq16(vehicles.id, input.vehicleId), eq16(vehicles.tenantId, tenantId))).limit(1),
+      db.select({ id: vehicles.id, status: vehicles.status }).from(vehicles).where(and13(eq17(vehicles.id, input.vehicleId), eq17(vehicles.tenantId, tenantId))).limit(1),
       db.select({
         id: drivers.id,
         status: drivers.status,
         assignedVehicleId: drivers.assignedVehicleId
-      }).from(drivers).where(and13(eq16(drivers.id, input.driverId), eq16(drivers.tenantId, tenantId))).limit(1)
+      }).from(drivers).where(and13(eq17(drivers.id, input.driverId), eq17(drivers.tenantId, tenantId))).limit(1)
     ]);
     const vehicle = vehicleRows[0];
     const driver = driverRows[0];
     if (!vehicle || vehicle.status !== "active") {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "BAD_REQUEST",
         message: "\u0627\u0644\u0645\u0631\u0643\u0628\u0629 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F\u0629 \u0623\u0648 \u063A\u064A\u0631 \u0646\u0634\u0637\u0629 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629"
       });
     }
     if (!driver || driver.status === "suspended") {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "BAD_REQUEST",
         message: "\u0627\u0644\u0633\u0627\u0626\u0642 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0623\u0648 \u0645\u0648\u0642\u0648\u0641 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629"
       });
     }
     if (driver.assignedVehicleId && driver.assignedVehicleId !== vehicle.id) {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "CONFLICT",
         message: "\u0627\u0644\u0633\u0627\u0626\u0642 \u0645\u0631\u062A\u0628\u0637 \u0628\u0645\u0631\u0643\u0628\u0629 \u0623\u062E\u0631\u0649 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629"
       });
     }
     if (input.plannedStart && input.plannedEnd && input.plannedEnd <= input.plannedStart) {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "BAD_REQUEST",
         message: "\u0648\u0642\u062A \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0631\u062D\u0644\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u0643\u0648\u0646 \u0628\u0639\u062F \u0648\u0642\u062A \u0627\u0644\u0628\u062F\u0627\u064A\u0629"
       });
@@ -11396,15 +13225,15 @@ var tripsRouter = router({
     }).returning({ id: trips.id });
     const tripId = inserted[0]?.id;
     if (!tripId) {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "INTERNAL_SERVER_ERROR",
         message: "\u062A\u0639\u0632\u0631 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0631\u062D\u0644\u0629"
       });
     }
     return { id: tripId, tripNumber: tripReference };
   }),
-  updateStatus: fleetProcedure5.input(z29.object({
-    id: z29.number().int().positive(),
+  updateStatus: fleetProcedure5.input(z32.object({
+    id: z32.number().int().positive(),
     status: tripStatus
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
@@ -11412,7 +13241,7 @@ var tripsRouter = router({
     const tenantId = resolveTenantId2(ctx.user);
     const trip = await assertTripInTenant(db, tenantId, input.id);
     if (!ALLOWED_TRANSITIONS2[trip.status].includes(input.status)) {
-      throw new TRPCError28({
+      throw new TRPCError29({
         code: "CONFLICT",
         message: `\u0627\u0644\u0627\u0646\u062A\u0642\u0627\u0644 \u0645\u0646 ${trip.status} \u0625\u0644\u0649 ${input.status} \u063A\u064A\u0631 \u0645\u0633\u0645\u0648\u062D`
       });
@@ -11420,15 +13249,15 @@ var tripsRouter = router({
     const updateData = { status: input.status };
     if (input.status === "in_progress") updateData.startedAt = /* @__PURE__ */ new Date();
     if (input.status === "completed") updateData.completedAt = /* @__PURE__ */ new Date();
-    await db.update(trips).set(updateData).where(and13(eq16(trips.id, input.id), eq16(trips.tenantId, tenantId)));
+    await db.update(trips).set(updateData).where(and13(eq17(trips.id, input.id), eq17(trips.tenantId, tenantId)));
     return { success: true, previousStatus: trip.status, status: input.status };
   }),
-  addTrackingPoint: trackingProcedure.input(z29.object({
-    tripId: z29.number().int().positive(),
-    lat: z29.number().min(-90).max(90),
-    lng: z29.number().min(-180).max(180),
-    speedKmh: z29.number().nonnegative().max(400).optional(),
-    heading: z29.number().min(0).max(360).optional()
+  addTrackingPoint: trackingProcedure.input(z32.object({
+    tripId: z32.number().int().positive(),
+    lat: z32.number().min(-90).max(90),
+    lng: z32.number().min(-180).max(180),
+    speedKmh: z32.number().nonnegative().max(400).optional(),
+    heading: z32.number().min(0).max(360).optional()
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) throw new Error("Database unavailable");
@@ -11447,21 +13276,21 @@ var tripsRouter = router({
     });
     return { success: true };
   }),
-  getTracking: trackingProcedure.input(z29.object({ tripId: z29.number().int().positive() })).query(async ({ ctx, input }) => {
+  getTracking: trackingProcedure.input(z32.object({ tripId: z32.number().int().positive() })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) return [];
     const tenantId = resolveTenantId2(ctx.user);
     await assertTripInTenant(db, tenantId, input.tripId);
     return db.select().from(tripTracking).where(and13(
-      eq16(tripTracking.tripId, input.tripId),
-      eq16(tripTracking.tenantId, tenantId)
+      eq17(tripTracking.tripId, input.tripId),
+      eq17(tripTracking.tenantId, tenantId)
     )).orderBy(asc(tripTracking.recordedAt));
   }),
   stats: fleetProcedure5.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) return { total: 0, inProgress: 0, completed: 0 };
     const tenantId = resolveTenantId2(ctx.user);
-    const rows6 = await db.select({ status: trips.status, count: sql32`count(*)` }).from(trips).where(eq16(trips.tenantId, tenantId)).groupBy(trips.status);
+    const rows6 = await db.select({ status: trips.status, count: sql37`count(*)` }).from(trips).where(eq17(trips.tenantId, tenantId)).groupBy(trips.status);
     const total = rows6.reduce((sum, row) => sum + Number(row.count), 0);
     const inProgress = Number(rows6.find((row) => row.status === "in_progress")?.count ?? 0);
     const completed = Number(rows6.find((row) => row.status === "completed")?.count ?? 0);
@@ -11470,23 +13299,23 @@ var tripsRouter = router({
 });
 
 // server/routers/insuranceClaims.ts
-import { z as z30 } from "zod";
+import { z as z33 } from "zod";
 init_schema();
-import { eq as eq17, and as and14, desc as desc7 } from "drizzle-orm";
+import { eq as eq18, and as and14, desc as desc7 } from "drizzle-orm";
 var insuranceClaimsRouter = router({
-  list: protectedProcedure.input(z30.object({ status: z30.string().optional() })).query(async ({ ctx }) => {
+  list: protectedProcedure.input(z33.object({ status: z33.string().optional() })).query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await getDb();
-    return db.select().from(insuranceClaims).where(eq17(insuranceClaims.tenantId, tenantId)).orderBy(desc7(insuranceClaims.createdAt)).limit(100);
+    return db.select().from(insuranceClaims).where(eq18(insuranceClaims.tenantId, tenantId)).orderBy(desc7(insuranceClaims.createdAt)).limit(100);
   }),
-  create: protectedProcedure.input(z30.object({
-    shipmentId: z30.number().optional(),
-    claimNumber: z30.string().min(3).max(50),
-    policyRef: z30.string().max(100).optional(),
-    claimType: z30.enum(["damage", "loss", "theft", "delay", "other"]),
-    claimedAmount: z30.number().positive().max(1e6),
-    incidentDate: z30.string().optional(),
-    description: z30.string().max(2e3).optional()
+  create: protectedProcedure.input(z33.object({
+    shipmentId: z33.number().optional(),
+    claimNumber: z33.string().min(3).max(50),
+    policyRef: z33.string().max(100).optional(),
+    claimType: z33.enum(["damage", "loss", "theft", "delay", "other"]),
+    claimedAmount: z33.number().positive().max(1e6),
+    incidentDate: z33.string().optional(),
+    description: z33.string().max(2e3).optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await getDb();
@@ -11505,15 +13334,15 @@ var insuranceClaimsRouter = router({
       description: input.description
     });
   }),
-  submit: protectedProcedure.input(z30.object({ id: z30.number() })).mutation(async ({ ctx, input }) => {
+  submit: protectedProcedure.input(z33.object({ id: z33.number() })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await getDb();
-    return db.update(insuranceClaims).set({ status: "submitted", updatedAt: /* @__PURE__ */ new Date() }).where(and14(eq17(insuranceClaims.id, input.id), eq17(insuranceClaims.tenantId, tenantId)));
+    return db.update(insuranceClaims).set({ status: "submitted", updatedAt: /* @__PURE__ */ new Date() }).where(and14(eq18(insuranceClaims.id, input.id), eq18(insuranceClaims.tenantId, tenantId)));
   }),
   summary: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await getDb();
-    const all = await db.select().from(insuranceClaims).where(eq17(insuranceClaims.tenantId, tenantId));
+    const all = await db.select().from(insuranceClaims).where(eq18(insuranceClaims.tenantId, tenantId));
     const totalClaimed = all.reduce((s, c) => s + Number(c.claimedAmount || 0), 0);
     const totalApproved = all.reduce((s, c) => s + Number(c.approvedAmount || 0), 0);
     return {
@@ -11529,9 +13358,9 @@ var insuranceClaimsRouter = router({
 });
 
 // server/routers/modules.ts
-import { TRPCError as TRPCError29 } from "@trpc/server";
-import { eq as eq18 } from "drizzle-orm";
-import { z as z31 } from "zod";
+import { TRPCError as TRPCError30 } from "@trpc/server";
+import { eq as eq19 } from "drizzle-orm";
+import { z as z34 } from "zod";
 init_schema();
 function asRecord2(value) {
   if (value && typeof value === "object" && !Array.isArray(value)) {
@@ -11549,25 +13378,23 @@ function asRecord2(value) {
   return {};
 }
 async function findTenantById(db, tenantId) {
-  const rows6 = await db.select().from(tenants).where(eq18(tenants.id, tenantId)).limit(1);
+  const rows6 = await db.select().from(tenants).where(eq19(tenants.id, tenantId)).limit(1);
   if (rows6[0]) return rows6[0];
-  throw new TRPCError29({
+  throw new TRPCError30({
     code: "NOT_FOUND",
     message: "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629"
   });
 }
 async function findTenantForUser(db, tenantRef) {
   const normalizedRef = tenantRef?.trim();
-  if (!normalizedRef || normalizedRef === "default") {
-    const rows6 = await db.select().from(tenants).where(eq18(tenants.id, "BURQ")).limit(1);
-    if (rows6[0]) return rows6[0];
-    throw new TRPCError29({
-      code: "NOT_FOUND",
-      message: "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A\u0629 \u0627\u0644\u0645\u0631\u062A\u0628\u0637\u0629 \u0628\u0647\u0630\u0647 \u0627\u0644\u062C\u0644\u0633\u0629"
+  if (!normalizedRef || normalizedRef === "default" || normalizedRef === "platform") {
+    throw new TRPCError30({
+      code: "PRECONDITION_FAILED",
+      message: "\u0647\u0630\u0627 \u0627\u0644\u062D\u0633\u0627\u0628 \u063A\u064A\u0631 \u0645\u0631\u062A\u0628\u0637 \u0628\u0645\u0624\u0633\u0633\u0629 \u0645\u0633\u062A\u0623\u062C\u0631\u0629 \u0645\u0641\u0639\u0644\u0629"
     });
   }
   if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(normalizedRef)) {
-    throw new TRPCError29({
+    throw new TRPCError30({
       code: "FORBIDDEN",
       message: "\u0645\u0631\u062C\u0639 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0641\u064A \u0627\u0644\u062C\u0644\u0633\u0629 \u063A\u064A\u0631 \u0635\u0627\u0644\u062D"
     });
@@ -11598,10 +13425,35 @@ function publicTenantConfiguration(tenant, access) {
     access
   };
 }
-async function accessForUser(role, tenantRef) {
+async function accessForUser(role, tenantRef, userId) {
+  const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
   return {
     role,
-    permissions: await getUserPermissions(role, tenantRef || "default")
+    permissions: await getUserPermissions(role, tenantRef || "default"),
+    isPlatformOwner,
+    shell: isPlatformOwner ? "PLATFORM_OWNER" : role === "admin" ? "TENANT_ADMIN" : "TENANT_USER"
+  };
+}
+async function platformOwnerConfiguration(role, userId) {
+  return {
+    // This is a platform scope descriptor, not a row in tenants and not a
+    // subscription. It keeps the existing client contract stable without
+    // impersonating any customer workspace.
+    tenant: {
+      id: "platform",
+      code: "HRB",
+      name: "HRB Platform",
+      plan: "platform",
+      status: "active"
+    },
+    enabledModules: [...MODULE_CODES],
+    catalog: ENTERPRISE_MODULE_CATALOG,
+    access: {
+      role,
+      permissions: await getUserPermissions(role, "platform"),
+      isPlatformOwner: true,
+      shell: "PLATFORM_OWNER"
+    }
   };
 }
 var modulesRouter = router({
@@ -11609,40 +13461,88 @@ var modulesRouter = router({
   current: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError29({
+      throw new TRPCError30({
         code: "SERVICE_UNAVAILABLE",
         message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u062D\u062F\u064A\u062F \u0627\u0644\u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0645\u0641\u0639\u0651\u0644\u0629"
       });
     }
+    if (isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role })) {
+      return platformOwnerConfiguration(ctx.user.role, ctx.user.id);
+    }
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
-    const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
     return publicTenantConfiguration(tenant, access);
   }),
   /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
   listTenants: platformOwnerProcedure.query(async () => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError29({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+      throw new TRPCError30({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     }
     const rows6 = await db.select().from(tenants);
     return rows6.map(tenantSummary).sort((left, right) => left.name.localeCompare(right.name, "ar"));
   }),
-  /** Admin-only package configuration for one explicitly selected tenant. */
-  tenantConfig: platformOwnerProcedure.input(z31.object({ tenantId: z31.string().trim().min(1).max(64) })).query(async ({ ctx, input }) => {
+  /**
+   * Enables one package for the authenticated tenant only. Platform owners must
+   * select a tenant explicitly through setEnabledModules and can never mutate a
+   * customer by inheriting the session tenant.
+   */
+  activateCurrentTenantModule: protectedProcedure.input(z34.object({ moduleCode: z34.enum(MODULE_CODES) })).mutation(async ({ ctx, input }) => {
+    const isPlatformOwner = isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role });
+    if (isPlatformOwner) {
+      throw new TRPCError30({
+        code: "BAD_REQUEST",
+        message: "\u0645\u0627\u0644\u0643 \u0627\u0644\u0645\u0646\u0635\u0629 \u064A\u062C\u0628 \u0623\u0646 \u064A\u062D\u062F\u062F \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0635\u0631\u0627\u062D\u0629\u064B \u0642\u0628\u0644 \u062A\u0639\u062F\u064A\u0644 \u062D\u0632\u0645\u0647\u0627"
+      });
+    }
+    if (ctx.user.role !== "admin") {
+      throw new TRPCError30({ code: "FORBIDDEN", message: "\u064A\u062A\u0637\u0644\u0628 \u062A\u0641\u0639\u064A\u0644 \u0627\u0644\u062D\u0632\u0645\u0629 \u0645\u062F\u064A\u0631 \u0627\u0644\u0645\u0624\u0633\u0633\u0629" });
+    }
+    const db = await getDb();
+    if (!db) throw new TRPCError30({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const tenant = await findTenantForUser(db, ctx.user.tenantId);
+    const currentSettings = asRecord2(tenant.settings);
+    const enterpriseSettings = asRecord2(currentSettings.enterprise);
+    const previousModules = resolveEnabledModules(tenant.settings, tenant.id);
+    const enabledModules = normalizeEnabledModules([...previousModules, input.moduleCode]);
+    const nextSettings = {
+      ...currentSettings,
+      enterprise: {
+        ...enterpriseSettings,
+        enabledModules,
+        updatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        updatedBy: ctx.user.id
+      }
+    };
+    await db.update(tenants).set({ settings: nextSettings }).where(eq19(tenants.id, tenant.id));
+    await recordAuditEvent({
+      userId: ctx.user.id,
+      tenantId: String(tenant.id),
+      action: "tenant_module_self_activated",
+      entityType: "tenant",
+      entityId: String(tenant.id),
+      metadata: { moduleCode: input.moduleCode, previousModules, enabledModules },
+      auditStatus: "success"
+    });
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+    return { ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access), success: true };
+  }),
+  /** Platform-owner package configuration for one explicitly selected tenant. */
+  tenantConfig: platformOwnerProcedure.input(z34.object({ tenantId: z34.string().trim().min(1).max(64) })).query(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError29({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+      throw new TRPCError30({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     }
     const tenant = await findTenantById(db, input.tenantId);
-    const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
     return publicTenantConfiguration(tenant, access);
   }),
   /** Server-authoritative permission check used by route guards. */
-  canAccessRoute: protectedProcedure.input(z31.object({ route: z31.string().min(1).max(512) })).query(async ({ ctx, input }) => {
+  canAccessRoute: protectedProcedure.input(z34.object({ route: z34.string().min(1).max(512) })).query(async ({ ctx, input }) => {
     const module = getModuleForRoute(input.route);
     const db = await getDb();
     if (!db) {
-      throw new TRPCError29({
+      throw new TRPCError30({
         code: "SERVICE_UNAVAILABLE",
         message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u0627\u0644\u062A\u062D\u0642\u0642 \u0645\u0646 \u0635\u0644\u0627\u062D\u064A\u0629 \u0627\u0644\u0648\u0635\u0648\u0644"
       });
@@ -11650,23 +13550,24 @@ var modulesRouter = router({
     const allowed2 = await checkRouteAccess(
       ctx.user.role,
       input.route,
-      ctx.user.tenantId || "default"
+      ctx.user.tenantId || "default",
+      ctx.user.id
     );
     return { allowed: allowed2, module };
   }),
   /**
-   * Admin-only update. Core ERP modules are always retained; only sector/service packages
-   * can effectively be enabled or disabled. Existing tenant settings are preserved.
+   * Platform-owner update. The tenant id is mandatory and explicit: no fallback
+   * to the owner's session scope is permitted.
    */
-  setEnabledModules: platformOwnerProcedure.input(z31.object({
-    tenantId: z31.string().trim().min(1).max(64),
-    enabledModules: z31.array(z31.enum(MODULE_CODES)).max(MODULE_CODES.length)
+  setEnabledModules: platformOwnerProcedure.input(z34.object({
+    tenantId: z34.string().trim().min(1).max(64),
+    enabledModules: z34.array(z34.enum(MODULE_CODES)).max(MODULE_CODES.length)
   })).mutation(async ({ ctx, input }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError29({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+      throw new TRPCError30({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
     }
-    const tenant = input.tenantId ? await findTenantById(db, input.tenantId) : await findTenantForUser(db, ctx.user.tenantId);
+    const tenant = await findTenantById(db, input.tenantId);
     const currentSettings = asRecord2(tenant.settings);
     const enterpriseSettings = asRecord2(currentSettings.enterprise);
     const previousModules = resolveEnabledModules(tenant.settings, tenant.id);
@@ -11680,7 +13581,7 @@ var modulesRouter = router({
         updatedBy: ctx.user.id
       }
     };
-    await db.update(tenants).set({ settings: nextSettings }).where(eq18(tenants.id, tenant.id));
+    await db.update(tenants).set({ settings: nextSettings }).where(eq19(tenants.id, tenant.id));
     await recordAuditEvent({
       userId: ctx.user.id,
       tenantId: String(tenant.id),
@@ -11695,7 +13596,7 @@ var modulesRouter = router({
       },
       auditStatus: "success"
     });
-    const access = await accessForUser(ctx.user.role, ctx.user.tenantId);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
     return {
       ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access),
       success: true
@@ -11705,8 +13606,8 @@ var modulesRouter = router({
 
 // server/routers/auditLogs.ts
 init_schema();
-import { z as z32 } from "zod";
-import { and as and15, desc as desc8, eq as eq19, gte } from "drizzle-orm";
+import { z as z35 } from "zod";
+import { and as and15, desc as desc8, eq as eq20, gte } from "drizzle-orm";
 var auditProcedure = adminProcedure;
 function verifyRows(logs) {
   let broken = 0;
@@ -11741,13 +13642,13 @@ var auditLogsRouter = router({
    * canonical recorder internally; this endpoint is retained for controlled
    * owner tooling and uses the same serialized hash-chain writer.
    */
-  write: auditProcedure.input(z32.object({
-    action: z32.string().min(1).max(128),
-    entityType: z32.string().min(1).max(64),
-    entityId: z32.number().optional(),
-    oldValue: z32.unknown().optional(),
-    newValue: z32.unknown().optional(),
-    deviceId: z32.string().max(128).optional()
+  write: auditProcedure.input(z35.object({
+    action: z35.string().min(1).max(128),
+    entityType: z35.string().min(1).max(64),
+    entityId: z35.number().optional(),
+    oldValue: z35.unknown().optional(),
+    newValue: z35.unknown().optional(),
+    deviceId: z35.string().max(128).optional()
   })).mutation(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     await recordAuditEvent({
@@ -11763,30 +13664,30 @@ var auditLogsRouter = router({
     });
     return { success: true };
   }),
-  list: auditProcedure.input(z32.object({
-    entityType: z32.string().optional(),
-    entityId: z32.number().optional(),
-    limit: z32.number().min(1).max(200).default(50),
-    since: z32.string().optional()
+  list: auditProcedure.input(z35.object({
+    entityType: z35.string().optional(),
+    entityId: z35.number().optional(),
+    limit: z35.number().min(1).max(200).default(50),
+    since: z35.string().optional()
   })).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await requireDb();
-    const conditions = [eq19(auditTrail.tenantId, tenantId)];
-    if (input.entityType) conditions.push(eq19(auditTrail.entityType, input.entityType));
-    if (input.entityId != null) conditions.push(eq19(auditTrail.entityId, String(input.entityId)));
+    const conditions = [eq20(auditTrail.tenantId, tenantId)];
+    if (input.entityType) conditions.push(eq20(auditTrail.entityType, input.entityType));
+    if (input.entityId != null) conditions.push(eq20(auditTrail.entityId, String(input.entityId)));
     if (input.since) conditions.push(gte(auditTrail.createdAt, input.since));
     return db.select().from(auditTrail).where(and15(...conditions)).orderBy(desc8(auditTrail.createdAt)).limit(input.limit);
   }),
   verifyChain: auditProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await requireDb();
-    const logs = await db.select().from(auditTrail).where(eq19(auditTrail.tenantId, tenantId)).orderBy(auditTrail.id).limit(1e4);
+    const logs = await db.select().from(auditTrail).where(eq20(auditTrail.tenantId, tenantId)).orderBy(auditTrail.id).limit(1e4);
     return verifyRows(logs);
   }),
   stats: auditProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId2(ctx.user);
     const db = await requireDb();
-    const all = await db.select().from(auditTrail).where(eq19(auditTrail.tenantId, tenantId)).orderBy(auditTrail.id).limit(1e4);
+    const all = await db.select().from(auditTrail).where(eq20(auditTrail.tenantId, tenantId)).orderBy(auditTrail.id).limit(1e4);
     const verification = verifyRows(all);
     const uniqueUsers = new Set(all.map((row) => row.actorId).filter(Boolean)).size;
     return {
@@ -11802,8 +13703,8 @@ var auditLogsRouter = router({
 });
 
 // server/routers/auditLog.ts
-import { z as z33 } from "zod";
-import { sql as sql33 } from "drizzle-orm";
+import { z as z36 } from "zod";
+import { sql as sql38 } from "drizzle-orm";
 async function tenantQuery(query2) {
   const db = await getDb();
   if (!db) return [];
@@ -11820,14 +13721,14 @@ var auditLogRouter = router({
    * يتطلب مصادقة — يعرض فقط سجلات المستأجر الحالي
    */
   list: protectedProcedure.input(
-    z33.object({
-      page: z33.number().min(1).default(1),
-      limit: z33.number().min(1).max(100).default(20),
-      action: z33.string().optional(),
-      entityType: z33.string().optional(),
-      actorId: z33.string().optional(),
-      dateFrom: z33.string().optional(),
-      dateTo: z33.string().optional()
+    z36.object({
+      page: z36.number().min(1).default(1),
+      limit: z36.number().min(1).max(100).default(20),
+      action: z36.string().optional(),
+      entityType: z36.string().optional(),
+      actorId: z36.string().optional(),
+      dateFrom: z36.string().optional(),
+      dateTo: z36.string().optional()
     }).optional()
   ).query(async ({ ctx, input }) => {
     const params = input ?? { page: 1, limit: 20 };
@@ -11841,7 +13742,7 @@ var auditLogRouter = router({
     if (dateFrom) conditions.push(`created_at >= '${dateFrom}'`);
     if (dateTo) conditions.push(`created_at <= '${dateTo}'`);
     const whereClause = conditions.join(" AND ");
-    const data = await tenantQuery(sql33.raw(`
+    const data = await tenantQuery(sql38.raw(`
         SELECT id, tenant_id, actor_id, action, entity_type, entity_id,
                old_value, new_value, ip_address, correlation_id, created_at
         FROM audit_trail
@@ -11850,7 +13751,7 @@ var auditLogRouter = router({
         LIMIT ${limit} OFFSET ${offset}
       `));
     const countResult = await tenantQuery(
-      sql33.raw(`SELECT COUNT(*)::int as total FROM audit_trail WHERE ${whereClause}`)
+      sql38.raw(`SELECT COUNT(*)::int as total FROM audit_trail WHERE ${whereClause}`)
     );
     const total = countResult[0]?.total || 0;
     return {
@@ -11877,7 +13778,7 @@ var auditLogRouter = router({
    */
   stats: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = ctx.user?.tenantId || "default";
-    const result = await tenantQuery(sql33.raw(`
+    const result = await tenantQuery(sql38.raw(`
       SELECT
         (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = '${tenantId}') as total,
         (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = '${tenantId}' AND created_at >= CURRENT_DATE) as today,
@@ -11894,12 +13795,12 @@ var auditLogRouter = router({
    * كتابة سجل نشاط جديد (للاستخدام الداخلي من الخدمات الأخرى)
    */
   write: protectedProcedure.input(
-    z33.object({
-      action: z33.string().min(1).max(128),
-      entityType: z33.string().max(64).optional(),
-      entityId: z33.string().max(128).optional(),
-      oldValue: z33.any().optional(),
-      newValue: z33.any().optional()
+    z36.object({
+      action: z36.string().min(1).max(128),
+      entityType: z36.string().max(64).optional(),
+      entityId: z36.string().max(128).optional(),
+      oldValue: z36.any().optional(),
+      newValue: z36.any().optional()
     })
   ).mutation(async ({ ctx, input }) => {
     const tenantId = ctx.user?.tenantId || "default";
@@ -11907,7 +13808,7 @@ var auditLogRouter = router({
     const db = await getDb();
     if (!db) return { success: false, reason: "DATABASE_UNAVAILABLE" };
     try {
-      await db.execute(sql33`
+      await db.execute(sql38`
           INSERT INTO audit_trail (tenant_id, actor_id, action, entity_type, entity_id, old_value, new_value, created_at)
           VALUES (${tenantId}, ${actorId}, ${input.action}, ${input.entityType || null}, ${input.entityId || null}, ${input.oldValue ? JSON.stringify(input.oldValue) : null}::jsonb, ${input.newValue ? JSON.stringify(input.newValue) : null}::jsonb, NOW())
         `);
@@ -11920,7 +13821,7 @@ var auditLogRouter = router({
 
 // server/routers/auditReadiness.ts
 init_schema();
-import { eq as eq20, sql as sql34 } from "drizzle-orm";
+import { eq as eq21, sql as sql39 } from "drizzle-orm";
 var auditReadinessProcedure = enterpriseProcedure("accounting", "accounting");
 var auditReadinessRouter = router({
   /**
@@ -11934,12 +13835,12 @@ var auditReadinessRouter = router({
     const tenantId = resolveTenantId2(ctx.user);
     const db = await requireDb();
     const [allLogs, entries, reconItems, allDocs, allPending, appendOnlyResult] = await Promise.all([
-      db.select().from(auditTrail).where(eq20(auditTrail.tenantId, tenantId)),
-      db.select().from(journalEntries).where(eq20(journalEntries.tenantId, tenantId)),
-      db.select().from(reconciliationItems).where(eq20(reconciliationItems.tenantId, tenantId)),
-      db.select().from(documents).where(eq20(documents.tenantId, tenantId)),
-      db.select().from(pendingEvents).where(eq20(pendingEvents.tenantId, tenantId)),
-      db.execute(sql34`
+      db.select().from(auditTrail).where(eq21(auditTrail.tenantId, tenantId)),
+      db.select().from(journalEntries).where(eq21(journalEntries.tenantId, tenantId)),
+      db.select().from(reconciliationItems).where(eq21(reconciliationItems.tenantId, tenantId)),
+      db.select().from(documents).where(eq21(documents.tenantId, tenantId)),
+      db.select().from(pendingEvents).where(eq21(pendingEvents.tenantId, tenantId)),
+      db.execute(sql39`
         SELECT EXISTS (
           SELECT 1
           FROM pg_trigger
@@ -12171,10 +14072,10 @@ var auditReadinessRouter = router({
 });
 
 // server/routers/matching.ts
-import { TRPCError as TRPCError30 } from "@trpc/server";
-import { z as z34 } from "zod";
+import { TRPCError as TRPCError31 } from "@trpc/server";
+import { z as z37 } from "zod";
 init_schema();
-import { eq as eq21, and as and16, or as or2, desc as desc9 } from "drizzle-orm";
+import { eq as eq22, and as and16, or as or2, desc as desc9 } from "drizzle-orm";
 
 // server/engine/geo.ts
 function createPoint(lat, lng) {
@@ -12205,8 +14106,8 @@ var HaversineRouteProvider = class {
   }
 };
 function zoneOf(zones, p) {
-  for (const z36 of zones) {
-    if (haversineKm(z36.center, p) <= z36.radiusKm) return z36;
+  for (const z40 of zones) {
+    if (haversineKm(z40.center, p) <= z40.radiusKm) return z40;
   }
   return null;
 }
@@ -12383,8 +14284,8 @@ function computeReputation(entityId, samples) {
     Object.values(dimScores).reduce((a, b) => a + b, 0) / 4
   );
   const n = verified.length;
-  const confidence = n < 10 ? "low" : n < 40 ? "medium" : "high";
-  return { entityId, composite, dimensionScores: dimScores, sampleCount: n, confidence };
+  const confidence2 = n < 10 ? "low" : n < 40 ? "medium" : "high";
+  return { entityId, composite, dimensionScores: dimScores, sampleCount: n, confidence: confidence2 };
 }
 function q22(v) {
   return Math.round(v * 100) / 100;
@@ -12695,37 +14596,37 @@ var MatchingEngine = class {
 };
 
 // server/routers/matching.ts
-import { randomUUID as randomUUID8 } from "crypto";
+import { randomUUID as randomUUID12 } from "crypto";
 var engine = new MatchingEngine();
 var matchingRouter = router({
   // ── بحث عن أصول مطابقة ──────────────────────────────────
   search: protectedProcedure.input(
-    z34.object({
-      originLat: z34.number(),
-      originLng: z34.number(),
-      destLat: z34.number(),
-      destLng: z34.number(),
-      weightTon: z34.number().positive(),
-      volumeM3: z34.number().optional(),
-      tempRequiredC: z34.number().optional(),
-      immediateDispatch: z34.boolean().default(true),
-      maxSearchRadiusKm: z34.number().default(150),
-      requiredCapabilities: z34.array(z34.string()).default(["FREIGHT"]),
-      reeferHours: z34.number().default(0),
-      expectedWaitingHours: z34.number().default(0),
-      overnightNights: z34.number().default(0),
-      openDemandCount: z34.number().default(0)
+    z37.object({
+      originLat: z37.number(),
+      originLng: z37.number(),
+      destLat: z37.number(),
+      destLng: z37.number(),
+      weightTon: z37.number().positive(),
+      volumeM3: z37.number().optional(),
+      tempRequiredC: z37.number().optional(),
+      immediateDispatch: z37.boolean().default(true),
+      maxSearchRadiusKm: z37.number().default(150),
+      requiredCapabilities: z37.array(z37.string()).default(["FREIGHT"]),
+      reeferHours: z37.number().default(0),
+      expectedWaitingHours: z37.number().default(0),
+      overnightNights: z37.number().default(0),
+      openDemandCount: z37.number().default(0)
     })
   ).mutation(async ({ input, ctx }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError30({
+      throw new TRPCError31({
         code: "SERVICE_UNAVAILABLE",
         message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629"
       });
     }
     const tenantId = resolveTenantId2(ctx.user);
-    const requestId = `REQ-${randomUUID8().slice(0, 8).toUpperCase()}`;
+    const requestId = `REQ-${randomUUID12().slice(0, 8).toUpperCase()}`;
     await db.insert(matchRequests).values({
       requestId,
       tenantId,
@@ -12743,10 +14644,10 @@ var matchingRouter = router({
       matchCount: 0
     });
     const dbVehicles = await db.select().from(vehicles).where(and16(
-      eq21(vehicles.status, "active"),
+      eq22(vehicles.status, "active"),
       or2(
-        eq21(vehicles.tenantId, tenantId),
-        eq21(vehicles.marketplaceVisibility, "public")
+        eq22(vehicles.tenantId, tenantId),
+        eq22(vehicles.marketplaceVisibility, "public")
       )
     )).limit(200);
     const assets = dbVehicles.filter((v) => v.currentLat && v.currentLng).map((v) => {
@@ -12797,13 +14698,13 @@ var matchingRouter = router({
       reputations.set(tid, computeReputation(tid, samples));
     }
     const zonesRows = await db.select().from(marketZones).limit(50);
-    const zones = zonesRows.map((z36) => ({
-      zoneCode: z36.zoneCode,
-      labelAr: z36.labelAr,
-      center: createPoint(Number(z36.centerLat), Number(z36.centerLng)),
-      radiusKm: Number(z36.radiusKm),
-      zoneType: z36.zoneType,
-      region: z36.region
+    const zones = zonesRows.map((z40) => ({
+      zoneCode: z40.zoneCode,
+      labelAr: z40.labelAr,
+      center: createPoint(Number(z40.centerLat), Number(z40.centerLng)),
+      radiusKm: Number(z40.radiusKm),
+      zoneType: z40.zoneType,
+      region: z40.region
     }));
     const engineWithZones = new MatchingEngine(void 0, zones);
     const req = createShipmentRequest({
@@ -12846,7 +14747,7 @@ var matchingRouter = router({
           status: "offered"
         }))
       );
-      await db.update(matchRequests).set({ status: "matched", matchCount: response.matches.length }).where(eq21(matchRequests.requestId, requestId));
+      await db.update(matchRequests).set({ status: "matched", matchCount: response.matches.length }).where(eq22(matchRequests.requestId, requestId));
     }
     return {
       requestId,
@@ -12871,12 +14772,12 @@ var matchingRouter = router({
   getRequests: protectedProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError30({
+      throw new TRPCError31({
         code: "SERVICE_UNAVAILABLE",
         message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629"
       });
     }
-    return db.select().from(matchRequests).where(eq21(matchRequests.tenantId, resolveTenantId2(ctx.user))).orderBy(desc9(matchRequests.createdAt)).limit(50);
+    return db.select().from(matchRequests).where(eq22(matchRequests.tenantId, resolveTenantId2(ctx.user))).orderBy(desc9(matchRequests.createdAt)).limit(50);
   }),
   // ── التعرفات المتاحة ──────────────────────────────────────
   getTariffs: protectedProcedure.query(async () => {
@@ -12891,22 +14792,22 @@ var matchingRouter = router({
   }),
   // ── إضافة تقييم ──────────────────────────────────────────
   addRating: protectedProcedure.input(
-    z34.object({
-      ownerTenantId: z34.string(),
-      scoreSatisfaction: z34.number().min(1).max(5).optional(),
-      scoreSpeed: z34.number().min(1).max(5).optional(),
-      scoreDelivery: z34.number().min(1).max(5).optional(),
-      scoreEngagement: z34.number().min(1).max(5).optional()
+    z37.object({
+      ownerTenantId: z37.string(),
+      scoreSatisfaction: z37.number().min(1).max(5).optional(),
+      scoreSpeed: z37.number().min(1).max(5).optional(),
+      scoreDelivery: z37.number().min(1).max(5).optional(),
+      scoreEngagement: z37.number().min(1).max(5).optional()
     })
   ).mutation(async ({ input }) => {
     const db = await getDb();
     if (!db) {
-      throw new TRPCError30({
+      throw new TRPCError31({
         code: "SERVICE_UNAVAILABLE",
         message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629 \u2014 \u0644\u0627 \u064A\u0645\u0643\u0646 \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0645\u0637\u0627\u0628\u0642\u0629"
       });
     }
-    const sampleId = `RAT-${randomUUID8().slice(0, 8).toUpperCase()}`;
+    const sampleId = `RAT-${randomUUID12().slice(0, 8).toUpperCase()}`;
     await db.insert(assetRatings).values({
       sampleId,
       ownerTenantId: input.ownerTenantId,
@@ -12948,13 +14849,143 @@ function inferCapabilities(vehicleType) {
   return caps;
 }
 
+// server/routers/externalCustomerPortal.ts
+init_schema();
+import { TRPCError as TRPCError32 } from "@trpc/server";
+import { and as and17, desc as desc10, eq as eq23, ilike as ilike2, or as or3, sql as sql40 } from "drizzle-orm";
+import { z as z38 } from "zod";
+var accessState = z38.enum(["ACTIVE", "SUSPENDED", "REVOKED"]);
+async function activeCustomerId(tenantId, userId) {
+  const db = await getDb();
+  if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+  const rows6 = await db.select({ customerId: externalCustomerAccess.customerId }).from(externalCustomerAccess).where(and17(
+    eq23(externalCustomerAccess.tenantId, tenantId),
+    eq23(externalCustomerAccess.userId, userId),
+    eq23(externalCustomerAccess.accessState, "ACTIVE")
+  )).limit(2);
+  if (rows6.length !== 1) {
+    throw new TRPCError32({ code: "FORBIDDEN", message: "\u0644\u0627 \u062A\u0648\u062C\u062F \u0639\u0644\u0627\u0642\u0629 \u0645\u0633\u062A\u0641\u064A\u062F \u0646\u0634\u0637\u0629 \u0648\u0645\u062D\u062F\u062F\u0629 \u0644\u0647\u0630\u0627 \u0627\u0644\u062D\u0633\u0627\u0628" });
+  }
+  return rows6[0].customerId;
+}
+var externalCustomerProcedure = tenantProcedure.use(async ({ ctx, next }) => {
+  if (!ctx.user) throw new TRPCError32({ code: "UNAUTHORIZED", message: "\u064A\u0631\u062C\u0649 \u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u062F\u062E\u0648\u0644" });
+  const customerId = await activeCustomerId(ctx.tenantId, ctx.user.id);
+  return next({ ctx: { ...ctx, externalCustomerId: customerId } });
+});
+function externalPortalContext(ctx) {
+  if (!ctx.tenantId || !ctx.externalCustomerId) throw new TRPCError32({ code: "FORBIDDEN", message: "\u062A\u0639\u0630\u0631 \u062A\u062D\u062F\u064A\u062F \u0646\u0637\u0627\u0642 \u0627\u0644\u0645\u0633\u062A\u0641\u064A\u062F" });
+  return { tenantId: ctx.tenantId, customerId: ctx.externalCustomerId };
+}
+var externalCustomerPortalRouter = router({
+  overview: externalCustomerProcedure.query(async ({ ctx }) => {
+    const { tenantId, customerId } = externalPortalContext(ctx);
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const customer = await db.select({ id: customers.id, name: customers.name }).from(customers).where(and17(eq23(customers.tenantId, tenantId), eq23(customers.id, customerId))).limit(1);
+    if (!customer[0]) throw new TRPCError32({ code: "FORBIDDEN", message: "\u0639\u0644\u0627\u0642\u0629 \u0627\u0644\u0645\u0633\u062A\u0641\u064A\u062F \u063A\u064A\u0631 \u0635\u0627\u0644\u062D\u0629" });
+    return { customer: customer[0] };
+  }),
+  listShipments: externalCustomerProcedure.input(z38.object({ page: z38.number().int().min(1).default(1), limit: z38.number().int().min(1).max(50).default(20), search: z38.string().trim().max(64).optional() })).query(async ({ ctx, input }) => {
+    const { tenantId, customerId } = externalPortalContext(ctx);
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const filters = [eq23(shipments.tenantId, tenantId), eq23(shipments.customerId, customerId)];
+    if (input.search) {
+      filters.push(or3(
+        ilike2(shipments.trackingNumber, `%${input.search}%`),
+        ilike2(shipments.origin, `%${input.search}%`),
+        ilike2(shipments.destination, `%${input.search}%`)
+      ));
+    }
+    const where = and17(...filters);
+    const [data, count2] = await Promise.all([
+      db.select({
+        id: shipments.id,
+        trackingNumber: shipments.trackingNumber,
+        status: shipments.status,
+        origin: shipments.origin,
+        destination: shipments.destination,
+        insuranceActive: shipments.insuranceActive,
+        createdAt: shipments.createdAt,
+        deliveredAt: shipments.deliveredAt
+      }).from(shipments).where(where).orderBy(desc10(shipments.createdAt)).limit(input.limit).offset((input.page - 1) * input.limit),
+      db.select({ count: sql40`count(*)::int` }).from(shipments).where(where)
+    ]);
+    return { data, total: Number(count2[0]?.count ?? 0), page: input.page, limit: input.limit };
+  }),
+  listInvoices: externalCustomerProcedure.input(z38.object({ page: z38.number().int().min(1).default(1), limit: z38.number().int().min(1).max(50).default(20) })).query(async ({ ctx, input }) => {
+    const { tenantId, customerId } = externalPortalContext(ctx);
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const where = and17(eq23(invoices.tenantId, tenantId), eq23(invoices.customerId, customerId));
+    const [data, count2] = await Promise.all([
+      db.select({ id: invoices.id, invoiceNumber: invoices.invoiceNumber, amount: invoices.amount, tax: invoices.tax, status: invoices.status, dueDate: invoices.dueDate, paidAt: invoices.paidAt, createdAt: invoices.createdAt }).from(invoices).where(where).orderBy(desc10(invoices.createdAt)).limit(input.limit).offset((input.page - 1) * input.limit),
+      db.select({ count: sql40`count(*)::int` }).from(invoices).where(where)
+    ]);
+    return { data, total: Number(count2[0]?.count ?? 0), page: input.page, limit: input.limit };
+  })
+});
+var externalCustomerAccessRouter = router({
+  list: enterpriseAdminProcedure("admin", "admin").query(async ({ ctx }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    return db.select({
+      id: externalCustomerAccess.id,
+      customerId: externalCustomerAccess.customerId,
+      userId: externalCustomerAccess.userId,
+      accessState: externalCustomerAccess.accessState,
+      customerName: customers.name,
+      grantedAt: externalCustomerAccess.grantedAt,
+      revokedAt: externalCustomerAccess.revokedAt
+    }).from(externalCustomerAccess).innerJoin(customers, and17(eq23(customers.id, externalCustomerAccess.customerId), eq23(customers.tenantId, externalCustomerAccess.tenantId))).where(eq23(externalCustomerAccess.tenantId, ctx.user.tenantId));
+  }),
+  grant: enterpriseAdminProcedure("admin", "admin").input(z38.object({ customerId: z38.number().int().positive(), userId: z38.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const tenantId = ctx.user.tenantId;
+    const verified = await db.execute(sql40`SELECT 1 FROM customers c
+        JOIN tenant_memberships tm ON tm.tenant_id = ${tenantId} AND tm.user_id = ${input.userId} AND tm.status = 'active'
+        WHERE c.id = ${input.customerId} AND c.tenant_id = ${tenantId} LIMIT 1`);
+    if (!verified.rows[0]) throw new TRPCError32({ code: "BAD_REQUEST", message: "\u0627\u0644\u0639\u0645\u064A\u0644 \u0623\u0648 \u0627\u0644\u062D\u0633\u0627\u0628 \u0644\u0627 \u064A\u0646\u062A\u0645\u064A \u0625\u0644\u0649 \u0627\u0644\u0645\u0624\u0633\u0633\u0629 \u0627\u0644\u062D\u0627\u0644\u064A\u0629" });
+    await db.execute(sql40`INSERT INTO external_customer_access
+        (tenant_id, customer_id, user_id, access_state, granted_by, granted_at, updated_at)
+        VALUES (${tenantId}, ${input.customerId}, ${input.userId}, 'ACTIVE', ${ctx.user.id}, ${Date.now()}, ${Date.now()})
+        ON CONFLICT (tenant_id, customer_id, user_id) DO UPDATE SET
+          access_state = 'ACTIVE', granted_by = EXCLUDED.granted_by, granted_at = EXCLUDED.granted_at,
+          revoked_by = NULL, revoked_at = NULL, updated_at = EXCLUDED.updated_at`);
+    return { success: true };
+  }),
+  setState: enterpriseAdminProcedure("admin", "admin").input(z38.object({ id: z38.number().int().positive(), state: accessState })).mutation(async ({ ctx, input }) => {
+    const db = await getDb();
+    if (!db) throw new TRPCError32({ code: "SERVICE_UNAVAILABLE", message: "\u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u063A\u064A\u0631 \u0645\u062A\u0627\u062D\u0629" });
+    const result = await db.update(externalCustomerAccess).set({
+      accessState: input.state,
+      revokedBy: input.state === "ACTIVE" ? null : ctx.user.id,
+      revokedAt: input.state === "ACTIVE" ? null : Date.now(),
+      updatedAt: Date.now()
+    }).where(and17(eq23(externalCustomerAccess.id, input.id), eq23(externalCustomerAccess.tenantId, ctx.user.tenantId))).returning({ id: externalCustomerAccess.id });
+    if (!result[0]) throw new TRPCError32({ code: "NOT_FOUND", message: "\u0644\u0645 \u064A\u062A\u0645 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 \u0639\u0644\u0627\u0642\u0629 \u0648\u0635\u0648\u0644 \u062F\u0627\u062E\u0644 \u0627\u0644\u0645\u0624\u0633\u0633\u0629" });
+    return { success: true };
+  })
+});
+
 // server/routers.ts
 var appRouter = router({
   auditReadiness: auditReadinessRouter,
   matching: matchingRouter,
+  externalCustomerPortal: externalCustomerPortalRouter,
+  externalCustomerAccess: externalCustomerAccessRouter,
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query((opts) => opts.ctx.user),
+    me: publicProcedure.query((opts) => {
+      if (!opts.ctx.user) return null;
+      return {
+        ...opts.ctx.user,
+        // Boolean capability only; the private owner allow-list never leaves the server.
+        isPlatformOwner: isPlatformOwnerIdentity({ id: opts.ctx.user.id, role: opts.ctx.user.role })
+      };
+    }),
     logout: publicProcedure.mutation(({ ctx }) => {
       const cookieOptions = getSessionCookieOptions(ctx.req);
       ctx.res.clearCookie(COOKIE_NAME, { ...cookieOptions, maxAge: -1 });
@@ -12974,32 +15005,33 @@ var appRouter = router({
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
   ownerExecution: ownerExecutionBridgeRouter,
+  decisionPulse: decisionPulseRouter,
   ingestion: ingestionCoreRouter,
   employees: router({
-    list: publicProcedure.input(z35.object({
-      page: z35.number().default(1),
-      limit: z35.number().default(20),
-      search: z35.string().default(""),
-      role: z35.string().default("")
+    list: publicProcedure.input(z39.object({
+      page: z39.number().default(1),
+      limit: z39.number().default(20),
+      search: z39.string().default(""),
+      role: z39.string().default("")
     })).query(async ({ input }) => {
       return await getEmployees(input.page, input.limit, input.search, input.role);
     })
   }),
   spareParts: router({
-    list: publicProcedure.input(z35.object({
-      page: z35.number().default(1),
-      limit: z35.number().default(20),
-      search: z35.string().default("")
+    list: publicProcedure.input(z39.object({
+      page: z39.number().default(1),
+      limit: z39.number().default(20),
+      search: z39.string().default("")
     })).query(async ({ input }) => {
       return await getSpareParts(input.page, input.limit, input.search);
     })
   }),
   invoices: router({
-    list: publicProcedure.input(z35.object({
-      page: z35.number().default(1),
-      limit: z35.number().default(20),
-      search: z35.string().default(""),
-      status: z35.string().default("")
+    list: publicProcedure.input(z39.object({
+      page: z39.number().default(1),
+      limit: z39.number().default(20),
+      search: z39.string().default(""),
+      status: z39.string().default("")
     })).query(async ({ input }) => {
       return await getInvoices(input.page, input.limit, input.search, input.status);
     })
@@ -13010,8 +15042,8 @@ var appRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const events = await db.select().from(ilmEvents).orderBy(desc10(ilmEvents.createdAt)).limit(100);
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const events = await db.select().from(ilmEvents).orderBy(desc11(ilmEvents.createdAt)).limit(100);
       const total = events.length;
       const byType = {};
       for (const e of events) {
@@ -13019,18 +15051,18 @@ var appRouter = router({
       }
       return { events, summary: { total, byType } };
     }),
-    create: protectedProcedure.input(z35.object({
-      eventType: z35.string(),
-      entityType: z35.string(),
-      entityId: z35.string(),
-      fromState: z35.string().optional(),
-      toState: z35.string(),
-      retentionDays: z35.number().default(2555),
-      metadata: z35.record(z35.string(), z35.unknown()).optional()
+    create: protectedProcedure.input(z39.object({
+      eventType: z39.string(),
+      entityType: z39.string(),
+      entityId: z39.string(),
+      fromState: z39.string().optional(),
+      toState: z39.string(),
+      retentionDays: z39.number().default(2555),
+      metadata: z39.record(z39.string(), z39.unknown()).optional()
     })).mutation(async ({ ctx, input }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db.insert(ilmEvents).values({
         eventType: input.eventType,
         entityType: input.entityType,
@@ -13050,30 +15082,30 @@ var appRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const messages = await db.select().from(deadLetterQueue).orderBy(desc10(deadLetterQueue.createdAt)).limit(100);
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const messages = await db.select().from(deadLetterQueue).orderBy(desc11(deadLetterQueue.createdAt)).limit(100);
       const pending = messages.filter((m) => m.status === "pending").length;
       const resolved = messages.filter((m) => m.status === "resolved").length;
       return { messages, total: messages.length, pending, resolved };
     }),
-    retry: protectedProcedure.input(z35.object({ id: z35.number() })).mutation(async ({ ctx, input }) => {
+    retry: protectedProcedure.input(z39.object({ id: z39.number() })).mutation(async ({ ctx, input }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: 1 }).where(eq22(deadLetterQueue.id, input.id));
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      await db.update(deadLetterQueue).set({ status: "retrying", attemptCount: 1 }).where(eq24(deadLetterQueue.id, input.id));
       return { success: true };
     }),
-    resolve: protectedProcedure.input(z35.object({ id: z35.number() })).mutation(async ({ ctx, input }) => {
+    resolve: protectedProcedure.input(z39.object({ id: z39.number() })).mutation(async ({ ctx, input }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: ctx.user.openId ?? "admin", resolvedAt: /* @__PURE__ */ new Date() }).where(eq22(deadLetterQueue.id, input.id));
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      await db.update(deadLetterQueue).set({ status: "resolved", resolvedBy: ctx.user.openId ?? "admin", resolvedAt: /* @__PURE__ */ new Date() }).where(eq24(deadLetterQueue.id, input.id));
       return { success: true };
     }),
     seed: protectedProcedure.mutation(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const queues = ["shipment.created", "invoice.sent", "vehicle.updated", "gps.ping", "whatsapp.notify"];
       const errors = ["Connection timeout", "Invalid payload", "Service unavailable", "Rate limit exceeded"];
       for (let i = 0; i < 5; i++) {
@@ -13096,24 +15128,24 @@ var appRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const records = await db.select().from(sensitiveDataAudit).orderBy(desc10(sensitiveDataAudit.createdAt)).limit(100);
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const records = await db.select().from(sensitiveDataAudit).orderBy(desc11(sensitiveDataAudit.createdAt)).limit(100);
       const byClass = {};
       for (const r of records) {
         byClass[r.classification] = (byClass[r.classification] || 0) + 1;
       }
       return { records, total: records.length, byClassification: byClass };
     }),
-    log: protectedProcedure.input(z35.object({
-      fieldPath: z35.string(),
-      classification: z35.enum(["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"]),
-      accessType: z35.enum(["READ", "WRITE", "DELETE", "EXPORT"]),
-      purpose: z35.string().optional(),
-      ipAddress: z35.string().optional()
+    log: protectedProcedure.input(z39.object({
+      fieldPath: z39.string(),
+      classification: z39.enum(["PII", "FINANCIAL", "HEALTH", "LEGAL", "CONFIDENTIAL"]),
+      accessType: z39.enum(["READ", "WRITE", "DELETE", "EXPORT"]),
+      purpose: z39.string().optional(),
+      ipAddress: z39.string().optional()
     })).mutation(async ({ ctx, input }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db.insert(sensitiveDataAudit).values({
         fieldPath: input.fieldPath,
         classification: input.classification,
@@ -13132,22 +15164,22 @@ var appRouter = router({
     list: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const items = await db.select().from(systemContracts).orderBy(desc10(systemContracts.createdAt));
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const items = await db.select().from(systemContracts).orderBy(desc11(systemContracts.createdAt));
       const active = items.filter((c) => c.status === "ACTIVE").length;
       const broken = items.filter((c) => c.status === "BROKEN").length;
       return { contracts: items, total: items.length, active, broken };
     }),
-    create: protectedProcedure.input(z35.object({
-      contractId: z35.string(),
-      provider: z35.string(),
-      consumer: z35.string(),
-      version: z35.string().default("1.0.0"),
-      status: z35.enum(["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"]).default("DRAFT")
+    create: protectedProcedure.input(z39.object({
+      contractId: z39.string(),
+      provider: z39.string(),
+      consumer: z39.string(),
+      version: z39.string().default("1.0.0"),
+      status: z39.enum(["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"]).default("DRAFT")
     })).mutation(async ({ ctx, input }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       await db.insert(systemContracts).values({
         contractId: input.contractId,
         provider: input.provider,
@@ -13164,7 +15196,7 @@ var appRouter = router({
     get: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const contracts2 = await db.select().from(systemContracts);
       const contexts = [
         { id: "logistics", name: "\u0627\u0644\u0644\u0648\u062C\u0633\u062A\u064A\u0627\u062A", tables: ["shipments", "trips", "vehicles"], status: "active" },
@@ -13182,7 +15214,7 @@ var appRouter = router({
     status: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
       const dlqItems = await db.select().from(deadLetterQueue);
       const ilmItems = await db.select().from(ilmEvents);
       return {
@@ -13198,8 +15230,8 @@ var appRouter = router({
     status: protectedProcedure.query(async ({ ctx }) => {
       requireAdmin(ctx);
       const db = await getDb();
-      if (!db) throw new TRPCError31({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
-      const auditRecords = await db.select().from(sensitiveDataAudit).orderBy(desc10(sensitiveDataAudit.createdAt)).limit(10);
+      if (!db) throw new TRPCError33({ code: "INTERNAL_SERVER_ERROR", message: "DB unavailable" });
+      const auditRecords = await db.select().from(sensitiveDataAudit).orderBy(desc11(sensitiveDataAudit.createdAt)).limit(10);
       return {
         ebpf: { status: "active", syscallsMonitored: 847, anomalies: 0, lastScan: /* @__PURE__ */ new Date() },
         tee: { status: "active", enclaveId: "SGX-HRB-001", attestationValid: true },
@@ -13234,83 +15266,8 @@ var appRouter = router({
 });
 function requireAdmin(ctx) {
   if (!ctx.user || ctx.user.role !== "admin") {
-    throw new TRPCError31({ code: "FORBIDDEN", message: "Admin access required" });
+    throw new TRPCError33({ code: "FORBIDDEN", message: "Admin access required" });
   }
-}
-
-// server/_core/context.ts
-init_schema();
-import { eq as eq23 } from "drizzle-orm";
-
-// server/_core/tenantMembership.ts
-import { sql as sql35 } from "drizzle-orm";
-async function attachTenantMembership(user) {
-  const db = await getDb();
-  if (!db) return user;
-  const result = await db.execute(sql35`
-    SELECT tenant_id, tenant_role
-    FROM tenant_memberships
-    WHERE user_open_id = ${user.openId}
-      AND status = 'active'
-    ORDER BY created_at DESC
-    LIMIT 2
-  `);
-  if (result.rows.length !== 1) return user;
-  const row = result.rows[0];
-  const tenantId = typeof row.tenant_id === "string" ? row.tenant_id.trim() : "";
-  const tenantRole = typeof row.tenant_role === "string" ? row.tenant_role.trim() : "member";
-  if (!tenantId) return user;
-  return Object.assign({}, user, { tenantId, tenantRole });
-}
-
-// server/_core/context.ts
-async function createContext(opts) {
-  let user = null;
-  try {
-    user = await sdk.authenticateRequest(opts.req);
-  } catch {
-    user = null;
-  }
-  if (!user) {
-    const authHeader = opts.req.headers.authorization;
-    if (authHeader?.startsWith("Bearer ")) {
-      user = await resolveSignedToken(authHeader.slice(7).trim());
-    }
-  }
-  if (!user) {
-    const cookieToken = opts.req.cookies?.["hrb_session"];
-    if (typeof cookieToken === "string" && cookieToken.length > 0) {
-      user = await resolveSignedToken(cookieToken.trim());
-    }
-  }
-  if (user) {
-    try {
-      user = await attachTenantMembership(user);
-    } catch {
-    }
-  }
-  return {
-    req: opts.req,
-    res: opts.res,
-    user
-  };
-}
-async function resolveSignedToken(token) {
-  if (!token) return null;
-  let payload = null;
-  try {
-    payload = await verifyAccessToken(token);
-  } catch {
-    return null;
-  }
-  if (!payload) return null;
-  const db = await getDb();
-  if (!db) return null;
-  const rows6 = await db.select().from(users).where(eq23(users.id, payload.userId)).limit(1);
-  const stored = rows6[0];
-  if (!stored) return null;
-  if (stored.status && stored.status !== "active") return null;
-  return stored;
 }
 
 // server/_core/vite.ts
@@ -13344,7 +15301,8 @@ var vite_config_default = defineConfig({
     emptyOutDir: true
   },
   server: {
-    host: true,
+    // التطوير محلي فقط؛ لا تعرض Vite أو واجهات الاختبار على شبكة المنشأة.
+    host: "127.0.0.1",
     allowedHosts: ["localhost", "127.0.0.1"],
     fs: {
       strict: true,
@@ -13428,6 +15386,7 @@ async function startServer() {
   app.use(cookieParser());
   registerStorageProxy(app);
   registerReleaseRoutes(app);
+  registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
   registerPasswordLoginRoutes(app);
@@ -13445,10 +15404,10 @@ async function startServer() {
       router: appRouter,
       createContext,
       onError({ error }) {
-        const correlationId2 = generateCorrelationId();
-        sanitizeError(error, correlationId2);
+        const correlationId3 = generateCorrelationId();
+        sanitizeError(error, correlationId3);
         const hasSql = /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(error.message ?? "");
-        if (hasSql) error.message = `\u062E\u0637\u0623 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A [${correlationId2}]`;
+        if (hasSql) error.message = `\u062E\u0637\u0623 \u0641\u064A \u0642\u0627\u0639\u062F\u0629 \u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A [${correlationId3}]`;
       }
     })
   );

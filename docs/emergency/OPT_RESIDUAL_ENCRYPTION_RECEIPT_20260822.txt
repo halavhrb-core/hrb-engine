@@ -1,0 +1,12 @@
+split=NO
+HRB_OPT_RESIDUAL_ENCRYPTION=PASS
+raw_source_size_kb=12335752
+filtered_file_count=112115
+encrypted_bytes=280370416
+encrypted_sha256=6afa25037091571340e2baf5849d977034e6cb959a951c2a3292051baa4cf0ec
+path_count=27
+total 273812
+-rw------- 1 root root       411 Aug 22 14:31 OPT_RESIDUAL_MANIFEST.txt
+-rw------- 1 root root       739 Aug 22 14:31 OPT_RESIDUAL_PATHS.txt
+-rw------- 1 root root 280370416 Aug 22 14:31 opt-residual-source.tar.zst.enc
+-rw------- 1 root root       384 Aug 22 14:31 opt-residual-wrapped-secret.bin

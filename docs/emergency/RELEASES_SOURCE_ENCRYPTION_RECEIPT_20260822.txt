@@ -1,0 +1,12 @@
+split=NO
+HRB_RELEASES_SOURCE_ENCRYPTION=PASS
+release_count=167
+raw_size_kb=13160160
+filtered_file_count=172826
+encrypted_bytes=1258317152
+encrypted_sha256=fc777740bcda9efb2971d9acf780e264c47612f4c0d10337acbcce2eb62ac4f6
+total 1.2G
+-rw------- 1 root root 1.2G Aug 22 14:33 hrb-releases-filtered-source.tar.zst.enc
+-rw------- 1 root root 6.7K Aug 22 14:33 RELEASE_NAMES.txt
+-rw------- 1 root root  370 Aug 22 14:34 RELEASES_SOURCE_MANIFEST.txt
+-rw------- 1 root root  384 Aug 22 14:33 releases-source-wrapped-secret.bin

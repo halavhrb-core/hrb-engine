@@ -1,0 +1,211 @@
+HRB_EMERGENCY_INVENTORY=BEGIN
+timestamp=2026-08-22T13:32:43Z
+host=HRB705
+filesystem_opt_begin
+Filesystem     1024-blocks     Used Available Capacity Mounted on
+/dev/sda2        247563916 64735832 170229832      28% /
+filesystem_opt_end
+tools_begin
+tool_git=PRESENT
+tool_tar=PRESENT
+tool_gzip=PRESENT
+tool_zstd=PRESENT
+tool_openssl=PRESENT
+tool_split=PRESENT
+tool_sha256sum=PRESENT
+tool_pg_dump=ABSENT
+tool_pg_dumpall=ABSENT
+tool_rsync=PRESENT
+tool_rclone=ABSENT
+tool_aws=PRESENT
+tool_mc=ABSENT
+tool_gh=PRESENT
+tools_end
+known_paths_begin
+path=/opt/hrb-engine files=60202 bytes=962455591
+path=/opt/hrb-manus-export-20260726T221551Z files=50574 bytes=553323661
+path=/opt/hrb-ui-lab files=60092 bytes=967989083
+path=/opt/hrb-stack files=2304 bytes=82572154
+path=/opt/hrb-python-venv files=924 bytes=9755941
+path=/opt/hrb-backups files=169 bytes=3865973
+path=/opt/hrb-transfer files=1 bytes=51375
+path=/opt/platform files=3 bytes=28350
+path=/opt/hrb-control files=3 bytes=21520
+path=/opt/hrb-source files=0 bytes=4096
+path=/opt/hrb files=0 bytes=4096
+path=/root/ai_production_app files=4 bytes=34270
+path=/root/HRB_MASTER_INVENTORY files=10 bytes=133889
+known_paths_end
+git_repos_begin
+repo=/opt/hrb-backend-engine-merge-20260729_051933/engine files=49626 bytes=654205707 tracked=760 untracked=50 changed=5 branch=hrb-phase3-orchestration head=41200b45fcb7980c870291641c3cd4d25345a4b3
+repo=/opt/hrb-production-readiness/source files=842 bytes=10066024 tracked=914 untracked=0 changed=100 branch=hrb-phase3-orchestration head=bf6ca84e1589bedf9fc7b3cf062d08507c593d48
+repo=/opt/hrb-engine-unified files=92111 bytes=1024526503 tracked=792 untracked=0 changed=1 branch=hrb-phase3-orchestration head=62ab467c184618535fcbfec8249879d75b0035c5
+repo=/opt/hrb-engine-unified/releases/20260729_053511 files=45554 bytes=493108207 tracked=760 untracked=2 changed=199 branch=hrb-phase3-orchestration head=41200b45fcb7980c870291641c3cd4d25345a4b3
+repo=/opt/hrb-manus-export-20260726T221551Z files=50574 bytes=553323661 tracked=754 untracked=4 changed=5 branch=manus/full-working-export-hrb head=170f0dc937538d82bef445e9194956a531220159
+repo=/opt/hrb-manus-export files=50047 bytes=537844223 tracked=760 untracked=1 changed=1 branch=hrb-phase3-orchestration head=41200b45fcb7980c870291641c3cd4d25345a4b3
+repo=/opt/hrb-ui-lab/site/source files=55670 bytes=937657893 tracked=4479 untracked=5 changed=1983 branch=hrb-phase3-orchestration head=1e565e58d1aaee906a7295119ba9b4535f3f688a
+repo=/opt/hrb-engine files=60202 bytes=962455591 tracked=2729 untracked=0 changed=0 branch=hrb-phase3-orchestration head=f939394a33030dfa64466189f31058254497ae86
+repo=/opt/hrb-server-preview/source files=45893 bytes=504259483 tracked=914 untracked=0 changed=100 branch=hrb-phase3-orchestration head=bf6ca84e1589bedf9fc7b3cf062d08507c593d48
+repo=/opt/hrb-direct-import-20260729_082952/hrb-backend files=180 bytes=4559959 tracked=154 untracked=0 changed=2 branch=main head=b1765f4818c6433f82f92b571dbbf29c9cd8cccb
+repo=/opt/hrb-direct-import-20260729_082952/hrb-engine files=968 bytes=10499691 tracked=914 untracked=0 changed=61 branch=hrb-phase3-orchestration head=d8f97c8a1d10745d6acfb7b5d263a1e632719c67
+repo=/opt/hrb-engine-releases/0357b391607c35e4934d6cb32d1975708cd510bc files=56659 bytes=665251419 tracked=2711 untracked=0 changed=3 branch=hrb-phase3-orchestration head=0357b391607c35e4934d6cb32d1975708cd510bc
+repo=/opt/hrb-engine-releases/a384306ef7cd5288a2f8c78041d2f17a47801f31 files=56659 bytes=665255303 tracked=2711 untracked=0 changed=3 branch=hrb-phase3-orchestration head=a384306ef7cd5288a2f8c78041d2f17a47801f31
+repo=/opt/hrb-engine-releases/0c5542e82ac9c0f5392187902dacf7a5723fa90f files=56659 bytes=665251440 tracked=2711 untracked=0 changed=3 branch=hrb-phase3-orchestration head=0c5542e82ac9c0f5392187902dacf7a5723fa90f
+repo=/opt/hrb-engine-old-20260803_100322/releases/20260729_053511 files=45685 bytes=485353382 tracked=760 untracked=3 changed=71 branch=hrb-phase3-orchestration head=41200b45fcb7980c870291641c3cd4d25345a4b3
+repo=/opt/hrb-real-merge-20260729_054100/engine files=49656 bytes=536124809 tracked=915 untracked=1 changed=103 branch=hrb-phase3-orchestration head=f9c5043ca7ab1f553eead1b2986ab0ecbf6761e5
+repo=/root/hrb-backend-pr7 files=312 bytes=5140521 tracked=151 untracked=1 changed=1 branch=agent/fix-ci-startup head=6e04b6a8dc6975bd0f133f78de25efb1529d19f2
+repo=/root/hrb-engine files=555 bytes=4882263 tracked=529 untracked=0 changed=0 branch=hrb-phase3-orchestration head=84ccc6ab3514a15feaa6f8a1ed560bc5ade483c8
+repo=/root/hrb-unification/manus-controlled-import-20260802_043535/hrb-engine-staging files=50575 bytes=670328347 tracked=760 untracked=94 changed=46 branch=hrb-phase3-orchestration head=41200b45fcb7980c870291641c3cd4d25345a4b3
+git_repos_end
+var_www_begin
+web_path=/var/www/logistics.brqghaith.com files=1 bytes=4159
+web_path=/var/www/brqghaith.com files=1 bytes=4150
+web_path=/var/www/store.brqghaith.com files=1 bytes=4151
+web_path=/var/www/admin.brqghaith.com files=1 bytes=4196
+var_www_end
+docker_begin
+docker_containers=16
+docker_volumes=48
+container=hrb-backend-pr7-preview-api-1 status=Up 16 hours (healthy) image=hrb-backend-pr7-preview-api
+container=hrb-backend-pr7-preview-migrate-1 status=Exited (0) 16 hours ago image=hrb-backend-pr7-preview-migrate
+container=hrb-minio status=Up 3 days image=minio/minio
+container=hrb-backend-pr7-preview-postgres-1 status=Up 7 days (healthy) image=postgres:16
+container=hrb-postgres status=Up 7 days (healthy) image=postgres:15-alpine
+container=hrb-nats status=Up 3 days (unhealthy) image=nats:2.10-alpine
+container=hrb-caddy status=Created image=caddy:2-alpine
+container=hrb-grpc-bridge status=Created image=hrb-bridge-stack-grpc_bridge
+container=hrb-ops-room status=Created image=hrb-bridge-stack-ops_room
+container=hrb-arrow-bridge status=Created image=hrb-bridge-stack-arrow_bridge
+container=hrb-hrbp1 status=Created image=hrb-bridge-stack-hrbp1
+container=hrb-nats-bridge status=Created image=hrb-bridge-stack-nats_bridge
+container=hrb-kernel status=Created image=hrb-bridge-stack-kernel
+container=hrb-redis status=Exited (0) 9 days ago image=redis:7-alpine
+container=hrb_backend_app status=Up 7 days image=hrb_engine_ready
+container=hrb_caddy status=Up 7 days image=caddy:2.8-alpine
+docker_end
+postgres_mounts_begin
+db_container=hrb-postgres
+db_mount=/var/lib/docker/volumes/hrb-bridge-stack_postgres_data/_data bytes=341873790
+postgres_mounts_end
+compose_files_begin
+/opt/hrb-backups/hrb-frontend-20260718-030342/compose.yml
+/opt/hrb-backups/frontend-20260718-030106/compose.yml
+/opt/hrb-backups/frontend-20260718-030018/compose.yml
+/opt/hrb-backups/frontend-20260718-030052/compose.yml
+/opt/hrb-backups/frontend-20260718-030041/compose.yml
+/opt/hrb-engine-test/20260802_045449/app/_manus_candidates/c88bb76a4557c5e708114667bbd2256710f11f7eb2d2113355415f34dfd4929e/docker-compose.yml
+/opt/hrb-engine-test/20260802_045449/app/_manus_candidates/0b6d46e39246b4c5b3db7f7da3a647d4ad41e3faed37941245c6a555a1b3b539/docker-compose.runtime.yml
+/opt/hrb-engine-test/20260802_045449/app/docker-compose.prod.yml
+/opt/hrb-engine-test/20260802_045449/app/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-engine-test/20260802_045449/app/docker-compose.yml
+/opt/hrb-state-worktree-20260811T024409Z/platform/financial-system/infrastructure/deployment/compose.yaml
+/opt/hrb-backend-pr7-releases/6e04b6a8dc6975bd0f133f78de25efb1529d19f2/docker-compose.preview.yml
+/opt/hrb-backend-pr7-releases/6e04b6a8dc6975bd0f133f78de25efb1529d19f2/docker-compose.yml
+/opt/hrb-backend-engine-merge-20260729_051933/engine/docker-compose.runtime.yml
+/opt/hrb-backend-engine-merge-20260729_051933/engine/docker-compose.yml
+/opt/hrb-backend-engine-merge-20260729_051933/engine/python-backend/docker-compose.prod.yml
+/opt/hrb-backend-engine-merge-20260729_051933/engine/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-backend-engine-merge-20260729_051933/engine/python-backend/docker-compose.yml
+/opt/hrb-production-readiness/source/docker-compose.runtime.yml
+/opt/hrb-production-readiness/source/sources/hrb-backend/docker-compose.yml
+/opt/hrb-production-readiness/source/docker-compose.yml
+/opt/hrb-production-readiness/source/python-backend/docker-compose.prod.yml
+/opt/hrb-production-readiness/source/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-production-readiness/source/python-backend/docker-compose.yml
+/opt/hrb-engine-state/auth-public-20260809T155427Z/platform/financial-system/infrastructure/deployment/compose.yaml
+/opt/hrb-engine-unified/docker-compose.runtime.yml
+/opt/hrb-engine-unified/docker-compose.arrow-skip.yml
+/opt/hrb-engine-unified/hrb/docker-compose.yml
+/opt/hrb-engine-unified/docker-compose.yml
+/opt/hrb-engine-unified/python-backend/docker-compose.prod.yml
+/opt/hrb-engine-unified/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-engine-unified/python-backend/docker-compose.yml
+/opt/hrb-manus-export-20260726T221551Z/docker-compose.runtime.yml
+/opt/hrb-manus-export-20260726T221551Z/docker-compose.yml
+/opt/hrb-manus-export-20260726T221551Z/python-backend/docker-compose.prod.yml
+/opt/hrb-manus-export-20260726T221551Z/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-manus-export-20260726T221551Z/python-backend/docker-compose.yml
+/opt/hrb-manus-export/docker-compose.runtime.yml
+/opt/hrb-manus-export/docker-compose.yml
+/opt/hrb-manus-export/python-backend/docker-compose.prod.yml
+/opt/hrb-manus-export/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-manus-export/python-backend/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/docker-compose.runtime.yml
+/opt/hrb-unification-candidate-20260805/docker-compose.arrow-skip.yml
+/opt/hrb-unification-candidate-20260805/sources/hrb-backend/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/docs/consolidation/source-variants/opt_hrb-direct-import-20260729_082952_hrb-backend/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/hrb/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/services/hrb-bridge-stack/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/services/codex-relay/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/python-backend/docker-compose.prod.yml
+/opt/hrb-unification-candidate-20260805/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-unification-candidate-20260805/python-backend/docker-compose.yml
+/opt/hrb-ui-lab/site/source/docker-compose.runtime.yml
+/opt/hrb-ui-lab/site/source/docker-compose.arrow-skip.yml
+/opt/hrb-ui-lab/site/source/sources/hrb-backend/docker-compose.yml
+/opt/hrb-ui-lab/site/source/docs/consolidation/source-variants/opt_hrb-direct-import-20260729_082952_hrb-backend/docker-compose.yml
+/opt/hrb-ui-lab/site/source/hrb/docker-compose.yml
+/opt/hrb-ui-lab/site/source/docker-compose.yml
+/opt/hrb-ui-lab/site/source/python-backend/docker-compose.prod.yml
+/opt/hrb-ui-lab/site/source/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-ui-lab/site/source/python-backend/docker-compose.yml
+/opt/hrb-engine/docker-compose.runtime.yml
+/opt/hrb-engine/docker-compose.arrow-skip.yml
+/opt/hrb-engine/sources/hrb-backend/docker-compose.yml
+/opt/hrb-engine/platform/financial-system/infrastructure/deployment/compose.yaml
+/opt/hrb-engine/docker-compose.prod.yml
+/opt/hrb-engine/docs/consolidation/source-variants/opt_hrb-direct-import-20260729_082952_hrb-backend/docker-compose.yml
+/opt/hrb-engine/hrb/docker-compose.yml
+/opt/hrb-engine/docker-compose.yml
+/opt/hrb-engine/docker-compose.registry.yml
+/opt/hrb-engine/backend/docker-compose.yml
+/opt/hrb-server-preview/source/docker-compose.runtime.yml
+/opt/hrb-server-preview/source/sources/hrb-backend/docker-compose.yml
+/opt/hrb-server-preview/source/docker-compose.yml
+/opt/hrb-server-preview/source/python-backend/docker-compose.prod.yml
+/opt/hrb-server-preview/source/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-server-preview/source/python-backend/docker-compose.yml
+/opt/hrb-direct-import-20260729_082952/hrb-backend/docker-compose.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/docker-compose.runtime.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/sources/hrb-backend/docker-compose.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/docker-compose.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/python-backend/docker-compose.prod.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/python-backend/docs/_archive/legacy-backend/backend/docker-compose.yml
+/opt/hrb-direct-import-20260729_082952/hrb-engine/python-backend/docker-compose.yml
+/opt/hrb-stack/n8n/compose.yml
+/opt/hrb-stack/supabase-project/dev/docker-compose.dev.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg17.yml
+/opt/hrb-stack/supabase-project/docker-compose.nginx.yml
+/opt/hrb-stack/supabase-project/docker-compose.private.yml
+/opt/hrb-stack/supabase-project/docker-compose.yml
+/opt/hrb-stack/supabase-project/docker-compose.logs.yml
+/opt/hrb-stack/supabase-project/docker-compose.envoy.yml
+/opt/hrb-stack/supabase-project/docker-compose.caddy.yml
+/opt/hrb-stack/supabase-project/docker-compose.rustfs.yml
+/opt/hrb-stack/supabase-project/tests/docker-compose.rustfs.test.yml
+/opt/hrb-stack/supabase-project/tests/docker-compose.s3.test.yml
+/opt/hrb-stack/supabase-project/docker-compose.s3.yml
+/opt/hrb-stack/supabase-project/docker-compose.pg15.yml
+/opt/hrb-stack/frontend/hrb-frontend/compose.yml
+compose_files_end
+systemd_hrb_begin
+hrb-frontend.service                       enabled        
+hrb-platform.service                       enabled        
+hrb-ui-lab.service                         disabled       
+systemd_hrb_end
+remote_auth_probe_begin
+probe_repo=/opt/hrb-engine
+origin	https://github.com/halavhrb-core/hrb-engine.git (fetch)
+origin	https://github.com/halavhrb-core/hrb-engine.git (push)
+origin_read=PASS
+probe_repo=/opt/hrb-manus-export-20260726T221551Z
+origin	https://github.com/halavhrb-core/hrb-engine.git (fetch)
+origin	https://github.com/halavhrb-core/hrb-engine.git (push)
+origin_read=PASS
+probe_repo=/opt/hrb-ui-lab/site/source
+origin	https://github.com/halavhrb-core/hrb-engine.git (fetch)
+origin	https://github.com/halavhrb-core/hrb-engine.git (push)
+origin_read=PASS
+remote_auth_probe_end
+HRB_EMERGENCY_INVENTORY=END

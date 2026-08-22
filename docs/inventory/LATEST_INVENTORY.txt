@@ -1,0 +1,3 @@
+MARKDOWN=/opt/hrb-ui-lab/site/source/docs/inventory/HRB_ENGINEERING_INVENTORY_20260802_223347.md
+CSV=/opt/hrb-ui-lab/site/source/docs/inventory/HRB_FILES_MANIFEST_20260802_223347.csv
+JSON=/opt/hrb-ui-lab/site/source/docs/inventory/HRB_PLATFORM_INVENTORY_20260802_223347.json

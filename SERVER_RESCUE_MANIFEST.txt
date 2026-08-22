@@ -1,0 +1,7 @@
+source_path=/opt/hrb-ui-lab/site/source
+source_head=1e565e58d1aaee906a7295119ba9b4535f3f688a
+source_branch=hrb-phase3-orchestration
+source_changed_total=1986
+source_untracked=5
+excluded_generated=node_modules,dist
+created_at=2026-08-22T14:09:04Z

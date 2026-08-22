@@ -1,0 +1,4 @@
+HRB_DOCKER_VOLUMES_ENCRYPTION=PASS
+encrypted_bytes=218950512
+encrypted_sha256=2e846b32b5dbbc94b61b4cc28eee2ea35a39147b919ff28d09116626605af796
+volume_count=48

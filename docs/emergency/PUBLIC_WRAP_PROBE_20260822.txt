@@ -1,0 +1,3 @@
+HRB_PUBLIC_WRAP=PASS
+wrapped_bytes=384
+wrapped_sha256=eace1a0bd4e64853480f2cbb9fa12607c3419549dcb09ae039c020cfcc47a0e8

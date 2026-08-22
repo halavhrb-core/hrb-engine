@@ -1,0 +1,4 @@
+HRB_DATABASE_BACKUP=PASS
+backup_file=hrb-postgres-20260822.dump
+backup_bytes=360203
+backup_sha256=2ca48b9542b34f9f9adeca734157066e126eb980e1682363fd6207dad9332e53

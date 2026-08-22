@@ -1,0 +1,3 @@
+HRB_CONFIG_ENCRYPTION=PASS
+encrypted_bytes=2352
+encrypted_sha256=21fe12070d16a081a97d4910897cd7bee8e63826effa210ed1a15efd8eede2e2

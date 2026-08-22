@@ -1,0 +1,40 @@
+HRB_EMERGENCY_INVENTORY=BEGIN
+timestamp=2026-08-22T13:30:21Z
+host=HRB705
+filesystem_root=
+tools_begin
+tool_git=PRESENT
+tool_tar=PRESENT
+tool_gzip=PRESENT
+tool_zstd=PRESENT
+tool_aws=PRESENT
+tool_mc=ABSENT
+tool_rclone=ABSENT
+tool_gh=PRESENT
+tool_pg_dump=ABSENT
+tool_pg_dumpall=ABSENT
+tool_sha256sum=PRESENT
+tools_end
+git_repos_begin
+git_repos_end
+hrb_paths_begin
+path=/opt/hrb-engine files=0 bytes=
+path=/opt/hrb-manus-export-20260726T221551Z files=0 bytes=
+path=/opt/hrb-ui-lab files=0 bytes=
+path=/opt/hrb-stack files=0 bytes=
+path=/opt/hrb-backups files=0 bytes=
+path=/opt/hrb-transfer files=0 bytes=
+path=/opt/platform files=0 bytes=
+path=/opt/hrb-control files=0 bytes=
+path=/opt/hrb-source files=0 bytes=
+path=/root/ai_production_app files=0 bytes=
+path=/root/HRB_MASTER_INVENTORY files=0 bytes=
+hrb_paths_end
+docker_containers=16
+docker_volumes=48
+db_container=hrb-postgres db_size_bytes=UNKNOWN
+s3_endpoint_class=ABSENT
+s3_bucket=ABSENT
+s3_access_key=ABSENT
+s3_secret_key=ABSENT
+HRB_EMERGENCY_INVENTORY=END

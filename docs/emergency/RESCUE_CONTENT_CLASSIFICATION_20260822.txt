@@ -1,0 +1,9 @@
+HRB_RESCUE_CONTENT_CLASSIFICATION=BEGIN
+canonical_sha=
+rescue_label=
+rescue_commit=
+rescue_label_end=
+rescue_label=
+rescue_commit=
+rescue_label_end=
+HRB_RESCUE_CONTENT_CLASSIFICATION=END

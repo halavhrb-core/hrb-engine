@@ -1,0 +1,13 @@
+HRB_RELEASE_REMOTE_PROOF=BEGIN
+remote_target=c289f6fc2de67c588d4e1dcdc856514243f59289
+exceptions_begin
+release=hrb-unified-20260808_200224 candidate=NONE reason=SHA_NOT_RESOLVED
+release=hrb-unified-20260808T221436Z candidate=NONE reason=SHA_NOT_RESOLVED
+release=hrb-unified-20260808T221702Z candidate=NONE reason=SHA_NOT_RESOLVED
+exceptions_end
+total_releases=167
+resolved_commits=164
+ancestors_of_remote_canonical=164
+exceptions=3
+RELEASES_REPRODUCIBLE_FROM_REMOTE=PARTIAL
+HRB_RELEASE_REMOTE_PROOF=END

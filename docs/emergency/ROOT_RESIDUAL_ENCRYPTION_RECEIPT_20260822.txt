@@ -1,0 +1,5 @@
+HRB_ROOT_RESIDUAL_ENCRYPTION=PASS
+source_size_kb=2083692
+encrypted_bytes=597787120
+encrypted_sha256=cd0f3f9b7fd504e419333866024979b7d76599a148af5b3cfda2de677b33fc58
+path_count=21

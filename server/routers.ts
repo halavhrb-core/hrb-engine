@@ -80,12 +80,14 @@ import { modulesRouter } from './routers/modules';
 import { auditLogsRouter } from './routers/auditLogs';
 import { auditLogRouter } from './routers/auditLog';
 import { auditReadinessRouter } from "./routers/auditReadiness";
+import { auditEvidenceRouter } from "./routers/auditEvidence";
 import { matchingRouter } from "./routers/matching";
 import { externalCustomerAccessRouter, externalCustomerPortalRouter } from "./routers/externalCustomerPortal";
 import { isPlatformOwnerIdentity } from "./auth/platformOwner";
 
 export const appRouter = router({
   auditReadiness: auditReadinessRouter,
+  auditEvidence: auditEvidenceRouter,
   matching: matchingRouter,
   externalCustomerPortal: externalCustomerPortalRouter,
   externalCustomerAccess: externalCustomerAccessRouter,

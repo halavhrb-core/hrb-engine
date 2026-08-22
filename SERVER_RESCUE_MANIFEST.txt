@@ -1,0 +1,6 @@
+source_path=/opt/hrb-manus-export-20260726T221551Z
+source_head=170f0dc937538d82bef445e9194956a531220159
+source_branch=manus/full-working-export-hrb
+safe_items=package.json,package-lock.json
+protected_runtime_items=preserved_only_in_encrypted_evacuation_asset
+created_at=2026-08-22T14:10:48Z

@@ -1,0 +1,12 @@
+UI_SOURCE_RESCUE=BEGIN
+patch_bytes=438025
+worktree_rc=0
+apply_rc=0
+staged_files=42
+commit_rc=0
+push_rc=0
+rescue_branch=server-rescue-ui-lab-20260822
+rescue_sha=afbc539e94eb8f844fe27409ee71487f9c798380
+remote_sha=afbc539e94eb8f844fe27409ee71487f9c798380
+parity=PASS
+UI_SOURCE_RESCUE=PASS

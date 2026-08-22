@@ -1,0 +1,4 @@
+HRB_TEMP_BRANCH_CLEANUP=BEGIN
+deleted=codex-emergency-evacuation-20260822-n8n-registry-temp
+deleted=codex-emergency-evacuation-20260822-registry
+HRB_TEMP_BRANCH_CLEANUP=END

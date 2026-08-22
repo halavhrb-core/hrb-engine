@@ -1,0 +1,6 @@
+FINAL_V2_CHERRYPICK=PASS
+branch=codex-hrb-final-consolidation-v2-20260822
+before=275c14b17df0680144004b4d69f6725c158af7f7
+after=6cb18f6dcc022f84aa4498261e0ec4d760172ddc
+remote=6cb18f6dcc022f84aa4498261e0ec4d760172ddc
+parity=PASS

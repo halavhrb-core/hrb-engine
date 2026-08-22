@@ -1,0 +1,1 @@
+BLOCKED BY HRB705 POLICY: طباعة .env ممنوعة

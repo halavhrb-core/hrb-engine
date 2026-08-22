@@ -1,0 +1,42 @@
+HRB_FINAL_GATE_PROGRESS=BEGIN
+gate_lock=HELD
+log_present=YES
+log_bytes=53284
+progress_tail_begin
+ ✓ server/smartEdge/go-live.guard.test.ts (4 tests) 4ms
+ ✓ server/routers/integrations.connection.db.test.ts (3 tests) 399ms
+ ✓ server/_core/admission-gate.guard.test.ts (5 tests) 7ms
+ ✓ server/smartEdge/contracts.test.ts (4 tests) 17ms
+ ✓ server/integrations/operationalReadiness.test.ts (4 tests) 10ms
+ ✓ server/auth/operational-route-contract.test.ts (2 tests) 6ms
+ ✓ server/enterprise-rbac.test.ts (8 tests) 6ms
+ ✓ server/routers/inventory.tenant-isolation.test.ts (5 tests) 5ms
+ ✓ server/auth/router-security.test.ts (5 tests) 4ms
+ ✓ server/integrations/operationalAdapters.test.ts (2 tests) 5ms
+ ✓ server/routers/_helpers.test.ts (3 tests) 5ms
+ ✓ server/auth/platformOwnerRouteBoundary.test.ts (2 tests) 5ms
+ ✓ server/source-bound-agents.test.ts (4 tests) 8ms
+ ✓ server/platform/liveReadiness.test.ts (4 tests) 5ms
+ ✓ server/_core/map.status.test.ts (3 tests) 6ms
+ ✓ shared/enterprise-modules.test.ts (4 tests) 8ms
+ ✓ server/loginReachability.test.ts (5 tests) 62ms
+ ✓ server/audit-append-only.db.test.ts (1 test) 200ms
+ ✓ server/readiness-ui.test.ts (3 tests) 3ms
+ ✓ server/services/platformObserver.test.ts (2 tests) 8ms
+ ✓ server/auth/sessions.test.ts (4 tests) 4ms
+ ✓ server/sovereign-ui-integrity.test.ts (2 tests) 3ms
+ ✓ server/p0-tenant-ai-contract.test.ts (3 tests) 5ms
+ ✓ server/integrations/zatca.test.ts (2 tests) 4ms
+ ✓ shared/accounting-decision-gates.test.ts (2 tests) 3ms
+ ✓ server/ingestion/fixtures/sector-fixtures.test.ts (1 test) 122ms
+ ✓ server/ai-governance-ui-wiring.test.ts (1 test) 3ms
+ ✓ server/auth/platformOwner.test.ts (3 tests) 4ms
+ ✓ server/enterprise-modules-normalization.test.ts (2 tests) 5ms
+ ✓ server/auth.logout.test.ts (1 test) 5ms
+ ✓ server/routers/shipments.input.test.ts (7 tests) 10ms
+ ✓ shared/enterprise-modules.tenant-defaults.test.ts (2 tests) 4ms
+ ✓ server/microsoft-oauth-ui-wiring.test.ts (1 test) 3ms
+ ✓ server/platform/liveReadiness.db.test.ts (1 test) 53ms
+ ✓ server/maps-browser-config.test.ts (1 test) 2ms
+progress_tail_end
+HRB_FINAL_GATE_PROGRESS=END

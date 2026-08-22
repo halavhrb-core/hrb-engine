@@ -1,0 +1,56 @@
+HRB_CURRENT_WRITER_SCAN=BEGIN
+canonical_sha=c289f6fc2de67c588d4e1dcdc856514243f59289
+pending_events_refs_begin
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:86:CREATE TABLE IF NOT EXISTS pending_events (
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:99:  CONSTRAINT pending_events_type_check
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:101:  CONSTRAINT pending_events_status_check
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:105:  CONSTRAINT pending_events_posted_has_ref CHECK (
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:110:CREATE INDEX IF NOT EXISTS pending_events_tenant_status_idx
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:111:  ON pending_events (tenant_id, status, created_at);
+origin/hrb-phase3-orchestration:drizzle/schema.ts:1999:export const pendingEvents = pgTable("pending_events", {
+origin/hrb-phase3-orchestration:server/routers/auditReadiness.ts:6:  pendingEvents,
+origin/hrb-phase3-orchestration:server/routers/auditReadiness.ts:32:      db.select().from(pendingEvents).where(eq(pendingEvents.tenantId, tenantId)),
+pending_events_refs_end
+reconciliation_refs_begin
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:18:CREATE TABLE IF NOT EXISTS reconciliation_items (
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:35:  CONSTRAINT reconciliation_items_status_check
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:39:  CONSTRAINT reconciliation_items_explanation_required CHECK (
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:44:  CONSTRAINT reconciliation_items_resolution_attributed CHECK (
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:49:CREATE INDEX IF NOT EXISTS reconciliation_items_tenant_status_idx
+origin/hrb-phase3-orchestration:drizzle/0020_audit_readiness_tables.sql:50:  ON reconciliation_items (tenant_id, status);
+origin/hrb-phase3-orchestration:drizzle/schema.ts:1955:export const reconciliationItems = pgTable("reconciliation_items", {
+origin/hrb-phase3-orchestration:server/routers/auditReadiness.ts:7:  reconciliationItems,
+origin/hrb-phase3-orchestration:server/routers/auditReadiness.ts:30:      db.select().from(reconciliationItems).where(eq(reconciliationItems.tenantId, tenantId)),
+reconciliation_refs_end
+document_extraction_refs_begin
+document_extraction_refs_end
+approvals_refs_begin
+origin/hrb-phase3-orchestration:drizzle/schema.ts:224:  // The approval stages come from server/routers/shipments.ts, which modelled a
+origin/hrb-phase3-orchestration:drizzle/schema.ts:225:  // real custody workflow (draft -> pending_approval -> approved -> assigned)
+origin/hrb-phase3-orchestration:drizzle/schema.ts:238:      "pending_approval",
+origin/hrb-phase3-orchestration:drizzle/schema.ts:434:  // journal_entries_posted_requires_approval — see 0021.
+origin/hrb-phase3-orchestration:drizzle/schema.ts:1663:	approvalId: varchar("approval_id", { length: 128 }),
+origin/hrb-phase3-orchestration:server/auth/rbac.ts:94:  "/documents/approvals": "documents",
+origin/hrb-phase3-orchestration:server/routers/accounting-approval.db.test.ts:52:  it("enforces maker-checker approval before posting", async () => {
+origin/hrb-phase3-orchestration:server/routers/decisionPulse.ts:354:        second_independent_approval: linkedExecution ? "REQUIRED" : "NOT_APPLICABLE",
+origin/hrb-phase3-orchestration:server/routers/hr-operational.db.test.ts:109:    const approval = await a.hr.approveLeave({ id: leaveA, action: "approve" });
+origin/hrb-phase3-orchestration:server/routers/hr-operational.db.test.ts:110:    expect(approval.success).toBe(true);
+origin/hrb-phase3-orchestration:server/routers/ingestion-core.manufacturing-agriculture.db.test.ts:60:  it('imports manufacturing product and production batch only after dry-run and human approval, then rolls back batch-owned rows', async () => {
+origin/hrb-phase3-orchestration:server/routers/ingestion-core.volume.db.test.ts:54:  it('handles 25,000 synthetic records through checkpointed staging, human approval, reconciliation and scoped rollback', async () => {
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:42:  independent_approval_at: string | null;
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:100:    independent_approval_at: row.independent_approval_at,
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:125:           error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:141:  // Linked decisions require a separate execution-bridge confirmation; approval of
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:143:  if (row.decision_id && !row.independent_approval_at) {
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:148:          receipt = ${JSON.stringify({ policy: "HRB_TWO_KEY_APPROVAL_V1", reason: "A linked decision requires an independent execution approval." })}::jsonb
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:266:      SET status = 'QUEUED', approved_at = now(), independent_approval_at = now(), updated_at = now(), recovery_state = 'OWNER_SECOND_APPROVAL_GRANTED'
+origin/hrb-phase3-orchestration:server/routers/ownerExecutionBridge.ts:300:             error_code, receipt, created_at, approved_at, linked_at, independent_approval_at, dispatched_at, completed_at, updated_at
+origin/hrb-phase3-orchestration:server/routers/shipment-input.ts:6:    "pending_approval",
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:16:  "pending_approval",
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:29:  // 'pending' is the deployed column default and 'returned' predates the approval
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:35:  pending: ["pending_approval", "cancelled"],
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:37:  draft: ["pending_approval", "cancelled"],
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:38:  pending_approval: ["approved", "cancelled"],
+origin/hrb-phase3-orchestration:server/routers/shipments.ts:245:    const pending = Number(rows.find(row => row.status === "pending_approval")?.count ?? 0);
+approvals_refs_end
+HRB_CURRENT_WRITER_SCAN=END

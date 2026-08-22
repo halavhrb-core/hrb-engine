@@ -1,0 +1,5 @@
+HRB_RELEASE_EXCEPTIONS_ENCRYPTION=PASS
+raw_size_kb=2096972
+filtered_file_count=3580
+encrypted_bytes=25799952
+encrypted_sha256=356d3ceaa378dd363bebfea00944d38009a658649cf63e55ff7f09d207a95292

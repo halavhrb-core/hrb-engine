@@ -1,0 +1,28 @@
+HRB_FINAL_QUANTITY_INVENTORY=BEGIN
+timestamp=2026-08-22T14:20:24Z
+disk_total_kb=247563916
+disk_used_kb=64879112
+disk_available_kb=170086552
+disk_use_pct=28%
+path=/opt/hrb-engine size_kb=1082824 files=60202
+path=/opt/hrb-manus-export-20260726T221551Z size_kb=688544 files=50588
+path=/opt/hrb-ui-lab size_kb=1084812 files=60113
+path=/opt/hrb-stack size_kb=80996 files=2304
+path=/opt/hrb-python-venv size_kb=11648 files=924
+path=/opt/hrb-backups size_kb=4284 files=169
+path=/opt/hrb-transfer size_kb=144044 files=3605
+path=/opt/platform size_kb=36 files=3
+path=/opt/hrb-control size_kb=32 files=3
+path=/opt/hrb-source size_kb=4 files=0
+path=/opt/hrb size_kb=4 files=0
+path=/root/ai_production_app size_kb=48 files=4
+path=/root/HRB_MASTER_INVENTORY size_kb=148 files=10
+path=/var/hrb/s3-data size_kb=320 files=35
+path=/var/lib/docker/volumes size_kb=1513096 files=42538
+path=/etc/hrb size_kb=40 files=9
+filtered_source_path=/opt/hrb-engine files_excluding_generated=6271
+filtered_source_path=/opt/hrb-manus-export-20260726T221551Z files_excluding_generated=1801
+filtered_source_path=/opt/hrb-ui-lab/site/source files_excluding_generated=4259
+git_rescue_branches=codex-emergency-evacuation-20260822,server-rescue-ui-lab-20260822,server-rescue-manus-20260822
+n8n_workflows=35
+HRB_FINAL_QUANTITY_INVENTORY=END

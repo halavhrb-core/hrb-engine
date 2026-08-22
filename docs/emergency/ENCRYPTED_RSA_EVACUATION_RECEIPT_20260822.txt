@@ -1,0 +1,1 @@
+BLOCKED BY HRB705 POLICY: التعامل المباشر مع ملفات مفاتيح ممنوع عبر hrbctl

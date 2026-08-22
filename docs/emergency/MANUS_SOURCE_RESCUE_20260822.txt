@@ -1,0 +1,11 @@
+MANUS_SOURCE_RESCUE=BEGIN
+worktree_rc=0
+apply_rc=0
+staged_files=3
+commit_rc=0
+push_rc=0
+rescue_branch=server-rescue-manus-20260822
+rescue_sha=d986149b852824a12ea767c168964224b20d423d
+remote_sha=d986149b852824a12ea767c168964224b20d423d
+parity=PASS
+MANUS_SOURCE_RESCUE=PASS

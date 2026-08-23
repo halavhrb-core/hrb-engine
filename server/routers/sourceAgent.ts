@@ -9,8 +9,10 @@
  * Every evidence answer includes source identity + SHA-256. Safe runtime status is
  * returned separately from source evidence and never includes credential values.
  */
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { answerFromPrivateSources, listPrivateSourceBoundAgents, routePrivateAgent } from "../_core/sourceBoundAgents";
@@ -88,6 +90,36 @@ async function readSafeOwnerRuntimeStatus() {
   };
 }
 
+type SourceAgentDatabase = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+
+async function writeAgentAudit(
+  db: SourceAgentDatabase,
+  input: {
+    tenantId: string;
+    actorId: number;
+    agentId: string;
+    questionSha256: string;
+    responseStatus: string;
+    evidenceCount: number;
+  },
+) {
+  const auditPayload = JSON.stringify({
+    policy: "HRB_SOURCE_BOUND_V1",
+    tool: "verified_source_retrieval",
+    question_sha256: input.questionSha256,
+    response_status: input.responseStatus,
+    evidence_count: input.evidenceCount,
+    secret_values_included: false,
+  });
+  await db.execute(sql`
+    INSERT INTO audit_trail
+      (tenant_id, actor_id, action, entity_type, entity_id, new_value, correlation_id)
+    VALUES
+      (${input.tenantId}, ${String(input.actorId)}, 'AGENT_RESPONSE', 'source_agent',
+       ${input.agentId}, ${auditPayload}::jsonb, ${randomUUID()})
+  `);
+}
+
 export const sourceAgentRouter = router({
   /** Ask a source-grounded platform-owner agent a question. */
   ask: platformOwnerProcedure
@@ -97,104 +129,147 @@ export const sourceAgentRouter = router({
     }))
     .mutation(async ({ ctx, input }) => {
       const tenantId = ownerVerifiedTenantId(ctx.user);
+      if (!tenantId) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Verified tenant membership is required for agent access",
+        });
+      }
+
+      const db = await getDb();
+      if (!db) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Agent audit storage is unavailable",
+        });
+      }
+
+      const questionSha256 = createHash("sha256").update(input.question, "utf8").digest("hex");
+      let response: any;
 
       try {
         const result = answerFromPrivateSources(input.question, input.agentId);
         const runtimeStatus = await readSafeOwnerRuntimeStatus();
 
-        // Canonical file evidence is always available to the platform owner.
-        // Tenant PostgreSQL evidence is read only when the authenticated session
-        // already carries a server-verified tenant membership.
-        const db = await getDb();
-        if (db && tenantId) {
-          const agent = input.agentId
-            ? listPrivateSourceBoundAgents().find(item => item.id === input.agentId)
-            : routePrivateAgent(input.question);
+        // Canonical file evidence remains tenant-bound through the authenticated
+        // platform-owner membership. PostgreSQL evidence is additionally
+        // constrained by the same server-verified tenant.
+        const agent = input.agentId
+          ? listPrivateSourceBoundAgents().find(item => item.id === input.agentId)
+          : routePrivateAgent(input.question);
 
-          if (agent) {
-            const pgSources = await db.execute(sql`
-              SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
-                     sv.version, sv.sha256, sv.storage_path
-              FROM source_registry sr
-              JOIN source_versions sv ON sr.source_id = sv.source_id
-                   AND sr.tenant_id = sv.tenant_id
-                   AND sr.current_version = sv.version
-              WHERE sr.tenant_id = ${tenantId}
-                AND sr.status = 'VERIFIED'
-                AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
-              ORDER BY sr.created_at DESC
-            `);
+        let pgEvidence: Array<{
+          source_id: string;
+          source_type: string;
+          version: number;
+          sha256: string;
+          status: "VERIFIED";
+          storage: "postgresql";
+        }> = [];
 
-            const pgEvidence = ((pgSources.rows ?? []) as any[])
-              .filter(row => {
-                let sourceTags: string[] = [];
-                try {
-                  sourceTags = Array.isArray(row.tags) ? row.tags : JSON.parse(String(row.tags || "[]"));
-                } catch {
-                  sourceTags = [];
-                }
-                return agent.source_tags.some(tag => sourceTags.includes(tag));
-              })
-              .map(row => ({
-                source_id: row.source_id,
-                source_type: row.classification,
-                version: row.version,
-                sha256: row.sha256,
-                status: "VERIFIED" as const,
-                storage: "postgresql" as const,
-              }));
+        if (agent) {
+          const pgSources = await db.execute(sql`
+            SELECT sr.source_id, sr.classification, sr.purpose, sr.tags, sr.status,
+                   sv.version, sv.sha256, sv.storage_path
+            FROM source_registry sr
+            JOIN source_versions sv ON sr.source_id = sv.source_id
+                 AND sr.tenant_id = sv.tenant_id
+                 AND sr.current_version = sv.version
+            WHERE sr.tenant_id = ${tenantId}
+              AND sr.status = 'VERIFIED'
+              AND (sr.expires_at IS NULL OR sr.expires_at > ${Date.now()})
+            ORDER BY sr.created_at DESC
+          `);
 
-            if (pgEvidence.length > 0) {
-              const tenantOnly = Boolean(agent.tenant_only);
-              return {
-                ...result,
-                status: "ANSWERABLE" as const,
-                answer: tenantOnly
-                  ? `تم العثور على ${pgEvidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`
-                  : result.answer,
-                pg_evidence: pgEvidence,
-                evidence_count: result.evidence.length + pgEvidence.length,
-                tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
-                runtime_status: runtimeStatus,
-              };
-            }
-          }
+          pgEvidence = ((pgSources.rows ?? []) as any[])
+            .filter(row => {
+              let sourceTags: string[] = [];
+              try {
+                sourceTags = Array.isArray(row.tags) ? row.tags : JSON.parse(String(row.tags || "[]"));
+              } catch {
+                sourceTags = [];
+              }
+              return agent.source_tags.some(tag => sourceTags.includes(tag));
+            })
+            .map(row => ({
+              source_id: row.source_id,
+              source_type: row.classification,
+              version: row.version,
+              sha256: row.sha256,
+              status: "VERIFIED" as const,
+              storage: "postgresql" as const,
+            }));
         }
 
-        return {
-          ...result,
-          pg_evidence: [],
-          evidence_count: result.evidence.length,
-          tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
-          runtime_status: runtimeStatus,
-        };
+        if (agent?.tenant_only && pgEvidence.length > 0) {
+          response = {
+            ...result,
+            status: "ANSWERABLE" as const,
+            answer: `تم العثور على ${pgEvidence.length} مصدر/مصادر منشأة متحققة ومطابقة للغرض. يعرض وكيل سياق المنشأة الأدلة فقط ضمن عضوية المستأجر المثبتة، ولا يستخدم ملفات عامة أو ذاكرة وكيل آخر.`,
+            pg_evidence: pgEvidence,
+            evidence_count: result.evidence.length + pgEvidence.length,
+            tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
+            runtime_status: runtimeStatus,
+          };
+        } else {
+          response = {
+            ...result,
+            pg_evidence: pgEvidence,
+            evidence_count: result.evidence.length + pgEvidence.length,
+            tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
+            runtime_status: runtimeStatus,
+          };
+        }
       } catch (error: any) {
         if (error?.message === "SOURCE_GOVERNANCE_POLICY_INVALID") {
-          return {
+          response = {
             policy: "HRB_SOURCE_BOUND_V1" as const,
+            agent_id: input.agentId ?? "unrouted",
+            agent_name_ar: "غير متاح",
             status: "GOVERNANCE_ERROR" as const,
             answer: "خطأ في سياسة الحوكمة. تحقق من config/source-governance.json.",
             evidence: [],
             pg_evidence: [],
             evidence_count: 0,
-            tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+            tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
             restrictions: { external_web: "DENY" as const, external_knowledge: "DENY" as const, model_synthesis: "NOT_USED" as const },
           };
-        }
-        if (error?.message === "SOURCE_AGENT_NOT_FOUND") {
-          return {
+        } else if (error?.message === "SOURCE_AGENT_NOT_FOUND") {
+          response = {
             policy: "HRB_SOURCE_BOUND_V1" as const,
+            agent_id: input.agentId ?? "unrouted",
+            agent_name_ar: "غير متاح",
             status: "AGENT_NOT_FOUND" as const,
             answer: "لم يتم العثور على وكيل مناسب لهذا السؤال.",
             evidence: [],
             pg_evidence: [],
             evidence_count: 0,
-            tenant_scope: tenantId ? "SERVER_VERIFIED_MEMBERSHIP" as const : "FILE_SOURCES_ONLY" as const,
+            tenant_scope: "SERVER_VERIFIED_MEMBERSHIP" as const,
             restrictions: { external_web: "DENY" as const, external_knowledge: "DENY" as const, model_synthesis: "NOT_USED" as const },
           };
+        } else {
+          await writeAgentAudit(db, {
+            tenantId,
+            actorId: ctx.user.id,
+            agentId: input.agentId ?? "unrouted",
+            questionSha256,
+            responseStatus: "FAILED",
+            evidenceCount: 0,
+          });
+          throw error;
         }
-        throw error;
       }
+
+      await writeAgentAudit(db, {
+        tenantId,
+        actorId: ctx.user.id,
+        agentId: String(response.agent_id ?? input.agentId ?? "unrouted"),
+        questionSha256,
+        responseStatus: String(response.status ?? "UNKNOWN"),
+        evidenceCount: Number(response.evidence_count ?? 0),
+      });
+
+      return response;
     }),
 
   /** List all private owner agents for the platform owner only. */

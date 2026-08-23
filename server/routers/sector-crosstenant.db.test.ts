@@ -195,18 +195,21 @@ d("cross-tenant admission — logistics sector, real database", () => {
     expect(b.shipments).toBe(perTenant.get(TENANT_B) ?? 0);
   }, 60_000);
 
-  it("legacy HR, spare-parts and invoice list routes are tenant-scoped in real PostgreSQL", async () => {
-    const { appRouter } = await import("../routers");
-    const asA = appRouter.createCaller(callerFor(TENANT_A).ctx as never);
-    const asB = appRouter.createCaller(callerFor(TENANT_B).ctx as never);
+  it("proves legacy HR, spare-parts and invoice queries while their public paths remain closed", async () => {
+    const {
+      appRouter,
+      listEmployeesForTenant,
+      listSparePartsForTenant,
+      listInvoicesForTenant,
+    } = await import("../routers");
 
     const [employeesA, employeesB, partsA, partsB, invoicesA, invoicesB] = await Promise.all([
-      asA.employees.list({ page: 1, limit: 100, search: "متطابق", role: "" }),
-      asB.employees.list({ page: 1, limit: 100, search: "متطابق", role: "" }),
-      asA.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
-      asB.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
-      asA.invoices.list({ page: 1, limit: 100, search: "ISO-", status: "" }),
-      asB.invoices.list({ page: 1, limit: 100, search: "ISO-INV", status: "" }),
+      listEmployeesForTenant(TENANT_A, { page: 1, limit: 100, search: "متطابق", role: "" }),
+      listEmployeesForTenant(TENANT_B, { page: 1, limit: 100, search: "متطابق", role: "" }),
+      listSparePartsForTenant(TENANT_A, { page: 1, limit: 100, search: "متطابق" }),
+      listSparePartsForTenant(TENANT_B, { page: 1, limit: 100, search: "متطابق" }),
+      listInvoicesForTenant(TENANT_A, { page: 1, limit: 100, search: "ISO-", status: "" }),
+      listInvoicesForTenant(TENANT_B, { page: 1, limit: 100, search: "ISO-", status: "" }),
     ]);
 
     for (const row of employeesA.data as any[]) expect(row.tenant_id).toBe(TENANT_A);
@@ -227,6 +230,20 @@ d("cross-tenant admission — logistics sector, real database", () => {
     expect(employeesA.total).toBeGreaterThan(0);
     expect(partsA.total).toBeGreaterThan(0);
     expect(invoicesA.total).toBeGreaterThan(0);
+
+    // The admission namespace is deliberately still closed in this proof
+    // commit. Reopening it is a separate security decision after this database
+    // evidence passes.
+    const asA = appRouter.createCaller(callerFor(TENANT_A).ctx as never);
+    await expect(
+      asA.employees.list({ page: 1, limit: 10, search: "", role: "" }),
+    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    await expect(
+      asA.spareParts.list({ page: 1, limit: 10, search: "" }),
+    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+    await expect(
+      asA.invoices.list({ page: 1, limit: 10, search: "", status: "" }),
+    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
   }, 60_000);
 
   it("a caller without a tenant is refused outright", async () => {

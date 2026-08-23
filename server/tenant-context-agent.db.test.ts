@@ -64,13 +64,53 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     if (previousOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS; else process.env.PLATFORM_OWNER_USER_IDS = previousOwnerIds;
   });
 
-  it("returns only the global platform owner's active tenant source and denies a tenant admin", async () => {
+  it("runs four tenant-scoped operational agents, audits them, and denies a tenant admin", async () => {
     const responseA = await appRouter.createCaller(context(platformOwner!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" });
     expect(responseA.status).toBe("ANSWERABLE");
     expect(responseA.tenant_scope).toBe("SERVER_VERIFIED_MEMBERSHIP");
     expect(responseA.pg_evidence.map((item: { source_id: string }) => item.source_id)).toEqual([sourceA]);
     expect(JSON.stringify(responseA)).not.toContain(sourceB);
     expect(responseA.answer).toContain("لا يستخدم ملفات عامة أو ذاكرة وكيل آخر");
+
+    const operationalAgents = [
+      { agentId: "accounting", question: "tenant scoped accounting integration canonical transaction model" },
+      { agentId: "logistics", question: "logistics maps fleet operations" },
+      { agentId: "spare-parts", question: "spare parts inventory canonical data" },
+      { agentId: "platform-maintenance", question: "repository deployment runtime operations" },
+    ] as const;
+
+    for (const request of operationalAgents) {
+      const response = await appRouter.createCaller(context(platformOwner!)).sourceAgent.ask(request);
+      expect(response.agent_id).toBe(request.agentId);
+      expect(response.status).toBe("ANSWERABLE");
+      expect(response.tenant_scope).toBe("SERVER_VERIFIED_MEMBERSHIP");
+      expect(response.restrictions).toEqual({
+        external_web: "DENY",
+        external_knowledge: "DENY",
+        model_synthesis: "NOT_USED",
+      });
+      expect(response.evidence_count).toBeGreaterThan(0);
+      expect(JSON.stringify(response)).not.toContain(sourceB);
+    }
+
+    const audited = await db!.execute(sql`
+      SELECT entity_id, new_value
+      FROM audit_trail
+      WHERE tenant_id = ${tenantA}
+        AND actor_id = ${String(platformOwner!.id)}
+        AND action = 'AGENT_RESPONSE'
+        AND entity_type = 'source_agent'
+      ORDER BY id DESC
+      LIMIT 5
+    `);
+    expect(new Set((audited.rows as any[]).map(row => row.entity_id))).toEqual(
+      new Set(["tenant-context", ...operationalAgents.map(item => item.agentId)]),
+    );
+    for (const row of audited.rows as any[]) {
+      expect(row.new_value.tool).toBe("verified_source_retrieval");
+      expect(row.new_value.question_sha256).toMatch(/^[a-f0-9]{64}$/);
+      expect(row.new_value.secret_values_included).toBe(false);
+    }
 
     await expect(
       appRouter.createCaller(context(tenantAdminB!)).sourceAgent.ask({ agentId: "tenant-context", question: "ما وضع منشأتي ونواقصها المثبتة؟" }),

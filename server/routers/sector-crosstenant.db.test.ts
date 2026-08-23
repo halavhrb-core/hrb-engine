@@ -1,5 +1,5 @@
 /**
- * Cross-tenant admission proof for the logistics sector routers.
+ * Cross-tenant admission proof for tenant-owned business routers.
  *
  * Every existing isolation test in this repository asserts against source text or
  * a helper's return value: `tenant-isolation.test.ts` checks the shape of a tenant
@@ -195,21 +195,18 @@ d("cross-tenant admission — logistics sector, real database", () => {
     expect(b.shipments).toBe(perTenant.get(TENANT_B) ?? 0);
   }, 60_000);
 
-  it("proves legacy HR, spare-parts and invoice queries while their public paths remain closed", async () => {
-    const {
-      appRouter,
-      listEmployeesForTenant,
-      listSparePartsForTenant,
-      listInvoicesForTenant,
-    } = await import("../routers");
+  it("opens only the tenant-proven employee, spare-parts and invoice list procedures", async () => {
+    const { appRouter } = await import("../routers");
+    const asA = appRouter.createCaller(callerFor(TENANT_A).ctx as never);
+    const asB = appRouter.createCaller(callerFor(TENANT_B).ctx as never);
 
     const [employeesA, employeesB, partsA, partsB, invoicesA, invoicesB] = await Promise.all([
-      listEmployeesForTenant(TENANT_A, { page: 1, limit: 100, search: "متطابق", role: "" }),
-      listEmployeesForTenant(TENANT_B, { page: 1, limit: 100, search: "متطابق", role: "" }),
-      listSparePartsForTenant(TENANT_A, { page: 1, limit: 100, search: "متطابق" }),
-      listSparePartsForTenant(TENANT_B, { page: 1, limit: 100, search: "متطابق" }),
-      listInvoicesForTenant(TENANT_A, { page: 1, limit: 100, search: "ISO-", status: "" }),
-      listInvoicesForTenant(TENANT_B, { page: 1, limit: 100, search: "ISO-", status: "" }),
+      asA.employees.list({ page: 1, limit: 100, search: "متطابق", role: "" }),
+      asB.employees.list({ page: 1, limit: 100, search: "متطابق", role: "" }),
+      asA.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
+      asB.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
+      asA.invoices.list({ page: 1, limit: 100, search: "ISO-", status: "" }),
+      asB.invoices.list({ page: 1, limit: 100, search: "ISO-", status: "" }),
     ]);
 
     for (const row of employeesA.data as any[]) expect(row.tenant_id).toBe(TENANT_A);
@@ -227,28 +224,38 @@ d("cross-tenant admission — logistics sector, real database", () => {
     assertDisjoint(partsA.data as any[], partsB.data as any[]);
     assertDisjoint(invoicesA.data as any[], invoicesB.data as any[]);
 
+    // Search and aggregate/count are computed by the same tenant predicate as
+    // the returned rows; colliding names in both tenants prove no shared total.
+    expect(employeesA.total).toBe(employeesA.data.length);
+    expect(partsA.total).toBe(partsA.data.length);
+    expect(invoicesA.total).toBe(invoicesA.data.length);
     expect(employeesA.total).toBeGreaterThan(0);
     expect(partsA.total).toBeGreaterThan(0);
     expect(invoicesA.total).toBeGreaterThan(0);
-
-    // The admission namespace is deliberately still closed in this proof
-    // commit. Reopening it is a separate security decision after this database
-    // evidence passes.
-    const asA = appRouter.createCaller(callerFor(TENANT_A).ctx as never);
-    await expect(
-      asA.employees.list({ page: 1, limit: 10, search: "", role: "" }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
-    await expect(
-      asA.spareParts.list({ page: 1, limit: 10, search: "" }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
-    await expect(
-      asA.invoices.list({ page: 1, limit: 10, search: "", status: "" }),
-    ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
   }, 60_000);
 
-  it("a caller without a tenant is refused outright", async () => {
-    const { customersRouter } = await import("./customers");
-    const noTenant = { user: { id: 9_003, openId: "test:none", role: "admin", tenantId: "default", status: "active" } as unknown as User };
-    await expect(customersRouter.createCaller(noTenant as never).list({ page: 1, limit: 10 })).rejects.toThrow();
+  it("denies the three admitted procedures without a real tenant or RBAC permission", async () => {
+    const { appRouter } = await import("../routers");
+    const noTenant = {
+      user: { id: 9_003, openId: "test:none", role: "admin", status: "active" } as unknown as User,
+    };
+    const defaultTenant = {
+      user: { id: 9_004, openId: "test:default", role: "admin", tenantId: "default", status: "active" } as unknown as User,
+    };
+    const noPermission = {
+      user: { id: 9_005, openId: "test:rbac", role: "user", tenantId: TENANT_A, status: "active" } as unknown as User,
+    };
+
+    for (const ctx of [noTenant, defaultTenant]) {
+      const caller = appRouter.createCaller(ctx as never);
+      await expect(caller.employees.list({ page: 1, limit: 10, search: "", role: "" })).rejects.toThrow();
+      await expect(caller.spareParts.list({ page: 1, limit: 10, search: "" })).rejects.toThrow();
+      await expect(caller.invoices.list({ page: 1, limit: 10, search: "", status: "" })).rejects.toThrow();
+    }
+
+    const denied = appRouter.createCaller(noPermission as never);
+    await expect(denied.employees.list({ page: 1, limit: 10, search: "", role: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(denied.spareParts.list({ page: 1, limit: 10, search: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(denied.invoices.list({ page: 1, limit: 10, search: "", status: "" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   }, 60_000);
 });

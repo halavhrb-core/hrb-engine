@@ -11,10 +11,11 @@ import { describe, expect, it } from "vitest";
  * failed silently with a generic message, and nothing in the artifact revealed
  * why.
  *
- * These tests lock two properties of the source so the same class of defect
+ * These tests lock three properties of the source so the same class of defect
  * cannot recur unnoticed:
- *   1. the browser key must remain a build-time input, read from import.meta.env
- *   2. the component must classify and surface each distinct failure cause
+ *   1. the browser key remains a build-time input, read from import.meta.env
+ *   2. the component classifies and surfaces each distinct failure cause
+ *   3. the logistics tracking route actually renders the existing component
  *
  * A separate test asserts that when a build artifact exists, the presence or
  * absence of the loader URL is discoverable — that discoverability is what the
@@ -23,9 +24,14 @@ import { describe, expect, it } from "vitest";
 
 const REPO_ROOT = process.cwd();
 const MAP_SOURCE = path.join(REPO_ROOT, "client/src/components/Map.tsx");
+const TRACKING_SOURCE = path.join(REPO_ROOT, "client/src/pages/logistics/Tracking.tsx");
 
 function readMapSource(): string {
   return fs.readFileSync(MAP_SOURCE, "utf8");
+}
+
+function readTrackingSource(): string {
+  return fs.readFileSync(TRACKING_SOURCE, "utf8");
 }
 
 describe("google maps build integrity", () => {
@@ -70,6 +76,15 @@ describe("google maps build integrity", () => {
 
   it("keeps the server key strictly out of client source", () => {
     const source = readMapSource();
+    expect(source).not.toContain("GOOGLE_MAPS_SERVER_API_KEY");
+  });
+
+  it("renders the existing map and a reference marker on the routed tracking page", () => {
+    const source = readTrackingSource();
+    expect(source).toContain('import { MapView } from "@/components/Map"');
+    expect(source).toContain("<MapView");
+    expect(source).toContain("new window.google.maps.Marker");
+    expect(source).toContain("RIYADH_REFERENCE");
     expect(source).not.toContain("GOOGLE_MAPS_SERVER_API_KEY");
   });
 

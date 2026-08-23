@@ -73,10 +73,10 @@ describeDb("TENANT_CONTEXT_AGENT — verified membership isolation", () => {
     expect(responseA.answer).toContain("لا يستخدم ملفات عامة أو ذاكرة وكيل آخر");
 
     const operationalAgents = [
-      { agentId: "accounting", question: "ما حالة التكامل المحاسبي والبيانات المالية المثبتة؟" },
-      { agentId: "logistics", question: "ما حالة الشحنات والأسطول والخريطة المثبتة؟" },
-      { agentId: "spare-parts", question: "ما حالة مخزون قطع الغيار والبيانات المعتمدة؟" },
-      { agentId: "platform-maintenance", question: "ما حالة تشغيل المنصة والنشر والمستودع؟" },
+      { agentId: "accounting", question: "tenant scoped accounting integration canonical transaction model" },
+      { agentId: "logistics", question: "logistics maps fleet operations" },
+      { agentId: "spare-parts", question: "spare parts inventory canonical data" },
+      { agentId: "platform-maintenance", question: "repository deployment runtime operations" },
     ] as const;
 
     for (const request of operationalAgents) {

@@ -86,155 +86,178 @@ import { externalCustomerAccessRouter, externalCustomerPortalRouter } from "./ro
 import { isPlatformOwnerIdentity } from "./auth/platformOwner";
 import { requireDb, resolveTenantId } from "./routers/_helpers";
 
+const employeesListInput = z.object({
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(200).default(20),
+  search: z.string().trim().max(120).default(""),
+  role: z.string().trim().max(32).default(""),
+});
+
+const sparePartsListInput = z.object({
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(200).default(20),
+  search: z.string().trim().max(120).default(""),
+});
+
+const invoicesListInput = z.object({
+  page: z.number().int().min(1).default(1),
+  limit: z.number().int().min(1).max(200).default(20),
+  search: z.string().trim().max(120).default(""),
+  status: z.string().trim().max(32).default(""),
+});
+
+/**
+ * Server-only query functions kept separate from route admission so their
+ * tenant predicates can be proven against two disposable PostgreSQL tenants
+ * while the public route namespaces remain fail-closed.
+ */
+export async function listEmployeesForTenant(
+  tenantId: string,
+  input: z.infer<typeof employeesListInput>,
+) {
+  const db = await requireDb();
+  const offset = (input.page - 1) * input.limit;
+  const search = input.search || null;
+  const role = input.role || null;
+  const [rows, count] = await Promise.all([
+    db.execute(sql`
+      SELECT
+        id, tenant_id, employee_no, name, name_en, job_title, department,
+        hire_date, salary, phone, email, role, status, createdat
+      FROM employees
+      WHERE tenant_id = ${tenantId}
+        AND (
+          ${search}::text IS NULL
+          OR name ILIKE '%' || ${search} || '%'
+          OR COALESCE(phone, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(employee_no, '') ILIKE '%' || ${search} || '%'
+        )
+        AND (${role}::text IS NULL OR role = ${role})
+      ORDER BY name
+      LIMIT ${input.limit} OFFSET ${offset}
+    `),
+    db.execute(sql`
+      SELECT COUNT(*)::int AS total
+      FROM employees
+      WHERE tenant_id = ${tenantId}
+        AND (
+          ${search}::text IS NULL
+          OR name ILIKE '%' || ${search} || '%'
+          OR COALESCE(phone, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(employee_no, '') ILIKE '%' || ${search} || '%'
+        )
+        AND (${role}::text IS NULL OR role = ${role})
+    `),
+  ]);
+  return {
+    data: rows.rows,
+    total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
+  };
+}
+
+export async function listSparePartsForTenant(
+  tenantId: string,
+  input: z.infer<typeof sparePartsListInput>,
+) {
+  const db = await requireDb();
+  const offset = (input.page - 1) * input.limit;
+  const search = input.search || null;
+  const [rows, count] = await Promise.all([
+    db.execute(sql`
+      SELECT *
+      FROM spare_parts
+      WHERE tenant_id = ${tenantId}
+        AND is_active = true
+        AND (
+          ${search}::text IS NULL
+          OR name ILIKE '%' || ${search} || '%'
+          OR sku ILIKE '%' || ${search} || '%'
+          OR COALESCE(barcode, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(category, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(original_part_number, '') ILIKE '%' || ${search} || '%'
+        )
+      ORDER BY category NULLS LAST, name
+      LIMIT ${input.limit} OFFSET ${offset}
+    `),
+    db.execute(sql`
+      SELECT COUNT(*)::int AS total
+      FROM spare_parts
+      WHERE tenant_id = ${tenantId}
+        AND is_active = true
+        AND (
+          ${search}::text IS NULL
+          OR name ILIKE '%' || ${search} || '%'
+          OR sku ILIKE '%' || ${search} || '%'
+          OR COALESCE(barcode, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(category, '') ILIKE '%' || ${search} || '%'
+          OR COALESCE(original_part_number, '') ILIKE '%' || ${search} || '%'
+        )
+    `),
+  ]);
+  return {
+    data: rows.rows,
+    total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
+  };
+}
+
+export async function listInvoicesForTenant(
+  tenantId: string,
+  input: z.infer<typeof invoicesListInput>,
+) {
+  const db = await requireDb();
+  const offset = (input.page - 1) * input.limit;
+  const search = input.search || null;
+  const status = input.status || null;
+  if (status && !["draft", "sent", "paid", "overdue", "cancelled"].includes(status)) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "حالة الفاتورة غير صالحة" });
+  }
+  const [rows, count] = await Promise.all([
+    db.execute(sql`
+      SELECT i.*, c.name AS "customerName"
+      FROM invoices i
+      LEFT JOIN customers c
+        ON c.id = i.customerid AND c.tenant_id = i.tenant_id
+      WHERE i.tenant_id = ${tenantId}
+        AND (
+          ${search}::text IS NULL
+          OR i.invoicenumber ILIKE '%' || ${search} || '%'
+          OR COALESCE(c.name, '') ILIKE '%' || ${search} || '%'
+        )
+        AND (${status}::text IS NULL OR i.status = ${status})
+      ORDER BY i.createdat DESC
+      LIMIT ${input.limit} OFFSET ${offset}
+    `),
+    db.execute(sql`
+      SELECT COUNT(*)::int AS total
+      FROM invoices i
+      LEFT JOIN customers c
+        ON c.id = i.customerid AND c.tenant_id = i.tenant_id
+      WHERE i.tenant_id = ${tenantId}
+        AND (
+          ${search}::text IS NULL
+          OR i.invoicenumber ILIKE '%' || ${search} || '%'
+          OR COALESCE(c.name, '') ILIKE '%' || ${search} || '%'
+        )
+        AND (${status}::text IS NULL OR i.status = ${status})
+    `),
+  ]);
+  return {
+    data: rows.rows,
+    total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
+  };
+}
+
 const employeesListProcedure = enterpriseProcedure("hr", "hr")
-  .input(z.object({
-    page: z.number().int().min(1).default(1),
-    limit: z.number().int().min(1).max(200).default(20),
-    search: z.string().trim().max(120).default(""),
-    role: z.string().trim().max(32).default(""),
-  }))
-  .query(async ({ ctx, input }) => {
-    const db = await requireDb();
-    const tenantId = resolveTenantId(ctx.user);
-    const offset = (input.page - 1) * input.limit;
-    const search = input.search || null;
-    const role = input.role || null;
-    const [rows, count] = await Promise.all([
-      db.execute(sql`
-        SELECT
-          id, tenant_id, employee_no, name, name_en, job_title, department,
-          hire_date, salary, phone, email, role, status, createdat
-        FROM employees
-        WHERE tenant_id = ${tenantId}
-          AND (
-            ${search}::text IS NULL
-            OR name ILIKE '%' || ${search} || '%'
-            OR COALESCE(phone, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(employee_no, '') ILIKE '%' || ${search} || '%'
-          )
-          AND (${role}::text IS NULL OR role = ${role})
-        ORDER BY name
-        LIMIT ${input.limit} OFFSET ${offset}
-      `),
-      db.execute(sql`
-        SELECT COUNT(*)::int AS total
-        FROM employees
-        WHERE tenant_id = ${tenantId}
-          AND (
-            ${search}::text IS NULL
-            OR name ILIKE '%' || ${search} || '%'
-            OR COALESCE(phone, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(employee_no, '') ILIKE '%' || ${search} || '%'
-          )
-          AND (${role}::text IS NULL OR role = ${role})
-      `),
-    ]);
-    return {
-      data: rows.rows,
-      total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
-    };
-  });
+  .input(employeesListInput)
+  .query(({ ctx, input }) => listEmployeesForTenant(resolveTenantId(ctx.user), input));
 
 const sparePartsListProcedure = enterpriseProcedure("inventory", "inventory")
-  .input(z.object({
-    page: z.number().int().min(1).default(1),
-    limit: z.number().int().min(1).max(200).default(20),
-    search: z.string().trim().max(120).default(""),
-  }))
-  .query(async ({ ctx, input }) => {
-    const db = await requireDb();
-    const tenantId = resolveTenantId(ctx.user);
-    const offset = (input.page - 1) * input.limit;
-    const search = input.search || null;
-    const [rows, count] = await Promise.all([
-      db.execute(sql`
-        SELECT *
-        FROM spare_parts
-        WHERE tenant_id = ${tenantId}
-          AND is_active = true
-          AND (
-            ${search}::text IS NULL
-            OR name ILIKE '%' || ${search} || '%'
-            OR sku ILIKE '%' || ${search} || '%'
-            OR COALESCE(barcode, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(category, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(original_part_number, '') ILIKE '%' || ${search} || '%'
-          )
-        ORDER BY category NULLS LAST, name
-        LIMIT ${input.limit} OFFSET ${offset}
-      `),
-      db.execute(sql`
-        SELECT COUNT(*)::int AS total
-        FROM spare_parts
-        WHERE tenant_id = ${tenantId}
-          AND is_active = true
-          AND (
-            ${search}::text IS NULL
-            OR name ILIKE '%' || ${search} || '%'
-            OR sku ILIKE '%' || ${search} || '%'
-            OR COALESCE(barcode, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(category, '') ILIKE '%' || ${search} || '%'
-            OR COALESCE(original_part_number, '') ILIKE '%' || ${search} || '%'
-          )
-      `),
-    ]);
-    return {
-      data: rows.rows,
-      total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
-    };
-  });
+  .input(sparePartsListInput)
+  .query(({ ctx, input }) => listSparePartsForTenant(resolveTenantId(ctx.user), input));
 
 const invoicesListProcedure = enterpriseProcedure("accounting", "accounting")
-  .input(z.object({
-    page: z.number().int().min(1).default(1),
-    limit: z.number().int().min(1).max(200).default(20),
-    search: z.string().trim().max(120).default(""),
-    status: z.string().trim().max(32).default(""),
-  }))
-  .query(async ({ ctx, input }) => {
-    const db = await requireDb();
-    const tenantId = resolveTenantId(ctx.user);
-    const offset = (input.page - 1) * input.limit;
-    const search = input.search || null;
-    const status = input.status || null;
-    if (status && !["draft", "sent", "paid", "overdue", "cancelled"].includes(status)) {
-      throw new TRPCError({ code: "BAD_REQUEST", message: "حالة الفاتورة غير صالحة" });
-    }
-    const [rows, count] = await Promise.all([
-      db.execute(sql`
-        SELECT i.*, c.name AS "customerName"
-        FROM invoices i
-        LEFT JOIN customers c
-          ON c.id = i.customerid AND c.tenant_id = i.tenant_id
-        WHERE i.tenant_id = ${tenantId}
-          AND (
-            ${search}::text IS NULL
-            OR i.invoicenumber ILIKE '%' || ${search} || '%'
-            OR COALESCE(c.name, '') ILIKE '%' || ${search} || '%'
-          )
-          AND (${status}::text IS NULL OR i.status = ${status})
-        ORDER BY i.createdat DESC
-        LIMIT ${input.limit} OFFSET ${offset}
-      `),
-      db.execute(sql`
-        SELECT COUNT(*)::int AS total
-        FROM invoices i
-        LEFT JOIN customers c
-          ON c.id = i.customerid AND c.tenant_id = i.tenant_id
-        WHERE i.tenant_id = ${tenantId}
-          AND (
-            ${search}::text IS NULL
-            OR i.invoicenumber ILIKE '%' || ${search} || '%'
-            OR COALESCE(c.name, '') ILIKE '%' || ${search} || '%'
-          )
-          AND (${status}::text IS NULL OR i.status = ${status})
-      `),
-    ]);
-    return {
-      data: rows.rows,
-      total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0),
-    };
-  });
+  .input(invoicesListInput)
+  .query(({ ctx, input }) => listInvoicesForTenant(resolveTenantId(ctx.user), input));
 
 export const appRouter = router({
   auditReadiness: auditReadinessRouter,

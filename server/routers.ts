@@ -11,7 +11,7 @@ import {
 import { getDb } from "./db";
 import { TRPCError } from "@trpc/server";
 import { deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, drivers } from "../drizzle/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { nanoid } from "nanoid";
 import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { accountingRouter } from './routers/accounting';
@@ -189,7 +189,7 @@ const invoicesListProcedure = enterpriseProcedure("accounting", "accounting")
     page: z.number().int().min(1).default(1),
     limit: z.number().int().min(1).max(200).default(20),
     search: z.string().trim().max(120).default(""),
-    status: z.enum(["draft", "sent", "paid", "overdue", "cancelled"]).or(z.literal("")).default(""),
+    status: z.string().trim().max(32).default(""),
   }))
   .query(async ({ ctx, input }) => {
     const db = await requireDb();
@@ -197,6 +197,9 @@ const invoicesListProcedure = enterpriseProcedure("accounting", "accounting")
     const offset = (input.page - 1) * input.limit;
     const search = input.search || null;
     const status = input.status || null;
+    if (status && !["draft", "sent", "paid", "overdue", "cancelled"].includes(status)) {
+      throw new TRPCError({ code: "BAD_REQUEST", message: "حالة الفاتورة غير صالحة" });
+    }
     const [rows, count] = await Promise.all([
       db.execute(sql`
         SELECT i.*, c.name AS "customerName"

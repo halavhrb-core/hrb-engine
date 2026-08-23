@@ -94,7 +94,7 @@ d("cross-tenant admission — logistics sector, real database", () => {
 
       const invoice = await db.execute(sql`
         INSERT INTO invoices (tenant_id, invoicenumber, customerid, amount, tax, status)
-        VALUES (${t}, ${`ISO-INV-${t}-${Date.now().toString(36)}`}, ${id}, 115, 15, 'draft')
+        VALUES (${t}, ${`ISO-${t === TENANT_A ? "A" : "B"}-${Date.now().toString(36)}`}, ${id}, 115, 15, 'draft')
         RETURNING id
       `);
       expect(invoice.rows).toHaveLength(1);
@@ -205,7 +205,7 @@ d("cross-tenant admission — logistics sector, real database", () => {
       asB.employees.list({ page: 1, limit: 100, search: "متطابق", role: "" }),
       asA.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
       asB.spareParts.list({ page: 1, limit: 100, search: "متطابق" }),
-      asA.invoices.list({ page: 1, limit: 100, search: "ISO-INV", status: "" }),
+      asA.invoices.list({ page: 1, limit: 100, search: "ISO-", status: "" }),
       asB.invoices.list({ page: 1, limit: 100, search: "ISO-INV", status: "" }),
     ]);
 

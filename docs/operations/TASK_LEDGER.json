@@ -1,7 +1,71 @@
 {
   "version": 1,
-  "updated_at": "2026-08-16T00:45:00Z",
+  "updated_at": "2026-08-24T19:20:20Z",
   "tasks": [
+    {
+      "task_id": "HRB-REAL-DATA-ADMISSION-20260824",
+      "parent_task_id": "HRB-MMEEO-001-WIRING",
+      "objective": "Close production-candidate and real-data-admission gates without rebuilding HRB or using real customer data as test data.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "275c14b17df0680144004b4d69f6725c158af7f7",
+      "expected_sha": null,
+      "actual_sha": "07bc0bbf2d4367a685d5f8cd7cc425da3f216aab",
+      "assigned_executor": "Codex",
+      "connector": "GitHub+n8n/SSH+browser",
+      "status": "BLOCKED_OPERATIONAL_GATES",
+      "approval_state": "APPROVED_SAFE_BRANCH_AND_CANONICAL_DEPLOY_WORK",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-real-data-admission-20260824",
+      "created_at": "2026-08-24T00:00:00+03:00",
+      "heartbeat_at": "2026-08-24T19:20:20Z",
+      "finished_at": null,
+      "progress_percent": 70,
+      "completed_steps": [
+        "Verified the canonical branch and fast-forward parity before changing code.",
+        "Closed browser token persistence, audit/log secret leakage, tenant-scoped storage and system-admin query defects.",
+        "Made ingestion apply/rollback transactional and rejected cross-tenant foreign references.",
+        "Added migration 0036 and real PostgreSQL tenant-isolation regression coverage.",
+        "Added CI backup and disposable restore verification.",
+        "Passed local typecheck, production build, 478 Node tests, 123 Python tests, Ruff, Bandit, pip-audit and tracked-secret scans.",
+        "Republished the canonical safe-deploy workflow and requested HRB705 recovery without writing real data.",
+        "Classified the absent landlord/renter/property/lease model as MISSING_REQUIRED_DOMAIN instead of inventing an unrelated platform."
+      ],
+      "remaining_steps": [
+        "Capture a completed HRB705 deploy receipt with exact SHA, full PostgreSQL tests, backup/restore and public health.",
+        "Complete interactive Microsoft OAuth and restricted Google Maps E2E with exact owner-managed external configuration.",
+        "Run authenticated two-tenant live isolation, RBAC, attachment and aggregate/report probes with synthetic data.",
+        "Approve the minimum landlord/renter domain model, implement it, and pass its synthetic E2E before any real-data pilot."
+      ],
+      "blockers": [
+        "Public HRB root, login, version and protected API probes returned 502 connection refused during the checkpoint.",
+        "n8n execution-read/search operations are unavailable, and no completed deploy receipt was available at the checkpoint.",
+        "Microsoft Application ID/secret validation and Google Maps restricted keys require owner-managed external portal actions.",
+        "The canonical schema does not contain the requested landlord/renter/property/lease business domain."
+      ],
+      "gate_results": {
+        "sha_parity": "PASS at 07bc0bbf2d4367a685d5f8cd7cc425da3f216aab before this evidence checkpoint",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "node_tests_local": "PASS 478; 78 DB-dependent tests not run without PostgreSQL",
+        "python_tests_local": "PASS 123 plus 40 subtests; DB connection case blocked without PostgreSQL",
+        "security_static": "PASS",
+        "live_runtime": "FAIL — public 502 connection refused",
+        "full_postgresql_regression": "PENDING_DEPLOY_RECEIPT",
+        "backup_restore": "PENDING_DEPLOY_RECEIPT",
+        "microsoft_oauth_e2e": "BLOCKED_EXTERNAL_INPUT",
+        "google_maps_e2e": "BLOCKED_EXTERNAL_INPUT",
+        "tenant_isolation_e2e": "PENDING_FULL_DB_AND_LIVE_EVIDENCE",
+        "owner_renter_schema": "MISSING_REQUIRED_DOMAIN",
+        "real_data_admission": "CLOSED"
+      },
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/commit/07bc0bbf2d4367a685d5f8cd7cc425da3f216aab",
+        "docs/operations/evidence/REAL_DATA_ADMISSION_GATE_20260824.md"
+      ],
+      "result": "Code hardening is pushed; operational, external-integration and missing-domain gates keep real-data admission closed."
+    },
     {
       "task_id": "HRB-MMEEO-001-WIRING",
       "parent_task_id": null,

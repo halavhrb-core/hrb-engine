@@ -1,5 +1,25 @@
 # Current state
 
+## Real-data admission hardening checkpoint — 2026-08-24
+
+- Canonical branch: `hrb-phase3-orchestration`.
+- Session opening SHA: `275c14b17df0680144004b4d69f6725c158af7f7`.
+- Security/isolation repair SHA: `07bc0bbf2d4367a685d5f8cd7cc425da3f216aab`.
+- Local typecheck, production build, 478 Node tests, 123 Python tests, Ruff, Bandit,
+  `pip-audit`, and tracked-secret scans passed.
+- The full PostgreSQL regression, backup/restore, and live SHA gate remain pending a
+  completed HRB705 deploy receipt; the public root and critical routes returned 502 while
+  the recovery was requested.
+- Microsoft OAuth E2E and Google Maps E2E remain external-configuration blocked. Tenant
+  isolation has new database tests but is not marked PASS until the full PostgreSQL/live
+  suite completes.
+- The requested landlord/renter model is not the platform-owner/SaaS-tenant model already
+  present. It is classified `MISSING_REQUIRED_DOMAIN`; no speculative real-estate schema
+  and no real data were added.
+- `REAL_DATA_ADMISSION=CLOSED` and `REAL_DATA_WRITES=0`.
+
+Detailed evidence: `docs/operations/evidence/REAL_DATA_ADMISSION_GATE_20260824.md`.
+
 ## Ingestion Core — local sector gate evidence — 2026-08-19
 
 **الفرع المستهدف:** `hrb-phase3-orchestration`. تم بناء Ingestion Core موحد فوق النواة القائمة، وليس ثلاث آليات منفصلة. لا توجد بيانات أو اعتمادات عميل في الشجرة أو الاختبارات؛ يثبت SHA النهائي من سجل Git بعد تثبيت التغيير.

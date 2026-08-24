@@ -240,8 +240,8 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
       </div>`,
     });
     return true;
-  } catch (e) {
-    console.error("[OTP-ERROR] SMTP send failed:", e);
+  } catch {
+    console.error("[OTP-ERROR] SMTP send failed; details redacted");
     return false;
   }
 }

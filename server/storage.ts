@@ -72,6 +72,7 @@
  */
 import crypto from "node:crypto";
 import {
+  DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
   PutObjectCommand,
@@ -311,6 +312,13 @@ export async function createPresignedUpload(
 /** Issues a presigned GET URL for a direct download. */
 export async function createPresignedDownload(relKey: string): Promise<string> {
   return storageGetSignedUrl(relKey);
+}
+
+/** Deletes one tenant-scoped object selected by an already-authorized caller. */
+export async function deleteStoredObject(relKey: string): Promise<void> {
+  const { client, bucket } = getStorageConfig();
+  const key = normalizeKey(relKey);
+  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
 
 /** Fetches a stored object's bytes, for server-side processing such as transcription. */

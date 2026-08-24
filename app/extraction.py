@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from app import storage
+
 MAX_TEXT_PREVIEW_CHARS = 10000
 
 
@@ -87,7 +88,7 @@ def extract_basic_document(
                 extracted_data={"mode": "text_failed"},
                 extraction_engine="basic_local_extractor",
                 confidence_score=0,
-                error_message=f"Text extraction failed: {str(e)}",
+                error_message=f"Text extraction failed: {e!s}",
             )
 
     if document_type == "spreadsheet":

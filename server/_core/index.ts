@@ -5,8 +5,6 @@ import net from "net";
 import cookieParser from "cookie-parser";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
-// Recovered from main: object-storage proxy, HRB auth router, integrations router.
-import { registerStorageProxy } from "./storageProxy";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
 // Recovered from the phase3 line: Microsoft OAuth HTTP routes, owner password
@@ -15,13 +13,17 @@ import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerReleaseRoutes } from "./release";
 import { registerSmartEdgeRoutes } from "../smartEdge/routes";
-import { generateCorrelationId, hrbErrorMiddleware, sanitizeError } from "./errorHandler";
+import {
+  generateCorrelationId,
+  hrbErrorMiddleware,
+  sanitizeError,
+} from "./errorHandler";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 
 function isPortAvailable(port: number): Promise<boolean> {
-  return new Promise(resolve => {
+  return new Promise((resolve) => {
     const server = net.createServer();
     server.listen(port, () => {
       server.close(() => resolve(true));
@@ -47,7 +49,6 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
 
-  registerStorageProxy(app);
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
@@ -65,7 +66,10 @@ async function startServer() {
   // Bearer tokens are not an accepted production credential for tRPC: sessions
   // are cookie-bound so a leaked header cannot stand in for an admitted tenant.
   app.use("/api/trpc", (req, _res, next) => {
-    if (process.env.NODE_ENV === "production" && process.env.HRB_ALLOW_BEARER_AUTH !== "true") {
+    if (
+      process.env.NODE_ENV === "production" &&
+      process.env.HRB_ALLOW_BEARER_AUTH !== "true"
+    ) {
       delete req.headers.authorization;
     }
     next();
@@ -80,10 +84,13 @@ async function startServer() {
       onError({ error }: { error: Error & { message: string } }) {
         const correlationId = generateCorrelationId();
         sanitizeError(error, correlationId);
-        const hasSql = /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(error.message ?? "");
+        const hasSql =
+          /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(
+            error.message ?? "",
+          );
         if (hasSql) error.message = `خطأ في قاعدة البيانات [${correlationId}]`;
       },
-    })
+    }),
   );
 
   app.use(hrbErrorMiddleware);
@@ -107,7 +114,9 @@ async function startServer() {
   });
 }
 
-startServer().catch(error => {
-  console.error("HRB server failed to start", error);
+startServer().catch((error) => {
+  const correlationId = generateCorrelationId();
+  sanitizeError(error, correlationId);
+  console.error(`HRB server failed to start [${correlationId}]`);
   process.exitCode = 1;
 });

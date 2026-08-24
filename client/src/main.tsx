@@ -1,5 +1,4 @@
 import { trpc } from "@/lib/trpc";
-import { COOKIE_NAME } from "@shared/const";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
@@ -62,31 +61,9 @@ const trpcClient = trpc.createClient({
     httpBatchLink({
       url: "/api/trpc",
       transformer: superjson,
-      headers() {
-        try {
-          // HRB OTP/OAuth sessions are stored as explicit access tokens.
-          // Sending this token fixes the previous split where REST auth worked
-          // but tRPC data calls silently fell back to an unrelated preview cookie.
-          const accessToken = localStorage.getItem("hrb_token");
-          if (accessToken && accessToken !== "session_active") {
-            return { Authorization: `Bearer ${accessToken}` };
-          }
-
-          // Preview compatibility: when Safari/WebView blocks iframe cookies,
-          // the runtime mirrors the session cookie into sessionStorage.
-          const raw = sessionStorage.getItem("manus-cookie");
-          if (raw) {
-            const prefix = `${COOKIE_NAME}=`;
-            const pair = raw.split(";").find(s => s.trim().startsWith(prefix));
-            const token = pair?.trim().slice(prefix.length);
-            if (token) return { Authorization: `Bearer ${token}` };
-          }
-        } catch {
-          // Browser storage can be unavailable in locked-down contexts.
-        }
-
-        return {};
-      },
+      // Authentication is carried only by the HttpOnly canonical session
+      // cookie. No bearer/access/refresh token is exposed to browser storage.
+      headers: () => ({}),
       fetch(input, init) {
         return globalThis.fetch(input, {
           ...(init ?? {}),

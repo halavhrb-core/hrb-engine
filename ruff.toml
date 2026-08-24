@@ -1,7 +1,7 @@
 [lint]
 # B008: FastAPI uses Depends() and File() in function defaults by design
 # BLE001: Health check intentionally catches broad exceptions for resilience
-ignore = ["B008", "BLE001"]
+ignore = ["B008", "BLE001", "SIM117"]
 
 [lint.per-file-ignores]
 "scripts/*" = ["EXE001"]

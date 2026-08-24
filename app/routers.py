@@ -1,15 +1,14 @@
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import auth, crud, schemas
+from app import auth, crud, schemas, storage
 from app.approval_workflow import decide_approval_workflow
 from app.database import get_db
 from app.document_workflow import upload_document_workflow
 from app.extraction_workflow import run_document_extraction_workflow
-from app.guards import require_owner
-
+from app.guards import enforce_tenant_scope, require_owner, require_same_tenant
 
 router = APIRouter()
 
@@ -40,7 +39,8 @@ async def login(
             detail="Invalid email or password",
         )
 
-    return schemas.TokenResponse(access_token=token, token_type="bearer")
+    # "bearer" is the OAuth token-scheme label, not a credential.
+    return schemas.TokenResponse(access_token=token, token_type="bearer")  # nosec B106
 
 
 @core_router.post("/tenants", response_model=schemas.TenantRead)
@@ -62,7 +62,9 @@ async def list_tenants(
 async def create_organization(
     data: schemas.OrganizationCreate,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
     return await crud.create_organization(db=db, data=data)
 
 
@@ -73,7 +75,9 @@ async def create_organization(
 async def list_organizations(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_organizations(db=db, tenant_id=tenant_id)
 
 
@@ -81,7 +85,9 @@ async def list_organizations(
 async def create_branch(
     data: schemas.BranchCreate,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
     return await crud.create_branch(db=db, data=data)
 
 
@@ -92,7 +98,9 @@ async def create_branch(
 async def list_branches(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_branches(db=db, tenant_id=tenant_id)
 
 
@@ -100,7 +108,9 @@ async def list_branches(
 async def create_user(
     data: schemas.UserCreate,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
     return await crud.create_user(db=db, data=data)
 
 
@@ -111,7 +121,9 @@ async def create_user(
 async def list_users(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_users(db=db, tenant_id=tenant_id)
 
 
@@ -119,7 +131,9 @@ async def list_users(
 async def create_role(
     data: schemas.RoleCreate,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
     return await crud.create_role(db=db, data=data)
 
 
@@ -130,7 +144,9 @@ async def create_role(
 async def list_roles(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_roles(db=db, tenant_id=tenant_id)
 
 
@@ -138,7 +154,9 @@ async def list_roles(
 async def create_permission(
     data: schemas.PermissionCreate,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
     return await crud.create_permission(db=db, data=data)
 
 
@@ -149,16 +167,36 @@ async def create_permission(
 async def list_permissions(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_permissions(db=db, tenant_id=tenant_id)
 
 
 @core_router.post("/documents", response_model=schemas.DocumentRead)
 async def create_document(
-    data: schemas.DocumentCreate,
+    data: schemas.DocumentRequest,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
-    return await crud.create_document(db=db, data=data)
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    try:
+        storage.resolve_tenant_storage_path(
+            tenant_id=data.tenant_id,
+            storage_key=data.storage_key,
+        )
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Invalid tenant storage key",
+        ) from exc
+    uploader_user_id = uuid.UUID(str(owner_payload["sub"]))
+    canonical_data = schemas.DocumentCreate(
+        **data.model_dump(),
+        uploaded_by=uploader_user_id,
+    )
+    return await crud.create_document(db=db, data=canonical_data)
 
 
 @core_router.post("/documents/upload", response_model=schemas.DocumentRead)
@@ -166,11 +204,16 @@ async def upload_document(
     tenant_id: uuid.UUID,
     file: UploadFile = File(...),
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
+    uploader_user_id = uuid.UUID(str(owner_payload["sub"]))
     return await upload_document_workflow(
         db=db,
         tenant_id=tenant_id,
         file=file,
+        uploaded_by=uploader_user_id,
     )
 
 
@@ -182,11 +225,16 @@ async def extract_document(
     tenant_id: uuid.UUID,
     document_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
+    actor_user_id = uuid.UUID(str(owner_payload["sub"]))
     return await run_document_extraction_workflow(
         db=db,
         tenant_id=tenant_id,
         document_id=document_id,
+        actor_user_id=actor_user_id,
     )
 
 
@@ -197,7 +245,9 @@ async def extract_document(
 async def list_documents(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_documents(db=db, tenant_id=tenant_id)
 
 
@@ -206,18 +256,35 @@ async def list_documents(
     response_model=schemas.DocumentExtractionRead,
 )
 async def create_document_extraction(
-    data: schemas.DocumentExtractionCreate,
+    data: schemas.DocumentExtractionRequest,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
-    return await crud.create_document_extraction(db=db, data=data)
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    actor_user_id = uuid.UUID(str(owner_payload["sub"]))
+    return await run_document_extraction_workflow(
+        db=db,
+        tenant_id=data.tenant_id,
+        document_id=data.document_id,
+        actor_user_id=actor_user_id,
+    )
 
 
 @core_router.post("/review-cases", response_model=schemas.ReviewCaseRead)
 async def create_review_case(
-    data: schemas.ReviewCaseCreate,
+    data: schemas.ReviewCaseRequest,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
-    return await crud.create_review_case(db=db, data=data)
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    creator_user_id = uuid.UUID(str(owner_payload["sub"]))
+    canonical_data = schemas.ReviewCaseCreate(
+        **data.model_dump(),
+        created_by=creator_user_id,
+    )
+    return await crud.create_review_case(db=db, data=canonical_data)
 
 
 @core_router.get(
@@ -227,36 +294,62 @@ async def create_review_case(
 async def list_review_cases(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_review_cases(db=db, tenant_id=tenant_id)
 
 
 @core_router.post("/audit-logs", response_model=schemas.AuditLogRead)
 async def create_audit_log(
-    data: schemas.AuditLogCreate,
+    data: schemas.AuditLogRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
-    return await crud.create_audit_log(db=db, data=data)
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    actor_user_id = uuid.UUID(str(owner_payload["sub"]))
+    canonical_data = schemas.AuditLogCreate(
+        **data.model_dump(),
+        actor_user_id=actor_user_id,
+        request_id=str(uuid.uuid4()),
+        ip_address=request.client.host if request.client else None,
+        user_agent=request.headers.get("user-agent"),
+    )
+    return await crud.create_audit_log(db=db, data=canonical_data)
 
 
 @core_router.post("/approvals", response_model=schemas.ApprovalRead)
 async def create_approval(
-    data: schemas.ApprovalCreate,
+    data: schemas.ApprovalRequest,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
-    return await crud.create_approval(db=db, data=data)
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    requester_user_id = uuid.UUID(str(owner_payload["sub"]))
+    canonical_data = schemas.ApprovalCreate(
+        **data.model_dump(),
+        requested_by=requester_user_id,
+    )
+    return await crud.create_approval(db=db, data=canonical_data)
 
 
 @core_router.post("/approvals/decision", response_model=schemas.ApprovalRead)
 async def decide_approval(
     data: schemas.ApprovalDecisionRequest,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
+    owner_payload: dict = Depends(require_owner),
 ):
+    enforce_tenant_scope(data.tenant_id, authorized_tenant_id)
+    approver_user_id = uuid.UUID(str(owner_payload["sub"]))
     return await decide_approval_workflow(
         db=db,
         tenant_id=data.tenant_id,
         approval_id=data.approval_id,
-        approved_by=data.approved_by,
+        approved_by=approver_user_id,
         decision=data.decision,
         decision_note=data.decision_note,
     )
@@ -269,7 +362,9 @@ async def decide_approval(
 async def list_approvals(
     tenant_id: uuid.UUID,
     db: AsyncSession = Depends(get_db),
+    authorized_tenant_id: uuid.UUID = Depends(require_same_tenant),
 ):
+    enforce_tenant_scope(tenant_id, authorized_tenant_id)
     return await crud.list_approvals(db=db, tenant_id=tenant_id)
 
 

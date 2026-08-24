@@ -15,7 +15,6 @@ export async function sendWhatsAppMessage(
   if (!apiUrl || !token || !phoneId) {
     return { success: false, error: 'WhatsApp adapter not configured' };
   }
-  console.log('[WhatsApp] Would send to:', to, 'template:', template);
   return { success: false, error: 'WhatsApp integration pending activation' };
 }
 

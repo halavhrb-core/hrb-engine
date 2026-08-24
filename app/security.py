@@ -8,8 +8,8 @@ from passlib.exc import UnknownHashError
 
 from app.config import settings
 
-
 ALGORITHM = "HS256"
+_ACCESS_KIND = "access"
 _RESERVED_CLAIMS = {"sub", "exp", "iat", "jti", "iss", "aud", "token_type"}
 _REQUIRED_CLAIMS = _RESERVED_CLAIMS
 
@@ -74,7 +74,7 @@ def create_access_token(
         "jti": str(uuid4()),
         "iss": settings.jwt_issuer,
         "aud": settings.jwt_audience,
-        "token_type": "access",
+        "token_type": _ACCESS_KIND,
         **supplied_claims,
     }
 
@@ -101,7 +101,7 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
         if not all(str(payload[claim]).strip() for claim in _REQUIRED_CLAIMS):
             return None
 
-        if payload["token_type"] != "access":
+        if payload["token_type"] != _ACCESS_KIND:
             return None
 
         return payload

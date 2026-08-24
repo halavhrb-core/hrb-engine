@@ -1,8 +1,8 @@
+import uuid
 from datetime import timedelta
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase, TestCase
 from unittest.mock import AsyncMock, MagicMock, patch
-import uuid
 
 from sqlalchemy import DateTime
 

@@ -1,4 +1,5 @@
 """Real database connection test — no mocks, no patches."""
+
 import os
 
 import psycopg

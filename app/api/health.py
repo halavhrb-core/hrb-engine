@@ -6,6 +6,7 @@ from fastapi import APIRouter, Response
 
 router = APIRouter()
 
+
 @router.get("/health")
 async def health(response: Response):
     checks: dict[str, str] = {}
@@ -19,6 +20,7 @@ async def health(response: Response):
         healthy = False
     try:
         import redis
+
         redis.from_url(os.environ["REDIS_URL"], socket_connect_timeout=3).ping()
         checks["redis"] = "ok"
     except Exception as e:

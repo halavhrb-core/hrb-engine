@@ -4,17 +4,14 @@
  *
  * Run on the server that holds the production database:
  *
- *   node scripts/provision-owner-credential.mjs --email owner@example.com
  *   node scripts/provision-owner-credential.mjs --email owner@example.com --stdin
- *   node scripts/provision-owner-credential.mjs --email owner@example.com --password '…'
  *
  * Prefer `--stdin`: it reads the password from standard input so the value never
  * appears in the shell history, in `ps` output, or in a screen recording. The
  * owner types their own password and nobody else ever handles it.
  *
- * With neither flag the script generates one and prints it once. It is never
- * written to a file or a log by this script, because a generated secret that
- * lands in a log is not a secret.
+ * The script deliberately requires `--stdin`; it never accepts a password in a
+ * process argument and never generates or prints one.
  *
  * The account is created if absent and promoted to admin, so the owner reaches
  * the platform console on first sign-in rather than a member dashboard.
@@ -24,7 +21,12 @@ import { randomBytes } from "node:crypto";
 import { hash, Algorithm } from "@node-rs/argon2";
 import pg from "pg";
 
-const ARGON_OPTIONS = { algorithm: Algorithm.Argon2id, memoryCost: 19_456, timeCost: 2, parallelism: 1 };
+const ARGON_OPTIONS = {
+  algorithm: Algorithm.Argon2id,
+  memoryCost: 19_456,
+  timeCost: 2,
+  parallelism: 1,
+};
 const MIN_PASSWORD_LENGTH = 12;
 
 function arg(name) {
@@ -81,48 +83,35 @@ async function readPasswordFromStdin() {
   return value.replace(/\r?\n$/, "");
 }
 
-/**
- * Generate a password from a reduced alphabet.
- *
- * Ambiguous glyphs are excluded because this value gets read aloud or retyped
- * from a screen at least once, and a credential that cannot be transcribed
- * reliably ends up written down somewhere less safe.
- */
-function generatePassword(length = 24) {
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
-  const bytes = randomBytes(length * 2);
-  let out = "";
-  for (let index = 0; out.length < length && index < bytes.length; index += 1) {
-    // Reject bytes above the largest whole multiple of the alphabet size, so no
-    // character is more likely than another.
-    const limit = 256 - (256 % alphabet.length);
-    if (bytes[index] >= limit) continue;
-    out += alphabet[bytes[index] % alphabet.length];
-  }
-  return out;
-}
-
 async function main() {
   const email = (arg("email") ?? "").trim().toLowerCase();
   const tenantId = arg("tenant") ?? process.env.DEFAULT_TENANT_ID ?? "default";
   const databaseUrl = process.env.DATABASE_URL;
 
   if (!email || !email.includes("@")) {
-    console.error("usage: provision-owner-credential.mjs --email <address> [--password <value>] [--tenant <id>]");
+    console.error(
+      "usage: provision-owner-credential.mjs --email <address> --stdin [--tenant <id>]",
+    );
     process.exit(2);
   }
   if (!databaseUrl) {
-    console.error("DATABASE_URL is not set. Run this on the host that owns the database.");
+    console.error(
+      "DATABASE_URL is not set. Run this on the host that owns the database.",
+    );
     process.exit(2);
   }
 
-  const provided = flag("stdin") ? await readPasswordFromStdin() : arg("password");
-  if (provided && provided.length < MIN_PASSWORD_LENGTH) {
-    console.error(`password must be at least ${MIN_PASSWORD_LENGTH} characters`);
+  if (!flag("stdin")) {
+    console.error("password input must use --stdin");
     process.exit(2);
   }
-  const password = provided ?? generatePassword();
-  const generated = !provided;
+  const password = await readPasswordFromStdin();
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    console.error(
+      `password must be at least ${MIN_PASSWORD_LENGTH} characters`,
+    );
+    process.exit(2);
+  }
 
   const client = new pg.Client({ connectionString: databaseUrl });
   await client.connect();
@@ -135,7 +124,9 @@ async function main() {
       "SELECT to_regclass('public.user_password_credentials') IS NOT NULL AS present",
     );
     if (!table.rows[0].present) {
-      console.error("user_password_credentials is missing. Apply drizzle/0010_owner_password_credential.sql first.");
+      console.error(
+        "user_password_credentials is missing. Apply drizzle/0010_owner_password_credential.sql first.",
+      );
       process.exit(1);
     }
 
@@ -153,8 +144,14 @@ async function main() {
     if (existing.rows.length === 1) {
       userId = existing.rows[0].id;
       openId = existing.rows[0].openid;
-      action = existing.rows[0].role === "admin" ? "rotated" : "rotated and promoted to admin";
-      await client.query("UPDATE users SET role='admin', updatedat=now() WHERE id=$1", [userId]);
+      action =
+        existing.rows[0].role === "admin"
+          ? "rotated"
+          : "rotated and promoted to admin";
+      await client.query(
+        "UPDATE users SET role='admin', updatedat=now() WHERE id=$1",
+        [userId],
+      );
     } else {
       // A distinct prefix keeps this identity from ever colliding with the
       // `ms:` namespace the Microsoft callback derives from a tenant and oid.
@@ -186,14 +183,9 @@ async function main() {
     console.log(`  open_id  : ${openId}`);
     console.log(`  tenant   : ${tenantId}`);
     console.log(`  role     : admin`);
-    if (generated) {
-      console.log("");
-      console.log(`  PASSWORD : ${password}`);
-      console.log("  Shown once. Not written to any file or log by this script.");
-    }
-  } catch (error) {
+  } catch {
     await client.query("ROLLBACK").catch(() => {});
-    console.error("failed:", error.message);
+    console.error("owner credential provisioning failed; details redacted");
     process.exit(1);
   } finally {
     await client.end();

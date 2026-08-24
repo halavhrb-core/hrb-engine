@@ -6,6 +6,7 @@ Remote branch to push: `halavhrb-core/hrb-engine` → `hrb-phase3-orchestration`
 ## External facts established (do NOT re-investigate)
 
 ### Live site truth (hrb.it.com, verified by HTTP probe)
+
 - Frontend serves; `/health` → `{"ok":true,"service":"hrb-frontend-2026"}`; IP `209.74.88.63`
 - Real backend serves `/api` (getLoginUrl returns JSON; dashboard.stats → 401)
 - `msOAuth.verifyCredential` → **404** → live build is OLD
@@ -16,6 +17,7 @@ Remote branch to push: `halavhrb-core/hrb-engine` → `hrb-phase3-orchestration`
   the Entra client secret is rejected. Provider stays DISABLED.
 
 ### Deployment channel
+
 - Publisher: n8n workflow `HRB — Canonical GitHub Auto Deploy` (`cbTlesFIBQVsClM5`, active)
 - Push to `hrb-phase3-orchestration` → SSH → gates (`pnpm install --frozen-lockfile`,
   `pnpm check`, focused vitest, PostgreSQL contract, `pnpm build`, pg_isready) →
@@ -39,6 +41,7 @@ Remote branch to push: `halavhrb-core/hrb-engine` → `hrb-phase3-orchestration`
   container jobs. Fix written but UNPUSHABLE (see above).
 
 ### Local test DB
+
 `postgresql://hrb:hrb_local_test@127.0.0.1:5432/hrb_test`
 (defaults in `scripts/provision-test-database.sh`: DB_USER=hrb,
 DB_PASSWORD=hrb_local_test). Apply migrations AS USER `hrb`, not postgres, or the
@@ -48,6 +51,7 @@ app user lacks table ownership.
 ## Defects found and FIXED this session
 
 ### 1. No first-party sign-in path (owner lockout) — FIXED
+
 - `drizzle/0010_owner_password_credential.sql`: `user_password_credentials`,
   argon2id verifier only, DB-backed lockout, CHECK enforcing `$argon2id$`,
   `users(lower(email))` partial index, ON DELETE CASCADE.
@@ -63,7 +67,9 @@ app user lacks table ownership.
 - `server/passwordLogin.test.ts`: **18 tests pass**.
 
 ### 2. Eight typecheck errors on origin (deploy gate would fail) — FIXED
+
 `pnpm check` is a deploy gate, so the deploy would have failed even with quota.
+
 - `server/_core/trpc.ts`: `requireLegalAdmission` forwarded `opts.ctx` unchanged,
   discarding the non-null narrowing from `requireUser`/`requireTenant`.
 - `server/routers/inventory.ts`: added `getStats` and `listMovements` — the
@@ -78,6 +84,7 @@ app user lacks table ownership.
 - `pnpm check` now exits **0**.
 
 ### 3. Every session was rejected — FIXED
+
 See `SESSION_APPID_DEFECT.md`. `createSessionToken` stamps `appId: ENV.appId`
 (= `VITE_APP_ID`, unset → `""`); `verifySession` demanded appId be a NON-EMPTY
 string → returned null → `authenticateRequest` threw → `createContext` set
@@ -89,17 +96,20 @@ masking this second, independent defect.
 Fix in `server/_core/sdk.ts`: openId stays mandatory; appId/name are metadata.
 
 ### 4. No tenant could ever be admitted — FIXED
+
 `resolveTenantId` + `assertLegalDataAdmission` require rows in `tenants`,
 `tenant_memberships`, `tenant_registrations`, `tenant_subscriptions`,
 `legal_data_admissions`. All were EMPTY and **nothing in the entire repository
 ever wrote to them** (`grep 'INSERT INTO tenant_%|legal_data_admissions'
 server/` → no matches). Every tenant-scoped route was permanently FORBIDDEN.
+
 - `scripts/provision-tenant.mjs`: operator script that creates the tenant,
   owner membership, VERIFIED registration, ACTIVE subscription, and APPROVED
   legal admission with a named approver and policy versions; then re-reads
   through the gate's own conditions and reports OPEN/CLOSED.
 
 ### 5. Admins were locked out by the privilege branch — FIXED
+
 `attachTenantMembership` returned early for `role === 'admin'` WITHOUT attaching
 a tenant, so `resolveTenantId` rejected every admin. The owner is an admin, so
 the owner was refused every tenant-scoped screen by the branch meant to
@@ -107,6 +117,7 @@ privilege them. Admins now resolve a tenant through a server-side membership row
 like everyone else (no wildcard, isolation preserved).
 
 ### 6. Migration runner reported success while skipping migrations — FIXED
+
 See `SCHEMA_DRIFT_DEFECT.md`. `apply()` in `provision-test-database.sh` sent
 stdout AND stderr to `/dev/null`, so genuine failures were relabelled
 "already applied" and the script exited 0.
@@ -117,6 +128,7 @@ stdout AND stderr to `/dev/null`, so genuine failures were relabelled
 `barcode/reorder_point/sell_price/vat_rate/branch_id`.
 **The router queries were correct all along — the database was two migrations
 short.** I nearly deleted working features to match a broken schema.
+
 - `apply()` now captures output, distinguishes "already exists" from real
   failure, prints the real error, and exits non-zero on any genuine failure.
 - `HRB_TEST_MIN_TABLES` floor raised 40 → 72 (a 49-table schema had cleared it).
@@ -130,6 +142,7 @@ exist in the migrations. The verdict on the **agents** stands (no agent code),
 but the storage layer for both sectors is present and complete.
 
 ## Verified working end to end (local, real PostgreSQL, no mocks)
+
 ```
 POST /api/auth/login                     → 200, sets app_session_id
 auth.me                                  → {id:2, openId:"pwd:…", role:"admin"}
@@ -148,10 +161,14 @@ inventory.moveStock sale 9999            → 400 INSUFFICIENT_STOCK
 inventory.getStats after                 → sku_count 1, qty 40→28, value 54000
 ```
 
-## Test owner credential (LOCAL TEST DB ONLY, not production)
-`owner-test@hrb.it.com` / `4bY73dEXyd8FUMZWgzL36T7p` — tenant `burq-ghaith`.
+## Retired local test identity (never production)
+
+The historical plaintext test credential was removed from tracked evidence. Test
+identities and passwords must be generated ephemerally by the test harness and
+must never be written to Git or operational logs.
 
 ## Remaining work
+
 1. Add `server/inventorySchemaContract.test.ts` asserting every column referenced
    by the inventory router exists in PostgreSQL (prevents defect 6 recurring).
 2. Re-run the FULL suite against the repaired 75-table schema and record the real
@@ -160,6 +177,7 @@ inventory.getStats after                 → sku_count 1, qty 40→28, value 540
 4. Deployment still blocked on n8n quota — nothing reaches hrb.it.com until then.
 
 ## Owner's standing rules
+
 - No fake/mock data. Nothing counts unless live on hrb.it.com.
 - Do NOT ask for My Browser or alternative SSH.
 - Only permitted external asks: n8n quota; Entra client secret; Google Maps

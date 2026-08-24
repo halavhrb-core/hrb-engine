@@ -1,6 +1,5 @@
 from pathlib import Path
 
-
 SUPPORTED_TEXT_TYPES = {
     "text/plain",
     "text/csv",

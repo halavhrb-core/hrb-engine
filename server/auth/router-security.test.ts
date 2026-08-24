@@ -1,7 +1,10 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-const routerSource = readFileSync(new URL("./router.ts", import.meta.url), "utf8");
+const routerSource = readFileSync(
+  new URL("./router.ts", import.meta.url),
+  "utf8",
+);
 const otpSource = readFileSync(new URL("./otp.ts", import.meta.url), "utf8");
 
 describe("auth route security invariants", () => {
@@ -19,7 +22,9 @@ describe("auth route security invariants", () => {
   });
 
   it("uses the canonical fail-closed route permission resolver", () => {
-    expect(routerSource).toContain("checkRouteAccess(payload.role, route, payload.tenantId, payload.userId)");
+    expect(routerSource).toMatch(
+      /checkRouteAccess\(\s*payload\.role,\s*route,\s*payload\.tenantId,\s*payload\.userId,?\s*\)/,
+    );
     expect(routerSource).not.toContain('permissions.includes("*")');
   });
 
@@ -30,9 +35,15 @@ describe("auth route security invariants", () => {
   });
 
   it("keeps platform statistics behind the immutable platform-owner identity boundary", () => {
-    expect(routerSource).toContain('authRouter.get("/stats", async (req: Request');
-    expect(routerSource).toContain("isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })");
-    expect(routerSource).not.toContain('payload.role !== "admin" || payload.tenantId !== "default"');
+    expect(routerSource).toContain(
+      'authRouter.get("/stats", async (req: Request',
+    );
+    expect(routerSource).toContain(
+      "isPlatformOwnerIdentity({ id: payload.userId, role: payload.role })",
+    );
+    expect(routerSource).not.toContain(
+      'payload.role !== "admin" || payload.tenantId !== "default"',
+    );
     expect(routerSource).toContain("Platform owner access required");
   });
 });

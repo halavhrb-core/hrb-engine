@@ -279,19 +279,21 @@ class TenantRelationshipIsolationTests(unittest.IsolatedAsyncioTestCase):
         )
         db = MagicMock()
 
-        with patch.object(
-            crud,
-            "get_by_id",
-            new=AsyncMock(side_effect=[approval, None]),
+        with (
+            patch.object(
+                crud,
+                "get_by_id",
+                new=AsyncMock(side_effect=[approval, None]),
+            ),
+            self.assertRaises(HTTPException) as raised,
         ):
-            with self.assertRaises(HTTPException) as raised:
-                await approval_workflow.decide_approval_workflow(
-                    db=db,
-                    tenant_id=tenant_id,
-                    approval_id=approval.id,
-                    approved_by=uuid.uuid4(),
-                    decision="approved",
-                )
+            await approval_workflow.decide_approval_workflow(
+                db=db,
+                tenant_id=tenant_id,
+                approval_id=approval.id,
+                approved_by=uuid.uuid4(),
+                decision="approved",
+            )
 
         self.assertEqual(raised.exception.status_code, 422)
         self.assertIsNone(approval.approved_by)
@@ -364,8 +366,6 @@ class TenantRelationshipIsolationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.detail, "Tenant does not exist")
         db.add.assert_not_called()
 
-
-
     async def test_role_rejects_unknown_tenant(self):
         db = MagicMock()
         data = schemas.RoleCreate(
@@ -399,32 +399,32 @@ class TenantRelationshipIsolationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.detail, "Tenant does not exist")
         db.add.assert_not_called()
 
-
-
     async def test_role_assignment_rejects_inactive_user(self):
         tenant_id = uuid.uuid4()
         user_id = uuid.uuid4()
         role_id = uuid.uuid4()
         db = MagicMock()
 
-        with patch.object(
-            crud,
-            "get_by_id",
-            new=AsyncMock(
-                return_value=SimpleNamespace(
-                    id=user_id,
-                    tenant_id=tenant_id,
-                    status="disabled",
+        with (
+            patch.object(
+                crud,
+                "get_by_id",
+                new=AsyncMock(
+                    return_value=SimpleNamespace(
+                        id=user_id,
+                        tenant_id=tenant_id,
+                        status="disabled",
+                    ),
                 ),
             ),
+            self.assertRaises(HTTPException) as raised,
         ):
-            with self.assertRaises(HTTPException) as raised:
-                await crud.assign_role_to_user(
-                    db=db,
-                    tenant_id=tenant_id,
-                    user_id=user_id,
-                    role_id=role_id,
-                )
+            await crud.assign_role_to_user(
+                db=db,
+                tenant_id=tenant_id,
+                user_id=user_id,
+                role_id=role_id,
+            )
 
         self.assertEqual(raised.exception.status_code, 422)
         self.assertEqual(raised.exception.detail, "User is not active")
@@ -448,24 +448,24 @@ class TenantRelationshipIsolationTests(unittest.IsolatedAsyncioTestCase):
             ),
         ]
 
-        with patch.object(
-            crud,
-            "get_by_id",
-            new=AsyncMock(side_effect=records),
+        with (
+            patch.object(
+                crud,
+                "get_by_id",
+                new=AsyncMock(side_effect=records),
+            ),
+            self.assertRaises(HTTPException) as raised,
         ):
-            with self.assertRaises(HTTPException) as raised:
-                await crud.assign_role_to_user(
-                    db=db,
-                    tenant_id=tenant_id,
-                    user_id=user_id,
-                    role_id=role_id,
-                )
+            await crud.assign_role_to_user(
+                db=db,
+                tenant_id=tenant_id,
+                user_id=user_id,
+                role_id=role_id,
+            )
 
         self.assertEqual(raised.exception.status_code, 422)
         self.assertEqual(raised.exception.detail, "Role is not active")
         db.add.assert_not_called()
-
-
 
     async def test_duplicate_active_role_assignment_is_rejected(self):
         tenant_id = uuid.uuid4()
@@ -508,10 +508,7 @@ class TenantRelationshipIsolationTests(unittest.IsolatedAsyncioTestCase):
             "Active role assignment already exists",
         )
         self.assertTrue(
-            all(
-                call.kwargs["for_update"]
-                for call in get_by_id.await_args_list
-            ),
+            all(call.kwargs["for_update"] for call in get_by_id.await_args_list),
         )
         db.add.assert_not_called()
 

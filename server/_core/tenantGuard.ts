@@ -5,8 +5,9 @@
  * - تسجيل المحاولات المرفوضة في Audit
  */
 
-import { TRPCError } from '@trpc/server';
-import { generateCorrelationId } from './errorHandler';
+import { TRPCError } from "@trpc/server";
+import { createHash } from "node:crypto";
+import { generateCorrelationId } from "./errorHandler";
 
 // Audit log للمحاولات المرفوضة
 const deniedAttempts: Array<{
@@ -22,20 +23,25 @@ export function logDeniedAttempt(
   actor: string,
   actorTenant: string,
   requestedTenant: string,
-  action: string
+  action: string,
 ): void {
   const cid = generateCorrelationId();
+  const fingerprint = (value: string) =>
+    createHash("sha256").update(value).digest("hex").slice(0, 12);
+  const safeAction =
+    action.replace(/[^A-Za-z0-9:_-]/g, "_").slice(0, 80) || "unknown";
   deniedAttempts.push({
     cid,
-    actor,
-    actor_tenant: actorTenant,
-    requested_tenant: requestedTenant,
-    action,
+    actor: fingerprint(actor),
+    actor_tenant: fingerprint(actorTenant),
+    requested_tenant: fingerprint(requestedTenant),
+    action: safeAction,
     timestamp: Date.now(),
   });
   if (deniedAttempts.length > 500) deniedAttempts.splice(0, 50);
-  // تسجيل في الخادم فقط
-  console.warn(`[HRB RBAC] DENIED cid=${cid} actor=${actor} tenant=${actorTenant} requested=${requestedTenant} action=${action}`);
+  console.warn(
+    `[HRB RBAC] DENIED cid=${cid} action=${safeAction} identities=HASHED`,
+  );
 }
 
 export function getDeniedAttempts() {
@@ -46,10 +52,12 @@ export function getDeniedAttempts() {
  * استخراج tenant_id من المستخدم المصادق
  * لا نثق في X-Tenant-ID من المتصفح
  */
-export function getTenantFromUser(user: Record<string, unknown> | null | undefined): string {
-  if (!user) return 'default';
+export function getTenantFromUser(
+  user: Record<string, unknown> | null | undefined,
+): string {
+  if (!user) return "default";
   // tenant_id مخزن في user record من قاعدة البيانات
-  return (user.tenantId as string) ?? (user.tenant_id as string) ?? 'default';
+  return (user.tenantId as string) ?? (user.tenant_id as string) ?? "default";
 }
 
 /**
@@ -58,15 +66,15 @@ export function getTenantFromUser(user: Record<string, unknown> | null | undefin
 export function assertSameTenant(
   user: Record<string, unknown> | null | undefined,
   requestedTenantId: string,
-  action: string = 'unknown'
+  action: string = "unknown",
 ): void {
   const actorTenant = getTenantFromUser(user);
-  const actor = String(user?.id ?? 'anonymous');
+  const actor = String(user?.id ?? "anonymous");
 
   if (actorTenant !== requestedTenantId) {
     logDeniedAttempt(actor, actorTenant, requestedTenantId, action);
     throw new TRPCError({
-      code: 'FORBIDDEN',
+      code: "FORBIDDEN",
       message: `ليس لديك صلاحية الوصول إلى هذه البيانات [${generateCorrelationId()}]`,
     });
   }
@@ -77,11 +85,11 @@ export function assertSameTenant(
  */
 export function assertRole(
   user: Record<string, unknown> | null | undefined,
-  requiredRole: 'admin' | 'owner' | 'user',
-  action: string = 'unknown'
+  requiredRole: "admin" | "owner" | "user",
+  action: string = "unknown",
 ): void {
-  const userRole = (user?.role as string) ?? 'user';
-  const actor = String(user?.id ?? 'anonymous');
+  const userRole = (user?.role as string) ?? "user";
+  const actor = String(user?.id ?? "anonymous");
   const tenantId = getTenantFromUser(user);
 
   const roleHierarchy = { owner: 3, admin: 2, user: 1 };
@@ -89,10 +97,15 @@ export function assertRole(
   const requiredLevel = roleHierarchy[requiredRole] ?? 1;
 
   if (userLevel < requiredLevel) {
-    logDeniedAttempt(actor, tenantId, tenantId, `${action}:role_required=${requiredRole}`);
+    logDeniedAttempt(
+      actor,
+      tenantId,
+      tenantId,
+      `${action}:role_required=${requiredRole}`,
+    );
     throw new TRPCError({
-      code: 'FORBIDDEN',
-      message: `هذه العملية تتطلب صلاحية ${requiredRole === 'admin' ? 'مدير' : 'مالك'} [${generateCorrelationId()}]`,
+      code: "FORBIDDEN",
+      message: `هذه العملية تتطلب صلاحية ${requiredRole === "admin" ? "مدير" : "مالك"} [${generateCorrelationId()}]`,
     });
   }
 }

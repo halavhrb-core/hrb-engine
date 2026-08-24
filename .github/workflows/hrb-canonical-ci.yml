@@ -105,5 +105,50 @@ jobs:
         run: pnpm exec vitest run server/owner-admission.integration.test.ts
       - name: Unit and integration tests
         run: pnpm test
+      - name: PostgreSQL backup and disposable restore gate
+        env:
+          PGPASSWORD: hrb_ci
+          RESTORE_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_restore_test
+        run: |
+          set -euo pipefail
+          backup_file=/tmp/hrb-ci-backup.dump
+          restore_database=hrb_restore_test
+
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE public.hrb_backup_restore_probe (
+            id integer PRIMARY KEY,
+            marker text NOT NULL
+          );
+          INSERT INTO public.hrb_backup_restore_probe (id, marker)
+          VALUES (1, 'synthetic-backup-restore-evidence');
+          SQL
+
+          source_table_count=$(psql "$DATABASE_URL" -Atc \
+            "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          test "$source_table_count" -gt 0
+
+          pg_dump --format=custom --no-owner --no-acl \
+            --file="$backup_file" "$DATABASE_URL"
+          test -s "$backup_file"
+
+          dropdb --if-exists -h 127.0.0.1 -U hrb "$restore_database"
+          createdb -h 127.0.0.1 -U hrb "$restore_database"
+          pg_restore --exit-on-error --no-owner --no-acl \
+            --dbname="$RESTORE_DATABASE_URL" "$backup_file"
+
+          restored_table_count=$(psql "$RESTORE_DATABASE_URL" -Atc \
+            "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
+          restored_marker=$(psql "$RESTORE_DATABASE_URL" -Atc \
+            "SELECT marker FROM public.hrb_backup_restore_probe WHERE id = 1")
+
+          test "$restored_table_count" = "$source_table_count"
+          test "$restored_marker" = "synthetic-backup-restore-evidence"
+
+          DATABASE_URL="$RESTORE_DATABASE_URL" \
+            pnpm exec vitest run server/owner-admission.integration.test.ts
+
+          echo "BACKUP=PASS"
+          echo "RESTORE=PASS"
+          echo "RESTORE_TABLE_COUNT=$restored_table_count"
       - name: Production build
         run: pnpm build

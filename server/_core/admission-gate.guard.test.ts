@@ -15,13 +15,14 @@ const source = readFileSync(join(import.meta.dirname, "trpc.ts"), "utf8");
 function closedList(): string[] {
   const block = source.match(/const REAL_DATA_PATH_PREFIXES = \[([\s\S]*?)\];/);
   if (!block) throw new Error("REAL_DATA_PATH_PREFIXES not found");
-  return [...block[1].matchAll(/"([^"]+)"/g)].map(m => m[1]);
+  return [...block[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
 }
 
 describe("legal-data admission gate", () => {
   it("keeps the proven and closed lists disjoint", () => {
     const closed = closedList();
-    for (const proven of TENANT_PROVEN_PATH_PREFIXES) expect(closed).not.toContain(proven);
+    for (const proven of TENANT_PROVEN_PATH_PREFIXES)
+      expect(closed).not.toContain(proven);
   });
 
   it("admits exactly the routers covered by executing cross-tenant database tests", () => {
@@ -30,10 +31,17 @@ describe("legal-data admission gate", () => {
       "aiProviders.",
       "apiKeys.",
       "chartOfAccounts.",
+      "contextMap.",
+      "contracts.",
       "customers.",
       "dashboard.",
+      "dlq.",
       "drivers.",
       "hr.",
+      "ilm.",
+      "reliability.",
+      "security.",
+      "sensitiveData.",
       "shipments.",
       "trips.",
       "vehicles.",
@@ -50,6 +58,8 @@ describe("legal-data admission gate", () => {
       "appModules.",
       "integrations.",
       "aiOrchestrator.",
+      "sourceStore.",
+      "refreshPipeline.",
     ]) {
       expect(closed).toContain(path);
     }
@@ -58,18 +68,32 @@ describe("legal-data admission gate", () => {
 
   it("requires a real-database proof file for every admitted router", () => {
     const sector = readFileSync(
-      join(import.meta.dirname, "..", "routers", "sector-crosstenant.db.test.ts"),
+      join(
+        import.meta.dirname,
+        "..",
+        "routers",
+        "sector-crosstenant.db.test.ts",
+      ),
       "utf8",
     );
     const finance = readFileSync(
-      join(import.meta.dirname, "..", "routers", "finance-crosstenant.db.test.ts"),
+      join(
+        import.meta.dirname,
+        "..",
+        "routers",
+        "finance-crosstenant.db.test.ts",
+      ),
       "utf8",
     );
     const hr = readFileSync(
       join(import.meta.dirname, "..", "routers", "hr-operational.db.test.ts"),
       "utf8",
     );
-    const proof = sector + finance + hr;
+    const systemAdmin = readFileSync(
+      join(import.meta.dirname, "..", "system-admin-crosstenant.db.test.ts"),
+      "utf8",
+    );
+    const proof = sector + finance + hr + systemAdmin;
 
     for (const prefix of TENANT_PROVEN_PATH_PREFIXES) {
       const router = prefix.replace(/\.$/, "");
@@ -79,6 +103,13 @@ describe("legal-data admission gate", () => {
     expect(sector).toContain("DATABASE_URL");
     expect(finance).toContain("DATABASE_URL");
     expect(hr).toContain("DATABASE_URL");
+    expect(systemAdmin).toContain("DATABASE_URL");
+  });
+
+  it("matches the mounted ingestion path and keeps incomplete source storage closed", () => {
+    expect(source).toContain('"ingestion."');
+    expect(closedList()).toContain("sourceStore.");
+    expect(closedList()).toContain("refreshPipeline.");
   });
 
   it("still refuses a caller whose tenant is the placeholder", async () => {
@@ -86,6 +117,8 @@ describe("legal-data admission gate", () => {
     expect(() => resolveTenantId({ tenantId: "default" } as never)).toThrow();
     expect(() => resolveTenantId({ tenantId: "1" } as never)).toThrow();
     expect(() => resolveTenantId(null)).toThrow();
-    expect(resolveTenantId({ tenantId: "burq-ghaith" } as never)).toBe("burq-ghaith");
+    expect(resolveTenantId({ tenantId: "burq-ghaith" } as never)).toBe(
+      "burq-ghaith",
+    );
   });
 });

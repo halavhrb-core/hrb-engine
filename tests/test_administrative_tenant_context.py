@@ -24,17 +24,19 @@ class AdministrativeTenantContextTests(IsolatedAsyncioTestCase):
                 authorized_tenant_id = uuid.uuid4()
                 data = SimpleNamespace(tenant_id=requested_tenant_id)
 
-                with patch.object(
-                    routers.crud,
-                    route_name,
-                    new_callable=AsyncMock,
-                ) as crud_mock:
-                    with self.assertRaises(HTTPException) as exc:
-                        await getattr(routers, route_name)(
-                            data=data,
-                            db=object(),
-                            authorized_tenant_id=authorized_tenant_id,
-                        )
+                with (
+                    patch.object(
+                        routers.crud,
+                        route_name,
+                        new_callable=AsyncMock,
+                    ) as crud_mock,
+                    self.assertRaises(HTTPException) as exc,
+                ):
+                    await getattr(routers, route_name)(
+                        data=data,
+                        db=object(),
+                        authorized_tenant_id=authorized_tenant_id,
+                    )
 
                 self.assertEqual(exc.exception.status_code, 403)
                 self.assertEqual(exc.exception.detail, "Tenant access denied")
@@ -54,17 +56,19 @@ class AdministrativeTenantContextTests(IsolatedAsyncioTestCase):
                 requested_tenant_id = uuid.uuid4()
                 authorized_tenant_id = uuid.uuid4()
 
-                with patch.object(
-                    routers.crud,
-                    route_name,
-                    new_callable=AsyncMock,
-                ) as crud_mock:
-                    with self.assertRaises(HTTPException) as exc:
-                        await getattr(routers, route_name)(
-                            tenant_id=requested_tenant_id,
-                            db=object(),
-                            authorized_tenant_id=authorized_tenant_id,
-                        )
+                with (
+                    patch.object(
+                        routers.crud,
+                        route_name,
+                        new_callable=AsyncMock,
+                    ) as crud_mock,
+                    self.assertRaises(HTTPException) as exc,
+                ):
+                    await getattr(routers, route_name)(
+                        tenant_id=requested_tenant_id,
+                        db=object(),
+                        authorized_tenant_id=authorized_tenant_id,
+                    )
 
                 self.assertEqual(exc.exception.status_code, 403)
                 self.assertEqual(exc.exception.detail, "Tenant access denied")

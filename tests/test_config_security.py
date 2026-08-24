@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import os
 import unittest
+from unittest.mock import patch
 
 from pydantic import ValidationError
 
@@ -14,7 +16,10 @@ class ConfigurationSecurityTests(unittest.TestCase):
         self.assertTrue(settings.development_features_enabled)
 
     def test_production_rejects_all_known_unsafe_defaults(self) -> None:
-        with self.assertRaises(ValidationError) as caught:
+        with (
+            patch.dict(os.environ, {}, clear=True),
+            self.assertRaises(ValidationError) as caught,
+        ):
             Settings(_env_file=None, environment="production")
 
         message = str(caught.exception)

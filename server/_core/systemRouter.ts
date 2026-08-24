@@ -9,18 +9,29 @@ import {
   LEGAL_DATA_GATE_NAME_EN,
   recordConsent,
 } from "./legalDataAdmission";
-import { adminProcedure, publicProcedure, router, tenantProcedure } from "./trpc";
+import {
+  platformOwnerProcedure,
+  publicProcedure,
+  router,
+  tenantProcedure,
+} from "./trpc";
 
 const consentPurpose = z.enum(CONSENT_PURPOSES);
 
 function trialDays(): number {
   const configured = Number.parseInt(process.env.HRB_TRIAL_DAYS ?? "90", 10);
-  return Number.isFinite(configured) && configured > 0 && configured <= 365 ? configured : 90;
+  return Number.isFinite(configured) && configured > 0 && configured <= 365
+    ? configured
+    : 90;
 }
 
 export const systemRouter = router({
   health: publicProcedure
-    .input(z.object({ timestamp: z.number().min(0, "timestamp cannot be negative") }))
+    .input(
+      z.object({
+        timestamp: z.number().min(0, "timestamp cannot be negative"),
+      }),
+    )
     .query(() => ({ ok: true })),
 
   subscriptionPolicy: publicProcedure.query(() => ({
@@ -65,10 +76,12 @@ export const systemRouter = router({
   })),
 
   grantConsent: tenantProcedure
-    .input(z.object({
-      purpose: consentPurpose,
-      policyVersion: z.literal(CONSENT_POLICY_VERSION),
-    }))
+    .input(
+      z.object({
+        purpose: consentPurpose,
+        policyVersion: z.literal(CONSENT_POLICY_VERSION),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       await recordConsent({
         tenantId: ctx.tenantId,
@@ -76,7 +89,11 @@ export const systemRouter = router({
         purpose: input.purpose,
         status: "GRANTED",
       });
-      return { success: true, purpose: input.purpose, policyVersion: CONSENT_POLICY_VERSION };
+      return {
+        success: true,
+        purpose: input.purpose,
+        policyVersion: CONSENT_POLICY_VERSION,
+      };
     }),
 
   revokeConsent: tenantProcedure
@@ -91,10 +108,14 @@ export const systemRouter = router({
       return { success: true, purpose: input.purpose };
     }),
 
-  notifyOwner: adminProcedure
-    .input(z.object({
-      title: z.string().min(1, "title is required"),
-      content: z.string().min(1, "content is required"),
-    }))
-    .mutation(async ({ input }) => ({ success: await notifyOwner(input) } as const)),
+  notifyOwner: platformOwnerProcedure
+    .input(
+      z.object({
+        title: z.string().min(1, "title is required"),
+        content: z.string().min(1, "content is required"),
+      }),
+    )
+    .mutation(
+      async ({ input }) => ({ success: await notifyOwner(input) }) as const,
+    ),
 });

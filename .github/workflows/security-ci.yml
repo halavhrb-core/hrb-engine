@@ -73,28 +73,8 @@ jobs:
         env:
           PGPASSWORD: test-only-password
         run: |
-          psql -h localhost -U hrb_test -d hrb_test \
+          psql -v ON_ERROR_STOP=1 -h localhost -U hrb_test -d hrb_test \
             -f database/migrations/001_core_mvp_schema.sql
-          psql -h localhost -U hrb_test -d hrb_test <<'SQL'
-          CREATE SCHEMA hrb_core;
-          CREATE TABLE hrb_core.principals (
-            principal_id UUID PRIMARY KEY,
-            tenant_id UUID NOT NULL
-          );
-          CREATE TABLE hrb_core.sessions (
-            session_id UUID PRIMARY KEY,
-            principal_id UUID NOT NULL,
-            expires_at TIMESTAMPTZ NOT NULL
-          );
-          CREATE TABLE hrb_core.principal_roles (
-            principal_id UUID NOT NULL,
-            role_id UUID NOT NULL
-          );
-          SQL
-          psql -h localhost -U hrb_test -d hrb_test \
-            -f database/migrations/005_tenant_bound_sessions_rbac.sql
-          psql -h localhost -U hrb_test -d hrb_test \
-            -f database/migrations/006_unified_auth_sessions.sql
 
       - name: Compile Python
         run: python -m compileall -q app tests

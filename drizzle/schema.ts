@@ -385,7 +385,7 @@ export type InsertSensitiveDataAuditRecord = typeof sensitiveDataAudit.$inferIns
 export const systemContracts = pgTable("system_contracts", {
   id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
   tenantId: varchar("tenantid", { length: 64 }).notNull().default("default"),
-  contractId: varchar("contractid", { length: 128 }).notNull().unique(),
+  contractId: varchar("contractid", { length: 128 }).notNull(),
   provider: varchar("provider", { length: 64 }).notNull(),
   consumer: varchar("consumer", { length: 64 }).notNull(),
   version: varchar("version", { length: 16 }).notNull().default("1.0.0"),
@@ -395,7 +395,9 @@ export const systemContracts = pgTable("system_contracts", {
   validationErrors: jsonb("validationerrors"),
   createdAt: timestamp("createdat").defaultNow().notNull(),
   updatedAt: timestamp("updatedat").defaultNow().notNull(),
-});
+}, table => [
+  uniqueIndex("system_contracts_tenant_contract_uq").on(table.tenantId, table.contractId),
+]);
 export type SystemContract = typeof systemContracts.$inferSelect;
 export type InsertSystemContract = typeof systemContracts.$inferInsert;
 
@@ -675,7 +677,7 @@ export const chatSessions = pgTable('chat_sessions', {
 // ── TASK 7: Source Ingestion & Version Store ────────────────────────────────
 export const sourceRegistry = pgTable('source_registry', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),
-  sourceId: varchar('source_id', { length: 128 }).notNull().unique(),
+  sourceId: varchar('source_id', { length: 128 }).notNull(),
   tenantId: varchar('tenant_id', { length: 64 }).notNull(),
   ownerId: integer('owner_id').notNull(),
   classification: varchar('classification', { length: 50 }).notNull(), // CANONICAL_RUNTIME_EVIDENCE, CANONICAL_REPOSITORY_SOURCE, OWNER_APPROVED_SOURCE, TENANT_APPROVED_SOURCE
@@ -690,7 +692,9 @@ export const sourceRegistry = pgTable('source_registry', {
   verifiedAt: bigint('verified_at', { mode: 'number' }),
   revokedAt: bigint('revoked_at', { mode: 'number' }),
   expiresAt: bigint('expires_at', { mode: 'number' }),
-});
+}, table => [
+  uniqueIndex('source_registry_tenant_source_uq').on(table.tenantId, table.sourceId),
+]);
 
 export const sourceVersions = pgTable('source_versions', {
   id: integer('id').primaryKey().generatedAlwaysAsIdentity(),

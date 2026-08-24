@@ -2,7 +2,7 @@
 import { TRPCError } from "@trpc/server";
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { adminProcedure, openProcedure, router } from "../_core/trpc";
+import { openProcedure, platformOwnerProcedure, router } from "../_core/trpc";
 import { ENV } from "../_core/env";
 import {
   canonicalMicrosoftRedirectUri,
@@ -16,13 +16,23 @@ import { probeMicrosoftCredential } from "../_core/microsoftCredentialProbe";
 import { getDb } from "../db";
 
 type ProviderRow = {
-  id: number; client_id: string; tenant_azure_id: string; redirect_uri: string; scopes: string;
-  is_enabled: boolean; allow_personal_accounts: boolean; allow_org_accounts: boolean;
+  id: number;
+  client_id: string;
+  tenant_azure_id: string;
+  redirect_uri: string;
+  scopes: string;
+  is_enabled: boolean;
+  allow_personal_accounts: boolean;
+  allow_org_accounts: boolean;
 };
 
 async function requireDb() {
   const database = await getDb();
-  if (!database) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "PostgreSQL is unavailable" });
+  if (!database)
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "PostgreSQL is unavailable",
+    });
   return database;
 }
 async function rows<T>(statement: SQL): Promise<T[]> {
@@ -44,47 +54,92 @@ function asPolicyConfig(provider: ProviderRow): MicrosoftProviderConfig {
   return {
     // Keep readiness/start behavior aligned with the HRB705 runtime injection.
     // The policy layer validates the effective value before OAuth is enabled.
-    clientId: ENV.microsoftClientId || provider.client_id, tenantAzureId: provider.tenant_azure_id,
-    redirectUri: provider.redirect_uri, scopes: provider.scopes, isEnabled: provider.is_enabled,
-    allowPersonalAccounts: provider.allow_personal_accounts, allowOrgAccounts: provider.allow_org_accounts,
+    clientId: ENV.microsoftClientId || provider.client_id,
+    tenantAzureId: provider.tenant_azure_id,
+    redirectUri: provider.redirect_uri,
+    scopes: provider.scopes,
+    isEnabled: provider.is_enabled,
+    allowPersonalAccounts: provider.allow_personal_accounts,
+    allowOrgAccounts: provider.allow_org_accounts,
   };
 }
-async function audit(actorOpenId: string, action: string, outcome: "success" | "failure", ipAddress: string | null, metadata: Record<string, unknown> = {}) {
+async function audit(
+  actorOpenId: string,
+  action: string,
+  outcome: "success" | "failure",
+  ipAddress: string | null,
+  metadata: Record<string, unknown> = {},
+) {
   const database = await requireDb();
   await database.execute(sql`
     INSERT INTO identity_audit_events (tenant_id, actor_open_id, action, outcome, ip_address, metadata)
     VALUES (${ENV.defaultTenantId}, ${actorOpenId}, ${action}, ${outcome}, ${ipAddress}, ${JSON.stringify(metadata)}::jsonb)
   `);
 }
-const accountTypesSchema = z.object({
-  allow_personal_accounts: z.boolean(),
-  allow_org_accounts: z.boolean(),
-}).refine(value => value.allow_personal_accounts || value.allow_org_accounts, {
-  message: "At least one Microsoft account type must be enabled",
-});
+const accountTypesSchema = z
+  .object({
+    allow_personal_accounts: z.boolean(),
+    allow_org_accounts: z.boolean(),
+  })
+  .refine(
+    (value) => value.allow_personal_accounts || value.allow_org_accounts,
+    {
+      message: "At least one Microsoft account type must be enabled",
+    },
+  );
 
 export const msOAuthRouter = router({
-  getConfig: adminProcedure.query(async () => {
+  getConfig: platformOwnerProcedure.query(async () => {
     const provider = await getProvider();
     if (!provider) return null;
-    return { ...provider, client_id: `${provider.client_id.slice(0, 8)}****${provider.client_id.slice(-4)}`, authority: microsoftAuthority(asPolicyConfig(provider)) };
+    return {
+      ...provider,
+      client_id: `${provider.client_id.slice(0, 8)}****${provider.client_id.slice(-4)}`,
+      authority: microsoftAuthority(asPolicyConfig(provider)),
+    };
   }),
 
-  saveConfig: adminProcedure
-    .input(z.object({
-      client_id: z.string().uuid(), tenant_azure_id: z.string().uuid(), redirect_uri: z.string().url(),
-      scopes: z.string().default(MICROSOFT_DEFAULT_SCOPES),
-      allow_personal_accounts: z.boolean().default(true), allow_org_accounts: z.boolean().default(true),
-    }).refine(value => value.allow_personal_accounts || value.allow_org_accounts, { message: "At least one Microsoft account type must be enabled" }))
+  saveConfig: platformOwnerProcedure
+    .input(
+      z
+        .object({
+          client_id: z.string().uuid(),
+          tenant_azure_id: z.string().uuid(),
+          redirect_uri: z.string().url(),
+          scopes: z.string().default(MICROSOFT_DEFAULT_SCOPES),
+          allow_personal_accounts: z.boolean().default(true),
+          allow_org_accounts: z.boolean().default(true),
+        })
+        .refine(
+          (value) => value.allow_personal_accounts || value.allow_org_accounts,
+          { message: "At least one Microsoft account type must be enabled" },
+        ),
+    )
     .mutation(async ({ input, ctx }) => {
       const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
-      if (input.redirect_uri !== canonicalRedirect) throw new TRPCError({ code: "BAD_REQUEST", message: `Microsoft redirect URI must be ${canonicalRedirect}` });
-      const blockers = validateMicrosoftProviderConfig({
-        clientId: input.client_id, tenantAzureId: input.tenant_azure_id, redirectUri: input.redirect_uri,
-        scopes: input.scopes, isEnabled: false,
-        allowPersonalAccounts: input.allow_personal_accounts, allowOrgAccounts: input.allow_org_accounts,
-      }, ENV.publicAppUrl, true);
-      if (blockers.length) throw new TRPCError({ code: "BAD_REQUEST", message: blockers.join(",") });
+      if (input.redirect_uri !== canonicalRedirect)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Microsoft redirect URI must be ${canonicalRedirect}`,
+        });
+      const blockers = validateMicrosoftProviderConfig(
+        {
+          clientId: input.client_id,
+          tenantAzureId: input.tenant_azure_id,
+          redirectUri: input.redirect_uri,
+          scopes: input.scopes,
+          isEnabled: false,
+          allowPersonalAccounts: input.allow_personal_accounts,
+          allowOrgAccounts: input.allow_org_accounts,
+        },
+        ENV.publicAppUrl,
+        true,
+      );
+      if (blockers.length)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: blockers.join(","),
+        });
 
       const database = await requireDb();
       await database.execute(sql`
@@ -98,44 +153,109 @@ export const msOAuthRouter = router({
           allow_personal_accounts = EXCLUDED.allow_personal_accounts, allow_org_accounts = EXCLUDED.allow_org_accounts, updated_at = now()
       `);
       const saved = await getProvider();
-      if (!saved || saved.client_id !== input.client_id || saved.redirect_uri !== input.redirect_uri) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Microsoft configuration was not persisted" });
-      await audit(ctx.user.openId, "microsoft_config_saved", "success", ctx.req.ip ?? null, { authority: microsoftAuthority(asPolicyConfig(saved)) });
-      return { success: true, persisted: true, authority: microsoftAuthority(asPolicyConfig(saved)) };
+      if (
+        !saved ||
+        saved.client_id !== input.client_id ||
+        saved.redirect_uri !== input.redirect_uri
+      )
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Microsoft configuration was not persisted",
+        });
+      await audit(
+        ctx.user.openId,
+        "microsoft_config_saved",
+        "success",
+        ctx.req.ip ?? null,
+        { authority: microsoftAuthority(asPolicyConfig(saved)) },
+      );
+      return {
+        success: true,
+        persisted: true,
+        authority: microsoftAuthority(asPolicyConfig(saved)),
+      };
     }),
 
-  setAccountTypes: adminProcedure.input(accountTypesSchema).mutation(async ({ input, ctx }) => {
-    const provider = await getProvider();
-    if (!provider) throw new TRPCError({ code: "NOT_FOUND", message: "Microsoft configuration is missing" });
-    const database = await requireDb();
-    await database.execute(sql`
+  setAccountTypes: platformOwnerProcedure
+    .input(accountTypesSchema)
+    .mutation(async ({ input, ctx }) => {
+      const provider = await getProvider();
+      if (!provider)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Microsoft configuration is missing",
+        });
+      const database = await requireDb();
+      await database.execute(sql`
       UPDATE oauth_providers SET allow_personal_accounts = ${input.allow_personal_accounts}, allow_org_accounts = ${input.allow_org_accounts}, updated_at = now()
       WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft'
     `);
-    const saved = await getProvider();
-    if (!saved) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Microsoft configuration disappeared" });
-    await audit(ctx.user.openId, "microsoft_account_types_saved", "success", ctx.req.ip ?? null, { authority: microsoftAuthority(asPolicyConfig(saved)) });
-    return { success: true, authority: microsoftAuthority(asPolicyConfig(saved)) };
-  }),
+      const saved = await getProvider();
+      if (!saved)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Microsoft configuration disappeared",
+        });
+      await audit(
+        ctx.user.openId,
+        "microsoft_account_types_saved",
+        "success",
+        ctx.req.ip ?? null,
+        { authority: microsoftAuthority(asPolicyConfig(saved)) },
+      );
+      return {
+        success: true,
+        authority: microsoftAuthority(asPolicyConfig(saved)),
+      };
+    }),
 
-  toggleEnabled: adminProcedure.input(z.object({ enabled: z.boolean() })).mutation(async ({ input, ctx }) => {
-    const provider = await getProvider();
-    if (!provider) throw new TRPCError({ code: "NOT_FOUND", message: "Microsoft configuration is missing" });
-    if (input.enabled) {
-      const blockers = validateMicrosoftProviderConfig(asPolicyConfig(provider), ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
-      if (blockers.length) {
-        await audit(ctx.user.openId, "microsoft_enabled", "failure", ctx.req.ip ?? null, { blockers });
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: blockers.join(",") });
+  toggleEnabled: platformOwnerProcedure
+    .input(z.object({ enabled: z.boolean() }))
+    .mutation(async ({ input, ctx }) => {
+      const provider = await getProvider();
+      if (!provider)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Microsoft configuration is missing",
+        });
+      if (input.enabled) {
+        const blockers = validateMicrosoftProviderConfig(
+          asPolicyConfig(provider),
+          ENV.publicAppUrl,
+          Boolean(ENV.microsoftClientSecret),
+        );
+        if (blockers.length) {
+          await audit(
+            ctx.user.openId,
+            "microsoft_enabled",
+            "failure",
+            ctx.req.ip ?? null,
+            { blockers },
+          );
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: blockers.join(","),
+          });
+        }
       }
-    }
-    const database = await requireDb();
-    const result = await database.execute(sql`
+      const database = await requireDb();
+      const result = await database.execute(sql`
       UPDATE oauth_providers SET is_enabled = ${input.enabled}, updated_at = now()
       WHERE tenant_id = ${ENV.defaultTenantId} AND provider = 'microsoft' RETURNING is_enabled
     `);
-    if (result.rows.length !== 1) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Microsoft enable state was not persisted" });
-    await audit(ctx.user.openId, input.enabled ? "microsoft_enabled" : "microsoft_disabled", "success", ctx.req.ip ?? null);
-    return { success: true, persisted: true, enabled: input.enabled };
-  }),
+      if (result.rows.length !== 1)
+        throw new TRPCError({
+          code: "INTERNAL_SERVER_ERROR",
+          message: "Microsoft enable state was not persisted",
+        });
+      await audit(
+        ctx.user.openId,
+        input.enabled ? "microsoft_enabled" : "microsoft_disabled",
+        "success",
+        ctx.req.ip ?? null,
+      );
+      return { success: true, persisted: true, enabled: input.enabled };
+    }),
 
   /**
    * Readiness signal for the login screen.
@@ -156,7 +276,11 @@ export const msOAuthRouter = router({
    * is ever returned here.
    */
   getLoginUrl: openProcedure.query(async () => {
-    const unavailable = (reason: string, message: string, blockers: string[] = []) => ({
+    const unavailable = (
+      reason: string,
+      message: string,
+      blockers: string[] = [],
+    ) => ({
       url: null as string | null,
       enabled: false,
       reason,
@@ -224,7 +348,7 @@ export const msOAuthRouter = router({
    * cause before anyone attempts to log in. The secret is never returned, and
    * every attempt is written to the identity audit trail.
    */
-  verifyCredential: adminProcedure.mutation(async ({ ctx }) => {
+  verifyCredential: platformOwnerProcedure.mutation(async ({ ctx }) => {
     const provider = await getProvider();
     if (!provider) {
       return {
@@ -233,8 +357,10 @@ export const msOAuthRouter = router({
         providerError: null,
         aadstsCode: null,
         httpStatus: null,
-        message: "لا يوجد إعداد مزود محفوظ لهذا المستأجر، ولا يوجد ما يمكن التحقق منه.",
-        remediation: "احفظ إعداد Microsoft (Client ID وTenant ID) أولاً، ثم أعد التحقق.",
+        message:
+          "لا يوجد إعداد مزود محفوظ لهذا المستأجر، ولا يوجد ما يمكن التحقق منه.",
+        remediation:
+          "احفظ إعداد Microsoft (Client ID وTenant ID) أولاً، ثم أعد التحقق.",
       };
     }
 
@@ -249,7 +375,11 @@ export const msOAuthRouter = router({
       "microsoft_credential_verified",
       result.credentialValid ? "success" : "failure",
       ctx.req.ip ?? null,
-      { code: result.code, aadstsCode: result.aadstsCode, httpStatus: result.httpStatus },
+      {
+        code: result.code,
+        aadstsCode: result.aadstsCode,
+        httpStatus: result.httpStatus,
+      },
     );
 
     return result;
@@ -260,7 +390,7 @@ export const msOAuthRouter = router({
    * without ever returning the element itself, and exposes the exact canonical
    * redirect URI the operator must register in Microsoft Entra.
    */
-  status: adminProcedure.query(async () => {
+  status: platformOwnerProcedure.query(async () => {
     const canonicalRedirect = canonicalMicrosoftRedirectUri(ENV.publicAppUrl);
     const provider = await getProvider();
 
@@ -284,7 +414,11 @@ export const msOAuthRouter = router({
     }
 
     const policy = asPolicyConfig(provider);
-    const blockers = validateMicrosoftProviderConfig(policy, ENV.publicAppUrl, Boolean(ENV.microsoftClientSecret));
+    const blockers = validateMicrosoftProviderConfig(
+      policy,
+      ENV.publicAppUrl,
+      Boolean(ENV.microsoftClientSecret),
+    );
     const ready = provider.is_enabled && blockers.length === 0;
     const reason = blockers.length
       ? "configuration_incomplete"

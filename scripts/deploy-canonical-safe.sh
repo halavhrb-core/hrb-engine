@@ -204,6 +204,7 @@ MIGRATIONS=(
   drizzle/0033_manufacturing_agriculture_intake_foundation.sql
   drizzle/0034_smart_edge_acquisition.sql
   drizzle/0035_external_customer_access.sql
+  drizzle/0036_tenant_scope_system_admin.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 

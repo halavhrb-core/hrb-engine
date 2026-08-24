@@ -1,7 +1,7 @@
+import uuid
 from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import AsyncMock, MagicMock, patch
-import uuid
 
 from pydantic import ValidationError
 

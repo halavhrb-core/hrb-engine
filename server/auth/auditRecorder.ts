@@ -38,7 +38,10 @@ export interface AuditHashInput {
 }
 
 /** Stable hash shape shared by writers and verification procedures. */
-export function computeAuditHash(prevHash: string, entry: AuditHashInput): string {
+export function computeAuditHash(
+  prevHash: string,
+  entry: AuditHashInput,
+): string {
   return crypto
     .createHash("sha256")
     .update(JSON.stringify({ prevHash, ...entry }))
@@ -46,16 +49,51 @@ export function computeAuditHash(prevHash: string, entry: AuditHashInput): strin
     .slice(0, 64);
 }
 
+const SENSITIVE_AUDIT_KEY =
+  /(password|secret|token|authorization|cookie|api[_-]?key|credential)/i;
+const SENSITIVE_AUDIT_VALUE =
+  /(postgres(?:ql)?:\/\/[^\s:@/]+:[^\s@/]+@|bearer\s+[a-z0-9._~+/=-]{12,}|eyJ[a-z0-9_-]{12,}\.)/i;
+
+/** Removes credential material before an audit payload reaches PostgreSQL. */
+export function sanitizeAuditValue(value: unknown, depth = 0): unknown {
+  if (depth > 5) return "[TRUNCATED]";
+  if (typeof value === "string") {
+    if (SENSITIVE_AUDIT_VALUE.test(value)) return "[REDACTED]";
+    return value.length > 2_000 ? `${value.slice(0, 2_000)}[TRUNCATED]` : value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .slice(0, 100)
+      .map((item) => sanitizeAuditValue(item, depth + 1));
+  }
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.entries(value as Record<string, unknown>)
+        .slice(0, 100)
+        .map(([key, item]) => [
+          key,
+          SENSITIVE_AUDIT_KEY.test(key)
+            ? "[REDACTED]"
+            : sanitizeAuditValue(item, depth + 1),
+        ]),
+    );
+  }
+  return value;
+}
+
 /**
  * Appends one tamper-evident audit row.
  *
  * Audit remains best-effort for callers: a telemetry failure must not replace
- * the business error that caused it. The failure is emitted to stderr with the
- * action and tenant so the platform monitor can surface it. Security-sensitive
+ * the business error that caused it. The failure is emitted to stderr without
+ * action, tenant, exception, or payload values. Security-sensitive
  * callers that require an audit row as a transaction precondition should use a
  * dedicated transactional service instead of relying on this best-effort API.
  */
 export async function recordAuditEvent(event: AuditEvent): Promise<void> {
+  const action = /^[A-Za-z0-9_.:-]{1,128}$/.test(event.action)
+    ? event.action
+    : "invalid_audit_action";
   const tenantId = (event.tenantId ?? "default").trim() || "default";
   const actorId = event.userId == null ? null : String(event.userId);
   const entityType = event.entityType ?? null;
@@ -64,21 +102,26 @@ export async function recordAuditEvent(event: AuditEvent): Promise<void> {
   try {
     const db = await getDb();
     if (!db) {
-      console.error(`[audit] database unavailable; action=${event.action} tenant=${tenantId}`);
+      console.error("[audit] database unavailable; event details redacted");
       return;
     }
 
-    const payload: Record<string, unknown> = { ...(event.metadata ?? {}) };
+    const payload = sanitizeAuditValue({ ...(event.metadata ?? {}) }) as Record<
+      string,
+      unknown
+    >;
     if (event.auditStatus != null) payload.auditStatus = event.auditStatus;
-    if (event.reason != null) payload.reason = event.reason;
+    if (event.reason != null) payload.reason = sanitizeAuditValue(event.reason);
     if (event.attempt != null) payload.attempt = event.attempt;
-    if (event.role != null) payload.role = event.role;
-    if (event.route != null) payload.route = event.route;
+    if (event.role != null) payload.role = sanitizeAuditValue(event.role);
+    if (event.route != null) payload.route = sanitizeAuditValue(event.route);
 
-    await db.transaction(async tx => {
+    await db.transaction(async (tx) => {
       // One lock namespace per tenant. The lock is released automatically with
       // the transaction, including on failure.
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}))`);
+      await tx.execute(
+        sql`SELECT pg_advisory_xact_lock(hashtext(${tenantId}))`,
+      );
 
       const previous = await tx
         .select({ hashChain: auditTrail.hashChain })
@@ -88,7 +131,7 @@ export async function recordAuditEvent(event: AuditEvent): Promise<void> {
         .limit(1);
       const prevHash = previous[0]?.hashChain ?? "0".repeat(64);
       const hashChain = computeAuditHash(prevHash, {
-        action: event.action,
+        action,
         entityType,
         entityId,
         userId: actorId,
@@ -97,20 +140,22 @@ export async function recordAuditEvent(event: AuditEvent): Promise<void> {
       await tx.insert(auditTrail).values({
         tenantId,
         actorId,
-        action: event.action,
+        action,
         entityType,
         entityId,
-        oldValue: event.oldValue === undefined ? null : (event.oldValue as never),
-        newValue: (Object.keys(payload).length > 0 ? payload : null) as never,
+        oldValue:
+          event.oldValue === undefined
+            ? null
+            : (sanitizeAuditValue(event.oldValue) as never),
+        newValue: (Object.keys(payload).length > 0
+          ? sanitizeAuditValue(payload)
+          : null) as never,
         ipAddress: event.ipAddress ?? null,
         correlationId: event.correlationId ?? null,
         hashChain,
       });
     });
-  } catch (error) {
-    console.error(
-      `[audit] failed to record "${event.action}" for tenant=${tenantId}:`,
-      error instanceof Error ? error.message : error,
-    );
+  } catch {
+    console.error("[audit] event write failed; details redacted");
   }
 }

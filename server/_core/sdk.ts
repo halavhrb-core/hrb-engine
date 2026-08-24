@@ -235,8 +235,8 @@ class SDKServer {
         appId: isNonEmptyString(appId) ? appId : "",
         name: isNonEmptyString(name) ? name : "",
       };
-    } catch (error) {
-      console.warn("[Auth] Session verification failed", String(error));
+    } catch {
+      console.warn("[Auth] Session verification failed; details redacted");
       return null;
     }
   }
@@ -311,8 +311,8 @@ class SDKServer {
           lastSignedIn: signedInAt,
         });
         user = await db.getUserByOpenId(userInfo.openId);
-      } catch (error) {
-        console.error("[Auth] Failed to sync user from OAuth:", error);
+      } catch {
+        console.error("[Auth] Failed to sync user from OAuth; details redacted");
         throw ForbiddenError("Failed to sync user info");
       }
     }

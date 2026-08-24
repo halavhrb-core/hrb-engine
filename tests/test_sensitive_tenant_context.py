@@ -27,18 +27,20 @@ class SensitiveTenantContextTests(IsolatedAsyncioTestCase):
                         {"type": "http", "headers": [], "client": None}
                     )
 
-                with patch.object(
-                    routers.crud,
-                    route_name,
-                    new_callable=AsyncMock,
-                ) as crud_mock:
-                    with self.assertRaises(HTTPException) as exc:
-                        await getattr(routers, route_name)(
-                            data=data,
-                            db=object(),
-                            authorized_tenant_id=uuid.uuid4(),
-                            **route_kwargs,
-                        )
+                with (
+                    patch.object(
+                        routers.crud,
+                        route_name,
+                        new_callable=AsyncMock,
+                    ) as crud_mock,
+                    self.assertRaises(HTTPException) as exc,
+                ):
+                    await getattr(routers, route_name)(
+                        data=data,
+                        db=object(),
+                        authorized_tenant_id=uuid.uuid4(),
+                        **route_kwargs,
+                    )
 
                 self.assertEqual(exc.exception.status_code, 403)
                 crud_mock.assert_not_awaited()
@@ -48,17 +50,19 @@ class SensitiveTenantContextTests(IsolatedAsyncioTestCase):
 
         for route_name in route_names:
             with self.subTest(route=route_name):
-                with patch.object(
-                    routers.crud,
-                    route_name,
-                    new_callable=AsyncMock,
-                ) as crud_mock:
-                    with self.assertRaises(HTTPException) as exc:
-                        await getattr(routers, route_name)(
-                            tenant_id=uuid.uuid4(),
-                            db=object(),
-                            authorized_tenant_id=uuid.uuid4(),
-                        )
+                with (
+                    patch.object(
+                        routers.crud,
+                        route_name,
+                        new_callable=AsyncMock,
+                    ) as crud_mock,
+                    self.assertRaises(HTTPException) as exc,
+                ):
+                    await getattr(routers, route_name)(
+                        tenant_id=uuid.uuid4(),
+                        db=object(),
+                        authorized_tenant_id=uuid.uuid4(),
+                    )
 
                 self.assertEqual(exc.exception.status_code, 403)
                 crud_mock.assert_not_awaited()
@@ -89,16 +93,18 @@ class SensitiveTenantContextTests(IsolatedAsyncioTestCase):
             decision_note=None,
         )
 
-        with patch(
-            "app.routers.decide_approval_workflow",
-            new_callable=AsyncMock,
-        ) as workflow_mock:
-            with self.assertRaises(HTTPException) as exc:
-                await routers.decide_approval(
-                    data=data,
-                    db=object(),
-                    authorized_tenant_id=uuid.uuid4(),
-                )
+        with (
+            patch(
+                "app.routers.decide_approval_workflow",
+                new_callable=AsyncMock,
+            ) as workflow_mock,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            await routers.decide_approval(
+                data=data,
+                db=object(),
+                authorized_tenant_id=uuid.uuid4(),
+            )
 
         self.assertEqual(exc.exception.status_code, 403)
         self.assertEqual(exc.exception.detail, "Tenant access denied")
@@ -180,7 +186,7 @@ class SensitiveTenantContextTests(IsolatedAsyncioTestCase):
                 schemas.DocumentRequest(
                     tenant_id=tenant_id,
                     original_filename="verified.pdf",
-                    storage_key="tenant/verified.pdf",
+                    storage_key=f"{tenant_id}/verified.pdf",
                 ),
                 "uploaded_by",
             ),

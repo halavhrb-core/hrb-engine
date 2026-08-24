@@ -45,8 +45,8 @@ export const auditLogsRouter = router({
    */
   write: auditProcedure
     .input(z.object({
-      action: z.string().min(1).max(128),
-      entityType: z.string().min(1).max(64),
+      action: z.string().regex(/^[A-Za-z0-9_.:-]{1,128}$/),
+      entityType: z.string().regex(/^[A-Za-z0-9_.:-]{1,64}$/),
       entityId: z.number().optional(),
       oldValue: z.unknown().optional(),
       newValue: z.unknown().optional(),

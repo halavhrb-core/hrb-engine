@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { admittedTenantProcedure, router } from "../_core/trpc";
-import { createPresignedDownload, createPresignedUpload } from "../storage";
+import {
+  createPresignedDownload,
+  createPresignedUpload,
+  deleteStoredObject,
+} from "../storage";
 
 const SAFE_CONTENT_TYPES = new Set([
   "application/pdf",
@@ -22,15 +26,34 @@ function safeRelativeKey(value: string): string {
   return normalized;
 }
 
+export function requireTenantStorageKey(
+  tenantId: string,
+  value: string,
+): string {
+  const key = value.replace(/^\/+/, "").replace(/\\/g, "/");
+  const prefix = `tenants/${tenantId}/`;
+  if (!key.startsWith(prefix) || key.includes("..") || key.length > 500) {
+    throw new Error("FORBIDDEN_STORAGE_KEY");
+  }
+  return key;
+}
+
 export const storagePresignRouter = router({
   put: admittedTenantProcedure
-    .input(z.object({
-      key: z.string().min(1).max(300),
-      contentType: z.string().min(1).max(100),
-      contentLength: z.number().int().positive().max(16 * 1024 * 1024),
-    }))
+    .input(
+      z.object({
+        key: z.string().min(1).max(300),
+        contentType: z.string().min(1).max(100),
+        contentLength: z
+          .number()
+          .int()
+          .positive()
+          .max(16 * 1024 * 1024),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      if (!SAFE_CONTENT_TYPES.has(input.contentType)) throw new Error("UNSUPPORTED_CONTENT_TYPE");
+      if (!SAFE_CONTENT_TYPES.has(input.contentType))
+        throw new Error("UNSUPPORTED_CONTENT_TYPE");
       const key = `tenants/${ctx.tenantId}/files/${safeRelativeKey(input.key)}`;
       const result = await createPresignedUpload({
         key,
@@ -48,8 +71,15 @@ export const storagePresignRouter = router({
   get: admittedTenantProcedure
     .input(z.object({ key: z.string().min(1).max(500) }))
     .query(async ({ ctx, input }) => {
-      const prefix = `tenants/${ctx.tenantId}/`;
-      if (!input.key.startsWith(prefix) || input.key.includes("..")) throw new Error("FORBIDDEN_STORAGE_KEY");
-      return { downloadUrl: await createPresignedDownload(input.key) };
+      const key = requireTenantStorageKey(ctx.tenantId, input.key);
+      return { downloadUrl: await createPresignedDownload(key) };
+    }),
+
+  remove: admittedTenantProcedure
+    .input(z.object({ key: z.string().min(1).max(500) }))
+    .mutation(async ({ ctx, input }) => {
+      const key = requireTenantStorageKey(ctx.tenantId, input.key);
+      await deleteStoredObject(key);
+      return { deleted: true, storageKey: key };
     }),
 });

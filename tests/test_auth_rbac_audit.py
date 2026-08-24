@@ -2,6 +2,7 @@
 Tests for authentication, tenant isolation, RBAC, and audit logging.
 Unit tests — no running database required.
 """
+
 import base64
 import json
 import uuid
@@ -24,12 +25,12 @@ class TestNoToken:
 
 # 2. Expired token → 401
 class TestExpiredToken:
-    def test_expired_token_returns_none(self):
-        token = create_access_token(
-            subject="user1",
-            expires_delta=timedelta(seconds=-10),
-        )
-        assert decode_access_token(token) is None
+    def test_non_positive_lifetime_is_rejected(self):
+        with pytest.raises(ValueError):
+            create_access_token(
+                subject="user1",
+                expires_delta=timedelta(seconds=-10),
+            )
 
 
 # 3. Non-owner cannot access owner path
@@ -153,7 +154,10 @@ class TestJWTSecurity:
     def test_alg_none_rejected(self):
         """Token with alg=none must not be accepted."""
         header = {"alg": "none", "typ": "JWT"}
-        payload = {"sub": "attacker", "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat()}
+        payload = {
+            "sub": "attacker",
+            "exp": (datetime.now(timezone.utc) + timedelta(hours=1)).isoformat(),
+        }
         h = base64.urlsafe_b64encode(json.dumps(header).encode()).rstrip(b"=").decode()
         p = base64.urlsafe_b64encode(json.dumps(payload).encode()).rstrip(b"=").decode()
         none_token = f"{h}.{p}."

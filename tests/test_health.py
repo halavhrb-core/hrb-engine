@@ -30,7 +30,9 @@ class HealthTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(database.statement, "SELECT 1")
         self.assertEqual(payload["checks"]["database"], "ok")
 
-    async def test_readiness_fails_closed_without_leaking_connection_details(self) -> None:
+    async def test_readiness_fails_closed_without_leaking_connection_details(
+        self,
+    ) -> None:
         payload, ready = await get_readiness_status(FailedDatabase())
         rendered = str(payload)
 

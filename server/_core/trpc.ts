@@ -5,7 +5,10 @@ import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
-import { assertLegalDataAdmission, LEGAL_DATA_GATE_NAME_AR } from "./legalDataAdmission";
+import {
+  assertLegalDataAdmission,
+  LEGAL_DATA_GATE_NAME_AR,
+} from "./legalDataAdmission";
 import { resolveTenantId } from "./tenant";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
@@ -13,8 +16,11 @@ const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
   errorFormatter({ shape, error }) {
     const cid = generateCorrelationId();
-    const hasSql = /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(error.message ?? "");
-    if (hasSql) console.error(`[HRB DB Error] cid=${cid}`, error.message?.substring(0, 200));
+    const hasSql =
+      /select|insert|update|delete|from|where|table|column|relation|pg_/i.test(
+        error.message ?? "",
+      );
+    if (hasSql) console.error(`[HRB DB Error] cid=${cid} detail=REDACTED`);
     return {
       ...shape,
       message: hasSql ? `خطأ في قاعدة البيانات [${cid}]` : shape.message,
@@ -47,12 +53,24 @@ const REAL_DATA_PATH_PREFIXES = [
   // historical tenant fallback/account placeholders. Keep it fail-closed until
   // its tenant and chart-of-accounts invariants have executing DB coverage.
   "logisticsAccounting.",
+  // The source registry currently stores a claimed storage path and digest but
+  // does not persist the supplied content to the HRB-owned object store in the
+  // same transaction. Keep both write and refresh surfaces closed until that
+  // durability/rollback contract has executing coverage.
+  "sourceStore.",
+  "refreshPipeline.",
 ];
 
 // Ingestion Core is tenant-proven, but unlike ordinary tenant-scoped reads it is
 // a production-data admission boundary. Every protected ingestionCore procedure
 // therefore additionally requires the Legal Data Admission Gate to be APPROVED.
-const PROTECTED_REAL_DATA_ADMISSION_PREFIXES = ["ingestionCore."] as const;
+const PROTECTED_REAL_DATA_ADMISSION_PREFIXES = [
+  // `ingestionCoreRouter` is mounted as `ingestion` in appRouter. Keeping the
+  // implementation name as well protects direct/legacy mounts, while the
+  // mounted path is the production boundary that must match.
+  "ingestion.",
+  "ingestionCore.",
+] as const;
 
 /**
  * Namespaces whose application queries have an enforced server-side tenant key
@@ -71,10 +89,21 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "aiProviders.",
   "apiKeys.",
   "hr.",
+  "ilm.",
+  "dlq.",
+  "sensitiveData.",
+  "contracts.",
+  "contextMap.",
+  "reliability.",
+  "security.",
 ] as const;
 
-function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcContext["user"]>): void {
-  if (!REAL_DATA_PATH_PREFIXES.some(prefix => path.startsWith(prefix))) return;
+function assertLegacyBusinessRouteClosed(
+  path: string,
+  user: NonNullable<TrpcContext["user"]>,
+): void {
+  if (!REAL_DATA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)))
+    return;
   resolveTenantId(user);
   throw new TRPCError({
     code: "PRECONDITION_FAILED",
@@ -82,45 +111,62 @@ function assertLegacyBusinessRouteClosed(path: string, user: NonNullable<TrpcCon
   });
 }
 
-const publicPolicy = t.middleware(async opts => {
+const publicPolicy = t.middleware(async (opts) => {
   const path = opts.path ?? "";
   if (OPEN_PATHS.has(path)) return opts.next();
-  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  if (!opts.ctx.user)
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   assertLegacyBusinessRouteClosed(path, opts.ctx.user);
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
 });
 
 export const publicProcedure = t.procedure.use(publicPolicy);
 
-const requireUser = t.middleware(async opts => {
-  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+const requireUser = t.middleware(async (opts) => {
+  if (!opts.ctx.user)
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   assertLegacyBusinessRouteClosed(opts.path ?? "", opts.ctx.user);
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
 });
 
-const requireTenant = t.middleware(async opts => {
-  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+const requireTenant = t.middleware(async (opts) => {
+  if (!opts.ctx.user)
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   const tenantId = resolveTenantId(opts.ctx.user);
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
-const requireLegalAdmission = t.middleware(async opts => {
+const requireLegalAdmission = t.middleware(async (opts) => {
   const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
-  if (!tenantId) throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
+  if (!tenantId)
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "تعذر التحقق من المؤسسة",
+    });
   await assertLegalDataAdmission(tenantId);
-  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  if (!opts.ctx.user)
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
-const requireProtectedRealDataAdmission = t.middleware(async opts => {
+const requireProtectedRealDataAdmission = t.middleware(async (opts) => {
   const path = opts.path ?? "";
-  if (!PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some(prefix => path.startsWith(prefix))) {
+  if (
+    !PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some((prefix) =>
+      path.startsWith(prefix),
+    )
+  ) {
     return opts.next();
   }
   const tenantId = (opts.ctx as TrpcContext & { tenantId?: string }).tenantId;
-  if (!tenantId) throw new TRPCError({ code: "FORBIDDEN", message: "تعذر التحقق من المؤسسة" });
+  if (!tenantId)
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "تعذر التحقق من المؤسسة",
+    });
   await assertLegalDataAdmission(tenantId);
-  if (!opts.ctx.user) throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+  if (!opts.ctx.user)
+    throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
 });
 
@@ -144,7 +190,10 @@ export function enterpriseProcedure(
     .use(
       t.middleware(async ({ ctx, next }) => {
         if (!ctx.user) {
-          throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+          throw new TRPCError({
+            code: "UNAUTHORIZED",
+            message: UNAUTHED_ERR_MSG,
+          });
         }
 
         const enterpriseAccess = await assertEnterpriseAccess(
@@ -165,7 +214,7 @@ export function enterpriseProcedure(
 }
 
 export const adminProcedure = t.procedure.use(
-  t.middleware(async opts => {
+  t.middleware(async (opts) => {
     if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
@@ -179,7 +228,12 @@ export const adminProcedure = t.procedure.use(
  */
 export const platformOwnerProcedure = t.procedure.use(
   t.middleware(async ({ ctx, next }) => {
-    const isOwner = Boolean(ctx.user) && isPlatformOwnerIdentity({ id: Number(ctx.user!.id), role: ctx.user!.role });
+    const isOwner =
+      Boolean(ctx.user) &&
+      isPlatformOwnerIdentity({
+        id: Number(ctx.user!.id),
+        role: ctx.user!.role,
+      });
     if (!ctx.user || !isOwner) {
       throw new TRPCError({
         code: "FORBIDDEN",

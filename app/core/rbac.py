@@ -7,7 +7,9 @@ def has_permission(
     user_permissions: list[str],
     required_permission: str,
 ) -> bool:
-    return OWNER_PERMISSION in user_permissions or required_permission in user_permissions
+    return (
+        OWNER_PERMISSION in user_permissions or required_permission in user_permissions
+    )
 
 
 def require_permission(

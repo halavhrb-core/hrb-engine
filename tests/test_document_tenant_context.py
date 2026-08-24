@@ -50,16 +50,18 @@ class DocumentTenantContextTests(IsolatedAsyncioTestCase):
         authorized_tenant_id = uuid.uuid4()
         data = SimpleNamespace(tenant_id=requested_tenant_id)
 
-        with patch(
-            "app.routers.crud.create_document",
-            new_callable=AsyncMock,
-        ) as create_mock:
-            with self.assertRaises(HTTPException) as exc:
-                await create_document(
-                    data=data,
-                    db=object(),
-                    authorized_tenant_id=authorized_tenant_id,
-                )
+        with (
+            patch(
+                "app.routers.crud.create_document",
+                new_callable=AsyncMock,
+            ) as create_mock,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            await create_document(
+                data=data,
+                db=object(),
+                authorized_tenant_id=authorized_tenant_id,
+            )
 
         self.assertEqual(exc.exception.status_code, 403)
         create_mock.assert_not_awaited()
@@ -73,16 +75,18 @@ class DocumentTenantContextTests(IsolatedAsyncioTestCase):
             document_type="text",
         )
 
-        with patch(
-            "app.routers.crud.create_document",
-            new_callable=AsyncMock,
-        ) as create_mock:
-            with self.assertRaises(HTTPException) as exc:
-                await create_document(
-                    data=data,
-                    db=object(),
-                    authorized_tenant_id=tenant_id,
-                )
+        with (
+            patch(
+                "app.routers.crud.create_document",
+                new_callable=AsyncMock,
+            ) as create_mock,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            await create_document(
+                data=data,
+                db=object(),
+                authorized_tenant_id=tenant_id,
+            )
 
         self.assertEqual(exc.exception.status_code, 422)
         self.assertEqual(exc.exception.detail, "Invalid tenant storage key")
@@ -174,16 +178,18 @@ class DocumentTenantContextTests(IsolatedAsyncioTestCase):
             document_id=uuid.uuid4(),
         )
 
-        with patch(
-            "app.routers.run_document_extraction_workflow",
-            new_callable=AsyncMock,
-        ) as workflow_mock:
-            with self.assertRaises(HTTPException) as exc:
-                await create_document_extraction(
-                    data=data,
-                    db=object(),
-                    authorized_tenant_id=uuid.uuid4(),
-                )
+        with (
+            patch(
+                "app.routers.run_document_extraction_workflow",
+                new_callable=AsyncMock,
+            ) as workflow_mock,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            await create_document_extraction(
+                data=data,
+                db=object(),
+                authorized_tenant_id=uuid.uuid4(),
+            )
 
         self.assertEqual(exc.exception.status_code, 403)
         workflow_mock.assert_not_awaited()
@@ -192,16 +198,18 @@ class DocumentTenantContextTests(IsolatedAsyncioTestCase):
         requested_tenant_id = uuid.uuid4()
         authorized_tenant_id = uuid.uuid4()
 
-        with patch(
-            "app.routers.crud.list_documents",
-            new_callable=AsyncMock,
-        ) as list_mock:
-            with self.assertRaises(HTTPException) as exc:
-                await list_documents(
-                    tenant_id=requested_tenant_id,
-                    db=object(),
-                    authorized_tenant_id=authorized_tenant_id,
-                )
+        with (
+            patch(
+                "app.routers.crud.list_documents",
+                new_callable=AsyncMock,
+            ) as list_mock,
+            self.assertRaises(HTTPException) as exc,
+        ):
+            await list_documents(
+                tenant_id=requested_tenant_id,
+                db=object(),
+                authorized_tenant_id=authorized_tenant_id,
+            )
 
         self.assertEqual(exc.exception.status_code, 403)
         list_mock.assert_not_awaited()

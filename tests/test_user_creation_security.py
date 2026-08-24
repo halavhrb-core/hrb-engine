@@ -41,7 +41,9 @@ class UserCreationSecurityTests(unittest.IsolatedAsyncioTestCase):
                 password="short",
             )
 
-    async def test_create_user_hashes_password_and_denies_privilege_by_default(self) -> None:
+    async def test_create_user_hashes_password_and_denies_privilege_by_default(
+        self,
+    ) -> None:
         request = schemas.UserCreate(
             tenant_id=uuid4(),
             full_name="Tenant User",
@@ -57,7 +59,9 @@ class UserCreationSecurityTests(unittest.IsolatedAsyncioTestCase):
                 "get_by_id",
                 new=AsyncMock(return_value=SimpleNamespace(id=request.tenant_id)),
             ) as get_by_id,
-            patch.object(crud, "get_password_hash", return_value="server-hash") as hasher,
+            patch.object(
+                crud, "get_password_hash", return_value="server-hash"
+            ) as hasher,
             patch.object(
                 crud,
                 "create_record",
@@ -75,7 +79,9 @@ class UserCreationSecurityTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(payload["mfa_enabled"])
         self.assertNotIn("password", payload)
 
-    async def test_create_user_rejects_existing_tenant_email_before_hashing(self) -> None:
+    async def test_create_user_rejects_existing_tenant_email_before_hashing(
+        self,
+    ) -> None:
         request = schemas.UserCreate(
             tenant_id=uuid4(),
             full_name="Duplicate Tenant User",

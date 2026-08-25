@@ -213,6 +213,41 @@ export function enterpriseProcedure(
     );
 }
 
+
+/**
+ * Business-data boundary for modules that may receive real records.
+ * It combines authenticated server-derived tenancy, the legal-data admission
+ * gate, module/permission RBAC, and fail-closed database behavior.
+ */
+export function admittedEnterpriseProcedure(
+  moduleCode: ModuleCode,
+  requiredPermissions: string | readonly string[],
+) {
+  return t.procedure
+    .use(requireUser)
+    .use(requireTenant)
+    .use(requireLegalAdmission)
+    .use(
+      t.middleware(async ({ ctx, next }) => {
+        if (!ctx.user) {
+          throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
+        }
+        const enterpriseAccess = await assertEnterpriseAccess(
+          ctx.user,
+          moduleCode,
+          requiredPermissions,
+        );
+        return next({
+          ctx: {
+            ...ctx,
+            user: ctx.user,
+            enterpriseAccess,
+          },
+        });
+      }),
+    );
+}
+
 export const adminProcedure = t.procedure.use(
   t.middleware(async (opts) => {
     if (!opts.ctx.user || opts.ctx.user.role !== "admin") {

@@ -45,6 +45,7 @@ import { chatRouter } from "./routers/chat";
 import { apiKeysRouter } from "./routers/apiKeys";
 import { chartOfAccountsRouter } from "./routers/chartOfAccounts";
 import { ownerAdmissionRouter } from "./routers/ownerAdmission";
+import { ownerRenterRouter } from "./routers/ownerRenter";
 import { ingestionCoreRouter } from "./routers/ingestionCore";
 import { ownerExecutionBridgeRouter } from "./routers/ownerExecutionBridge";
 import { decisionPulseRouter } from "./routers/decisionPulse";
@@ -140,6 +141,7 @@ export const appRouter = router({
   modules: modulesRouter,
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
+  ownerRenter: ownerRenterRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   decisionPulse: decisionPulseRouter,
   ingestion: ingestionCoreRouter,

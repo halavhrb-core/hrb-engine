@@ -9,11 +9,11 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "1c0775ab5f954bde489269e87eeee0a2859d4fd6",
-      "expected_sha": null,
-      "actual_sha": null,
+      "expected_sha": "4844124832319294ce5c477fb8089557c130b7f2",
+      "actual_sha": "4844124832319294ce5c477fb8089557c130b7f2",
       "assigned_executor": "Manus",
       "connector": "Local source and synthetic test environment",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -56,7 +56,7 @@
         "docs/architecture/FLEXIBLE_DATA_ONBOARDING_ENGINE.md",
         "docs/operations/evidence/FLEXIBLE_DATA_ONBOARDING_ENGINE_20260825.md"
       ],
-      "result": "The platform has one flexible entry surface and one tenant-bound core path. No external transfer, real upload or production write is claimed."
+      "result": "The platform has one flexible entry surface and one tenant-bound core path. Implementation commit 4844124832319294ce5c477fb8089557c130b7f2 was pushed to the canonical branch. No external transfer, real upload or production write is claimed."
     },
     {
       "task_id": "HRB-ONBOARDING-TENANT-INTEGRITY-20260825",

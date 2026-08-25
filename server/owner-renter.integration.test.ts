@@ -30,28 +30,41 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
   const tenantA = `orer-a-${suffix}`.slice(0, 63);
   const tenantB = `orer-b-${suffix}`.slice(0, 63);
-  let db: Database;
-  let actorA: User;
-  let actorB: User;
+  let db: Database | null = null;
+  let actorA: User | null = null;
+  let actorB: User | null = null;
   const previousPlatformOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
+
+  const database = (): Database => {
+    if (!db) throw new Error("PostgreSQL fixture is not initialized");
+    return db;
+  };
+  const firstActor = (): User => {
+    if (!actorA) throw new Error("Tenant A actor is not initialized");
+    return actorA;
+  };
+  const secondActor = (): User => {
+    if (!actorB) throw new Error("Tenant B actor is not initialized");
+    return actorB;
+  };
 
   beforeAll(async () => {
     const resolved = await getDb();
     if (!resolved) throw new Error("DATABASE_URL is set but PostgreSQL is unavailable");
     db = resolved;
 
-    await db.execute(sql`
+    await database().execute(sql`
       INSERT INTO tenants (id, name, plan, is_active)
       VALUES (${tenantA}, 'Owner Renter Synthetic A', 'starter', true),
              (${tenantB}, 'Owner Renter Synthetic B', 'starter', true)
     `);
-    const a = await db.execute(sql`
+    const a = await database().execute(sql`
       INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status)
       VALUES (${`orer-a-${suffix}`}, 'Synthetic A', ${`orer-a-${suffix}@example.invalid`},
               'integration-test', 'admin', ${tenantA}, 'active')
       RETURNING id
     `);
-    const b = await db.execute(sql`
+    const b = await database().execute(sql`
       INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status)
       VALUES (${`orer-b-${suffix}`}, 'Synthetic B', ${`orer-b-${suffix}@example.invalid`},
               'integration-test', 'admin', ${tenantB}, 'active')
@@ -59,18 +72,18 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
     `);
     actorA = user(Number((a.rows[0] as { id: number }).id), tenantA, `orer-a-${suffix}`);
     actorB = user(Number((b.rows[0] as { id: number }).id), tenantB, `orer-b-${suffix}`);
-    process.env.PLATFORM_OWNER_USER_IDS = String(actorA.id);
+    process.env.PLATFORM_OWNER_USER_IDS = String(firstActor().id);
 
     for (const tenantId of [tenantA, tenantB]) {
-      await db.execute(sql`
+      await database().execute(sql`
         INSERT INTO tenant_registrations (tenant_id, legal_name, verification_status, verified_at, verified_by)
         VALUES (${tenantId}, 'Synthetic Admission', 'VERIFIED', now(), 'integration-test')
       `);
-      await db.execute(sql`
+      await database().execute(sql`
         INSERT INTO tenant_subscriptions (tenant_id, status, activated_at)
         VALUES (${tenantId}, 'ACTIVE', now())
       `);
-      await db.execute(sql`
+      await database().execute(sql`
         INSERT INTO legal_data_admissions (
           tenant_id, status, isolation_revision, privacy_notice_version,
           dpa_version, retention_policy_version, incident_response_version,
@@ -87,24 +100,24 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
   afterAll(async () => {
     if (!db) return;
     for (const tenantId of [tenantA, tenantB]) {
-      await db.execute(sql`DELETE FROM real_estate_leases WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM property_ownerships WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM real_estate_units WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM real_estate_properties WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM real_estate_parties WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id=${tenantId}`);
-      await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM real_estate_leases WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM property_ownerships WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM real_estate_units WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM real_estate_properties WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM real_estate_parties WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id=${tenantId}`);
+      await database().execute(sql`DELETE FROM tenant_registrations WHERE tenant_id=${tenantId}`);
     }
-    await db.execute(sql`DELETE FROM users WHERE id IN (${actorA?.id ?? -1}, ${actorB?.id ?? -1})`);
-    await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
+    await database().execute(sql`DELETE FROM users WHERE id IN (${actorA?.id ?? -1}, ${actorB?.id ?? -1})`);
+    await database().execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
     if (previousPlatformOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS;
     else process.env.PLATFORM_OWNER_USER_IDS = previousPlatformOwnerIds;
   });
 
   it("owner → property → unit → renter → certified lease → read-back → isolation → reconciliation → rollback", async () => {
-    const a = appRouter.createCaller(context(actorA));
-    const b = appRouter.createCaller(context(actorB));
+    const a = appRouter.createCaller(context(firstActor()));
+    const b = appRouter.createCaller(context(secondActor()));
 
     const owner = await a.ownerRenter.createParty({
       role: "OWNER", type: "INDIVIDUAL", displayName: "مالك اصطناعي",
@@ -170,13 +183,13 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
       overlapping_active_leases: 0, pass: true,
     });
 
-    await db.execute(sql`DELETE FROM real_estate_leases WHERE tenant_id=${tenantA}`);
-    await db.execute(sql`DELETE FROM property_ownerships WHERE tenant_id=${tenantA}`);
-    await db.execute(sql`DELETE FROM real_estate_units WHERE tenant_id=${tenantA}`);
-    await db.execute(sql`DELETE FROM real_estate_properties WHERE tenant_id=${tenantA}`);
-    await db.execute(sql`DELETE FROM real_estate_parties WHERE tenant_id=${tenantA}`);
+    await database().execute(sql`DELETE FROM real_estate_leases WHERE tenant_id=${tenantA}`);
+    await database().execute(sql`DELETE FROM property_ownerships WHERE tenant_id=${tenantA}`);
+    await database().execute(sql`DELETE FROM real_estate_units WHERE tenant_id=${tenantA}`);
+    await database().execute(sql`DELETE FROM real_estate_properties WHERE tenant_id=${tenantA}`);
+    await database().execute(sql`DELETE FROM real_estate_parties WHERE tenant_id=${tenantA}`);
 
-    const rollback = await db.execute(sql`
+    const rollback = await database().execute(sql`
       SELECT
         (SELECT count(*)::int FROM real_estate_parties WHERE tenant_id=${tenantA}) AS parties,
         (SELECT count(*)::int FROM real_estate_properties WHERE tenant_id=${tenantA}) AS properties,

@@ -103,6 +103,8 @@ jobs:
         run: pnpm check
       - name: Owner admission live PostgreSQL gate
         run: pnpm exec vitest run server/owner-admission.integration.test.ts
+      - name: Synthetic owner renter live PostgreSQL gate
+        run: pnpm exec vitest run server/owner-renter.integration.test.ts
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate
@@ -146,6 +148,8 @@ jobs:
 
           DATABASE_URL="$RESTORE_DATABASE_URL" \
             pnpm exec vitest run server/owner-admission.integration.test.ts
+          DATABASE_URL="$RESTORE_DATABASE_URL" \
+            pnpm exec vitest run server/owner-renter.integration.test.ts
 
           echo "BACKUP=PASS"
           echo "RESTORE=PASS"

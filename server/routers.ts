@@ -2,7 +2,7 @@ import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { admittedTenantProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { admittedEnterpriseProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import {
   getDashboardStats,
   getShipments,
@@ -147,7 +147,7 @@ export const appRouter = router({
   ingestion: ingestionCoreRouter,
 
   employees: router({
-    list: admittedTenantProcedure
+    list: admittedEnterpriseProcedure("hr", "hr")
       .input(
         z.object({
           page: z.number().int().min(1).default(1),
@@ -181,7 +181,7 @@ export const appRouter = router({
   }),
 
   spareParts: router({
-    list: admittedTenantProcedure
+    list: admittedEnterpriseProcedure("inventory", "inventory")
       .input(
         z.object({
           page: z.number().int().min(1).default(1),
@@ -227,7 +227,7 @@ export const appRouter = router({
   }),
 
   invoices: router({
-    list: admittedTenantProcedure
+    list: admittedEnterpriseProcedure("accounting", "accounting")
       .input(
         z.object({
           page: z.number().int().min(1).default(1),

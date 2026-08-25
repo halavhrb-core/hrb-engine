@@ -4,11 +4,11 @@ import { z } from "zod";
 import { and, eq, sql } from "drizzle-orm";
 import { customers } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { listInput, buildListFilters, pageOffset, countRows, requireDb } from "./_pagination";
 
-const crmProcedure = enterpriseProcedure("crm", "crm");
-const logisticsProcedure = enterpriseProcedure("logistics", "fleet");
+const crmProcedure = admittedEnterpriseProcedure("crm", "crm");
+const logisticsProcedure = admittedEnterpriseProcedure("logistics", "fleet");
 
 export const customersRouter = router({
   /**

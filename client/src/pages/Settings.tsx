@@ -28,7 +28,7 @@ export default function Settings() {
           <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
             <div className="flex items-start gap-3"><Building2 className="mt-0.5 h-6 w-6 text-blue-600" /><div><h2 className="font-bold text-foreground">رحلة تفعيل المنشأة</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">ابدأ الدخول والاستكشاف والتجربة وقوالب الأدوار وربط المصادر في رحلة واحدة مقيدة بالمستأجر الحالي.</p></div></div>
             <div className="mt-4 rounded-xl bg-muted/40 p-3 text-sm text-muted-foreground">الحالة الحالية: <span className="font-semibold text-foreground">{String(journey.data?.journey?.activation_status ?? "EXPLORATION")}</span></div>
-            <button type="button" onClick={() => navigate("/activation")} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">فتح رحلة التفعيل <ArrowLeft className="h-4 w-4" /></button>
+            <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/activation")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">فتح رحلة التفعيل <ArrowLeft className="h-4 w-4" /></button><button type="button" onClick={() => navigate("/onboarding/data")} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border px-4 py-2 text-sm font-bold text-foreground hover:bg-muted">إدخال أو نقل البيانات <ArrowLeft className="h-4 w-4" /></button></div>
           </section>
 
           <section className={`rounded-2xl border p-5 shadow-sm ${allowed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>

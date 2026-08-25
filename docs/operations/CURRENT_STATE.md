@@ -1,5 +1,14 @@
 # Current state
 
+## Flexible Data Onboarding source closure — 2026-08-25
+
+- Performed a no-rebuild closure review of the canonical flexible-onboarding, Ingestion Core, source/tenant evidence, migration `0042`, RBAC and `/onboarding/data`/`/setup/template` surfaces. No alternate engine, tenant store, database, branch, repository, domain, MySQL path, hard deletion, real data or external connector was added.
+- Closed four local source gaps: Settings now links the guarded data-entry route; resumed staging uses a tenant/batch locked cumulative record ordinal; apply requires `REVIEW_REQUIRED`; and spare-parts/grocery/inventory duplicate handling uses `DO NOTHING` plus tenant-local lookup. Only a new local item becomes a `WRITTEN` batch-owned canonical receipt; existing items become `ACCEPTED` and are never labelled rollback-owned.
+- Verification: `pnpm check` PASS; flexible/tenant/writer/reconciliation targeted suite 10 passed with 9 explicit DB skips; full Vitest 548 passed with 83 explicit DB skips and 0 failures; build PASS; PostgreSQL-only contract PASS with 0 violations; `0042` static verification PASS; diff check PASS.
+- `REAL_DATA_WRITES=0` and `EXTERNAL_CONNECTORS_USED=0`. Native 0042 UP/VERIFY/DOWN and synthetic database writer/reconciliation evidence remain `BLOCKED_ENVIRONMENT_GATE`: no disposable PostgreSQL `DATABASE_URL` or PGlite exists in this sandbox. This is not claimed as a native database PASS.
+
+Detailed evidence: `docs/operations/evidence/FLEXIBLE_DATA_SOURCE_CLOSURE_20260825.md`.
+
 ## Flexible Data Onboarding Engine — 2026-08-25
 
 - Extended the single canonical tenant, sector-template, inventory, supplier, warehouse, `intake_*`, reconciliation, audit and Legal Data Admission path with `CREATE_FROM_ZERO`, `GUIDED_STOCK_FILL`, and `SMART_MIGRATION_LAYER`. No second import engine, catalog, inventory store, database, domain, repository or branch was created.

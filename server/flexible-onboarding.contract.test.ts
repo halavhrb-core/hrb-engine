@@ -35,11 +35,18 @@ describe("Flexible Data Onboarding Engine contracts", () => {
     expect(migration).toContain("ON DELETE RESTRICT"); expect(router).toContain("tenant_id=${ctx.tenantId}");
     expect(router).toContain("admittedEnterpriseProcedure");
   });
+  it("does not overwrite existing tenant records and requires review before applying", () => {
+    const router = source("server/routers/flexibleOnboarding.ts");
+    expect(router).toContain("FLEXIBLE_REVIEW_REQUIRED"); expect(router).toContain("coalesce(max(record_ordinal), 0)");
+    expect(router).toContain("ON CONFLICT (tenant_id,sku) DO NOTHING RETURNING id");
+    expect(router).toContain("ON CONFLICT (tenant_id,barcode) DO NOTHING RETURNING id");
+    expect(router).toContain("status=${created ? \"WRITTEN\" : \"ACCEPTED\"}");
+  });
   it("keeps accounting financial imports fail-closed and UX free of internal terms", () => {
     const router = source("server/routers/flexibleOnboarding.ts"); const ui = source("client/src/pages/FlexibleDataOnboardingPage.tsx");
     expect(router).not.toContain("journal_entries"); expect(router).not.toContain("INSERT INTO payments");
     const app = source("client/src/App.tsx"); const rbac = source("server/auth/rbac.ts");
     expect(ui).toContain("كيف تريد البدء؟"); expect(ui).not.toContain("canonical writer"); expect(ui).not.toContain("staging");
-    expect(router).toContain("POST_APPLY_ROLLBACK_REQUIRES_RECEIPT_REVIEW"); expect(app).toContain("onboarding/data"); expect(rbac).toContain("/onboarding/data");
+    expect(router).toContain("POST_APPLY_ROLLBACK_REQUIRES_RECEIPT_REVIEW"); expect(app).toContain("onboarding/data"); expect(rbac).toContain("/onboarding/data"); expect(source("client/src/pages/Settings.tsx")).toContain("إدخال أو نقل البيانات");
   });
 });

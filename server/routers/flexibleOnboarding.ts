@@ -79,17 +79,19 @@ export const flexibleOnboardingRouter = router({
     const sectorCode = run.sector_code;
     let staged = 0; let duplicate = 0; let quarantined = 0;
     await db.transaction(async (tx: any) => {
+      const ordinalState = await tx.execute(sql`SELECT coalesce(max(record_ordinal), 0)::int AS last_ordinal FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} FOR UPDATE`);
+      const lastOrdinal = Number((ordinalState.rows[0] as { last_ordinal?: number } | undefined)?.last_ordinal ?? 0);
       for (let index = 0; index < input.rows.length; index += 1) {
         const row = input.rows[index]!;
-        const ordinal = index + 1; const payload = { ...row, sku: row.sku || row.partNumber || row.barcode || row.externalId };
+        const ordinal = lastOrdinal + index + 1; const payload = { ...row, sku: row.sku || row.partNumber || row.barcode || row.externalId };
         const checksum = sha256(payload); const invalid = row.quantity < 0;
         const inserted = await tx.execute(sql`INSERT INTO intake_staging_records (tenant_id,batch_id,record_ordinal,external_id,entity_type,checksum,raw_payload,normalized_payload,provenance,status,validation_errors)
           VALUES (${ctx.tenantId},${intakeBatchId},${ordinal},${row.externalId},${entityType(sectorCode)},${checksum},${JSON.stringify(payload)}::jsonb,${JSON.stringify(payload)}::jsonb,${JSON.stringify({ mode: "FLEXIBLE", runId: input.runId })}::jsonb,${invalid ? "QUARANTINED" : "VALID"},${JSON.stringify(invalid ? [{ code: "NEGATIVE_QUANTITY" }] : [])}::jsonb)
           ON CONFLICT (tenant_id,batch_id,external_id) DO NOTHING RETURNING id`);
         if (inserted.rows[0]) { if (invalid) quarantined += 1; else staged += 1; } else duplicate += 1;
       }
-      await tx.execute(sql`UPDATE intake_batches SET status='DRY_RUN_COMPLETE',staged_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}),valid_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='VALID'),quarantined_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='QUARANTINED'),checkpoint=${JSON.stringify({ state: "DRY_RUN_COMPLETE", lastOrdinal: input.rows.length })}::jsonb,updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}`);
-      await tx.execute(sql`UPDATE flexible_onboarding_runs SET state='REVIEW_REQUIRED',checkpoint=${JSON.stringify({ state: "REVIEW_REQUIRED", lastOrdinal: input.rows.length })}::jsonb,updated_by=${actor.id},updated_at=now() WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId}`);
+      await tx.execute(sql`UPDATE intake_batches SET status='DRY_RUN_COMPLETE',staged_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}),valid_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='VALID'),quarantined_record_count=(SELECT count(*) FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId} AND status='QUARANTINED'),checkpoint=${JSON.stringify({ state: "DRY_RUN_COMPLETE", lastOrdinal: lastOrdinal + input.rows.length })}::jsonb,updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND batch_id=${intakeBatchId}`);
+      await tx.execute(sql`UPDATE flexible_onboarding_runs SET state='REVIEW_REQUIRED',checkpoint=${JSON.stringify({ state: "REVIEW_REQUIRED", lastOrdinal: lastOrdinal + input.rows.length })}::jsonb,updated_by=${actor.id},updated_at=now() WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId}`);
       await audit(tx, ctx.tenantId, intakeBatchId, actor.id, "FLEXIBLE_ROWS_STAGED", { staged, duplicate, quarantined });
     });
     return { staged, duplicate, quarantined, intakeBatchId };
@@ -111,37 +113,47 @@ export const flexibleOnboardingRouter = router({
       const found = await tx.execute(sql`SELECT intake_batch_id,sector_code,state FROM flexible_onboarding_runs WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId} FOR UPDATE`);
       const run = found.rows[0] as { intake_batch_id: string; sector_code: z.infer<typeof sector>; state: string } | undefined;
       if (!run) throw new TRPCError({ code: "NOT_FOUND", message: "FLEXIBLE_RUN_NOT_FOUND" });
-      if (run.state === "APPLIED") return { runId: input.runId, idempotent: true as const, written: 0 };
+      if (run.state === "APPLIED") return { runId: input.runId, idempotent: true as const, written: 0, acceptedExisting: 0 };
+      if (run.state !== "REVIEW_REQUIRED") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "FLEXIBLE_REVIEW_REQUIRED" });
       const rows = await tx.execute(sql`SELECT id,external_id,checksum,normalized_payload FROM intake_staging_records WHERE tenant_id=${ctx.tenantId} AND batch_id=${run.intake_batch_id} AND status='VALID' ORDER BY record_ordinal FOR UPDATE`);
       if (!rows.rows.length) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "NO_VALID_FLEXIBLE_ROWS" });
-      let written = 0;
+      let written = 0; let acceptedExisting = 0;
       for (const record of rows.rows as Array<{ id: number; external_id: string; checksum: string; normalized_payload: any }>) {
         const value = record.normalized_payload ?? {}; const supplierId = await ensureSupplier(tx, ctx.tenantId, actor.id, value.supplierName); const warehouseId = await ensureWarehouse(tx, ctx.tenantId, actor.id, value.warehouseName);
-        let localId = 0; let localType = ""; let globalPartId: string | null = null; let globalProductId: string | null = null;
+        let localId = 0; let localType = ""; let created = false; let globalPartId: string | null = null; let globalProductId: string | null = null;
         if (run.sector_code === "SPARE_PARTS") {
           const partNumber = normalized(value.partNumber || value.sku || value.externalId); const identityHash = sha256({ partNumber, manufacturer: normalized(value.brand), oem: normalized(value.oemNumber), barcode: normalized(value.barcode) });
           const global = await tx.execute(sql`INSERT INTO global_automotive_parts_master (global_part_id,normalized_part_number,normalized_manufacturer,normalized_oem_number,barcode,display_name,brand,category,identity_hash) VALUES (${randomUUID()},${partNumber},${normalized(value.brand) || null},${normalized(value.oemNumber) || null},${normalized(value.barcode) || null},${value.name},${value.brand || null},${value.category || null},${identityHash}) ON CONFLICT (identity_hash) DO UPDATE SET updated_at=now() RETURNING global_part_id`);
           globalPartId = String((global.rows[0] as any).global_part_id);
-          const inserted = await tx.execute(sql`INSERT INTO spare_parts (tenant_id,sku,barcode,original_part_number,alternate_part_number,name,brand,category,warehouse_id,quantity,cost_price,sell_price,supplier_id) VALUES (${ctx.tenantId},${partNumber},${value.barcode || null},${value.partNumber || null},${value.oemNumber || null},${value.name},${value.brand || null},${value.category || null},${warehouseId},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0},${supplierId}) ON CONFLICT (tenant_id,sku) DO UPDATE SET updated_at=${Date.now()} RETURNING id`);
-          localId = Number((inserted.rows[0] as any).id); localType = "spare_parts";
+          const inserted = await tx.execute(sql`INSERT INTO spare_parts (tenant_id,sku,barcode,original_part_number,alternate_part_number,name,brand,category,warehouse_id,quantity,cost_price,sell_price,supplier_id) VALUES (${ctx.tenantId},${partNumber},${value.barcode || null},${value.partNumber || null},${value.oemNumber || null},${value.name},${value.brand || null},${value.category || null},${warehouseId},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0},${supplierId}) ON CONFLICT (tenant_id,sku) DO NOTHING RETURNING id`);
+          if (inserted.rows[0]) { localId = Number((inserted.rows[0] as any).id); created = true; }
+          else { const existing = await tx.execute(sql`SELECT id FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND sku=${partNumber} LIMIT 1`); localId = Number((existing.rows[0] as any)?.id ?? 0); }
+          localType = "spare_parts";
         } else if (run.sector_code === "GROCERY") {
           const gtin = normalized(value.barcode || value.externalId); const identityHash = sha256({ gtin, name: normalized(value.name), brand: normalized(value.brand), packageSize: normalized(value.packageSize), unit: normalized(value.unit), variant: normalized(value.variant) });
           const global = await tx.execute(sql`INSERT INTO global_grocery_products_master (global_product_id,normalized_gtin,normalized_name,normalized_brand,normalized_package_size,unit,variant,category,identity_hash) VALUES (${randomUUID()},${gtin || null},${normalized(value.name)},${normalized(value.brand) || null},${normalized(value.packageSize) || null},${value.unit || "piece"},${value.variant || null},${value.category || null},${identityHash}) ON CONFLICT (identity_hash) DO UPDATE SET updated_at=now() RETURNING global_product_id`);
           globalProductId = String((global.rows[0] as any).global_product_id);
-          const inserted = await tx.execute(sql`INSERT INTO grocery_items (tenant_id,barcode,name,category,unit,warehouse_id,quantity,cost_price,sell_price,supplier_id) VALUES (${ctx.tenantId},${gtin || `FLEX-${record.id}`},${value.name},${value.category || null},${value.unit || "piece"},${warehouseId},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0},${supplierId}) ON CONFLICT (tenant_id,barcode) DO UPDATE SET updated_at=${Date.now()} RETURNING id`);
-          localId = Number((inserted.rows[0] as any).id); localType = "grocery_items";
+          const barcode = gtin || `FLEX-${record.id}`;
+          const inserted = await tx.execute(sql`INSERT INTO grocery_items (tenant_id,barcode,name,category,unit,warehouse_id,quantity,cost_price,sell_price,supplier_id) VALUES (${ctx.tenantId},${barcode},${value.name},${value.category || null},${value.unit || "piece"},${warehouseId},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0},${supplierId}) ON CONFLICT (tenant_id,barcode) DO NOTHING RETURNING id`);
+          if (inserted.rows[0]) { localId = Number((inserted.rows[0] as any).id); created = true; }
+          else { const existing = await tx.execute(sql`SELECT id FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND barcode=${barcode} LIMIT 1`); localId = Number((existing.rows[0] as any)?.id ?? 0); }
+          localType = "grocery_items";
         } else {
-          const sku = normalized(value.sku || value.externalId); const inserted = await tx.execute(sql`INSERT INTO inventory_items (tenant_id,warehouse_id,sku,barcode,name,category,unit,quantity,unit_cost,sell_price) VALUES (${ctx.tenantId},${warehouseId},${sku},${value.barcode || null},${value.name},${value.category || null},${value.unit || "piece"},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0}) ON CONFLICT (tenant_id,sku) DO UPDATE SET updated_at=now() RETURNING id`);
-          localId = Number((inserted.rows[0] as any).id); localType = "inventory_items";
+          const sku = normalized(value.sku || value.externalId);
+          const inserted = await tx.execute(sql`INSERT INTO inventory_items (tenant_id,warehouse_id,sku,barcode,name,category,unit,quantity,unit_cost,sell_price) VALUES (${ctx.tenantId},${warehouseId},${sku},${value.barcode || null},${value.name},${value.category || null},${value.unit || "piece"},${value.quantity},${value.costPrice || 0},${value.sellPrice || 0}) ON CONFLICT (tenant_id,sku) DO NOTHING RETURNING id`);
+          if (inserted.rows[0]) { localId = Number((inserted.rows[0] as any).id); created = true; }
+          else { const existing = await tx.execute(sql`SELECT id FROM inventory_items WHERE tenant_id=${ctx.tenantId} AND sku=${sku} LIMIT 1`); localId = Number((existing.rows[0] as any)?.id ?? 0); }
+          localType = "inventory_items";
         }
         await tx.execute(sql`INSERT INTO tenant_catalog_bindings (binding_id,tenant_id,sector_code,global_part_id,global_product_id,local_entity_type,local_entity_id,source_batch_id,match_confidence,created_by) VALUES (${randomUUID()},${ctx.tenantId},${run.sector_code},${globalPartId},${globalProductId},${localType},${localId},${run.intake_batch_id},'MANUAL_CREATE',${actor.id}) ON CONFLICT (tenant_id,local_entity_type,local_entity_id) WHERE binding_status='ACTIVE' DO NOTHING`);
-        await tx.execute(sql`INSERT INTO intake_canonical_writes (tenant_id,batch_id,staging_record_id,target_entity_type,target_entity_id,external_id,checksum) VALUES (${ctx.tenantId},${run.intake_batch_id},${record.id},${localType},${localId},${record.external_id},${record.checksum}) ON CONFLICT DO NOTHING`);
-        await tx.execute(sql`UPDATE intake_staging_records SET status='WRITTEN',target_entity_type=${localType},target_entity_id=${localId},processed_at=${Date.now()},updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND id=${record.id}`); written += 1;
+        if (created) await tx.execute(sql`INSERT INTO intake_canonical_writes (tenant_id,batch_id,staging_record_id,target_entity_type,target_entity_id,external_id,checksum) VALUES (${ctx.tenantId},${run.intake_batch_id},${record.id},${localType},${localId},${record.external_id},${record.checksum}) ON CONFLICT DO NOTHING`);
+        await tx.execute(sql`UPDATE intake_staging_records SET status=${created ? "WRITTEN" : "ACCEPTED"},target_entity_type=${localType},target_entity_id=${localId},processed_at=${Date.now()},updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND id=${record.id}`);
+        if (created) written += 1; else acceptedExisting += 1;
       }
       await tx.execute(sql`UPDATE flexible_onboarding_runs SET state='APPLIED',checkpoint=${JSON.stringify({ state: "APPLIED" })}::jsonb,updated_by=${actor.id},updated_at=now() WHERE tenant_id=${ctx.tenantId} AND run_id=${input.runId}`);
       await tx.execute(sql`UPDATE intake_batches SET status='ACCEPTED',written_record_count=${written},accepted_by=${actor.id},accepted_at=${Date.now()},updated_at=${Date.now()} WHERE tenant_id=${ctx.tenantId} AND batch_id=${run.intake_batch_id}`);
-      await audit(tx, ctx.tenantId, run.intake_batch_id, actor.id, "FLEXIBLE_CANONICAL_WRITER_APPLIED", { written, approvalReference: input.approvalReference });
-      return { runId: input.runId, idempotent: false as const, written };
+      await audit(tx, ctx.tenantId, run.intake_batch_id, actor.id, "FLEXIBLE_CANONICAL_WRITER_APPLIED", { written, acceptedExisting, approvalReference: input.approvalReference });
+      return { runId: input.runId, idempotent: false as const, written, acceptedExisting };
     });
   }),
 

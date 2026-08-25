@@ -1,7 +1,63 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T20:42:40Z",
+  "updated_at": "2026-08-25T21:18:03Z",
   "tasks": [
+    {
+      "task_id": "HRB-FLEXIBLE-DATA-SOURCE-CLOSURE-20260825",
+      "parent_task_id": "HRB-FLEXIBLE-DATA-ONBOARDING-20260825",
+      "objective": "Close locally repairable source gaps in flexible onboarding without rebuilding the platform, adding a parallel engine, using real data, or claiming unavailable native database evidence.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "922de029445eb9bec46ec08dc0e2b7149c2928f3",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "Local source and synthetic test environment",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-flexible-data-source-closure-20260825",
+      "created_at": "2026-08-25T21:10:00Z",
+      "finished_at": "2026-08-25T21:18:03Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Audited migration 0042, flexible writers, shared Ingestion Core reconciliation/rollback, RBAC, UI routes, task/evidence history and duplicate-engine indicators.",
+        "Linked the protected flexible-entry route from Settings.",
+        "Made staging record ordinals cumulative under tenant/batch lock and persisted the cumulative checkpoint.",
+        "Required REVIEW_REQUIRED before apply and changed local duplicate writers to tenant-scoped DO NOTHING plus existing-row acceptance.",
+        "Passed TypeScript, targeted checks, full test suite, build, PostgreSQL-only contract, 0042 static verification and diff check."
+      ],
+      "remaining_steps": [
+        "Execute migration 0042 UP/VERIFY/DOWN and synthetic writer/reconciliation flow against a disposable PostgreSQL fixture.",
+        "No production or real-data action is permitted until Legal Data Admission and the separate approved operational process are satisfied."
+      ],
+      "blockers": [
+        "No disposable PostgreSQL DATABASE_URL and no local PGlite package are available; native database migration evidence is therefore BLOCKED_ENVIRONMENT_GATE rather than claimed.",
+        "External connectors, storage and NewPoint are excluded from this source-only closure and were not used."
+      ],
+      "gate_results": {
+        "source_closure": "PASS_LOCAL_SCOPE",
+        "duplicate_engine_check": "PASS",
+        "fake_readiness_check": "PASS",
+        "tenant_isolation_source": "PASS",
+        "writer_contracts": "PASS_SOURCE_AND_SYNTHETIC",
+        "reconciliation_source": "PASS_EXISTING_CANONICAL_CORE",
+        "audit_source": "PASS",
+        "rollback_source": "PASS_PRE_APPLY_AND_RECEIPT_GATED",
+        "migration_0042_static": "PASS",
+        "migration_0042_native_db": "BLOCKED_ENVIRONMENT_GATE",
+        "targeted_tests": "PASS 10; 9 explicit DB skips",
+        "full_tests": "PASS 548; 83 explicit DB skips; 0 failures",
+        "real_data_writes": "0",
+        "external_connectors_used": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/FLEXIBLE_DATA_SOURCE_CLOSURE_20260825.md",
+        "docs/operations/evidence/FLEXIBLE_DATA_ONBOARDING_ENGINE_20260825.md"
+      ],
+      "result": "All locally repairable closure findings discovered in this pass were fixed. Native PostgreSQL execution remains explicitly unclaimed."
+    },
     {
       "task_id": "HRB-FLEXIBLE-DATA-ONBOARDING-20260825",
       "parent_task_id": "HRB-ONBOARDING-TENANT-INTEGRITY-20260825",

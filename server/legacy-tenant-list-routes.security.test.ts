@@ -19,15 +19,16 @@ describe("legacy list surfaces are admitted and tenant-isolated", () => {
   });
 
   it.each([
-    ["employees", "\n\n  spareParts: router({"],
-    ["spareParts", "\n\n  invoices: router({"],
-    ["invoices", "\n\n  trips: tripsRouter"],
-  ] as const)("%s list fails closed and injects the server tenant", (name, next) => {
+    ["employees", "\n\n  spareParts: router({", 'admittedEnterpriseProcedure("hr", "hr")'],
+    ["spareParts", "\n\n  invoices: router({", 'admittedEnterpriseProcedure("inventory", "inventory")'],
+    ["invoices", "\n\n  trips: tripsRouter", 'admittedEnterpriseProcedure("accounting", "accounting")'],
+  ] as const)("%s list fails closed and injects the server tenant", (name, next, procedure) => {
     const block = routeBlock(name, next);
-    expect(block).toContain("list: admittedTenantProcedure");
+    expect(block).toContain(`list: ${procedure}`);
     expect(block).toContain("ctx.tenantId");
     expect(block).toContain("tenant_id");
     expect(block).not.toContain("publicProcedure");
+    expect(block).not.toContain("admittedTenantProcedure");
     expect(block).not.toMatch(/WHERE\s+1\s*=\s*1/i);
   });
 

@@ -1,7 +1,62 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T15:48:18Z",
+  "updated_at": "2026-08-25T16:28:28Z",
   "tasks": [
+    {
+      "task_id": "HRB-ONBOARDING-TENANT-INTEGRITY-20260825",
+      "parent_task_id": "HRB-SECTOR-TEMPLATE-SETUP-ENGINE-20260825",
+      "objective": "Close database-enforced tenant integrity and pnpm project-policy gaps found while independently reviewing the canonical sector-template and onboarding work.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "44daefb6754f53b23051070b24a5691010ad12ba",
+      "expected_sha": "e7299846540d51cb4d6d51b057241965feacfa23",
+      "actual_sha": "e7299846540d51cb4d6d51b057241965feacfa23",
+      "assigned_executor": "Codex",
+      "connector": "GitHub connector and isolated local PGlite test environment",
+      "status": "COMPLETED_PUSHED",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-onboarding-tenant-integrity-20260825",
+      "created_at": "2026-08-25T16:00:00Z",
+      "finished_at": "2026-08-25T16:28:28Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Verified the supplied sector-template logs and rendered both supplied three-page PDF evidence files without repeating Manus feature implementation.",
+        "Moved patchedDependencies and overrides from the ignored package.json pnpm block into the root pnpm-workspace.yaml policy file.",
+        "Added migration 0041 with canonical tenant foreign keys, composite same-tenant actor bindings, and same-tenant source-mirror/intake evidence bindings.",
+        "Passed 3 static contracts, 4 isolated database tests, 46-migration PGlite UP/VERIFY/DOWN, TypeScript, production build, hermetic regression, PostgreSQL-only contract, and frozen-lock policy gates.",
+        "Pushed the five-file source repair by fast-forward to the canonical branch."
+      ],
+      "remaining_steps": [
+        "Run the dependency gate with the exact packageManager-pinned pnpm 10.4.1 in canonical CI when that toolchain is available.",
+        "Configure and independently evidence external connectors and dedicated tenant-safe canonical writers before promoting any read-only or staging-only layer.",
+        "Real-data intake remains contingent on Legal Data Admission and separate operational authority."
+      ],
+      "blockers": [
+        "The sandbox could not materialize the exact packageManager-pinned pnpm 10.4.1; frozen-lock validation used available pnpm 11.19.0 with package-manager auto-download disabled.",
+        "No production environment, external connector credentials, or real business data was supplied or used."
+      ],
+      "gate_results": {
+        "supplied_sector_targeted_tests": "PASS 34/34 at reviewed base",
+        "supplied_sector_full_tests": "PASS 538; 79 explicit DB skips; 0 failures at reviewed base",
+        "onboarding_integrity_static": "PASS 3/3",
+        "onboarding_integrity_database": "PASS 4/4",
+        "migration_gate": "PASS 46 migrations; 7 explicit legacy-MySQL skips; 129 tables; UP/VERIFY/DOWN",
+        "tenant_isolation": "PASS database-enforced for onboarding/template records and evidence",
+        "typecheck": "PASS",
+        "repair_scope_regression": "PASS 523; 83 explicit DB skips; 0 failures",
+        "production_build": "PASS",
+        "postgresql_contract": "PASS 0 violations",
+        "frozen_lock_policy": "PASS 850 entries; lockfile unchanged",
+        "exact_pnpm_10_4_1_fresh_install": "NOT_CLAIMED_ENVIRONMENT_GATE",
+        "real_data_writes": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/ONBOARDING_TENANT_INTEGRITY_20260825.md"
+      ],
+      "result": "The canonical onboarding and sector-template tables are now bound to canonical tenants and same-tenant actors/evidence at the database layer, and pnpm project policy is stored where current pnpm reads it. External/read-only/staging-only gates remain honest."
+    },
     {
       "task_id": "HRB-SECTOR-TEMPLATE-SETUP-ENGINE-20260825",
       "parent_task_id": "HRB-ZERO-FRICTION-ONBOARDING-20260825",

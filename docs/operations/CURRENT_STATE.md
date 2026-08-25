@@ -1,5 +1,15 @@
 # Current state
 
+## Onboarding tenant-integrity closure — 2026-08-25
+
+- Reviewed the sector-template and zero-friction onboarding work already present at `44daefb6754f53b23051070b24a5691010ad12ba`; no feature or platform was rebuilt.
+- Closed two verified gaps in source commit `e7299846540d51cb4d6d51b057241965feacfa23`: moved pnpm patches/overrides to root `pnpm-workspace.yaml`, and added migration `0041_onboarding_tenant_integrity.sql` for database-enforced canonical tenant, same-tenant actor, and same-tenant evidence references.
+- Independent repair-scope verification: static contracts 3/3 PASS; isolated database tests 4/4 PASS; disposable PGlite gate 46 migrations / 129 tables / UP-VERIFY-DOWN PASS; TypeScript and production build PASS; hermetic regression 523 passed / 83 explicit DB skips / 0 failed; PostgreSQL-only contract 0 violations; frozen lockfile policy 850 entries PASS.
+- The supplied sector-template evidence remains a separate base-SHA result: targeted 34/34 and full Vitest 538 passed / 79 explicit DB skips / 0 failed.
+- `REAL_DATA_WRITES=0`. No production, HRB705, SSH, `hrbctl`, external connector, or real business data was used. Read-only/staging-only connector and universal-writer gates remain unchanged.
+
+Detailed evidence: `docs/operations/evidence/ONBOARDING_TENANT_INTEGRITY_20260825.md`.
+
 ## Sector Template Setup Engine — 2026-08-25
 
 - Extended the existing tenant settings, role-template, source-mirror, legal-admission, `intake_*`, reconciliation, and audit paths with one composable sector-template and setup-progress engine; no second platform, branch, database, domain, onboarding store, or import engine was created.

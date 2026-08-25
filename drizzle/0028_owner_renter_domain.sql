@@ -151,6 +151,10 @@ CREATE TABLE IF NOT EXISTS real_estate_leases (
     REFERENCES real_estate_parties (tenant_id, id),
   CONSTRAINT real_estate_leases_ejar_ck CHECK (
     contract_source <> 'EJAR' OR certification_status <> 'CERTIFIED' OR contract_ref_last4 IS NOT NULL
+  ),
+  CONSTRAINT real_estate_leases_active_certified_ck CHECK (
+    lease_status <> 'ACTIVE'
+    OR (contract_source = 'EJAR' AND certification_status = 'CERTIFIED')
   )
 );
 

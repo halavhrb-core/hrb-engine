@@ -9,11 +9,11 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "d7f76d5e79c7448b48e42a34b01adf4a56893d11",
-      "expected_sha": null,
-      "actual_sha": null,
+      "expected_sha": "330715a561f094f986d89c45f25c977ad97ff83a",
+      "actual_sha": "330715a561f094f986d89c45f25c977ad97ff83a",
       "assigned_executor": "Manus",
       "connector": "No external provider configured; source-handoff layer only",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -50,7 +50,7 @@
         "docs/operations/evidence/OWNER_SMART_READ_LAYER_20260825.md",
         "docs/architecture/OWNER_SMART_READ_LAYER.md"
       ],
-      "result": "The owner handoff layer is active in source and deliberately fail-closed until a specific provider connector is approved and configured."
+      "result": "The owner handoff layer was pushed in 330715a561f094f986d89c45f25c977ad97ff83a and is deliberately fail-closed until a specific provider connector is approved and configured."
     },
     {
       "task_id": "HRB-FLEXIBLE-DATA-SOURCE-CLOSURE-20260825",

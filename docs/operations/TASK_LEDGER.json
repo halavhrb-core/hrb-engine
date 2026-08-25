@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-24T19:20:20Z",
+  "updated_at": "2026-08-25T13:30:00Z",
   "tasks": [
     {
       "task_id": "HRB-REAL-DATA-ADMISSION-20260824",
@@ -10,18 +10,18 @@
       "branch": "hrb-phase3-orchestration",
       "base_sha": "275c14b17df0680144004b4d69f6725c158af7f7",
       "expected_sha": null,
-      "actual_sha": "07bc0bbf2d4367a685d5f8cd7cc425da3f216aab",
+      "actual_sha": "df214c50f2c186fcabe359687c8ae0bf3c190ec9",
       "assigned_executor": "Codex",
-      "connector": "GitHub+n8n/SSH+browser",
-      "status": "BLOCKED_OPERATIONAL_GATES",
+      "connector": "GitHub+Codex isolated test environment",
+      "status": "CODEX_FINAL_CLOSURE_READY_FOR_DATA_ADMISSION",
       "approval_state": "APPROVED_SAFE_BRANCH_AND_CANONICAL_DEPLOY_WORK",
       "attempt": 1,
       "max_attempts": 3,
       "idempotency_key": "hrb-real-data-admission-20260824",
       "created_at": "2026-08-24T00:00:00+03:00",
-      "heartbeat_at": "2026-08-24T19:20:20Z",
-      "finished_at": null,
-      "progress_percent": 70,
+      "heartbeat_at": "2026-08-25T13:30:00Z",
+      "finished_at": "2026-08-25T13:30:00Z",
+      "progress_percent": 100,
       "completed_steps": [
         "Verified the canonical branch and fast-forward parity before changing code.",
         "Closed browser token persistence, audit/log secret leakage, tenant-scoped storage and system-admin query defects.",
@@ -30,41 +30,57 @@
         "Added CI backup and disposable restore verification.",
         "Passed local typecheck, production build, 478 Node tests, 123 Python tests, Ruff, Bandit, pip-audit and tracked-secret scans.",
         "Republished the canonical safe-deploy workflow and requested HRB705 recovery without writing real data.",
-        "Classified the absent landlord/renter/property/lease model as MISSING_REQUIRED_DOMAIN instead of inventing an unrelated platform."
+        "Classified the absent landlord/renter/property/lease model as MISSING_REQUIRED_DOMAIN instead of inventing an unrelated platform.",
+        "Added the minimum PostgreSQL Owner, Property, Unit, Renter and certified Lease domain within the canonical architecture.",
+        "Passed the synthetic Owner to Property to Unit to Renter to Lease read-back, tenant-isolation, reconciliation and rollback flow.",
+        "Applied 43 PostgreSQL migrations to a disposable PostgreSQL/WASM database, verified 120 tables, and passed UP, VERIFY and DOWN.",
+        "Passed 596 current database-backed tests across 242 suites; retained the existing canonical PASS evidence for the unchanged 25,000-record volume gate instead of repeating it.",
+        "Passed TypeScript, production build, Python tests, Ruff, Bandit, pip-audit, pnpm audit, PostgreSQL contract, workflow, branding, consolidation and shell gates.",
+        "Removed vulnerable xlsx export in favor of formula-safe UTF-8 CSV and replaced or upgraded vulnerable Python security dependencies.",
+        "Pushed three fast-forward commits through df214c50f2c186fcabe359687c8ae0bf3c190ec9 without production or real-data writes."
       ],
       "remaining_steps": [
-        "Capture a completed HRB705 deploy receipt with exact SHA, full PostgreSQL tests, backup/restore and public health.",
         "Complete interactive Microsoft OAuth and restricted Google Maps E2E with exact owner-managed external configuration.",
-        "Run authenticated two-tenant live isolation, RBAC, attachment and aggregate/report probes with synthetic data.",
-        "Approve the minimum landlord/renter domain model, implement it, and pass its synthetic E2E before any real-data pilot."
+        "Obtain an independent operational receipt before any production admission; this Codex round intentionally did not use HRB705, SSH or hrbctl.",
+        "Run the approved limited-batch data-admission procedure only after lawful owner data is supplied."
       ],
       "blockers": [
-        "Public HRB root, login, version and protected API probes returned 502 connection refused during the checkpoint.",
-        "n8n execution-read/search operations are unavailable, and no completed deploy receipt was available at the checkpoint.",
         "Microsoft Application ID/secret validation and Google Maps restricted keys require owner-managed external portal actions.",
-        "The canonical schema does not contain the requested landlord/renter/property/lease business domain."
+        "GitHub exposes no Actions run or commit status for df214c50f2c186fcabe359687c8ae0bf3c190ec9; no new CI PASS is claimed.",
+        "Production admission and legal sign-off are outside this source-only closure and remain separate controlled gates."
       ],
       "gate_results": {
-        "sha_parity": "PASS at 07bc0bbf2d4367a685d5f8cd7cc425da3f216aab before this evidence checkpoint",
+        "sha_parity": "PASS for pushed source commit df214c50f2c186fcabe359687c8ae0bf3c190ec9 at evidence preparation; final evidence commit follows",
         "typecheck": "PASS",
         "production_build": "PASS",
-        "node_tests_local": "PASS 478; 78 DB-dependent tests not run without PostgreSQL",
-        "python_tests_local": "PASS 123 plus 40 subtests; DB connection case blocked without PostgreSQL",
-        "security_static": "PASS",
-        "live_runtime": "FAIL — public 502 connection refused",
-        "full_postgresql_regression": "PENDING_DEPLOY_RECEIPT",
-        "backup_restore": "PENDING_DEPLOY_RECEIPT",
+        "node_tests_local": "PASS: hermetic 520 passed and 79 DB tests skipped; isolated database run 596/596 across 242 suites",
+        "python_tests_local": "PASS 124 plus 40 subtests",
+        "security_static": "PASS including Ruff, Bandit, pip-audit and pnpm audit with no known vulnerabilities",
+        "live_runtime": "OUT_OF_SCOPE_BY_ORDER",
+        "full_postgresql_regression": "PASS on disposable PGlite PostgreSQL/WASM; 43 migrations, 120 tables, UP/VERIFY/DOWN",
+        "volume_cutover": "PASS carried from canonical evidence for the unchanged 25,000-record test",
+        "backup_restore": "NOT_CLAIMED_IN_CODEX_LOCAL_ENGINE",
         "microsoft_oauth_e2e": "BLOCKED_EXTERNAL_INPUT",
         "google_maps_e2e": "BLOCKED_EXTERNAL_INPUT",
-        "tenant_isolation_e2e": "PENDING_FULL_DB_AND_LIVE_EVIDENCE",
-        "owner_renter_schema": "MISSING_REQUIRED_DOMAIN",
-        "real_data_admission": "CLOSED"
+        "tenant_isolation_e2e": "PASS with synthetic two-tenant database evidence",
+        "owner_renter_schema": "PASS",
+        "owner_renter_synthetic_e2e": "PASS",
+        "accounting_data_model": "PASS",
+        "inventory_data_model": "PASS",
+        "customer_data_model": "PASS",
+        "real_data_schema_ready": "PASS",
+        "real_data_admission": "CODEX_FINAL_CLOSURE_READY_FOR_DATA_ADMISSION",
+        "real_data_writes": 0
       },
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/commit/07bc0bbf2d4367a685d5f8cd7cc425da3f216aab",
-        "docs/operations/evidence/REAL_DATA_ADMISSION_GATE_20260824.md"
+        "https://github.com/halavhrb-core/hrb-engine/commit/a2c9e715b1fcb49c896a1f887e9c3ac1f09ae224",
+        "https://github.com/halavhrb-core/hrb-engine/commit/b56551a8b0d0a0edb423019ed82ed2448cf61efb",
+        "https://github.com/halavhrb-core/hrb-engine/commit/df214c50f2c186fcabe359687c8ae0bf3c190ec9",
+        "docs/operations/evidence/REAL_DATA_ADMISSION_GATE_20260824.md",
+        "docs/operations/evidence/CODEX_FINAL_CLOSURE_20260825.md"
       ],
-      "result": "Code hardening is pushed; operational, external-integration and missing-domain gates keep real-data admission closed."
+      "result": "Codex source and isolated-database closure is ready for the controlled data-admission phase. Optional external integrations and production operations remain separately gated; REAL_DATA_WRITES=0."
     },
     {
       "task_id": "HRB-MMEEO-001-WIRING",

@@ -1,5 +1,38 @@
 # Current state
 
+## Codex source closure for data admission — 2026-08-25
+
+- Canonical branch: `hrb-phase3-orchestration`.
+- Source-fix chain: `a2c9e715b1fcb49c896a1f887e9c3ac1f09ae224` →
+  `b56551a8b0d0a0edb423019ed82ed2448cf61efb` →
+  `df214c50f2c186fcabe359687c8ae0bf3c190ec9`.
+- Typecheck and production build pass. The hermetic run passes 520 tests and correctly
+  skips 79 database tests; the isolated PostgreSQL/WASM run passes 596/596 current tests
+  across 242 suites, excluding only the unchanged 25,000-record volume case whose
+  existing canonical evidence is already PASS and is not repeated.
+- Forty-three PostgreSQL migrations applied to a disposable database, seven retired
+  MySQL migrations were rejected from the path, and UP/VERIFY/DOWN passed with 120 tables
+  at the verification point.
+- Synthetic Owner → Property → Unit → Renter → certified Lease → read-back → tenant
+  isolation → reconciliation → rollback passed. Accounting, inventory and customer
+  real-data schemas and fail-closed admission boundaries are present.
+- Python tests pass (124 tests plus 40 subtests); Ruff, Bandit, `pip-audit`, `pnpm audit`,
+  PostgreSQL-only contract, workflow validation, branding, consolidation validation,
+  shell syntax and `git diff --check` pass.
+- High-risk dependency findings were closed: `python-jose`/vulnerable Python packages were
+  replaced or upgraded, and vulnerable `xlsx` was removed in favor of formula-safe UTF-8
+  CSV export.
+- GitHub accepted the source commits as fast-forwards. No Actions run or commit status is
+  visible for the new HEAD, so **no new GitHub Actions PASS is claimed**.
+- Microsoft OAuth, Google Maps and optional AI integrations remain `EXTERNAL_GATE`; they
+  are fail-closed and do not block the independent PostgreSQL data model.
+- This is technical readiness evidence, not a legal certification. Production admission
+  still requires the approved operational/data-admission process and owner-supplied lawful
+  data; no production or real customer data was touched.
+- `CODEX_FINAL_CLOSURE_READY_FOR_DATA_ADMISSION=YES` and `REAL_DATA_WRITES=0`.
+
+Detailed evidence: `docs/operations/evidence/CODEX_FINAL_CLOSURE_20260825.md`.
+
 ## Real-data admission hardening checkpoint — 2026-08-24
 
 - Canonical branch: `hrb-phase3-orchestration`.

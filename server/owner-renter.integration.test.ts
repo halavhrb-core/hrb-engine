@@ -33,6 +33,7 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
   let db: Database;
   let actorA: User;
   let actorB: User;
+  const previousPlatformOwnerIds = process.env.PLATFORM_OWNER_USER_IDS;
 
   beforeAll(async () => {
     const resolved = await getDb();
@@ -58,6 +59,7 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
     `);
     actorA = user(Number((a.rows[0] as { id: number }).id), tenantA, `orer-a-${suffix}`);
     actorB = user(Number((b.rows[0] as { id: number }).id), tenantB, `orer-b-${suffix}`);
+    process.env.PLATFORM_OWNER_USER_IDS = String(actorA.id);
 
     for (const tenantId of [tenantA, tenantB]) {
       await db.execute(sql`
@@ -96,6 +98,8 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
     }
     await db.execute(sql`DELETE FROM users WHERE id IN (${actorA?.id ?? -1}, ${actorB?.id ?? -1})`);
     await db.execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
+    if (previousPlatformOwnerIds === undefined) delete process.env.PLATFORM_OWNER_USER_IDS;
+    else process.env.PLATFORM_OWNER_USER_IDS = previousPlatformOwnerIds;
   });
 
   it("owner → property → unit → renter → certified lease → read-back → isolation → reconciliation → rollback", async () => {
@@ -105,13 +109,23 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
     const owner = await a.ownerRenter.createParty({
       role: "OWNER", type: "INDIVIDUAL", displayName: "مالك اصطناعي",
       identityReference: `synthetic-owner-${suffix}`,
-      mobile: "0500000001", verificationSource: "EJAR", verificationStatus: "VERIFIED",
+      mobile: "0500000001",
     }) as { id: number };
     const renter = await a.ownerRenter.createParty({
       role: "RENTER", type: "INDIVIDUAL", displayName: "مستأجر اصطناعي",
       identityReference: `synthetic-renter-${suffix}`,
-      mobile: "0500000002", verificationSource: "EJAR", verificationStatus: "VERIFIED",
+      mobile: "0500000002",
     }) as { id: number };
+
+    await a.ownerRenter.verifyParty({
+      tenantId: tenantA, partyId: Number(owner.id), source: "EJAR",
+      evidenceReference: `synthetic-owner-ejar-evidence-${suffix}`,
+    });
+    await a.ownerRenter.verifyParty({
+      tenantId: tenantA, partyId: Number(renter.id), source: "EJAR",
+      evidenceReference: `synthetic-renter-ejar-evidence-${suffix}`,
+    });
+
     const property = await a.ownerRenter.createProperty({
       propertyRef: `PROP-${suffix}`, name: "عقار اصطناعي", city: "الرياض",
       usageType: "RESIDENTIAL",
@@ -126,16 +140,22 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
     const lease = await a.ownerRenter.createLease({
       propertyId: Number(property.id), unitId: Number(unit.id),
       ownerPartyId: Number(owner.id), renterPartyId: Number(renter.id),
-      contractReference: `synthetic-ejar-${suffix}-1234`,
-      contractSource: "EJAR", certificationStatus: "CERTIFIED",
+      contractReference: `synthetic-ejar-draft-${suffix}-1234`,
+      contractSource: "EJAR",
       startDate: "2026-01-01", endDate: "2026-12-31",
-      annualRent: 12000, leaseStatus: "ACTIVE",
+      annualRent: 12000,
+    }) as { id: number };
+    const activated = await a.ownerRenter.certifyAndActivateLease({
+      tenantId: tenantA,
+      leaseId: Number(lease.id),
+      ejarContractReference: `synthetic-certified-ejar-${suffix}-5678`,
+      evidenceReference: `synthetic-ejar-certification-evidence-${suffix}`,
     }) as { id: number };
 
     const snapshot = await a.ownerRenter.snapshot();
     expect(snapshot).toHaveLength(1);
     expect(snapshot[0]).toMatchObject({
-      id: lease.id, property_ref: `PROP-${suffix}`, unit_ref: "UNIT-1",
+      id: activated.id, property_ref: `PROP-${suffix}`, unit_ref: "UNIT-1",
       contract_source: "EJAR", certification_status: "CERTIFIED", lease_status: "ACTIVE",
     });
 

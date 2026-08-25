@@ -2472,3 +2472,151 @@ export const cropCycles = pgTable('crop_cycles', {
   uniqueIndex('crop_cycles_tenant_cycle_uq').on(table.tenantId, table.cycleCode),
   index('crop_cycles_tenant_status_idx').on(table.tenantId, table.status, table.cropType),
 ]);
+
+
+// ── Owner / renter / property domain (0028) ───────────────────────────────
+// Plaintext Saudi identity and Ejar contract numbers are intentionally absent.
+// The application stores SHA-256 references plus optional last-four display hints.
+export const realEstateParties = pgTable("real_estate_parties", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  partyRole: varchar("party_role", { length: 16, enum: ["OWNER", "RENTER"] }).notNull(),
+  partyType: varchar("party_type", { length: 16, enum: ["INDIVIDUAL", "ORGANIZATION"] }).notNull(),
+  displayName: varchar("display_name", { length: 200 }).notNull(),
+  identityRefHash: char("identity_ref_hash", { length: 64 }).notNull(),
+  identityLast4: char("identity_last4", { length: 4 }),
+  mobileLast4: char("mobile_last4", { length: 4 }),
+  verificationSource: varchar("verification_source", { length: 24, enum: ["EJAR", "BUSINESS_PLATFORM", "MANUAL_REVIEW"] }).default("MANUAL_REVIEW").notNull(),
+  verificationStatus: varchar("verification_status", { length: 16, enum: ["PENDING", "VERIFIED", "REJECTED", "SUSPENDED"] }).default("PENDING").notNull(),
+  recordStatus: varchar("record_status", { length: 16, enum: ["ACTIVE", "ARCHIVED", "DUPLICATE"] }).default("ACTIVE").notNull(),
+  duplicateOfId: bigint("duplicate_of_id", { mode: "number" }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  unique("real_estate_parties_tenant_id_id_uq").on(table.tenantId, table.id),
+  unique("real_estate_parties_tenant_identity_role_uq").on(table.tenantId, table.partyRole, table.identityRefHash),
+  index("real_estate_parties_tenant_status_idx").on(table.tenantId, table.partyRole, table.recordStatus),
+  check("real_estate_parties_identity_hash_ck", sql`${table.identityRefHash} ~ '^[0-9a-f]{64}$'`),
+]);
+
+export const realEstateProperties = pgTable("real_estate_properties", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  propertyRef: varchar("property_ref", { length: 64 }).notNull(),
+  name: varchar("name", { length: 200 }).notNull(),
+  city: varchar("city", { length: 100 }).notNull(),
+  district: varchar("district", { length: 120 }),
+  nationalAddressShortCode: varchar("national_address_short_code", { length: 16 }),
+  usageType: varchar("usage_type", { length: 24, enum: ["RESIDENTIAL", "COMMERCIAL", "MIXED", "WAREHOUSE"] }).notNull(),
+  recordStatus: varchar("record_status", { length: 16, enum: ["ACTIVE", "ARCHIVED", "DUPLICATE"] }).default("ACTIVE").notNull(),
+  duplicateOfId: bigint("duplicate_of_id", { mode: "number" }),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  unique("real_estate_properties_tenant_id_id_uq").on(table.tenantId, table.id),
+  unique("real_estate_properties_ref_uq").on(table.tenantId, table.propertyRef),
+  index("real_estate_properties_tenant_status_idx").on(table.tenantId, table.recordStatus),
+]);
+
+export const realEstateUnits = pgTable("real_estate_units", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  propertyId: bigint("property_id", { mode: "number" }).notNull(),
+  unitRef: varchar("unit_ref", { length: 64 }).notNull(),
+  unitType: varchar("unit_type", { length: 24, enum: ["APARTMENT", "VILLA", "OFFICE", "SHOP", "WAREHOUSE", "OTHER"] }).notNull(),
+  occupancyStatus: varchar("occupancy_status", { length: 16, enum: ["VACANT", "OCCUPIED", "RESERVED", "INACTIVE"] }).default("VACANT").notNull(),
+  recordStatus: varchar("record_status", { length: 16, enum: ["ACTIVE", "ARCHIVED"] }).default("ACTIVE").notNull(),
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  unique("real_estate_units_tenant_id_id_uq").on(table.tenantId, table.id),
+  unique("real_estate_units_property_ref_uq").on(table.tenantId, table.propertyId, table.unitRef),
+  index("real_estate_units_tenant_property_idx").on(table.tenantId, table.propertyId, table.occupancyStatus),
+  foreignKey({
+    columns: [table.tenantId, table.propertyId],
+    foreignColumns: [realEstateProperties.tenantId, realEstateProperties.id],
+    name: "real_estate_units_property_fk",
+  }),
+]);
+
+export const propertyOwnerships = pgTable("property_ownerships", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  ownerPartyId: bigint("owner_party_id", { mode: "number" }).notNull(),
+  propertyId: bigint("property_id", { mode: "number" }).notNull(),
+  ownershipStatus: varchar("ownership_status", { length: 16, enum: ["ACTIVE", "ENDED", "DISPUTED"] }).default("ACTIVE").notNull(),
+  validFrom: date("valid_from").notNull(),
+  validTo: date("valid_to"),
+  evidenceRefHash: char("evidence_ref_hash", { length: 64 }),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  index("property_ownerships_tenant_property_idx").on(table.tenantId, table.propertyId, table.ownershipStatus),
+  foreignKey({
+    columns: [table.tenantId, table.ownerPartyId],
+    foreignColumns: [realEstateParties.tenantId, realEstateParties.id],
+    name: "property_ownerships_owner_fk",
+  }),
+  foreignKey({
+    columns: [table.tenantId, table.propertyId],
+    foreignColumns: [realEstateProperties.tenantId, realEstateProperties.id],
+    name: "property_ownerships_property_fk",
+  }),
+]);
+
+export const realEstateLeases = pgTable("real_estate_leases", {
+  id: bigint("id", { mode: "number" }).generatedAlwaysAsIdentity().primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  propertyId: bigint("property_id", { mode: "number" }).notNull(),
+  unitId: bigint("unit_id", { mode: "number" }).notNull(),
+  ownerPartyId: bigint("owner_party_id", { mode: "number" }).notNull(),
+  renterPartyId: bigint("renter_party_id", { mode: "number" }).notNull(),
+  contractRefHash: char("contract_ref_hash", { length: 64 }).notNull(),
+  contractRefLast4: char("contract_ref_last4", { length: 4 }),
+  contractSource: varchar("contract_source", { length: 16, enum: ["EJAR", "INTERNAL"] }).default("INTERNAL").notNull(),
+  certificationStatus: varchar("certification_status", { length: 16, enum: ["UNVERIFIED", "PENDING", "CERTIFIED", "REJECTED", "CANCELLED"] }).default("UNVERIFIED").notNull(),
+  startDate: date("start_date").notNull(),
+  endDate: date("end_date").notNull(),
+  annualRent: numeric("annual_rent", { precision: 14, scale: 2 }).notNull(),
+  currency: char("currency", { length: 3 }).default("SAR").notNull(),
+  leaseStatus: varchar("lease_status", { length: 16, enum: ["DRAFT", "ACTIVE", "ENDED", "CANCELLED"] }).default("DRAFT").notNull(),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+}, (table) => [
+  unique("real_estate_leases_tenant_id_id_uq").on(table.tenantId, table.id),
+  unique("real_estate_leases_contract_uq").on(table.tenantId, table.contractRefHash),
+  index("real_estate_leases_tenant_unit_dates_idx").on(table.tenantId, table.unitId, table.startDate, table.endDate, table.leaseStatus),
+  foreignKey({
+    columns: [table.tenantId, table.propertyId],
+    foreignColumns: [realEstateProperties.tenantId, realEstateProperties.id],
+    name: "real_estate_leases_property_fk",
+  }),
+  foreignKey({
+    columns: [table.tenantId, table.unitId],
+    foreignColumns: [realEstateUnits.tenantId, realEstateUnits.id],
+    name: "real_estate_leases_unit_fk",
+  }),
+  foreignKey({
+    columns: [table.tenantId, table.ownerPartyId],
+    foreignColumns: [realEstateParties.tenantId, realEstateParties.id],
+    name: "real_estate_leases_owner_fk",
+  }),
+  foreignKey({
+    columns: [table.tenantId, table.renterPartyId],
+    foreignColumns: [realEstateParties.tenantId, realEstateParties.id],
+    name: "real_estate_leases_renter_fk",
+  }),
+]);
+
+export type RealEstateParty = typeof realEstateParties.$inferSelect;
+export type RealEstateProperty = typeof realEstateProperties.$inferSelect;
+export type RealEstateUnit = typeof realEstateUnits.$inferSelect;
+export type PropertyOwnership = typeof propertyOwnerships.$inferSelect;
+export type RealEstateLease = typeof realEstateLeases.$inferSelect;

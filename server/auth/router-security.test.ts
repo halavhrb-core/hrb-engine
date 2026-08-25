@@ -46,4 +46,15 @@ describe("auth route security invariants", () => {
     );
     expect(routerSource).toContain("Platform owner access required");
   });
+
+  it("fails closed instead of fabricating zero platform statistics", () => {
+    expect(routerSource).toContain('readiness: "UNAVAILABLE"');
+    expect(routerSource).toContain('res.status(503).json({');
+    expect(routerSource).not.toContain(
+      'return res.json({ users: 0, sessions: 0, tenants: 0, uptime: "N/A" });',
+    );
+    expect(routerSource).not.toMatch(
+      /catch\s*\{[\s\S]*?users:\s*0,[\s\S]*?activeSessions:\s*0/,
+    );
+  });
 });

@@ -536,7 +536,10 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
 
     const db = await getDb();
     if (!db)
-      return res.json({ users: 0, sessions: 0, tenants: 0, uptime: "N/A" });
+      return res.status(503).json({
+        error: "Database unavailable",
+        readiness: "UNAVAILABLE",
+      });
 
     const { sql } = await import("drizzle-orm");
     const [userCount] = await db
@@ -555,11 +558,10 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
       environment: process.env.NODE_ENV || "development",
     });
   } catch {
-    return res.json({
-      users: 0,
-      activeSessions: 0,
-      uptime: 0,
-      environment: "unknown",
+    console.error("[Auth] Platform statistics unavailable; details redacted");
+    return res.status(503).json({
+      error: "Platform statistics unavailable",
+      readiness: "UNAVAILABLE",
     });
   }
 });

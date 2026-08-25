@@ -20,6 +20,7 @@ const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
+const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
 const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
@@ -399,6 +400,7 @@ function AppContent() {
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
+            <Route path="setup/template" element={<SectorTemplateSetupPage />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

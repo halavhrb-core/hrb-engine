@@ -1,5 +1,15 @@
 # Current state
 
+## Sector Template Setup Engine — 2026-08-25
+
+- Extended the existing tenant settings, role-template, source-mirror, legal-admission, `intake_*`, reconciliation, and audit paths with one composable sector-template and setup-progress engine; no second platform, branch, database, domain, onboarding store, or import engine was created.
+- Added ten allowlisted sector templates, including first-class Supermarket/Grocery and Spare Parts patterns, a dynamic bounded capability registry derived from the canonical module catalog, and tenant-bound draft/application flow. Applying modules remains legal-admission and tenant-admin/RBAC gated; it writes no business records.
+- Added ten idempotent setup steps with server-persisted states. Read-only source-mirror registration can record only `DISCOVERED`; module auto-discovery supplies reviewable suggestions and explicitly never auto-applies modules or reports an external connection. Reconciliation exception counts come only from existing intake evidence.
+- Local verification: targeted 34/34 tests PASS; `pnpm check` PASS; `pnpm test` 538 passed with 79 explicit DB skips and 0 failures; `pnpm build` PASS; PostgreSQL-only contract PASS with 0 violations; `git diff --check` PASS.
+- `REAL_DATA_WRITES=0`. No production, HRB705, SSH, browser session, provider credential, official lookup, or accounting/POS/GPS/camera/bank/customer-system connector was used or claimed connected. Universal records remain `staging_only` until a dedicated tenant-safe writer and synthetic database evidence exist.
+
+Detailed evidence: `docs/operations/evidence/SECTOR_TEMPLATE_SETUP_ENGINE_20260825.md`.
+
 ## Zero-friction onboarding and smart integration — 2026-08-25
 
 - Extended the canonical HRB ENGINE tenant, admission, RBAC, `source_registry`, `intake_*`, and Smart Edge path; no second platform, branch, database, or import engine was created.

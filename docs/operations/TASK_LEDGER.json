@@ -1,7 +1,64 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T15:22:53Z",
+  "updated_at": "2026-08-25T15:48:18Z",
   "tasks": [
+    {
+      "task_id": "HRB-SECTOR-TEMPLATE-SETUP-ENGINE-20260825",
+      "parent_task_id": "HRB-ZERO-FRICTION-ONBOARDING-20260825",
+      "objective": "Extend the canonical HRB tenant lifecycle with composable sector templates, resumable setup progress, truthful source auto-discovery, and reconciliation exception review without parallel infrastructure or real data.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "b16806c2412da4923d38e4229dd0376f4bdbbdb2",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "Local source and synthetic test environment",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-sector-template-setup-engine-20260825",
+      "created_at": "2026-08-25T15:32:00Z",
+      "finished_at": "2026-08-25T15:48:18Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added ten allowlisted composable sector templates, including Supermarket/Grocery and Spare Parts, over the canonical module registry.",
+        "Added a bounded dynamic capability registry, tenant-bound template draft/application, and ten resumable setup steps without a second onboarding or intake engine.",
+        "Added truthful read-only source suggestions, no-auto-apply discovery, server-persisted DISCOVERED progress for source/credential registration, and evidence-based reconciliation exception review.",
+        "Added a mobile-first RTL protected setup route, activation link, audit events, Legal Data Admission Gate / tenant-admin RBAC on module application, and route RBAC coverage.",
+        "Passed 34 targeted tests, TypeScript, 538 full Vitest passes with 79 explicit DB skips, production build, PostgreSQL-only contract, and git diff check."
+      ],
+      "remaining_steps": [
+        "Configure and independently evidence any external login provider, official lookup, accounting/POS/GPS/camera/bank/customer connector before it is reported connected.",
+        "Implement and test a dedicated tenant-safe canonical writer before universal staging-only entities can apply operating data.",
+        "Real-data intake remains contingent on Legal Data Admission and separate operational authority."
+      ],
+      "blockers": [
+        "No external provider credentials, customer-system access, production environment, or browser session was supplied or used.",
+        "Local full suite contains 79 explicit database skips; no native PostgreSQL execution is claimed in this round."
+      ],
+      "gate_results": {
+        "sector_template_engine": "PASS",
+        "supermarket_template": "PASS",
+        "spare_parts_template": "PASS",
+        "setup_progress": "PASS",
+        "onboarding_resumable": "PASS",
+        "source_auto_discovery": "PASS_SUGGESTIONS_ONLY",
+        "reconciliation_flow": "PASS_EVIDENCE_BASED",
+        "mobile_rtl_progressive_disclosure": "PASS",
+        "targeted_tests": "PASS 34",
+        "node_tests_local": "PASS 538; 79 explicit DB skips; 0 failures",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "postgresql_contract": "PASS 0 violations",
+        "real_data_writes": "0"
+      },
+      "evidence_links": [
+        "docs/architecture/SECTOR_TEMPLATE_SETUP_ENGINE.md",
+        "docs/operations/evidence/SECTOR_TEMPLATE_SETUP_ENGINE_20260825.md"
+      ],
+      "result": "The canonical platform now composes sector defaults and persists a tenant setup plan without creating parallel state, inventing source success, or admitting real data."
+    },
     {
       "task_id": "HRB-ZERO-FRICTION-ONBOARDING-20260825",
       "parent_task_id": "HRB-MANUS-FINAL-VERIFICATION-20260825",

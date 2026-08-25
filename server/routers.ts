@@ -50,6 +50,7 @@ import { ingestionCoreRouter } from "./routers/ingestionCore";
 import { ownerExecutionBridgeRouter } from "./routers/ownerExecutionBridge";
 import { decisionPulseRouter } from "./routers/decisionPulse";
 import { businessOnboardingRouter } from "./routers/businessOnboarding";
+import { sectorTemplateSetupRouter } from "./routers/sectorTemplateSetup";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -147,6 +148,7 @@ export const appRouter = router({
   decisionPulse: decisionPulseRouter,
   ingestion: ingestionCoreRouter,
   businessOnboarding: businessOnboardingRouter,
+  sectorTemplateSetup: sectorTemplateSetupRouter,
 
   employees: router({
     list: admittedEnterpriseProcedure("hr", "hr")

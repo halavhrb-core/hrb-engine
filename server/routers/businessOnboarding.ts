@@ -31,7 +31,9 @@ const DEFAULT_ROLE_TEMPLATES = [
   ["finance_manager", "Finance Manager", ["accounting", "reports", "analytics"]],
   ["cashier", "Cashier", ["retail", "dashboard"]],
   ["inventory_manager", "Inventory Manager", ["inventory", "warehouse", "reports"]],
+  ["warehouse_manager", "Warehouse Manager", ["inventory", "warehouse", "purchasing", "reports"]],
   ["warehouse_worker", "Warehouse Worker", ["inventory", "warehouse"]],
+  ["purchasing_manager", "Purchasing Manager", ["purchasing", "inventory", "reports"]],
   ["hr_manager", "HR Manager", ["hr", "reports"]],
   ["employee", "Employee", ["dashboard"]],
   ["driver", "Driver", ["fleet", "tracking"]],
@@ -50,6 +52,15 @@ function hash(value: string): string {
 
 function shortCode(): string {
   return randomBytes(6).toString("base64url").toUpperCase().slice(0, 10);
+}
+
+function setupStepForSourceMethod(sourceMethod: string): string {
+  if (sourceMethod === "ACCOUNTING") return "ACCOUNTING";
+  if (sourceMethod === "POS") return "POS_CASHIERS";
+  if (sourceMethod === "GPS_IOT") return "VEHICLES_GPS";
+  if (sourceMethod === "CAMERA_NVR") return "CAMERAS";
+  if (["CSV", "EXCEL", "READ_ONLY_DB", "BACKUP"].includes(sourceMethod)) return "INVENTORY";
+  return "EXTERNAL_INTEGRATIONS";
 }
 
 function requireTenantAdmin(ctx: { user: { id: number; role?: string } | null | undefined }) {
@@ -97,7 +108,8 @@ async function ensureDefaultTemplates(tenantId: string, actorId: number) {
 
 const activationSteps = [
   "BUSINESS_IDENTITY", "ACCOUNTING", "INVENTORY", "CUSTOMERS_SUPPLIERS", "USERS_EMPLOYEES",
-  "POS_CASHIERS", "LICENSES_COMPLIANCE", "GPS_VEHICLES", "CAMERAS", "EXTERNAL_INTEGRATIONS",
+  "POS_CASHIERS",   "LICENSES_COMPLIANCE", "VEHICLES_GPS", "CAMERAS", "EXTERNAL_INTEGRATIONS",
+
 ] as const;
 
 export const businessOnboardingRouter = router({
@@ -129,10 +141,18 @@ export const businessOnboardingRouter = router({
       FROM source_mirror_connections WHERE tenant_id = ${ctx.tenantId} AND disabled_at IS NULL
       GROUP BY connection_state
     `);
+    const progress = await db.execute(sql`
+      SELECT step_code, state, summary, evidence_ref, updated_at
+      FROM tenant_setup_progress WHERE tenant_id = ${ctx.tenantId}
+    `);
+    const progressByStep = new Map((progress.rows as Array<{ step_code?: unknown; state?: unknown; summary?: unknown; evidence_ref?: unknown; updated_at?: unknown }>).map((row) => [String(row.step_code), row]));
     const admission = await evaluateLegalDataAdmission(ctx.tenantId);
     return {
       journey: journey.rows[0] ?? null,
-      steps: activationSteps.map((step, order) => ({ step, order: order + 1, state: "NOT_STARTED" as const })),
+      steps: activationSteps.map((step, order) => {
+        const item = progressByStep.get(step);
+        return { step, order: order + 1, state: String(item?.state ?? "NOT_STARTED"), summary: item?.summary ?? {}, evidenceRef: item?.evidence_ref ?? null, updatedAt: item?.updated_at ?? null };
+      }),
       sourceMirrorStates: sourceMirrors.rows,
       legalAdmission: admission,
       realDataAllowed: admission.allowed,
@@ -346,8 +366,19 @@ export const businessOnboardingRouter = router({
         VALUES
           (${connectionId}, ${ctx.tenantId}, ${input.sourceLabel}, ${input.sourceMethod}, ${input.sourceRegistryId ?? null}, ${JSON.stringify(input.branchRefs)}::jsonb, ${JSON.stringify(input.mappingRefs)}::jsonb, ${JSON.stringify(input.importConfigRefs)}::jsonb, ${actor.id})
       `);
+      const progressStep = setupStepForSourceMethod(input.sourceMethod);
+      await db.execute(sql`
+        INSERT INTO tenant_setup_progress
+          (tenant_id, step_code, state, source_mirror_connection_id, summary, updated_by)
+        VALUES
+          (${ctx.tenantId}, ${progressStep}, 'DISCOVERED', ${connectionId}::uuid, ${JSON.stringify({ sourceMethod: input.sourceMethod, sourceLabel: input.sourceLabel })}::jsonb, ${actor.id})
+        ON CONFLICT (tenant_id, step_code) DO UPDATE SET
+          source_mirror_connection_id = EXCLUDED.source_mirror_connection_id,
+          state = CASE WHEN tenant_setup_progress.state = 'NOT_STARTED' THEN 'DISCOVERED' ELSE tenant_setup_progress.state END,
+          summary = EXCLUDED.summary, updated_by = EXCLUDED.updated_by, updated_at = now()
+      `);
       await audit(ctx.tenantId, actor.id, "SOURCE_MIRROR_REGISTERED", "SOURCE_MIRROR", connectionId, {
-        sourceMethod: input.sourceMethod, accessMode: "READ_ONLY", writeBackEnabled: false,
+        sourceMethod: input.sourceMethod, progressStep, accessMode: "READ_ONLY", writeBackEnabled: false,
       });
       return { connectionId, connectionState: "DRAFT" as const, accessMode: "READ_ONLY" as const, writeBackEnabled: false };
     }),
@@ -371,6 +402,13 @@ export const businessOnboardingRouter = router({
           (credential_id, tenant_id, owner_entity_type, owner_entity_ref, credential_type, issuer, reference_hash, expires_at, source_reference, created_by)
         VALUES
           (${credentialId}, ${ctx.tenantId}, ${input.ownerEntityType}, ${input.ownerEntityRef}, ${input.credentialType}, ${input.issuer ?? null}, ${input.reference ? hash(input.reference) : null}, ${input.expiresAt ?? null}::date, ${input.sourceReference ?? null}, ${actor.id})
+      `);
+      await db.execute(sql`
+        INSERT INTO tenant_setup_progress (tenant_id, step_code, state, summary, updated_by)
+        VALUES (${ctx.tenantId}, 'LICENSES_COMPLIANCE', 'DISCOVERED', ${JSON.stringify({ credentialType: input.credentialType })}::jsonb, ${actor.id})
+        ON CONFLICT (tenant_id, step_code) DO UPDATE SET
+          state = CASE WHEN tenant_setup_progress.state = 'NOT_STARTED' THEN 'DISCOVERED' ELSE tenant_setup_progress.state END,
+          summary = EXCLUDED.summary, updated_by = EXCLUDED.updated_by, updated_at = now()
       `);
       await audit(ctx.tenantId, actor.id, "COMPLIANCE_CREDENTIAL_REGISTERED", "COMPLIANCE_CREDENTIAL", credentialId, { credentialType: input.credentialType });
       return { credentialId, verificationState: "PENDING" as const };

@@ -21,7 +21,7 @@ const labels: Record<string, string> = {
   USERS_EMPLOYEES: "المستخدمون والموظفون",
   POS_CASHIERS: "نقاط البيع والصناديق",
   LICENSES_COMPLIANCE: "التراخيص والامتثال",
-  GPS_VEHICLES: "المركبات والتتبع",
+  VEHICLES_GPS: "المركبات والتتبع",
   CAMERAS: "الكاميرات والأدلة",
   EXTERNAL_INTEGRATIONS: "التكاملات الخارجية",
 };
@@ -122,7 +122,7 @@ export default function ActivationJourneyPage() {
               <h1 className="mt-1 text-2xl font-bold">ابدأ بمنشأتك خطوة بخطوة</h1>
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-200">سجّل الدخول أولاً، استكشف HRB دون طلب بيانات المنشأة، ثم فعّل المستأجر نفسه عند الاستعداد. لا توجد قاعدة تجربة أو بيانات موازية.</p>
             </div>
-            <button type="button" onClick={() => navigate("/settings")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">الإعدادات <ArrowLeft className="h-4 w-4" /></button>
+            <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/setup/template")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100">اختيار قالب تشغيلي <ArrowLeft className="h-4 w-4" /></button><button type="button" onClick={() => navigate("/settings")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">الإعدادات <ArrowLeft className="h-4 w-4" /></button></div>
           </div>
         </header>
 

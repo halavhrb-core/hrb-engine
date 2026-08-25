@@ -1,0 +1,45 @@
+SOURCE MIRROR — pasted.txt
+Original File Library ID: file_0000000000cc81f48c35117942135b8b
+Original title: pasted.txt
+Original content date: historical operational snapshot before 2026-08-25 live probes.
+
+HRB — تقرير الاعتماد النهائي للبنية والبوابات التشغيلية
+الخادم: HRB705
+الفرع الكنسي: hrb-phase3-orchestration
+الإصدار المعتمد في اللقطة: c73a54ed2ed8cf0e399a0c36949d0e73e895abcc
+
+البوابات المثبتة في تلك اللقطة:
+- Canonical SHA Parity: PASS
+- hrb-platform: ACTIVE / PASS
+- hrb-frontend: ACTIVE / PASS
+- PostgreSQL: Ready / PASS
+- Public Tables: 92 / PASS
+- Schema Gates: PASS
+- protected unauthenticated API: HTTP 401 / PASS
+- S3 / MinIO: UPLOAD + READ + DELETE / PASS
+- NATS Runtime: ACTIVE / HEALTHY / PASS
+- TRACKED_ENV_SENSITIVE_KEY_COUNT: 0 / PASS
+- SECURITY_KEYS_GATE: PASS
+- Migration 0025: VERIFIED_IN_SCHEMA / PASS
+
+S3 functional evidence:
+UPLOAD=PASS
+READ=PASS
+DELETE=PASS
+S3_FUNCTIONAL_GATE=PASS
+
+NATS:
+NATS_STATUS=ACTIVE/HEALTHY
+
+Security note:
+TRACKED_ENV_SENSITIVE_KEY_COUNT=0 means the targeted tracked-material scan did not find the specified sensitive environment keys. It does not mean the runtime has no secrets.
+
+Authentication / E2E boundaries in that snapshot:
+- HTTP 401 proved unauthenticated access was blocked.
+- Microsoft OAuth E2E: pending evidence.
+- Google Maps E2E: pending evidence.
+- Tenant Isolation E2E: pending evidence.
+- Real data admission: CLOSED.
+
+IMPORTANT FRESHNESS RULE:
+This is HISTORICAL evidence. It MUST NOT override fresher PR #7 / HRB705 live evidence. Use it only to know what had previously passed and avoid unnecessary rebuilds.

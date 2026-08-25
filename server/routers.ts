@@ -2,7 +2,7 @@ import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import { admittedTenantProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
 import {
   getDashboardStats,
   getShipments,
@@ -10,9 +10,6 @@ import {
   getVehicles,
   getCustomers,
   getCustomerById,
-  getEmployees,
-  getSpareParts,
-  getInvoices,
   getTrips,
 } from "./db";
 import { getDb } from "./db";
@@ -148,56 +145,133 @@ export const appRouter = router({
   ingestion: ingestionCoreRouter,
 
   employees: router({
-    list: publicProcedure
+    list: admittedTenantProcedure
       .input(
         z.object({
-          page: z.number().default(1),
-          limit: z.number().default(20),
-          search: z.string().default(""),
-          role: z.string().default(""),
+          page: z.number().int().min(1).default(1),
+          limit: z.number().int().min(1).max(100).default(20),
+          search: z.string().trim().max(120).default(""),
+          role: z.string().trim().max(32).default(""),
         }),
       )
-      .query(async ({ input }) => {
-        return await getEmployees(
-          input.page,
-          input.limit,
-          input.search,
-          input.role,
-        );
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        const offset = (input.page - 1) * input.limit;
+        const result = await db.execute(sql`
+          SELECT id, name, phone, role, status, salary, vehicleid AS "vehicleId", createdat AS "createdAt"
+          FROM employees
+          WHERE tenant_id = ${ctx.tenantId}
+            AND (${input.search} = '' OR name ILIKE ${`%${input.search}%`} OR COALESCE(phone, '') ILIKE ${`%${input.search}%`})
+            AND (${input.role} = '' OR role = ${input.role})
+          ORDER BY name ASC
+          LIMIT ${input.limit} OFFSET ${offset}
+        `);
+        const count = await db.execute(sql`
+          SELECT COUNT(*)::int AS total
+          FROM employees
+          WHERE tenant_id = ${ctx.tenantId}
+            AND (${input.search} = '' OR name ILIKE ${`%${input.search}%`} OR COALESCE(phone, '') ILIKE ${`%${input.search}%`})
+            AND (${input.role} = '' OR role = ${input.role})
+        `);
+        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
       }),
   }),
 
   spareParts: router({
-    list: publicProcedure
+    list: admittedTenantProcedure
       .input(
         z.object({
-          page: z.number().default(1),
-          limit: z.number().default(20),
-          search: z.string().default(""),
+          page: z.number().int().min(1).default(1),
+          limit: z.number().int().min(1).max(100).default(20),
+          search: z.string().trim().max(120).default(""),
         }),
       )
-      .query(async ({ input }) => {
-        return await getSpareParts(input.page, input.limit, input.search);
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        const offset = (input.page - 1) * input.limit;
+        const result = await db.execute(sql`
+          SELECT id, sku AS "partNumber", name, category, quantity,
+                 min_quantity AS "minStock", sell_price AS "unitPrice"
+          FROM spare_parts
+          WHERE tenant_id = ${ctx.tenantId}
+            AND is_active = true
+            AND (
+              ${input.search} = ''
+              OR name ILIKE ${`%${input.search}%`}
+              OR sku ILIKE ${`%${input.search}%`}
+              OR COALESCE(original_part_number, '') ILIKE ${`%${input.search}%`}
+              OR COALESCE(category, '') ILIKE ${`%${input.search}%`}
+            )
+          ORDER BY category NULLS LAST, name
+          LIMIT ${input.limit} OFFSET ${offset}
+        `);
+        const count = await db.execute(sql`
+          SELECT COUNT(*)::int AS total
+          FROM spare_parts
+          WHERE tenant_id = ${ctx.tenantId}
+            AND is_active = true
+            AND (
+              ${input.search} = ''
+              OR name ILIKE ${`%${input.search}%`}
+              OR sku ILIKE ${`%${input.search}%`}
+              OR COALESCE(original_part_number, '') ILIKE ${`%${input.search}%`}
+              OR COALESCE(category, '') ILIKE ${`%${input.search}%`}
+            )
+        `);
+        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
       }),
   }),
 
   invoices: router({
-    list: publicProcedure
+    list: admittedTenantProcedure
       .input(
         z.object({
-          page: z.number().default(1),
-          limit: z.number().default(20),
-          search: z.string().default(""),
-          status: z.string().default(""),
+          page: z.number().int().min(1).default(1),
+          limit: z.number().int().min(1).max(100).default(20),
+          search: z.string().trim().max(120).default(""),
+          status: z.string().trim().max(32).default(""),
         }),
       )
-      .query(async ({ input }) => {
-        return await getInvoices(
-          input.page,
-          input.limit,
-          input.search,
-          input.status,
-        );
+      .query(async ({ ctx, input }) => {
+        const db = await getDb();
+        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        const offset = (input.page - 1) * input.limit;
+        const result = await db.execute(sql`
+          SELECT i.id, i.invoicenumber AS "invoiceNumber", i.customerid AS "customerId",
+                 i.amount, i.tax, i.status, i.duedate AS "dueDate",
+                 i.paidat AS "paidAt", i.createdat AS "createdAt",
+                 c.name AS "customerName"
+          FROM invoices i
+          LEFT JOIN customers c
+            ON c.id = i.customerid
+           AND c.tenant_id = i.tenant_id
+          WHERE i.tenant_id = ${ctx.tenantId}
+            AND (
+              ${input.search} = ''
+              OR i.invoicenumber ILIKE ${`%${input.search}%`}
+              OR COALESCE(c.name, '') ILIKE ${`%${input.search}%`}
+            )
+            AND (${input.status} = '' OR i.status = ${input.status})
+          ORDER BY i.createdat DESC
+          LIMIT ${input.limit} OFFSET ${offset}
+        `);
+        const count = await db.execute(sql`
+          SELECT COUNT(*)::int AS total
+          FROM invoices i
+          LEFT JOIN customers c
+            ON c.id = i.customerid
+           AND c.tenant_id = i.tenant_id
+          WHERE i.tenant_id = ${ctx.tenantId}
+            AND (
+              ${input.search} = ''
+              OR i.invoicenumber ILIKE ${`%${input.search}%`}
+              OR COALESCE(c.name, '') ILIKE ${`%${input.search}%`}
+            )
+            AND (${input.status} = '' OR i.status = ${input.status})
+        `);
+        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
       }),
   }),
 

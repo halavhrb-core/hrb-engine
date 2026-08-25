@@ -8,7 +8,7 @@ import psycopg
 def test_real_db_connection():
     """Opens a real connection to PostgreSQL and executes SELECT 1."""
     url = os.environ.get(
-        "DATABASE_URL",
+        "SYNC_DATABASE_URL",
         "postgresql://postgres:postgres@localhost:5432/hrb",
     )
     with psycopg.connect(url, connect_timeout=5) as conn:

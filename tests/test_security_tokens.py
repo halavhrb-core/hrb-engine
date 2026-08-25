@@ -3,7 +3,7 @@ from __future__ import annotations
 import unittest
 from datetime import timedelta
 
-from jose import jwt
+import jwt
 
 from app import security
 from app.config import settings

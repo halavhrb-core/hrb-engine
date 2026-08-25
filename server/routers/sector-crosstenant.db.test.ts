@@ -62,6 +62,19 @@ d("cross-tenant admission — logistics sector, real database", () => {
           plan = EXCLUDED.plan,
           is_active = true,
           settings = EXCLUDED.settings`);
+      await db.execute(sql`
+        INSERT INTO tenant_registrations (tenant_id, legal_name, verification_status, verified_at, verified_by)
+        VALUES (${t}, ${t}, 'VERIFIED', now(), 'logistics-isolation-test')
+        ON CONFLICT (tenant_id) DO UPDATE SET verification_status='VERIFIED', verified_at=now(), verified_by='logistics-isolation-test'`);
+      await db.execute(sql`
+        INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, activated_at)
+        VALUES (${t}, 'FULL_PLATFORM', 'ACTIVE', now())
+        ON CONFLICT (tenant_id) DO UPDATE SET status='ACTIVE', activated_at=now()`);
+      await db.execute(sql`
+        INSERT INTO legal_data_admissions
+          (tenant_id,status,isolation_revision,privacy_notice_version,dpa_version,retention_policy_version,incident_response_version,data_residency_reviewed,cross_border_processing,approved_by,approved_at,evidence)
+        VALUES (${t},'APPROVED','ISO-LOGISTICS-TEST','PN-TEST','DPA-TEST','RET-TEST','IR-TEST',true,false,'logistics-isolation-test',now(),'{}'::jsonb)
+        ON CONFLICT (tenant_id) DO UPDATE SET status='APPROVED',isolation_revision='ISO-LOGISTICS-TEST',privacy_notice_version='PN-TEST',dpa_version='DPA-TEST',retention_policy_version='RET-TEST',incident_response_version='IR-TEST',data_residency_reviewed=true,cross_border_processing=false,approved_by='logistics-isolation-test',approved_at=now()`);
     }
 
     for (const t of [TENANT_A, TENANT_B]) {
@@ -84,6 +97,11 @@ d("cross-tenant admission — logistics sector, real database", () => {
     if (!db) return;
     for (const { table, id } of created.reverse()) {
       await db.execute(sql`DELETE FROM ${sql.raw(table)} WHERE id = ${id}`);
+    }
+    for (const t of [TENANT_A, TENANT_B]) {
+      await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id = ${t}`);
+      await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${t}`);
+      await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id = ${t}`);
     }
   }, 60_000);
 

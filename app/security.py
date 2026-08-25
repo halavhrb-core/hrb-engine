@@ -2,7 +2,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
-from jose import JWTError, jwt
+import jwt
+from jwt import InvalidTokenError
 from passlib.context import CryptContext
 from passlib.exc import UnknownHashError
 
@@ -105,5 +106,5 @@ def decode_access_token(token: str) -> dict[str, Any] | None:
             return None
 
         return payload
-    except (JWTError, ValueError, TypeError):
+    except (InvalidTokenError, ValueError, TypeError):
         return None

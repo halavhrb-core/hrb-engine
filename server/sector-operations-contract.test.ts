@@ -19,7 +19,8 @@ describe("sector operational contracts", () => {
 
   it("serializes stock mutation and refuses negative stock", () => {
     expect(inventory).toContain("db.transaction");
-    expect(inventory).toContain("FOR UPDATE");
+    expect(inventory).toContain("quantity+${movementDelta}>=0");
+    expect(inventory).toContain("RETURNING (quantity-${movementDelta})");
     expect(inventory).toContain("INSUFFICIENT_STOCK");
   });
 

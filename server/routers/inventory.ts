@@ -161,17 +161,22 @@ export const inventoryRouter = router({
   moveStock: inventoryProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
     const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"DATABASE_UNAVAILABLE"});
     return db.transaction(async tx=>{
-      const current = input.sector === "inventory"
-        ? await tx.execute(sql`SELECT quantity::numeric AS quantity FROM inventory_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} FOR UPDATE`)
+      const movementDelta=delta(input.type,input.quantity);
+      const updated = input.sector === "inventory"
+        ? await tx.execute(sql`UPDATE inventory_items SET quantity=quantity+${movementDelta}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
         : input.sector === "spare_parts"
-          ? await tx.execute(sql`SELECT quantity::numeric AS quantity FROM spare_parts WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} FOR UPDATE`)
-          : await tx.execute(sql`SELECT quantity::numeric AS quantity FROM grocery_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} FOR UPDATE`);
-      if(current.rows.length!==1) throw new TRPCError({code:"NOT_FOUND",message:"ITEM_NOT_FOUND"});
-      const before=Number(current.rows[0].quantity??0); const after=before+delta(input.type,input.quantity);
-      if(after<0) throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
-      if(input.sector==="inventory") await tx.execute(sql`UPDATE inventory_items SET quantity=${after}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
-      if(input.sector==="spare_parts") await tx.execute(sql`UPDATE spare_parts SET quantity=${after}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
-      if(input.sector==="grocery") await tx.execute(sql`UPDATE grocery_items SET quantity=${after}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
+          ? await tx.execute(sql`UPDATE spare_parts SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
+          : await tx.execute(sql`UPDATE grocery_items SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`);
+      if(updated.rows.length!==1){
+        const existing = input.sector === "inventory"
+          ? await tx.execute(sql`SELECT 1 FROM inventory_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
+          : input.sector === "spare_parts"
+            ? await tx.execute(sql`SELECT 1 FROM spare_parts WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
+            : await tx.execute(sql`SELECT 1 FROM grocery_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
+        if(existing.rows.length!==1) throw new TRPCError({code:"NOT_FOUND",message:"ITEM_NOT_FOUND"});
+        throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
+      }
+      const before=Number(updated.rows[0].quantity_before??0); const after=Number(updated.rows[0].quantity_after??0);
       if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory')`);
       if(input.sector==="spare_parts") await tx.execute(sql`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
       if(input.sector==="grocery") await tx.execute(sql`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);

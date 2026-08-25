@@ -194,11 +194,11 @@ async function insertCanonicalRecord(
     const occurredAt = optionalNumber(payload.occurredAt, "occurredAt");
     if (occurredAt === null) throw new Error("REQUIRED_occurredAt");
     const tripId =
-      payload.tripId === undefined
+      payload.tripId === undefined || payload.tripId === null
         ? null
         : requireNonNegativeInteger(payload.tripId, "tripId");
     const shipmentId =
-      payload.shipmentId === undefined
+      payload.shipmentId === undefined || payload.shipmentId === null
         ? null
         : requireNonNegativeInteger(payload.shipmentId, "shipmentId");
     if (tripId !== null)
@@ -842,6 +842,15 @@ export const ingestionCoreRouter = router({
               code: "REQUIRED_FIELD_MISSING",
               field: rule.source_field,
             });
+            continue;
+          }
+          // An optional source field without a default is absent, not a null
+          // canonical value. Omitting it prevents nullable foreign references
+          // such as tripId/shipmentId from being coerced to numeric zero later.
+          if (
+            !rule.is_required &&
+            (rawValue === undefined || rawValue === null || rawValue === "")
+          ) {
             continue;
           }
           let value = rawValue;

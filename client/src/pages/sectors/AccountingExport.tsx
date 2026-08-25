@@ -1,4 +1,4 @@
-import { FileDown, FileSpreadsheet, FileText } from 'lucide-react';
+import { FileSpreadsheet, FileText } from 'lucide-react';
 
 interface ExportProps {
   ledgerData: any[];
@@ -7,11 +7,15 @@ interface ExportProps {
   summary: any;
 }
 
-function exportToExcel(ledgerData: any[], journalData: any[], expensesData: any[], summary: any) {
-  import('xlsx').then(XLSX => {
-    const wb = XLSX.utils.book_new();
+function csvCell(value: unknown): string {
+  const text = value === null || value === undefined ? '' : String(value);
+  // Spreadsheet applications treat these prefixes as formulas. Prefixing an
+  // apostrophe keeps exported tenant data inert when the CSV is opened.
+  const inert = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${inert.replace(/"/g, '""')}"`;
+}
 
-    // ورقة دفتر الأستاذ
+function exportToSpreadsheetCsv(ledgerData: any[], journalData: any[], expensesData: any[], summary: any) {
     const ledgerRows = [
       ['رقم القيد', 'التاريخ', 'الحساب', 'مدين', 'دائن', 'البيان'],
       ...(ledgerData ?? []).map((r: any) => [
@@ -19,10 +23,6 @@ function exportToExcel(ledgerData: any[], journalData: any[], expensesData: any[
         Number(r.debit) || 0, Number(r.credit) || 0, r.entry_desc
       ])
     ];
-    const wsLedger = XLSX.utils.aoa_to_sheet(ledgerRows);
-    XLSX.utils.book_append_sheet(wb, wsLedger, 'دفتر الأستاذ');
-
-    // ورقة القيود اليومية
     const journalRows = [
       ['رقم القيد', 'التاريخ', 'البيان', 'المرجع', 'الحالة', 'إجمالي المدين', 'إجمالي الدائن'],
       ...(journalData ?? []).map((r: any) => [
@@ -31,10 +31,6 @@ function exportToExcel(ledgerData: any[], journalData: any[], expensesData: any[
         Number(r.total_debit) || 0, Number(r.total_credit) || 0
       ])
     ];
-    const wsJournal = XLSX.utils.aoa_to_sheet(journalRows);
-    XLSX.utils.book_append_sheet(wb, wsJournal, 'القيود اليومية');
-
-    // ورقة المصروفات
     const expRows = [
       ['الفئة', 'النوع', 'المبلغ', 'البيان', 'المورد', 'التاريخ', 'الحالة'],
       ...(expensesData ?? []).map((r: any) => [
@@ -43,10 +39,6 @@ function exportToExcel(ledgerData: any[], journalData: any[], expensesData: any[
         r.status === 'approved' ? 'معتمد' : 'معلق'
       ])
     ];
-    const wsExp = XLSX.utils.aoa_to_sheet(expRows);
-    XLSX.utils.book_append_sheet(wb, wsExp, 'المصروفات');
-
-    // ورقة الملخص المالي
     const summaryRows = [
       ['البيان', 'القيمة (ر.س)'],
       ['إجمالي الإيرادات', summary?.totalRevenue ?? 0],
@@ -56,11 +48,27 @@ function exportToExcel(ledgerData: any[], journalData: any[], expensesData: any[
       ['إجمالي الالتزامات', summary?.totalLiabilities ?? 0],
       ['قيود معلقة', summary?.pendingEntries ?? 0],
     ];
-    const wsSummary = XLSX.utils.aoa_to_sheet(summaryRows);
-    XLSX.utils.book_append_sheet(wb, wsSummary, 'الملخص المالي');
-
-    XLSX.writeFile(wb, `HRB_Financial_Report_${new Date().toISOString().split('T')[0]}.xlsx`);
-  });
+    const sections: unknown[][] = [
+      ['دفتر الأستاذ'],
+      ...ledgerRows,
+      [],
+      ['القيود اليومية'],
+      ...journalRows,
+      [],
+      ['المصروفات'],
+      ...expRows,
+      [],
+      ['الملخص المالي'],
+      ...summaryRows,
+    ];
+    const csv = sections.map(row => row.map(csvCell).join(',')).join('\r\n');
+    const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `HRB_Financial_Report_${new Date().toISOString().split('T')[0]}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
 }
 
 function exportToPDF(ledgerData: any[], journalData: any[], summary: any) {
@@ -121,11 +129,11 @@ export function ExportButtons({ ledgerData, journalData, expensesData, summary }
   return (
     <div className="flex gap-2 flex-wrap">
       <button
-        onClick={() => exportToExcel(ledgerData, journalData, expensesData, summary)}
+        onClick={() => exportToSpreadsheetCsv(ledgerData, journalData, expensesData, summary)}
         className="flex items-center gap-2 bg-green-600 text-white rounded-lg px-3 py-2 text-sm font-medium active:scale-95 transition-transform hover:bg-green-700"
       >
         <FileSpreadsheet className="w-4 h-4" />
-        تصدير Excel
+        تصدير CSV آمن
       </button>
       <button
         onClick={() => exportToPDF(ledgerData, journalData, summary)}

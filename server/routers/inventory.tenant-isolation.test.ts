@@ -18,8 +18,9 @@ describe("tenant-safe sector operations", () => {
     expect(routerSource).toContain("ctx.tenantId");
   });
 
-  it("locks stock rows and rejects negative inventory", () => {
-    expect(routerSource).toContain("FOR UPDATE");
+  it("updates stock atomically and rejects negative inventory", () => {
+    expect(routerSource).toContain("quantity+${movementDelta}>=0");
+    expect(routerSource).toContain("RETURNING (quantity-${movementDelta})");
     expect(routerSource).toContain("INSUFFICIENT_STOCK");
     expect(routerSource).toContain("db.transaction");
   });

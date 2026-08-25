@@ -43,8 +43,7 @@ export const vehiclesRouter = router({
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select()
@@ -72,8 +71,7 @@ export const vehiclesRouter = router({
       isOwned: z.boolean().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       // insertId is a MySQL result property; PostgreSQL returns the row.
       const inserted = await db
@@ -104,8 +102,7 @@ export const vehiclesRouter = router({
       currentLng: z.number().min(-180).max(180).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const { id, currentLat, currentLng, ...rest } = input;
       // numeric columns are string-typed in Drizzle so coordinates and money never pass
@@ -126,8 +123,7 @@ export const vehiclesRouter = router({
   delete: fleetAdminProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       await db
         .update(vehicles)
@@ -137,8 +133,7 @@ export const vehiclesRouter = router({
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { total: 0, active: 0, maintenance: 0 };
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     const rows = await db
       .select({ status: vehicles.status, count: sql<number>`count(*)` })

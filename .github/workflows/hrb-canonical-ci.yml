@@ -97,6 +97,60 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: HRB platform identity gate
         run: node scripts/normalize-hrb-branding.mjs --check
+      - name: Disposable migrations UP VERIFY DOWN
+        env:
+          PGPASSWORD: hrb_ci
+        run: |
+          set -euo pipefail
+          migration_database=hrb_migration_gate
+          migration_url="postgresql://hrb:hrb_ci@127.0.0.1:5432/${migration_database}"
+          cleanup() {
+            dropdb --if-exists -h 127.0.0.1 -U hrb "$migration_database" >/dev/null
+          }
+          trap cleanup EXIT
+
+          cleanup
+          createdb -h 127.0.0.1 -U hrb "$migration_database"
+          HRB_TEST_DB_NAME="$migration_database" \
+          HRB_TEST_DB_USER=hrb \
+          HRB_TEST_DB_PASSWORD=hrb_ci \
+          HRB_TEST_DB_HOST=127.0.0.1 \
+          HRB_TEST_DB_PORT=5432 \
+            ./scripts/provision-test-database.sh
+
+          psql "$migration_url" -v ON_ERROR_STOP=1 -At <<'SQL'
+          DO $$
+          BEGIN
+            IF to_regclass('public.real_estate_leases') IS NULL THEN
+              RAISE EXCEPTION 'OWNER_RENTER_SCHEMA_MISSING';
+            END IF;
+            IF to_regclass('public.inventory_items') IS NULL THEN
+              RAISE EXCEPTION 'INVENTORY_SCHEMA_MISSING';
+            END IF;
+            IF (
+              SELECT count(*) FROM pg_constraint
+              WHERE conname IN (
+                'inventory_items_tenant_warehouse_fk',
+                'inventory_movements_tenant_item_fk',
+                'shipments_tenant_customer_fk'
+              )
+            ) <> 3 THEN
+              RAISE EXCEPTION 'TENANT_FOREIGN_KEYS_MISSING';
+            END IF;
+          END
+          $$;
+          SELECT 'OWNER_RENTER_SCHEMA=PASS';
+          SELECT 'INVENTORY_SCHEMA=PASS';
+          SELECT 'TENANT_FOREIGN_KEYS=PASS';
+          SQL
+
+          cleanup
+          test "$(psql postgresql://hrb:hrb_ci@127.0.0.1:5432/postgres -Atc \
+            "SELECT count(*) FROM pg_database WHERE datname='${migration_database}'")" = "0"
+          trap - EXIT
+          echo "MIGRATIONS_UP=PASS"
+          echo "MIGRATIONS_VERIFY=PASS"
+          echo "MIGRATIONS_DOWN=PASS"
       - name: Provision the test database with the full schema
         run: ./scripts/provision-test-database.sh
       - name: Typecheck

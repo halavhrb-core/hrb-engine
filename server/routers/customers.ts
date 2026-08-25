@@ -42,8 +42,7 @@ export const customersRouter = router({
 
   /** Minimal active-customer projection used by shipment creation. */
   shipmentOptions: logisticsProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return [];
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     return db
       .select({ id: customers.id, name: customers.name })
@@ -54,8 +53,7 @@ export const customersRouter = router({
   get: crmProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select()
@@ -68,6 +66,7 @@ export const customersRouter = router({
   create: crmProcedure
     .input(z.object({
       name: z.string().trim().min(1).max(255),
+      customerType: z.enum(["individual", "company"]).default("company"),
       commercialRegNo: z.string().trim().max(20).optional(),
       vatNumber: z.string().trim().max(20).optional(),
       contactName: z.string().trim().max(255).optional(),
@@ -79,13 +78,25 @@ export const customersRouter = router({
       paymentTermsDays: z.number().int().min(0).max(3650).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       // insertId is a MySQL result property; PostgreSQL returns the row.
       const inserted = await db
         .insert(customers)
-        .values({ ...input, tenantId })
+        .values({
+          tenantId,
+          name: input.name,
+          type: input.customerType,
+          commercialRegNo: input.commercialRegNo ?? null,
+          vatNumber: input.vatNumber ?? null,
+          contactName: input.contactName ?? null,
+          phone: input.phone ?? null,
+          email: input.email ?? null,
+          city: input.city ?? null,
+          address: input.address ?? null,
+          creditLimit: input.creditLimit === undefined ? "0" : String(input.creditLimit),
+          paymentTermsDays: input.paymentTermsDays ?? 0,
+        })
         .returning({ id: customers.id });
       const id = inserted[0]?.id;
       if (!id) {
@@ -101,26 +112,35 @@ export const customersRouter = router({
     .input(z.object({
       id: z.number().int().positive(),
       name: z.string().trim().min(1).max(255).optional(),
+      customerType: z.enum(["individual", "company"]).optional(),
+      commercialRegNo: z.string().trim().max(20).nullable().optional(),
+      vatNumber: z.string().trim().max(20).nullable().optional(),
+      contactName: z.string().trim().max(255).nullable().optional(),
       phone: z.string().trim().max(20).optional(),
       email: z.string().trim().email().max(320).optional(),
+      city: z.string().trim().max(100).nullable().optional(),
+      address: z.string().trim().max(2_000).nullable().optional(),
       status: z.enum(["active", "inactive", "blocked"]).optional(),
       creditLimit: z.number().nonnegative().optional(),
+      paymentTermsDays: z.number().int().min(0).max(3650).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
-      const { id, ...data } = input;
+      const { id, customerType, creditLimit, ...data } = input;
       await db
         .update(customers)
-        .set(data)
+        .set({
+          ...data,
+          ...(customerType === undefined ? {} : { type: customerType }),
+          ...(creditLimit === undefined ? {} : { creditLimit: String(creditLimit) }),
+        })
         .where(and(eq(customers.id, id), eq(customers.tenantId, tenantId)));
       return { success: true };
     }),
 
   stats: crmProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { total: 0, active: 0 };
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     const [totalRow] = await db
       .select({ count: sql<number>`count(*)` })

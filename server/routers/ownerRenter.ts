@@ -488,7 +488,10 @@ export const ownerRenterRouter = router({
           WHERE a.tenant_id=${ctx.tenantId}) AS overlapping_active_leases
     `);
     const row = result.rows[0] as Record<string, unknown>;
-    const failures = Object.values(row).reduce((sum, value) => sum + Number(value ?? 0), 0);
+    const failures = Object.values(row).reduce<number>(
+      (sum, value) => sum + Number(value ?? 0),
+      0,
+    );
     return { ...row, pass: failures === 0 };
   }),
 });

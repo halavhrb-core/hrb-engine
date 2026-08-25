@@ -21,7 +21,7 @@ import {
   systemContracts,
   drivers,
 } from "../drizzle/schema";
-import { eq, desc, and } from "drizzle-orm";
+import { eq, desc, and, sql } from "drizzle-orm";
 import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { accountingRouter } from "./routers/accounting";
 import { inventoryRouter } from "./routers/inventory";

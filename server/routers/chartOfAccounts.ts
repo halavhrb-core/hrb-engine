@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { eq, and, sql, desc } from 'drizzle-orm';
-import { router, protectedProcedure } from '../_core/trpc';
+import { admittedEnterpriseProcedure, router } from '../_core/trpc';
 import { getTenantFromUser, assertSameTenant } from '../_core/tenantGuard';
 import { generateCorrelationId } from '../_core/errorHandler';
 import { getDb } from '../db';
@@ -66,10 +66,12 @@ const SAUDI_TEMPLATE = [
 
 // ── Router ─────────────────────────────────────────────────────────────────
 
+const accountingProcedure = admittedEnterpriseProcedure('accounting', 'accounting');
+
 export const chartOfAccountsRouter = router({
 
   // قائمة الحسابات
-  list: protectedProcedure
+  list: accountingProcedure
     .input(z.object({
       search: z.string().default(''),
       account_type: z.enum(['asset', 'liability', 'equity', 'revenue', 'expense', 'all']).default('all'),
@@ -95,7 +97,7 @@ export const chartOfAccountsRouter = router({
     }),
 
   // إضافة حساب
-  create: protectedProcedure
+  create: accountingProcedure
     .input(z.object({
       code: z.string().min(1).max(20),
       name: z.string().min(1).max(120),
@@ -132,7 +134,7 @@ export const chartOfAccountsRouter = router({
     }),
 
   // أرشفة حساب (لا حذف — منع إذا عليه قيود)
-  archive: protectedProcedure
+  archive: accountingProcedure
     .input(z.object({ id: z.number() }))
     .mutation(async ({ input, ctx }) => {
       const db = await requireDb();
@@ -164,7 +166,7 @@ export const chartOfAccountsRouter = router({
     }),
 
   // تهيئة القالب السعودي (بموافقة صريحة — PostgreSQL transaction)
-  initSaudiTemplate: protectedProcedure
+  initSaudiTemplate: accountingProcedure
     .input(z.object({ confirmed: z.boolean(), preview: z.boolean().default(false) }))
     .mutation(async ({ input, ctx }) => {
       if (input.preview) {
@@ -222,7 +224,7 @@ export const chartOfAccountsRouter = router({
     }),
 
   // ميزان المراجعة (من بيانات القيود الحقيقية)
-  trialBalance: protectedProcedure.query(async ({ ctx }) => {
+  trialBalance: accountingProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
 
@@ -262,7 +264,7 @@ export const chartOfAccountsRouter = router({
   }),
 
   // إنشاء قيد محاسبي (PostgreSQL Transaction — Debit = Credit)
-  createJournalEntry: protectedProcedure
+  createJournalEntry: accountingProcedure
     .input(z.object({
       description: z.string().min(1).max(500),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
@@ -363,7 +365,7 @@ export const chartOfAccountsRouter = router({
     }),
 
   // قائمة القيود
-  listJournalEntries: protectedProcedure
+  listJournalEntries: accountingProcedure
     .input(z.object({ limit: z.number().default(50) }))
     .query(async ({ input, ctx }) => {
       const db = await requireDb();

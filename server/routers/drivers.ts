@@ -65,8 +65,7 @@ export const driversRouter = router({
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select()
@@ -87,8 +86,7 @@ export const driversRouter = router({
       assignedVehicleId: z.number().int().positive().optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
 
       if (input.assignedVehicleId) {
@@ -121,8 +119,7 @@ export const driversRouter = router({
       currentLng: z.number().min(-180).max(180).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const { id, ...data } = input;
 
@@ -138,8 +135,7 @@ export const driversRouter = router({
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { total: 0, available: 0, onTrip: 0 };
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     const rows = await db
       .select({ status: drivers.status, count: sql<number>`count(*)` })

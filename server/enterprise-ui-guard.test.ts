@@ -139,7 +139,7 @@ describe("enterprise production guards", () => {
     ];
 
     routerFiles.forEach(file => {
-      expect(source(file), file).toContain("enterpriseProcedure");
+      expect(source(file), file).toMatch(/(?:admittedEnterpriseProcedure|enterpriseProcedure)/);
     });
   });
 

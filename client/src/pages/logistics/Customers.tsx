@@ -3,12 +3,32 @@ import { Building2, Loader2, Plus, X } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { EmptyState } from "@/components/EmptyState";
 
-const initialForm = {
+type CustomerForm = {
+  name: string;
+  customerType: "company" | "individual";
+  commercialRegNo: string;
+  vatNumber: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  city: string;
+  address: string;
+  creditLimit: string;
+  paymentTermsDays: string;
+};
+
+const initialForm: CustomerForm = {
   name: "",
+  customerType: "company",
+  commercialRegNo: "",
+  vatNumber: "",
+  contactName: "",
   phone: "",
   email: "",
   city: "",
-  commercialRegNo: "",
+  address: "",
+  creditLimit: "",
+  paymentTermsDays: "",
 };
 
 export default function Customers() {
@@ -28,10 +48,16 @@ export default function Customers() {
     event.preventDefault();
     createMutation.mutate({
       name: form.name.trim(),
+      customerType: form.customerType,
+      commercialRegNo: form.commercialRegNo.trim() || undefined,
+      vatNumber: form.vatNumber.trim() || undefined,
+      contactName: form.contactName.trim() || undefined,
       phone: form.phone.trim() || undefined,
       email: form.email.trim() || undefined,
       city: form.city.trim() || undefined,
-      commercialRegNo: form.commercialRegNo.trim() || undefined,
+      address: form.address.trim() || undefined,
+      creditLimit: form.creditLimit === "" ? undefined : Number(form.creditLimit),
+      paymentTermsDays: form.paymentTermsDays === "" ? undefined : Number(form.paymentTermsDays),
     });
   };
 
@@ -92,6 +118,7 @@ export default function Customers() {
                 <th className="px-4 py-3 text-right font-medium text-gray-600">الجوال</th>
                 <th className="px-4 py-3 text-right font-medium text-gray-600">المدينة</th>
                 <th className="px-4 py-3 text-right font-medium text-gray-600">السجل التجاري</th>
+                <th className="px-4 py-3 text-right font-medium text-gray-600">الرقم الضريبي</th>
                 <th className="px-4 py-3 text-right font-medium text-gray-600">الحالة</th>
               </tr>
             </thead>
@@ -102,6 +129,7 @@ export default function Customers() {
                   <td className="px-4 py-3 font-mono text-xs">{customer.phone ?? "—"}</td>
                   <td className="px-4 py-3">{customer.city ?? "—"}</td>
                   <td className="px-4 py-3">{customer.commercialRegNo ?? "—"}</td>
+                  <td className="px-4 py-3 font-mono text-xs">{customer.vatNumber ?? "—"}</td>
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2 py-1 text-xs font-medium ${
                       customer.status === "active"
@@ -122,7 +150,7 @@ export default function Customers() {
 
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={() => setShowForm(false)}>
-          <div className="w-full max-w-md space-y-4 rounded-xl bg-white p-6" onClick={event => event.stopPropagation()}>
+          <div className="max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto rounded-xl bg-white p-6" onClick={event => event.stopPropagation()}>
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-bold">إضافة عميل</h2>
               <button type="button" onClick={() => setShowForm(false)} className="rounded p-1 hover:bg-gray-100" aria-label="إغلاق">
@@ -140,6 +168,28 @@ export default function Customers() {
                   maxLength={255}
                   required
                 />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="text-sm font-medium text-gray-700">نوع العميل</label>
+                  <select
+                    value={form.customerType}
+                    onChange={event => setForm(current => ({ ...current, customerType: event.target.value as CustomerForm["customerType"] }))}
+                    className="mt-1 w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                  >
+                    <option value="company">منشأة</option>
+                    <option value="individual">فرد</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">اسم جهة الاتصال</label>
+                  <input
+                    value={form.contactName}
+                    onChange={event => setForm(current => ({ ...current, contactName: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                    maxLength={255}
+                  />
+                </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
@@ -164,6 +214,28 @@ export default function Customers() {
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
+                  <label className="text-sm font-medium text-gray-700">الرقم الضريبي</label>
+                  <input
+                    value={form.vatNumber}
+                    onChange={event => setForm(current => ({ ...current, vatNumber: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border p-2 font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                    maxLength={20}
+                    dir="ltr"
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">السجل التجاري</label>
+                  <input
+                    value={form.commercialRegNo}
+                    onChange={event => setForm(current => ({ ...current, commercialRegNo: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border p-2 font-mono outline-none focus:ring-2 focus:ring-blue-500"
+                    maxLength={20}
+                    dir="ltr"
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
                   <label className="text-sm font-medium text-gray-700">المدينة</label>
                   <input
                     value={form.city}
@@ -173,12 +245,37 @@ export default function Customers() {
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-gray-700">السجل التجاري</label>
+                  <label className="text-sm font-medium text-gray-700">حد الائتمان (ر.س)</label>
                   <input
-                    value={form.commercialRegNo}
-                    onChange={event => setForm(current => ({ ...current, commercialRegNo: event.target.value }))}
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={form.creditLimit}
+                    onChange={event => setForm(current => ({ ...current, creditLimit: event.target.value }))}
                     className="mt-1 w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-blue-500"
-                    maxLength={20}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <label className="text-sm font-medium text-gray-700">العنوان</label>
+                  <input
+                    value={form.address}
+                    onChange={event => setForm(current => ({ ...current, address: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-blue-500"
+                    maxLength={2000}
+                  />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-700">مهلة السداد (يوم)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="3650"
+                    step="1"
+                    value={form.paymentTermsDays}
+                    onChange={event => setForm(current => ({ ...current, paymentTermsDays: event.target.value }))}
+                    className="mt-1 w-full rounded-lg border p-2 outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>

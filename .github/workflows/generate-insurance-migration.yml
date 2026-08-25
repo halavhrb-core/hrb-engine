@@ -1,28 +1,30 @@
-name: Generate Insurance Migration
+name: PostgreSQL Insurance Schema Guard
 
 on:
   # Manual only: generating and committing a migration is a write action.
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: insurance-migration-${{ github.ref }}
+  group: insurance-schema-guard-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  generate-and-verify:
-    if: github.actor != 'github-actions[bot]'
+  verify-canonical-schema:
+    # The former workflow generated MySQL artifacts on an obsolete delivery
+    # branch. Keep the manual entry point as a read-only PostgreSQL guard so an
+    # old bookmark cannot recreate an alternate database or branch path.
+    if: github.ref == 'refs/heads/hrb-phase3-orchestration'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - name: Checkout working branch
         uses: actions/checkout@v4
         with:
-          ref: refactor/enterprise-erp-layout
           fetch-depth: 0
-          persist-credentials: true
+          persist-credentials: false
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -38,18 +40,18 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Set safe insurance defaults in Drizzle schema
+      - name: Verify safe insurance defaults in canonical schema
         run: |
           node --input-type=module <<'NODE'
-          import { readFileSync, writeFileSync } from 'node:fs';
+          import { readFileSync } from 'node:fs';
 
           const path = 'drizzle/schema.ts';
-          let source = readFileSync(path, 'utf8');
-          const legacy = 'insuranceActive: boolean("insuranceActive").default(true),';
-          const safe = 'insuranceActive: boolean("insuranceActive").default(false),';
-
-          if (source.includes(legacy)) source = source.replace(legacy, safe);
-          if (!source.includes(safe)) {
+          const source = readFileSync(path, 'utf8');
+          const insuranceLine = source.split('\n').find(line => line.includes('insuranceActive:'));
+          if (!insuranceLine || insuranceLine.includes('.default(true)')) {
+            throw new Error('insuranceActive must not default true');
+          }
+          if (!insuranceLine.includes('.default(false)')) {
             throw new Error('Could not enforce insuranceActive default false');
           }
 
@@ -58,19 +60,10 @@ jobs:
             throw new Error('insurancePolicyRef must remain nullable with implicit DEFAULT NULL');
           }
 
-          writeFileSync(path, source);
           NODE
 
-      - name: Generate migration and snapshot with Drizzle Kit
-        env:
-          DATABASE_URL: mysql://root:root@127.0.0.1:3306/hrb_generation_only
-        run: pnpm exec drizzle-kit generate --name=insurance_defaults_off
-
-      - name: Verify generated migration files
-        run: |
-          git status --short drizzle
-          test -n "$(git status --porcelain -- drizzle/schema.ts drizzle)"
-          grep -R "insuranceActive" drizzle/*.sql
+      - name: PostgreSQL-only contract
+        run: node scripts/verify-postgresql-contract.mjs
 
       - name: TypeScript check
         run: pnpm check
@@ -81,14 +74,5 @@ jobs:
       - name: Production build
         run: pnpm build
 
-      - name: Commit generated Drizzle migration and snapshot
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add drizzle/schema.ts drizzle/*.sql drizzle/meta/*.json
-          if git diff --cached --quiet; then
-            echo "No migration changes to commit"
-            exit 0
-          fi
-          git commit -m "chore(db): generate insurance defaults migration"
-          git push origin HEAD:refactor/enterprise-erp-layout
+      - name: Prove the workflow is read-only
+        run: test -z "$(git status --porcelain)"

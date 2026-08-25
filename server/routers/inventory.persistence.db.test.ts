@@ -18,6 +18,7 @@ d("inventory transactional E2E and isolation — disposable PostgreSQL",()=>{
   it("creates warehouse/item and serializes stock movements without crossing tenants",async()=>{
     const {inventoryRouter}=await import("./inventory");const a=inventoryRouter.createCaller(ctx(A,9401) as never);const b=inventoryRouter.createCaller(ctx(B,9402) as never);
     const wh=await a.createWarehouse({name:"Acceptance Warehouse",code:"ACC-WH"});expect(wh?.id).toBeTruthy();
+    await expect(b.createItem({warehouseId:wh!.id,sku:"CROSS-TENANT-WH",name:"Cross Tenant Warehouse Item",quantity:1})).rejects.toThrow("WAREHOUSE_NOT_FOUND_IN_TENANT");
     const item=await a.createItem({warehouseId:wh!.id,sku:"ACC-SKU",name:"Acceptance Item",quantity:5,minQuantity:1,reorderPoint:2,unitCost:10,sellPrice:15,vatRate:15});expect(item?.id).toBeTruthy();
     expect((await a.listItems({warehouseId:wh!.id,search:"",lowStock:false,limit:100})).some((x:any)=>x.id===item!.id)).toBe(true);
     expect((await b.listItems({search:"",lowStock:false,limit:100})).some((x:any)=>x.id===item!.id)).toBe(false);

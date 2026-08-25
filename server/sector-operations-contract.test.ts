@@ -11,7 +11,7 @@ const workflows = readFileSync(resolve(root, "drizzle/0009_sector_workflows.sql"
 
 describe("sector operational contracts", () => {
   it("keeps sector routes behind tenant admission", () => {
-    expect(inventory).toContain("admittedTenantProcedure");
+    expect(inventory).toContain("admittedEnterpriseProcedure");
     expect(inventory).toContain("ctx.tenantId");
     expect(inventory).not.toMatch(/tenant_id\s*=\s*1/);
     expect(inventory).not.toContain("'default'");

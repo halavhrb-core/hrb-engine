@@ -45,12 +45,12 @@
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import { sql } from 'drizzle-orm';
-import { enterpriseProcedure, router } from '../_core/trpc';
+import { admittedEnterpriseProcedure, router } from '../_core/trpc';
 import { getDb } from '../db';
 import { invokeLLM } from '../_core/llm';
 import { resolveTenantId } from './_helpers';
 
-const accountingProcedure = enterpriseProcedure('accounting', 'accounting');
+const accountingProcedure = admittedEnterpriseProcedure('accounting', 'accounting');
 
 type Row = Record<string, unknown>;
 

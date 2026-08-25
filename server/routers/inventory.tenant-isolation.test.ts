@@ -14,7 +14,7 @@ describe("tenant-safe sector operations", () => {
   it("requires admitted tenant procedures for every exposed operation", () => {
     expect(routerSource).not.toContain("protectedProcedure");
     expect(routerSource).not.toContain("publicProcedure");
-    expect(routerSource).toContain("admittedTenantProcedure");
+    expect(routerSource).toContain("admittedEnterpriseProcedure");
     expect(routerSource).toContain("ctx.tenantId");
   });
 

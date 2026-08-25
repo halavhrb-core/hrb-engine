@@ -159,10 +159,10 @@ export type Employee = typeof employees.$inferSelect;
 // ── Customers ──
 export const customers = pgTable("customers", {
   id: integer("id").generatedAlwaysAsIdentity().primaryKey(),
-  name: varchar("name", { length: 100 }).notNull(),
+  name: varchar("name", { length: 255 }).notNull(),
   phone: varchar("phone", { length: 20 }),
   email: varchar("email", { length: 320 }),
-  city: varchar("city", { length: 50 }),
+  city: varchar("city", { length: 100 }),
   type: varchar("type", { length: 32, enum: ["individual", "company"] }).default("company").notNull(),
   totalOrders: integer("totalorders").default(0),
   // drizzle/0013_customer_status.sql. Required by customers.shipmentOptions,
@@ -180,8 +180,15 @@ export const customers = pgTable("customers", {
   // e-invoicing rules. Unique per tenant rather than globally: two organisations
   // may legitimately share a customer. See 0018.
   commercialRegNo: varchar("commercial_reg_no", { length: 20 }),
+  vatNumber: varchar("vat_number", { length: 20 }),
+  contactName: varchar("contact_name", { length: 255 }),
+  address: text("address"),
+  creditLimit: numeric("credit_limit", { precision: 14, scale: 2 }).default("0").notNull(),
+  paymentTermsDays: integer("payment_terms_days").default(0).notNull(),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
-});
+}, table => [
+  uniqueIndex("customers_tenant_id_id_uq").on(table.tenantId, table.id),
+]);
 export type Customer = typeof customers.$inferSelect;
 
 // Explicit account-to-customer relation for the external beneficiary portal.
@@ -278,7 +285,13 @@ export const shipments = pgTable("shipments", {
   piecesCount: integer("pieces_count"),
   price: numeric("price", { precision: 12, scale: 2 }),
   tenantId: varchar("tenant_id", { length: 64 }).default("default").notNull(),
-});
+}, table => [
+  foreignKey({
+    columns: [table.tenantId, table.customerId],
+    foreignColumns: [customers.tenantId, customers.id],
+    name: "shipments_tenant_customer_fk",
+  }).onDelete("restrict"),
+]);
 export type Shipment = typeof shipments.$inferSelect;
 
 // ── Trips ──
@@ -815,6 +828,7 @@ export const warehouses = pgTable("warehouses", {
 }, (table) => [
 	index("warehouses_tenant_active_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.isActive.asc().nullsLast().op("text_ops")),
 	uniqueIndex("warehouses_tenant_code_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.code.asc().nullsLast().op("text_ops")).where(sql`(code IS NOT NULL)`),
+	uniqueIndex("warehouses_tenant_id_id_uq").on(table.tenantId, table.id),
 ]);
 
 export const leaveRequests = pgTable("leave_requests", {
@@ -862,12 +876,13 @@ export const inventoryItems = pgTable("inventory_items", {
 	index("idx_inventory_items_tenant").using("btree", table.tenantId.asc().nullsLast().op("text_ops")),
 	uniqueIndex("inventory_items_tenant_barcode_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.barcode.asc().nullsLast().op("text_ops")).where(sql`(barcode IS NOT NULL)`),
 	uniqueIndex("inventory_items_tenant_sku_uq").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.sku.asc().nullsLast().op("text_ops")).where(sql`(sku IS NOT NULL)`),
+	uniqueIndex("inventory_items_tenant_id_id_uq").on(table.tenantId, table.id),
 	index("inventory_items_tenant_warehouse_idx").using("btree", table.tenantId.asc().nullsLast().op("text_ops"), table.warehouseId.asc().nullsLast().op("bool_ops"), table.isActive.asc().nullsLast().op("int4_ops")),
 	foreignKey({
-			columns: [table.warehouseId],
-			foreignColumns: [warehouses.id],
-			name: "inventory_items_warehouse_id_fkey"
-		}).onDelete("set null"),
+			columns: [table.tenantId, table.warehouseId],
+			foreignColumns: [warehouses.tenantId, warehouses.id],
+			name: "inventory_items_tenant_warehouse_fk"
+		}).onDelete("restrict"),
 ]);
 
 export const tenants = pgTable("tenants", {
@@ -1255,9 +1270,9 @@ export const inventoryMovements = pgTable("inventory_movements", {
 	index("idx_inventory_movements_item").using("btree", table.itemId.asc().nullsLast().op("int4_ops")),
 	index("inventory_movements_tenant_item_created_idx").using("btree", table.tenantId.asc().nullsLast().op("int4_ops"), table.itemId.asc().nullsLast().op("int4_ops"), table.createdAt.asc().nullsLast().op("text_ops")),
 	foreignKey({
-			columns: [table.itemId],
-			foreignColumns: [inventoryItems.id],
-			name: "inventory_movements_item_id_fkey"
+			columns: [table.tenantId, table.itemId],
+			foreignColumns: [inventoryItems.tenantId, inventoryItems.id],
+			name: "inventory_movements_tenant_item_fk"
 		}).onDelete("cascade"),
 ]);
 

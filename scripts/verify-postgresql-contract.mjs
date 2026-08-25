@@ -7,11 +7,12 @@ export const RULES = [
   { id: "DRIZZLE_MYSQL", pattern: /drizzle-orm\/mysql(?:2|-core)/g },
   { id: "MYSQL_SCHEMA", pattern: /\bmysql(?:Table|Enum|Schema|View)\b/g },
   { id: "MYSQL_DIALECT", pattern: /dialect\s*:\s*["']mysql["']/g },
+  { id: "MYSQL_URL", pattern: /mysql:\/\//g },
 ];
 
-const SOURCE_ROOTS = ["client", "server", "shared", "drizzle", "scripts"];
+const SOURCE_ROOTS = ["client", "server", "shared", "drizzle", "scripts", ".github/workflows"];
 const ROOT_FILES = ["package.json", "drizzle.config.ts"];
-const EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json"]);
+const EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ".yml", ".yaml"]);
 const IGNORED_DIRS = new Set(["node_modules", "dist", "coverage", ".git", "artifacts"]);
 
 function walk(path) {

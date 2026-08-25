@@ -81,8 +81,7 @@ export const shipmentsRouter = router({
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select()
@@ -112,8 +111,7 @@ export const shipmentsRouter = router({
       notes: z.string().trim().max(5_000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
 
       const customerRows = await db
@@ -202,8 +200,7 @@ export const shipmentsRouter = router({
       status: shipmentStatus,
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select({ status: shipments.status })
@@ -231,8 +228,7 @@ export const shipmentsRouter = router({
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { total: 0, inTransit: 0, delivered: 0, pending: 0 };
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     const rows = await db
       .select({ status: shipments.status, count: sql<number>`count(*)` })

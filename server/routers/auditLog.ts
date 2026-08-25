@@ -7,21 +7,19 @@
  */
 import { z } from "zod";
 import { sql } from "drizzle-orm";
-import { router, protectedProcedure } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { requireDb } from "./_pagination";
+
+const auditProcedure = admittedEnterpriseProcedure("admin", "admin");
 
 // Helper to run raw SQL with tenant scoping
 async function tenantQuery<T = Record<string, unknown>>(
   query: ReturnType<typeof sql>
 ): Promise<T[]> {
-  const db = await getDb();
-  if (!db) return [];
-  try {
-    const result = await db.execute(query);
-    return result.rows as T[];
-  } catch {
-    return [];
-  }
+  const db = requireDb(await getDb());
+  const result = await db.execute(query);
+  return result.rows as T[];
 }
 
 export const auditLogRouter = router({
@@ -29,7 +27,7 @@ export const auditLogRouter = router({
    * قراءة سجل النشاط مع فلترة وصفحات
    * يتطلب مصادقة — يعرض فقط سجلات المستأجر الحالي
    */
-  list: protectedProcedure
+  list: auditProcedure
     .input(
       z.object({
         page: z.number().min(1).default(1),
@@ -46,19 +44,6 @@ export const auditLogRouter = router({
       const { page, limit, action, entityType, actorId, dateFrom, dateTo } = params;
       const offset = (page - 1) * limit;
 
-      // Resolve tenant from authenticated user
-      const tenantId = (ctx.user as any)?.tenantId || "default";
-
-      // Build WHERE conditions
-      const conditions: string[] = [`tenant_id = '${tenantId}'`];
-      if (action) conditions.push(`action = '${action.replace(/'/g, "''")}'`);
-      if (entityType) conditions.push(`entity_type = '${entityType.replace(/'/g, "''")}'`);
-      if (actorId) conditions.push(`actor_id = '${actorId.replace(/'/g, "''")}'`);
-      if (dateFrom) conditions.push(`created_at >= '${dateFrom}'`);
-      if (dateTo) conditions.push(`created_at <= '${dateTo}'`);
-
-      const whereClause = conditions.join(" AND ");
-
       const data = await tenantQuery<{
         id: number;
         tenant_id: string;
@@ -71,17 +56,29 @@ export const auditLogRouter = router({
         ip_address: string | null;
         correlation_id: string | null;
         created_at: string;
-      }>(sql.raw(`
+      }>(sql`
         SELECT id, tenant_id, actor_id, action, entity_type, entity_id,
                old_value, new_value, ip_address, correlation_id, created_at
         FROM audit_trail
-        WHERE ${whereClause}
+        WHERE tenant_id = ${ctx.tenantId}
+          AND (${action ?? null}::text IS NULL OR action = ${action ?? null})
+          AND (${entityType ?? null}::text IS NULL OR entity_type = ${entityType ?? null})
+          AND (${actorId ?? null}::text IS NULL OR actor_id = ${actorId ?? null})
+          AND (${dateFrom ?? null}::timestamptz IS NULL OR created_at >= ${dateFrom ?? null}::timestamptz)
+          AND (${dateTo ?? null}::timestamptz IS NULL OR created_at <= ${dateTo ?? null}::timestamptz)
         ORDER BY created_at DESC
         LIMIT ${limit} OFFSET ${offset}
-      `));
+      `);
 
       const countResult = await tenantQuery<{ total: number }>(
-        sql.raw(`SELECT COUNT(*)::int as total FROM audit_trail WHERE ${whereClause}`)
+        sql`SELECT COUNT(*)::int as total
+            FROM audit_trail
+            WHERE tenant_id = ${ctx.tenantId}
+              AND (${action ?? null}::text IS NULL OR action = ${action ?? null})
+              AND (${entityType ?? null}::text IS NULL OR entity_type = ${entityType ?? null})
+              AND (${actorId ?? null}::text IS NULL OR actor_id = ${actorId ?? null})
+              AND (${dateFrom ?? null}::timestamptz IS NULL OR created_at >= ${dateFrom ?? null}::timestamptz)
+              AND (${dateTo ?? null}::timestamptz IS NULL OR created_at <= ${dateTo ?? null}::timestamptz)`
       );
       const total = countResult[0]?.total || 0;
 
@@ -108,19 +105,17 @@ export const auditLogRouter = router({
   /**
    * الحصول على الإحصائيات العامة لسجل النشاط
    */
-  stats: protectedProcedure.query(async ({ ctx }) => {
-    const tenantId = (ctx.user as any)?.tenantId || "default";
-
+  stats: auditProcedure.query(async ({ ctx }) => {
     const result = await tenantQuery<{
       total: number;
       today: number;
       actions: string;
-    }>(sql.raw(`
+    }>(sql`
       SELECT
-        (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = '${tenantId}') as total,
-        (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = '${tenantId}' AND created_at >= CURRENT_DATE) as today,
-        (SELECT COALESCE(json_agg(DISTINCT action), '[]')::text FROM audit_trail WHERE tenant_id = '${tenantId}') as actions
-    `));
+        (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = ${ctx.tenantId}) as total,
+        (SELECT COUNT(*)::int FROM audit_trail WHERE tenant_id = ${ctx.tenantId} AND created_at >= CURRENT_DATE) as today,
+        (SELECT COALESCE(json_agg(DISTINCT action), '[]')::text FROM audit_trail WHERE tenant_id = ${ctx.tenantId}) as actions
+    `);
 
     const row = result[0];
     return {
@@ -133,7 +128,7 @@ export const auditLogRouter = router({
   /**
    * كتابة سجل نشاط جديد (للاستخدام الداخلي من الخدمات الأخرى)
    */
-  write: protectedProcedure
+  write: auditProcedure
     .input(
       z.object({
         action: z.string().min(1).max(128),
@@ -144,20 +139,13 @@ export const auditLogRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const tenantId = (ctx.user as any)?.tenantId || "default";
       const actorId = ctx.user?.id?.toString() || ctx.user?.email || "unknown";
 
-      const db = await getDb();
-      if (!db) return { success: false, reason: "DATABASE_UNAVAILABLE" };
-
-      try {
-        await db.execute(sql`
-          INSERT INTO audit_trail (tenant_id, actor_id, action, entity_type, entity_id, old_value, new_value, created_at)
-          VALUES (${tenantId}, ${actorId}, ${input.action}, ${input.entityType || null}, ${input.entityId || null}, ${input.oldValue ? JSON.stringify(input.oldValue) : null}::jsonb, ${input.newValue ? JSON.stringify(input.newValue) : null}::jsonb, NOW())
-        `);
-        return { success: true };
-      } catch (error) {
-        return { success: false, reason: "WRITE_FAILED" };
-      }
+      const db = requireDb(await getDb());
+      await db.execute(sql`
+        INSERT INTO audit_trail (tenant_id, actor_id, action, entity_type, entity_id, old_value, new_value, created_at)
+        VALUES (${ctx.tenantId}, ${actorId}, ${input.action}, ${input.entityType || null}, ${input.entityId || null}, ${input.oldValue ? JSON.stringify(input.oldValue) : null}::jsonb, ${input.newValue ? JSON.stringify(input.newValue) : null}::jsonb, NOW())
+      `);
+      return { success: true };
     }),
 });

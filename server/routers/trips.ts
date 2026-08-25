@@ -74,8 +74,7 @@ export const tripsRouter = router({
   get: fleetProcedure
     .input(z.object({ id: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return null;
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const rows = await db
         .select()
@@ -100,8 +99,7 @@ export const tripsRouter = router({
       notes: z.string().trim().max(5_000).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
 
       const [vehicleRows, driverRows] = await Promise.all([
@@ -182,8 +180,7 @@ export const tripsRouter = router({
       status: tripStatus,
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const trip = await assertTripInTenant(db, tenantId, input.id);
 
@@ -215,8 +212,7 @@ export const tripsRouter = router({
       heading: z.number().min(0).max(360).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) throw new Error("Database unavailable");
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       const trip = await assertTripInTenant(db, tenantId, input.tripId);
 
@@ -242,8 +238,7 @@ export const tripsRouter = router({
   getTracking: trackingProcedure
     .input(z.object({ tripId: z.number().int().positive() }))
     .query(async ({ ctx, input }) => {
-      const db = await getDb();
-      if (!db) return [];
+      const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
       await assertTripInTenant(db, tenantId, input.tripId);
       // Scoped by tenant as well as trip: assertTripInTenant already proved the
@@ -260,8 +255,7 @@ export const tripsRouter = router({
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {
-    const db = await getDb();
-    if (!db) return { total: 0, inProgress: 0, completed: 0 };
+    const db = requireDb(await getDb());
     const tenantId = resolveTenantId(ctx.user);
     const rows = await db
       .select({ status: trips.status, count: sql<number>`count(*)` })

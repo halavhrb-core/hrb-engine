@@ -9,9 +9,9 @@ test("accepts PostgreSQL Drizzle configuration", () => {
 });
 
 test("detects every prohibited MySQL contract", () => {
-  const source = `import mysql from "mysql2/promise";\nimport { mysqlTable, mysqlEnum } from "drizzle-orm/mysql-core";\nconst config = { dialect: "mysql" };`;
+  const source = `import mysql from "mysql2/promise";\nimport { mysqlTable, mysqlEnum } from "drizzle-orm/mysql-core";\nconst config = { dialect: "mysql", url: "mysql://example.invalid/db" };`;
   const rules = new Set(inspectContent(source, "schema.ts").map(({ rule }) => rule));
-  assert.deepEqual(rules, new Set(["MYSQL_DRIVER", "DRIZZLE_MYSQL", "MYSQL_SCHEMA", "MYSQL_DIALECT"]));
+  assert.deepEqual(rules, new Set(["MYSQL_DRIVER", "DRIZZLE_MYSQL", "MYSQL_SCHEMA", "MYSQL_DIALECT", "MYSQL_URL"]));
 });
 
 test("does not flag prose containing the word MySQL", () => {

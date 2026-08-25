@@ -20,6 +20,8 @@ describe("real-data admission combines tenancy, legal gate, and RBAC", () => {
   });
 
   it.each([
+    ["accounting", "./routers/accounting.ts"],
+    ["chart of accounts", "./routers/chartOfAccounts.ts"],
     ["customers", "./routers/customers.ts"],
     ["inventory", "./routers/inventory.ts"],
     ["owner/renter", "./routers/ownerRenter.ts"],

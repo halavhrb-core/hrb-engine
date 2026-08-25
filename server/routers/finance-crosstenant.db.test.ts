@@ -25,8 +25,8 @@ const DB_URL = process.env.DATABASE_URL ?? "";
 const RUN = DB_URL.startsWith("postgres");
 const d = RUN ? describe : describe.skip;
 
-const TENANT_A = "burq-ghaith";
-const TENANT_B = "rival-logistics";
+const TENANT_A = "finance-isolation-a";
+const TENANT_B = "finance-isolation-b";
 
 /** Only the fields the routers read. Grants nothing the real context would not. */
 function callerFor(tenantId: string): { ctx: { user: User } } {
@@ -63,6 +63,19 @@ d("cross-tenant admission — finance and settings routers, real database", () =
         INSERT INTO tenants (id, name, plan, is_active)
         VALUES (${t}, ${t}, 'full_platform', true)
         ON CONFLICT (id) DO NOTHING`);
+      await db.execute(sql`
+        INSERT INTO tenant_registrations (tenant_id, legal_name, verification_status, verified_at, verified_by)
+        VALUES (${t}, ${t}, 'VERIFIED', now(), 'finance-isolation-test')
+        ON CONFLICT (tenant_id) DO UPDATE SET verification_status='VERIFIED', verified_at=now(), verified_by='finance-isolation-test'`);
+      await db.execute(sql`
+        INSERT INTO tenant_subscriptions (tenant_id, plan_code, status, activated_at)
+        VALUES (${t}, 'FULL_PLATFORM', 'ACTIVE', now())
+        ON CONFLICT (tenant_id) DO UPDATE SET status='ACTIVE', activated_at=now()`);
+      await db.execute(sql`
+        INSERT INTO legal_data_admissions
+          (tenant_id,status,isolation_revision,privacy_notice_version,dpa_version,retention_policy_version,incident_response_version,data_residency_reviewed,cross_border_processing,approved_by,approved_at,evidence)
+        VALUES (${t},'APPROVED','ISO-FINANCE-TEST','PN-TEST','DPA-TEST','RET-TEST','IR-TEST',true,false,'finance-isolation-test',now(),'{}'::jsonb)
+        ON CONFLICT (tenant_id) DO UPDATE SET status='APPROVED',isolation_revision='ISO-FINANCE-TEST',privacy_notice_version='PN-TEST',dpa_version='DPA-TEST',retention_policy_version='RET-TEST',incident_response_version='IR-TEST',data_residency_reviewed=true,cross_border_processing=false,approved_by='finance-isolation-test',approved_at=now()`);
     }
 
     for (const t of [TENANT_A, TENANT_B]) {
@@ -102,6 +115,12 @@ d("cross-tenant admission — finance and settings routers, real database", () =
     for (const id of ids("accounts")) await db.execute(sql`DELETE FROM accounts WHERE id = ${id}`);
     for (const id of ids("ai_providers")) await db.execute(sql`DELETE FROM ai_providers WHERE id = ${id}`);
     for (const id of ids("api_keys")) await db.execute(sql`DELETE FROM api_keys WHERE id = ${id}`);
+    for (const t of [TENANT_A, TENANT_B]) {
+      await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id = ${t}`);
+      await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id = ${t}`);
+      await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id = ${t}`);
+      await db.execute(sql`DELETE FROM tenants WHERE id = ${t}`);
+    }
   });
 
   it("chartOfAccounts.list returns only the caller's accounts", async () => {

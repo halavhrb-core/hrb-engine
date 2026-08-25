@@ -134,6 +134,7 @@ describe("business router protection", () => {
       // an organisation that has not subscribed to a module from reaching it —
       // identity alone is not entitlement.
       const gated =
+        source.includes("admittedEnterpriseProcedure") ||
         source.includes("enterpriseProcedure") ||
         source.includes("protectedProcedure");
       expect(gated, `${file} must use enterpriseProcedure or protectedProcedure`).toBe(true);

@@ -15,6 +15,9 @@ d("accounting integrity — real PostgreSQL", () => {
   beforeAll(async () => {
     const { getDb } = await import("../db"); db = await getDb(); if (!db) throw new Error('database unavailable');
     await db.execute(sql`INSERT INTO tenants (id,name,plan,is_active) VALUES (${TENANT},'Accounting Acceptance','full_platform',true) ON CONFLICT (id) DO NOTHING`);
+    await db.execute(sql`INSERT INTO tenant_registrations (tenant_id,legal_name,verification_status,verified_at,verified_by) VALUES (${TENANT},'Accounting Acceptance','VERIFIED',now(),'accounting-test') ON CONFLICT (tenant_id) DO UPDATE SET verification_status='VERIFIED',verified_at=now(),verified_by='accounting-test'`);
+    await db.execute(sql`INSERT INTO tenant_subscriptions (tenant_id,plan_code,status,activated_at) VALUES (${TENANT},'FULL_PLATFORM','ACTIVE',now()) ON CONFLICT (tenant_id) DO UPDATE SET status='ACTIVE',activated_at=now()`);
+    await db.execute(sql`INSERT INTO legal_data_admissions (tenant_id,status,isolation_revision,privacy_notice_version,dpa_version,retention_policy_version,incident_response_version,data_residency_reviewed,cross_border_processing,approved_by,approved_at,evidence) VALUES (${TENANT},'APPROVED','ISO-ACCOUNTING-TEST','PN-TEST','DPA-TEST','RET-TEST','IR-TEST',true,false,'accounting-test',now(),'{}'::jsonb) ON CONFLICT (tenant_id) DO UPDATE SET status='APPROVED',isolation_revision='ISO-ACCOUNTING-TEST',privacy_notice_version='PN-TEST',dpa_version='DPA-TEST',retention_policy_version='RET-TEST',incident_response_version='IR-TEST',data_residency_reviewed=true,cross_border_processing=false,approved_by='accounting-test',approved_at=now()`);
     const a = await db.execute(sql`INSERT INTO accounts (tenant_id,code,name,type,balance,is_active,created_at) VALUES (${TENANT},'1010','Cash','asset',0,true,${Date.now()}) RETURNING id`);
     const b = await db.execute(sql`INSERT INTO accounts (tenant_id,code,name,type,balance,is_active,created_at) VALUES (${TENANT},'4000','Revenue','revenue',0,true,${Date.now()}) RETURNING id`);
     debitId=Number((a.rows[0] as any).id); creditId=Number((b.rows[0] as any).id);
@@ -24,6 +27,9 @@ d("accounting integrity — real PostgreSQL", () => {
     await db.execute(sql`DELETE FROM journal_lines WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM journal_entries WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM accounts WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM tenants WHERE id=${TENANT}`);
   });
   it("creates an atomic balanced entry using authoritative account identity", async () => {

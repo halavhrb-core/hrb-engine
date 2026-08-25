@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { admittedTenantProcedure, platformOwnerProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, platformOwnerProcedure, router } from "../_core/trpc";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 
@@ -26,6 +26,8 @@ function conflict(message: string): never {
   throw new TRPCError({ code: "CONFLICT", message });
 }
 
+const ownerRenterProcedure = admittedEnterpriseProcedure("crm", "crm");
+
 const partyRole = z.enum(["OWNER", "RENTER"]);
 const partyType = z.enum(["INDIVIDUAL", "ORGANIZATION"]);
 const verificationSource = z.enum(["EJAR", "BUSINESS_PLATFORM", "MANUAL_REVIEW"]);
@@ -33,7 +35,7 @@ const usageType = z.enum(["RESIDENTIAL", "COMMERCIAL", "MIXED", "WAREHOUSE"]);
 const unitType = z.enum(["APARTMENT", "VILLA", "OFFICE", "SHOP", "WAREHOUSE", "OTHER"]);
 
 export const ownerRenterRouter = router({
-  readiness: admittedTenantProcedure.query(async ({ ctx }) => {
+  readiness: ownerRenterProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const result = await db.execute(sql`
       SELECT
@@ -46,7 +48,7 @@ export const ownerRenterRouter = router({
     return { tenantId: ctx.tenantId, ...(result.rows[0] as Record<string, unknown>) };
   }),
 
-  createParty: admittedTenantProcedure
+  createParty: ownerRenterProcedure
     .input(z.object({
       role: partyRole,
       type: partyType,
@@ -127,7 +129,7 @@ export const ownerRenterRouter = router({
       return updated.rows[0];
     }),
 
-  createProperty: admittedTenantProcedure
+  createProperty: ownerRenterProcedure
     .input(z.object({
       propertyRef: z.string().trim().min(1).max(64),
       name: z.string().trim().min(2).max(200),
@@ -168,7 +170,7 @@ export const ownerRenterRouter = router({
       }
     }),
 
-  createUnit: admittedTenantProcedure
+  createUnit: ownerRenterProcedure
     .input(z.object({
       propertyId: z.number().int().positive(),
       unitRef: z.string().trim().min(1).max(64),
@@ -203,7 +205,7 @@ export const ownerRenterRouter = router({
       return unit;
     }),
 
-  recordOwnership: admittedTenantProcedure
+  recordOwnership: ownerRenterProcedure
     .input(z.object({
       ownerPartyId: z.number().int().positive(),
       propertyId: z.number().int().positive(),
@@ -247,7 +249,7 @@ export const ownerRenterRouter = router({
       return ownership;
     }),
 
-  createLease: admittedTenantProcedure
+  createLease: ownerRenterProcedure
     .input(z.object({
       propertyId: z.number().int().positive(),
       unitId: z.number().int().positive(),
@@ -438,7 +440,7 @@ export const ownerRenterRouter = router({
       return lease;
     }),
 
-  snapshot: admittedTenantProcedure.query(async ({ ctx }) => {
+  snapshot: ownerRenterProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const result = await db.execute(sql`
       SELECT lease.id, lease.contract_ref_last4, lease.contract_source,
@@ -464,7 +466,7 @@ export const ownerRenterRouter = router({
     return result.rows;
   }),
 
-  reconcile: admittedTenantProcedure.query(async ({ ctx }) => {
+  reconcile: ownerRenterProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
     const result = await db.execute(sql`
       SELECT

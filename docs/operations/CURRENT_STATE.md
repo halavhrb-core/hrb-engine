@@ -1,5 +1,16 @@
 # Current state
 
+## Flexible Data Onboarding Engine — 2026-08-25
+
+- Extended the single canonical tenant, sector-template, inventory, supplier, warehouse, `intake_*`, reconciliation, audit and Legal Data Admission path with `CREATE_FROM_ZERO`, `GUIDED_STOCK_FILL`, and `SMART_MIGRATION_LAYER`. No second import engine, catalog, inventory store, database, domain, repository or branch was created.
+- Added global automotive-parts and grocery identity references while keeping all commercial data (quantity, cost, sell price, supplier, warehouse/bin and transactions) tenant-local. Matching is deterministic and conservative: `EXACT_MATCH`, `HIGH_CONFIDENCE`, `REVIEW_REQUIRED`, or `NO_MATCH`; ambiguity never auto-merges.
+- Added tenant-bound one-time migration passes, manifest/chunk hashes, ordered checkpoints, replay protection, object-reference abstraction and a mobile-first RTL start screen. The pass is upload-only and explicitly denies remote desktop, inbound access, shell access and browser/device browsing. Unconfigured object storage fails closed.
+- Added allowed canonical writers for local catalog binding, inventory/spare-part/grocery opening records, warehouse reference, supplier and price/cost evidence. Financial journals/payments remain fail-closed. Pre-apply rollback is auditable and non-destructive; post-apply reversal requires receipt review to protect pre-existing records.
+- Local verification: targeted flexible/onboarding/template tests 18/18 PASS; `pnpm check` PASS; `pnpm test` 547 passed with 83 explicit DB skips and 0 failures; `pnpm build` PASS; PostgreSQL-only contract PASS with 0 violations; `git diff --check` PASS.
+- `REAL_DATA_WRITES=0`. No production, HRB705, SSH, `hrbctl`, browser session, object storage, source-system credentials, external connector or real business data was used. `@electric-sql/pglite` and a disposable PostgreSQL `DATABASE_URL` were unavailable; no native 0042 UP/VERIFY/DOWN result is claimed, and that gate remains required before real-data admission.
+
+Detailed evidence: `docs/operations/evidence/FLEXIBLE_DATA_ONBOARDING_ENGINE_20260825.md`.
+
 ## Onboarding tenant-integrity closure — 2026-08-25
 
 - Reviewed the sector-template and zero-friction onboarding work already present at `44daefb6754f53b23051070b24a5691010ad12ba`; no feature or platform was rebuilt.

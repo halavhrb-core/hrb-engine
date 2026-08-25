@@ -1,7 +1,63 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T16:28:28Z",
+  "updated_at": "2026-08-25T20:42:40Z",
   "tasks": [
+    {
+      "task_id": "HRB-FLEXIBLE-DATA-ONBOARDING-20260825",
+      "parent_task_id": "HRB-ONBOARDING-TENANT-INTEGRITY-20260825",
+      "objective": "Extend the existing canonical tenant, catalog, intake, inventory, supplier, reconciliation and audit path with three equivalent flexible data-onboarding modes without real data or parallel infrastructure.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "1c0775ab5f954bde489269e87eeee0a2859d4fd6",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "Local source and synthetic test environment",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-flexible-data-onboarding-20260825",
+      "created_at": "2026-08-25T20:26:00Z",
+      "finished_at": "2026-08-25T20:42:40Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added one three-mode onboarding router and mobile-first RTL start route above the canonical tenant and intake core.",
+        "Added global automotive-parts and grocery identity references with tenant-only commercial bindings and conservative matching confidence states.",
+        "Added tenant-bound hashed one-time migration pass metadata, manifest/chunk checkpoint receipts, replay protection and a fail-closed object-reference abstraction.",
+        "Added admission/RBAC guarded writers for catalog binding, supplier, warehouse reference, local inventory/spare-part/grocery opening records and price/cost evidence; accounting journals/payments remain closed.",
+        "Passed TypeScript, 6 targeted flexible-onboarding tests, 547 full tests with 83 explicit DB skips, production build, PostgreSQL-only contract and diff check."
+      ],
+      "remaining_steps": [
+        "Run migration 0042 with disposable PostgreSQL UP/VERIFY/DOWN and synthetic database writer/reconciliation tests before real-data admission.",
+        "Configure and independently verify sovereign object storage before any browser upload or local-importer transfer is enabled.",
+        "Real-data transfer remains contingent on Legal Data Admission and approved operational authority."
+      ],
+      "blockers": [
+        "The environment has no configured disposable PostgreSQL DATABASE_URL and does not contain @electric-sql/pglite; native 0042 migration execution is not claimed.",
+        "No external storage, source-system credentials, production environment or real business data was supplied or used."
+      ],
+      "gate_results": {
+        "create_from_zero": "PASS_SOURCE_AND_SYNTHETIC_CONTRACT",
+        "guided_stock_fill": "PASS_SOURCE_AND_SYNTHETIC_CONTRACT",
+        "smart_migration_layer": "PASS_SOURCE_AND_SYNTHETIC_CONTRACT",
+        "one_time_migration_pass": "PASS_SOURCE_AND_SYNTHETIC_CONTRACT",
+        "matching": "PASS_CONSERVATIVE",
+        "tenant_isolation": "PASS_SOURCE_AND_COMPOSITE_FK",
+        "typecheck": "PASS",
+        "targeted_tests": "PASS 6",
+        "node_tests_local": "PASS 547; 83 explicit DB skips; 0 failures",
+        "production_build": "PASS",
+        "postgresql_contract": "PASS 0 violations",
+        "migration_0042_native_up_verify_down": "NOT_CLAIMED_ENVIRONMENT_GATE",
+        "real_data_writes": "0"
+      },
+      "evidence_links": [
+        "docs/architecture/FLEXIBLE_DATA_ONBOARDING_ENGINE.md",
+        "docs/operations/evidence/FLEXIBLE_DATA_ONBOARDING_ENGINE_20260825.md"
+      ],
+      "result": "The platform has one flexible entry surface and one tenant-bound core path. No external transfer, real upload or production write is claimed."
+    },
     {
       "task_id": "HRB-ONBOARDING-TENANT-INTEGRITY-20260825",
       "parent_task_id": "HRB-SECTOR-TEMPLATE-SETUP-ENGINE-20260825",

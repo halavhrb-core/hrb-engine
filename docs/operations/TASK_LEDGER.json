@@ -1,7 +1,57 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T21:18:03Z",
+  "updated_at": "2026-08-25T22:50:35Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",
+      "parent_task_id": "HRB-FLEXIBLE-DATA-SOURCE-CLOSURE-20260825",
+      "objective": "Add a tenant-bound owner handoff layer above source mirrors for read-only inventory, accounting and administration source authorization without passwords, device control, write-back or real data.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "d7f76d5e79c7448b48e42a34b01adf4a56893d11",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "No external provider configured; source-handoff layer only",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-owner-smart-read-layer-20260825",
+      "created_at": "2026-08-25T22:35:00Z",
+      "finished_at": "2026-08-25T22:50:35Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Reused business passports and source mirrors rather than creating a parallel connector or onboarding engine.",
+        "Added tenant/source-bound short-lived hashed handoffs with issue, list, revoke, consume and event audit paths.",
+        "Added guarded owner UX with no password input, no device control claim and no fake connector success.",
+        "Passed TypeScript, targeted contracts, full suite, build, PostgreSQL-only contract, 0043 static integrity and diff check."
+      ],
+      "remaining_steps": [
+        "Add a provider-specific official read-only adapter only after the owner selects a provider and supplies its documented authorization path.",
+        "Run migration 0043 and handoff state transitions against a disposable PostgreSQL fixture before real-data admission."
+      ],
+      "blockers": [
+        "NewPoint has no configured connector in the current session; no external read is claimed.",
+        "Legal Data Admission remains the permanent gate for any real owner data."
+      ],
+      "gate_results": {
+        "owner_handoff": "PASS_SOURCE_AND_SYNTHETIC",
+        "tenant_source_binding": "PASS_SOURCE_AND_COMPOSITE_FK",
+        "read_only_enforcement": "PASS",
+        "write_back": "OFF",
+        "password_collection": "ABSENT",
+        "connector_connection": "CONNECTOR_NOT_CONFIGURED_FAIL_CLOSED",
+        "targeted_tests": "PASS 19/19",
+        "full_tests": "PASS 551; 83 explicit DB skips; 0 failures",
+        "real_data_writes": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/OWNER_SMART_READ_LAYER_20260825.md",
+        "docs/architecture/OWNER_SMART_READ_LAYER.md"
+      ],
+      "result": "The owner handoff layer is active in source and deliberately fail-closed until a specific provider connector is approved and configured."
+    },
     {
       "task_id": "HRB-FLEXIBLE-DATA-SOURCE-CLOSURE-20260825",
       "parent_task_id": "HRB-FLEXIBLE-DATA-ONBOARDING-20260825",

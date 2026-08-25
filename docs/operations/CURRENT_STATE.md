@@ -1,5 +1,15 @@
 # Current state
 
+## Owner Smart Read Layer — 2026-08-25
+
+- Added a tenant-bound Owner Smart Read Layer above the existing business-passport, source-mirror, source-provenance, `intake_*`, audit, reconciliation and Legal Data Admission path; no parallel portal, engine, tenant store, database, domain, branch or repository was created.
+- A tenant administrator can issue a one-time, hashed, 5–60 minute, revocable owner source handoff for exactly one registered read-only source mirror and the declared `INVENTORY`, `ACCOUNTING`, and/or `ADMINISTRATION` domains. The new `/owner/connect-source` page is guarded by Settings RBAC and never collects provider passwords or presents remote-control access.
+- Consumption is intentionally fail-closed: absent a provider-specific approved adapter, it records `CONNECTOR_NOT_CONFIGURED`, not a connection. Write-back remains disabled and accounting journal/payment writes are absent from this layer. NewPoint has no configured connector in the current task configuration.
+- Verification: targeted tests 19/19 PASS; `pnpm check` PASS; full Vitest 551 passed with 83 explicit DB skips and 0 failures; build PASS; PostgreSQL-only contract PASS with 0 violations; `0043` static integrity PASS; diff check PASS.
+- `REAL_DATA_WRITES=0`. No production, HRB705, SSH, browser session, provider credential, owner account/device, object storage, NewPoint, external connector or real business data was used. Real data remains locked by Legal Data Admission; a real connector also requires provider-specific official documentation, least-privilege owner authorization, and disposable PostgreSQL synthetic evidence.
+
+Detailed evidence: `docs/operations/evidence/OWNER_SMART_READ_LAYER_20260825.md`.
+
 ## Flexible Data Onboarding source closure — 2026-08-25
 
 - Performed a no-rebuild closure review of the canonical flexible-onboarding, Ingestion Core, source/tenant evidence, migration `0042`, RBAC and `/onboarding/data`/`/setup/template` surfaces. No alternate engine, tenant store, database, branch, repository, domain, MySQL path, hard deletion, real data or external connector was added.

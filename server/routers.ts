@@ -48,6 +48,7 @@ import { ownerAdmissionRouter } from "./routers/ownerAdmission";
 import { ownerRenterRouter } from "./routers/ownerRenter";
 import { ingestionCoreRouter } from "./routers/ingestionCore";
 import { ownerExecutionBridgeRouter } from "./routers/ownerExecutionBridge";
+import { ownerSmartReadRouter } from "./routers/ownerSmartRead";
 import { decisionPulseRouter } from "./routers/decisionPulse";
 import { businessOnboardingRouter } from "./routers/businessOnboarding";
 import { sectorTemplateSetupRouter } from "./routers/sectorTemplateSetup";
@@ -146,6 +147,7 @@ export const appRouter = router({
   ownerAdmission: ownerAdmissionRouter,
   ownerRenter: ownerRenterRouter,
   ownerExecution: ownerExecutionBridgeRouter,
+  ownerSmartRead: ownerSmartReadRouter,
   decisionPulse: decisionPulseRouter,
   ingestion: ingestionCoreRouter,
   businessOnboarding: businessOnboardingRouter,

@@ -16,7 +16,10 @@ CREATE TABLE IF NOT EXISTS real_estate_parties (
   verification_status varchar(16) NOT NULL DEFAULT 'PENDING'
     CHECK (verification_status IN ('PENDING', 'VERIFIED', 'REJECTED', 'SUSPENDED')),
   verification_evidence_hash char(64)
-    CHECK (verification_evidence_hash ~ '^[0-9a-f]{64} varchar(16) NOT NULL DEFAULT 'ACTIVE'
+    CHECK (verification_evidence_hash ~ '^[0-9a-f]{64}$'),
+  verified_by integer,
+  verified_at timestamptz,
+  record_status varchar(16) NOT NULL DEFAULT 'ACTIVE'
     CHECK (record_status IN ('ACTIVE', 'ARCHIVED', 'DUPLICATE')),
   duplicate_of_id bigint,
   archived_at timestamptz,
@@ -27,8 +30,11 @@ CREATE TABLE IF NOT EXISTS real_estate_parties (
   CONSTRAINT real_estate_parties_tenant_identity_role_uq
     UNIQUE (tenant_id, party_role, identity_ref_hash),
   CONSTRAINT real_estate_parties_verification_ck CHECK (
-    (verification_status = 'VERIFIED' AND verification_evidence_hash IS NOT NULL AND verified_by IS NOT NULL AND verified_at IS NOT NULL)
-    OR (verification_status <> 'VERIFIED')
+    (verification_status = 'VERIFIED'
+      AND verification_evidence_hash IS NOT NULL
+      AND verified_by IS NOT NULL
+      AND verified_at IS NOT NULL)
+    OR verification_status <> 'VERIFIED'
   ),
   CONSTRAINT real_estate_parties_archive_ck CHECK (
     (record_status = 'ACTIVE' AND archived_at IS NULL AND duplicate_of_id IS NULL)
@@ -48,7 +54,8 @@ CREATE TABLE IF NOT EXISTS real_estate_properties (
   city varchar(100) NOT NULL,
   district varchar(120),
   national_address_short_code varchar(16),
-  usage_type varchar(24) NOT NULL CHECK (usage_type IN ('RESIDENTIAL', 'COMMERCIAL', 'MIXED', 'WAREHOUSE')),
+  usage_type varchar(24) NOT NULL
+    CHECK (usage_type IN ('RESIDENTIAL', 'COMMERCIAL', 'MIXED', 'WAREHOUSE')),
   record_status varchar(16) NOT NULL DEFAULT 'ACTIVE'
     CHECK (record_status IN ('ACTIVE', 'ARCHIVED', 'DUPLICATE')),
   duplicate_of_id bigint,
@@ -73,7 +80,8 @@ CREATE TABLE IF NOT EXISTS real_estate_units (
   tenant_id varchar(64) NOT NULL,
   property_id bigint NOT NULL,
   unit_ref varchar(64) NOT NULL CHECK (btrim(unit_ref) <> ''),
-  unit_type varchar(24) NOT NULL CHECK (unit_type IN ('APARTMENT', 'VILLA', 'OFFICE', 'SHOP', 'WAREHOUSE', 'OTHER')),
+  unit_type varchar(24) NOT NULL
+    CHECK (unit_type IN ('APARTMENT', 'VILLA', 'OFFICE', 'SHOP', 'WAREHOUSE', 'OTHER')),
   occupancy_status varchar(16) NOT NULL DEFAULT 'VACANT'
     CHECK (occupancy_status IN ('VACANT', 'OCCUPIED', 'RESERVED', 'INACTIVE')),
   record_status varchar(16) NOT NULL DEFAULT 'ACTIVE'
@@ -130,7 +138,10 @@ CREATE TABLE IF NOT EXISTS real_estate_leases (
   certification_status varchar(16) NOT NULL DEFAULT 'UNVERIFIED'
     CHECK (certification_status IN ('UNVERIFIED', 'PENDING', 'CERTIFIED', 'REJECTED', 'CANCELLED')),
   certification_evidence_hash char(64)
-    CHECK (certification_evidence_hash ~ '^[0-9a-f]{64} date NOT NULL,
+    CHECK (certification_evidence_hash ~ '^[0-9a-f]{64}$'),
+  certified_by integer,
+  certified_at timestamptz,
+  start_date date NOT NULL,
   end_date date NOT NULL,
   annual_rent numeric(14,2) NOT NULL CHECK (annual_rent >= 0),
   currency char(3) NOT NULL DEFAULT 'SAR' CHECK (currency = 'SAR'),

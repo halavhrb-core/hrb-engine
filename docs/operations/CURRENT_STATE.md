@@ -1,5 +1,15 @@
 # Current state
 
+## Manus final local verification — 2026-08-25
+
+- Verified the canonical Codex closure base `29f3f626aaa056302c510bbe0ee7a999ed2581b7` locally without production, HRB705, SSH, `hrbctl`, browser access, or real data.
+- Preserved the prior Manus security/governance surfaces and Codex closure work; targeted UI/navigation/governance tests passed 24/24.
+- Found one routed fake-readiness regression in `/insurance`: hardcoded policy, insurer, coverage, shipment, claim and browser-only OTP success appeared operational with no server integration. It is now replaced by the fail-closed `INSURANCE_INTEGRATION_NOT_CONFIGURED` boundary; no policy, OTP, shipment or claim is manufactured in the browser.
+- Full local verification after the repair: `pnpm check` PASS; `pnpm test` 522 passed, 79 explicitly database-skipped, 0 failed; `pnpm build` PASS.
+- `REAL_DATA_WRITES=0`. This does not claim insurer E2E, production deployment, legal certification, or removal of owner-managed external gates.
+
+Detailed evidence: `docs/operations/evidence/MANUS_FINAL_VERIFICATION_20260825.md`.
+
 ## Codex source closure for data admission — 2026-08-25
 
 - Canonical branch: `hrb-phase3-orchestration`.

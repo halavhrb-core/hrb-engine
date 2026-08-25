@@ -1,7 +1,56 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T13:30:00Z",
+  "updated_at": "2026-08-25T14:25:55Z",
   "tasks": [
+    {
+      "task_id": "HRB-MANUS-FINAL-VERIFICATION-20260825",
+      "parent_task_id": "HRB-REAL-DATA-ADMISSION-20260824",
+      "objective": "Run one local final verification on the canonical Codex closure and remove only a proven routed fake-readiness regression without real data or production access.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "29f3f626aaa056302c510bbe0ee7a999ed2581b7",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "Local source and test environment",
+      "status": "COMPLETED_LOCAL_VERIFICATION",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-manus-final-verification-20260825",
+      "created_at": "2026-08-25T14:00:00Z",
+      "finished_at": "2026-08-25T14:25:55Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Verified GitHub and local HEAD against the Codex closure base before modification.",
+        "Verified the preserved Manus governance surfaces and Codex fail-closed admission/RBAC/tenant controls.",
+        "Found the routed insurance page manufacturing policy, insurer, coverage, shipment, claim and browser-only OTP success without a server integration.",
+        "Replaced the insurance demo with the fail-closed INSURANCE_INTEGRATION_NOT_CONFIGURED boundary and added regression coverage.",
+        "Passed targeted UI/navigation/governance tests 24/24 and full local gates: TypeScript, 522 passing Vitest tests with 79 explicit DB skips, and production build."
+      ],
+      "remaining_steps": [
+        "External insurer connectivity, server-side verification provider and operational approval remain required before insurance activation or claims are enabled.",
+        "No real-data admission follows from this source-only verification; retain the documented legal and operational gates."
+      ],
+      "blockers": [
+        "Microsoft OAuth, Google Maps and optional AI integrations remain owner-managed external gates.",
+        "This round intentionally does not claim production, native PostgreSQL CI, HRB705, SSH or browser E2E evidence."
+      ],
+      "gate_results": {
+        "previous_manus_work_preserved": "PASS",
+        "codex_closure_preserved": "PASS",
+        "insurance_fake_readiness": "REPAIRED",
+        "typecheck": "PASS",
+        "node_tests_local": "PASS 522; 79 explicit DB skips; 0 failures",
+        "production_build": "PASS",
+        "real_data_writes": "0",
+        "production_access": "NOT_USED"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/MANUS_FINAL_VERIFICATION_20260825.md"
+      ],
+      "result": "A real routed browser-only insurance demo regression was removed. The route remains logistics-guarded and fail-closed until a verified tenant-scoped integration exists."
+    },
     {
       "task_id": "HRB-REAL-DATA-ADMISSION-20260824",
       "parent_task_id": "HRB-MMEEO-001-WIRING",

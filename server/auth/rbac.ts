@@ -22,6 +22,8 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/dashboard": "dashboard",
   "/subscriber": "dashboard",
   "/onboarding": "settings",
+  "/activation": "settings",
+  "/compliance/credentials": "settings",
   "/pricing": "admin",
   "/templates": "admin",
   "/logistics/customers": "fleet",

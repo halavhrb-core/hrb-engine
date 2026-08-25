@@ -27,6 +27,7 @@ const SECTORS = [
   "LOGISTICS",
   "MANUFACTURING",
   "AGRICULTURE",
+  "UNIVERSAL_ENTERPRISE",
 ] as const;
 const MAX_STAGE_RECORDS = 1_000;
 const MAX_PAYLOAD_BYTES = 256 * 1024;
@@ -134,6 +135,12 @@ async function insertCanonicalRecord(
   record: StagedCanonicalRecord,
 ): Promise<{ targetId: number; targetEntityType: string; created: boolean }> {
   const payload = record.normalized_payload ?? {};
+  if (contract.canonicalWrite.table === "staging_only") {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "CANONICAL_WRITE_NOT_CONFIGURED",
+    });
+  }
   if (contract.canonicalWrite.table === "spare_parts") {
     const sku = requireString(payload.sku, "sku").toUpperCase();
     const name = requireString(payload.name, "name");

@@ -18,6 +18,8 @@ const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
+const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
+const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
 const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
@@ -395,6 +397,8 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="settings" />}>
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
+            <Route path="activation" element={<ActivationJourneyPage />} />
+            <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

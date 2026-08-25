@@ -1,5 +1,15 @@
 # Current state
 
+## Zero-friction onboarding and smart integration — 2026-08-25
+
+- Extended the canonical HRB ENGINE tenant, admission, RBAC, `source_registry`, `intake_*`, and Smart Edge path; no second platform, branch, database, or import engine was created.
+- Added guarded `QUICK_LOGIN` / `EXPLORATION` / `REAL_BUSINESS_ACTIVATION` entry policy, 30-day same-tenant trial entitlement, tenant-scoped role templates, hashed business-prefill requests, expiring business-passport references, read-only source mirrors, universal staging-only intake contracts, and a compliance credential/expiry registry.
+- The new settings, activation, role, and compliance UX removes static company/compliance/connection claims and exposes loading, error, empty, legal-admission, and external-gate states. Generic canonical writes for universal entities fail closed with `CANONICAL_WRITE_NOT_CONFIGURED` until a dedicated tenant-safe writer exists.
+- Local verification: targeted onboarding tests 27/27 PASS; `pnpm check` PASS; `pnpm test` 531 passed with 79 explicit DB skips and 0 failures; `pnpm build` PASS; PostgreSQL-only contract PASS with 0 violations; `git diff --check` PASS.
+- `REAL_DATA_WRITES=0`. No production, HRB705, SSH, browser session, customer connector, provider credential, or external identity/registry/POS/GPS/camera/insurer path was used. Those integrations remain external gates and real-data admission still requires the existing legal/operational approval.
+
+Detailed evidence: `docs/operations/evidence/ZERO_FRICTION_ONBOARDING_20260825.md`.
+
 ## Manus final local verification — 2026-08-25
 
 - Verified the canonical Codex closure base `29f3f626aaa056302c510bbe0ee7a999ed2581b7` locally without production, HRB705, SSH, `hrbctl`, browser access, or real data.

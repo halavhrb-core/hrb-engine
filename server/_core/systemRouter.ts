@@ -19,10 +19,10 @@ import {
 const consentPurpose = z.enum(CONSENT_PURPOSES);
 
 function trialDays(): number {
-  const configured = Number.parseInt(process.env.HRB_TRIAL_DAYS ?? "90", 10);
-  return Number.isFinite(configured) && configured > 0 && configured <= 365
-    ? configured
-    : 90;
+  // A trial is an entitlement of the existing tenant, not a second tenant or
+  // database. Duration is fixed by the onboarding contract; it never bypasses
+  // the Legal Data Admission Gate.
+  return 30;
 }
 
 export const systemRouter = router({
@@ -40,6 +40,10 @@ export const systemRouter = router({
     afterTrial: "SUBSCRIPTION_REQUIRED",
     automaticCharge: false,
     realDataRequiresOfficialOrganizationOnboarding: true,
+    realDataAllowedOnlyAfterAdmissionGate: true,
+    separateTrialDatabase: false,
+    tenantMode: "LIVE" as const,
+    entryLevels: ["QUICK_LOGIN", "EXPLORATION", "REAL_BUSINESS_ACTIVATION"] as const,
     bankingAndZatcaExcludedFromPilot: true,
   })),
 

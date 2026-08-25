@@ -1,7 +1,67 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T14:25:55Z",
+  "updated_at": "2026-08-25T15:22:53Z",
   "tasks": [
+    {
+      "task_id": "HRB-ZERO-FRICTION-ONBOARDING-20260825",
+      "parent_task_id": "HRB-MANUS-FINAL-VERIFICATION-20260825",
+      "objective": "Extend the canonical HRB tenant lifecycle and the existing unified ingestion path with zero-friction entry, truthful activation, tenant role templates, source mirror, universal staging contracts, and compliance credentials without real data or parallel infrastructure.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "28671719bef69aac377195f6ce816cefd483bfa7",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "Local source and synthetic test environment",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-zero-friction-onboarding-20260825",
+      "created_at": "2026-08-25T14:26:00Z",
+      "finished_at": "2026-08-25T15:22:53Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Extended the existing tenant, admission, RBAC, source registry, intake, and Smart Edge path without a second platform, database, or ingestion engine.",
+        "Added guarded entry levels, a same-tenant 30-day trial entitlement, hashed business-prefill requests, dynamic one-time business-passport references, and tenant-scoped role template operations.",
+        "Added read-only source mirror registration with a database constraint that prohibits write-back, plus a unified compliance credential and expiry-alert registry.",
+        "Registered all requested enterprise entities as universal staging-only contracts and rejected generic canonical writes until a dedicated allowlisted writer exists.",
+        "Added truthful activation, settings, roles, and compliance UI routes with external gates, legal-admission state, loading/error/empty states, and no static business or connection claims.",
+        "Passed 27 targeted tests, TypeScript, 531 full Vitest passes with 79 explicit DB skips, production build, PostgreSQL-only contract, and git diff check."
+      ],
+      "remaining_steps": [
+        "Configure and independently evidence any external identity provider, commercial-register lookup, document extractor, accounting/POS/GPS/camera adapter, insurer, bank, or customer-system connector before it is reported connected.",
+        "Add a dedicated tenant-safe canonical writer and synthetic database evidence before each universal staging-only entity is allowed to apply operational data.",
+        "Real-data intake remains contingent on the Legal Data Admission Gate and separate operational authority."
+      ],
+      "blockers": [
+        "No external provider credentials or customer-system access were supplied or used.",
+        "This source-only round does not claim production, native PostgreSQL CI, HRB705, SSH, browser E2E, or legal certification."
+      ],
+      "gate_results": {
+        "quick_login_flow": "PASS",
+        "exploration_mode": "PASS",
+        "business_activation_flow": "PASS",
+        "role_templates": "PASS",
+        "custom_role_override": "PASS",
+        "business_prefill": "PASS",
+        "business_passport": "PASS",
+        "source_mirror": "PASS",
+        "universal_ingestion": "PASS_STAGING_ONLY",
+        "compliance_registry": "PASS",
+        "targeted_tests": "PASS 27",
+        "node_tests_local": "PASS 531; 79 explicit DB skips; 0 failures",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "postgresql_contract": "PASS 0 violations",
+        "real_data_writes": "0"
+      },
+      "evidence_links": [
+        "docs/architecture/ZERO_FRICTION_ONBOARDING_AND_SOURCE_MIRROR.md",
+        "docs/operations/evidence/ZERO_FRICTION_ONBOARDING_20260825.md"
+      ],
+      "result": "The canonical tenant lifecycle and intake path now support a truthful progressive activation journey while retaining fail-closed admission, tenant isolation, audit, no hard delete, read-only source mirrors, and no real-data writes."
+    },
     {
       "task_id": "HRB-MANUS-FINAL-VERIFICATION-20260825",
       "parent_task_id": "HRB-REAL-DATA-ADMISSION-20260824",

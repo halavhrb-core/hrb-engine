@@ -3,6 +3,7 @@ import { coldChainProfileContract, deliveryEvidenceContract, logisticsContract, 
 import { sparePartsContract } from './spare-parts.contract';
 import { manufacturingProductContract, productionBatchContract } from './manufacturing.contract';
 import { cropCycleContract, farmFieldContract } from './agriculture.contract';
+import { universalEnterpriseContracts } from './universal-enterprise.contract';
 import type { SectorCode, SectorDataContract } from './types';
 
 const contracts: Record<SectorCode, readonly SectorDataContract[]> = {
@@ -11,11 +12,14 @@ const contracts: Record<SectorCode, readonly SectorDataContract[]> = {
   LOGISTICS: [logisticsContract, tripEventContract, coldChainProfileContract, deliveryEvidenceContract],
   MANUFACTURING: [manufacturingProductContract, productionBatchContract],
   AGRICULTURE: [farmFieldContract, cropCycleContract],
+  UNIVERSAL_ENTERPRISE: universalEnterpriseContracts,
 };
 
 export { coldChainProfileContract, deliveryEvidenceContract, groceryContract, groceryPaymentContract, logisticsContract, sparePartsContract, tripEventContract, manufacturingProductContract, productionBatchContract, farmFieldContract, cropCycleContract };
+export { UNIVERSAL_ENTERPRISE_ENTITY_TYPES, universalEnterpriseContracts } from './universal-enterprise.contract';
 export { optionalFiniteNumber, optionalNumber, requireNonNegativeInteger, requireString } from './types';
 export type { CanonicalWrite, MappingRuleTemplate, SectorCode, SectorDataContract } from './types';
+export type { UniversalEnterpriseEntityType } from './universal-enterprise.contract';
 
 export function contractFor(sectorCode: SectorCode): SectorDataContract {
   return contracts[sectorCode][0]!;

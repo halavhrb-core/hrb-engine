@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-26T05:45:00Z",
+  "updated_at": "2026-08-26T06:30:00Z",
   "tasks": [
     {
       "task_id": "HRB-NATIVE-POSTGRESQL-CLOSURE-20260826",
@@ -9,11 +9,11 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "2c3b0364fc3d94480dcb081f1b227d915b647830",
-      "expected_sha": null,
-      "actual_sha": null,
+      "expected_sha": "b42d700b21c6bee9a8f2bb86741c9a9253bed86f",
+      "actual_sha": "b42d700b21c6bee9a8f2bb86741c9a9253bed86f",
       "assigned_executor": "Manus",
-      "connector": "No external connector used",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "connector": "GitHub safe-subset push; no external data connector used",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -29,11 +29,9 @@
         "Dropped the disposable hrb_test database and hrb role after verification."
       ],
       "remaining_steps": [
-        "Push the committed source evidence after GitHub authentication is restored.",
         "Configure the approved identity channel and a provider-specific read-only adapter before verified owner onboarding or any external data read."
       ],
       "blockers": [
-        "GitHub credential is invalid in this sandbox, blocking push and PR #7 updates.",
         "Approved identity channel and provider-specific read-only connector are unconfigured.",
         "Mobile viewport emulation remains unavailable for visual mobile evidence."
       ],
@@ -54,7 +52,7 @@
       "evidence_links": [
         "docs/operations/evidence/INDEPENDENT_GAP_HUNT_20260826.md"
       ],
-      "result": "Native PostgreSQL and synthetic data-path evidence is complete; no test database, user, role or real data remains."
+      "result": "Native PostgreSQL and synthetic data-path evidence is complete and was pushed in b42d700b21c6bee9a8f2bb86741c9a9253bed86f; no test database, user, role or real data remains."
     },
     {
       "task_id": "HRB-INDEPENDENT-GAP-HUNT-20260826",
@@ -63,11 +61,11 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "1e80cc8da718ff9041bc44c009de95d2e6b553d7",
-      "expected_sha": null,
-      "actual_sha": null,
+      "expected_sha": "b42d700b21c6bee9a8f2bb86741c9a9253bed86f",
+      "actual_sha": "b42d700b21c6bee9a8f2bb86741c9a9253bed86f",
       "assigned_executor": "Manus",
-      "connector": "No external connector used",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "connector": "GitHub safe-subset push; no external connector used",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -83,12 +81,10 @@
         "Ran targeted journeys, repaired contracts and complete quality gates."
       ],
       "remaining_steps": [
-        "Run 0042/0043 UP-VERIFY-DOWN and handoff state transitions on a disposable PostgreSQL database.",
         "Validate mobile visual behavior with an emulatable viewport.",
         "Configure the approved identity channel and a provider-specific read-only source adapter before verified owner onboarding or external reads."
       ],
       "blockers": [
-        "DATABASE_URL is unset in the sandbox; native PostgreSQL migration evidence is unavailable.",
         "Browser viewport emulation is unavailable; mobile visual evidence is unproven.",
         "No provider-specific connector is configured; owner smart read remains intentionally fail-closed."
       ],
@@ -111,7 +107,7 @@
       "evidence_links": [
         "docs/operations/evidence/INDEPENDENT_GAP_HUNT_20260826.md"
       ],
-      "result": "Independent local closure repaired a real PostgreSQL migration defect and a canonical branch auto-write race; external/native evidence remains correctly unproven."
+      "result": "Independent closure repaired a real PostgreSQL migration defect and a canonical branch auto-write race; native PostgreSQL evidence is now complete and the safe subset was pushed in b42d700b21c6bee9a8f2bb86741c9a9253bed86f. The separately preserved Workflow-file change remains deferred for missing workflows write permission."
     },
     {
       "task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",

@@ -5,6 +5,8 @@ const required = [
   "BEGIN;",
   "COMMIT;",
   "FOREIGN KEY (tenant_id, connection_id)",
+  "source_mirror_connections_tenant_connection_uq",
+  "owner_source_handoffs_tenant_handoff_uq",
   "token_hash char(64) NOT NULL UNIQUE",
   "ON DELETE RESTRICT",
   "requested_domains jsonb NOT NULL",

@@ -1,5 +1,16 @@
 # Current state
 
+## Independent gap hunt and closure — 2026-08-26
+
+- Independently opened the local application with the default browser and inspected the Arabic RTL landing, public agent selection, trial CTA, company/individual account selection, synthetic registration validation and explicit verified-registration block. Protected data-entry and sector routes remained protected when unauthenticated; no real user or customer data was entered.
+- Closed a native PostgreSQL migration defect missed by prior static evidence: `0043` referenced tenant-qualified foreign-key tuples without an explicit unique target. The migration now establishes `source_mirror_connections_tenant_connection_uq` and `owner_source_handoffs_tenant_handoff_uq` before dependent foreign keys, and the static gate/contract now enforce both.
+- Converted `hrb-brand-identity-cleanup.yml` from a push-triggered branch-writing normalizer into a read-only canonical verification gate. This prevents autonomous commits racing the branch’s existing verification and deployment cycle while preserving identity enforcement.
+- Independent validation: targeted sector/flexible/tenant/security journeys 61 passed with 20 explicit database skips; repaired smart-read contracts 19/19 passed; full Vitest 551 passed with 83 explicit DB skips and 0 failures; TypeScript, build, PostgreSQL-only contract, `0042`/`0043` static checks, branding gate and diff check all passed.
+- Native PostgreSQL is now proven in a disposable local PostgreSQL 16.15 environment: the canonical provisioner applied all migrations through `0043`, `0042`/`0043` tables and composite-FK indexes verified, 32 selected native database tests passed, a 25,000-record synthetic staged/reconcile/scoped-rollback volume journey passed, and the full suite with `DATABASE_URL` passed 639/639. The disposable database and role were dropped after verification.
+- Verified owner registration still requires the configured identity channel; the owner-smart-read connector remains fail-closed without a provider-specific approved connector. Mobile visual validation is unproven because default-browser viewport emulation was unavailable. GitHub credentials in the sandbox are invalid, so completed local commits remain pending push/PR evidence.
+
+Detailed evidence: `docs/operations/evidence/INDEPENDENT_GAP_HUNT_20260826.md`.
+
 ## Owner Smart Read Layer — 2026-08-25
 
 - Added a tenant-bound Owner Smart Read Layer above the existing business-passport, source-mirror, source-provenance, `intake_*`, audit, reconciliation and Legal Data Admission path; no parallel portal, engine, tenant store, database, domain, branch or repository was created.

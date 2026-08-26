@@ -9,6 +9,8 @@ describe("owner smart read layer contract", () => {
     const router = source("server/routers/ownerSmartRead.ts");
     expect(migration).toContain("token_hash char(64) NOT NULL UNIQUE");
     expect(migration).toContain("FOREIGN KEY (tenant_id, connection_id)");
+    expect(migration).toContain("source_mirror_connections_tenant_connection_uq");
+    expect(migration).toContain("owner_source_handoffs_tenant_handoff_uq");
     expect(migration).toContain("ON DELETE RESTRICT");
     expect(router).toContain("OWNER_SOURCE_HANDOFF_EXPIRED");
     expect(router).toContain("status='CONSUMED'");

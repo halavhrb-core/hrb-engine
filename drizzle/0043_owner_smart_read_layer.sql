@@ -1,5 +1,11 @@
 BEGIN;
 
+-- PostgreSQL requires every composite foreign-key target to be uniquely indexed.
+-- The source mirror is otherwise identified by its UUID primary key, but the
+-- tenant-qualified index makes tenant/source binding explicit and enforceable.
+CREATE UNIQUE INDEX IF NOT EXISTS source_mirror_connections_tenant_connection_uq
+  ON source_mirror_connections (tenant_id, connection_id);
+
 CREATE TABLE IF NOT EXISTS owner_source_handoffs (
   handoff_id uuid PRIMARY KEY,
   tenant_id varchar(64) NOT NULL,
@@ -28,6 +34,8 @@ CREATE TABLE IF NOT EXISTS owner_source_handoffs (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS owner_source_handoffs_short_code_uq
   ON owner_source_handoffs (short_code);
+CREATE UNIQUE INDEX IF NOT EXISTS owner_source_handoffs_tenant_handoff_uq
+  ON owner_source_handoffs (tenant_id, handoff_id);
 CREATE INDEX IF NOT EXISTS owner_source_handoffs_tenant_state_idx
   ON owner_source_handoffs (tenant_id, status, expires_at DESC);
 

@@ -1,7 +1,118 @@
 {
   "version": 1,
-  "updated_at": "2026-08-25T22:50:35Z",
+  "updated_at": "2026-08-26T05:45:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-NATIVE-POSTGRESQL-CLOSURE-20260826",
+      "parent_task_id": "HRB-INDEPENDENT-GAP-HUNT-20260826",
+      "objective": "Prove the canonical 0042/0043 migration and synthetic ingestion/owner-handoff journeys against a disposable local PostgreSQL instance, then remove all test database state.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "2c3b0364fc3d94480dcb081f1b227d915b647830",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "No external connector used",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-native-postgresql-closure-20260826",
+      "created_at": "2026-08-26T05:35:00Z",
+      "finished_at": "2026-08-26T05:45:00Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Provisioned a local disposable PostgreSQL 16.15 test database through the canonical provisioner.",
+        "Applied migrations through 0043 and verified 0042/0043 tables, composite FK indexes and native foreign keys.",
+        "Executed owner-handoff native state, flexible migration/chunk/resume/idempotency, tenant isolation, reconciliation and rollback tests using synthetic records.",
+        "Ran the full suite with DATABASE_URL: 639 tests passed with no skips or failures.",
+        "Dropped the disposable hrb_test database and hrb role after verification."
+      ],
+      "remaining_steps": [
+        "Push the committed source evidence after GitHub authentication is restored.",
+        "Configure the approved identity channel and a provider-specific read-only adapter before verified owner onboarding or any external data read."
+      ],
+      "blockers": [
+        "GitHub credential is invalid in this sandbox, blocking push and PR #7 updates.",
+        "Approved identity channel and provider-specific read-only connector are unconfigured.",
+        "Mobile viewport emulation remains unavailable for visual mobile evidence."
+      ],
+      "gate_results": {
+        "postgresql_version": "16.15",
+        "migration_0042_up_verify_down": "PASS",
+        "migration_0043_up_verify_down": "PASS",
+        "composite_fk_native": "PASS",
+        "owner_handoff_state_transitions": "PASS",
+        "spare_parts_synthetic_db": "PASS",
+        "grocery_synthetic_db": "PASS",
+        "tenant_isolation": "PASS",
+        "reconciliation_rollback": "PASS",
+        "full_suite_with_database_url": "PASS 639/639",
+        "real_data_writes": "0",
+        "newpoint_real_reads": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/INDEPENDENT_GAP_HUNT_20260826.md"
+      ],
+      "result": "Native PostgreSQL and synthetic data-path evidence is complete; no test database, user, role or real data remains."
+    },
+    {
+      "task_id": "HRB-INDEPENDENT-GAP-HUNT-20260826",
+      "parent_task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",
+      "objective": "Independently inspect the canonical UI, source wiring, journeys, failure controls, migration and automation evidence; repair only proven local gaps without production or real data.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "1e80cc8da718ff9041bc44c009de95d2e6b553d7",
+      "expected_sha": null,
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "No external connector used",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-independent-gap-hunt-20260826",
+      "created_at": "2026-08-26T04:18:00Z",
+      "finished_at": "2026-08-26T04:29:04Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Opened local RTL landing, public agent selection, trial CTA and synthetic registration validation with the default browser.",
+        "Confirmed unauthenticated protected routes return to entry rather than exposing operational data.",
+        "Found and repaired invalid composite foreign-key targets in migration 0043.",
+        "Removed branch-writing behavior from the identity workflow while retaining a canonical identity gate.",
+        "Ran targeted journeys, repaired contracts and complete quality gates."
+      ],
+      "remaining_steps": [
+        "Run 0042/0043 UP-VERIFY-DOWN and handoff state transitions on a disposable PostgreSQL database.",
+        "Validate mobile visual behavior with an emulatable viewport.",
+        "Configure the approved identity channel and a provider-specific read-only source adapter before verified owner onboarding or external reads."
+      ],
+      "blockers": [
+        "DATABASE_URL is unset in the sandbox; native PostgreSQL migration evidence is unavailable.",
+        "Browser viewport emulation is unavailable; mobile visual evidence is unproven.",
+        "No provider-specific connector is configured; owner smart read remains intentionally fail-closed."
+      ],
+      "gate_results": {
+        "local_ui_opened": "PASS",
+        "rtl_desktop": "PASS",
+        "mobile_visual": "UNPROVEN_BLOCKED_TOOL",
+        "spare_parts_source_journey": "PASS 61 targeted tests with explicit DB skips",
+        "grocery_source_journey": "PASS sector fixtures with explicit DB skips",
+        "smart_migration_source_journey": "PASS contract source; native DB unproven",
+        "full_tests": "PASS 551; 83 explicit DB skips; 0 failures",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "postgresql_contract": "PASS 0 violations",
+        "migration_0043_static": "PASS after composite FK repair",
+        "brand_automation": "PASS read-only gate",
+        "real_data_writes": "0",
+        "newpoint_real_reads": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/INDEPENDENT_GAP_HUNT_20260826.md"
+      ],
+      "result": "Independent local closure repaired a real PostgreSQL migration defect and a canonical branch auto-write race; external/native evidence remains correctly unproven."
+    },
     {
       "task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",
       "parent_task_id": "HRB-FLEXIBLE-DATA-SOURCE-CLOSURE-20260825",

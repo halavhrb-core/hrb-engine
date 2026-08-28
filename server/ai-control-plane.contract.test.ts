@@ -28,6 +28,16 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(source).toContain("request_kind");
   });
 
+  it("uses the encrypted tenant provider registry as the canonical secret source", () => {
+    const source = read("server/_core/aiProviderAdapter.ts");
+
+    expect(source).toContain('import { decryptSecret } from "./secretCrypto"');
+    expect(source).toContain("api_key_encrypted");
+    expect(source).toContain('source: "tenant_registry"');
+    expect(source).toContain('process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"');
+    expect(source).toContain('source: "legacy_env"');
+  });
+
   it("keeps control-plane status owner-only and secret-free", () => {
     const source = read("server/_core/systemRouter.ts");
 

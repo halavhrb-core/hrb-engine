@@ -1,6 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
-import { BadgeCheck, ClipboardList, LockKeyhole, ReceiptText, ShieldCheck, Store, WalletCards } from "lucide-react";
+import { ClipboardList, LockKeyhole, ShieldCheck, WalletCards } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import RetailClosurePanel from "./RetailClosurePanel";
 
 const operationalRoles = {
   BRANCH_OPERATOR: { label: "قائد تشغيل فرع", actions: ["BRANCH_OPERATIONS_READ"] },
@@ -61,6 +62,8 @@ export default function RetailOperationsPage() {
 
   return <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6" dir="rtl">
     <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">تشغيل السوبرماركت المقيد</p><h1 className="mt-2 text-2xl font-black md:text-3xl">شاشة اختصاصك فقط</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">لا يرى الكاشير محاسبة المالك، ولا يرى مدير الموقع قرارات المالك، ولا تُنفذ أي دفعة أو ربط مصدر من هذه الشاشة.</p></header>
+
+    <RetailClosurePanel owner={owner} />
 
     <section className="grid gap-4 md:grid-cols-3">{(workspace.data ?? []).map((scope: any) => <Card key={scope.scope_id} title={scope.role_key}><p className="mt-2 text-sm leading-6 text-muted-foreground">فرع: {scope.branch_id ?? "مركزي"} · مخزن: {scope.warehouse_id ?? "غير محدد"} · صندوق: {scope.cash_drawer_ref ?? "غير محدد"}</p><p className="mt-2 text-xs text-muted-foreground">تنتهي الصلاحية: {scope.expires_at ? new Date(scope.expires_at).toLocaleString("ar-SA") : "غير محددة"}</p></Card>)}</section>
 

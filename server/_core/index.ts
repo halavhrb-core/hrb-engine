@@ -7,12 +7,11 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
-// Recovered from the phase3 line: Microsoft OAuth HTTP routes, owner password
-// login, release/version endpoint, and the sanitising error middleware.
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerReleaseRoutes } from "./release";
 import { registerSmartEdgeRoutes } from "../smartEdge/routes";
+import { registerRetailPartnerRoutes } from "../retailPartnerApi";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -34,9 +33,7 @@ function isPortAvailable(port: number): Promise<boolean> {
 
 async function findAvailablePort(startPort: number = 3000): Promise<number> {
   for (let port = startPort; port < startPort + 20; port++) {
-    if (await isPortAvailable(port)) {
-      return port;
-    }
+    if (await isPortAvailable(port)) return port;
   }
   throw new Error(`No available port found starting from ${startPort}`);
 }
@@ -44,7 +41,6 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
-  // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
@@ -53,18 +49,17 @@ async function startServer() {
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
-  // Mounted alongside the providers so reaching the platform never depends
-  // solely on an external identity service the platform does not control.
   registerPasswordLoginRoutes(app);
 
-  // HRB Auth API (OAuth callbacks, OTP, sessions, RBAC)
   app.use("/api/auth", authRouter);
-
-  // Integrations status API
   app.use("/api/integrations", integrationsRouter);
 
-  // Bearer tokens are not an accepted production credential for tRPC: sessions
-  // are cookie-bound so a leaked header cannot stand in for an admitted tenant.
+  // External companies and developers use HRB-issued partner keys here. This
+  // route is intentionally separate from tRPC session auth and from provider
+  // credentials such as SHAMEL/POS/NVR keys. The partner router enforces
+  // tenant-scoped scopes, PostgreSQL rate accounting and Legal Data Admission.
+  registerRetailPartnerRoutes(app);
+
   app.use("/api/trpc", (req, _res, next) => {
     if (
       process.env.NODE_ENV === "production" &&
@@ -75,7 +70,6 @@ async function startServer() {
     next();
   });
 
-  // tRPC API
   app.use(
     "/api/trpc",
     createExpressMiddleware({
@@ -95,7 +89,6 @@ async function startServer() {
 
   app.use(hrbErrorMiddleware);
 
-  // development mode uses Vite, production mode uses static files
   if (process.env.NODE_ENV === "development") {
     await setupVite(app, server);
   } else {
@@ -105,9 +98,7 @@ async function startServer() {
   const preferredPort = Number.parseInt(process.env.PORT || "3000", 10);
   const port = await findAvailablePort(preferredPort);
 
-  if (port !== preferredPort) {
-    console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
-  }
+  if (port !== preferredPort) console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
 
   server.listen(port, () => {
     console.log(`HRB server listening on http://localhost:${port}/`);

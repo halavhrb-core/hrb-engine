@@ -63,14 +63,14 @@ export const operationalEventsRouter = router({
       return { profileId, state: "PENDING_APPROVAL" as const, readOnly: true as const, writeBackEnabled: false as const };
     }),
 
+  // Kept as an explicit fail-closed compatibility boundary.  A profile can now
+  // become ACTIVE only through retailConnectorContracts.approveReadOnly, after
+  // provider documentation, synthetic evidence and owner approval are recorded.
   activateProfile: admittedEnterpriseProcedure("integrations", "integrations")
     .input(z.object({ profileId: z.string().uuid() }))
-    .mutation(async ({ ctx, input }) => {
-      const actor = requireBusinessAdmin(ctx); const db = await dbOrThrow();
-      const changed = await db.execute(sql`UPDATE operational_source_profiles SET state='ACTIVE',updated_at=now() WHERE tenant_id=${ctx.tenantId} AND profile_id=${input.profileId} AND state='PENDING_APPROVAL' AND disabled_at IS NULL RETURNING profile_id`);
-      if (!(changed.rows[0] as { profile_id?: string } | undefined)?.profile_id) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "SOURCE_PROFILE_NOT_PENDING" });
-      await audit(db, ctx.tenantId, "SOURCE_PROFILE_ACTIVATED", actor.id, {}, input.profileId);
-      return { profileId: input.profileId, state: "ACTIVE" as const };
+    .mutation(async ({ ctx }) => {
+      requireBusinessAdmin(ctx);
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "OWNER_CONNECTOR_CONTRACT_REQUIRED" });
     }),
 
   listProfiles: admittedEnterpriseProcedure("integrations", "integrations").query(async ({ ctx }) => {

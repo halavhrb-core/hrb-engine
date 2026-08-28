@@ -106,6 +106,7 @@ async function accessForUser(
   role: string,
   tenantRef?: string | null,
   userId?: number,
+  tenantRole?: string | null,
 ): Promise<{
   role: string;
   permissions: string[];
@@ -113,9 +114,10 @@ async function accessForUser(
   shell: "PLATFORM_OWNER" | "TENANT_ADMIN" | "TENANT_USER";
 }> {
   const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
+  const effectiveRole = role === "admin" ? "admin" : tenantRole || role;
   return {
-    role,
-    permissions: await getUserPermissions(role, tenantRef || "default"),
+    role: effectiveRole,
+    permissions: await getUserPermissions(effectiveRole, tenantRef || "default"),
     isPlatformOwner,
     shell: isPlatformOwner ? "PLATFORM_OWNER" : role === "admin" ? "TENANT_ADMIN" : "TENANT_USER",
   };
@@ -160,7 +162,7 @@ export const modulesRouter = router({
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
-    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+    const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
     return publicTenantConfiguration(tenant, access);
   }),
 
@@ -222,7 +224,7 @@ export const modulesRouter = router({
         metadata: { moduleCode: input.moduleCode, previousModules, enabledModules },
         auditStatus: "success",
       });
-      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
       return { ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access), success: true as const };
     }),
 
@@ -236,7 +238,7 @@ export const modulesRouter = router({
       }
 
       const tenant = await findTenantById(db, input.tenantId);
-      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
       return publicTenantConfiguration(tenant, access);
     }),
 
@@ -253,7 +255,7 @@ export const modulesRouter = router({
         });
       }
       const allowed = await checkRouteAccess(
-        ctx.user.role,
+        ctx.user.role === "admin" ? "admin" : (ctx.user.tenantRole || ctx.user.role),
         input.route,
         ctx.user.tenantId || "default",
         ctx.user.id,
@@ -308,7 +310,7 @@ export const modulesRouter = router({
         auditStatus: "success",
       });
 
-      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id);
+      const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
       return {
         ...publicTenantConfiguration({ ...tenant, settings: nextSettings }, access),
         success: true as const,

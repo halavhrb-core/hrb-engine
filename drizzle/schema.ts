@@ -2641,3 +2641,165 @@ export type RealEstateProperty = typeof realEstateProperties.$inferSelect;
 export type RealEstateUnit = typeof realEstateUnits.$inferSelect;
 export type PropertyOwnership = typeof propertyOwnerships.$inferSelect;
 export type RealEstateLease = typeof realEstateLeases.$inferSelect;
+
+
+// ── Retail operational controls (migration 0045) ───────────────────────────
+// A user may receive only a tenant-bound, branch/drawer/warehouse constrained
+// operating role.  Revocation is represented by state, never by deletion.
+export const retailUserAccessScopes = pgTable("retail_user_access_scopes", {
+  scopeId: uuid("scope_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  userOpenId: varchar("user_open_id", { length: 256 }).notNull(),
+  roleKey: varchar("role_key", { length: 48 }).notNull(),
+  branchId: integer("branch_id"),
+  warehouseId: integer("warehouse_id"),
+  cashDrawerRef: varchar("cash_drawer_ref", { length: 96 }),
+  permittedActions: jsonb("permitted_actions").$type<string[]>().notNull().default([]),
+  requestLimit: numeric("request_limit", { precision: 14, scale: 2 }),
+  activeFrom: timestamp("active_from", { withTimezone: true }).notNull().defaultNow(),
+  expiresAt: timestamp("expires_at", { withTimezone: true }),
+  status: varchar("status", { length: 16 }).notNull().default("ACTIVE"),
+  grantedBy: integer("granted_by").notNull(),
+  revokedBy: integer("revoked_by"),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex("retail_scope_tenant_scope_uq").on(table.tenantId, table.scopeId),
+  index("retail_user_access_scopes_tenant_user_idx").on(table.tenantId, table.userOpenId, table.status, table.expiresAt),
+]);
+
+// An owner authorization tells an operational user that a decision is ready,
+// without exposing the approving identity or the owner's unrelated dashboard.
+export const retailOwnerAuthorizations = pgTable("retail_owner_authorizations", {
+  authorizationId: uuid("authorization_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  authorizationType: varchar("authorization_type", { length: 40 }).notNull(),
+  subjectRef: varchar("subject_ref", { length: 128 }).notNull(),
+  requestedBy: integer("requested_by").notNull(),
+  state: varchar("state", { length: 16 }).notNull().default("PENDING"),
+  requestedAmount: numeric("requested_amount", { precision: 14, scale: 2 }),
+  amountLimit: numeric("amount_limit", { precision: 14, scale: 2 }),
+  requestedScope: jsonb("requested_scope").notNull().default({}),
+  reason: varchar("reason", { length: 1000 }).notNull(),
+  approverId: integer("approver_id"),
+  decisionNote: varchar("decision_note", { length: 1000 }),
+  requestedAt: timestamp("requested_at", { withTimezone: true }).notNull().defaultNow(),
+  decidedAt: timestamp("decided_at", { withTimezone: true }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  revokedAt: timestamp("revoked_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex("retail_owner_authorizations_tenant_authorization_uq").on(table.tenantId, table.authorizationId),
+  uniqueIndex("retail_owner_authorizations_subject_once_uq").on(table.tenantId, table.authorizationType, table.subjectRef),
+  index("retail_owner_authorizations_owner_queue_idx").on(table.tenantId, table.state, table.expiresAt, table.requestedAt),
+]);
+
+export type RetailUserAccessScope = typeof retailUserAccessScopes.$inferSelect;
+export type RetailOwnerAuthorization = typeof retailOwnerAuthorizations.$inferSelect;
+
+
+// ── Retail purchase workflow (migration 0046) ──────────────────────────────
+export const retailPurchaseRequests = pgTable("retail_purchase_requests", {
+  requestId: uuid("request_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  requestNumber: varchar("request_number", { length: 64 }).notNull(),
+  branchId: integer("branch_id").notNull(),
+  warehouseId: integer("warehouse_id"),
+  supplierId: integer("supplier_id"),
+  requestedBy: integer("requested_by").notNull(),
+  requestedAmount: numeric("requested_amount", { precision: 14, scale: 2 }).notNull(),
+  currency: char("currency", { length: 3 }).notNull().default("SAR"),
+  reason: varchar("reason", { length: 1000 }).notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("PENDING_OWNER"),
+  ownerAuthorizationId: uuid("owner_authorization_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  cancelledBy: integer("cancelled_by"),
+}, table => [
+  uniqueIndex("retail_purchase_request_tenant_request_uq").on(table.tenantId, table.requestId),
+  uniqueIndex("retail_purchase_request_tenant_number_uq").on(table.tenantId, table.requestNumber),
+  index("retail_purchase_request_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.createdAt),
+]);
+
+export const retailPurchaseRequestLines = pgTable("retail_purchase_request_lines", {
+  lineId: bigserial("line_id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  requestId: uuid("request_id").notNull(),
+  itemId: integer("item_id"),
+  description: varchar("description", { length: 500 }).notNull(),
+  requestedQuantity: numeric("requested_quantity", { precision: 12, scale: 3 }).notNull(),
+  expectedUnitCost: numeric("expected_unit_cost", { precision: 14, scale: 2 }).notNull(),
+  receivedQuantity: numeric("received_quantity", { precision: 12, scale: 3 }).notNull().default("0"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [index("retail_purchase_lines_tenant_request_idx").on(table.tenantId, table.requestId)]);
+
+export const retailGoodsReceipts = pgTable("retail_goods_receipts", {
+  receiptId: uuid("receipt_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  requestId: uuid("request_id").notNull(),
+  branchId: integer("branch_id").notNull(),
+  warehouseId: integer("warehouse_id"),
+  receiptNumber: varchar("receipt_number", { length: 64 }).notNull(),
+  supplierInvoiceRef: varchar("supplier_invoice_ref", { length: 128 }).notNull(),
+  receivedAmount: numeric("received_amount", { precision: 14, scale: 2 }).notNull(),
+  receivedBy: integer("received_by").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("PENDING_MATCH"),
+  receivedAt: timestamp("received_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedBy: integer("reviewed_by"),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex("retail_goods_receipt_tenant_receipt_uq").on(table.tenantId, table.receiptId),
+  uniqueIndex("retail_goods_receipt_tenant_number_uq").on(table.tenantId, table.receiptNumber),
+  uniqueIndex("retail_goods_receipt_tenant_invoice_uq").on(table.tenantId, table.supplierInvoiceRef),
+  index("retail_goods_receipts_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.receivedAt),
+]);
+
+export const retailGoodsReceiptLines = pgTable("retail_goods_receipt_lines", {
+  lineId: bigserial("line_id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  receiptId: uuid("receipt_id").notNull(),
+  requestLineId: bigint("request_line_id", { mode: "number" }).notNull(),
+  receivedQuantity: numeric("received_quantity", { precision: 12, scale: 3 }).notNull(),
+  actualUnitCost: numeric("actual_unit_cost", { precision: 14, scale: 2 }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const retailPaymentRequests = pgTable("retail_payment_requests", {
+  paymentRequestId: uuid("payment_request_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  receiptId: uuid("receipt_id").notNull(),
+  supplierInvoiceRef: varchar("supplier_invoice_ref", { length: 128 }).notNull(),
+  amount: numeric("amount", { precision: 14, scale: 2 }).notNull(),
+  requestedBy: integer("requested_by").notNull(),
+  status: varchar("status", { length: 24 }).notNull().default("PENDING_OWNER"),
+  ownerAuthorizationId: uuid("owner_authorization_id").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [index("retail_payment_requests_owner_queue_idx").on(table.tenantId, table.status, table.createdAt)]);
+
+export const retailShiftClosures = pgTable("retail_shift_closures", {
+  closureId: uuid("closure_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  branchId: integer("branch_id").notNull(),
+  cashDrawerRef: varchar("cash_drawer_ref", { length: 96 }).notNull(),
+  shiftRef: varchar("shift_ref", { length: 96 }).notNull(),
+  cashierUserId: integer("cashier_user_id").notNull(),
+  declaredCash: numeric("declared_cash", { precision: 14, scale: 2 }).notNull(),
+  declaredCard: numeric("declared_card", { precision: 14, scale: 2 }).notNull().default("0"),
+  status: varchar("status", { length: 24 }).notNull().default("PENDING_REVIEW"),
+  reviewerUserId: integer("reviewer_user_id"),
+  reviewerNote: varchar("reviewer_note", { length: 1000 }),
+  closedAt: timestamp("closed_at", { withTimezone: true }).notNull().defaultNow(),
+  reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex("retail_shift_closure_tenant_closure_uq").on(table.tenantId, table.closureId),
+  uniqueIndex("retail_shift_closure_unique_shift_uq").on(table.tenantId, table.branchId, table.cashDrawerRef, table.shiftRef),
+  index("retail_shift_closure_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.closedAt),
+]);

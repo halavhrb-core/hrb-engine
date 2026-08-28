@@ -48,6 +48,12 @@ const navGroups = [
     ]
   },
   {
+    label: "عمليات الفروع",
+    items: [
+      { path: "/retail/operations", label: "المشتريات والإقفالات", icon: Package },
+    ]
+  },
+  {
     label: "الإدارة",
     items: [
       { path: "/settings/ai-providers", label: "إعدادات AI", icon: Settings },

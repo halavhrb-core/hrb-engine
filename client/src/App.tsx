@@ -29,6 +29,7 @@ const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
 
 const RetailDashboard = lazy(() => import("./pages/retail/RetailDashboard"));
 const POSCashier = lazy(() => import("./pages/retail/POSCashier"));
+const RetailOperationsPage = lazy(() => import("./pages/retail/RetailOperationsPage"));
 const RetailProducts = lazy(() => import("./pages/retail/RetailProducts"));
 const RetailCustomers = lazy(() => import("./pages/retail/RetailCustomers"));
 const RetailReports = lazy(() => import("./pages/retail/RetailReports"));
@@ -438,6 +439,7 @@ function AppContent() {
             <Route path="retail/products" element={<RetailProducts />} />
             <Route path="retail/customers" element={<RetailCustomers />} />
             <Route path="retail/reports" element={<RetailReports />} />
+            <Route path="retail/operations" element={<RetailOperationsPage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="logistics" />}>

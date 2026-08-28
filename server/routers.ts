@@ -54,6 +54,9 @@ import { businessOnboardingRouter } from "./routers/businessOnboarding";
 import { sectorTemplateSetupRouter } from "./routers/sectorTemplateSetup";
 import { flexibleOnboardingRouter } from "./routers/flexibleOnboarding";
 import { operationalEventsRouter } from "./routers/operationalEvents";
+import { retailOperationalControlsRouter } from "./routers/retailOperationalControls";
+import { retailPurchaseWorkflowRouter } from "./routers/retailPurchaseWorkflow";
+import { retailConnectorContractsRouter } from "./routers/retailConnectorContracts";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -155,6 +158,9 @@ export const appRouter = router({
   sectorTemplateSetup: sectorTemplateSetupRouter,
   flexibleOnboarding: flexibleOnboardingRouter,
   operationalEvents: operationalEventsRouter,
+  retailOperationalControls: retailOperationalControlsRouter,
+  retailPurchaseWorkflow: retailPurchaseWorkflowRouter,
+  retailConnectorContracts: retailConnectorContractsRouter,
 
   employees: router({
     list: admittedEnterpriseProcedure("hr", "hr")

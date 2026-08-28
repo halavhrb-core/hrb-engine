@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import type { User } from "../../drizzle/schema";
+import type { AuthenticatedTenantUser } from "../_core/tenantMembership";
 import { tenants } from "../../drizzle/schema";
 import {
   isModuleEnabled,
@@ -26,7 +27,7 @@ export interface EnterpriseAccessContext {
  * in the UI but every API call behind it could still be rejected.
  */
 export async function assertEnterpriseAccess(
-  user: User,
+  user: AuthenticatedTenantUser | User,
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
 ): Promise<EnterpriseAccessContext> {
@@ -65,7 +66,12 @@ export async function assertEnterpriseAccess(
     });
   }
 
-  const permissions = await getUserPermissions(user.role, tenantId);
+  // The base `admin` role remains administrative. Delegated users receive their
+  // effective role only from an active server-side tenant membership; no role is
+  // ever read from the browser request.
+  const tenantMember = user as AuthenticatedTenantUser;
+  const effectiveRole = user.role === "admin" ? "admin" : tenantMember.tenantRole || user.role;
+  const permissions = await getUserPermissions(effectiveRole, tenantId);
   const required = typeof requiredPermissions === "string"
     ? [requiredPermissions]
     : [...requiredPermissions];

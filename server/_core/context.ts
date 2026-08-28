@@ -4,12 +4,12 @@ import { sdk } from "./sdk";
 import { verifyAccessToken } from "../auth/sessions";
 import { getDb } from "../db";
 import { eq } from "drizzle-orm";
-import { attachTenantMembership } from "./tenantMembership";
+import { attachTenantMembership, type AuthenticatedTenantUser } from "./tenantMembership";
 
 export type TrpcContext = {
   req: CreateExpressContextOptions["req"];
   res: CreateExpressContextOptions["res"];
-  user: User | null;
+  user: AuthenticatedTenantUser | null;
 };
 
 /**
@@ -44,10 +44,10 @@ export type TrpcContext = {
 export async function createContext(
   opts: CreateExpressContextOptions
 ): Promise<TrpcContext> {
-  let user: User | null = null;
+  let user: AuthenticatedTenantUser | null = null;
 
   try {
-    user = await sdk.authenticateRequest(opts.req);
+    user = (await sdk.authenticateRequest(opts.req)) as AuthenticatedTenantUser;
   } catch {
     user = null;
   }
@@ -55,14 +55,14 @@ export async function createContext(
   if (!user) {
     const authHeader = opts.req.headers.authorization;
     if (authHeader?.startsWith("Bearer ")) {
-      user = await resolveSignedToken(authHeader.slice(7).trim());
+      user = (await resolveSignedToken(authHeader.slice(7).trim())) as AuthenticatedTenantUser | null;
     }
   }
 
   if (!user) {
     const cookieToken = opts.req.cookies?.["hrb_session"];
     if (typeof cookieToken === "string" && cookieToken.length > 0) {
-      user = await resolveSignedToken(cookieToken.trim());
+      user = (await resolveSignedToken(cookieToken.trim())) as AuthenticatedTenantUser | null;
     }
   }
 
@@ -70,7 +70,7 @@ export async function createContext(
   // from a token payload, so a caller cannot widen their own scope.
   if (user) {
     try {
-      user = (await attachTenantMembership(user)) as User;
+      user = await attachTenantMembership(user);
     } catch {
       // A membership lookup failure must not upgrade the request to an unscoped
       // identity; downstream tenant resolution stays fail-closed.

@@ -9,7 +9,7 @@ import { isPlatformOwnerRoute } from "../../shared/platform-owner-routes";
 
 export const RBAC_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing",
-  "agriculture", "retail", "inventory", "monitoring", "accounting",
+  "agriculture", "retail", "inventory", "purchasing", "monitoring", "accounting",
   "projects", "hr", "documents", "crm", "warehouse", "analytics",
   "alerts", "integrations", "notifications", "reports", "settings", "admin",
 ] as const;
@@ -65,6 +65,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/retail/products": "retail",
   "/retail/customers": "retail",
   "/retail/reports": "retail",
+  "/retail/operations": "retail",
   "/accounting": "accounting",
   "/accounting/chart-of-accounts": "accounting",
   "/accounting/journal-entries": "accounting",
@@ -106,7 +107,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/warehouse": "warehouse",
   "/warehouse/items": "warehouse",
   "/warehouse/movements": "warehouse",
-  "/warehouse/purchase-orders": "warehouse",
+  "/warehouse/purchase-orders": "purchasing",
   "/warehouse/inventory": "warehouse",
   "/analytics": "analytics",
   "/alerts": "alerts",

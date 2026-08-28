@@ -1,5 +1,15 @@
 # Current state
 
+## Zero-touch visual operations — 2026-08-28
+
+- Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.
+- An unmatched item exit now creates an owner-only alert plus an automatic bounded angle/duration capture request; shelf sweeps use idempotent 12-hour buckets.
+- HRB stores hashes and reduced metadata, not continuous media, faces, biometrics, plates, audio, credentials, RTSP URLs or Base64.
+- Attendance cannot become `PRESENT` from one source; independent-source quorum remains mandatory.
+- Source and deploy gates are built. PostgreSQL/typecheck/full tests/build remain pending a new current-head preflight.
+- `REAL_CAMERA_READS=0`; `REAL_POS_READS=0`; `REAL_INVENTORY_READS=0`; `REAL_DATA_WRITES=0`; `CAMERA_MEDIA_INGESTION=0`.
+- Evidence: `docs/operations/evidence/ZERO_TOUCH_VISUAL_OPERATIONS_20260828.md`.
+
 ## Owner connector catalog and real-data readiness — 2026-08-28
 
 - Added the owner route `/owner/connector-catalog` in commit `1cc6e362ce7fe5cd906266bcd04af407446bb4dd` and exposed it from institutional settings. The catalog describes optional `RETAIL` service classes: generic POS, generic ERP/accounting, ONVIF NVR, sensors, signed exports and a custom read-only provider. No customer is forced to use a named vendor or a connector to run the base platform.

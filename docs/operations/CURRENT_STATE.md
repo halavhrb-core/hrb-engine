@@ -7,6 +7,7 @@
 - Events carry reduced metadata and a hash only. Source code and PostgreSQL constraints reject images, video, audio, media URLs, Base64, number plates, facial/biometric fields, credentials, secrets and write-back. Vehicle/POS time-window correlation is `REVIEW_REQUIRED` by default and can neither create invoices/journal entries/payments nor alter any source system.
 - Native PostgreSQL 16.15 evidence: migration `0044` applied after a real composite-FK target defect was repaired; all four tables, three tenant-qualified foreign keys, media check constraint and required index were verified. Contract tests 5/5 and native event tests 3/3 passed; full suite with disposable PostgreSQL passed 647/647, TypeScript and production build passed.
 - `REAL_DATA_WRITES=0`; `EXTERNAL_CONNECTOR_READS=0`. No provider named الفوري or الشامل was connected or claimed connected because a verified provider contract and owner authorization were not supplied. Real surveillance and financial source data remain subject to Legal Data Admission, a provider-specific read-only adapter, source authorization, retention approval and a production admission decision.
+- The layer and its evidence were pushed safely as fast-forward commit `101050d4f9a50bcfb76c852d96a59a9a12a48167` to `hrb-phase3-orchestration`. The PR head follows this branch; no workflow, production service, external provider, or GitHub Actions setting was changed.
 
 Detailed evidence: `docs/operations/evidence/OPERATIONAL_EVENT_CONNECTOR_LAYER_20260828.md`.
 

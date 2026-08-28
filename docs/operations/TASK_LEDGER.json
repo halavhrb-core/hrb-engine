@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-28T00:24:00Z",
+  "updated_at": "2026-08-28T01:46:00Z",
   "tasks": [
     {
       "task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",
@@ -9,11 +9,11 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "d82f34afe109f950b6373320d8a53576547ed9f1",
-      "expected_sha": "PENDING_PUSH",
-      "actual_sha": null,
+      "expected_sha": "101050d4f9a50bcfb76c852d96a59a9a12a48167",
+      "actual_sha": "101050d4f9a50bcfb76c852d96a59a9a12a48167",
       "assigned_executor": "Manus",
       "connector": "No external connector invoked; provider-specific adapters remain unconfigured and fail-closed.",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -29,7 +29,6 @@
         "Ran TypeScript, full database-backed suite and production build successfully."
       ],
       "remaining_steps": [
-        "Push this local task and evidence to GitHub.",
         "Select each commercial provider and review its official authorization contract before enabling a provider-specific read-only adapter."
       ],
       "blockers": [
@@ -51,7 +50,7 @@
         "docs/architecture/OPERATIONAL_EVENT_CONNECTOR_LAYER.md",
         "docs/operations/evidence/OPERATIONAL_EVENT_CONNECTOR_LAYER_20260828.md"
       ],
-      "result": "A single source-bound, tenant-confined operational event layer is locally complete and native-tested. It is metadata-only and read-only; provider connectivity is intentionally not claimed."
+      "result": "A single source-bound, tenant-confined operational event layer is complete, native-tested and pushed in 101050d4f9a50bcfb76c852d96a59a9a12a48167. It is metadata-only and read-only; provider connectivity is intentionally not claimed."
     },
     {
       "task_id": "HRB-NATIVE-POSTGRESQL-CLOSURE-20260826",

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
+import { retailClosureRouter } from "./retailClosure";
 
 const roleKeys = [
   "OWNER", "BRANCH_OPERATOR", "CASHIER_BUYER", "SHIFT_REVIEWER",
@@ -133,6 +134,8 @@ const scopeInput = z.object({
 });
 
 export const retailOperationalControlsRouter = router({
+  closure: retailClosureRouter,
+
   /** Owner-only, user-specific grant. It cannot grant ownership or an action outside the role allow-list. */
   grantScope: admittedTenantProcedure
     .input(scopeInput)

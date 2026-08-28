@@ -12,14 +12,10 @@ ALTER TABLE retail_closure_connector_receipts
   ADD COLUMN IF NOT EXISTS actor_api_key_id integer;
 
 ALTER TABLE retail_closure_observations
-  DROP CONSTRAINT IF EXISTS retail_closure_observations_api_key_fk;
-ALTER TABLE retail_closure_observations
   ADD CONSTRAINT retail_closure_observations_api_key_fk
   FOREIGN KEY (tenant_id, actor_api_key_id)
   REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
-ALTER TABLE retail_closure_connector_receipts
-  DROP CONSTRAINT IF EXISTS retail_closure_connector_receipts_api_key_fk;
 ALTER TABLE retail_closure_connector_receipts
   ADD CONSTRAINT retail_closure_connector_receipts_api_key_fk
   FOREIGN KEY (tenant_id, actor_api_key_id)

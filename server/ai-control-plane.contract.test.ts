@@ -37,7 +37,9 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(textGateway).toContain('import { decryptSecret } from "./secretCrypto"');
     expect(textGateway).toContain("api_key_encrypted");
     expect(textGateway).toContain('source: "tenant_registry"');
-    expect(textGateway).toContain('process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"');
+    expect(textGateway).toContain(
+      'process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"',
+    );
     expect(textGateway).toContain('source: "legacy_env"');
 
     for (const gateway of [compatibleGateway, audioGateway, imageGateway]) {
@@ -46,7 +48,9 @@ describe("HRB sovereign AI control-plane contract", () => {
       expect(gateway).toContain("ai_usage_log");
       expect(gateway).toContain("HRB_AI_EXTERNAL_PROCESSING_ENABLED");
     }
-    expect(imageGateway).toContain('HRB_IMAGE_PROVIDER_NAME = "hrb-image-generation"');
+    expect(imageGateway).toContain(
+      'HRB_IMAGE_PROVIDER_NAME = "hrb-image-generation"',
+    );
     expect(imageGateway).toContain("provider_type = 'custom'");
   });
 
@@ -110,6 +114,37 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(monitor).not.toContain("OPENAI_API_KEY");
     expect(monitor).not.toContain("DEEPSEEK_API_KEY");
     expect(monitor).not.toContain("providerHealth(");
+  });
+
+  it("records token request minute and provider-reported billing evidence", () => {
+    const migration = read("drizzle/0050_ai_usage_pricing_modes.sql");
+    const pricing = read("server/_core/aiPricing.ts");
+    const providerRouter = read("server/routers/aiProviders.ts");
+    const page = read("client/src/pages/settings/AIProvidersPage.tsx");
+
+    for (const marker of [
+      "pricing_mode",
+      "cost_per_request_sar",
+      "cost_per_minute_sar",
+      "input_cost_per_1m_tokens_sar",
+      "output_cost_per_1m_tokens_sar",
+      "billing_unit",
+      "billable_quantity",
+      "cost_source",
+    ]) {
+      expect(migration).toContain(marker);
+    }
+    expect(pricing).toContain('billingUnit: "reported"');
+    expect(pricing).toContain('billingUnit: "request"');
+    expect(pricing).toContain('billingUnit: "minute"');
+    expect(pricing).toContain('billingUnit: "token"');
+    expect(providerRouter).toContain("platformOwnerProcedure");
+    expect(providerRouter).toContain("pricing_mode");
+    expect(providerRouter).toContain("billed_minutes");
+    expect(page).toContain("طريقة احتساب التكلفة");
+    expect(page).toContain("سعر الطلب الواحد (ر.س)");
+    expect(page).toContain("سعر الدقيقة (ر.س)");
+    expect(page).toContain("سعر مليون توكن إدخال (ر.س)");
   });
 
   it("keeps control-plane status owner-only and secret-free", () => {

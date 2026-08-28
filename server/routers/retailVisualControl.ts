@@ -37,7 +37,7 @@ export const retailVisualControlRouter = router({
     occurredAt: z.string().datetime(), sourceEvidenceHash: hash64,
     posEvidenceHash: hash64.optional(), inventoryEvidenceHash: hash64.optional(),
     subjectRefHash: hash64.optional(), sourceEventRef: z.string().trim().min(1).max(256),
-    obscured: z.boolean().default(false),
+    obscured: z.boolean().default(false), initialInventoryMode: z.boolean().default(false),
   })).mutation(async ({ctx,input}) => {
     if (forbiddenPayload.test(input.sourceEventRef) || forbiddenPayload.test(input.skuRef || "")) {
       throw new TRPCError({ code: "BAD_REQUEST", message: "VISUAL_METADATA_ONLY_BOUNDARY" });
@@ -66,7 +66,7 @@ export const retailVisualControlRouter = router({
     const storedId = String((inserted.rows[0] as {event_id?: string}|undefined)?.event_id || eventId);
     let captureRequestId: string | null = null;
     let ownerAlertId: string | null = null;
-    if (state === "OBSCURED") {
+    if (state === "OBSCURED" && input.initialInventoryMode) {
       const plan = angleFor(state,input.eventType);
       captureRequestId = randomUUID();
       const requestKey = digest([eventKey,plan.purpose,plan.angle,String(plan.seconds)].join("|"));

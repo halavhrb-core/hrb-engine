@@ -1,0 +1,62 @@
+import { readFileSync, readdirSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const root = resolve(import.meta.dirname, "..");
+const deploy = readFileSync(resolve(root, "scripts/deploy-canonical-safe.sh"), "utf8");
+const latestAssert = readFileSync(resolve(root, "scripts/assert-latest-canonical-schema.sh"), "utf8");
+const migration48 = readFileSync(resolve(root, "drizzle/0048_retail_connector_provider_catalog.sql"), "utf8");
+const migration52 = readFileSync(resolve(root, "drizzle/0052_retail_closure_partner_api.sql"), "utf8");
+
+const post36Migrations = readdirSync(resolve(root, "drizzle"))
+  .filter((file) => /^00(?:3[7-9]|[4-9]\d)_.*\.sql$/.test(file))
+  .sort();
+
+describe("canonical deployment migration coverage", () => {
+  it("cannot leave a sequential migration after 0036 outside the canonical deploy array", () => {
+    expect(post36Migrations.length).toBeGreaterThanOrEqual(17);
+    for (const file of post36Migrations) {
+      expect(deploy, `${file} is not covered by deploy-canonical-safe.sh`).toContain(`drizzle/${file}`);
+    }
+    expect(deploy).toContain("drizzle/0053_retail_closure_evidence_immutability.sql");
+  });
+
+  it("verifies latest schema on both disposable and production databases", () => {
+    expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
+    expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
+    expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0053");
+    expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
+  });
+
+  it("asserts the post-0036 domains by named tables, columns, constraints and triggers", () => {
+    for (const marker of [
+      "TENANT_INVENTORY_FKS",
+      "ONBOARDING_TABLES",
+      "FLEXIBLE_ONBOARDING_TABLES",
+      "OWNER_SMART_READ_TABLES",
+      "OPERATIONAL_EVENT_TABLES",
+      "RETAIL_OPERATION_TABLES",
+      "RETAIL_CONNECTOR_CONSTRAINTS",
+      "AI_USAGE_ATTRIBUTION_COLUMNS",
+      "AI_PROVIDER_PRICING_COLUMNS",
+      "RETAIL_CLOSURE_TABLES",
+      "RETAIL_PARTNER_TABLES",
+      "RETAIL_OBSERVED_EVIDENCE_CONSTRAINT",
+      "RETAIL_CLOSURE_IMMUTABILITY_TRIGGERS",
+    ]) expect(latestAssert).toContain(marker);
+  });
+
+  it("keeps the two altered late migrations safe for repeated canonical application", () => {
+    expect(migration48).toContain("retail_connector_contract_provider_label_ck");
+    expect(migration48).toContain("IF NOT EXISTS");
+    expect(migration52).toContain("retail_closure_observations_api_key_fk");
+    expect(migration52).toContain("retail_closure_connector_receipts_api_key_fk");
+    expect(migration52.match(/IF NOT EXISTS/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+  });
+
+  it("keeps supermarket customer entry and operations in production route smoke", () => {
+    expect(deploy).toContain("/retail/operations");
+    expect(deploy).toContain("/activation");
+  });
+});

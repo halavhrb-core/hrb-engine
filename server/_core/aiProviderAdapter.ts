@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { generateCorrelationId } from "./errorHandler";
+import { calculateAiCost } from "./aiPricing";
 import { decryptSecret } from "./secretCrypto";
 
 export type ProviderState =
@@ -46,6 +47,7 @@ export interface ChatCompletionResponse {
     completion_tokens: number;
     total_tokens: number;
   };
+  provider_reported_cost_sar?: number;
   _hrb?: {
     provider_used: string;
     attempts: number;
@@ -156,10 +158,8 @@ function normalizeChatEndpoint(
 
 /**
  * Canonical secret broker for model providers.
- *
  * Tenant-scoped encrypted `ai_providers` is authoritative. Environment keys are
- * accepted only when an explicit migration fallback is enabled. This prevents
- * agents/workflows from each carrying their own provider secret.
+ * accepted only when an explicit migration fallback is enabled.
  */
 async function resolveProviderCredential(
   tenantId: string | undefined,
@@ -205,7 +205,6 @@ async function resolveProviderCredential(
         }
       }
     } catch {
-      // Fail closed on a configured registry problem; do not leak DB details.
       setProviderState(provider, "DEGRADED");
     }
   }
@@ -233,6 +232,7 @@ async function recordUsage(input: {
   provider: string;
   model: string;
   usage?: ChatCompletionResponse["usage"];
+  reportedCostSar?: number;
   latencyMs: number;
   correlationId: string;
   status: "success" | "failed";
@@ -243,44 +243,63 @@ async function recordUsage(input: {
     const db = await getDb();
     if (!db) return;
     let providerId: number | null = null;
-    let costPer1k = 0;
+    let pricing: Record<string, unknown> = {};
     if (input.provider === "openai" || input.provider === "deepseek") {
       const match = await db.execute(sql`
-        SELECT id, cost_per_1k_tokens
+        SELECT id, pricing_mode, cost_per_1k_tokens, cost_per_request_sar,
+               cost_per_minute_sar, input_cost_per_1m_tokens_sar,
+               output_cost_per_1m_tokens_sar
         FROM ai_providers
         WHERE tenant_id = ${tenantId}
           AND provider_type = ${input.provider}
         ORDER BY is_default DESC, is_active DESC, id ASC
         LIMIT 1
       `);
-      const row = match.rows[0] as
-        | { id?: number | string; cost_per_1k_tokens?: number | string }
-        | undefined;
+      const row = match.rows[0] as Record<string, unknown> | undefined;
       providerId = row?.id ? Number(row.id) : null;
-      costPer1k = numberFrom(row?.cost_per_1k_tokens);
+      pricing = row ?? {};
     }
     const prompt = numberFrom(input.usage?.prompt_tokens);
     const completion = numberFrom(input.usage?.completion_tokens);
     const total = numberFrom(input.usage?.total_tokens) || prompt + completion;
-    const costSar = (total / 1000) * costPer1k;
+    const cost = calculateAiCost(
+      {
+        pricingMode: pricing.pricing_mode as string | undefined,
+        costPer1kTokens: pricing.cost_per_1k_tokens as number | string | undefined,
+        costPerRequestSar: pricing.cost_per_request_sar as number | string | undefined,
+        costPerMinuteSar: pricing.cost_per_minute_sar as number | string | undefined,
+        inputCostPer1mTokensSar:
+          pricing.input_cost_per_1m_tokens_sar as number | string | undefined,
+        outputCostPer1mTokensSar:
+          pricing.output_cost_per_1m_tokens_sar as number | string | undefined,
+      },
+      {
+        promptTokens: prompt,
+        completionTokens: completion,
+        totalTokens: total,
+        requestCount: input.status === "success" ? 1 : 0,
+        reportedCostSar: input.reportedCostSar,
+      },
+    );
     await db.execute(sql`
       INSERT INTO ai_usage_log
         (tenant_id, provider_id, provider_name, model_id, prompt_tokens,
          completion_tokens, total_tokens, latency_ms, cost_sar, status,
          user_id, session_id, agent_id, workflow_id, correlation_id,
-         request_kind, created_at)
+         request_kind, billing_unit, billable_quantity, cost_source, created_at)
       VALUES
         (${tenantId}, ${providerId}, ${input.provider}, ${input.model}, ${prompt},
-         ${completion}, ${total}, ${input.latencyMs}, ${costSar}, ${input.status},
+         ${completion}, ${total}, ${input.latencyMs}, ${cost.costSar}, ${input.status},
          ${input.request.user_id ?? null}, ${input.request.session_id ?? null},
          ${input.request.agent_id ?? null}, ${input.request.workflow_id ?? null},
-         ${input.correlationId}, ${input.request.request_kind ?? "chat_completion"}, NOW())
+         ${input.correlationId}, ${input.request.request_kind ?? "chat_completion"},
+         ${cost.billingUnit}, ${cost.billableQuantity}, ${cost.costSource}, NOW())
     `);
     if (providerId) {
       await db.execute(sql`
         UPDATE ai_providers
         SET total_requests = COALESCE(total_requests, 0) + 1,
-            monthly_spent_sar = COALESCE(monthly_spent_sar, 0) + ${costSar},
+            monthly_spent_sar = COALESCE(monthly_spent_sar, 0) + ${cost.costSar},
             updated_at = NOW()
         WHERE id = ${providerId} AND tenant_id = ${tenantId}
       `);
@@ -339,7 +358,7 @@ async function callN8nRouter(
       data.deepseek_result,
     ];
     const answer = answerCandidates.find(
-      value => typeof value === "string" && value.trim().length > 0,
+      (value) => typeof value === "string" && value.trim().length > 0,
     );
     if (typeof answer !== "string") {
       setProviderState(provider, "DEGRADED");
@@ -370,6 +389,7 @@ async function callN8nRouter(
         completion_tokens: completion,
         total_tokens: total,
       },
+      provider_reported_cost_sar: numberFrom(data.cost_sar),
     };
   } catch (error) {
     if ((error as Error).name === "AbortError") {
@@ -468,6 +488,7 @@ export async function hrbChatCompletion(
       provider: "n8n-router",
       model: routed.model,
       usage: routed.usage,
+      reportedCostSar: routed.provider_reported_cost_sar,
       latencyMs: latency,
       correlationId,
       status: "success",
@@ -508,7 +529,9 @@ export async function hrbChatCompletion(
       attempts += 1;
       try {
         if (attempt > 1) {
-          await new Promise(resolve => setTimeout(resolve, (attempt - 1) * 1000));
+          await new Promise((resolve) =>
+            setTimeout(resolve, (attempt - 1) * 1000),
+          );
         }
         const result = await callProvider(provider, request);
         const latency = Date.now() - startedAt;
@@ -517,6 +540,7 @@ export async function hrbChatCompletion(
           provider: provider.name,
           model: result.model,
           usage: result.usage,
+          reportedCostSar: result.provider_reported_cost_sar,
           latencyMs: latency,
           correlationId,
           status: "success",

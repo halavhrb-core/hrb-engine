@@ -46,6 +46,17 @@ const OPEN_PATHS = new Set([
   "retailOperationalControls.closure.resolveBootstrap",
 ]);
 
+// These procedures predate the task-bound worker API. They remain available to
+// the business owner for administrative inspection, but a worker must use
+// closureAutomation.worker.* where authority is checked against the exact task,
+// team and canonical store/warehouse. This prevents a broad/null scope from
+// becoming a second worker ingress.
+const OWNER_ONLY_LEGACY_RETAIL_CLOSURE_PATHS = new Set([
+  "retailOperationalControls.closure.myTaskQueue",
+  "retailOperationalControls.closure.recordObservation",
+  "retailOperationalControls.closure.setTaskStatus",
+]);
+
 const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
@@ -115,6 +126,19 @@ function assertLegacyBusinessRouteClosed(
   });
 }
 
+function assertLegacyRetailClosureOwnerOnly(
+  path: string,
+  user: NonNullable<TrpcContext["user"]>,
+): void {
+  if (!OWNER_ONLY_LEGACY_RETAIL_CLOSURE_PATHS.has(path)) return;
+  const tenantRole = user.tenantRole?.trim().toLowerCase();
+  if (user.role === "admin" && ["owner", "business_owner"].includes(tenantRole || "")) return;
+  throw new TRPCError({
+    code: "FORBIDDEN",
+    message: "RETAIL_CLOSURE_TASK_BOUND_WORKER_ROUTE_REQUIRED",
+  });
+}
+
 const publicPolicy = t.middleware(async (opts) => {
   const path = opts.path ?? "";
   if (OPEN_PATHS.has(path)) return opts.next();
@@ -130,6 +154,7 @@ const requireUser = t.middleware(async (opts) => {
   if (!opts.ctx.user)
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
   assertLegacyBusinessRouteClosed(opts.path ?? "", opts.ctx.user);
+  assertLegacyRetailClosureOwnerOnly(opts.path ?? "", opts.ctx.user);
   return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });
 });
 

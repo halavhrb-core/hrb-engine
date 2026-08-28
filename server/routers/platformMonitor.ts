@@ -1,7 +1,9 @@
 import fs from "node:fs";
 import path from "node:path";
+import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { platformOwnerProcedure, router } from "../_core/trpc";
+import { getDb } from "../db";
 import { runLiveReadinessCheck } from "../platform/liveReadiness";
 
 interface LedgerTask {
@@ -139,26 +141,44 @@ function answerQuestion(question: string) {
   };
 }
 
-async function providerHealth(url: string, key: string | undefined) {
-  if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true")
-    return { status: "DISABLED" };
-  if (!key) return { status: "NOT_CONFIGURED" };
-  const startedAt = Date.now();
+async function providerConfiguration(providerType: "openai" | "deepseek") {
+  const db = await getDb();
+  if (!db) return { status: "DATABASE_UNAVAILABLE" };
   try {
-    const response = await fetch(url, {
-      headers: { Authorization: `Bearer ${key}` },
-      signal: AbortSignal.timeout(5000),
-    });
+    const result = await db.execute(sql`
+      SELECT is_active, connection_status,
+             (api_key_encrypted IS NOT NULL) AS has_encrypted_key,
+             (api_endpoint IS NOT NULL) AS has_endpoint,
+             last_tested_at
+      FROM ai_providers
+      WHERE provider_type = ${providerType}
+      ORDER BY is_default DESC, is_active DESC, id ASC
+      LIMIT 1
+    `);
+    const row = result.rows[0] as
+      | {
+          is_active?: boolean;
+          connection_status?: string | null;
+          has_encrypted_key?: boolean;
+          has_endpoint?: boolean;
+          last_tested_at?: Date | string | null;
+        }
+      | undefined;
+    if (!row) return { status: "NOT_CONFIGURED" };
+    if (!row.is_active || !row.has_encrypted_key) {
+      return {
+        status: "NOT_CONFIGURED",
+        detail: "encrypted provider registry",
+      };
+    }
     return {
-      status: response.ok
-        ? "ACTIVE"
-        : response.status === 401 || response.status === 403
-          ? "AUTH_FAILED"
-          : "DEGRADED",
-      latency_ms: Date.now() - startedAt,
+      status: "CONFIGURED_NOT_E2E_VERIFIED",
+      detail: `registry_status=${row.connection_status ?? "NOT_CONFIGURED"}`,
+      last_tested_at: row.last_tested_at ?? null,
+      endpoint_configured: Boolean(row.has_endpoint),
     };
   } catch {
-    return { status: "DEGRADED", latency_ms: Date.now() - startedAt };
+    return { status: "DEGRADED" };
   }
 }
 
@@ -176,7 +196,13 @@ export const platformMonitorRouter = router({
   healthCheck: platformOwnerProcedure.mutation(async () => {
     const services: Record<
       string,
-      { status: string; latency_ms?: number; detail?: string }
+      {
+        status: string;
+        latency_ms?: number;
+        detail?: string;
+        last_tested_at?: Date | string | null;
+        endpoint_configured?: boolean;
+      }
     > = {};
     const startedAt = Date.now();
 
@@ -216,20 +242,17 @@ export const platformMonitorRouter = router({
       }
     }
 
-    services.openai = await providerHealth(
-      "https://api.openai.com/v1/models",
-      process.env.OPENAI_API_KEY?.trim(),
-    );
-    services.deepseek = await providerHealth(
-      "https://api.deepseek.com/v1/models",
-      process.env.DEEPSEEK_API_KEY?.trim(),
-    );
+    // Provider monitoring reads configuration/state from the encrypted registry.
+    // It deliberately performs no hidden external call and never loads a key into
+    // the monitor. Explicit test calls belong to the governed AI gateway.
+    services.openai = await providerConfiguration("openai");
+    services.deepseek = await providerConfiguration("deepseek");
 
     const storageConfigured = Boolean(
       process.env.HRB_S3_BUCKET &&
-      process.env.HRB_S3_REGION &&
-      process.env.HRB_S3_ACCESS_KEY_ID &&
-      process.env.HRB_S3_SECRET_ACCESS_KEY,
+        process.env.HRB_S3_REGION &&
+        process.env.HRB_S3_ACCESS_KEY_ID &&
+        process.env.HRB_S3_SECRET_ACCESS_KEY,
     );
     services.storage = {
       status: storageConfigured
@@ -249,6 +272,8 @@ export const platformMonitorRouter = router({
     return {
       checked_at: new Date().toISOString(),
       total_latency_ms: Date.now() - startedAt,
+      external_provider_probes_performed: false,
+      provider_secret_values_loaded: false,
       services,
       summary: {
         active: Object.values(services).filter(

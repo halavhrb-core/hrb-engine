@@ -19,6 +19,7 @@ describe("zero-touch retail visual operations",()=>{
   expect(router).toContain('mode:"INITIAL_INVENTORY_ONLY"');
   expect(router).toContain("maximumPasses:2");
   expect(router).toContain("recurringCapture:false");
+  expect(router).toContain('state === "OBSCURED" && input.initialInventoryMode');
   expect(router).toContain("humanDataEntryRequired:false");
  });
  it("keeps media and biometric identifiers outside HRB",()=>{

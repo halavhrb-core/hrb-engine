@@ -24,9 +24,7 @@ import { serveStatic, setupVite } from "./vite";
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
     const server = net.createServer();
-    server.listen(port, () => {
-      server.close(() => resolve(true));
-    });
+    server.listen(port, () => server.close(() => resolve(true)));
     server.on("error", () => resolve(false));
   });
 }
@@ -41,6 +39,12 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+
+  // Partner/developer requests get their own 256 KB parser inside this router.
+  // Mount it before the platform-wide 50 MB parser so oversized partner JSON is
+  // rejected before materialization and can never borrow the upload allowance.
+  registerRetailPartnerRoutes(app);
+
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
@@ -54,12 +58,8 @@ async function startServer() {
   app.use("/api/auth", authRouter);
   app.use("/api/integrations", integrationsRouter);
 
-  // External companies and developers use HRB-issued partner keys here. This
-  // route is intentionally separate from tRPC session auth and from provider
-  // credentials such as SHAMEL/POS/NVR keys. The partner router enforces
-  // tenant-scoped scopes, PostgreSQL rate accounting and Legal Data Admission.
-  registerRetailPartnerRoutes(app);
-
+  // Bearer tokens remain forbidden as a substitute for a user tRPC session.
+  // HRB partner keys are accepted only by the dedicated router mounted above.
   app.use("/api/trpc", (req, _res, next) => {
     if (
       process.env.NODE_ENV === "production" &&
@@ -97,7 +97,6 @@ async function startServer() {
 
   const preferredPort = Number.parseInt(process.env.PORT || "3000", 10);
   const port = await findAvailablePort(preferredPort);
-
   if (port !== preferredPort) console.log(`Port ${preferredPort} is busy, using port ${port} instead`);
 
   server.listen(port, () => {

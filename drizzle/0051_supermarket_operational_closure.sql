@@ -37,6 +37,7 @@ CREATE TABLE IF NOT EXISTS retail_closure_sites (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT retail_closure_sites_tenant_site_uq UNIQUE (tenant_id, closure_id, site_ref),
+  CONSTRAINT retail_closure_sites_tenant_site_id_uq UNIQUE (tenant_id, closure_id, site_id),
   CONSTRAINT retail_closure_sites_session_fk FOREIGN KEY (tenant_id, closure_id)
     REFERENCES retail_closure_sessions(tenant_id, closure_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 );
@@ -58,11 +59,10 @@ CREATE TABLE IF NOT EXISTS retail_closure_zones (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT retail_closure_zones_tenant_zone_uq UNIQUE (tenant_id, closure_id, site_id, zone_ref),
+  CONSTRAINT retail_closure_zones_tenant_zone_id_uq UNIQUE (tenant_id, closure_id, site_id, zone_id),
   CONSTRAINT retail_closure_zones_site_fk FOREIGN KEY (tenant_id, closure_id, site_id)
     REFERENCES retail_closure_sites(tenant_id, closure_id, site_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS retail_closure_sites_tenant_site_id_uq
-  ON retail_closure_sites(tenant_id, closure_id, site_id);
 
 CREATE TABLE IF NOT EXISTS retail_closure_tasks (
   task_id uuid PRIMARY KEY,
@@ -90,8 +90,6 @@ CREATE TABLE IF NOT EXISTS retail_closure_tasks (
   CONSTRAINT retail_closure_tasks_zone_fk FOREIGN KEY (tenant_id, closure_id, site_id, zone_id)
     REFERENCES retail_closure_zones(tenant_id, closure_id, site_id, zone_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS retail_closure_zones_tenant_zone_id_uq
-  ON retail_closure_zones(tenant_id, closure_id, site_id, zone_id);
 CREATE INDEX IF NOT EXISTS retail_closure_tasks_queue_idx
   ON retail_closure_tasks(tenant_id, closure_id, team_key, status, created_at);
 
@@ -144,7 +142,9 @@ CREATE TABLE IF NOT EXISTS retail_closure_discrepancies (
   resolved_at timestamptz,
   CONSTRAINT retail_closure_discrepancies_uq UNIQUE (tenant_id, closure_id, discrepancy_key),
   CONSTRAINT retail_closure_discrepancies_site_fk FOREIGN KEY (tenant_id, closure_id, site_id)
-    REFERENCES retail_closure_sites(tenant_id, closure_id, site_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+    REFERENCES retail_closure_sites(tenant_id, closure_id, site_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT retail_closure_discrepancies_zone_fk FOREIGN KEY (tenant_id, closure_id, site_id, zone_id)
+    REFERENCES retail_closure_zones(tenant_id, closure_id, site_id, zone_id) ON UPDATE RESTRICT ON DELETE RESTRICT
 );
 CREATE INDEX IF NOT EXISTS retail_closure_discrepancies_queue_idx
   ON retail_closure_discrepancies(tenant_id, closure_id, severity, status, created_at);

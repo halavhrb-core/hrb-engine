@@ -2803,3 +2803,30 @@ export const retailShiftClosures = pgTable("retail_shift_closures", {
   uniqueIndex("retail_shift_closure_unique_shift_uq").on(table.tenantId, table.branchId, table.cashDrawerRef, table.shiftRef),
   index("retail_shift_closure_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.closedAt),
 ]);
+
+
+// ── Retail connector contract catalogue ────────────────────────────────────
+// Only non-secret evidence metadata belongs here. Provider credentials, URLs,
+// camera media and source payloads are deliberately excluded.
+export const retailConnectorContracts = pgTable("retail_connector_contracts", {
+  contractId: uuid("contract_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  profileId: uuid("profile_id").notNull(),
+  providerKey: varchar("provider_key", { length: 48 }).notNull(),
+  providerLabel: varchar("provider_label", { length: 160 }),
+  adapterMode: varchar("adapter_mode", { length: 32 }).notNull(),
+  state: varchar("state", { length: 32 }).notNull().default("PENDING_VENDOR_EVIDENCE"),
+  documentationHash: char("documentation_hash", { length: 64 }),
+  approvedAdapterRef: varchar("approved_adapter_ref", { length: 128 }),
+  syntheticTestedAt: timestamp("synthetic_tested_at", { withTimezone: true }),
+  approvedBy: integer("approved_by"),
+  approvedAt: timestamp("approved_at", { withTimezone: true }),
+  disabledAt: timestamp("disabled_at", { withTimezone: true }),
+  createdBy: integer("created_by").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  uniqueIndex("retail_connector_contract_tenant_contract_uq").on(table.tenantId, table.contractId),
+  uniqueIndex("retail_connector_contract_tenant_profile_uq").on(table.tenantId, table.profileId),
+  index("retail_connector_contracts_tenant_state_idx").on(table.tenantId, table.state, table.createdAt),
+]);

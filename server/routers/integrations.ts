@@ -14,7 +14,6 @@ type IntegrationRow = {
   name: string;
   integration_type: string;
   status: string;
-  config: unknown;
   last_checked_at: Date | string | null;
   last_check_result: string | null;
   is_enabled: boolean;
@@ -51,7 +50,9 @@ async function audit(tenantId: string, actorId: string, action: string, entityId
     VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
 
-const manualConnectionStatus = z.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+// A tenant manager may cancel a requested service, but can never label a provider
+// ACTIVE manually.  ACTIVE must be produced by the server-held verification path.
+const ownerRequestedConnectionStatus = z.enum(["DISABLED", "NOT_CONFIGURED"]);
 
 function requireIntegrationManager(user: { id: number; role: string }) {
   const isTenantAdmin = user.role === "admin";
@@ -63,7 +64,9 @@ export const integrationsRouter = router({
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   connectionCenter: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const rows = await q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    // Never return config: even an encrypted or future server-only setting must
+    // not become a hidden client-side secret by way of the connection center.
+    const rows = await q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
     return {
       catalog: INTEGRATION_CATALOG,
       connections: rows,
@@ -113,13 +116,13 @@ export const integrationsRouter = router({
 
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q<IntegrationRow>(sql`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    return q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
 
-  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: manualConnectionStatus })).mutation(async ({ ctx, input }) => {
+  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: ownerRequestedConnectionStatus })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
-    const status = input.status === "INACTIVE" ? "DISABLED" : input.status;
+    const status = input.status;
     await exec(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
       last_check_result = ${status}, updated_at = NOW()
       WHERE id = ${input.id} AND tenant_id = ${tenantId}`);

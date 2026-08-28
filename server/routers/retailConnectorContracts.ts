@@ -6,10 +6,10 @@ import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
 
-const providers = ["SHAMEL", "GENERIC_POS", "ONVIF_NVR", "IOT_SENSOR", "SIGNED_EXPORT"] as const;
+const providers = ["SHAMEL", "GENERIC_POS", "GENERIC_ERP", "ONVIF_NVR", "IOT_SENSOR", "SIGNED_EXPORT", "CUSTOM_READONLY"] as const;
 const modes = ["READ_ONLY_API", "SIGNED_EXPORT", "LOCAL_AGENT", "WEBHOOK"] as const;
 const profileKinds: Record<(typeof providers)[number], readonly string[]> = {
-  SHAMEL: ["ERP"], GENERIC_POS: ["POS"], ONVIF_NVR: ["CAMERA"], IOT_SENSOR: ["SENSOR"], SIGNED_EXPORT: ["ERP", "POS", "LOCAL_AGENT", "SIGNED_BATCH"],
+  SHAMEL: ["ERP"], GENERIC_POS: ["POS"], GENERIC_ERP: ["ERP"], ONVIF_NVR: ["CAMERA"], IOT_SENSOR: ["SENSOR"], SIGNED_EXPORT: ["ERP", "POS", "LOCAL_AGENT", "SIGNED_BATCH"], CUSTOM_READONLY: ["ERP", "POS", "CAMERA", "SENSOR", "LOCAL_AGENT", "SIGNED_BATCH"],
 };
 
 async function dbOrThrow() {
@@ -30,7 +30,7 @@ async function audit(ctx: { tenantId: string; user: { id: number } }, action: st
 
 export const retailConnectorContractsRouter = router({
   create: admittedEnterpriseProcedure("integrations", "integrations")
-    .input(z.object({ profileId: z.string().uuid(), providerKey: z.enum(providers), adapterMode: z.enum(modes) }))
+    .input(z.object({ profileId: z.string().uuid(), providerKey: z.enum(providers), providerLabel: z.string().trim().min(2).max(160), adapterMode: z.enum(modes) }))
     .mutation(async ({ ctx, input }) => {
       const owner = requireTenantOwner(ctx); const db = await dbOrThrow();
       const profileResult = await db.execute(sql`SELECT profile_id,source_kind,state FROM operational_source_profiles WHERE tenant_id=${ctx.tenantId} AND profile_id=${input.profileId} AND disabled_at IS NULL LIMIT 1`);
@@ -41,11 +41,11 @@ export const retailConnectorContractsRouter = router({
       const contractId = randomUUID();
       try {
         await db.execute(sql`
-          INSERT INTO retail_connector_contracts (contract_id,tenant_id,profile_id,provider_key,adapter_mode,created_by)
-          VALUES (${contractId},${ctx.tenantId},${input.profileId},${input.providerKey},${input.adapterMode},${owner.id})
+          INSERT INTO retail_connector_contracts (contract_id,tenant_id,profile_id,provider_key,provider_label,adapter_mode,created_by)
+          VALUES (${contractId},${ctx.tenantId},${input.profileId},${input.providerKey},${input.providerLabel},${input.adapterMode},${owner.id})
         `);
       } catch { throw new TRPCError({ code: "CONFLICT", message: "CONNECTOR_CONTRACT_ALREADY_EXISTS" }); }
-      await audit(ctx, "retail_connector_contract_created", contractId, { providerKey: input.providerKey, adapterMode: input.adapterMode, state: "PENDING_VENDOR_EVIDENCE", providerConnected: false });
+      await audit(ctx, "retail_connector_contract_created", contractId, { providerKey: input.providerKey, providerLabel: input.providerLabel, adapterMode: input.adapterMode, state: "PENDING_VENDOR_EVIDENCE", providerConnected: false });
       return { contractId, state: "PENDING_VENDOR_EVIDENCE" as const, providerConnected: false as const, writeBackEnabled: false as const };
     }),
 
@@ -86,7 +86,7 @@ export const retailConnectorContractsRouter = router({
   list: admittedEnterpriseProcedure("integrations", "integrations").query(async ({ ctx }) => {
     requireTenantOwner(ctx); const db = await dbOrThrow();
     return (await db.execute(sql`
-      SELECT c.contract_id,c.profile_id,c.provider_key,c.adapter_mode,c.state,c.approved_adapter_ref,c.synthetic_tested_at,c.approved_at,c.disabled_at,p.display_name,p.source_kind
+      SELECT c.contract_id,c.profile_id,c.provider_key,c.provider_label,c.adapter_mode,c.state,c.approved_adapter_ref,c.synthetic_tested_at,c.approved_at,c.disabled_at,p.display_name,p.source_kind
       FROM retail_connector_contracts c JOIN operational_source_profiles p ON p.tenant_id=c.tenant_id AND p.profile_id=c.profile_id
       WHERE c.tenant_id=${ctx.tenantId} ORDER BY c.created_at DESC
     `)).rows;

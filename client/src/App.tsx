@@ -23,6 +23,7 @@ const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentia
 const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
+const OwnerConnectorCatalogPage = lazy(() => import("./pages/OwnerConnectorCatalogPage"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
 const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
@@ -408,6 +409,7 @@ function AppContent() {
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
             <Route path="owner/connect-source" element={<OwnerSmartReadPage />} />
             <Route path="owner/operational-events" element={<OwnerOperationalEventsPage />} />
+            <Route path="owner/connector-catalog" element={<OwnerConnectorCatalogPage />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

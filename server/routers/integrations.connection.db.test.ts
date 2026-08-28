@@ -55,6 +55,8 @@ d("integration connection requests — real PostgreSQL", () => {
     expect(insurance?.canAcceptOperationalData).toBe(false);
     expect(insurance?.canClaimLiveService).toBe(false);
     expect(JSON.stringify(center.operationalReadiness)).not.toMatch(/GPS_PROVIDER_URL|GPS_API_KEY|INSURANCE_API_KEY|INSURANCE_POLICY_ID/);
+    expect(center.catalog.filter(item => item.sector === "RETAIL").map(item => item.id)).toEqual(expect.arrayContaining(["retail_pos_generic", "retail_erp_generic", "retail_nvr_onvif", "retail_iot_sensor", "retail_signed_export", "retail_custom_readonly"]));
+    expect(center.catalog.filter(item => item.sector === "RETAIL").every(item => item.optionalForTenant)).toBe(true);
   });
 
   it("records an awaiting state rather than false active status or a secret", async () => {
@@ -63,6 +65,7 @@ d("integration connection requests — real PostgreSQL", () => {
     const result = await caller.beginConnection({ integrationId: "google_maps" });
     expect(result.state).toBe("AWAITING_AUTHORIZATION");
     expect(result.startUrl).toContain("console.cloud.google.com");
+    expect(JSON.stringify(await caller.connectionCenter())).not.toMatch(/\"config\"|secret|token|password|api[_-]?key/i);
 
     const rows = await db!.execute(sql`SELECT status, is_enabled, config FROM integration_registry
       WHERE tenant_id = ${TENANT} AND integration_type = 'google_maps'`);

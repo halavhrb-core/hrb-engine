@@ -82,6 +82,7 @@ __export(schema_exports, {
   realEstateProperties: () => realEstateProperties,
   realEstateUnits: () => realEstateUnits,
   reconciliationItems: () => reconciliationItems,
+  retailConnectorContracts: () => retailConnectorContracts,
   retailGoodsReceiptLines: () => retailGoodsReceiptLines,
   retailGoodsReceipts: () => retailGoodsReceipts,
   retailOwnerAuthorizations: () => retailOwnerAuthorizations,
@@ -140,7 +141,7 @@ __export(schema_exports, {
 });
 import { pgTable, index, uniqueIndex, integer, varchar, numeric, boolean, bigint, unique, jsonb, text, timestamp, foreignKey, date, check, bigserial, char, primaryKey, uuid, smallint } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-var users, sessions, oauthProviders, identityAuditEvents, vehicles, employees, customers, externalCustomerAccess, shipments, trips, invoices, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, expenses, drivers, spareParts, sparePartMovements, groceryItems, groceryMovements, suppliers, branches, voiceRecordings, chatSessions, sourceRegistry, sourceVersions, sourceGateResults, sourceAuditLog, spareparts, auditTrail, warehouses, leaveRequests, inventoryItems, tenants, aiProviders, aiUsageLog, accountingPeriods, costCenters, attendanceRecords, projects, projectTasks, apiKeys, integrationRegistry, storageObjects, mediaFiles, voiceTranscriptions, tenantMemberships, tenantRegistrations, tenantSubscriptions, legalDataAdmissions, consentEvents, userPasswordCredentials, inventoryMovements, serviceCatalog, providerRegistry, serviceUsageLedger, subscriptionRequirements, purchaseOrderLines, salesOrderLines, stockTransfers, stockTransferLines, stockCountLines, sparePartReservations, workshopOrderParts, posReceipts, purchaseOrders, salesOrders, stockCounts, workshopOrders, tenantServices, serviceAuditEvents, serviceJobs, tripTracking, incidents, insuranceClaims, insurancePolicies, otpCodes, rolePermissions, matchRequests, matchResults, assetRatings, marketZones, reconciliationItems, documents, pendingEvents, intakeBatches, intakeStagingRecords, intakeMappingRules, intakeReconciliationRuns, intakeAuditLog, intakeCanonicalWrites, smartEdgeConnections, smartEdgeBatches, smartEdgeQuarantine, smartEdgeAuditLog, tripEvents, coldChainProfiles, deliveryEvidence, payments, ownerExecutionRequests, trustLedgerEntries, decisionPulseCases, decisionPulseGateRuns, decisionPulseProposals, manufacturingProducts, productionBatches, farmFields, cropCycles, realEstateParties, realEstateProperties, realEstateUnits, propertyOwnerships, realEstateLeases, retailUserAccessScopes, retailOwnerAuthorizations, retailPurchaseRequests, retailPurchaseRequestLines, retailGoodsReceipts, retailGoodsReceiptLines, retailPaymentRequests, retailShiftClosures;
+var users, sessions, oauthProviders, identityAuditEvents, vehicles, employees, customers, externalCustomerAccess, shipments, trips, invoices, deadLetterQueue, ilmEvents, sensitiveDataAudit, systemContracts, accounts, journalEntries, journalLines, expenseCategories, expenses, drivers, spareParts, sparePartMovements, groceryItems, groceryMovements, suppliers, branches, voiceRecordings, chatSessions, sourceRegistry, sourceVersions, sourceGateResults, sourceAuditLog, spareparts, auditTrail, warehouses, leaveRequests, inventoryItems, tenants, aiProviders, aiUsageLog, accountingPeriods, costCenters, attendanceRecords, projects, projectTasks, apiKeys, integrationRegistry, storageObjects, mediaFiles, voiceTranscriptions, tenantMemberships, tenantRegistrations, tenantSubscriptions, legalDataAdmissions, consentEvents, userPasswordCredentials, inventoryMovements, serviceCatalog, providerRegistry, serviceUsageLedger, subscriptionRequirements, purchaseOrderLines, salesOrderLines, stockTransfers, stockTransferLines, stockCountLines, sparePartReservations, workshopOrderParts, posReceipts, purchaseOrders, salesOrders, stockCounts, workshopOrders, tenantServices, serviceAuditEvents, serviceJobs, tripTracking, incidents, insuranceClaims, insurancePolicies, otpCodes, rolePermissions, matchRequests, matchResults, assetRatings, marketZones, reconciliationItems, documents, pendingEvents, intakeBatches, intakeStagingRecords, intakeMappingRules, intakeReconciliationRuns, intakeAuditLog, intakeCanonicalWrites, smartEdgeConnections, smartEdgeBatches, smartEdgeQuarantine, smartEdgeAuditLog, tripEvents, coldChainProfiles, deliveryEvidence, payments, ownerExecutionRequests, trustLedgerEntries, decisionPulseCases, decisionPulseGateRuns, decisionPulseProposals, manufacturingProducts, productionBatches, farmFields, cropCycles, realEstateParties, realEstateProperties, realEstateUnits, propertyOwnerships, realEstateLeases, retailUserAccessScopes, retailOwnerAuthorizations, retailPurchaseRequests, retailPurchaseRequestLines, retailGoodsReceipts, retailGoodsReceiptLines, retailPaymentRequests, retailShiftClosures, retailConnectorContracts;
 var init_schema = __esm({
   "drizzle/schema.ts"() {
     "use strict";
@@ -2614,6 +2615,28 @@ var init_schema = __esm({
       uniqueIndex("retail_shift_closure_unique_shift_uq").on(table.tenantId, table.branchId, table.cashDrawerRef, table.shiftRef),
       index("retail_shift_closure_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.closedAt)
     ]);
+    retailConnectorContracts = pgTable("retail_connector_contracts", {
+      contractId: uuid("contract_id").primaryKey(),
+      tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+      profileId: uuid("profile_id").notNull(),
+      providerKey: varchar("provider_key", { length: 48 }).notNull(),
+      providerLabel: varchar("provider_label", { length: 160 }),
+      adapterMode: varchar("adapter_mode", { length: 32 }).notNull(),
+      state: varchar("state", { length: 32 }).notNull().default("PENDING_VENDOR_EVIDENCE"),
+      documentationHash: char("documentation_hash", { length: 64 }),
+      approvedAdapterRef: varchar("approved_adapter_ref", { length: 128 }),
+      syntheticTestedAt: timestamp("synthetic_tested_at", { withTimezone: true }),
+      approvedBy: integer("approved_by"),
+      approvedAt: timestamp("approved_at", { withTimezone: true }),
+      disabledAt: timestamp("disabled_at", { withTimezone: true }),
+      createdBy: integer("created_by").notNull(),
+      createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+      updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow()
+    }, (table) => [
+      uniqueIndex("retail_connector_contract_tenant_contract_uq").on(table.tenantId, table.contractId),
+      uniqueIndex("retail_connector_contract_tenant_profile_uq").on(table.tenantId, table.profileId),
+      index("retail_connector_contracts_tenant_state_idx").on(table.tenantId, table.state, table.createdAt)
+    ]);
   }
 });
 
@@ -3803,6 +3826,7 @@ var ROUTE_MODULE_MAP = {
   "/onboarding/data": "settings",
   "/owner/connect-source": "settings",
   "/owner/operational-events": "settings",
+  "/owner/connector-catalog": "settings",
   "/pricing": "admin",
   "/templates": "admin",
   "/logistics/customers": "fleet",
@@ -7912,6 +7936,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "microsoft",
     nameAr: "Microsoft \u0627\u0644\u0645\u0624\u0633\u0633\u064A",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u062F\u062E\u0648\u0644 \u0645\u0624\u0633\u0633\u064A \u0648\u062A\u0641\u0648\u064A\u0636 Microsoft Entra",
     connectionMode: "OAUTH",
     startUrl: "/api/auth/oauth/microsoft",
@@ -7920,6 +7947,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "google_maps",
     nameAr: "Google Maps",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u062E\u0631\u0627\u0626\u0637 \u0648\u062A\u0648\u062C\u064A\u0647 \u0648\u0645\u0633\u0627\u0641\u0627\u062A \u0644\u0644\u0645\u0631\u0643\u0628\u0627\u062A \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062A",
     connectionMode: "PROVIDER_PORTAL",
     startUrl: "https://console.cloud.google.com/google/maps-apis/credentials",
@@ -7928,6 +7958,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "n8n",
     nameAr: "\u0623\u062A\u0645\u062A\u0629 \u0627\u0644\u0639\u0645\u0644\u064A\u0627\u062A",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0637\u0644\u0628\u0627\u062A \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0648\u0627\u0644\u062A\u062F\u0641\u0642\u0627\u062A \u0648\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0627\u0644\u0645\u0648\u062B\u0642\u0629",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
@@ -7936,6 +7969,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "stc",
     nameAr: "STC / \u0627\u0644\u0631\u0633\u0627\u0626\u0644",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0642\u0646\u0648\u0627\u062A \u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0648\u0627\u0644\u062A\u0646\u0628\u064A\u0647\u0627\u062A \u062D\u0633\u0628 \u0639\u0642\u062F \u0627\u0644\u0645\u0632\u0648\u062F \u0627\u0644\u0645\u0639\u062A\u0645\u062F",
     connectionMode: "PROVIDER_PORTAL",
     startUrl: "https://www.stc.com.sa/",
@@ -7944,6 +7980,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "email",
     nameAr: "\u0627\u0644\u0628\u0631\u064A\u062F \u0627\u0644\u0645\u0624\u0633\u0633\u064A",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0631\u0645\u0648\u0632 \u0627\u0644\u062A\u062D\u0642\u0642 \u0648\u0627\u0644\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0648\u0633\u062C\u0644 \u0627\u0644\u062A\u0633\u0644\u064A\u0645",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
@@ -7952,6 +7991,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "whatsapp",
     nameAr: "WhatsApp Business",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0625\u0634\u0639\u0627\u0631\u0627\u062A \u0627\u0644\u0639\u0645\u0644\u0627\u0621 \u0648\u0627\u0644\u0633\u0627\u0626\u0642\u064A\u0646 \u0639\u0628\u0631 \u062D\u0633\u0627\u0628 \u0623\u0639\u0645\u0627\u0644 \u0645\u0648\u062B\u0642",
     connectionMode: "PROVIDER_PORTAL",
     startUrl: "https://developers.facebook.com/apps/",
@@ -7960,6 +8002,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "zatca",
     nameAr: "\u0627\u0644\u0641\u0648\u062A\u0631\u0629 \u0627\u0644\u0625\u0644\u0643\u062A\u0631\u0648\u0646\u064A\u0629",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u062D\u0627\u0644\u0629 \u0627\u0644\u0631\u0628\u0637 \u0627\u0644\u0636\u0631\u064A\u0628\u064A \u0648\u062A\u0647\u064A\u0626\u0629 \u0627\u0644\u0641\u0648\u0627\u062A\u064A\u0631",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
@@ -7968,6 +8013,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "tga",
     nameAr: "\u0647\u064A\u0626\u0629 \u0627\u0644\u0646\u0642\u0644",
+    sector: "LOGISTICS",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0645\u0648\u0635\u0644 \u0627\u0644\u0646\u0642\u0644 \u0628\u062D\u0633\u0628 \u0627\u0644\u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u062A\u0634\u063A\u064A\u0644\u064A \u0627\u0644\u0645\u062A\u0627\u062D",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
@@ -7976,6 +8024,9 @@ var INTEGRATION_CATALOG = [
   {
     id: "gps",
     nameAr: "\u062A\u062A\u0628\u0639 \u0627\u0644\u0645\u0631\u0643\u0628\u0627\u062A GPS",
+    sector: "LOGISTICS",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u062A\u062A\u0628\u0651\u0639 \u0645\u0628\u0627\u0634\u0631 \u0644\u0644\u0645\u0631\u0643\u0628\u0627\u062A \u0628\u0639\u062F \u0627\u0639\u062A\u0645\u0627\u062F \u0645\u0632\u0648\u062F \u0623\u062C\u0647\u0632\u0629 \u0648\u062A\u062D\u0642\u0642 \u062D\u064A \u0644\u0643\u0644 \u0645\u0633\u062A\u0623\u062C\u0631",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
@@ -7984,10 +8035,79 @@ var INTEGRATION_CATALOG = [
   {
     id: "insurance",
     nameAr: "\u062A\u0623\u0645\u064A\u0646 \u0627\u0644\u0628\u0636\u0627\u0626\u0639",
+    sector: "LOGISTICS",
+    optionalForTenant: true,
+    requiresProviderContract: true,
     descriptionAr: "\u0625\u062F\u0627\u0631\u0629 \u062D\u0627\u0644\u0629 \u0648\u062B\u064A\u0642\u0629 \u0645\u0633\u0624\u0648\u0644\u064A\u0629 \u0627\u0644\u0646\u0627\u0642\u0644 \u0648\u0631\u0628\u0637 \u0627\u0644\u062D\u0645\u0644\u0627\u062A \u0628\u0639\u062F \u0627\u0639\u062A\u0645\u0627\u062F \u0627\u0644\u0645\u0632\u0648\u062F",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
     prerequisiteAr: "\u064A\u062A\u0637\u0644\u0628 \u0645\u0632\u0648\u062F \u062A\u0623\u0645\u064A\u0646 \u0645\u062A\u0639\u0627\u0642\u062F\u064B\u0627 \u0648\u0628\u064A\u0627\u0646\u0627\u062A \u0648\u062B\u064A\u0642\u0629\u061B \u0644\u0627 \u062A\u064F\u0641\u0639\u0651\u0644 \u062A\u063A\u0637\u064A\u0629 \u062A\u0623\u0645\u064A\u0646\u064A\u0629 \u0628\u0627\u0644\u0648\u0627\u062C\u0647\u0629 \u0648\u062D\u062F\u0647\u0627."
+  },
+  {
+    id: "retail_pos_generic",
+    nameAr: "\u0646\u0642\u0637\u0629 \u0628\u064A\u0639 / \u0643\u0627\u0634\u064A\u0631 (\u0623\u064A \u0645\u0632\u0648\u062F)",
+    descriptionAr: "\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0645\u0628\u064A\u0639\u0627\u062A \u0648\u0625\u0642\u0641\u0627\u0644\u0627\u062A \u0627\u0644\u0634\u0641\u062A\u0627\u062A \u0645\u0646 \u0646\u0638\u0627\u0645 POS \u064A\u062E\u062A\u0627\u0631\u0647 \u0645\u0627\u0644\u0643 \u0627\u0644\u0645\u0646\u0634\u0623\u0629.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u062D\u062F\u062F \u0627\u0633\u0645 \u0648\u0625\u0635\u062F\u0627\u0631 \u0645\u0632\u0648\u062F POS \u0648\u0637\u0631\u064A\u0642\u0629 \u0627\u0644\u0642\u0631\u0627\u0621\u0629 \u0627\u0644\u0631\u0633\u0645\u064A\u0629. \u0644\u0627 \u062A\u0633\u062A\u0642\u0628\u0644 HRB \u0645\u0628\u064A\u0639\u0627\u062A \u0623\u0648 \u062A\u0633\u0648\u064A\u0627\u062A \u0642\u0628\u0644 \u0639\u0642\u062F \u0645\u0632\u0648\u062F \u0648\u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0635\u0637\u0646\u0627\u0639\u064A."
+  },
+  {
+    id: "retail_erp_generic",
+    nameAr: "\u0646\u0638\u0627\u0645 \u0645\u062D\u0627\u0633\u0628\u0629 \u0648ERP (\u0623\u064A \u0645\u0632\u0648\u062F)",
+    descriptionAr: "\u0642\u0631\u0627\u0621\u0629 \u0641\u0648\u0627\u062A\u064A\u0631 \u0648\u0645\u0648\u0631\u062F\u064A\u0646 \u0648\u0645\u062E\u0632\u0648\u0646 \u0645\u0646 \u0646\u0638\u0627\u0645 \u0627\u0644\u0645\u062D\u0627\u0633\u0628\u0629 \u0627\u0644\u0645\u062E\u062A\u0627\u0631\u060C \u0645\u062B\u0644 \u0627\u0644\u0645\u062D\u0627\u0633\u0628 \u0627\u0644\u0634\u0627\u0645\u0644 \u0639\u0646\u062F \u062A\u0648\u0641\u0631 \u0648\u0627\u062C\u0647\u062A\u0647 \u0627\u0644\u0631\u0633\u0645\u064A\u0629.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u062A\u062C \u0648\u062D\u062F\u0647 \u0644\u0627 \u064A\u0643\u0641\u064A. \u064A\u0644\u0632\u0645 \u0627\u0644\u0625\u0635\u062F\u0627\u0631 \u0648\u0648\u062B\u064A\u0642\u0629 API \u0623\u0648 \u062A\u0635\u062F\u064A\u0631 \u0631\u0633\u0645\u064A \u0645\u0648\u0642\u0651\u0639 \u0648\u0635\u0644\u0627\u062D\u064A\u0629 \u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637."
+  },
+  {
+    id: "retail_nvr_onvif",
+    nameAr: "\u0643\u0627\u0645\u064A\u0631\u0627\u062A \u0648NVR \u0639\u0628\u0631 ONVIF",
+    descriptionAr: "\u0623\u062D\u062F\u0627\u062B \u062D\u0631\u0643\u0629 \u0623\u0648 \u0639\u0628\u062B \u0623\u0648 \u0627\u0633\u062A\u0644\u0627\u0645 \u0648\u0635\u0641\u064A\u0629 \u0641\u0642\u0637\u061B \u062A\u0628\u0642\u0649 \u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0641\u064A \u062C\u0647\u0627\u0632 \u0627\u0644\u062A\u0633\u062C\u064A\u0644 \u0627\u0644\u0645\u0639\u062A\u0645\u062F.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u0644\u0632\u0645 \u0637\u0631\u0627\u0632 NVR/\u0643\u0627\u0645\u064A\u0631\u0627 \u064A\u062F\u0639\u0645 ONVIF\u060C \u0639\u0632\u0644 \u0634\u0628\u0643\u0629\u060C \u0648\u062A\u0641\u0648\u064A\u0636 \u0645\u0627\u0644\u0643. \u062A\u0631\u0641\u0636 HRB \u0627\u0644\u0641\u064A\u062F\u064A\u0648 \u0648\u0627\u0644\u0635\u0648\u0631 \u0648\u0627\u0644\u0644\u0648\u062D\u0627\u062A \u0648\u0627\u0644\u0648\u062C\u0648\u0647 \u0648\u0627\u0644\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u062D\u064A\u0648\u064A\u0629."
+  },
+  {
+    id: "retail_iot_sensor",
+    nameAr: "\u062D\u0633\u0627\u0633\u0627\u062A \u0627\u0644\u062B\u0644\u0627\u062C\u0627\u062A \u0648\u0627\u0644\u062D\u0631\u0627\u0631\u0629 \u0648\u0627\u0644\u0648\u0632\u0646",
+    descriptionAr: "\u0623\u062D\u062F\u0627\u062B \u0642\u064A\u0627\u0633 \u0645\u062E\u062A\u0632\u0644\u0629 \u0644\u0644\u062A\u0646\u0628\u064A\u0647 \u0648\u0627\u0644\u0645\u0631\u0627\u062C\u0639\u0629\u060C \u062D\u0633\u0628 \u0627\u0644\u0645\u0632\u0648\u0651\u062F \u0648\u0646\u0637\u0627\u0642 \u0627\u0644\u062C\u0647\u0627\u0632.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u0644\u0632\u0645 \u0647\u0648\u064A\u0629 \u0627\u0644\u062C\u0647\u0627\u0632 \u0648\u062F\u0644\u064A\u0644 \u0645\u0632\u0648\u062F \u0648\u0625\u062B\u0628\u0627\u062A \u0627\u062E\u062A\u0628\u0627\u0631\u060C \u0648\u0644\u0627 \u064A\u0624\u062F\u064A \u062A\u0646\u0628\u064A\u0647 \u0627\u0644\u062D\u0633\u0627\u0633 \u0625\u0644\u0649 \u062A\u0639\u062F\u064A\u0644 \u0645\u062E\u0632\u0648\u0646 \u0623\u0648 \u0642\u064A\u062F \u0623\u0648 \u062F\u0641\u0639 \u062A\u0644\u0642\u0627\u0626\u064A."
+  },
+  {
+    id: "retail_signed_export",
+    nameAr: "\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0645\u0644\u0641 \u0645\u0648\u0642\u0651\u0639 (CSV / Excel)",
+    descriptionAr: "\u0628\u062F\u064A\u0644 \u0639\u0645\u0644\u064A \u0644\u0644\u0623\u0646\u0638\u0645\u0629 \u0627\u0644\u062A\u064A \u0644\u0627 \u062A\u0648\u0641\u0631 \u0648\u0627\u062C\u0647\u0629 API\u061B \u064A\u062D\u0648\u0651\u0644 \u0627\u0644\u0645\u0644\u0641 \u0625\u0644\u0649 \u0645\u0633\u0648\u062F\u0629 \u0645\u0631\u0627\u062C\u0639\u0629 \u0645\u0642\u064A\u062F\u0629 \u0628\u0627\u0644\u0645\u0633\u062A\u0623\u062C\u0631.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: false,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u064A\u0644\u0632\u0645 \u0646\u0645\u0648\u0630\u062C \u0623\u0639\u0645\u062F\u0629 \u0645\u0639\u062A\u0645\u062F \u0648\u0645\u0627\u0644\u0643 \u0645\u0635\u062F\u0631 \u0648\u0625\u064A\u0635\u0627\u0644 \u062A\u062D\u0642\u0642\u061B \u0627\u0644\u0627\u0633\u062A\u064A\u0631\u0627\u062F \u0644\u064A\u0633 \u0643\u062A\u0627\u0628\u0629 \u0639\u0643\u0633\u064A\u0629 \u0641\u064A \u0627\u0644\u0646\u0638\u0627\u0645 \u0627\u0644\u0645\u0635\u062F\u0631."
+  },
+  {
+    id: "retail_custom_readonly",
+    nameAr: "\u0645\u0648\u0635\u0644 \u0645\u062E\u0635\u0635 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637",
+    descriptionAr: "\u062E\u064A\u0627\u0631 \u0644\u0623\u064A \u0628\u0631\u0646\u0627\u0645\u062C \u0622\u062E\u0631 \u064A\u062E\u062A\u0627\u0631\u0647 \u0627\u0644\u0645\u0627\u0644\u0643 \u0639\u0646\u062F \u0648\u062C\u0648\u062F \u0648\u0627\u062C\u0647\u0629 \u0645\u0648\u062B\u0642\u0629 \u0623\u0648 \u062A\u0635\u062F\u064A\u0631 \u0631\u0633\u0645\u064A \u0642\u0627\u0628\u0644 \u0644\u0644\u062A\u062D\u0642\u0642.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "\u0644\u0627 \u064A\u0645\u0643\u0646 \u0642\u0628\u0648\u0644 \u0631\u0627\u0628\u0637 \u0623\u0648 \u0645\u0641\u062A\u0627\u062D \u0623\u0648 \u0623\u0645\u0631 \u0645\u062C\u0647\u0648\u0644. \u064A\u0644\u0632\u0645 \u062F\u0644\u064A\u0644 \u0645\u0632\u0648\u062F\u060C \u0646\u0637\u0627\u0642 \u0642\u0631\u0627\u0621\u0629 \u0623\u062F\u0646\u0649\u060C \u0627\u062E\u062A\u0628\u0627\u0631 \u0627\u0635\u0637\u0646\u0627\u0639\u064A\u060C \u0648\u0645\u0648\u0627\u0641\u0642\u0629 \u0627\u0644\u0645\u0627\u0644\u0643 \u0642\u0628\u0644 \u0627\u0644\u062A\u0641\u0639\u064A\u0644."
   }
 ];
 function getIntegrationCatalogEntry(id) {
@@ -8083,7 +8203,7 @@ async function audit(tenantId, actorId, action, entityId, value) {
     (tenant_id, actor_id, action, entity_type, entity_id, new_value)
     VALUES (${tenantId}, ${actorId}, ${action}, 'integration', ${entityId}, ${value ? JSON.stringify(value) : null}::jsonb)`);
 }
-var manualConnectionStatus = z10.enum(["NOT_CONFIGURED", "AWAITING_AUTHORIZATION", "TESTING", "DEGRADED", "RATE_LIMITED", "AUTH_FAILED", "DISABLED", "INACTIVE"]);
+var ownerRequestedConnectionStatus = z10.enum(["DISABLED", "NOT_CONFIGURED"]);
 function requireIntegrationManager(user) {
   const isTenantAdmin = user.role === "admin";
   const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
@@ -8093,7 +8213,7 @@ var integrationsRouter2 = router({
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   connectionCenter: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    const rows6 = await q3(sql16`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    const rows6 = await q3(sql16`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
     return {
       catalog: INTEGRATION_CATALOG,
       connections: rows6,
@@ -8141,12 +8261,12 @@ var integrationsRouter2 = router({
   }),
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    return q3(sql16`SELECT * FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
+    return q3(sql16`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
-  updateStatus: protectedProcedure.input(z10.object({ id: z10.number().int().positive(), status: manualConnectionStatus })).mutation(async ({ ctx, input }) => {
+  updateStatus: protectedProcedure.input(z10.object({ id: z10.number().int().positive(), status: ownerRequestedConnectionStatus })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
-    const status = input.status === "INACTIVE" ? "DISABLED" : input.status;
+    const status = input.status;
     await exec(sql16`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
       last_check_result = ${status}, updated_at = NOW()
       WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
@@ -16307,14 +16427,16 @@ import { randomUUID as randomUUID20 } from "node:crypto";
 import { TRPCError as TRPCError32 } from "@trpc/server";
 import { sql as sql39 } from "drizzle-orm";
 import { z as z35 } from "zod";
-var providers = ["SHAMEL", "GENERIC_POS", "ONVIF_NVR", "IOT_SENSOR", "SIGNED_EXPORT"];
+var providers = ["SHAMEL", "GENERIC_POS", "GENERIC_ERP", "ONVIF_NVR", "IOT_SENSOR", "SIGNED_EXPORT", "CUSTOM_READONLY"];
 var modes = ["READ_ONLY_API", "SIGNED_EXPORT", "LOCAL_AGENT", "WEBHOOK"];
 var profileKinds = {
   SHAMEL: ["ERP"],
   GENERIC_POS: ["POS"],
+  GENERIC_ERP: ["ERP"],
   ONVIF_NVR: ["CAMERA"],
   IOT_SENSOR: ["SENSOR"],
-  SIGNED_EXPORT: ["ERP", "POS", "LOCAL_AGENT", "SIGNED_BATCH"]
+  SIGNED_EXPORT: ["ERP", "POS", "LOCAL_AGENT", "SIGNED_BATCH"],
+  CUSTOM_READONLY: ["ERP", "POS", "CAMERA", "SENSOR", "LOCAL_AGENT", "SIGNED_BATCH"]
 };
 async function dbOrThrow8() {
   const db = await getDb();
@@ -16332,7 +16454,7 @@ async function audit12(ctx, action, contractId, detail) {
   await recordAuditEvent({ userId: ctx.user.id, tenantId: ctx.tenantId, action, entityType: "retail_connector_contract", entityId: contractId, metadata: detail, auditStatus: "success" });
 }
 var retailConnectorContractsRouter = router({
-  create: admittedEnterpriseProcedure("integrations", "integrations").input(z35.object({ profileId: z35.string().uuid(), providerKey: z35.enum(providers), adapterMode: z35.enum(modes) })).mutation(async ({ ctx, input }) => {
+  create: admittedEnterpriseProcedure("integrations", "integrations").input(z35.object({ profileId: z35.string().uuid(), providerKey: z35.enum(providers), providerLabel: z35.string().trim().min(2).max(160), adapterMode: z35.enum(modes) })).mutation(async ({ ctx, input }) => {
     const owner = requireTenantOwner2(ctx);
     const db = await dbOrThrow8();
     const profileResult = await db.execute(sql39`SELECT profile_id,source_kind,state FROM operational_source_profiles WHERE tenant_id=${ctx.tenantId} AND profile_id=${input.profileId} AND disabled_at IS NULL LIMIT 1`);
@@ -16343,13 +16465,13 @@ var retailConnectorContractsRouter = router({
     const contractId = randomUUID20();
     try {
       await db.execute(sql39`
-          INSERT INTO retail_connector_contracts (contract_id,tenant_id,profile_id,provider_key,adapter_mode,created_by)
-          VALUES (${contractId},${ctx.tenantId},${input.profileId},${input.providerKey},${input.adapterMode},${owner.id})
+          INSERT INTO retail_connector_contracts (contract_id,tenant_id,profile_id,provider_key,provider_label,adapter_mode,created_by)
+          VALUES (${contractId},${ctx.tenantId},${input.profileId},${input.providerKey},${input.providerLabel},${input.adapterMode},${owner.id})
         `);
     } catch {
       throw new TRPCError32({ code: "CONFLICT", message: "CONNECTOR_CONTRACT_ALREADY_EXISTS" });
     }
-    await audit12(ctx, "retail_connector_contract_created", contractId, { providerKey: input.providerKey, adapterMode: input.adapterMode, state: "PENDING_VENDOR_EVIDENCE", providerConnected: false });
+    await audit12(ctx, "retail_connector_contract_created", contractId, { providerKey: input.providerKey, providerLabel: input.providerLabel, adapterMode: input.adapterMode, state: "PENDING_VENDOR_EVIDENCE", providerConnected: false });
     return { contractId, state: "PENDING_VENDOR_EVIDENCE", providerConnected: false, writeBackEnabled: false };
   }),
   recordSyntheticVerification: admittedEnterpriseProcedure("integrations", "integrations").input(z35.object({ contractId: z35.string().uuid(), documentationHash: z35.string().regex(/^[a-f0-9]{64}$/i), adapterEvidenceHash: z35.string().regex(/^[a-f0-9]{64}$/i), approvedAdapterRef: z35.string().trim().regex(/^[a-z0-9][a-z0-9_.:-]{2,127}$/i) })).mutation(async ({ ctx, input }) => {
@@ -16386,7 +16508,7 @@ var retailConnectorContractsRouter = router({
     requireTenantOwner2(ctx);
     const db = await dbOrThrow8();
     return (await db.execute(sql39`
-      SELECT c.contract_id,c.profile_id,c.provider_key,c.adapter_mode,c.state,c.approved_adapter_ref,c.synthetic_tested_at,c.approved_at,c.disabled_at,p.display_name,p.source_kind
+      SELECT c.contract_id,c.profile_id,c.provider_key,c.provider_label,c.adapter_mode,c.state,c.approved_adapter_ref,c.synthetic_tested_at,c.approved_at,c.disabled_at,p.display_name,p.source_kind
       FROM retail_connector_contracts c JOIN operational_source_profiles p ON p.tenant_id=c.tenant_id AND p.profile_id=c.profile_id
       WHERE c.tenant_id=${ctx.tenantId} ORDER BY c.created_at DESC
     `)).rows;

@@ -23,6 +23,7 @@ describe("zero-touch retail visual operations",()=>{
   expect(router).toContain("VISUAL_METADATA_ONLY_BOUNDARY");
   expect(router).toContain("mediaStored:false");
   expect(migration).toContain("retail_visual_no_media_ck");
+  expect(migration).toContain("retail_visual_events_tenant_event_uq");
   expect(migration).toContain("retail_attendance_no_single_source_ck");
  });
  it("is additive and seeds no customer data",()=>{

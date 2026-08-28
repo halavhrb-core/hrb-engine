@@ -55,6 +55,8 @@ CREATE TABLE IF NOT EXISTS retail_visual_capture_requests (
   angle varchar(16) NOT NULL CHECK (angle IN ('FRONT','LEFT','RIGHT','TOP','BOTTOM','WIDE')),
   duration_seconds integer NOT NULL CHECK (duration_seconds IN (5,20,60)),
   instruction_ar varchar(500) NOT NULL,
+  capture_phase varchar(24) NOT NULL DEFAULT 'INITIAL_INVENTORY' CHECK (capture_phase IN ('INITIAL_INVENTORY','EXCEPTION_ONLY')),
+  inventory_pass smallint CHECK (inventory_pass IN (1,2)),
   status varchar(24) NOT NULL DEFAULT 'AUTO_ISSUED' CHECK (status IN (
     'AUTO_ISSUED','DELIVERED','EVIDENCE_RECEIVED','VERIFIED','EXPIRED','BLOCKED'
   )),
@@ -85,6 +87,8 @@ CREATE TABLE IF NOT EXISTS retail_owner_visual_alerts (
   owner_only boolean NOT NULL DEFAULT true CHECK (owner_only),
   detail jsonb NOT NULL DEFAULT '{}'::jsonb,
   status varchar(24) NOT NULL DEFAULT 'OPEN' CHECK (status IN ('OPEN','CORRELATED','RESOLVED','DISMISSED_WITH_EVIDENCE')),
+  visible_after timestamptz NOT NULL DEFAULT now(),
+  snoozed_until timestamptz,
   created_at timestamptz NOT NULL DEFAULT now(),
   resolved_at timestamptz,
   CONSTRAINT retail_owner_visual_alerts_uq UNIQUE (tenant_id,alert_key),
@@ -109,6 +113,49 @@ CREATE TABLE IF NOT EXISTS retail_attendance_quorum (
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT retail_attendance_quorum_uq UNIQUE (tenant_id,site_id,subject_ref_hash,work_date),
   CONSTRAINT retail_attendance_no_single_source_ck CHECK (decision <> 'PRESENT' OR source_count >= 2)
+);
+
+CREATE TABLE IF NOT EXISTS retail_visual_gate_runs (
+  gate_run_id uuid PRIMARY KEY,
+  tenant_id varchar(64) NOT NULL,
+  closure_id uuid NOT NULL,
+  event_id uuid NOT NULL,
+  gate_no smallint NOT NULL CHECK (gate_no BETWEEN 1 AND 7),
+  gate_key varchar(40) NOT NULL CHECK (gate_key IN (
+    'ACQUISITION','IDENTITY_LOCATION','POS_INVOICE','INVENTORY_MOVEMENT',
+    'ACCOUNTING_SETTLEMENT','BLIND_DUAL_REVIEW','FINAL_CONTROL'
+  )),
+  lane varchar(16) NOT NULL CHECK (lane IN ('SOURCE','RIGHT_BLIND','LEFT_BLIND','CONTROL')),
+  attempt smallint NOT NULL DEFAULT 1 CHECK (attempt BETWEEN 1 AND 7),
+  result varchar(24) NOT NULL CHECK (result IN ('GREEN_VERIFIED','RETRY_REQUIRED','INSUFFICIENT_EVIDENCE','RED_ANOMALY')),
+  input_digest char(64) NOT NULL,
+  output_digest char(64) NOT NULL,
+  report jsonb NOT NULL DEFAULT '{}'::jsonb,
+  completed_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT retail_visual_gate_runs_uq UNIQUE (tenant_id,event_id,gate_no,lane,attempt),
+  CONSTRAINT retail_visual_gate_event_fk FOREIGN KEY (tenant_id,event_id)
+    REFERENCES retail_visual_events(tenant_id,event_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS retail_visual_gate_runs_idx
+  ON retail_visual_gate_runs(tenant_id,closure_id,event_id,gate_no,lane,attempt);
+
+CREATE TABLE IF NOT EXISTS retail_visual_final_decisions (
+  decision_id uuid PRIMARY KEY,
+  tenant_id varchar(64) NOT NULL,
+  closure_id uuid NOT NULL,
+  event_id uuid NOT NULL,
+  right_report_digest char(64) NOT NULL,
+  left_report_digest char(64) NOT NULL,
+  control_digest char(64) NOT NULL,
+  decision varchar(24) NOT NULL CHECK (decision IN ('GREEN_VERIFIED','RETRY_REQUIRED','RED_ANOMALY')),
+  retry_count smallint NOT NULL DEFAULT 0 CHECK (retry_count BETWEEN 0 AND 7),
+  owner_visible boolean NOT NULL DEFAULT false,
+  visible_after timestamptz,
+  decided_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT retail_visual_final_decisions_uq UNIQUE (tenant_id,event_id),
+  CONSTRAINT retail_visual_final_event_fk FOREIGN KEY (tenant_id,event_id)
+    REFERENCES retail_visual_events(tenant_id,event_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT retail_visual_red_owner_visibility_ck CHECK (decision <> 'RED_ANOMALY' OR owner_visible)
 );
 
 COMMIT;

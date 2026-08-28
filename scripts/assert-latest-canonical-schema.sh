@@ -1,0 +1,63 @@
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# Verifies the canonical schema introduced after 0036. This script never mutates
+# PostgreSQL; it is called by the canonical deploy gate after migrations have
+# already been applied to the disposable clone and, only after all gates pass,
+# to production.
+
+DB_USER="${1:?DB user required}"
+TARGET_DB="${2:?target database required}"
+
+q() {
+  docker exec hrb-postgres psql -X -U "$DB_USER" -d "$TARGET_DB" -Atqc "$1"
+}
+
+assert_eq() {
+  local gate="$1" expected="$2" sql="$3" actual
+  actual="$(q "$sql")"
+  if [ "$actual" != "$expected" ]; then
+    echo "FAIL=LATEST_SCHEMA_${gate}:${TARGET_DB}:${actual}:EXPECTED_${expected}"
+    return 1
+  fi
+}
+
+# 0037-0038: tenant-qualified foreign keys and persisted customer operating fields.
+assert_eq TENANT_INVENTORY_FKS 3 "select count(*) from pg_constraint where conname in ('inventory_items_tenant_warehouse_fk','inventory_movements_tenant_item_fk','shipments_tenant_customer_fk');"
+assert_eq CUSTOMER_FIELDS 5 "select count(*) from information_schema.columns where table_schema='public' and table_name='customers' and column_name in ('vat_number','contact_name','address','credit_limit','payment_terms_days');"
+
+# 0039-0041: activation/onboarding, role/passport/source mirror, setup progress and DB integrity.
+assert_eq ONBOARDING_TABLES 7 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('business_activation_journeys','business_role_templates','business_passports','source_mirror_connections','compliance_credentials','tenant_sector_template_configs','tenant_setup_progress');"
+assert_eq ONBOARDING_INTEGRITY 2 "select count(*) from pg_constraint where conname in ('tenant_setup_progress_source_mirror_fk','tenant_setup_progress_intake_batch_fk');"
+
+# 0042-0044: flexible migration, owner smart-read handoff and metadata-only operational events.
+assert_eq FLEXIBLE_ONBOARDING_TABLES 7 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('global_automotive_parts_master','global_grocery_products_master','tenant_catalog_bindings','flexible_onboarding_runs','one_time_migration_passes','migration_manifests','migration_manifest_chunks');"
+assert_eq OWNER_SMART_READ_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('owner_source_handoffs','owner_source_handoff_events');"
+assert_eq OPERATIONAL_EVENT_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('operational_source_profiles','operational_observed_events','operational_event_correlations','operational_event_audit_log');"
+
+# 0045-0048: retail role separation, purchase workflow and generic read-only connector contracts.
+assert_eq RETAIL_OPERATION_TABLES 8 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_user_access_scopes','retail_owner_authorizations','retail_purchase_requests','retail_purchase_request_lines','retail_goods_receipts','retail_goods_receipt_lines','retail_payment_requests','retail_shift_closures');"
+assert_eq RETAIL_CONNECTOR_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='retail_connector_contracts';"
+assert_eq RETAIL_CONNECTOR_PROVIDER_LABEL 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='retail_connector_contracts' and column_name='provider_label';"
+assert_eq RETAIL_CONNECTOR_CONSTRAINTS 2 "select count(*) from pg_constraint where conrelid='retail_connector_contracts'::regclass and conname in ('retail_connector_contracts_provider_key_check','retail_connector_contract_provider_label_ck');"
+
+# 0049-0050: owner/account control plane plus attributable and priced AI usage ledger.
+assert_eq OWNER_ACCOUNT_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('user_experience_preferences','account_closure_requests','account_support_requests','document_signature_requests');"
+assert_eq AI_USAGE_ATTRIBUTION_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_usage_log' and column_name in ('provider_name','user_id','session_id','agent_id','workflow_id','correlation_id','request_kind');"
+assert_eq AI_PROVIDER_PRICING_COLUMNS 5 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('pricing_mode','cost_per_request_sar','cost_per_minute_sar','input_cost_per_1m_tokens_sar','output_cost_per_1m_tokens_sar');"
+assert_eq AI_USAGE_PRICING_COLUMNS 3 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_usage_log' and column_name in ('billing_unit','billable_quantity','cost_source');"
+
+# 0051: evidence-bound supermarket operational closure.
+assert_eq RETAIL_CLOSURE_TABLES 7 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_closure_sessions','retail_closure_sites','retail_closure_zones','retail_closure_tasks','retail_closure_observations','retail_closure_discrepancies','retail_closure_connector_receipts');"
+assert_eq RETAIL_CLOSURE_CANONICAL_FKS 3 "select count(*) from pg_constraint where conname in ('retail_closure_sites_branch_fk','retail_closure_sites_warehouse_fk','retail_closure_sites_vehicle_fk');"
+
+# 0052: owner-granted partner/developer access and usage receipts.
+assert_eq RETAIL_PARTNER_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_partner_key_grants','retail_closure_partner_api_usage');"
+assert_eq RETAIL_PARTNER_ACTOR_COLUMNS 2 "select count(*) from information_schema.columns where table_schema='public' and column_name='actor_api_key_id' and table_name in ('retail_closure_observations','retail_closure_connector_receipts');"
+assert_eq RETAIL_PARTNER_FKS 2 "select count(*) from pg_constraint where conname in ('retail_closure_observations_api_key_fk','retail_closure_connector_receipts_api_key_fk');"
+
+# 0053: observed truth must have evidence, and verified closure becomes immutable.
+assert_eq RETAIL_OBSERVED_EVIDENCE_CONSTRAINT 1 "select count(*) from pg_constraint where conname='retail_closure_observed_requires_evidence_ck' and convalidated=true;"
+assert_eq RETAIL_CLOSURE_IMMUTABILITY_TRIGGERS 7 "select count(*) from pg_trigger where not tgisinternal and tgname in ('trg_retail_closure_sites_parent_open','trg_retail_closure_zones_parent_open','trg_retail_closure_tasks_parent_open','trg_retail_closure_observations_parent_open','trg_retail_closure_discrepancies_parent_open','trg_retail_closure_connector_receipts_parent_open','trg_retail_closure_sessions_immutable_after_close');"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0053\n'

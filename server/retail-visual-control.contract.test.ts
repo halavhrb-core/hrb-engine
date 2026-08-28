@@ -16,7 +16,9 @@ describe("zero-touch retail visual operations",()=>{
   expect(migration).toContain("duration_seconds IN (5,20,60)");
   expect(router).toContain("captureAutoIssued");
   expect(router).toContain("humanConfirmationRequired:false");
-  expect(router).toContain("cadenceHours:12");
+  expect(router).toContain('mode:"INITIAL_INVENTORY_ONLY"');
+  expect(router).toContain("maximumPasses:2");
+  expect(router).toContain("recurringCapture:false");
   expect(router).toContain("humanDataEntryRequired:false");
  });
  it("keeps media and biometric identifiers outside HRB",()=>{
@@ -25,6 +27,14 @@ describe("zero-touch retail visual operations",()=>{
   expect(migration).toContain("retail_visual_no_media_ck");
   expect(migration).toContain("retail_visual_events_tenant_event_uq");
   expect(migration).toContain("retail_attendance_no_single_source_ck");
+ });
+ it("uses five source gates, two isolated blind lanes and final control",()=>{
+  for(const gate of ["ACQUISITION","IDENTITY_LOCATION","POS_INVOICE","INVENTORY_MOVEMENT","ACCOUNTING_SETTLEMENT","BLIND_DUAL_REVIEW","FINAL_CONTROL"]) expect(migration).toContain(gate);
+  expect(router).toContain("recordGateResult");
+  expect(router).toContain("otherLaneReportExposed:false");
+  expect(router).toContain("finalizeSevenGates");
+  expect(router).toContain("GREEN_VERIFIED");
+  expect(router).toContain("input.attempt<7");
  });
  it("is additive and seeds no customer data",()=>{
   expect(findDestructiveStatements(migration)).toEqual([]);

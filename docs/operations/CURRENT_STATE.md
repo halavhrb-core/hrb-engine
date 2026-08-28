@@ -3,10 +3,10 @@
 ## Zero-touch visual operations — 2026-08-28
 
 - Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.
-- An unmatched item exit now creates an owner-only alert plus an automatic bounded angle/duration capture request; shelf sweeps use idempotent 12-hour buckets.
+- An unmatched item exit now enters seven automatic reconciliation gates and creates an owner-only alert only after its observation/retry window. Human capture is limited to one or two initial-inventory passes and genuinely obscured zones; there is no recurring 12-hour capture.
 - HRB stores hashes and reduced metadata, not continuous media, faces, biometrics, plates, audio, credentials, RTSP URLs or Base64.
 - Attendance cannot become `PRESENT` from one source; independent-source quorum remains mandatory.
-- Source and deploy gates are built. PostgreSQL/typecheck/full tests/build remain pending a new current-head preflight.
+- Five source gates, two isolated blind reports and a final control comparison are built. Mismatch retries automatically up to seven attempts; green means verified equality and red is owner-only after persistence. PostgreSQL/typecheck/full tests/build remain pending a new current-head preflight.
 - `REAL_CAMERA_READS=0`; `REAL_POS_READS=0`; `REAL_INVENTORY_READS=0`; `REAL_DATA_WRITES=0`; `CAMERA_MEDIA_INGESTION=0`.
 - Evidence: `docs/operations/evidence/ZERO_TOUCH_VISUAL_OPERATIONS_20260828.md`.
 

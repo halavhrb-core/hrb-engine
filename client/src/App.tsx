@@ -126,6 +126,7 @@ const InsurancePage = lazy(() => import("./pages/insurance/InsurancePage"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
+const OwnerOperationalEventsPage = lazy(() => import("./pages/OwnerOperationalEventsPage"));
 
 /*
   Pages that were built, wired to registered tRPC procedures, and unreachable.
@@ -405,6 +406,7 @@ function AppContent() {
             <Route path="setup/template" element={<SectorTemplateSetupPage />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
             <Route path="owner/connect-source" element={<OwnerSmartReadPage />} />
+            <Route path="owner/operational-events" element={<OwnerOperationalEventsPage />} />
             <Route path="settings" element={<Settings />} />
           </Route>
 

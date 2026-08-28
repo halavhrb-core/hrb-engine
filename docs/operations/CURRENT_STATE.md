@@ -1,5 +1,15 @@
 # Current state
 
+## Operational event connector layer — 2026-08-28
+
+- Added one tenant-confined operational event layer above the existing source mirror, Owner Smart Read, admission, RBAC, audit and canonical review path; no parallel event store, connector portal, tenant, database, branch or repository was created.
+- The guarded owner page at `/owner/operational-events` is discoverable from Settings. It supports POS, camera, sensor, ERP, local-agent and signed-batch profile types only through already registered `READ_ONLY` source mirrors with write-back disabled. A profile starts `PENDING_APPROVAL`; an owner confirmation changes only the profile state and never declares a provider connected.
+- Events carry reduced metadata and a hash only. Source code and PostgreSQL constraints reject images, video, audio, media URLs, Base64, number plates, facial/biometric fields, credentials, secrets and write-back. Vehicle/POS time-window correlation is `REVIEW_REQUIRED` by default and can neither create invoices/journal entries/payments nor alter any source system.
+- Native PostgreSQL 16.15 evidence: migration `0044` applied after a real composite-FK target defect was repaired; all four tables, three tenant-qualified foreign keys, media check constraint and required index were verified. Contract tests 5/5 and native event tests 3/3 passed; full suite with disposable PostgreSQL passed 647/647, TypeScript and production build passed.
+- `REAL_DATA_WRITES=0`; `EXTERNAL_CONNECTOR_READS=0`. No provider named الفوري or الشامل was connected or claimed connected because a verified provider contract and owner authorization were not supplied. Real surveillance and financial source data remain subject to Legal Data Admission, a provider-specific read-only adapter, source authorization, retention approval and a production admission decision.
+
+Detailed evidence: `docs/operations/evidence/OPERATIONAL_EVENT_CONNECTOR_LAYER_20260828.md`.
+
 ## Independent gap hunt and closure — 2026-08-26
 
 - Independently opened the local application with the default browser and inspected the Arabic RTL landing, public agent selection, trial CTA, company/individual account selection, synthetic registration validation and explicit verified-registration block. Protected data-entry and sector routes remained protected when unauthenticated; no real user or customer data was entered.

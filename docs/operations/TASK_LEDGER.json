@@ -1,7 +1,58 @@
 {
   "version": 1,
-  "updated_at": "2026-08-26T06:30:00Z",
+  "updated_at": "2026-08-28T00:24:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",
+      "parent_task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",
+      "objective": "Add a single tenant-confined metadata-only operational event connector layer for POS, cameras, sensors, ERP, local agents and signed batches above the canonical source mirror and owner authorization path.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "d82f34afe109f950b6373320d8a53576547ed9f1",
+      "expected_sha": "PENDING_PUSH",
+      "actual_sha": null,
+      "assigned_executor": "Manus",
+      "connector": "No external connector invoked; provider-specific adapters remain unconfigured and fail-closed.",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-operational-event-connector-layer-20260828",
+      "created_at": "2026-08-28T00:18:00Z",
+      "finished_at": "2026-08-28T00:24:00Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added read-only operational source profiles, reduced metadata event records, review-only correlations and append-only audit storage in migration 0044.",
+        "Added a guarded owner UI at /owner/operational-events and Settings navigation without provider credential collection, media upload or external connection claim.",
+        "Rejected image, video, audio, media URL, Base64, plate, facial/biometric, credential and secret fields in router and PostgreSQL constraints.",
+        "Applied 0044 to disposable PostgreSQL 16.15, verified its composite foreign keys and constraints, and ran operational event native tests using synthetic data only.",
+        "Ran TypeScript, full database-backed suite and production build successfully."
+      ],
+      "remaining_steps": [
+        "Push this local task and evidence to GitHub.",
+        "Select each commercial provider and review its official authorization contract before enabling a provider-specific read-only adapter."
+      ],
+      "blockers": [
+        "No verified provider API/Webhook contract or owner authorization exists for الفوري or الشامل.",
+        "Legal Data Admission and production approval remain required before real surveillance or financial source records."
+      ],
+      "gate_results": {
+        "operational_event_contract_tests": "PASS 5/5",
+        "operational_event_native_postgres_tests": "PASS 3/3",
+        "full_suite_with_database_url": "PASS 647/647",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "real_data_writes": "0",
+        "external_connector_reads": "0",
+        "automatic_invoice_creation": "OFF",
+        "automatic_payment": "OFF"
+      },
+      "evidence_links": [
+        "docs/architecture/OPERATIONAL_EVENT_CONNECTOR_LAYER.md",
+        "docs/operations/evidence/OPERATIONAL_EVENT_CONNECTOR_LAYER_20260828.md"
+      ],
+      "result": "A single source-bound, tenant-confined operational event layer is locally complete and native-tested. It is metadata-only and read-only; provider connectivity is intentionally not claimed."
+    },
     {
       "task_id": "HRB-NATIVE-POSTGRESQL-CLOSURE-20260826",
       "parent_task_id": "HRB-INDEPENDENT-GAP-HUNT-20260826",

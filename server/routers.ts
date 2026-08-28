@@ -53,6 +53,7 @@ import { decisionPulseRouter } from "./routers/decisionPulse";
 import { businessOnboardingRouter } from "./routers/businessOnboarding";
 import { sectorTemplateSetupRouter } from "./routers/sectorTemplateSetup";
 import { flexibleOnboardingRouter } from "./routers/flexibleOnboarding";
+import { operationalEventsRouter } from "./routers/operationalEvents";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -153,6 +154,7 @@ export const appRouter = router({
   businessOnboarding: businessOnboardingRouter,
   sectorTemplateSetup: sectorTemplateSetupRouter,
   flexibleOnboarding: flexibleOnboardingRouter,
+  operationalEvents: operationalEventsRouter,
 
   employees: router({
     list: admittedEnterpriseProcedure("hr", "hr")

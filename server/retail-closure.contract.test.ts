@@ -24,7 +24,7 @@ describe("evidence-bound supermarket operational closure", () => {
     expect(closure).toContain("tenantIdExposed: false as const");
     expect(closure).toContain("requiresAuthentication: true as const");
     expect(closure).toContain("bootstrap_token_hash");
-    expect(closure).toContain("hash(input.token)").not;
+    expect(closure).not.toContain("hash(input.token)");
     expect(closure).toContain("sha(input.token)");
     expect(closure).toContain("rawTokenPersisted: false as const");
     expect(trpc).not.toContain('"retailOperationalControls.closure.claimBootstrap"');

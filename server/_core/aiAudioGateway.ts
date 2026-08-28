@@ -20,6 +20,8 @@ export interface HrbAudioTranscriptionRequest {
 export interface HrbAudioTranscriptionResponse {
   text: string;
   language: string;
+  duration: number;
+  segments: unknown[];
   model: string;
   provider: "openai";
   correlationId: string;
@@ -96,7 +98,7 @@ export async function hrbTranscribeAudio(
   const form = new FormData();
   form.append("model", model);
   form.append("file", new Blob([arrayBuffer], { type: request.mimeType }), request.fileName);
-  form.append("response_format", "json");
+  form.append("response_format", "verbose_json");
   if (request.prompt?.trim()) form.append("prompt", request.prompt.trim());
   if (request.language?.trim()) form.append("language", request.language.trim());
 
@@ -124,6 +126,8 @@ export async function hrbTranscribeAudio(
     const payload = (await response.json()) as {
       text?: unknown;
       language?: unknown;
+      duration?: unknown;
+      segments?: unknown;
       usage?: {
         prompt_tokens?: unknown;
         completion_tokens?: unknown;
@@ -136,6 +140,8 @@ export async function hrbTranscribeAudio(
     if (!text) throw new Error(`AI_AUDIO_EMPTY:${correlationId}`);
     const language =
       typeof payload.language === "string" ? payload.language.slice(0, 10) : "ar";
+    const duration = numberFrom(payload.duration);
+    const segments = Array.isArray(payload.segments) ? payload.segments : [];
     const promptTokens =
       numberFrom(payload.usage?.prompt_tokens) || numberFrom(payload.usage?.input_tokens);
     const completionTokens =
@@ -162,6 +168,8 @@ export async function hrbTranscribeAudio(
     return {
       text,
       language,
+      duration,
+      segments,
       model,
       provider: "openai",
       correlationId,

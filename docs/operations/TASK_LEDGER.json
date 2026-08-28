@@ -3,6 +3,46 @@
   "updated_at": "2026-08-28T06:11:00Z",
   "tasks": [
     {
+      "task_id": "HRB-ZERO-TOUCH-VISUAL-OPERATIONS-20260828",
+      "parent_task_id": "HRB-SUPERMARKET-OPERATIONAL-CLOSURE-20260828",
+      "objective": "Correlate item movement with POS and inventory, generate owner-only alerts and bounded capture requests, and enforce multi-source attendance without storing surveillance media or biometrics.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "status": "VERIFYING",
+      "approval_state": "OWNER_DIRECT_IMPLEMENTATION_APPROVAL",
+      "progress_percent": 80,
+      "completed_steps": [
+        "Added migration 0054 metadata-only visual events, bounded capture requests, owner alerts and attendance quorum.",
+        "Mounted retailClosureAutomation.visual ingestion, owner alert and capture queue procedures.",
+        "Added automatic item-exit discrepancy handling and idempotent 12-hour shelf sweep requests.",
+        "Added canonical deploy/schema gates through 0054 and contract tests.",
+        "Recorded CURRENT_STATE and implementation evidence."
+      ],
+      "remaining_steps": [
+        "Run current-head preflight: TypeScript, production build, disposable PostgreSQL 0054 and full tests.",
+        "Repair any executing failure before production consideration."
+      ],
+      "blockers": [
+        "No executing current-head evidence yet.",
+        "No real provider camera/POS/inventory adapter or lawful source authorization has been configured."
+      ],
+      "gate_results": {
+        "source_implementation": "BUILT",
+        "postgresql_0054": "PENDING",
+        "typecheck": "PENDING",
+        "full_tests": "PENDING",
+        "production_build": "PENDING",
+        "real_camera_reads": 0,
+        "real_pos_reads": 0,
+        "real_inventory_reads": 0,
+        "real_data_writes": 0,
+        "camera_media_ingestion": 0
+      },
+      "evidence_links": [
+        "docs/operations/evidence/ZERO_TOUCH_VISUAL_OPERATIONS_20260828.md"
+      ]
+    },
+    {
       "task_id": "HRB-OWNER-CONNECTOR-CATALOG-20260828",
       "parent_task_id": "HRB-RETAIL-OPERATIONAL-CONTROLS-20260828",
       "objective": "Offer tenant-optional multi-provider connector service classes under owner control while preserving real-data admission and source-evidence gates.",

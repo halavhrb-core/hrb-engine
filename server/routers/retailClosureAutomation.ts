@@ -5,10 +5,10 @@ import { z } from "zod";
 import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
+import { retailPartnerAccessRouter } from "./retailPartnerAccess";
 
 type TeamKey = "RECEIVING" | "COLD_CHAIN" | "BEVERAGES" | "SHELF_GROCERY" | "WAREHOUSE" | "CASHIER_POS" | "ACCOUNTING_RECONCILIATION" | "VEHICLE_DELIVERY" | "EVIDENCE_REVIEW";
 type SiteType = "STORE" | "WAREHOUSE" | "VEHICLE";
-
 type ZoneTemplate = { ref: string; type: string; team: TeamKey };
 
 const DEFAULT_ZONES: Record<SiteType, readonly ZoneTemplate[]> = {
@@ -55,6 +55,8 @@ function median(values: number[]): number | null {
 }
 
 export const retailClosureAutomationRouter = router({
+  partnerAccess: retailPartnerAccessRouter,
+
   listSessions: admittedTenantProcedure.query(async ({ ctx }) => {
     requireOwner(ctx); const db = await dbOrThrow();
     return (await db.execute(sql`

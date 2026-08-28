@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { generateCorrelationId } from "./errorHandler";
+import {
+  calculateAiCost,
+  type AiCostResult,
+  type AiProviderPricing,
+} from "./aiPricing";
 import { decryptSecret } from "./secretCrypto";
 
 export type HrbMediaContent =
@@ -68,12 +73,12 @@ export interface HrbCompatibleResponse {
   };
 }
 
-type ProviderRecord = {
+type ProviderRecord = AiProviderPricing & {
   id: number;
   key: string;
   endpoint: string;
+  configuredEndpoint?: string | null;
   model: string;
-  costPer1k: number;
 };
 
 function numberFrom(value: unknown): number {
@@ -91,18 +96,23 @@ function chatEndpoint(configured: string | null | undefined) {
 function modelsEndpoint(configured: string | null | undefined) {
   const raw = configured?.trim();
   if (!raw) return "https://api.openai.com/v1/models";
-  const normalized = raw.replace(/\/$/, "").replace(/\/chat\/completions$/i, "");
+  const normalized = raw
+    .replace(/\/$/, "")
+    .replace(/\/chat\/completions$/i, "");
   return `${normalized}/models`;
 }
 
 async function resolveProvider(
   tenantId: string,
   correlationId: string,
-): Promise<ProviderRecord & { configuredEndpoint?: string | null }> {
+): Promise<ProviderRecord> {
   const db = await getDb();
   if (!db) throw new Error(`AI_DATABASE_UNAVAILABLE:${correlationId}`);
   const result = await db.execute(sql`
-    SELECT id, api_key_encrypted, api_endpoint, model_name, cost_per_1k_tokens
+    SELECT id, api_key_encrypted, api_endpoint, model_name,
+           pricing_mode, cost_per_1k_tokens, cost_per_request_sar,
+           cost_per_minute_sar, input_cost_per_1m_tokens_sar,
+           output_cost_per_1m_tokens_sar
     FROM ai_providers
     WHERE tenant_id = ${tenantId}
       AND provider_type = 'openai'
@@ -117,7 +127,12 @@ async function resolveProvider(
         api_key_encrypted?: string | null;
         api_endpoint?: string | null;
         model_name?: string | null;
+        pricing_mode?: string | null;
         cost_per_1k_tokens?: number | string | null;
+        cost_per_request_sar?: number | string | null;
+        cost_per_minute_sar?: number | string | null;
+        input_cost_per_1m_tokens_sar?: number | string | null;
+        output_cost_per_1m_tokens_sar?: number | string | null;
       }
     | undefined;
   if (!row?.id || !row.api_key_encrypted) {
@@ -137,7 +152,12 @@ async function resolveProvider(
     endpoint: chatEndpoint(row.api_endpoint),
     configuredEndpoint: row.api_endpoint,
     model: row.model_name?.trim() || "gpt-4o-mini",
-    costPer1k: numberFrom(row.cost_per_1k_tokens),
+    pricingMode: row.pricing_mode,
+    costPer1kTokens: row.cost_per_1k_tokens,
+    costPerRequestSar: row.cost_per_request_sar,
+    costPerMinuteSar: row.cost_per_minute_sar,
+    inputCostPer1mTokensSar: row.input_cost_per_1m_tokens_sar,
+    outputCostPer1mTokensSar: row.output_cost_per_1m_tokens_sar,
   };
 }
 
@@ -154,7 +174,7 @@ async function recordAttempt(input: {
   promptTokens: number;
   completionTokens: number;
   totalTokens: number;
-  costSar: number;
+  cost: AiCostResult;
   status: "success" | "failed";
 }) {
   try {
@@ -164,19 +184,21 @@ async function recordAttempt(input: {
       INSERT INTO ai_usage_log
         (tenant_id, provider_id, provider_name, model_id, prompt_tokens,
          completion_tokens, total_tokens, latency_ms, cost_sar, status,
-         user_id, agent_id, workflow_id, correlation_id, request_kind, created_at)
+         user_id, agent_id, workflow_id, correlation_id, request_kind,
+         billing_unit, billable_quantity, cost_source, created_at)
       VALUES
         (${input.tenantId}, ${input.providerId}, 'openai', ${input.model},
          ${input.promptTokens}, ${input.completionTokens}, ${input.totalTokens},
-         ${input.latencyMs}, ${input.costSar}, ${input.status},
+         ${input.latencyMs}, ${input.cost.costSar}, ${input.status},
          ${input.userId ?? null}, ${input.agentId ?? null},
          ${input.workflowId ?? null}, ${input.correlationId},
-         ${input.requestKind ?? "compatible_completion"}, NOW())
+         ${input.requestKind ?? "compatible_completion"}, ${input.cost.billingUnit},
+         ${input.cost.billableQuantity}, ${input.cost.costSource}, NOW())
     `);
     await db.execute(sql`
       UPDATE ai_providers
       SET total_requests = COALESCE(total_requests, 0) + 1,
-          monthly_spent_sar = COALESCE(monthly_spent_sar, 0) + ${input.costSar},
+          monthly_spent_sar = COALESCE(monthly_spent_sar, 0) + ${input.cost.costSar},
           updated_at = NOW()
       WHERE id = ${input.providerId} AND tenant_id = ${input.tenantId}
     `);
@@ -185,10 +207,10 @@ async function recordAttempt(input: {
   }
 }
 
-function assertGateway(request: {
-  tenantId: string;
-  externalProcessingApproved: true;
-}, correlationId: string) {
+function assertGateway(
+  request: { tenantId: string; externalProcessingApproved: true },
+  correlationId: string,
+) {
   if (
     process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true" ||
     request.externalProcessingApproved !== true
@@ -202,8 +224,7 @@ function assertGateway(request: {
 
 /**
  * Generic OpenAI-compatible leg of the HRB gateway. Tool calls, JSON schemas,
- * reasoning payloads, images and file URLs are forwarded without exposing a key
- * to routers, agents, workflows or browsers.
+ * reasoning payloads, images and file URLs are forwarded without exposing a key.
  */
 export async function hrbOpenAICompatibleCompletion(
   request: HrbCompatibleRequest,
@@ -242,7 +263,7 @@ export async function hrbOpenAICompatibleCompletion(
         promptTokens: 0,
         completionTokens: 0,
         totalTokens: 0,
-        costSar: 0,
+        cost: calculateAiCost(provider, { requestCount: 0 }),
         status: "failed",
       });
       throw new Error(`AI_COMPAT_HTTP_${response.status}:${correlationId}`);
@@ -254,13 +275,20 @@ export async function hrbOpenAICompatibleCompletion(
         completion_tokens?: number;
         total_tokens?: number;
       };
+      cost_sar?: number;
       [key: string]: unknown;
     };
     const promptTokens = numberFrom(data.usage?.prompt_tokens);
     const completionTokens = numberFrom(data.usage?.completion_tokens);
     const totalTokens =
       numberFrom(data.usage?.total_tokens) || promptTokens + completionTokens;
-    const costSar = (totalTokens / 1000) * provider.costPer1k;
+    const cost = calculateAiCost(provider, {
+      promptTokens,
+      completionTokens,
+      totalTokens,
+      requestCount: 1,
+      reportedCostSar: numberFrom(data.cost_sar),
+    });
     const latencyMs = Date.now() - startedAt;
     await recordAttempt({
       tenantId,
@@ -275,7 +303,7 @@ export async function hrbOpenAICompatibleCompletion(
       promptTokens,
       completionTokens,
       totalTokens,
-      costSar,
+      cost,
       status: "success",
     });
     return {
@@ -355,7 +383,12 @@ export async function hrbListOpenAIModels(request: {
       promptTokens: 0,
       completionTokens: 0,
       totalTokens: 0,
-      costSar: 0,
+      cost: {
+        billingUnit: "request",
+        billableQuantity: 0,
+        costSar: 0,
+        costSource: "configured_estimate",
+      },
       status: "success",
     });
     return data;

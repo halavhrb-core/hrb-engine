@@ -1,9 +1,22 @@
 import { sql } from "drizzle-orm";
-import { generateCorrelationId } from "./errorHandler";
 import { getDb } from "../db";
+import { generateCorrelationId } from "./errorHandler";
+import { decryptSecret } from "./secretCrypto";
 
-export type ProviderState = "NOT_CONFIGURED" | "TESTING" | "ACTIVE" | "DEGRADED" | "RATE_LIMITED" | "AUTH_FAILED" | "DISABLED";
-export interface ChatMessage { role: "system" | "user" | "assistant"; content: string }
+export type ProviderState =
+  | "NOT_CONFIGURED"
+  | "TESTING"
+  | "ACTIVE"
+  | "DEGRADED"
+  | "RATE_LIMITED"
+  | "AUTH_FAILED"
+  | "DISABLED";
+
+export interface ChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
 export interface ChatCompletionRequest {
   messages: ChatMessage[];
   model?: string;
@@ -17,45 +30,203 @@ export interface ChatCompletionRequest {
   request_kind?: string;
   external_processing_approved?: boolean;
 }
+
 export interface ChatCompletionResponse {
   id: string;
   object: "chat.completion";
   created: number;
   model: string;
-  choices: Array<{ index: number; message: { role: "assistant"; content: string }; finish_reason: string }>;
-  usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
-  _hrb?: { provider_used: string; attempts: number; latency_ms: number; correlation_id: string };
+  choices: Array<{
+    index: number;
+    message: { role: "assistant"; content: string };
+    finish_reason: string;
+  }>;
+  usage: {
+    prompt_tokens: number;
+    completion_tokens: number;
+    total_tokens: number;
+  };
+  _hrb?: {
+    provider_used: string;
+    attempts: number;
+    latency_ms: number;
+    correlation_id: string;
+    credential_source?: "tenant_registry" | "legacy_env" | "n8n";
+  };
 }
 
-interface CircuitBreakerState { failures: number; lastFailure: number; state: "CLOSED" | "OPEN" | "HALF_OPEN" }
+interface CircuitBreakerState {
+  failures: number;
+  lastFailure: number;
+  state: "CLOSED" | "OPEN" | "HALF_OPEN";
+}
+
+interface ResolvedProviderCredential {
+  name: "openai" | "deepseek";
+  key: string;
+  endpoint: string;
+  model?: string;
+  source: "tenant_registry" | "legacy_env";
+}
+
 const CIRCUIT_BREAKER_THRESHOLD = 3;
 const CIRCUIT_BREAKER_TIMEOUT_MS = 60_000;
-const N8N_ROUTER_URL = process.env.HRB_N8N_AI_ROUTER_URL?.trim() || "https://hrb-smart-business-house.app.n8n.cloud/webhook/hrb-ai-task-router";
+const N8N_ROUTER_URL =
+  process.env.HRB_N8N_AI_ROUTER_URL?.trim() ||
+  "https://hrb-smart-business-house.app.n8n.cloud/webhook/hrb-ai-task-router";
 const circuitBreakers = new Map<string, CircuitBreakerState>();
-const providerStates = new Map<string, { state: ProviderState; lastChecked: number }>();
+const providerStates = new Map<
+  string,
+  { state: ProviderState; lastChecked: number }
+>();
 
 function getCircuitBreaker(provider: string): CircuitBreakerState {
-  if (!circuitBreakers.has(provider)) circuitBreakers.set(provider, { failures: 0, lastFailure: 0, state: "CLOSED" });
+  if (!circuitBreakers.has(provider)) {
+    circuitBreakers.set(provider, {
+      failures: 0,
+      lastFailure: 0,
+      state: "CLOSED",
+    });
+  }
   return circuitBreakers.get(provider)!;
 }
-function recordSuccess(provider: string) { const cb = getCircuitBreaker(provider); cb.failures = 0; cb.state = "CLOSED"; }
-function recordFailure(provider: string) { const cb = getCircuitBreaker(provider); cb.failures += 1; cb.lastFailure = Date.now(); if (cb.failures >= CIRCUIT_BREAKER_THRESHOLD) cb.state = "OPEN"; }
+
+function recordSuccess(provider: string) {
+  const cb = getCircuitBreaker(provider);
+  cb.failures = 0;
+  cb.state = "CLOSED";
+}
+
+function recordFailure(provider: string) {
+  const cb = getCircuitBreaker(provider);
+  cb.failures += 1;
+  cb.lastFailure = Date.now();
+  if (cb.failures >= CIRCUIT_BREAKER_THRESHOLD) cb.state = "OPEN";
+}
+
 function isCircuitOpen(provider: string) {
   const cb = getCircuitBreaker(provider);
   if (cb.state !== "OPEN") return false;
-  if (Date.now() - cb.lastFailure > CIRCUIT_BREAKER_TIMEOUT_MS) { cb.state = "HALF_OPEN"; return false; }
+  if (Date.now() - cb.lastFailure > CIRCUIT_BREAKER_TIMEOUT_MS) {
+    cb.state = "HALF_OPEN";
+    return false;
+  }
   return true;
 }
+
 export function getProviderState(provider: string): ProviderState {
-  if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") return "DISABLED";
+  if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true") {
+    return "DISABLED";
+  }
   return providerStates.get(provider)?.state ?? "NOT_CONFIGURED";
 }
-export function setProviderState(provider: string, state: ProviderState) { providerStates.set(provider, { state, lastChecked: Date.now() }); }
+
+export function setProviderState(provider: string, state: ProviderState) {
+  providerStates.set(provider, { state, lastChecked: Date.now() });
+}
+
 function latestUserMessage(request: ChatCompletionRequest): string {
-  for (let index = request.messages.length - 1; index >= 0; index -= 1) if (request.messages[index]?.role === "user") return request.messages[index].content.trim();
+  for (let index = request.messages.length - 1; index >= 0; index -= 1) {
+    const message = request.messages[index];
+    if (message?.role === "user") return message.content.trim();
+  }
   return "";
 }
-function numberFrom(value: unknown): number { const n = Number(value); return Number.isFinite(n) && n >= 0 ? n : 0; }
+
+function numberFrom(value: unknown): number {
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : 0;
+}
+
+function providerDefaultEndpoint(provider: "openai" | "deepseek") {
+  return provider === "openai"
+    ? "https://api.openai.com/v1/chat/completions"
+    : "https://api.deepseek.com/v1/chat/completions";
+}
+
+function normalizeChatEndpoint(
+  provider: "openai" | "deepseek",
+  configured: string | null | undefined,
+) {
+  const raw = configured?.trim();
+  if (!raw) return providerDefaultEndpoint(provider);
+  if (/\/chat\/completions\/?$/i.test(raw)) return raw.replace(/\/$/, "");
+  return `${raw.replace(/\/$/, "")}/chat/completions`;
+}
+
+/**
+ * Canonical secret broker for model providers.
+ *
+ * Tenant-scoped encrypted `ai_providers` is authoritative. Environment keys are
+ * accepted only when an explicit migration fallback is enabled. This prevents
+ * agents/workflows from each carrying their own provider secret.
+ */
+async function resolveProviderCredential(
+  tenantId: string | undefined,
+  provider: "openai" | "deepseek",
+): Promise<ResolvedProviderCredential | null> {
+  if (tenantId) {
+    try {
+      const db = await getDb();
+      if (db) {
+        const result = await db.execute(sql`
+          SELECT api_key_encrypted, api_endpoint, model_name
+          FROM ai_providers
+          WHERE tenant_id = ${tenantId}
+            AND provider_type = ${provider}
+            AND is_active = true
+            AND api_key_encrypted IS NOT NULL
+          ORDER BY is_default DESC, id ASC
+          LIMIT 1
+        `);
+        const row = result.rows[0] as
+          | {
+              api_key_encrypted?: string | null;
+              api_endpoint?: string | null;
+              model_name?: string | null;
+            }
+          | undefined;
+        if (row?.api_key_encrypted) {
+          try {
+            const key = decryptSecret(row.api_key_encrypted).trim();
+            if (key) {
+              return {
+                name: provider,
+                key,
+                endpoint: normalizeChatEndpoint(provider, row.api_endpoint),
+                model: row.model_name?.trim() || undefined,
+                source: "tenant_registry",
+              };
+            }
+          } catch {
+            setProviderState(provider, "AUTH_FAILED");
+            return null;
+          }
+        }
+      }
+    } catch {
+      // Fail closed on a configured registry problem; do not leak DB details.
+      setProviderState(provider, "DEGRADED");
+    }
+  }
+
+  if (process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true") return null;
+  const key =
+    provider === "openai"
+      ? process.env.OPENAI_API_KEY?.trim()
+      : process.env.DEEPSEEK_API_KEY?.trim();
+  if (!key) return null;
+  return {
+    name: provider,
+    key,
+    endpoint: providerDefaultEndpoint(provider),
+    model:
+      provider === "openai"
+        ? process.env.HRB_OPENAI_CHAT_MODEL?.trim()
+        : process.env.HRB_DEEPSEEK_CHAT_MODEL?.trim(),
+    source: "legacy_env",
+  };
+}
 
 async function recordUsage(input: {
   request: ChatCompletionRequest;
@@ -77,11 +248,14 @@ async function recordUsage(input: {
       const match = await db.execute(sql`
         SELECT id, cost_per_1k_tokens
         FROM ai_providers
-        WHERE tenant_id = ${tenantId} AND provider_type = ${input.provider}
+        WHERE tenant_id = ${tenantId}
+          AND provider_type = ${input.provider}
         ORDER BY is_default DESC, is_active DESC, id ASC
         LIMIT 1
       `);
-      const row = match.rows[0] as any;
+      const row = match.rows[0] as
+        | { id?: number | string; cost_per_1k_tokens?: number | string }
+        | undefined;
       providerId = row?.id ? Number(row.id) : null;
       costPer1k = numberFrom(row?.cost_per_1k_tokens);
     }
@@ -112,13 +286,14 @@ async function recordUsage(input: {
       `);
     }
   } catch {
-    // Observability must never expose secrets or convert an otherwise valid AI
-    // response into a user-facing failure. The control plane will show missing
-    // ledger data as unavailable instead of inventing a cost.
+    // Observability failure must not expose secrets or replace a valid response.
   }
 }
 
-async function callN8nRouter(request: ChatCompletionRequest, correlationId: string): Promise<ChatCompletionResponse> {
+async function callN8nRouter(
+  request: ChatCompletionRequest,
+  correlationId: string,
+): Promise<ChatCompletionResponse> {
   const provider = "n8n";
   if (isCircuitOpen(provider)) throw new Error("CIRCUIT_OPEN:n8n");
   const task = latestUserMessage(request);
@@ -141,68 +316,190 @@ async function callN8nRouter(request: ChatCompletionRequest, correlationId: stri
       }),
       signal: controller.signal,
     });
-    if (response.status === 401 || response.status === 403) { setProviderState(provider, "AUTH_FAILED"); recordFailure(provider); throw new Error("AUTH_FAILED:n8n"); }
-    if (response.status === 429) { setProviderState(provider, "RATE_LIMITED"); recordFailure(provider); throw new Error("RATE_LIMITED:n8n"); }
-    if (!response.ok) { setProviderState(provider, "DEGRADED"); recordFailure(provider); throw new Error(`HTTP_${response.status}:n8n`); }
-    const data = await response.json() as Record<string, any>;
-    const answerCandidates = [data.answer, data.claude_result, data.openai_result, data.deepseek_result];
-    const answer = answerCandidates.find(value => typeof value === "string" && value.trim().length > 0);
-    if (typeof answer !== "string") { setProviderState(provider, "DEGRADED"); recordFailure(provider); throw new Error("INVALID_RESPONSE:n8n"); }
-    const rawUsage = data.usage && typeof data.usage === "object" ? data.usage : {};
+    if (response.status === 401 || response.status === 403) {
+      setProviderState(provider, "AUTH_FAILED");
+      recordFailure(provider);
+      throw new Error("AUTH_FAILED:n8n");
+    }
+    if (response.status === 429) {
+      setProviderState(provider, "RATE_LIMITED");
+      recordFailure(provider);
+      throw new Error("RATE_LIMITED:n8n");
+    }
+    if (!response.ok) {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error(`HTTP_${response.status}:n8n`);
+    }
+    const data = (await response.json()) as Record<string, any>;
+    const answerCandidates = [
+      data.answer,
+      data.claude_result,
+      data.openai_result,
+      data.deepseek_result,
+    ];
+    const answer = answerCandidates.find(
+      value => typeof value === "string" && value.trim().length > 0,
+    );
+    if (typeof answer !== "string") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error("INVALID_RESPONSE:n8n");
+    }
+    const rawUsage =
+      data.usage && typeof data.usage === "object" ? data.usage : {};
     const prompt = numberFrom(rawUsage.prompt_tokens);
     const completion = numberFrom(rawUsage.completion_tokens);
     const total = numberFrom(rawUsage.total_tokens) || prompt + completion;
-    recordSuccess(provider); setProviderState(provider, "ACTIVE");
-    return { id: `hrb-n8n-${correlationId}`, object: "chat.completion", created: Math.floor(Date.now() / 1000), model: String(data.model || "hrb-n8n-multi-provider"), choices: [{ index: 0, message: { role: "assistant", content: answer.trim() }, finish_reason: "stop" }], usage: { prompt_tokens: prompt, completion_tokens: completion, total_tokens: total } };
+    recordSuccess(provider);
+    setProviderState(provider, "ACTIVE");
+    return {
+      id: `hrb-n8n-${correlationId}`,
+      object: "chat.completion",
+      created: Math.floor(Date.now() / 1000),
+      model: String(data.model || "hrb-n8n-multi-provider"),
+      choices: [
+        {
+          index: 0,
+          message: { role: "assistant", content: answer.trim() },
+          finish_reason: "stop",
+        },
+      ],
+      usage: {
+        prompt_tokens: prompt,
+        completion_tokens: completion,
+        total_tokens: total,
+      },
+    };
   } catch (error) {
-    if ((error as Error).name === "AbortError") { setProviderState(provider, "DEGRADED"); recordFailure(provider); throw new Error("TIMEOUT:n8n"); }
+    if ((error as Error).name === "AbortError") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error("TIMEOUT:n8n");
+    }
     throw error;
-  } finally { clearTimeout(timeout); }
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
-async function callProvider(provider: "openai" | "deepseek", apiKey: string, request: ChatCompletionRequest): Promise<ChatCompletionResponse> {
+async function callProvider(
+  credential: ResolvedProviderCredential,
+  request: ChatCompletionRequest,
+): Promise<ChatCompletionResponse> {
+  const provider = credential.name;
   if (isCircuitOpen(provider)) throw new Error(`CIRCUIT_OPEN:${provider}`);
-  const baseUrl = provider === "openai" ? "https://api.openai.com/v1" : "https://api.deepseek.com/v1";
-  const model = provider === "openai" ? (request.model ?? process.env.HRB_OPENAI_CHAT_MODEL ?? "gpt-5-mini") : (process.env.HRB_DEEPSEEK_CHAT_MODEL ?? "deepseek-chat");
+  const model =
+    request.model ||
+    credential.model ||
+    (provider === "openai" ? "gpt-5-mini" : "deepseek-chat");
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30_000);
   try {
     setProviderState(provider, "TESTING");
-    const response = await fetch(`${baseUrl}/chat/completions`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` }, body: JSON.stringify({ model, messages: request.messages, temperature: request.temperature ?? 0.3, max_tokens: request.max_tokens ?? 1024 }), signal: controller.signal });
-    if (response.status === 401 || response.status === 403) { setProviderState(provider, "AUTH_FAILED"); recordFailure(provider); throw new Error(`AUTH_FAILED:${provider}`); }
-    if (response.status === 429) { setProviderState(provider, "RATE_LIMITED"); recordFailure(provider); throw new Error(`RATE_LIMITED:${provider}`); }
-    if (!response.ok) { setProviderState(provider, "DEGRADED"); recordFailure(provider); throw new Error(`HTTP_${response.status}:${provider}`); }
-    const data = await response.json() as ChatCompletionResponse;
-    recordSuccess(provider); setProviderState(provider, "ACTIVE");
+    const response = await fetch(credential.endpoint, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${credential.key}`,
+      },
+      body: JSON.stringify({
+        model,
+        messages: request.messages,
+        temperature: request.temperature ?? 0.3,
+        max_tokens: request.max_tokens ?? 1024,
+      }),
+      signal: controller.signal,
+    });
+    if (response.status === 401 || response.status === 403) {
+      setProviderState(provider, "AUTH_FAILED");
+      recordFailure(provider);
+      throw new Error(`AUTH_FAILED:${provider}`);
+    }
+    if (response.status === 429) {
+      setProviderState(provider, "RATE_LIMITED");
+      recordFailure(provider);
+      throw new Error(`RATE_LIMITED:${provider}`);
+    }
+    if (!response.ok) {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error(`HTTP_${response.status}:${provider}`);
+    }
+    const data = (await response.json()) as ChatCompletionResponse;
+    recordSuccess(provider);
+    setProviderState(provider, "ACTIVE");
     return data;
   } catch (error) {
-    if ((error as Error).name === "AbortError") { setProviderState(provider, "DEGRADED"); recordFailure(provider); throw new Error(`TIMEOUT:${provider}`); }
+    if ((error as Error).name === "AbortError") {
+      setProviderState(provider, "DEGRADED");
+      recordFailure(provider);
+      throw new Error(`TIMEOUT:${provider}`);
+    }
     throw error;
-  } finally { clearTimeout(timeout); }
+  } finally {
+    clearTimeout(timeout);
+  }
 }
 
-export async function hrbChatCompletion(request: ChatCompletionRequest): Promise<ChatCompletionResponse & { _hrb: NonNullable<ChatCompletionResponse["_hrb"]> }> {
+export async function hrbChatCompletion(
+  request: ChatCompletionRequest,
+): Promise<
+  ChatCompletionResponse & {
+    _hrb: NonNullable<ChatCompletionResponse["_hrb"]>;
+  }
+> {
   const correlationId = generateCorrelationId();
   const startedAt = Date.now();
-  if (process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true" || request.external_processing_approved !== true) throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId}`);
+  if (
+    process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED !== "true" ||
+    request.external_processing_approved !== true
+  ) {
+    throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId}`);
+  }
+
   let attempts = 0;
   try {
     attempts += 1;
     const routed = await callN8nRouter(request, correlationId);
     const latency = Date.now() - startedAt;
-    await recordUsage({ request, provider: "n8n-router", model: routed.model, usage: routed.usage, latencyMs: latency, correlationId, status: "success" });
-    return { ...routed, _hrb: { provider_used: "n8n-router", attempts, latency_ms: latency, correlation_id: correlationId } };
+    await recordUsage({
+      request,
+      provider: "n8n-router",
+      model: routed.model,
+      usage: routed.usage,
+      latencyMs: latency,
+      correlationId,
+      status: "success",
+    });
+    return {
+      ...routed,
+      _hrb: {
+        provider_used: "n8n-router",
+        attempts,
+        latency_ms: latency,
+        correlation_id: correlationId,
+        credential_source: "n8n",
+      },
+    };
   } catch {
-    // Provider availability may fail over; privacy and approval gates above never do.
+    // Provider availability may fail over; privacy/approval gates never do.
   }
 
-  const providers: Array<{ name: "openai" | "deepseek"; key: string }> = [];
-  const openaiKey = process.env.OPENAI_API_KEY?.trim();
-  const deepseekKey = process.env.DEEPSEEK_API_KEY?.trim();
-  if (openaiKey) providers.push({ name: "openai", key: openaiKey });
-  if (deepseekKey) providers.push({ name: "deepseek", key: deepseekKey });
+  const providers: ResolvedProviderCredential[] = [];
+  for (const name of ["openai", "deepseek"] as const) {
+    const credential = await resolveProviderCredential(request.tenant_id, name);
+    if (credential) providers.push(credential);
+  }
   if (providers.length === 0) {
-    await recordUsage({ request, provider: "unavailable", model: request.model ?? "unknown", latencyMs: Date.now() - startedAt, correlationId, status: "failed" });
+    await recordUsage({
+      request,
+      provider: "unavailable",
+      model: request.model ?? "unknown",
+      latencyMs: Date.now() - startedAt,
+      correlationId,
+      status: "failed",
+    });
     throw new Error(`AI_NOT_CONFIGURED:${correlationId}`);
   }
 
@@ -210,23 +507,63 @@ export async function hrbChatCompletion(request: ChatCompletionRequest): Promise
     for (let attempt = 1; attempt <= 3; attempt += 1) {
       attempts += 1;
       try {
-        if (attempt > 1) await new Promise(resolve => setTimeout(resolve, (attempt - 1) * 1000));
-        const result = await callProvider(provider.name, provider.key, request);
+        if (attempt > 1) {
+          await new Promise(resolve => setTimeout(resolve, (attempt - 1) * 1000));
+        }
+        const result = await callProvider(provider, request);
         const latency = Date.now() - startedAt;
-        await recordUsage({ request, provider: provider.name, model: result.model, usage: result.usage, latencyMs: latency, correlationId, status: "success" });
-        return { ...result, _hrb: { provider_used: provider.name, attempts, latency_ms: latency, correlation_id: correlationId } };
+        await recordUsage({
+          request,
+          provider: provider.name,
+          model: result.model,
+          usage: result.usage,
+          latencyMs: latency,
+          correlationId,
+          status: "success",
+        });
+        return {
+          ...result,
+          _hrb: {
+            provider_used: provider.name,
+            attempts,
+            latency_ms: latency,
+            correlation_id: correlationId,
+            credential_source: provider.source,
+          },
+        };
       } catch (error) {
         const message = String((error as Error).message ?? "");
-        if (message.startsWith("AUTH_FAILED:") || message.startsWith("CIRCUIT_OPEN:")) break;
+        if (
+          message.startsWith("AUTH_FAILED:") ||
+          message.startsWith("CIRCUIT_OPEN:")
+        ) {
+          break;
+        }
       }
     }
   }
-  await recordUsage({ request, provider: "unavailable", model: request.model ?? "unknown", latencyMs: Date.now() - startedAt, correlationId, status: "failed" });
+
+  await recordUsage({
+    request,
+    provider: "unavailable",
+    model: request.model ?? "unknown",
+    latencyMs: Date.now() - startedAt,
+    correlationId,
+    status: "failed",
+  });
   throw new Error(`AI_UNAVAILABLE:${correlationId}`);
 }
 
-export function aiErrorToArabic(error: unknown): { message: string; correlation_id: string } {
+export function aiErrorToArabic(error: unknown): {
+  message: string;
+  correlation_id: string;
+} {
   const raw = String((error as Error)?.message ?? "");
-  const correlationId = raw.includes(":") ? raw.split(":").pop() || generateCorrelationId() : generateCorrelationId();
-  return { message: "خدمة الذكاء الاصطناعي غير متاحة حالياً، يرجى المحاولة لاحقاً.", correlation_id: correlationId };
+  const correlationId = raw.includes(":")
+    ? raw.split(":").pop() || generateCorrelationId()
+    : generateCorrelationId();
+  return {
+    message: "خدمة الذكاء الاصطناعي غير متاحة حالياً، يرجى المحاولة لاحقاً.",
+    correlation_id: correlationId,
+  };
 }

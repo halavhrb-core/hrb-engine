@@ -6,6 +6,7 @@ import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { retailClosureRouter } from "./retailClosure";
+import { retailClosureAutomationRouter } from "./retailClosureAutomation";
 
 const roleKeys = [
   "OWNER", "BRANCH_OPERATOR", "CASHIER_BUYER", "SHIFT_REVIEWER",
@@ -43,8 +44,6 @@ const actionsByRole: Record<RoleKey, readonly ActionKey[]> = {
   STOCK_AUDITOR: ["BRANCH_OPERATIONS_READ", "REVIEW_STOCK"],
 };
 
-// These are only navigation/module grants.  All sensitive records continue to
-// require the branch/drawer/warehouse scoped action check below.
 const modulesByRole: Record<Exclude<RoleKey, "OWNER">, readonly string[]> = {
   BRANCH_OPERATOR: ["dashboard", "retail"],
   CASHIER_BUYER: ["dashboard", "retail"],
@@ -69,7 +68,6 @@ async function dbOrThrow() {
   return db;
 }
 
-/** Owner is derived only from the active server-side membership, never an input. */
 function requireTenantOwner(ctx: { user: { id: number; role?: string; tenantRole?: string | null } | null | undefined }) {
   const membershipRole = ctx.user?.tenantRole?.trim().toLowerCase();
   if (!ctx.user || ctx.user.role !== "admin" || !["owner", "business_owner"].includes(membershipRole || "")) {
@@ -135,8 +133,8 @@ const scopeInput = z.object({
 
 export const retailOperationalControlsRouter = router({
   closure: retailClosureRouter,
+  closureAutomation: retailClosureAutomationRouter,
 
-  /** Owner-only, user-specific grant. It cannot grant ownership or an action outside the role allow-list. */
   grantScope: admittedTenantProcedure
     .input(scopeInput)
     .mutation(async ({ ctx, input }) => {
@@ -205,7 +203,6 @@ export const retailOperationalControlsRouter = router({
 
   listOwnerScopes: admittedTenantProcedure.query(async ({ ctx }) => {
     requireTenantOwner(ctx); const db = await dbOrThrow();
-    // Owner view has no credentials, camera data, cash balances, or unrelated employee data.
     return (await db.execute(sql`
       SELECT scope_id,user_open_id,role_key,branch_id,warehouse_id,cash_drawer_ref,permitted_actions,request_limit,status,active_from,expires_at,revoked_at,created_at
       FROM retail_user_access_scopes WHERE tenant_id=${ctx.tenantId}
@@ -226,8 +223,6 @@ export const retailOperationalControlsRouter = router({
 
   myWorkspace: admittedTenantProcedure.query(async ({ ctx }) => {
     const membershipRole = ctx.user.tenantRole?.trim().toLowerCase();
-    // A business owner receives only an owner decision shell. It is not an
-    // employee scope and contains no staff, cash, or integration credentials.
     if (ctx.user.role === "admin" && ["owner", "business_owner"].includes(membershipRole || "")) {
       return [{ scope_id: "OWNER_DECISION_SHELL", role_key: "OWNER", branch_id: null, warehouse_id: null, cash_drawer_ref: null, permitted_actions: [], request_limit: null, status: "ACTIVE", active_from: null, expires_at: null }];
     }
@@ -281,7 +276,6 @@ export const retailOperationalControlsRouter = router({
 
   listMyAuthorizations: admittedTenantProcedure.query(async ({ ctx }) => {
     const db = await dbOrThrow();
-    // Do not expose the approver identity or decision note to the requester.
     return (await db.execute(sql`
       SELECT authorization_id,authorization_type,subject_ref,state,requested_amount,amount_limit,requested_at,decided_at,expires_at
       FROM retail_owner_authorizations
@@ -334,7 +328,6 @@ export const retailOperationalControlsRouter = router({
       await audit(ctx, `retail_owner_authorization_${input.decision.toLowerCase()}`, "retail_owner_authorization", input.authorizationId, {
         authorizationType: row.authorization_type, subjectRef: row.subject_ref, amountLimit: input.amountLimit ?? null,
       });
-      // A receipt is visible to the requesting role; it intentionally carries no owner identity.
       return { authorizationId: input.authorizationId, state: input.decision, amountLimit: input.amountLimit ?? null, approverIdentityExposed: false as const };
     }),
 });

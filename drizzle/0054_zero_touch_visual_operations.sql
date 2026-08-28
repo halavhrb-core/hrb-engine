@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS retail_visual_events (
   )),
   created_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT retail_visual_events_uq UNIQUE (tenant_id,event_key),
+  CONSTRAINT retail_visual_events_tenant_event_uq UNIQUE (tenant_id,event_id),
   CONSTRAINT retail_visual_events_session_fk FOREIGN KEY (tenant_id,closure_id)
     REFERENCES retail_closure_sessions(tenant_id,closure_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
   CONSTRAINT retail_visual_events_site_fk FOREIGN KEY (tenant_id,closure_id,site_id)

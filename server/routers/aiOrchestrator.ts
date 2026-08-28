@@ -1,88 +1,189 @@
+import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { router, protectedProcedure, publicProcedure } from "../_core/trpc";
-import { invokeLLM } from "../_core/llm";
+import { aiErrorToArabic, getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
+import { resolveTenantId } from "../_core/tenant";
+import { platformOwnerProcedure, router } from "../_core/trpc";
+import { getDb } from "../db";
 
-// AI Orchestrator — يوزع المهام على النماذج المناسبة
-// OpenAI: architecture, code, quality review
-// Claude: docs, contracts, requirements
-// Gemini: search, external analysis
-// DeepSeek: code review, bug detection
-// Built-in: general tasks (default)
+// Owner-only AI orchestration surface.
+// Provider choice, fallbacks, approval gating, correlation IDs and cost/usage
+// attribution belong to the canonical HRB AI gateway, never to the browser.
 
-type TaskType = 'code' | 'docs' | 'analysis' | 'contracts' | 'general';
+type ProviderRow = {
+  id: number;
+  provider_type: string;
+  display_name: string;
+  model_name: string | null;
+  connection_status: string | null;
+  is_active: boolean;
+  last_tested_at: Date | string | null;
+};
 
-function selectModel(taskType: TaskType): string {
-  const modelMap: Record<TaskType, string> = {
-    code: 'gpt-4o',
-    docs: 'claude-3-5-sonnet-20241022',
-    analysis: 'gemini-1.5-pro',
-    contracts: 'claude-3-5-sonnet-20241022',
-    general: 'gpt-4o-mini',
-  };
-  return modelMap[taskType] ?? 'gpt-4o-mini';
+const taskType = z.enum(["code", "docs", "analysis", "contracts", "general"]);
+
+async function requireDb() {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  return db;
+}
+
+function ownerInvocation(input: {
+  tenantId: string;
+  userId: string;
+  taskType: z.infer<typeof taskType>;
+  prompt: string;
+  context?: string;
+  maxTokens?: number;
+  externalProcessingApproved: true;
+}) {
+  return hrbChatCompletion({
+    messages: [
+      ...(input.context ? [{ role: "system" as const, content: input.context }] : []),
+      { role: "user" as const, content: input.prompt },
+    ],
+    max_tokens: input.maxTokens ?? 2_000,
+    tenant_id: input.tenantId,
+    user_id: input.userId,
+    agent_id: `owner-${input.taskType}-assistant`,
+    request_kind: `owner_${input.taskType}_task`,
+    external_processing_approved: input.externalProcessingApproved,
+  });
 }
 
 export const aiOrchestratorRouter = router({
-  // Test connection with a specific model
-  test: publicProcedure
-    .input(z.object({
-      model: z.string().default('openai'),
-      apiKey: z.string().optional(),
-    }))
-    .mutation(async ({ input }) => {
+  /**
+   * A paid/external AI probe is never public. It requires the explicit platform
+   * owner plus a one-call external-processing approval, and it flows through the
+   * same gateway and usage ledger as every governed owner task.
+   */
+  test: platformOwnerProcedure
+    .input(z.object({ externalProcessingApproved: z.literal(true) }))
+    .mutation(async ({ ctx, input }) => {
+      const tenantId = resolveTenantId(ctx.user);
       try {
-        const result = await invokeLLM({
-          model: 'gpt-4o-mini',
-          messages: [{ role: 'user', content: 'قل "مرحبا" فقط.' }],
-          maxTokens: 20,
+        const result = await hrbChatCompletion({
+          messages: [{ role: "user", content: "أجب بكلمة HRB فقط." }],
+          max_tokens: 20,
+          tenant_id: tenantId,
+          user_id: String(ctx.user.id),
+          agent_id: "owner-ai-gateway-probe",
+          request_kind: "provider_test",
+          external_processing_approved: input.externalProcessingApproved,
         });
         return {
-          success: true,
-          model: input.model,
-          response: typeof result.choices[0]?.message?.content === 'string' ? result.choices[0].message.content : '',
+          success: true as const,
+          provider: result._hrb.provider_used,
+          model: result.model,
+          response: result.choices[0]?.message?.content ?? "",
+          correlationId: result._hrb.correlation_id,
+          latencyMs: result._hrb.latency_ms,
+          usage: result.usage,
         };
-      } catch (err) {
+      } catch (error) {
+        const safe = aiErrorToArabic(error);
         return {
-          success: false,
-          model: input.model,
-          error: err instanceof Error ? err.message : 'Unknown error',
+          success: false as const,
+          error: safe.message,
+          correlationId: safe.correlation_id,
         };
       }
     }),
 
-  // Execute a task with the appropriate model
-  execute: protectedProcedure
+  execute: platformOwnerProcedure
     .input(z.object({
-      taskType: z.enum(['code', 'docs', 'analysis', 'contracts', 'general']),
-      prompt: z.string().min(1),
-      context: z.string().optional(),
+      taskType,
+      prompt: z.string().trim().min(1).max(20_000),
+      context: z.string().trim().max(20_000).optional(),
+      maxTokens: z.number().int().min(32).max(8_000).optional(),
+      externalProcessingApproved: z.literal(true),
     }))
-    .mutation(async ({ input }) => {
-      const model = selectModel(input.taskType);
-      const messages = [
-        ...(input.context ? [{ role: 'system' as const, content: input.context }] : []),
-        { role: 'user' as const, content: input.prompt },
-      ];
-      const result = await invokeLLM({ model, messages, maxTokens: 2000 });
-      return {
-        model,
-        taskType: input.taskType,
-        response: typeof result.choices[0]?.message?.content === 'string' ? result.choices[0].message.content : '',
-      };
+    .mutation(async ({ ctx, input }) => {
+      const tenantId = resolveTenantId(ctx.user);
+      try {
+        const result = await ownerInvocation({
+          tenantId,
+          userId: String(ctx.user.id),
+          taskType: input.taskType,
+          prompt: input.prompt,
+          context: input.context,
+          maxTokens: input.maxTokens,
+          externalProcessingApproved: input.externalProcessingApproved,
+        });
+        return {
+          success: true as const,
+          taskType: input.taskType,
+          provider: result._hrb.provider_used,
+          model: result.model,
+          response: result.choices[0]?.message?.content ?? "",
+          correlationId: result._hrb.correlation_id,
+          latencyMs: result._hrb.latency_ms,
+          usage: result.usage,
+        };
+      } catch (error) {
+        const safe = aiErrorToArabic(error);
+        return {
+          success: false as const,
+          taskType: input.taskType,
+          error: safe.message,
+          correlationId: safe.correlation_id,
+        };
+      }
     }),
 
-  // Get orchestrator status
-  status: publicProcedure.query(() => {
+  /**
+   * Status is a read-only owner view. It performs no provider health request and
+   * never fabricates ACTIVE/STANDBY states. DB configuration and in-process
+   * gateway state are reported independently.
+   */
+  status: platformOwnerProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    const db = await requireDb();
+    const providerResult = await db.execute(sql`
+      SELECT id, provider_type, COALESCE(display_name, name) AS display_name,
+             model_name, connection_status, is_active, last_tested_at
+      FROM ai_providers
+      WHERE tenant_id = ${tenantId}
+      ORDER BY is_default DESC, is_active DESC, id ASC
+    `);
+    const usageResult = await db.execute(sql`
+      SELECT COUNT(*)::int AS requests,
+             COALESCE(SUM(total_tokens), 0)::bigint AS tokens,
+             COALESCE(SUM(cost_sar), 0)::numeric AS cost_sar,
+             MAX(created_at) AS last_request_at
+      FROM ai_usage_log
+      WHERE tenant_id = ${tenantId}
+        AND created_at >= NOW() - INTERVAL '30 days'
+    `);
+    const usage = usageResult.rows[0] as Record<string, unknown> | undefined;
+    const providers = providerResult.rows as ProviderRow[];
+
     return {
-      models: [
-        { id: 'openai', name: 'OpenAI GPT-4o', tasks: ['code', 'analysis'], status: 'active' },
-        { id: 'claude', name: 'Claude 3.5 Sonnet', tasks: ['docs', 'contracts'], status: 'active' },
-        { id: 'gemini', name: 'Gemini Pro', tasks: ['analysis'], status: 'standby' },
-        { id: 'deepseek', name: 'DeepSeek Coder', tasks: ['code'], status: 'standby' },
-        { id: 'builtin', name: 'Manus Built-in', tasks: ['general'], status: 'active' },
-      ],
-      totalRequests: 0,
-      lastUpdated: new Date(),
+      providers: providers.map(provider => ({
+        id: provider.id,
+        providerType: provider.provider_type,
+        displayName: provider.display_name,
+        model: provider.model_name,
+        configuredStatus: provider.connection_status ?? "NOT_CONFIGURED",
+        enabled: Boolean(provider.is_active),
+        lastTestedAt: provider.last_tested_at,
+      })),
+      gateway: {
+        externalProcessingEnabled: process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true",
+        runtimeStates: {
+          n8n: getProviderState("n8n"),
+          openai: getProviderState("openai"),
+          deepseek: getProviderState("deepseek"),
+        },
+        externalHealthCheckPerformed: false,
+      },
+      usage30d: {
+        requests: Number(usage?.requests ?? 0),
+        tokens: Number(usage?.tokens ?? 0),
+        costSar: Number(usage?.cost_sar ?? 0),
+        lastRequestAt: usage?.last_request_at ?? null,
+      },
+      secretValuesIncluded: false,
+      lastUpdated: new Date().toISOString(),
     };
   }),
 });

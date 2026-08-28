@@ -26,6 +26,13 @@ type TaskRow = {
   warehouse_id: number | null;
 };
 
+type ScopeRow = {
+  role_key: string;
+  branch_id: number | null;
+  warehouse_id: number | null;
+  permitted_actions: unknown;
+};
+
 const teamSources: Record<TeamKey, readonly SourceClass[]> = {
   RECEIVING: ["RECEIPT", "PHYSICAL"],
   COLD_CHAIN: ["PHYSICAL"],
@@ -49,6 +56,17 @@ const nextStatuses: Record<TaskStatus, readonly TaskStatus[]> = {
 function sha(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
+function actions(value: unknown): string[] {
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
+}
+function scopeHas(scope: ScopeRow, action: string): boolean {
+  return actions(scope.permitted_actions).includes(action);
+}
+function siteMatches(scope: ScopeRow, task: TaskRow): boolean {
+  if (task.site_type === "STORE") return task.branch_id !== null && scope.branch_id === task.branch_id;
+  if (task.site_type === "WAREHOUSE") return task.warehouse_id !== null && scope.warehouse_id === task.warehouse_id;
+  return false;
+}
 
 async function dbOrThrow() {
   const db = await getDb();
@@ -68,6 +86,52 @@ async function audit(ctx: { tenantId: string; user: { id: number } }, action: st
   });
 }
 
+async function workerScopes(ctx: { tenantId: string; user: { openId: string } }): Promise<ScopeRow[]> {
+  const db = await dbOrThrow();
+  const membership = await db.execute(sql`
+    SELECT 1 FROM tenant_memberships
+    WHERE tenant_id=${ctx.tenantId} AND user_open_id=${ctx.user.openId} AND status='active'
+    LIMIT 1
+  `);
+  if (!membership.rows[0]) throw new TRPCError({ code: "FORBIDDEN", message: "ACTIVE_TENANT_MEMBER_REQUIRED" });
+  const result = await db.execute(sql`
+    SELECT role_key,branch_id,warehouse_id,permitted_actions
+    FROM retail_user_access_scopes
+    WHERE tenant_id=${ctx.tenantId} AND user_open_id=${ctx.user.openId}
+      AND status='ACTIVE' AND active_from <= now() AND (expires_at IS NULL OR expires_at > now())
+  `);
+  return result.rows as ScopeRow[];
+}
+
+function hasTaskAuthority(task: TaskRow, openId: string, scopes: readonly ScopeRow[]): boolean {
+  if (task.assigned_user_open_id === openId) return true;
+  // Current operational scopes have no vehicle_id. Fleet tasks therefore require
+  // an explicit owner assignment instead of inferring authority from a null branch.
+  if (task.site_type === "VEHICLE") return false;
+
+  return scopes.some((scope) => {
+    if (task.team_key === "ACCOUNTING_RECONCILIATION") {
+      return scope.role_key === "CENTRAL_ACCOUNTANT" && scopeHas(scope, "MATCH_INVOICE");
+    }
+    if (task.team_key === "EVIDENCE_REVIEW") {
+      return scope.role_key === "DATA_REVIEWER" && scopeHas(scope, "REVIEW_DATA_EXCEPTION");
+    }
+    if (!siteMatches(scope, task)) return false;
+    if (["COLD_CHAIN", "BEVERAGES", "SHELF_GROCERY", "WAREHOUSE"].includes(task.team_key)) {
+      return scope.role_key === "STOCK_AUDITOR" && scopeHas(scope, "REVIEW_STOCK");
+    }
+    if (task.team_key === "RECEIVING") {
+      return (scope.role_key === "CASHIER_BUYER" && scopeHas(scope, "RECEIVE_PURCHASE"))
+        || (scope.role_key === "STOCK_AUDITOR" && scopeHas(scope, "REVIEW_STOCK"));
+    }
+    if (task.team_key === "CASHIER_POS") {
+      return (scope.role_key === "CASHIER_BUYER" && scopeHas(scope, "DECLARE_SHIFT_CLOSE"))
+        || (scope.role_key === "SHIFT_REVIEWER" && scopeHas(scope, "REVIEW_SHIFT_CLOSE"));
+    }
+    return false;
+  });
+}
+
 async function loadTask(tenantId: string, closureId: string, taskId: string): Promise<TaskRow> {
   const db = await dbOrThrow();
   const result = await db.execute(sql`
@@ -84,52 +148,9 @@ async function loadTask(tenantId: string, closureId: string, taskId: string): Pr
   return row;
 }
 
-async function hasTaskAuthority(ctx: { tenantId: string; user: { openId: string } }, task: TaskRow): Promise<boolean> {
-  if (task.assigned_user_open_id === ctx.user.openId) return true;
-  // Vehicle scopes do not yet carry vehicle_id. Never infer fleet authority from
-  // a branch-null scope: vehicle work therefore requires explicit assignment.
-  if (task.site_type === "VEHICLE") return false;
-
-  const db = await dbOrThrow();
-  const result = await db.execute(sql`
-    SELECT 1
-    FROM retail_user_access_scopes a
-    WHERE a.tenant_id=${ctx.tenantId}
-      AND a.user_open_id=${ctx.user.openId}
-      AND a.status='ACTIVE'
-      AND a.active_from <= now()
-      AND (a.expires_at IS NULL OR a.expires_at > now())
-      AND (
-        (${task.team_key} IN ('COLD_CHAIN','BEVERAGES','SHELF_GROCERY')
-          AND a.role_key='STOCK_AUDITOR'
-          AND a.permitted_actions ? 'REVIEW_STOCK'
-          AND ${task.site_type}='STORE' AND a.branch_id=${task.branch_id})
-        OR (${task.team_key}='WAREHOUSE'
-          AND a.role_key='STOCK_AUDITOR'
-          AND a.permitted_actions ? 'REVIEW_STOCK'
-          AND ${task.site_type}='WAREHOUSE' AND a.warehouse_id=${task.warehouse_id})
-        OR (${task.team_key}='RECEIVING'
-          AND (
-            (a.role_key='CASHIER_BUYER' AND a.permitted_actions ? 'RECEIVE_PURCHASE' AND ${task.site_type}='STORE' AND a.branch_id=${task.branch_id})
-            OR (a.role_key='STOCK_AUDITOR' AND a.permitted_actions ? 'REVIEW_STOCK'
-                AND ((${task.site_type}='STORE' AND a.branch_id=${task.branch_id}) OR (${task.site_type}='WAREHOUSE' AND a.warehouse_id=${task.warehouse_id})))
-          ))
-        OR (${task.team_key}='CASHIER_POS'
-          AND a.role_key IN ('CASHIER_BUYER','SHIFT_REVIEWER')
-          AND (a.permitted_actions ? 'DECLARE_SHIFT_CLOSE' OR a.permitted_actions ? 'REVIEW_SHIFT_CLOSE')
-          AND ${task.site_type}='STORE' AND a.branch_id=${task.branch_id})
-        OR (${task.team_key}='ACCOUNTING_RECONCILIATION'
-          AND a.role_key='CENTRAL_ACCOUNTANT' AND a.permitted_actions ? 'MATCH_INVOICE')
-        OR (${task.team_key}='EVIDENCE_REVIEW'
-          AND a.role_key='DATA_REVIEWER' AND a.permitted_actions ? 'REVIEW_DATA_EXCEPTION')
-      )
-    LIMIT 1
-  `);
-  return Boolean(result.rows[0]);
-}
-
-async function requireTaskAuthority(ctx: { tenantId: string; user: { openId: string } }, task: TaskRow) {
-  if (!(await hasTaskAuthority(ctx, task))) {
+async function requireTaskAuthority(ctx: { tenantId: string; user: { openId: string } }, task: TaskRow): Promise<void> {
+  const scopes = await workerScopes(ctx);
+  if (!hasTaskAuthority(task, ctx.user.openId, scopes)) {
     throw new TRPCError({ code: "FORBIDDEN", message: "RETAIL_CLOSURE_TASK_SCOPE_FORBIDDEN" });
   }
 }
@@ -139,6 +160,7 @@ export const retailClosureWorkerRouter = router({
     .input(z.object({ closureId: z.string().uuid() }))
     .query(async ({ ctx, input }) => {
       const db = await dbOrThrow();
+      const scopes = await workerScopes(ctx);
       const result = await db.execute(sql`
         SELECT t.task_id,t.site_id,t.zone_id,t.team_key,t.task_type,t.assigned_user_open_id,t.evidence_required,t.status,
                s.site_ref,s.site_type,s.display_name,s.branch_id,s.warehouse_id,
@@ -152,12 +174,11 @@ export const retailClosureWorkerRouter = router({
         ORDER BY t.status,t.team_key,s.site_ref,z.zone_ref NULLS FIRST
         LIMIT 5000
       `);
-      const visible = [] as Array<Record<string, unknown>>;
+      const visible: Array<Record<string, unknown>> = [];
       for (const row of result.rows as Array<TaskRow & Record<string, unknown>>) {
-        if (await hasTaskAuthority(ctx, row)) {
-          const { assigned_user_open_id: _assignee, branch_id: _branch, warehouse_id: _warehouse, ...safe } = row;
-          visible.push(safe);
-        }
+        if (!hasTaskAuthority(row, ctx.user.openId, scopes)) continue;
+        const { assigned_user_open_id: _assignee, branch_id: _branch, warehouse_id: _warehouse, ...safe } = row;
+        visible.push(safe);
       }
       return visible;
     }),
@@ -220,9 +241,8 @@ export const retailClosureWorkerRouter = router({
       }
       const db = await dbOrThrow();
       if (input.status === "VERIFIED") {
-        const allowedSources = teamSources[task.team_key];
         const evidence = await db.execute(sql`
-          SELECT 1
+          SELECT source_class
           FROM retail_closure_observations
           WHERE tenant_id=${ctx.tenantId}
             AND closure_id=${input.closureId}::uuid
@@ -230,10 +250,12 @@ export const retailClosureWorkerRouter = router({
             AND (${task.zone_id}::uuid IS NULL OR zone_id=${task.zone_id}::uuid)
             AND truth_status='OBSERVED'
             AND evidence_hash IS NOT NULL
-            AND source_class = ANY(${allowedSources}::text[])
-          LIMIT 1
+          ORDER BY created_at DESC
+          LIMIT 200
         `);
-        if (!evidence.rows[0]) {
+        const allowedSources = teamSources[task.team_key];
+        const hasEvidence = (evidence.rows as Array<{ source_class?: unknown }>).some((row) => allowedSources.includes(String(row.source_class) as SourceClass));
+        if (!hasEvidence) {
           throw new TRPCError({ code: "PRECONDITION_FAILED", message: "TASK_VERIFICATION_EVIDENCE_REQUIRED" });
         }
       }

@@ -61,8 +61,9 @@ assert_eq RETAIL_OBSERVED_EVIDENCE_CONSTRAINT 1 "select count(*) from pg_constra
 assert_eq RETAIL_CLOSURE_IMMUTABILITY_TRIGGERS 7 "select count(*) from pg_trigger where not tgisinternal and tgname in ('trg_retail_closure_sites_parent_open','trg_retail_closure_zones_parent_open','trg_retail_closure_tasks_parent_open','trg_retail_closure_observations_parent_open','trg_retail_closure_discrepancies_parent_open','trg_retail_closure_connector_receipts_parent_open','trg_retail_closure_sessions_immutable_after_close');"
 
 # 0054: zero-touch, metadata-only visual correlation, owner alerts and bounded capture requests.
-assert_eq ZERO_TOUCH_VISUAL_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_visual_events','retail_visual_capture_requests','retail_owner_visual_alerts','retail_attendance_quorum');"
+assert_eq ZERO_TOUCH_VISUAL_TABLES 6 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_visual_events','retail_visual_capture_requests','retail_owner_visual_alerts','retail_attendance_quorum','retail_visual_gate_runs','retail_visual_final_decisions');"
 assert_eq ZERO_TOUCH_OWNER_ONLY 1 "select count(*) from pg_constraint where conrelid='retail_owner_visual_alerts'::regclass and conname='retail_owner_visual_alerts_owner_only_check';"
+assert_eq ZERO_TOUCH_SEVEN_GATES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_visual_gate_runs','retail_visual_final_decisions');"
 assert_eq ZERO_TOUCH_NO_SINGLE_SOURCE_ATTENDANCE 1 "select count(*) from pg_constraint where conrelid='retail_attendance_quorum'::regclass and conname='retail_attendance_no_single_source_ck';"
 
 printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0054\n'

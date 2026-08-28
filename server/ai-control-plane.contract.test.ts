@@ -16,7 +16,7 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(source).not.toMatch(/status:\s*['\"](?:active|standby)['\"]/i);
   });
 
-  it("requires approval and tenant attribution at the gateway", () => {
+  it("requires approval and tenant attribution at the text gateway", () => {
     const source = read("server/_core/aiProviderAdapter.ts");
 
     expect(source).toContain("HRB_AI_EXTERNAL_PROCESSING_ENABLED");
@@ -29,13 +29,35 @@ describe("HRB sovereign AI control-plane contract", () => {
   });
 
   it("uses the encrypted tenant provider registry as the canonical secret source", () => {
-    const source = read("server/_core/aiProviderAdapter.ts");
+    const textGateway = read("server/_core/aiProviderAdapter.ts");
+    const compatibleGateway = read("server/_core/aiMediaGateway.ts");
 
-    expect(source).toContain('import { decryptSecret } from "./secretCrypto"');
-    expect(source).toContain("api_key_encrypted");
-    expect(source).toContain('source: "tenant_registry"');
-    expect(source).toContain('process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"');
-    expect(source).toContain('source: "legacy_env"');
+    expect(textGateway).toContain('import { decryptSecret } from "./secretCrypto"');
+    expect(textGateway).toContain("api_key_encrypted");
+    expect(textGateway).toContain('source: "tenant_registry"');
+    expect(textGateway).toContain('process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"');
+    expect(textGateway).toContain('source: "legacy_env"');
+    expect(compatibleGateway).toContain('import { decryptSecret } from "./secretCrypto"');
+    expect(compatibleGateway).toContain("api_key_encrypted");
+    expect(compatibleGateway).toContain("ai_usage_log");
+  });
+
+  it("turns the legacy LLM API into a tenant-bound gateway adapter", () => {
+    const legacy = read("server/_core/llm.ts");
+    const trpc = read("server/_core/trpc.ts");
+    const context = read("server/_core/aiExecutionContext.ts");
+
+    expect(legacy).toContain("getAiExecutionContext");
+    expect(legacy).toContain("hrbOpenAICompatibleCompletion");
+    expect(legacy).toContain("AI_EXECUTION_CONTEXT_REQUIRED");
+    expect(legacy).not.toContain("forge.manus.im");
+    expect(legacy).not.toContain("ENV.forgeApiKey");
+    expect(legacy).not.toMatch(/\bfetch\s*\(/);
+
+    expect(trpc).toContain("runWithAiExecutionContext");
+    expect(trpc).toContain("await assertLegalDataAdmission(tenantId)");
+    expect(context).toContain("AsyncLocalStorage");
+    expect(context).toContain("externalProcessingApproved: true");
   });
 
   it("keeps control-plane status owner-only and secret-free", () => {
@@ -45,12 +67,5 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(source).toContain("secretValuesIncluded: false");
     expect(source).toContain("externalHealthChecksPerformed: false");
     expect(source).toContain("realDataReadsPerformed: false");
-  });
-
-  it("documents the remaining legacy compatibility boundary instead of claiming false completion", () => {
-    const evidence = read("docs/operations/evidence/OWNER_ACCOUNT_AI_CONTROL_PLANE_20260828.md");
-    expect(evidence).toContain("ALL_AI_CALLS_SINGLE_GATEWAY=PASS");
-    expect(evidence).toContain("_core/llm.ts");
-    expect(evidence).toContain("remain a separate migration target");
   });
 });

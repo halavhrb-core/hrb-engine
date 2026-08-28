@@ -6,6 +6,7 @@ import { admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { retailPartnerAccessRouter } from "./retailPartnerAccess";
+import { retailClosureWorkerRouter } from "./retailClosureWorker";
 
 type TeamKey = "RECEIVING" | "COLD_CHAIN" | "BEVERAGES" | "SHELF_GROCERY" | "WAREHOUSE" | "CASHIER_POS" | "ACCOUNTING_RECONCILIATION" | "VEHICLE_DELIVERY" | "EVIDENCE_REVIEW";
 type SiteType = "STORE" | "WAREHOUSE" | "VEHICLE";
@@ -56,6 +57,7 @@ function median(values: number[]): number | null {
 
 export const retailClosureAutomationRouter = router({
   partnerAccess: retailPartnerAccessRouter,
+  worker: retailClosureWorkerRouter,
 
   listSessions: admittedTenantProcedure.query(async ({ ctx }) => {
     requireOwner(ctx); const db = await dbOrThrow();

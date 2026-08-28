@@ -1,6 +1,8 @@
 -- 0052_retail_closure_partner_api.sql
 -- Scoped partner/developer access for the existing closure engine.
 -- Additive only; no external secrets or payload bodies are persisted here.
+-- Rerunnable because canonical deployment reapplies migrations on a disposable
+-- production clone before the same ordered set can reach production.
 
 BEGIN;
 
@@ -11,15 +13,30 @@ ALTER TABLE retail_closure_observations
 ALTER TABLE retail_closure_connector_receipts
   ADD COLUMN IF NOT EXISTS actor_api_key_id integer;
 
-ALTER TABLE retail_closure_observations
-  ADD CONSTRAINT retail_closure_observations_api_key_fk
-  FOREIGN KEY (tenant_id, actor_api_key_id)
-  REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'retail_closure_observations_api_key_fk'
+      AND conrelid = 'retail_closure_observations'::regclass
+  ) THEN
+    ALTER TABLE retail_closure_observations
+      ADD CONSTRAINT retail_closure_observations_api_key_fk
+      FOREIGN KEY (tenant_id, actor_api_key_id)
+      REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+  END IF;
 
-ALTER TABLE retail_closure_connector_receipts
-  ADD CONSTRAINT retail_closure_connector_receipts_api_key_fk
-  FOREIGN KEY (tenant_id, actor_api_key_id)
-  REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'retail_closure_connector_receipts_api_key_fk'
+      AND conrelid = 'retail_closure_connector_receipts'::regclass
+  ) THEN
+    ALTER TABLE retail_closure_connector_receipts
+      ADD CONSTRAINT retail_closure_connector_receipts_api_key_fk
+      FOREIGN KEY (tenant_id, actor_api_key_id)
+      REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
+  END IF;
+END $$;
 
 CREATE TABLE IF NOT EXISTS retail_partner_key_grants (
   grant_id uuid PRIMARY KEY,

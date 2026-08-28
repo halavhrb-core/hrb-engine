@@ -6,7 +6,9 @@ import {
   CheckCircle2,
   CircleDashed,
   KeyRound,
+  Link2,
   Loader2,
+  LogIn,
   PlugZap,
   ShieldCheck,
 } from "lucide-react";
@@ -35,12 +37,21 @@ function errorText(error: unknown) {
 export default function ActivationJourneyPage() {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
-  const policy = trpc.businessOnboarding.entryPolicy.useQuery(undefined, { retry: 1 });
-  const journey = trpc.businessOnboarding.journey.useQuery(undefined, { retry: 1 });
+  const bootstrapToken = new URLSearchParams(window.location.search).get("retailClosure")?.trim() ?? "";
+  const returnPath = `${window.location.pathname}${window.location.search}`;
+  const session = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
+  const signedIn = Boolean(session.data);
+  const bootstrap = trpc.retailOperationalControls.closure.resolveBootstrap.useQuery(
+    { token: bootstrapToken },
+    { enabled: bootstrapToken.length >= 32, retry: false, refetchOnWindowFocus: false },
+  );
+  const policy = trpc.businessOnboarding.entryPolicy.useQuery(undefined, { enabled: signedIn, retry: 1 });
+  const journey = trpc.businessOnboarding.journey.useQuery(undefined, { enabled: signedIn, retry: 1 });
   const startTrial = trpc.businessOnboarding.startTrialActivation.useMutation();
   const seedRoles = trpc.businessOnboarding.seedRoleTemplates.useMutation();
-  const mirrorsQuery = trpc.businessOnboarding.listSourceMirrors.useQuery(undefined, { retry: 1 });
+  const mirrorsQuery = trpc.businessOnboarding.listSourceMirrors.useQuery(undefined, { enabled: signedIn, retry: 1 });
   const registerMirror = trpc.businessOnboarding.registerSourceMirror.useMutation();
+  const claimClosure = trpc.retailOperationalControls.closure.claimBootstrap.useMutation();
   const [sourceLabel, setSourceLabel] = useState("");
   const [sourceMethod, setSourceMethod] = useState<"API" | "READ_ONLY_DB" | "CSV" | "EXCEL" | "SFTP" | "WEBHOOK" | "LOCAL_AGENT" | "POS" | "ACCOUNTING" | "BACKUP" | "PASSPORT" | "MANUAL" | "DOCUMENT" | "GPS_IOT" | "CAMERA_NVR">("CSV");
   const [notice, setNotice] = useState<string | null>(null);
@@ -51,6 +62,17 @@ export default function ActivationJourneyPage() {
       utils.businessOnboarding.journey.invalidate(),
       utils.businessOnboarding.listSourceMirrors.invalidate(),
     ]);
+  };
+
+  const claimRetailClosure = async () => {
+    if (bootstrapToken.length < 32) return;
+    setNotice(null);
+    try {
+      const result = await claimClosure.mutateAsync({ token: bootstrapToken });
+      navigate(`/retail/operations?closure=${encodeURIComponent(result.closureId)}`, { replace: true });
+    } catch (error) {
+      setNotice(errorText(error));
+    }
   };
 
   const runTrial = async () => {
@@ -90,7 +112,49 @@ export default function ActivationJourneyPage() {
     }
   };
 
-  if (policy.isLoading || journey.isLoading) {
+  if (bootstrapToken && (session.isLoading || bootstrap.isLoading)) {
+    return <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
+  }
+
+  if (bootstrapToken && bootstrap.isError) {
+    return (
+      <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
+        <section className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center shadow-sm">
+          <AlertTriangle className="mx-auto h-8 w-8 text-red-600" />
+          <h1 className="mt-3 text-lg font-bold text-red-900">رابط التفعيل غير صالح أو منتهي</h1>
+          <p className="mt-2 text-sm leading-6 text-red-700">لم تُقرأ أي بيانات منشأة، ولم يُنشأ مستأجر أو اتصال. اطلب رابطاً جديداً من مالك النظام.</p>
+        </section>
+      </main>
+    );
+  }
+
+  if (bootstrapToken && bootstrap.data && !signedIn) {
+    return (
+      <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
+        <section className="mx-auto max-w-3xl space-y-5">
+          <header className="rounded-3xl bg-slate-950 p-7 text-white shadow-sm">
+            <div className="flex items-start gap-4">
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-500/20"><Link2 className="h-6 w-6 text-blue-200" /></div>
+              <div>
+                <p className="text-xs font-bold text-blue-200">HRB BUSINESS ACTIVATION</p>
+                <h1 className="mt-2 text-2xl font-black">تم التعرف على المنشأة</h1>
+                <p className="mt-3 text-lg font-bold text-white">{bootstrap.data.businessLabel}</p>
+                <p className="mt-2 text-sm leading-6 text-slate-300">يعرض الرابط اسم المنشأة وحالته فقط. لا يعرض رقم المستأجر أو الفروع أو المخزون أو الموصلات أو أي اعتماد.</p>
+              </div>
+            </div>
+          </header>
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-sm font-bold text-slate-950">حالة الرابط: {bootstrap.data.state}</p><p className="mt-1 text-sm text-slate-600">سجّل الدخول بحساب مالك المنشأة الصحيح لإكمال الربط على المؤسسة القائمة نفسها.</p></div>
+              <button type="button" onClick={() => navigate(`/login?returnTo=${encodeURIComponent(returnPath)}`)} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-5 text-sm font-bold text-white"><LogIn className="h-4 w-4" />تسجيل الدخول والمتابعة</button>
+            </div>
+          </section>
+        </section>
+      </main>
+    );
+  }
+
+  if (!signedIn || policy.isLoading || journey.isLoading) {
     return <div className="flex min-h-[420px] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
   }
 
@@ -114,6 +178,15 @@ export default function ActivationJourneyPage() {
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
       <section className="mx-auto max-w-6xl space-y-5">
+        {bootstrapToken && bootstrap.data ? (
+          <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm">
+            <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
+              <div><p className="text-xs font-bold text-blue-700">رابط تشغيل موجه</p><h2 className="mt-1 text-lg font-black text-slate-950">{bootstrap.data.businessLabel}</h2><p className="mt-1 text-sm leading-6 text-slate-700">بعد المطالبة يتحول هذا الرابط إلى جلسة إقفال مرتبطة بمؤسستك الحالية؛ لا ينشئ tenant جديداً ولا يكشف معرفه.</p></div>
+              {bootstrap.data.state === "READY" ? <button type="button" onClick={() => void claimRetailClosure()} disabled={claimClosure.isPending} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-5 text-sm font-bold text-white disabled:opacity-50">{claimClosure.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}ربط الجلسة بهذه المؤسسة</button> : <span className="rounded-full bg-white px-3 py-1.5 text-xs font-bold text-slate-700">{bootstrap.data.state}</span>}
+            </div>
+          </section>
+        ) : null}
+
         <header className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-950 to-slate-900 p-6 text-white shadow-sm">
           <div className="flex flex-col gap-4 md:flex-row md:items-center">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10"><Building2 className="h-6 w-6" /></div>

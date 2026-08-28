@@ -31,15 +31,23 @@ describe("HRB sovereign AI control-plane contract", () => {
   it("uses the encrypted tenant provider registry as the canonical secret source", () => {
     const textGateway = read("server/_core/aiProviderAdapter.ts");
     const compatibleGateway = read("server/_core/aiMediaGateway.ts");
+    const audioGateway = read("server/_core/aiAudioGateway.ts");
+    const imageGateway = read("server/_core/aiImageGateway.ts");
 
     expect(textGateway).toContain('import { decryptSecret } from "./secretCrypto"');
     expect(textGateway).toContain("api_key_encrypted");
     expect(textGateway).toContain('source: "tenant_registry"');
     expect(textGateway).toContain('process.env.HRB_AI_LEGACY_ENV_FALLBACK !== "true"');
     expect(textGateway).toContain('source: "legacy_env"');
-    expect(compatibleGateway).toContain('import { decryptSecret } from "./secretCrypto"');
-    expect(compatibleGateway).toContain("api_key_encrypted");
-    expect(compatibleGateway).toContain("ai_usage_log");
+
+    for (const gateway of [compatibleGateway, audioGateway, imageGateway]) {
+      expect(gateway).toContain('import { decryptSecret } from "./secretCrypto"');
+      expect(gateway).toContain("api_key_encrypted");
+      expect(gateway).toContain("ai_usage_log");
+      expect(gateway).toContain("HRB_AI_EXTERNAL_PROCESSING_ENABLED");
+    }
+    expect(imageGateway).toContain('HRB_IMAGE_PROVIDER_NAME = "hrb-image-generation"');
+    expect(imageGateway).toContain("provider_type = 'custom'");
   });
 
   it("turns the legacy LLM API into a tenant-bound gateway adapter", () => {
@@ -58,6 +66,46 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(trpc).toContain("await assertLegalDataAdmission(tenantId)");
     expect(context).toContain("AsyncLocalStorage");
     expect(context).toContain("externalProcessingApproved: true");
+  });
+
+  it("routes voice transcription through the encrypted audio gateway", () => {
+    const voice = read("server/routers/voice.ts");
+    const legacyVoice = read("server/_core/voiceTranscription.ts");
+    const audioGateway = read("server/_core/aiAudioGateway.ts");
+
+    expect(voice).toContain("hrbTranscribeAudio");
+    expect(voice).not.toContain("OPENAI_API_KEY");
+    expect(voice).not.toContain("api.openai.com");
+    expect(legacyVoice).toContain("getAiExecutionContext");
+    expect(legacyVoice).toContain("hrbTranscribeAudio");
+    expect(legacyVoice).not.toContain("ENV.forgeApiKey");
+    expect(legacyVoice).not.toContain("BUILT_IN_FORGE_API_KEY");
+    expect(audioGateway).toContain("api_key_encrypted");
+    expect(audioGateway).toContain("voice-transcription");
+  });
+
+  it("routes image generation through a custom encrypted provider", () => {
+    const image = read("server/_core/imageGeneration.ts");
+    const gateway = read("server/_core/aiImageGateway.ts");
+
+    expect(image).toContain("getAiExecutionContext");
+    expect(image).toContain("hrbGenerateImage");
+    expect(image).toContain("hrbListImageModels");
+    expect(image).not.toContain("ENV.forgeApiKey");
+    expect(image).not.toContain("BUILT_IN_FORGE_API_KEY");
+    expect(gateway).toContain("api_key_encrypted");
+    expect(gateway).toContain("hrb-image-generation");
+  });
+
+  it("keeps platform provider monitoring secret-free and non-probing", () => {
+    const monitor = read("server/routers/platformMonitor.ts");
+
+    expect(monitor).toContain("external_provider_probes_performed: false");
+    expect(monitor).toContain("provider_secret_values_loaded: false");
+    expect(monitor).toContain("ai_providers");
+    expect(monitor).not.toContain("OPENAI_API_KEY");
+    expect(monitor).not.toContain("DEEPSEEK_API_KEY");
+    expect(monitor).not.toContain("providerHealth(");
   });
 
   it("keeps control-plane status owner-only and secret-free", () => {

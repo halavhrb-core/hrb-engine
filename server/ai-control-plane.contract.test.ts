@@ -50,7 +50,7 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(imageGateway).toContain("provider_type = 'custom'");
   });
 
-  it("turns the legacy LLM API into a tenant-bound gateway adapter", () => {
+  it("turns the legacy LLM API into an allowlisted tenant-bound gateway adapter", () => {
     const legacy = read("server/_core/llm.ts");
     const trpc = read("server/_core/trpc.ts");
     const context = read("server/_core/aiExecutionContext.ts");
@@ -58,6 +58,10 @@ describe("HRB sovereign AI control-plane contract", () => {
     expect(legacy).toContain("getAiExecutionContext");
     expect(legacy).toContain("hrbOpenAICompatibleCompletion");
     expect(legacy).toContain("AI_EXECUTION_CONTEXT_REQUIRED");
+    expect(legacy).toContain("LEGACY_AI_PROCEDURE_ALLOWLIST");
+    expect(legacy).toContain('"accounting.analyzeTextForEntries"');
+    expect(legacy).toContain('"accounting.analyzeFileForEntries"');
+    expect(legacy).toContain("AI_LEGACY_PATH_NOT_APPROVED");
     expect(legacy).not.toContain("forge.manus.im");
     expect(legacy).not.toContain("ENV.forgeApiKey");
     expect(legacy).not.toMatch(/\bfetch\s*\(/);

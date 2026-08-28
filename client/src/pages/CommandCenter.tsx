@@ -4,178 +4,91 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  Bot,
   Building2,
   CheckCircle,
+  CircleDollarSign,
   FileText,
   Layers,
+  Network,
   Package,
+  PlugZap,
   RefreshCw,
   Shield,
+  Sparkles,
   Truck,
 } from "lucide-react";
 
-function MetricCard({
-  label,
-  value,
-  detail,
-  onClick,
-}: {
-  label: string;
-  value: string | number;
-  detail?: string;
-  onClick?: () => void;
-}) {
+function MetricCard({ label, value, detail, onClick }: { label: string; value: string | number; detail?: string; onClick?: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={!onClick}
-      className="rounded-2xl border border-border bg-card p-4 text-right shadow-sm transition enabled:hover:-translate-y-0.5 enabled:hover:shadow-md disabled:cursor-default"
-    >
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>
-      {detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
+    <button type="button" onClick={onClick} disabled={!onClick} className="rounded-2xl border border-border bg-card p-4 text-right shadow-sm transition enabled:hover:-translate-y-0.5 enabled:hover:shadow-md disabled:cursor-default">
+      <p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 text-2xl font-extrabold text-foreground">{value}</p>{detail && <p className="mt-1 text-xs text-muted-foreground">{detail}</p>}
     </button>
   );
 }
 
+function statusLabel(status: string) {
+  const labels: Record<string, string> = {
+    BUILT: "مبني",
+    CONFIGURED_REQUIRES_HEALTH_CHECK: "مهيأ ويحتاج فحص حي",
+    BUILT_NOT_RUNTIME_PROVEN: "مبني وغير مثبت حيًا",
+    NOT_CONFIGURED: "غير مهيأ",
+    NOT_CONFIGURED_IN_RUNTIME: "غير مهيأ في Runtime",
+    SOURCE_ONLY: "مصدر/قراءة فقط",
+    EXTERNAL_TOOL: "أداة خارجية",
+  };
+  return labels[status] ?? status;
+}
+
 export default function CommandCenter() {
   const navigate = useNavigate();
-  const statsQuery = trpc.dashboard.stats.useQuery(undefined, {
-    retry: 1,
-    refetchOnWindowFocus: false,
-    refetchInterval: 30_000,
-  });
-
+  const statsQuery = trpc.dashboard.stats.useQuery(undefined, { retry: 1, refetchOnWindowFocus: false, refetchInterval: 30_000 });
+  const controlQuery = trpc.system.controlPlaneStatus.useQuery(undefined, { retry: 1, refetchOnWindowFocus: false, refetchInterval: 60_000 });
   const shipmentStats = statsQuery.data?.shipmentStats;
   const vehicleStats = statsQuery.data?.vehicleStats;
   const customerStats = statsQuery.data?.customerStats;
   const invoiceStats = statsQuery.data?.invoiceStats;
+  const control = controlQuery.data;
+
+  const refreshAll = () => { void statsQuery.refetch(); void controlQuery.refetch(); };
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-screen-2xl items-center justify-between px-4 sm:px-6">
-          <div className="min-w-0">
-            <h1 className="truncate text-base font-extrabold text-foreground">مركز القيادة السيادي</h1>
-            <p className="text-xs text-muted-foreground">مؤشرات تشغيلية من الإجراءات المحكومة فقط</p>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => statsQuery.refetch()}
-              aria-label="تحديث المؤشرات"
-              className="grid size-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-secondary"
-            >
-              <RefreshCw size={17} className={statsQuery.isFetching ? "animate-spin" : ""} />
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate("/workspace")}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground"
-            >
-              <Layers size={16} />
-              <span className="hidden sm:inline">مساحة العمل</span>
-            </button>
-          </div>
+          <div className="min-w-0"><h1 className="truncate text-base font-extrabold text-foreground">مركز القيادة السيادي HRB</h1><p className="text-xs text-muted-foreground">البيانات، الوكلاء، الموصلات، التكاليف والتشغيل من مصدر واحد</p></div>
+          <div className="flex items-center gap-2"><button type="button" onClick={refreshAll} aria-label="تحديث المؤشرات" className="grid size-10 place-items-center rounded-xl border border-border bg-card text-muted-foreground hover:bg-secondary"><RefreshCw size={17} className={statsQuery.isFetching || controlQuery.isFetching ? "animate-spin" : ""}/></button><button type="button" onClick={() => navigate("/workspace")} className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-primary px-3 text-sm font-semibold text-primary-foreground"><Layers size={16}/><span className="hidden sm:inline">مساحة العمل</span></button></div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6">
-        {statsQuery.isLoading ? (
-          <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">جاري تحميل المؤشرات...</div>
-        ) : statsQuery.isError ? (
-          <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800">
-            <div className="flex items-start gap-3">
-              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-              <div>
-                <p className="font-bold">تعذر قراءة مؤشرات مركز القيادة</p>
-                <p className="mt-1 text-sm">لم تُستبدل البيانات الفاشلة بأصفار. أعد المحاولة أو افتح مراقب المنصة.</p>
-                <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => statsQuery.refetch()} className="rounded-lg bg-red-700 px-3 py-2 text-xs font-bold text-white">إعادة المحاولة</button>
-                  <button type="button" onClick={() => navigate("/admin/platform-monitor")} className="rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-bold">مراقب المنصة</button>
-                </div>
-              </div>
+      <main className="mx-auto max-w-screen-2xl space-y-7 px-4 py-6 sm:px-6">
+        <section className="overflow-hidden rounded-3xl border border-slate-800 bg-slate-950 p-5 text-white shadow-xl md:p-7">
+          <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold text-cyan-300">HRB SOVEREIGN CONTROL PLANE</p><h2 className="mt-2 text-2xl font-black">طبقة السيادة الذكية</h2><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-300">HRB يبقى صاحب البيانات والقرار. n8n للأتمتة، منصات القوى العاملة مثل Relevance اختيارية، وأي بوابة مراقبة مثل Aperture لا تصبح مصدر حقيقة بديلًا.</p></div><div className="rounded-2xl bg-white/5 px-4 py-3 text-xs text-slate-300">{control?.checkedAt ? `آخر قياس ${new Date(control.checkedAt).toLocaleString("ar-SA")}` : "بانتظار قياس الخادم"}</div></div>
+
+          {controlQuery.isError ? <div className="mt-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-100">تعذر قياس طبقة التحكم؛ لم تُستبدل الحالة بقيم افتراضية.</div> : <>
+            <div className="mt-6 grid grid-cols-2 gap-3 lg:grid-cols-5">
+              <div className="rounded-2xl bg-white/5 p-4"><Bot className="h-5 w-5 text-cyan-300"/><p className="mt-3 text-xs text-slate-400">الوكلاء المسجلون</p><p className="mt-1 text-2xl font-black">{control?.agents.registered ?? "—"}</p></div>
+              <div className="rounded-2xl bg-white/5 p-4"><Sparkles className="h-5 w-5 text-violet-300"/><p className="mt-3 text-xs text-slate-400">مزودو AI النشطون</p><p className="mt-1 text-2xl font-black">{control ? `${control.ai.activeProviders}/${control.ai.providers}` : "—"}</p></div>
+              <div className="rounded-2xl bg-white/5 p-4"><CircleDollarSign className="h-5 w-5 text-emerald-300"/><p className="mt-3 text-xs text-slate-400">تكلفة 30 يوم</p><p className="mt-1 text-2xl font-black">{control ? `${Number(control.ai.costSar30d).toLocaleString("ar-SA", { maximumFractionDigits: 2 })} ر.س` : "—"}</p></div>
+              <div className="rounded-2xl bg-white/5 p-4"><Activity className="h-5 w-5 text-blue-300"/><p className="mt-3 text-xs text-slate-400">Tokens / 30 يوم</p><p className="mt-1 text-2xl font-black">{control ? Number(control.ai.tokens30d).toLocaleString("ar-SA") : "—"}</p></div>
+              <div className="rounded-2xl bg-white/5 p-4"><PlugZap className="h-5 w-5 text-amber-300"/><p className="mt-3 text-xs text-slate-400">موصلات Read-only معتمدة</p><p className="mt-1 text-2xl font-black">{control ? `${control.connectors.approvedReadOnly}/${control.connectors.total}` : "—"}</p></div>
             </div>
-          </div>
-        ) : (
-          <>
-            <section>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="flex items-center gap-2 text-base font-bold text-foreground"><Activity size={17} />العمليات</h2>
-                <span className="text-xs text-muted-foreground">تحديث تلقائي كل 30 ثانية</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <MetricCard
-                  label="المركبات النشطة"
-                  value={vehicleStats ? vehicleStats.active : "—"}
-                  detail={vehicleStats ? `${vehicleStats.total} إجمالي المركبات` : "الصلاحية غير متاحة"}
-                  onClick={vehicleStats ? () => navigate("/logistics/fleet") : undefined}
-                />
-                <MetricCard
-                  label="الشحنات"
-                  value={shipmentStats ? shipmentStats.total : "—"}
-                  detail={shipmentStats ? `${shipmentStats.inTransit} في الطريق · ${shipmentStats.delivered} مسلّمة` : "الصلاحية غير متاحة"}
-                  onClick={shipmentStats ? () => navigate("/logistics/shipments") : undefined}
-                />
-                <MetricCard
-                  label="العملاء"
-                  value={customerStats ? customerStats.total : "—"}
-                  detail={customerStats ? "سجلات المؤسسة الحالية" : "الصلاحية غير متاحة"}
-                  onClick={customerStats ? () => navigate("/crm") : undefined}
-                />
-                <MetricCard
-                  label="الفواتير المتأخرة"
-                  value={invoiceStats ? invoiceStats.overdueCount : "—"}
-                  detail={invoiceStats ? `${Number(invoiceStats.paidRevenue).toLocaleString("ar-SA")} ر.س محصّل` : "الصلاحية غير متاحة"}
-                  onClick={invoiceStats ? () => navigate("/accounting/invoices") : undefined}
-                />
-              </div>
-            </section>
 
-            <section className="grid gap-3 lg:grid-cols-3">
-              <button type="button" onClick={() => navigate("/tasks")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md">
-                <CheckCircle className="mb-3 h-5 w-5 text-emerald-600" />
-                <p className="font-bold text-foreground">المهام والموافقات</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">افتح مركز المهام بدل عرض عدد غير موثّق في هذه الشاشة.</p>
-              </button>
-              <button type="button" onClick={() => navigate("/sectors/audit-readiness")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md">
-                <Shield className="mb-3 h-5 w-5 text-blue-600" />
-                <p className="font-bold text-foreground">جاهزية التدقيق</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">بوابات محاسبية مع أرقامها وموانعها الفعلية.</p>
-              </button>
-              <button type="button" onClick={() => navigate("/admin/platform-monitor")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md">
-                <Activity className="mb-3 h-5 w-5 text-amber-600" />
-                <p className="font-bold text-foreground">حالة المنصة</p>
-                <p className="mt-1 text-xs leading-5 text-muted-foreground">التحقق التشغيلي موجود في المراقب؛ لا تعرض هذه الصفحة كلمة «سليم» دون قياس.</p>
-              </button>
-            </section>
-          </>
-        )}
+            <div className="mt-5 overflow-x-auto rounded-2xl border border-white/10"><table className="w-full min-w-[720px] text-sm"><thead className="bg-white/5 text-slate-300"><tr><th className="px-4 py-3 text-right">المكوّن</th><th className="px-4 py-3 text-right">الدور</th><th className="px-4 py-3 text-right">الحالة المثبتة</th></tr></thead><tbody>{control?.stack.map(item => <tr key={item.id} className="border-t border-white/10"><td className="px-4 py-3 font-bold">{item.name}</td><td className="px-4 py-3 font-mono text-xs text-slate-400">{item.role}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${item.status.startsWith("CONFIGURED") || item.status === "BUILT" ? "bg-emerald-400/15 text-emerald-200" : "bg-slate-400/15 text-slate-300"}`}>{statusLabel(item.status)}</span></td></tr>)}</tbody></table></div>
+            <p className="mt-3 text-xs leading-5 text-slate-400">لا تعرض هذه اللوحة Secret values، ولا تعتبر CONFIGURED اتصالًا حيًا قبل Health Check. Relevance وAperture يبقيان اختياريين حتى تتوفر اعتمادات موثقة.</p>
+          </>}
 
-        <section>
-          <h2 className="mb-3 text-base font-bold text-foreground">الوصول السريع</h2>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
-            {[
-              { label: "اللوجستيات", icon: Truck, path: "/sectors/logistics" },
-              { label: "التقارير", icon: BarChart3, path: "/reports" },
-              { label: "المستندات", icon: FileText, path: "/documents" },
-              { label: "القطاعات", icon: Building2, path: "/hub" },
-              { label: "العمليات الحية", icon: Activity, path: "/live" },
-              { label: "الشحنات", icon: Package, path: "/logistics/shipments" },
-            ].map((item) => (
-              <button
-                type="button"
-                key={item.path}
-                onClick={() => navigate(item.path)}
-                className="rounded-xl border border-border bg-card p-3 text-center transition hover:bg-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary/30"
-              >
-                <item.icon size={18} className="mx-auto mb-1 text-muted-foreground" />
-                <p className="text-xs font-medium text-foreground">{item.label}</p>
-              </button>
-            ))}
-          </div>
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5"><button onClick={() => navigate("/settings/ai-providers")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">مزودو AI</button><button onClick={() => navigate("/admin/agent-console")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">الوكلاء</button><button onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">الموصلات</button><button onClick={() => navigate("/admin/source-manager")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">المصادر</button><button onClick={() => navigate("/admin/platform-monitor")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">المراقبة</button></div>
         </section>
+
+        {statsQuery.isLoading ? <div className="rounded-2xl border border-border bg-card p-8 text-center text-sm text-muted-foreground">جاري تحميل المؤشرات التشغيلية...</div> : statsQuery.isError ? <div className="rounded-2xl border border-red-200 bg-red-50 p-5 text-red-800"><div className="flex items-start gap-3"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0"/><div><p className="font-bold">تعذر قراءة مؤشرات التشغيل</p><p className="mt-1 text-sm">لم تُستبدل البيانات الفاشلة بأصفار.</p><button type="button" onClick={() => navigate("/admin/platform-monitor")} className="mt-3 rounded-lg border border-red-300 bg-white px-3 py-2 text-xs font-bold">مراقب المنصة</button></div></div></div> : <>
+          <section><div className="mb-3 flex items-center justify-between"><h2 className="flex items-center gap-2 text-base font-bold"><Activity size={17}/>العمليات</h2><span className="text-xs text-muted-foreground">تحديث تلقائي كل 30 ثانية</span></div><div className="grid grid-cols-2 gap-3 lg:grid-cols-4"><MetricCard label="المركبات النشطة" value={vehicleStats ? vehicleStats.active : "—"} detail={vehicleStats ? `${vehicleStats.total} إجمالي المركبات` : "الصلاحية غير متاحة"} onClick={vehicleStats ? () => navigate("/logistics/fleet") : undefined}/><MetricCard label="الشحنات" value={shipmentStats ? shipmentStats.total : "—"} detail={shipmentStats ? `${shipmentStats.inTransit} في الطريق · ${shipmentStats.delivered} مسلّمة` : "الصلاحية غير متاحة"} onClick={shipmentStats ? () => navigate("/logistics/shipments") : undefined}/><MetricCard label="العملاء" value={customerStats ? customerStats.total : "—"} detail={customerStats ? "سجلات المؤسسة الحالية" : "الصلاحية غير متاحة"} onClick={customerStats ? () => navigate("/crm") : undefined}/><MetricCard label="الفواتير المتأخرة" value={invoiceStats ? invoiceStats.overdueCount : "—"} detail={invoiceStats ? `${Number(invoiceStats.paidRevenue).toLocaleString("ar-SA")} ر.س محصّل` : "الصلاحية غير متاحة"} onClick={invoiceStats ? () => navigate("/accounting/invoices") : undefined}/></div></section>
+          <section className="grid gap-3 lg:grid-cols-3"><button type="button" onClick={() => navigate("/tasks")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><CheckCircle className="mb-3 h-5 w-5 text-emerald-600"/><p className="font-bold">المهام والموافقات</p><p className="mt-1 text-xs leading-5 text-muted-foreground">مركز العمل والموافقات المحكومة.</p></button><button type="button" onClick={() => navigate("/sectors/audit-readiness")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><Shield className="mb-3 h-5 w-5 text-blue-600"/><p className="font-bold">جاهزية التدقيق</p><p className="mt-1 text-xs leading-5 text-muted-foreground">بوابات محاسبية وأدلة فعلية.</p></button><button type="button" onClick={() => navigate("/admin/platform-monitor")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><Network className="mb-3 h-5 w-5 text-amber-600"/><p className="font-bold">حالة المنصة</p><p className="mt-1 text-xs leading-5 text-muted-foreground">لا تعرض كلمة «سليم» دون قياس.</p></button></section>
+        </>}
+
+        <section><h2 className="mb-3 text-base font-bold">الوصول السريع</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[
+          { label: "اللوجستيات", icon: Truck, path: "/sectors/logistics" }, { label: "التقارير", icon: BarChart3, path: "/reports" }, { label: "المستندات", icon: FileText, path: "/documents" }, { label: "القطاعات", icon: Building2, path: "/hub" }, { label: "العمليات الحية", icon: Activity, path: "/live" }, { label: "الشحنات", icon: Package, path: "/logistics/shipments" },
+        ].map(item => <button type="button" key={item.path} onClick={() => navigate(item.path)} className="rounded-xl border border-border bg-card p-3 text-center transition hover:bg-secondary/50"><item.icon size={18} className="mx-auto mb-1 text-muted-foreground"/><p className="text-xs font-medium">{item.label}</p></button>)}</div></section>
       </main>
     </div>
   );

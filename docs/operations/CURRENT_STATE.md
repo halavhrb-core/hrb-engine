@@ -1,5 +1,14 @@
 # Current state
 
+## Owner connector catalog and real-data readiness — 2026-08-28
+
+- Added the owner route `/owner/connector-catalog` in commit `1cc6e362ce7fe5cd906266bcd04af407446bb4dd` and exposed it from institutional settings. The catalog describes optional `RETAIL` service classes: generic POS, generic ERP/accounting, ONVIF NVR, sensors, signed exports and a custom read-only provider. No customer is forced to use a named vendor or a connector to run the base platform.
+- A business owner can register a non-secret provider label against a pre-existing read-only source profile and revoke an optional contract. Provider contracts remain tenant-confined and progress through `PENDING_VENDOR_EVIDENCE -> SYNTHETIC_TEST_READY -> APPROVED_READ_ONLY`; the old direct profile activation endpoint remains fail-closed.
+- `integrations.connectionCenter` no longer returns the `config` column to the browser. A tenant integration manager can request or cancel a hand-off but cannot assert `ACTIVE` manually; only server-held verification is allowed to attest a live state in a later provider-specific implementation.
+- Local validation: migration `0048` applied onto a disposable PostgreSQL database; focused catalog/route/integration/retail tests 12/12 passed; full PostgreSQL suite 657/657 passed; TypeScript and production build passed. The temporary database was removed after tests.
+- **Real data is still not admitted for any named provider in this task.** The exact vendor/edition, official API or signed-export specification, least-privilege scope, legal/retention decision, owner source authorization and provider-specific health receipt are absent. `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `EXTERNAL_CONNECTOR_READS=0`; `EXTERNAL_PAYMENT_EXECUTION=0`; `CAMERA_MEDIA_INGESTION=0`.
+- Evidence: `docs/operations/evidence/OWNER_CONNECTOR_CATALOG_AND_REAL_DATA_READINESS_20260828.md`.
+
 ## Retail operational controls — 2026-08-28
 
 - Added one canonical supermarket operating-control path in commit `9d541538b4670b2ac9afdfd70e391d92b3a27bb7`: tenant/user-bound role scopes, branch/warehouse/drawer limits, expiry/revocation and owner-only decision receipts. The server uses the active tenant membership role for delegated UI/module permissions; the browser never supplies tenancy or a role.

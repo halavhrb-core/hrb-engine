@@ -1,7 +1,58 @@
 {
   "version": 1,
-  "updated_at": "2026-08-28T03:43:00Z",
+  "updated_at": "2026-08-28T06:11:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-CONNECTOR-CATALOG-20260828",
+      "parent_task_id": "HRB-RETAIL-OPERATIONAL-CONTROLS-20260828",
+      "objective": "Offer tenant-optional multi-provider connector service classes under owner control while preserving real-data admission and source-evidence gates.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "0ff1b4304e4e5d95037e58c4393162a87dcde10a",
+      "expected_sha": "1cc6e362ce7fe5cd906266bcd04af407446bb4dd",
+      "actual_sha": "1cc6e362ce7fe5cd906266bcd04af407446bb4dd",
+      "assigned_executor": "Manus",
+      "connector": "No provider credential, real source, or external connection invoked. The catalog is generic and optional per tenant.",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-owner-connector-catalog-20260828",
+      "created_at": "2026-08-28T05:55:00Z",
+      "finished_at": "2026-08-28T06:10:00Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added an owner connector catalog with optional generic POS, ERP, ONVIF NVR, sensor, signed-export and custom read-only choices.",
+        "Added provider labels and generic contract categories without saving endpoint URLs, credentials, media or source payloads.",
+        "Removed integration configuration objects from browser connection-center responses and blocked manual ACTIVE status assertion.",
+        "Added a route-map guard for the owner catalog and owner contract revocation UI.",
+        "Applied 0048 to disposable PostgreSQL; ran focused 12/12 regression tests and the complete 657/657 database-backed test suite; built production assets."
+      ],
+      "remaining_steps": [
+        "The business owner must identify each actual vendor/edition and select a documented read-only API or a signed-export route.",
+        "A source-specific owner authorization, privacy/retention decision, synthetic receipt and real health check remain required before real data can be read or admitted."
+      ],
+      "blockers": [
+        "No actual provider, API specification, source authorization or real-data admission record was supplied for this task.",
+        "Real data inspection/import was therefore intentionally not attempted."
+      ],
+      "gate_results": {
+        "catalog_owner_contract_tests": "PASS 3/3",
+        "focused_route_integration_retail_tests": "PASS 12/12",
+        "full_suite_with_database_url": "PASS 657/657",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "disposable_postgresql_cleanup": "PASS",
+        "real_data_reads": "0",
+        "real_data_writes": "0",
+        "external_connector_reads": "0",
+        "external_payment_execution": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/OWNER_CONNECTOR_CATALOG_AND_REAL_DATA_READINESS_20260828.md"
+      ],
+      "result": "Commit 1cc6e362ce7fe5cd906266bcd04af407446bb4dd provides optional owner-managed connector categories; synthetic readiness passed, but named-provider real-data admission remains blocked by required evidence and authorization."
+    },
     {
       "task_id": "HRB-RETAIL-OPERATIONAL-CONTROLS-20260828",
       "parent_task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",
@@ -13,7 +64,7 @@
       "actual_sha": "9d541538b4670b2ac9afdfd70e391d92b3a27bb7",
       "assigned_executor": "Manus",
       "connector": "No external provider invoked. SHAMEL/POS/ONVIF/sensor contracts remain provider-specific and read-only by design.",
-      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "status": "COMPLETED_PUSHED",
       "approval_state": "APPROVED_SAFE_BRANCH_WORK",
       "attempt": 1,
       "max_attempts": 1,
@@ -51,7 +102,7 @@
         "docs/operations/evidence/RETAIL_OPERATIONAL_CONTROLS_20260828.md",
         "docs/operations/evidence/RETAIL_CONNECTOR_RESEARCH_20260828.md"
       ],
-      "result": "Local feature commit 9d541538b4670b2ac9afdfd70e391d92b3a27bb7 is validated and awaits a fast-forward canonical push; live provider connectivity is intentionally not claimed."
+      "result": "Feature commit 9d541538b4670b2ac9afdfd70e391d92b3a27bb7 was pushed fast-forward with evidence commit 0ff1b4304e4e5d95037e58c4393162a87dcde10a; live provider connectivity remains intentionally not claimed."
     },
     {
       "task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",

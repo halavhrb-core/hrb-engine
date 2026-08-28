@@ -21,6 +21,29 @@ ALTER TABLE retail_closure_connector_receipts
   FOREIGN KEY (tenant_id, actor_api_key_id)
   REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT;
 
+CREATE TABLE IF NOT EXISTS retail_partner_key_grants (
+  grant_id uuid PRIMARY KEY,
+  tenant_id varchar(64) NOT NULL,
+  api_key_id integer NOT NULL,
+  allowed_scopes jsonb NOT NULL DEFAULT '[]'::jsonb,
+  requests_per_minute integer NOT NULL DEFAULT 60 CHECK (requests_per_minute BETWEEN 1 AND 1000),
+  status varchar(16) NOT NULL DEFAULT 'ACTIVE' CHECK (status IN ('ACTIVE','REVOKED','EXPIRED')),
+  valid_from timestamptz NOT NULL DEFAULT now(),
+  expires_at timestamptz NOT NULL,
+  granted_by integer NOT NULL,
+  revoked_by integer,
+  revoked_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT retail_partner_key_grants_tenant_key_uq UNIQUE (tenant_id, api_key_id),
+  CONSTRAINT retail_partner_key_grants_scope_array_ck CHECK (jsonb_typeof(allowed_scopes)='array'),
+  CONSTRAINT retail_partner_key_grants_expiry_ck CHECK (expires_at > valid_from),
+  CONSTRAINT retail_partner_key_grants_key_fk FOREIGN KEY (tenant_id, api_key_id)
+    REFERENCES api_keys(tenant_id, id) ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS retail_partner_key_grants_active_idx
+  ON retail_partner_key_grants(tenant_id, status, expires_at);
+
 CREATE TABLE IF NOT EXISTS retail_closure_partner_api_usage (
   usage_id uuid PRIMARY KEY,
   tenant_id varchar(64) NOT NULL,

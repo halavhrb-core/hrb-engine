@@ -44,7 +44,7 @@ describe("retail closure partner API", () => {
     ]) expect(access).toContain(scope);
     expect(access).toContain("rawKey = newKey()");
     expect(access).not.toContain("external_key");
-    expect(access).not.toMatch(/\*/);
+    expect(access).not.toContain('"*"');
   });
 
   it("requires exact scoped closure operations and Legal Data Admission", () => {

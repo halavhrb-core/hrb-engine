@@ -1,7 +1,58 @@
 {
   "version": 1,
-  "updated_at": "2026-08-28T01:46:00Z",
+  "updated_at": "2026-08-28T03:43:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-RETAIL-OPERATIONAL-CONTROLS-20260828",
+      "parent_task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",
+      "objective": "Add one tenant-confined supermarket operating path for branch/drawer-scoped duties, owner decision receipts, purchase/receipt/match/payment-request separation and provider-contract truthfulness.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "ce8da0f00b7bc35c1b590c8f930ac77f9874d23a",
+      "expected_sha": "9d541538b4670b2ac9afdfd70e391d92b3a27bb7",
+      "actual_sha": "9d541538b4670b2ac9afdfd70e391d92b3a27bb7",
+      "assigned_executor": "Manus",
+      "connector": "No external provider invoked. SHAMEL/POS/ONVIF/sensor contracts remain provider-specific and read-only by design.",
+      "status": "COMPLETED_LOCAL_PENDING_PUSH",
+      "approval_state": "APPROVED_SAFE_BRANCH_WORK",
+      "attempt": 1,
+      "max_attempts": 1,
+      "idempotency_key": "hrb-retail-operational-controls-20260828",
+      "created_at": "2026-08-28T03:20:00Z",
+      "finished_at": "2026-08-28T03:42:00Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added tenant/user-bound retail scopes with branch, warehouse, cash-drawer, action, expiry and revocation bounds.",
+        "Added owner-only approval receipts and UI that does not reveal the approver identity to operational requesters.",
+        "Added request-to-owner-decision-to-receipt-to-independent-match-to-payment-request workflow and declared/reviewed shift close separation.",
+        "Replaced POS/purchase-order placeholders with guarded operations workspace and wired navigation.",
+        "Added SHAMEL/POS/ONVIF/sensor provider-contract evidence gates; direct profile activation now fails closed.",
+        "Applied migrations 0045-0047 to disposable PostgreSQL and ran synthetic native tests plus the complete database-backed suite."
+      ],
+      "remaining_steps": [
+        "Identify the exact accounting/POS/NVR vendor editions and obtain official least-privilege documentation and lawful source authorization before configuring a provider adapter.",
+        "Run production admission only after owner-approved provider contracts and operational/legal data-admission gates are satisfied."
+      ],
+      "blockers": [
+        "No official provider-specific API/webhook contract or owner source authorization was supplied for the product named المحاسب الشامل, POS or NVR.",
+        "No real-data or external payment approval exists for this task."
+      ],
+      "gate_results": {
+        "retail_control_contract_tests": "PASS 4/4",
+        "retail_control_native_postgres_tests": "PASS 3/3",
+        "full_suite_with_database_url": "PASS 654/654",
+        "production_build": "PASS",
+        "disposable_postgresql_cleanup": "PASS",
+        "real_data_writes": "0",
+        "external_connector_reads": "0",
+        "external_payment_execution": "0"
+      },
+      "evidence_links": [
+        "docs/operations/evidence/RETAIL_OPERATIONAL_CONTROLS_20260828.md",
+        "docs/operations/evidence/RETAIL_CONNECTOR_RESEARCH_20260828.md"
+      ],
+      "result": "Local feature commit 9d541538b4670b2ac9afdfd70e391d92b3a27bb7 is validated and awaits a fast-forward canonical push; live provider connectivity is intentionally not claimed."
+    },
     {
       "task_id": "HRB-OPERATIONAL-EVENT-CONNECTOR-LAYER-20260828",
       "parent_task_id": "HRB-OWNER-SMART-READ-LAYER-20260825",

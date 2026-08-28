@@ -1,5 +1,15 @@
 # Current state
 
+## Retail operational controls — 2026-08-28
+
+- Added one canonical supermarket operating-control path in commit `9d541538b4670b2ac9afdfd70e391d92b3a27bb7`: tenant/user-bound role scopes, branch/warehouse/drawer limits, expiry/revocation and owner-only decision receipts. The server uses the active tenant membership role for delegated UI/module permissions; the browser never supplies tenancy or a role.
+- Added a purchasing sequence `request -> owner decision -> receipt -> independent accountant match -> payment request`; the requestor cannot approve, a receiver cannot match their own receipt, a cashier cannot review their own shift, and no route executes a bank payment. Payment stays `APPROVED_FOR_EXTERNAL_EXECUTION` until a separately approved financial connector exists.
+- Replaced the non-functional POS/purchase-order placeholders with the guarded `/retail/operations` workspace. It presents only role-scoped data: the owner gets the decision shell/assignment queue, cashier-buyer gets own requests, and central accountant gets the match queue. Approver identity does not appear in requester responses.
+- Added provider-contract gates for `SHAMEL`, generic POS, ONVIF NVR, sensors and signed exports. A profile can be marked locally active only after documentation hash, synthetic evidence and business-owner approval; the old direct activation endpoint now fails closed. `ACTIVE` does not claim a provider was contacted, and write-back remains disabled.
+- Local evidence: PostgreSQL provisioner applied migrations `0045`–`0047` to a disposable database (151 tables); retail contract 4/4, native retail PostgreSQL 3/3, full PostgreSQL suite 654/654, and production build passed. The disposable database and role were removed. The unauthenticated `/retail/operations` route returned the existing public entry instead of disclosing data.
+- `REAL_DATA_WRITES=0`; `EXTERNAL_CONNECTOR_READS=0`; `EXTERNAL_PAYMENT_EXECUTION=0`. No production system, source credential, bank, camera media, plate/face/biometric data, POS record, accounting record, supplier record or employee record was accessed.
+- Provider-specific production connection remains blocked until the owner identifies the exact vendor/edition and supplies official interface documentation and lawful source authorization. The public sites for similarly named "المحاسب الشامل" products did not provide a usable API/webhook contract. See `docs/operations/evidence/RETAIL_OPERATIONAL_CONTROLS_20260828.md` and `docs/operations/evidence/RETAIL_CONNECTOR_RESEARCH_20260828.md`.
+
 ## Operational event connector layer — 2026-08-28
 
 - Added one tenant-confined operational event layer above the existing source mirror, Owner Smart Read, admission, RBAC, audit and canonical review path; no parallel event store, connector portal, tenant, database, branch or repository was created.

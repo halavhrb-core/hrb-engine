@@ -122,6 +122,11 @@ export type ResponseFormat =
   | { type: "json_object" }
   | { type: "json_schema"; json_schema: JsonSchema };
 
+const LEGACY_AI_PROCEDURE_ALLOWLIST = new Set([
+  "accounting.analyzeTextForEntries",
+  "accounting.analyzeFileForEntries",
+]);
+
 const ensureArray = (
   value: MessageContent | MessageContent[],
 ): MessageContent[] => (Array.isArray(value) ? value : [value]);
@@ -130,7 +135,11 @@ const normalizeContentPart = (
   part: MessageContent,
 ): TextContent | ImageContent | FileContent => {
   if (typeof part === "string") return { type: "text", text: part };
-  if (part.type === "text" || part.type === "image_url" || part.type === "file_url") {
+  if (
+    part.type === "text" ||
+    part.type === "image_url" ||
+    part.type === "file_url"
+  ) {
     return part;
   }
   throw new Error("Unsupported message content part");
@@ -140,7 +149,9 @@ const normalizeMessage = (message: Message) => {
   const { role, name, tool_call_id } = message;
   if (role === "tool" || role === "function") {
     const content = ensureArray(message.content)
-      .map(part => (typeof part === "string" ? part : JSON.stringify(part)))
+      .map((part) =>
+        typeof part === "string" ? part : JSON.stringify(part),
+      )
       .join("\n");
     return { role, name, tool_call_id, content };
   }
@@ -160,7 +171,9 @@ const normalizeToolChoice = (
   if (toolChoice === "none" || toolChoice === "auto") return toolChoice;
   if (toolChoice === "required") {
     if (!tools || tools.length === 0) {
-      throw new Error("tool_choice 'required' was provided but no tools were configured");
+      throw new Error(
+        "tool_choice 'required' was provided but no tools were configured",
+      );
     }
     if (tools.length > 1) {
       throw new Error(
@@ -192,7 +205,9 @@ const normalizeResponseFormat = ({
       explicitFormat.type === "json_schema" &&
       !explicitFormat.json_schema?.schema
     ) {
-      throw new Error("responseFormat json_schema requires a defined schema object");
+      throw new Error(
+        "responseFormat json_schema requires a defined schema object",
+      );
     }
     return explicitFormat;
   }
@@ -218,6 +233,11 @@ function requireExecutionContext() {
       "AI_EXECUTION_CONTEXT_REQUIRED:invokeLLM may only run inside an admitted HRB procedure",
     );
   }
+  if (!LEGACY_AI_PROCEDURE_ALLOWLIST.has(context.procedurePath)) {
+    throw new Error(
+      `AI_LEGACY_PATH_NOT_APPROVED:${context.procedurePath || "unknown"}`,
+    );
+  }
   return context;
 }
 
@@ -228,8 +248,8 @@ function compatibilityAgentId(path: string) {
 
 /**
  * Legacy API compatibility only. It no longer owns a provider URL or API key.
- * Every call is carried by the tenant-bound HRB AI gateway, which enforces the
- * external-processing gate and records provider/model/tokens/cost/correlation.
+ * Every call is carried by the tenant-bound HRB AI gateway, and only explicit
+ * AI analysis procedures may enter this compatibility surface.
  */
 export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   const context = requireExecutionContext();
@@ -254,10 +274,15 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
   };
   if (model) payload.model = model;
   if (tools && tools.length > 0) payload.tools = tools;
-  const normalizedToolChoice = normalizeToolChoice(toolChoice || tool_choice, tools);
+  const normalizedToolChoice = normalizeToolChoice(
+    toolChoice || tool_choice,
+    tools,
+  );
   if (normalizedToolChoice) payload.tool_choice = normalizedToolChoice;
   const resolvedMaxTokens = max_tokens ?? maxTokens;
-  if (typeof resolvedMaxTokens === "number") payload.max_tokens = resolvedMaxTokens;
+  if (typeof resolvedMaxTokens === "number") {
+    payload.max_tokens = resolvedMaxTokens;
+  }
   if (thinking) payload.thinking = thinking;
   if (reasoning) payload.reasoning = reasoning;
   const normalizedResponseFormat = normalizeResponseFormat({
@@ -266,7 +291,9 @@ export async function invokeLLM(params: InvokeParams): Promise<InvokeResult> {
     outputSchema,
     output_schema,
   });
-  if (normalizedResponseFormat) payload.response_format = normalizedResponseFormat;
+  if (normalizedResponseFormat) {
+    payload.response_format = normalizedResponseFormat;
+  }
 
   const result = await hrbOpenAICompatibleCompletion({
     tenantId: context.tenantId,

@@ -1,4 +1,8 @@
-import { OAUTH_STATE_COOKIE, encodeOAuthState } from "@shared/const";
+import {
+  OAUTH_STATE_COOKIE,
+  encodeOAuthState,
+  resolveSafePostLoginPath,
+} from "@shared/const";
 
 export { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 
@@ -19,7 +23,14 @@ export const startLogin = () => {
 
   const nonce = crypto.randomUUID();
   document.cookie = `${OAUTH_STATE_COOKIE}=${nonce}; Path=/; Max-Age=600; SameSite=None; Secure`;
-  const state = encodeOAuthState({ redirectUri, nonce });
+  const returnPath = resolveSafePostLoginPath(
+    `${window.location.pathname}${window.location.search}`,
+  );
+  const state = encodeOAuthState({
+    redirectUri,
+    nonce,
+    ...(returnPath ? { returnPath } : {}),
+  });
 
   const url = new URL(`${oauthPortalUrl}/app-auth`);
   url.searchParams.set("appId", appId);

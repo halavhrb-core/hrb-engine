@@ -41,6 +41,26 @@ function normalizeEmail(value: unknown): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
 }
 
+/**
+ * Preserves only HRB's opaque supermarket activation path across password login.
+ * The browser never supplies an arbitrary redirect target in the request body:
+ * we derive it from a same-host Referer and allow one exact path + one bounded token.
+ */
+function activationReturnPath(req: Request): string | null {
+  const referer = req.get("referer");
+  const host = req.get("host");
+  if (!referer || !host) return null;
+  try {
+    const parsed = new URL(referer);
+    if (parsed.host !== host || parsed.pathname !== "/activation") return null;
+    const token = parsed.searchParams.get("retailClosure")?.trim() ?? "";
+    if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) return null;
+    return `/activation?retailClosure=${encodeURIComponent(token)}`;
+  } catch {
+    return null;
+  }
+}
+
 export function registerPasswordLoginRoutes(app: Express) {
   app.get("/api/auth/methods", async (_req: Request, res: Response) => {
     const database = await db.getDb();
@@ -92,24 +112,19 @@ export function registerPasswordLoginRoutes(app: Express) {
           maxAge: ONE_YEAR_MS,
         });
         const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId, role: outcome.role });
+        const activationReturn = activationReturnPath(req);
         res.json({
           ok: true,
           role: outcome.role,
           platformOwner,
           mustChangePassword: outcome.mustChangePassword,
-          redirectTo: platformOwner ? "/admin/platform" : outcome.role === "admin" ? "/admin" : "/dashboard",
+          redirectTo: activationReturn ?? (platformOwner ? "/admin/platform" : outcome.role === "admin" ? "/admin" : "/dashboard"),
         });
         return;
       }
     }
   });
 
-  /**
-   * Completes the password-reset flow started by /api/auth/forgot-password.
-   * The OTP is single-use and purpose-bound. A successful reset rotates the
-   * Argon2id verifier, clears lockout state, creates a fresh HRB session, and
-   * returns the correct owner/admin/member landing address.
-   */
   app.post("/api/auth/reset-password", async (req: Request, res: Response) => {
     if (!throttleByIp(req)) {
       res.status(429).json({ error: "TOO_MANY_ATTEMPTS", retryAfterMinutes: 10 });
@@ -167,11 +182,12 @@ export function registerPasswordLoginRoutes(app: Express) {
     });
 
     const platformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+    const activationReturn = activationReturnPath(req);
     res.json({
       ok: true,
       platformOwner,
       role: user.role,
-      redirectTo: platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard",
+      redirectTo: activationReturn ?? (platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard"),
     });
   });
 }

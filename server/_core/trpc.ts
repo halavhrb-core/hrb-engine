@@ -3,6 +3,8 @@ import type { ModuleCode } from "@shared/enterprise-modules";
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { runWithAiExecutionContext } from "./aiExecutionContext";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
 import {
@@ -10,7 +12,6 @@ import {
   LEGAL_DATA_GATE_NAME_AR,
 } from "./legalDataAdmission";
 import { resolveTenantId } from "./tenant";
-import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
@@ -102,8 +103,7 @@ function assertLegacyBusinessRouteClosed(
   path: string,
   user: NonNullable<TrpcContext["user"]>,
 ): void {
-  if (!REAL_DATA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix)))
-    return;
+  if (!REAL_DATA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))) return;
   resolveTenantId(user);
   throw new TRPCError({
     code: "PRECONDITION_FAILED",
@@ -146,15 +146,26 @@ const requireLegalAdmission = t.middleware(async (opts) => {
   await assertLegalDataAdmission(tenantId);
   if (!opts.ctx.user)
     throw new TRPCError({ code: "UNAUTHORIZED", message: UNAUTHED_ERR_MSG });
-  return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user, tenantId } });
+
+  // The AsyncLocalStorage scope reaches every downstream middleware/resolver and
+  // async operation. Legacy internal AI helpers can therefore fail closed unless
+  // they were reached from an authenticated tenant whose Legal Data Admission
+  // Gate has already approved external processing.
+  return runWithAiExecutionContext(
+    {
+      tenantId,
+      userId: String(opts.ctx.user.id),
+      procedurePath: opts.path ?? "",
+      externalProcessingApproved: true,
+    },
+    () => opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user!, tenantId } }),
+  );
 });
 
 const requireProtectedRealDataAdmission = t.middleware(async (opts) => {
   const path = opts.path ?? "";
   if (
-    !PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some((prefix) =>
-      path.startsWith(prefix),
-    )
+    !PROTECTED_REAL_DATA_ADMISSION_PREFIXES.some((prefix) => path.startsWith(prefix))
   ) {
     return opts.next();
   }
@@ -212,7 +223,6 @@ export function enterpriseProcedure(
       }),
     );
 }
-
 
 /**
  * Business-data boundary for modules that may receive real records.

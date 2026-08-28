@@ -8,6 +8,8 @@ BEGIN;
 -- composite targets let closure rows enforce tenant-qualified references too.
 CREATE UNIQUE INDEX IF NOT EXISTS warehouses_tenant_id_id_uq ON warehouses(tenant_id, id);
 CREATE UNIQUE INDEX IF NOT EXISTS vehicles_tenant_id_id_uq ON vehicles(tenant_id, id);
+CREATE UNIQUE INDEX IF NOT EXISTS retail_connector_contracts_tenant_contract_id_uq
+  ON retail_connector_contracts(tenant_id, contract_id);
 
 CREATE TABLE IF NOT EXISTS retail_closure_sessions (
   closure_id uuid PRIMARY KEY,
@@ -177,5 +179,27 @@ CREATE TABLE IF NOT EXISTS retail_closure_discrepancies (
 );
 CREATE INDEX IF NOT EXISTS retail_closure_discrepancies_queue_idx
   ON retail_closure_discrepancies(tenant_id, closure_id, severity, status, created_at);
+
+CREATE TABLE IF NOT EXISTS retail_closure_connector_receipts (
+  receipt_id uuid PRIMARY KEY,
+  tenant_id varchar(64) NOT NULL,
+  closure_id uuid NOT NULL,
+  contract_id uuid NOT NULL,
+  provider_key varchar(48) NOT NULL,
+  health_status varchar(16) NOT NULL CHECK (health_status IN ('READ_OK','DEGRADED','FAILED')),
+  capability_scopes jsonb NOT NULL DEFAULT '[]'::jsonb,
+  evidence_hash char(64) NOT NULL,
+  observed_at timestamptz NOT NULL,
+  recorded_by integer NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT retail_closure_connector_receipts_uq UNIQUE (tenant_id, closure_id, contract_id, evidence_hash),
+  CONSTRAINT retail_closure_connector_receipts_scope_array_ck CHECK (jsonb_typeof(capability_scopes)='array'),
+  CONSTRAINT retail_closure_connector_receipts_session_fk FOREIGN KEY (tenant_id, closure_id)
+    REFERENCES retail_closure_sessions(tenant_id, closure_id) ON UPDATE RESTRICT ON DELETE RESTRICT,
+  CONSTRAINT retail_closure_connector_receipts_contract_fk FOREIGN KEY (tenant_id, contract_id)
+    REFERENCES retail_connector_contracts(tenant_id, contract_id) ON UPDATE RESTRICT ON DELETE RESTRICT
+);
+CREATE INDEX IF NOT EXISTS retail_closure_connector_receipts_latest_idx
+  ON retail_closure_connector_receipts(tenant_id, closure_id, provider_key, observed_at DESC);
 
 COMMIT;

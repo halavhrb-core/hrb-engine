@@ -10,9 +10,10 @@ export const NOT_ADMIN_ERR_MSG = 'You do not have required permission (10002)';
 // victim's browser.
 export const OAUTH_STATE_COOKIE = "__Host-oauth_state";
 
-// `state` carries the callback redirect URI (used at token exchange) plus the
-// CSRF nonce. Defined here so the client encoder and server decoder never drift.
-export type OAuthState = { redirectUri: string; nonce?: string };
+// `state` carries the callback redirect URI (used at token exchange), the CSRF
+// nonce, and optionally one tightly validated HRB-local activation return path.
+// Defined here so the client encoder and server decoder never drift.
+export type OAuthState = { redirectUri: string; nonce?: string; returnPath?: string };
 
 export const encodeOAuthState = (state: OAuthState): string =>
   btoa(JSON.stringify(state));
@@ -34,4 +35,25 @@ export const decodeOAuthState = (state: string): OAuthState => {
     // Legacy links: `state` was a bare base64(redirectUri) with no nonce.
   }
   return { redirectUri: decoded };
+};
+
+/**
+ * The only post-login deep link carried across OAuth is the opaque retail
+ * activation token. Arbitrary URLs, extra query parameters and protocol-relative
+ * values fail closed to prevent an OAuth state from becoming an open redirect.
+ */
+export const resolveSafePostLoginPath = (
+  path: string | null | undefined,
+): string | null => {
+  if (typeof path !== "string") return null;
+  const trimmed = path.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("://")) return null;
+  const question = trimmed.indexOf("?");
+  const pathname = question === -1 ? trimmed : trimmed.slice(0, question);
+  if (pathname !== "/activation") return null;
+  const params = new URLSearchParams(question === -1 ? "" : trimmed.slice(question + 1));
+  const token = params.get("retailClosure")?.trim() ?? "";
+  if (!/^[A-Za-z0-9_-]{32,256}$/.test(token)) return null;
+  if (Array.from(params.keys()).some(key => key !== "retailClosure")) return null;
+  return `/activation?retailClosure=${encodeURIComponent(token)}`;
 };

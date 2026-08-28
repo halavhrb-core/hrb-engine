@@ -40,6 +40,10 @@ const OPEN_PATHS = new Set([
   "auth.me",
   "auth.logout",
   "msOAuth.getLoginUrl",
+  // Opaque, high-entropy bootstrap lookup only. It returns the business label
+  // and token state; tenant identity, source configuration and operational data
+  // remain behind authenticated tenant + Legal Data Admission procedures.
+  "retailOperationalControls.closure.resolveBootstrap",
 ]);
 
 const REAL_DATA_PATH_PREFIXES = [

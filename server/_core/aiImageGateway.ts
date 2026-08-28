@@ -1,6 +1,11 @@
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { generateCorrelationId } from "./errorHandler";
+import {
+  calculateAiCost,
+  type AiCostResult,
+  type AiProviderPricing,
+} from "./aiPricing";
 import { decryptSecret } from "./secretCrypto";
 
 export const HRB_IMAGE_PROVIDER_NAME = "hrb-image-generation";
@@ -27,7 +32,7 @@ export interface HrbImageResponse {
   latencyMs: number;
 }
 
-type ImageProvider = {
+type ImageProvider = AiProviderPricing & {
   id: number;
   key: string;
   baseUrl: string;
@@ -41,7 +46,9 @@ async function resolveImageProvider(
   const db = await getDb();
   if (!db) throw new Error(`AI_DATABASE_UNAVAILABLE:${correlationId}`);
   const result = await db.execute(sql`
-    SELECT id, api_key_encrypted, api_endpoint, model_name
+    SELECT id, api_key_encrypted, api_endpoint, model_name, pricing_mode,
+           cost_per_1k_tokens, cost_per_request_sar, cost_per_minute_sar,
+           input_cost_per_1m_tokens_sar, output_cost_per_1m_tokens_sar
     FROM ai_providers
     WHERE tenant_id = ${tenantId}
       AND provider_type = 'custom'
@@ -58,6 +65,12 @@ async function resolveImageProvider(
         api_key_encrypted?: string | null;
         api_endpoint?: string | null;
         model_name?: string | null;
+        pricing_mode?: string | null;
+        cost_per_1k_tokens?: number | string | null;
+        cost_per_request_sar?: number | string | null;
+        cost_per_minute_sar?: number | string | null;
+        input_cost_per_1m_tokens_sar?: number | string | null;
+        output_cost_per_1m_tokens_sar?: number | string | null;
       }
     | undefined;
   if (!row?.id || !row.api_key_encrypted || !row.api_endpoint) {
@@ -75,6 +88,12 @@ async function resolveImageProvider(
     key,
     baseUrl: row.api_endpoint.replace(/\/$/, ""),
     model: row.model_name?.trim() || undefined,
+    pricingMode: row.pricing_mode,
+    costPer1kTokens: row.cost_per_1k_tokens,
+    costPerRequestSar: row.cost_per_request_sar,
+    costPerMinuteSar: row.cost_per_minute_sar,
+    inputCostPer1mTokensSar: row.input_cost_per_1m_tokens_sar,
+    outputCostPer1mTokensSar: row.output_cost_per_1m_tokens_sar,
   };
 }
 
@@ -86,6 +105,7 @@ async function recordImageRequest(input: {
   correlationId: string;
   latencyMs: number;
   status: "success" | "failed";
+  cost: AiCostResult;
 }) {
   try {
     const db = await getDb();
@@ -94,15 +114,20 @@ async function recordImageRequest(input: {
       INSERT INTO ai_usage_log
         (tenant_id, provider_id, provider_name, model_id, prompt_tokens,
          completion_tokens, total_tokens, latency_ms, cost_sar, status,
-         user_id, agent_id, correlation_id, request_kind, created_at)
+         user_id, agent_id, correlation_id, request_kind,
+         billing_unit, billable_quantity, cost_source, created_at)
       VALUES
         (${input.tenantId}, ${input.providerId}, ${HRB_IMAGE_PROVIDER_NAME}, ${input.model},
-         0, 0, 0, ${input.latencyMs}, 0, ${input.status}, ${input.userId ?? null},
-         'image-generation', ${input.correlationId}, 'image_generation', NOW())
+         0, 0, 0, ${input.latencyMs}, ${input.cost.costSar}, ${input.status},
+         ${input.userId ?? null}, 'image-generation', ${input.correlationId},
+         'image_generation', ${input.cost.billingUnit}, ${input.cost.billableQuantity},
+         ${input.cost.costSource}, NOW())
     `);
     await db.execute(sql`
       UPDATE ai_providers
-      SET total_requests = COALESCE(total_requests, 0) + 1, updated_at = NOW()
+      SET total_requests = COALESCE(total_requests, 0) + 1,
+          monthly_spent_sar = COALESCE(monthly_spent_sar, 0) + ${input.cost.costSar},
+          updated_at = NOW()
       WHERE id = ${input.providerId} AND tenant_id = ${input.tenantId}
     `);
   } catch {
@@ -156,18 +181,30 @@ export async function hrbGenerateImage(
         correlationId,
         latencyMs: Date.now() - startedAt,
         status: "failed",
+        cost: calculateAiCost(provider, { requestCount: 0 }),
       });
       throw new Error(`AI_IMAGE_HTTP_${response.status}:${correlationId}`);
     }
     const payload = (await response.json()) as {
       image?: { b64Json?: unknown; mimeType?: unknown };
+      cost_sar?: unknown;
     };
     const b64Json =
       typeof payload.image?.b64Json === "string" ? payload.image.b64Json : "";
     const mimeType =
-      typeof payload.image?.mimeType === "string" ? payload.image.mimeType : "image/png";
+      typeof payload.image?.mimeType === "string"
+        ? payload.image.mimeType
+        : "image/png";
     if (!b64Json) throw new Error(`AI_IMAGE_INVALID_RESPONSE:${correlationId}`);
     const latencyMs = Date.now() - startedAt;
+    const reportedCost = Number(payload.cost_sar);
+    const cost = calculateAiCost(provider, {
+      requestCount: 1,
+      reportedCostSar:
+        Number.isFinite(reportedCost) && reportedCost >= 0
+          ? reportedCost
+          : undefined,
+    });
     await recordImageRequest({
       tenantId,
       providerId: provider.id,
@@ -176,6 +213,7 @@ export async function hrbGenerateImage(
       correlationId,
       latencyMs,
       status: "success",
+      cost,
     });
     return { b64Json, mimeType, model, correlationId, latencyMs };
   } catch (error) {
@@ -200,18 +238,24 @@ export async function hrbListImageModels(request: {
   ) {
     throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId}`);
   }
-  const provider = await resolveImageProvider(request.tenantId.trim(), correlationId);
-  const response = await fetch(`${provider.baseUrl}/images.v1.ImageService/ListModels`, {
-    method: "POST",
-    headers: {
-      accept: "application/json",
-      "content-type": "application/json",
-      "connect-protocol-version": "1",
-      authorization: `Bearer ${provider.key}`,
+  const provider = await resolveImageProvider(
+    request.tenantId.trim(),
+    correlationId,
+  );
+  const response = await fetch(
+    `${provider.baseUrl}/images.v1.ImageService/ListModels`,
+    {
+      method: "POST",
+      headers: {
+        accept: "application/json",
+        "content-type": "application/json",
+        "connect-protocol-version": "1",
+        authorization: `Bearer ${provider.key}`,
+      },
+      body: "{}",
+      signal: AbortSignal.timeout(30_000),
     },
-    body: "{}",
-    signal: AbortSignal.timeout(30_000),
-  });
+  );
   if (!response.ok) {
     throw new Error(`AI_IMAGE_MODELS_HTTP_${response.status}:${correlationId}`);
   }

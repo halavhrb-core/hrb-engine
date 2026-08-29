@@ -2,6 +2,9 @@ import { type ReactNode, useMemo, useState } from "react";
 import { ClipboardList, LockKeyhole, ShieldCheck, WalletCards } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import RetailClosurePanel from "./RetailClosurePanel";
+import RetailPartnerAccessPanel from "./RetailPartnerAccessPanel";
+import RetailUnifiedReadinessPanel from "./RetailUnifiedReadinessPanel";
+import RetailVisualControlPanel from "./RetailVisualControlPanel";
 
 const operationalRoles = {
   BRANCH_OPERATOR: { label: "قائد تشغيل فرع", actions: ["BRANCH_OPERATIONS_READ"] },
@@ -20,6 +23,7 @@ function Card({ title, children, tone = "default" }: { title: string; children: 
 }
 
 export default function RetailOperationsPage() {
+  const closureId = new URLSearchParams(window.location.search).get("closure") ?? "";
   const workspace = trpc.retailOperationalControls.myWorkspace.useQuery();
   const roles = useMemo(() => new Set((workspace.data ?? []).map((scope: any) => scope.role_key)), [workspace.data]);
   const cashier = roles.has("CASHIER_BUYER"); const accountant = roles.has("CENTRAL_ACCOUNTANT"); const owner = roles.has("OWNER");
@@ -61,9 +65,12 @@ export default function RetailOperationsPage() {
   if (workspace.error || (workspace.data?.length ?? 0) === 0) return <main className="mx-auto max-w-5xl p-6" dir="rtl"><Card title="لا توجد صلاحية تشغيل مفعلة" tone="warning"><p className="mt-2 text-sm leading-6">لا تعرض HRB بيانات فرع أو صندوق أو موافقة بالافتراض. يطلب الحساب تفويضاً فردياً من مالك المنشأة، محدداً بالدور والفرع والوردية والصندوق والمدة.</p></Card></main>;
 
   return <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6" dir="rtl">
-    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">تشغيل السوبرماركت المقيد</p><h1 className="mt-2 text-2xl font-black md:text-3xl">شاشة اختصاصك فقط</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">لا يرى الكاشير محاسبة المالك، ولا يرى مدير الموقع قرارات المالك، ولا تُنفذ أي دفعة أو ربط مصدر من هذه الشاشة.</p></header>
+    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">تشغيل السوبرماركت المقيد</p><h1 className="mt-2 text-2xl font-black md:text-3xl">شاشة السيادة التشغيلية الواحدة</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">الجلسة والمصادر والفرق والجرد والمطابقة والكاميرات والمطورون والإقفال في عنوان واحد. كل مستخدم يرى اختصاصه فقط، ولا تُعرض الجاهزية بالافتراض.</p></header>
 
+    <RetailUnifiedReadinessPanel owner={owner} closureId={closureId} />
     <RetailClosurePanel owner={owner} />
+    {owner && closureId ? <RetailVisualControlPanel closureId={closureId} /> : null}
+    {owner ? <RetailPartnerAccessPanel /> : null}
 
     <section className="grid gap-4 md:grid-cols-3">{(workspace.data ?? []).map((scope: any) => <Card key={scope.scope_id} title={scope.role_key}><p className="mt-2 text-sm leading-6 text-muted-foreground">فرع: {scope.branch_id ?? "مركزي"} · مخزن: {scope.warehouse_id ?? "غير محدد"} · صندوق: {scope.cash_drawer_ref ?? "غير محدد"}</p><p className="mt-2 text-xs text-muted-foreground">تنتهي الصلاحية: {scope.expires_at ? new Date(scope.expires_at).toLocaleString("ar-SA") : "غير محددة"}</p></Card>)}</section>
 

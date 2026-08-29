@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-08-28T06:11:00Z",
+  "updated_at": "2026-08-29T15:20:00Z",
   "tasks": [
     {
       "task_id": "HRB-ZERO-TOUCH-VISUAL-OPERATIONS-20260828",
@@ -1710,6 +1710,45 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/b9f1297e"
       ],
       "result": "Local safety and wiring work completed on the canonical safe branch. Production state remains unverified and P0 is separately blocked."
+    },
+    {
+      "task_id": "HRB-INTEGRATIONS-DASHBOARD-WIRING-20260829",
+      "parent_task_id": null,
+      "objective": "Connect the canonical tenant dashboard, sovereign command center and Settings to the existing fail-closed integration center",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "670c76f329343c5e531eababa1d124ba2e9de326",
+      "expected_sha": null,
+      "assigned_executor": "Codex+GitHub+n8n/HRB705",
+      "connector": "GitHub+n8n/SSH",
+      "status": "VERIFYING",
+      "approval_state": "OWNER_REQUESTED_INTEGRATION_WIRING",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-integrations-dashboard-wiring-20260829",
+      "created_at": "2026-08-29T15:20:00Z",
+      "started_at": "2026-08-29T15:20:00Z",
+      "heartbeat_at": "2026-08-29T15:20:00Z",
+      "finished_at": null,
+      "progress_percent": 85,
+      "completed_steps": [
+        "Verified canonical branch and PR #7 head before editing",
+        "Verified the existing /integrations route, integration router registration and tenant-scoped connection center",
+        "Added a permission-gated integrations shortcut to the tenant dashboard",
+        "Connected the sovereign command center to the live integration center while retaining the owner connector catalog",
+        "Connected Settings to both the live integration center and the owner connector catalog",
+        "Added a contract test preventing route, navigation and backend wiring regressions"
+      ],
+      "remaining_steps": [
+        "Capture the canonical post-push typecheck, focused contract, full test, build and deployment receipt",
+        "Keep every named provider fail-closed until its own authorization and health receipt exist"
+      ],
+      "blockers": [],
+      "result": "Source wiring is prepared on the canonical branch; no provider or real-data gate is claimed open before the canonical receipt.",
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+      ],
+      "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326"
     }
   ]
 }

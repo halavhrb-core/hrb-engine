@@ -160,7 +160,8 @@ export default function Settings() {
 
         <Section title="أدوات HRB">
           <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />
-          <Row icon={PlugZap} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />
+          <Row icon={PlugZap} title="مركز الربط والتكامل" description="حالة الاتصال والتفويض والفحص الحقيقي لكل خدمة" onClick={() => navigate("/integrations")} />
+          <Row icon={Network} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />
           <Row icon={Network} title="Agent Console" description="الوكلاء المسجلون وعزل مصادرهم" onClick={() => navigate("/admin/agent-console")} />
           <Row icon={Code2} title="أدوات المطور والمالك" description="المصادر، المراقبة، سجل النشاط ومركز الأوامر" onClick={() => navigate("/admin/source-manager")} />
           <Row icon={FileText} title="المستندات" description="الأرشيف، البحث، الموافقات والتوقيعات" onClick={() => navigate("/documents")} />

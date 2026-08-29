@@ -1,3 +1,11 @@
+## Integration control-surface wiring — 2026-08-29
+
+- Connected the existing guarded `/integrations` center to the tenant dashboard, sovereign command center, and Settings. The owner connector catalog remains a separate governance surface instead of replacing the live connection center.
+- The integration screen continues to read `integrations.connectionCenter`, starts tracked hand-offs through `integrations.beginConnection`, and uses `msOAuth.getLoginUrl` for Microsoft. It cannot promote a provider to `ACTIVE` in the browser and does not return connector configuration or secret values.
+- Added a source contract covering route registration, navigation discovery, canonical router registration, tenant predicates and fail-closed authorization state.
+- Source validation/deployment receipt is pending the existing canonical gate after push. No external provider, production credential, customer record or real-data flow was opened by this wiring change.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `EXTERNAL_CONNECTOR_READS=0`; `EXTERNAL_PAYMENT_EXECUTION=0`.
+
 # Current state
 
 ## Zero-touch visual operations — 2026-08-28

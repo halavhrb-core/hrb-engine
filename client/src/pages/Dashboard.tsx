@@ -39,6 +39,7 @@ import {
   Loader2,
   MapPin,
   Package,
+  PlugZap,
   RefreshCw,
   Shield,
   Truck,
@@ -105,6 +106,7 @@ const SECTOR_SHORTCUTS: Array<{
   { label: "المشاريع", path: "/projects", color: "from-orange-500 to-orange-700", icon: BarChart3, permission: "projects" },
   { label: "العملاء", path: "/crm", color: "from-rose-500 to-rose-700", icon: Users, permission: "crm" },
   { label: "الذكاء الاصطناعي", path: "/sectors/ai", color: "from-violet-500 to-violet-700", icon: Brain, permission: "ai" },
+  { label: "التكاملات", path: "/integrations", color: "from-sky-500 to-indigo-700", icon: PlugZap, permission: "integrations" },
 ];
 
 function KPICard({

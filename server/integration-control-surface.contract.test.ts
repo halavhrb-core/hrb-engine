@@ -8,6 +8,9 @@ const settings = readFileSync(new URL("../client/src/pages/Settings.tsx", import
 const integrationsPage = readFileSync(new URL("../client/src/pages/integrations/IntegrationsDashboard.tsx", import.meta.url), "utf8");
 const integrationsRouter = readFileSync(new URL("./routers/integrations.ts", import.meta.url), "utf8");
 const rootRouter = readFileSync(new URL("./routers.ts", import.meta.url), "utf8");
+const beginConnectionStart = integrationsRouter.indexOf("  beginConnection:");
+const beginConnectionEnd = integrationsRouter.indexOf("\n\n  list:", beginConnectionStart);
+const beginConnectionBlock = integrationsRouter.slice(beginConnectionStart, beginConnectionEnd);
 
 describe("integration control surface wiring", () => {
   it("registers one guarded integrations route backed by the canonical router", () => {
@@ -32,7 +35,9 @@ describe("integration control surface wiring", () => {
     expect(integrationsPage).toContain("trpc.integrations.beginConnection.useMutation");
     expect(integrationsPage).toContain("trpc.msOAuth.getLoginUrl.useQuery");
     expect(integrationsRouter).toContain("WHERE tenant_id = ${tenantId}");
-    expect(integrationsRouter).toContain('"AWAITING_AUTHORIZATION" as const');
-    expect(integrationsRouter).not.toMatch(/beginConnection[\s\S]*status\s*=\s*['"]ACTIVE['"]/);
+    expect(beginConnectionStart).toBeGreaterThanOrEqual(0);
+    expect(beginConnectionEnd).toBeGreaterThan(beginConnectionStart);
+    expect(beginConnectionBlock).toContain('"AWAITING_AUTHORIZATION" as const');
+    expect(beginConnectionBlock).not.toContain("'ACTIVE'");
   });
 });

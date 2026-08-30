@@ -70,7 +70,8 @@ CREATE INDEX IF NOT EXISTS dynamic_action_consumptions_tenant_time_idx
   ON dynamic_action_consumptions (tenant_id, occurred_at DESC);
 
 -- Consumption evidence is immutable. State changes belong on the token row;
--- receipts must remain historical evidence.
+-- receipts must remain historical evidence. The trigger is added only if absent;
+-- no existing trigger is dropped or replaced by this additive migration.
 CREATE OR REPLACE FUNCTION prevent_dynamic_action_consumption_mutation()
 RETURNS trigger AS $$
 BEGIN
@@ -78,9 +79,19 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-DROP TRIGGER IF EXISTS dynamic_action_consumptions_no_update ON dynamic_action_consumptions;
-CREATE TRIGGER dynamic_action_consumptions_no_update
-BEFORE UPDATE OR DELETE ON dynamic_action_consumptions
-FOR EACH ROW EXECUTE FUNCTION prevent_dynamic_action_consumption_mutation();
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_trigger
+    WHERE tgname = 'dynamic_action_consumptions_no_update'
+      AND tgrelid = 'dynamic_action_consumptions'::regclass
+      AND NOT tgisinternal
+  ) THEN
+    CREATE TRIGGER dynamic_action_consumptions_no_update
+    BEFORE UPDATE OR DELETE ON dynamic_action_consumptions
+    FOR EACH ROW EXECUTE FUNCTION prevent_dynamic_action_consumption_mutation();
+  END IF;
+END $$;
 
 COMMIT;

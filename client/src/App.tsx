@@ -302,9 +302,9 @@ function AppContent() {
     work did not match what was on screen. Both statements were accurate: the
     work existed, and the owner was being redirected away from all of it.
 
-    The dashboard is now the owner's landing screen. /admin/platform remains
-    available as a destination — the login route still returns it as
-    `redirectTo`, and it is linked from the dashboard and the sector hub — but
+    The dashboard remains available, while /command is the owner's single
+    post-login entry. /admin/platform remains available as a destination and is
+    linked from the command surface and sector hub, but
     it no longer intercepts navigation, and it now renders real tenant data
     instead of a placeholder.
   */

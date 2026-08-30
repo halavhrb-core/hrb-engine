@@ -118,7 +118,7 @@ export function registerPasswordLoginRoutes(app: Express) {
           role: outcome.role,
           platformOwner,
           mustChangePassword: outcome.mustChangePassword,
-          redirectTo: activationReturn ?? (platformOwner ? "/admin/platform" : outcome.role === "admin" ? "/admin" : "/dashboard"),
+          redirectTo: activationReturn ?? (platformOwner ? "/command" : outcome.role === "admin" ? "/admin" : "/dashboard"),
         });
         return;
       }
@@ -187,7 +187,7 @@ export function registerPasswordLoginRoutes(app: Express) {
       ok: true,
       platformOwner,
       role: user.role,
-      redirectTo: activationReturn ?? (platformOwner ? "/admin/platform" : user.role === "admin" ? "/admin" : "/dashboard"),
+      redirectTo: activationReturn ?? (platformOwner ? "/command" : user.role === "admin" ? "/admin" : "/dashboard"),
     });
   });
 }

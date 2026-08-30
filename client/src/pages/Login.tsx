@@ -175,7 +175,7 @@ export default function Login({ onLogin }: LoginProps) {
           // auth.me and lets the guards observe the same authority.
           const target = typeof data.redirectTo === 'string'
             ? data.redirectTo
-            : data.role === 'admin' ? '/admin/platform' : '/'
+            : data.role === 'admin' ? '/command' : '/'
           onLogin(data.role === 'admin' ? 'platform_owner' : 'user', target)
           return
         }
@@ -237,7 +237,7 @@ export default function Login({ onLogin }: LoginProps) {
         // Role decides the landing address; authority itself is read from the
         // server by useRBAC, never written here.
         const role = data.user?.role
-        if (role === 'admin') onLogin('platform_owner', '/admin/platform')
+        if (role === 'admin') onLogin('platform_owner', '/command')
         else if (role === 'operations_manager') onLogin('operations_manager', '/')
         else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
         else onLogin('user', '/subscriber')

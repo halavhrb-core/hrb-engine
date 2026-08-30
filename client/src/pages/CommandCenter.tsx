@@ -16,8 +16,29 @@ import {
   RefreshCw,
   Shield,
   Sparkles,
-  Truck,
 } from "lucide-react";
+
+const unifiedDestinations = [
+  { label: "القطاعات", description: "كل قطاعات HRB", icon: Building2, path: "/hub" },
+  { label: "مساحة العمل", description: "العمل اليومي الموحد", icon: Layers, path: "/workspace" },
+  { label: "المهام والموافقات", description: "الطلبات والقرارات", icon: CheckCircle, path: "/tasks" },
+  { label: "تشغيل المتاجر", description: "الكاشير والمخزون والمشتريات", icon: Package, path: "/retail/operations" },
+  { label: "مركز التكاملات", description: "طلبات الربط الحية", icon: PlugZap, path: "/integrations" },
+  { label: "ربط مصدر العميل", description: "تسليم قراءة مقيد", icon: Network, path: "/owner/connect-source" },
+  { label: "الأحداث التشغيلية", description: "POS والكاميرات والحساسات", icon: Activity, path: "/owner/operational-events" },
+  { label: "كتالوج الموصلات", description: "عقود المزودين الاختيارية", icon: PlugZap, path: "/owner/connector-catalog" },
+  { label: "إعدادات المؤسسة", description: "الحساب والوحدات والربط", icon: Layers, path: "/settings" },
+  { label: "غرفة الإدارة", description: "مؤشرات الإدارة التنفيذية", icon: Shield, path: "/admin/command-center" },
+  { label: "مراقب المنصة", description: "الحالة والأدلة والعوائق", icon: Network, path: "/admin/platform-monitor" },
+  { label: "جاهزية المنصة", description: "قرار الجاهزية المثبت", icon: Shield, path: "/admin/readiness-overview" },
+  { label: "بوابة المالك", description: "القرارات والتنفيذ المحكوم", icon: Shield, path: "/admin/platform" },
+  { label: "مدير المصادر", description: "المصادر والإصدارات والأدلة", icon: FileText, path: "/admin/source-manager" },
+  { label: "وحدة الوكلاء", description: "الوكلاء المتخصصون", icon: Bot, path: "/admin/agent-console" },
+  { label: "مزودو الذكاء", description: "السياسات والتكلفة والتشغيل", icon: Sparkles, path: "/settings/ai-providers" },
+  { label: "جاهزية التدقيق", description: "المحاسبة وسلسلة الأدلة", icon: Shield, path: "/sectors/audit-readiness" },
+  { label: "التقارير", description: "مخرجات كل القطاعات", icon: BarChart3, path: "/reports" },
+  { label: "العمليات الحية", description: "المتابعة التشغيلية", icon: Activity, path: "/live" },
+] as const;
 
 function MetricCard({ label, value, detail, onClick }: { label: string; value: string | number; detail?: string; onClick?: () => void }) {
   return (
@@ -86,9 +107,15 @@ export default function CommandCenter() {
           <section className="grid gap-3 lg:grid-cols-3"><button type="button" onClick={() => navigate("/tasks")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><CheckCircle className="mb-3 h-5 w-5 text-emerald-600"/><p className="font-bold">المهام والموافقات</p><p className="mt-1 text-xs leading-5 text-muted-foreground">مركز العمل والموافقات المحكومة.</p></button><button type="button" onClick={() => navigate("/sectors/audit-readiness")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><Shield className="mb-3 h-5 w-5 text-blue-600"/><p className="font-bold">جاهزية التدقيق</p><p className="mt-1 text-xs leading-5 text-muted-foreground">بوابات محاسبية وأدلة فعلية.</p></button><button type="button" onClick={() => navigate("/admin/platform-monitor")} className="rounded-2xl border border-border bg-card p-5 text-right transition hover:shadow-md"><Network className="mb-3 h-5 w-5 text-amber-600"/><p className="font-bold">حالة المنصة</p><p className="mt-1 text-xs leading-5 text-muted-foreground">لا تعرض كلمة «سليم» دون قياس.</p></button></section>
         </>}
 
-        <section><h2 className="mb-3 text-base font-bold">الوصول السريع</h2><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">{[
-          { label: "اللوجستيات", icon: Truck, path: "/sectors/logistics" }, { label: "التقارير", icon: BarChart3, path: "/reports" }, { label: "المستندات", icon: FileText, path: "/documents" }, { label: "القطاعات", icon: Building2, path: "/hub" }, { label: "العمليات الحية", icon: Activity, path: "/live" }, { label: "الشحنات", icon: Package, path: "/logistics/shipments" },
-        ].map(item => <button type="button" key={item.path} onClick={() => navigate(item.path)} className="rounded-xl border border-border bg-card p-3 text-center transition hover:bg-secondary/50"><item.icon size={18} className="mx-auto mb-1 text-muted-foreground"/><p className="text-xs font-medium">{item.label}</p></button>)}</div></section>
+        <section id="unified-platform-entry">
+          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+            <div><h2 className="text-base font-bold">الموقع الموحّد — كل العمل من هنا</h2><p className="mt-1 text-xs text-muted-foreground">المسار الرسمي للمالك <span className="font-mono">/command</span>؛ لا توجد منصة أو قاعدة أو رابط موازٍ.</p></div>
+            <span className="rounded-full border border-border bg-card px-3 py-1 text-xs font-bold text-muted-foreground">{unifiedDestinations.length} وجهة مربوطة</span>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {unifiedDestinations.map(item => <button type="button" key={item.path} onClick={() => navigate(item.path)} className="rounded-xl border border-border bg-card p-3 text-right transition hover:-translate-y-0.5 hover:bg-secondary/50 hover:shadow-sm"><item.icon size={18} className="mb-2 text-muted-foreground"/><p className="text-xs font-bold">{item.label}</p><p className="mt-1 text-[11px] leading-5 text-muted-foreground">{item.description}</p></button>)}
+          </div>
+        </section>
       </main>
     </div>
   );

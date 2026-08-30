@@ -13,6 +13,7 @@ import { registerReleaseRoutes } from "./release";
 import { registerSmartEdgeRoutes } from "../smartEdge/routes";
 import { registerRetailPartnerRoutes } from "../retailPartnerApi";
 import { registerDynamicActionRoutes } from "../dynamicActions/routes";
+import { registerAutomationTaskRoutes } from "../automationTasks/routes";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -51,6 +52,7 @@ async function startServer() {
   app.use(cookieParser());
 
   registerDynamicActionRoutes(app);
+  registerAutomationTaskRoutes(app);
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);

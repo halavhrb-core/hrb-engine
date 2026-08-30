@@ -1,9 +1,11 @@
--- 0055: Dynamic capability kernel for opaque action links / QR payloads.
+-- 0055: Dynamic capability kernel for opaque action links / QR payloads and
+-- idempotent automation tasks.
 --
 -- Additive only. Public-facing action URLs carry only a high-entropy opaque token;
 -- tenant identity, destination and purpose remain server-side. Consumption receipts
--- are append-only evidence. No external provider, payment, secret or real customer
--- data is introduced by this migration.
+-- are append-only evidence. Automation tasks are tenant-bound and deduplicated.
+-- No external provider, payment, secret or real customer data is introduced by
+-- this migration.
 
 BEGIN;
 
@@ -68,6 +70,53 @@ CREATE TABLE IF NOT EXISTS dynamic_action_consumptions (
 
 CREATE INDEX IF NOT EXISTS dynamic_action_consumptions_tenant_time_idx
   ON dynamic_action_consumptions (tenant_id, occurred_at DESC);
+
+CREATE TABLE IF NOT EXISTS capability_tasks (
+  task_id uuid PRIMARY KEY,
+  tenant_id varchar(64) NOT NULL,
+  event varchar(40) NOT NULL,
+  entity_ref varchar(128) NOT NULL,
+  dedupe_key char(64) NOT NULL,
+  title varchar(256) NOT NULL,
+  priority varchar(16) NOT NULL DEFAULT 'NORMAL',
+  status varchar(24) NOT NULL DEFAULT 'PENDING',
+  action_target varchar(1024) NOT NULL,
+  due_at timestamptz NOT NULL,
+  assigned_to integer REFERENCES users(id) ON DELETE RESTRICT,
+  created_by integer NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+  completed_by integer REFERENCES users(id) ON DELETE RESTRICT,
+  completed_at timestamptz,
+  cancelled_by integer REFERENCES users(id) ON DELETE RESTRICT,
+  cancelled_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT capability_tasks_event_ck CHECK (event IN (
+    'LOW_STOCK', 'DOCUMENT_EXPIRING', 'INVOICE_MISMATCH',
+    'CUSTOMER_ONBOARDING', 'SLA_BREACH', 'QR_SCANNED'
+  )),
+  CONSTRAINT capability_tasks_priority_ck CHECK (priority IN ('LOW', 'NORMAL', 'HIGH', 'CRITICAL')),
+  CONSTRAINT capability_tasks_status_ck CHECK (status IN ('PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
+  CONSTRAINT capability_tasks_target_ck CHECK (
+    action_target LIKE '/%' AND action_target NOT LIKE '//%' AND position(E'\\\\' in action_target) = 0
+  ),
+  CONSTRAINT capability_tasks_completion_ck CHECK (
+    (status = 'COMPLETED' AND completed_at IS NOT NULL AND completed_by IS NOT NULL)
+    OR (status <> 'COMPLETED' AND completed_at IS NULL AND completed_by IS NULL)
+  ),
+  CONSTRAINT capability_tasks_cancellation_ck CHECK (
+    (status = 'CANCELLED' AND cancelled_at IS NOT NULL AND cancelled_by IS NOT NULL)
+    OR (status <> 'CANCELLED' AND cancelled_at IS NULL AND cancelled_by IS NULL)
+  )
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS capability_tasks_tenant_active_dedupe_uq
+  ON capability_tasks (tenant_id, dedupe_key)
+  WHERE status IN ('PENDING', 'IN_PROGRESS');
+CREATE INDEX IF NOT EXISTS capability_tasks_tenant_status_due_idx
+  ON capability_tasks (tenant_id, status, due_at, created_at DESC);
+CREATE INDEX IF NOT EXISTS capability_tasks_assignee_status_idx
+  ON capability_tasks (tenant_id, assigned_to, status, due_at)
+  WHERE assigned_to IS NOT NULL;
 
 -- Consumption evidence is immutable. State changes belong on the token row;
 -- receipts must remain historical evidence. The trigger is added only if absent;

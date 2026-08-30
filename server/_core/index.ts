@@ -12,6 +12,7 @@ import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerReleaseRoutes } from "./release";
 import { registerSmartEdgeRoutes } from "../smartEdge/routes";
 import { registerRetailPartnerRoutes } from "../retailPartnerApi";
+import { registerDynamicActionRoutes } from "../dynamicActions/routes";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -49,6 +50,7 @@ async function startServer() {
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
   app.use(cookieParser());
 
+  registerDynamicActionRoutes(app);
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);

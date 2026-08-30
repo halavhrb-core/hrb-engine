@@ -14,6 +14,7 @@ import { registerSmartEdgeRoutes } from "../smartEdge/routes";
 import { registerRetailPartnerRoutes } from "../retailPartnerApi";
 import { registerDynamicActionRoutes } from "../dynamicActions/routes";
 import { registerAutomationTaskRoutes } from "../automationTasks/routes";
+import { registerLoyaltyRoutes } from "../loyalty/routes";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -53,6 +54,7 @@ async function startServer() {
 
   registerDynamicActionRoutes(app);
   registerAutomationTaskRoutes(app);
+  registerLoyaltyRoutes(app);
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);

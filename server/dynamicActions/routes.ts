@@ -126,6 +126,7 @@ export function registerDynamicActionRoutes(app: Express) {
         entityType: "dynamic_action_token",
         entityId: actionId,
         userId: scope.user.id,
+        tenantId: scope.tenantId,
         metadata: {
           purpose: issued.record.purpose,
           maxUses: issued.record.maxUses,
@@ -193,6 +194,7 @@ export function registerDynamicActionRoutes(app: Express) {
         entityType: "dynamic_action_token",
         entityId: row.actionId,
         userId: scope.user.id,
+        tenantId: scope.tenantId,
         metadata: { purpose: row.purpose ?? "UNKNOWN", useNumber: Number(row.useNumber ?? 0) },
       });
       return res.status(200).json({ ok: true, actionId: row.actionId, target: row.target });
@@ -226,6 +228,7 @@ export function registerDynamicActionRoutes(app: Express) {
         entityType: "dynamic_action_token",
         entityId: row.action_id,
         userId: scope.user.id,
+        tenantId: scope.tenantId,
       });
       return res.status(200).json({ ok: true, actionId: row.action_id });
     } catch {

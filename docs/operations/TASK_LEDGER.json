@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-09-01T18:50:27.860Z",
+  "updated_at": "2026-09-01T18:53:57.041Z",
   "tasks": [
     {
       "task_id": "HRB-PRODUCTION-PUBLICATION-20260901",
@@ -13,7 +13,7 @@
       "connector": "cbTlesFIBQVsClM5 — HRB Canonical GitHub Auto Deploy",
       "status": "VERIFYING",
       "approval_state": "OWNER_EXPLICIT_PRODUCTION_REPAIR_AND_DEPLOY_APPROVAL",
-      "attempt": 2,
+      "attempt": 3,
       "max_attempts": 3,
       "idempotency_key": "hrb-production-publication-20260901",
       "created_at": "2026-09-01T18:28:22.195Z",
@@ -26,7 +26,8 @@
         "Rejected trigger-only n8n receipts 28298 and 28299 as non-deployment evidence.",
         "Atomically rewired and published the single canonical n8n workflow as a split PostgreSQL-repair then deploy SSH path.",
         "Forced an n8n worker reload by unpublishing and republishing active version ce61ed35-8133-4bc1-beb1-a4efe0eda0f5.",
-        "Rejected direct chat executions 28302, 28305 and 28308 as trigger-only receipts."
+        "Rejected direct chat executions 28302, 28305 and 28308 as trigger-only receipts.",
+        "Restored the original proven SSH node structure without a disabled property and published a short repair-only command."
       ],
       "remaining_steps": [
         "Enter the existing deploy workflow through its canonical GitHub push trigger.",
@@ -58,7 +59,10 @@
         "n8n_split_path_validation": "PASS",
         "n8n_worker_reload": "PASS",
         "direct_chat_execution": "TRIGGER_ONLY_NOT_DEPLOYMENT_EVIDENCE",
-        "github_push_after_worker_reload": "EXECUTING"
+        "github_push_after_worker_reload": "EXECUTING",
+        "original_proven_ssh_node_restored": "PASS",
+        "repair_phase_version": "13f82ebd-8e33-44c8-b150-45c81c5a2c56",
+        "github_push_repair_phase": "EXECUTING"
       },
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5496925146",

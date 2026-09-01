@@ -1,3 +1,11 @@
+## Canonical n8n execution-path repair — 2026-09-01
+
+- The owner explicitly approved rewiring the existing canonical n8n deployment workflow and executing the HRB705 production repair/deployment after the operational risks were disclosed.
+- Workflow `cbTlesFIBQVsClM5` was atomically rewired to a fresh credential-backed SSH node, validated without warnings, and published as active version `212f464f-6774-4b0d-a566-de1964d50be1`.
+- Direct chat execution `28302` still produced a trigger-only receipt, so it is not counted as SSH or deployment evidence.
+- This fast-forward state commit intentionally enters the repaired workflow through its canonical GitHub-push trigger; production remains `VERIFYING` until server, PostgreSQL, SHA parity, rollback, and public-route receipts exist.
+- No `main`, force push, alternate repository/branch/domain/database, real customer data, DNS mutation, or secret rotation is involved.
+
 ## Production publication resumption — 2026-09-01
 
 - The owner explicitly approved the recoverable HRB705 PostgreSQL `init.sql` mount repair and canonical production deployment after the prior failure and risk were disclosed.

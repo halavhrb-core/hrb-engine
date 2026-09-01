@@ -12,6 +12,8 @@ export type TrpcContext = {
   user: AuthenticatedTenantUser | null;
 };
 
+type HrbExpressContextOptions = Pick<CreateExpressContextOptions, "req" | "res">;
+
 /**
  * Every identity returned here comes from a cryptographically verified source:
  *
@@ -42,7 +44,7 @@ export type TrpcContext = {
  * endpoints (OPEN_PATHS in trpc.ts), never to a forged session.
  */
 export async function createContext(
-  opts: CreateExpressContextOptions
+  opts: HrbExpressContextOptions
 ): Promise<TrpcContext> {
   let user: AuthenticatedTenantUser | null = null;
 

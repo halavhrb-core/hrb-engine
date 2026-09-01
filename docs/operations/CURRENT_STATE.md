@@ -1,3 +1,10 @@
+## Split canonical HRB705 repair/deploy path — 2026-09-01
+
+- Canonical workflow `cbTlesFIBQVsClM5` is now active as version `ce61ed35-8133-4bc1-beb1-a4efe0eda0f5`.
+- The recoverable PostgreSQL mount repair and the previously proven deploy command are separate sequential SSH nodes in the same workflow; validation produced no warnings.
+- Direct chat execution `28305` was trigger-only and is excluded from deployment evidence. This fast-forward commit invokes the production GitHub-push trigger for the split path.
+- Publication remains `VERIFYING`; no successful claim is made before SSH, PostgreSQL, deployed SHA and public route receipts.
+
 ## Canonical n8n execution-path repair — 2026-09-01
 
 - The owner explicitly approved rewiring the existing canonical n8n deployment workflow and executing the HRB705 production repair/deployment after the operational risks were disclosed.

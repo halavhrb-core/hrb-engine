@@ -1,3 +1,13 @@
+## Production publication resumption — 2026-09-01
+
+- The owner explicitly approved the recoverable HRB705 PostgreSQL `init.sql` mount repair and canonical production deployment after the prior failure and risk were disclosed.
+- Canonical source remains `halavhrb-core/hrb-engine` / `hrb-phase3-orchestration` at `1c6dad0e1ada6657f1797bd6fe1be10f0cc94d08`. No `main`, force push, alternate repository, alternate branch, alternate domain or MySQL path is involved.
+- Owner-supplied Namecheap screenshots show the `@`, `ai` and `www` A records set to the HRB705 public address. DNS propagation and live HTTPS still require executing verification; a screenshot alone is not a runtime PASS.
+- Direct MCP executions `28298` and `28299` produced trigger-only receipts and did not prove SSH execution or deployment. They are not counted as deployment evidence.
+- The existing canonical n8n workflow `cbTlesFIBQVsClM5` contains an active backup-based repair for the prior PostgreSQL mount-type defect. This state/ledger fast-forward commit is used to enter that workflow through its canonical GitHub-push trigger.
+- Publication remains `VERIFYING` until PostgreSQL, migrations, `hrb-platform`, `hrb-frontend`, GitHub/deployed SHA parity, public root, `/login`, critical routes and rollback protection are evidenced.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `DNS_CHANGE_BY_CODEX=0`; `PRODUCTION_SECRET_ROTATION=0`.
+
 ## Integration control-surface wiring — 2026-08-29
 
 - Connected the existing guarded `/integrations` center to the tenant dashboard, sovereign command center, and Settings. The owner connector catalog remains a separate governance surface instead of replacing the live connection center.

@@ -1,7 +1,64 @@
 {
   "version": 1,
-  "updated_at": "2026-08-29T15:20:00Z",
+  "updated_at": "2026-09-01T18:28:22.195Z",
   "tasks": [
+    {
+      "task_id": "HRB-PRODUCTION-PUBLICATION-20260901",
+      "parent_task_id": "HRB-INTEGRATIONS-DASHBOARD-WIRING-20260829",
+      "objective": "Repair the recoverable HRB705 PostgreSQL init.sql mount defect, deploy the single canonical branch, and prove that subscribed users can reach HRB through the official URL.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "1c6dad0e1ada6657f1797bd6fe1be10f0cc94d08",
+      "assigned_executor": "Codex via canonical n8n",
+      "connector": "cbTlesFIBQVsClM5 — HRB Canonical GitHub Auto Deploy",
+      "status": "VERIFYING",
+      "approval_state": "OWNER_EXPLICIT_PRODUCTION_REPAIR_AND_DEPLOY_APPROVAL",
+      "attempt": 1,
+      "max_attempts": 3,
+      "idempotency_key": "hrb-production-publication-20260901",
+      "created_at": "2026-09-01T18:28:22.195Z",
+      "progress_percent": 60,
+      "completed_steps": [
+        "Confirmed the canonical remote branch and exact current source SHA.",
+        "Recorded the owner's explicit approval after disclosing the PostgreSQL repair and production-deployment risk.",
+        "Confirmed the active canonical n8n workflow contains a backup-based init.sql mount-type repair.",
+        "Confirmed owner-supplied Namecheap screenshots show @, ai and www set to the HRB705 public address.",
+        "Rejected trigger-only n8n receipts 28298 and 28299 as non-deployment evidence."
+      ],
+      "remaining_steps": [
+        "Enter the existing deploy workflow through its canonical GitHub push trigger.",
+        "Back up and repair the PostgreSQL init.sql mount type, then prove the dependency container is healthy.",
+        "Run source, TypeScript, test, build, migration and PostgreSQL gates.",
+        "Deploy atomically with rollback armed and prove GitHub SHA equals deployed SHA.",
+        "Verify https://hrb.it.com, /login and critical user routes, then update CURRENT_STATE and TASK_LEDGER with the final receipt."
+      ],
+      "blockers": [
+        "The user still cannot see the platform at the official URL.",
+        "The last evidenced deployment remained on c2883f882d10f70493a65882a8df36061cffee78 and PostgreSQL was inactive after the mount-type failure.",
+        "No GitHub Actions run exists for the candidate; the canonical n8n SSH gate is the active production path."
+      ],
+      "gate_results": {
+        "canonical_branch": "PASS",
+        "candidate_source_sha": "1c6dad0e1ada6657f1797bd6fe1be10f0cc94d08",
+        "deployed_sha_before": "c2883f882d10f70493a65882a8df36061cffee78",
+        "namecheap_host_records": "OWNER_UI_CONFIRMED; EXECUTING_DNS_VERIFY_PENDING",
+        "direct_mcp_trigger_receipts": "NOT_DEPLOYMENT_EVIDENCE",
+        "postgresql_repair": "PENDING",
+        "typecheck": "PENDING_CURRENT_EXECUTION",
+        "tests": "PENDING_CURRENT_EXECUTION",
+        "production_build": "PENDING_CURRENT_EXECUTION",
+        "deployed_sha_parity": "PENDING",
+        "public_root": "PENDING",
+        "public_login": "PENDING",
+        "real_data_reads": 0,
+        "real_data_writes": 0
+      },
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5496925146",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5498468475",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7#issuecomment-5498484944"
+      ]
+    },
     {
       "task_id": "HRB-ZERO-TOUCH-VISUAL-OPERATIONS-20260828",
       "parent_task_id": "HRB-SUPERMARKET-OPERATIONAL-CLOSURE-20260828",

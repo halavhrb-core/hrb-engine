@@ -84,7 +84,7 @@ export const retailVisualControlRouter = router({
         INSERT INTO retail_owner_visual_alerts
           (alert_id,tenant_id,closure_id,site_id,event_id,alert_key,code,severity,detail)
         VALUES (${ownerAlertId},${ctx.tenantId},${input.closureId}::uuid,${input.siteId}::uuid,${storedId}::uuid,
-          ${alertKey},${code},${state === "UNMATCHED_POS" ? "CRITICAL" : "HIGH"},
+          ${alertKey},${code},${"HIGH"},
           jsonb_build_object('skuRef',${input.skuRef ?? null},'quantity',${input.quantity ?? null},'occurredAt',${input.occurredAt},'captureRequestId',${captureRequestId}))
         ON CONFLICT (tenant_id,alert_key) DO NOTHING
       `);

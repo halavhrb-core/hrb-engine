@@ -92,9 +92,10 @@ describe("retail closure partner API", () => {
   it("returns task geometry without tenant or assignee identity", () => {
     expect(partner).toContain("tenantIdExposed: false");
     const taskSelectStart = partner.indexOf("SELECT t.task_id,t.site_id,t.zone_id,t.team_key");
-    const taskSelectEnd = partner.indexOf("LIMIT 5000", taskSelectStart);
-    const taskSelect = partner.slice(taskSelectStart, taskSelectEnd);
-    expect(taskSelect).not.toContain("tenant_id");
-    expect(taskSelect).not.toContain("assigned_user_open_id");
+    const taskProjectionEnd = partner.indexOf("FROM retail_closure_tasks", taskSelectStart);
+    const taskProjection = partner.slice(taskSelectStart, taskProjectionEnd);
+    expect(taskProjection).not.toContain("tenant_id");
+    expect(taskProjection).not.toContain("assigned_user_open_id");
+    expect(partner.slice(taskProjectionEnd, partner.indexOf("LIMIT 5000", taskProjectionEnd))).toContain("WHERE t.tenant_id=${auth.tenantId}");
   });
 });

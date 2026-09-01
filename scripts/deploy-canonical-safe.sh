@@ -197,6 +197,7 @@ MIGRATIONS=(
   drizzle/0026_ingestion_core_staging.sql
   drizzle/0027_sector_intake_completeness.sql
   drizzle/0028_hr_operational_hardening.sql
+  drizzle/0028_owner_renter_domain.sql
   drizzle/0029_audit_trail_append_only.sql
   drizzle/0030_owner_execution_bridge.sql
   drizzle/0031_trust_ledger_decision_pulse.sql
@@ -223,6 +224,8 @@ MIGRATIONS=(
   drizzle/0052_retail_closure_partner_api.sql
   drizzle/0053_retail_closure_evidence_immutability.sql
   drizzle/0054_zero_touch_visual_operations.sql
+  drizzle/0055_dynamic_capability_kernel.sql
+  drizzle/0056_loyalty_ledger.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 

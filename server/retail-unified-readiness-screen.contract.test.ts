@@ -40,8 +40,8 @@ describe("single-screen supermarket sovereign readiness", () => {
 
   it("keeps visual onboarding finite and metadata-only", () => {
     expect(visual).toContain("scheduleInitialInventoryCapture");
-    expect(visual).toContain("inventoryPass(1)");
-    expect(visual).toContain("inventoryPass(2)");
+    expect(visual).toContain("issueInventoryPass(1)");
+    expect(visual).toContain("issueInventoryPass(2)");
     expect(visual).toContain("لا يوجد تصوير بشري دوري");
     expect(visual).toContain("Metadata + hashes فقط");
     expect(visual).not.toMatch(/video_url|stream_url|rtsp:\/\//i);

@@ -11,17 +11,13 @@
   "lang": "ar",
   "dir": "rtl",
   "icons": [
-    {
-      "src": "/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ],
-  "categories": [
-    "business",
-    "productivity",
-    "finance"
+  "shortcuts": [
+    { "name": "مركز القيادة", "short_name": "القيادة", "url": "/command", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "المهام", "short_name": "المهام", "url": "/tasks", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
+    { "name": "الإعدادات", "short_name": "الإعدادات", "url": "/settings", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
   ],
+  "categories": ["business", "productivity", "finance"],
   "prefer_related_applications": false
 }

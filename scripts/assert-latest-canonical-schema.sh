@@ -66,4 +66,15 @@ assert_eq ZERO_TOUCH_OWNER_ONLY 1 "select count(*) from pg_constraint where conr
 assert_eq ZERO_TOUCH_SEVEN_GATES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_visual_gate_runs','retail_visual_final_decisions');"
 assert_eq ZERO_TOUCH_NO_SINGLE_SOURCE_ATTENDANCE 1 "select count(*) from pg_constraint where conrelid='retail_attendance_quorum'::regclass and conname='retail_attendance_no_single_source_ck';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0054\n'
+# 0028 owner/renter domain: tenant-scoped parties, properties, units, ownerships and certified leases.
+assert_eq OWNER_RENTER_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('real_estate_parties','real_estate_properties','real_estate_units','property_ownerships','real_estate_leases');"
+assert_eq OWNER_RENTER_LEASE_CONSTRAINTS 2 "select count(*) from pg_constraint where conname in ('real_estate_leases_active_certified_ck','real_estate_leases_contract_uq');"
+
+# 0055: dynamic capability action tokens, single-use consumption receipts and bounded tasks.
+assert_eq DYNAMIC_CAPABILITY_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('dynamic_action_tokens','dynamic_action_consumptions','capability_tasks');"
+
+# 0056: tenant-scoped loyalty configuration, accounts and append-only points ledger.
+assert_eq LOYALTY_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('loyalty_programs','loyalty_accounts','loyalty_ledger');"
+assert_eq LOYALTY_LEDGER_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='loyalty_ledger_no_update';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0056\n'

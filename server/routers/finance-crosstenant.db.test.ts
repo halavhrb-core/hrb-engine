@@ -142,19 +142,10 @@ d("cross-tenant admission — finance and settings routers, real database", () =
     }
   });
 
-  it("aiProviders.list returns only the caller's providers", async () => {
+  it("aiProviders.list is restricted to the global platform owner, not tenant admins", async () => {
     const { aiProvidersRouter } = await import("./aiProviders");
-
-    const a = await aiProvidersRouter.createCaller(callerFor(TENANT_A).ctx as never).list();
-    const b = await aiProvidersRouter.createCaller(callerFor(TENANT_B).ctx as never).list();
-
-    const rowsOf = (r: unknown) => (Array.isArray(r) ? r : (r as { providers?: unknown[] }).providers ?? []) as { id: number }[];
-    const idsA = rowsOf(a).map(x => x.id);
-    const idsB = rowsOf(b).map(x => x.id);
-
-    expect(idsA.length).toBeGreaterThan(0);
-    expect(idsB.length).toBeGreaterThan(0);
-    expect(idsA.some(id => idsB.includes(id))).toBe(false);
+    await expect(aiProvidersRouter.createCaller(callerFor(TENANT_A).ctx as never).list()).rejects.toThrow("هذا الإجراء مخصص لمالك المنصة");
+    await expect(aiProvidersRouter.createCaller(callerFor(TENANT_B).ctx as never).list()).rejects.toThrow("هذا الإجراء مخصص لمالك المنصة");
   });
 
   it("aiProviders.update cannot reach a provider owned by another tenant", async () => {

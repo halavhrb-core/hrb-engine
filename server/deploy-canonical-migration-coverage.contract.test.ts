@@ -19,13 +19,14 @@ describe("canonical deployment migration coverage", () => {
       expect(deploy, `${file} is not covered by deploy-canonical-safe.sh`).toContain(`drizzle/${file}`);
     }
     expect(deploy).toContain("drizzle/0053_retail_closure_evidence_immutability.sql");
+    expect(deploy).toContain("drizzle/0028_owner_renter_domain.sql");
   });
 
   it("verifies latest schema on both disposable and production databases", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0053");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0056");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
 
@@ -44,6 +45,10 @@ describe("canonical deployment migration coverage", () => {
       "RETAIL_PARTNER_TABLES",
       "RETAIL_OBSERVED_EVIDENCE_CONSTRAINT",
       "RETAIL_CLOSURE_IMMUTABILITY_TRIGGERS",
+      "OWNER_RENTER_TABLES",
+      "DYNAMIC_CAPABILITY_TABLES",
+      "LOYALTY_TABLES",
+      "LOYALTY_LEDGER_APPEND_ONLY",
     ]) expect(latestAssert).toContain(marker);
   });
 

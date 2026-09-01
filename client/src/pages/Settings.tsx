@@ -128,14 +128,14 @@ export default function Settings() {
   return (
     <main className="mx-auto max-w-5xl space-y-7 p-4 pb-24 md:p-6" dir="rtl">
       <header className="flex items-start justify-between gap-4">
-        <div><p className="text-xs font-semibold text-blue-600">الحساب ومركز الإعدادات</p><h1 className="mt-1 text-3xl font-black text-foreground">حساب HRB</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">حساب واحد، مساحات العمل، الأجهزة، الخصوصية، الموصلات وأدوات المالك من مكان واحد.</p></div>
+        <div><p className="text-xs font-semibold text-blue-600">الحساب ومركز الإعدادات</p><h1 className="mt-1 text-3xl font-black text-foreground">حساب HRB</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">حساب واحد، مساحات العمل، الأجهزة، الخصوصية، الموصلات وأدوات المالك من مكان واحد. لا تعرض هذه الصفحة اسم منشأة أو ادعاء امتثال ثابتاً؛ الحالات النظامية تُقرأ من سجل التفعيل الموثق.</p></div>
         <button type="button" onClick={() => navigate("/command")} className="rounded-xl border border-border px-3 py-2 text-sm font-bold">مركز القيادة</button>
       </header>
 
       {loading ? <section className="flex min-h-48 items-center justify-center rounded-2xl border border-border bg-card"><Loader2 className="h-7 w-7 animate-spin text-primary" /></section> : blocked ? <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">تعذر قراءة إعدادات الحساب من الخادم. لم يتم استبدالها بقيم وهمية.</section> : <>
         <section className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
           <div className="flex items-center gap-4"><div className="grid size-20 shrink-0 place-items-center rounded-full bg-primary/15 text-2xl font-black text-primary">{initials}</div><div className="min-w-0 flex-1"><h2 className="truncate text-xl font-black">{profile?.name || "حساب HRB"}</h2><p className="truncate text-sm text-muted-foreground">{profile?.email || "لا يوجد بريد معروض"}</p><div className="mt-2 flex flex-wrap gap-2"><span className="rounded-full bg-muted px-2.5 py-1 text-xs font-bold">{profile?.role}</span><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${online ? "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800"}`}>{online ? "متصل" : "دون اتصال"}</span></div></div></div>
-          <div className="mt-5 grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => save({ outOfOffice: !prefs?.outOfOffice })} className={`rounded-2xl border p-4 text-right ${prefs?.outOfOffice ? "border-amber-300 bg-amber-50" : "border-border"}`}><BriefcaseBusiness className="mb-3 h-5 w-5"/><p className="font-bold">خارج المكتب</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.outOfOffice ? "مفعّل" : "غير مفعّل"}</p></button><button type="button" onClick={() => save({ doNotDisturb: !prefs?.doNotDisturb })} className={`rounded-2xl border p-4 text-right ${prefs?.doNotDisturb ? "border-blue-300 bg-blue-50" : "border-border"}`}><Bell className="mb-3 h-5 w-5"/><p className="font-bold">عدم الإزعاج</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.doNotDisturb ? "مفعّل" : "غير مفعّل"}</p></button></div>
+          <div className="mt-5 grid gap-3 sm:grid-cols-2"><button type="button" onClick={() => save({ outOfOffice: !prefs?.outOfOffice })} className={`rounded-2xl border p-4 text-right ${prefs?.outOfOffice ? "border-amber-300 bg-amber-50" : "border-border"}`}><BriefcaseBusiness className="mb-3 h-5 w-5"/><p className="font-bold">خارج المكتب</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.outOfOffice ? "قيد التشغيل" : "متوقف"}</p></button><button type="button" onClick={() => save({ doNotDisturb: !prefs?.doNotDisturb })} className={`rounded-2xl border p-4 text-right ${prefs?.doNotDisturb ? "border-blue-300 bg-blue-50" : "border-border"}`}><Bell className="mb-3 h-5 w-5"/><p className="font-bold">عدم الإزعاج</p><p className="mt-1 text-xs text-muted-foreground">{prefs?.doNotDisturb ? "قيد التشغيل" : "متوقف"}</p></button></div>
         </section>
 
         <Section title="مساحات العمل">
@@ -159,6 +159,7 @@ export default function Settings() {
         </Section>
 
         <Section title="أدوات HRB">
+          <Row icon={Network} title="ربط بيانات المالك" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
           <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />
           <Row icon={PlugZap} title="مركز الربط والتكامل" description="حالة الاتصال والتفويض والفحص الحقيقي لكل خدمة" onClick={() => navigate("/integrations")} />
           <Row icon={Network} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />

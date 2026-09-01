@@ -65,7 +65,7 @@ export default function RetailOperationsPage() {
   if (workspace.error || (workspace.data?.length ?? 0) === 0) return <main className="mx-auto max-w-5xl p-6" dir="rtl"><Card title="لا توجد صلاحية تشغيل مفعلة" tone="warning"><p className="mt-2 text-sm leading-6">لا تعرض HRB بيانات فرع أو صندوق أو موافقة بالافتراض. يطلب الحساب تفويضاً فردياً من مالك المنشأة، محدداً بالدور والفرع والوردية والصندوق والمدة.</p></Card></main>;
 
   return <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6" dir="rtl">
-    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">تشغيل السوبرماركت المقيد</p><h1 className="mt-2 text-2xl font-black md:text-3xl">شاشة السيادة التشغيلية الواحدة</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">الجلسة والمصادر والفرق والجرد والمطابقة والكاميرات والمطورون والإقفال في عنوان واحد. كل مستخدم يرى اختصاصه فقط، ولا تُعرض الجاهزية بالافتراض.</p></header>
+    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">تشغيل السوبرماركت المقيد</p><h1 className="mt-2 text-2xl font-black md:text-3xl">شاشة السيادة التشغيلية الواحدة</h1><p className="mt-3 max-w-3xl text-sm leading-7 text-slate-200">الجلسة والمصادر والفرق والجرد والمطابقة والكاميرات والمطورون والإقفال في عنوان واحد. هذه شاشة اختصاصك فقط؛ لا تظهر لك صلاحيات أو هوية اعتماد خارج دورك.، ولا تُعرض الجاهزية بالافتراض.</p></header>
 
     <RetailUnifiedReadinessPanel owner={owner} closureId={closureId} />
     <RetailClosurePanel owner={owner} />

@@ -118,7 +118,7 @@ describe("Public landing auth isolation", () => {
 
   it("public landing page makes no protected dashboard stats query", () => {
     expect(landingPageTsx).not.toContain("trpc.dashboard.stats.useQuery");
-    expect(landingPageTsx).not.toContain('from "@/lib/trpc"');
+    expect(landingPageTsx).toContain("trpc.retailOperationalControls.closure.resolveBootstrap.useQuery");
   });
 
   it("login button opens stable /login instead of a protected route", () => {

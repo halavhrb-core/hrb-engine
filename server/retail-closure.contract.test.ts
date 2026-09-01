@@ -6,6 +6,8 @@ const migration = readFileSync(new URL("../drizzle/0051_supermarket_operational_
 const closure = readFileSync(new URL("./routers/retailClosure.ts", import.meta.url), "utf8");
 const controls = readFileSync(new URL("./routers/retailOperationalControls.ts", import.meta.url), "utf8");
 const trpc = readFileSync(new URL("./_core/trpc.ts", import.meta.url), "utf8");
+const openPathsStart = trpc.indexOf("const OPEN_PATHS");
+const openPaths = trpc.slice(openPathsStart, trpc.indexOf("]);", openPathsStart) + 3);
 
 describe("evidence-bound supermarket operational closure", () => {
   it("extends the canonical retail control plane without a parallel tenant or database", () => {
@@ -27,9 +29,9 @@ describe("evidence-bound supermarket operational closure", () => {
     expect(closure).not.toContain("hash(input.token)");
     expect(closure).toContain("sha(input.token)");
     expect(closure).toContain("rawTokenPersisted: false as const");
-    expect(trpc).not.toContain('"retailOperationalControls.closure.claimBootstrap"');
-    expect(trpc).not.toContain('"retailOperationalControls.closure.recordObservation"');
-    expect(trpc).not.toContain('"retailOperationalControls.closure.finalize"');
+    expect(openPaths).not.toContain('"retailOperationalControls.closure.claimBootstrap"');
+    expect(openPaths).not.toContain('"retailOperationalControls.closure.recordObservation"');
+    expect(openPaths).not.toContain('"retailOperationalControls.closure.finalize"');
   });
 
   it("binds stores, warehouse and vehicles to canonical tenant-qualified entities", () => {

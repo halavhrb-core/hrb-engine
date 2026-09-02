@@ -1,7 +1,56 @@
 {
   "version": 1,
-  "updated_at": "2026-09-01T18:53:57.041Z",
+  "updated_at": "2026-09-02T07:00:03.398Z",
   "tasks": [
+    {
+      "task_id": "HRB-ROLE-AWARE-AUTHORITY-DEPLOY-20260902",
+      "parent_task_id": "HRB-PRODUCTION-PUBLICATION-20260901",
+      "objective": "Complete role-aware authority separation, full canonical validation, paid Copilot review, and verified HRB705 publication through the single canonical path.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "source_sha": "f0c9720f63bf21296dc9b3fceb623c96d6d77e42",
+      "assigned_executor": "Codex via GitHub and canonical n8n",
+      "connector": "cbTlesFIBQVsClM5 — HRB Canonical GitHub Auto Deploy",
+      "status": "EXECUTING",
+      "approval_state": "OWNER_EXPLICIT_ALL_REQUIRED_WORK_APPROVAL_2026-09-02",
+      "idempotency_key": "hrb-role-aware-authority-deploy-20260902",
+      "created_at": "2026-09-02T07:00:03.398Z",
+      "updated_at": "2026-09-02T07:00:03.398Z",
+      "progress_percent": 90,
+      "completed_steps": [
+        "Separated explicit HRB platform owner, tenant/application owner or admin, and subscriber/user routing and server guards.",
+        "Completed paid GitHub Copilot review across all changed files and adjudicated both findings with executing evidence.",
+        "Passed canonical CI 33598612678: PostgreSQL-only, migrations, typecheck, 123 files and 744 tests, backup/restore, and production build.",
+        "Fast-forwarded the verified code to the canonical branch without main or force push.",
+        "Updated CURRENT_STATE with the exact deployment blocker and restored the canonical n8n deploy command."
+      ],
+      "remaining_steps": [
+        "Re-enter the canonical deployment workflow from this GitHub push and obtain HRB705 SSH execution evidence.",
+        "Require exact remote/deployed SHA parity, PostgreSQL and service health, public HTTP verification, and rollback evidence.",
+        "Mark publication COMPLETED only after a successful canonical receipt."
+      ],
+      "blockers": [
+        "The existing n8n SSH connection has returned the error path before the first HRB705 command in the latest evidenced attempts."
+      ],
+      "gate_results": {
+        "canonical_source": "PASS_F0C9720F63BF21296DC9B3FCEB623C96D6D77E42",
+        "authority_separation": "PASS",
+        "copilot_paid_review": "PASS_8_OF_8_FILES",
+        "canonical_ci": "PASS_33598612678",
+        "tests": "PASS_744_OF_744",
+        "postgresql_backup_restore": "PASS_CI",
+        "production_build": "PASS",
+        "canonical_deployment": "EXECUTING_AFTER_EXPLICIT_APPROVAL",
+        "deployed_sha_parity": "PENDING_RECEIPT",
+        "real_data_reads": 0,
+        "real_data_writes": 0
+      },
+      "evidence_links": [
+        "https://github.com/halavhrb-core/hrb-engine/pull/29",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/33598612678",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/33597832912"
+      ]
+    },
     {
       "task_id": "HRB-PRODUCTION-PUBLICATION-20260901",
       "parent_task_id": "HRB-INTEGRATIONS-DASHBOARD-WIRING-20260829",

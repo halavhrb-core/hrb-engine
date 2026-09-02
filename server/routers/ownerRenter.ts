@@ -16,6 +16,12 @@ function lastFour(value?: string): string | null {
   return normalized.length >= 4 ? normalized.slice(-4) : null;
 }
 
+function lastFourDigits(value?: string): string | null {
+  if (!value) return null;
+  const digits = value.normalize("NFKC").replace(/\\D/g, "");
+  return digits.length >= 4 ? digits.slice(-4) : null;
+}
+
 async function requireDb() {
   const db = await getDb();
   if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
@@ -66,8 +72,8 @@ export const ownerRenterRouter = router({
             identity_ref_hash, identity_last4, mobile_last4, created_by
           ) VALUES (
             ${ctx.tenantId}, ${input.role}, ${input.type}, ${input.displayName},
-            ${hashReference(input.identityReference)}, ${lastFour(input.identityReference)},
-            ${lastFour(input.mobile)}, ${ctx.user.id}
+            ${hashReference(input.identityReference)}, ${lastFourDigits(input.identityReference)},
+            ${lastFourDigits(input.mobile)}, ${ctx.user.id}
           )
           RETURNING id, party_role, party_type, display_name, identity_last4,
                     mobile_last4, verification_source, verification_status, record_status

@@ -68,6 +68,14 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0054");
   });
 
+  it("waits for public HTTP and the exact frontend bundle before accepting cutover", () => {
+    expect(deploy).toContain('wait_for_public_http_200 "https://hrb.it.com/"');
+    expect(deploy).toContain('"PUBLIC_ROOT_READY_HTTP" "$EXPECTED_JS"');
+    expect(deploy).toContain('wait_for_public_http_200 "https://hrb.it.com/login"');
+    expect(deploy).toContain("PUBLIC_BUNDLE_READY=YES");
+    expect(deploy).toContain('"https://hrb.it.com$path" 2>/dev/null || true');
+  });
+
   it("keeps supermarket customer entry and operations in production route smoke", () => {
     expect(deploy).toContain("/retail/operations");
     expect(deploy).toContain("/activation");

@@ -477,20 +477,53 @@ esac
 systemctl is-active --quiet hrb-platform.service
 systemctl is-active --quiet hrb-frontend.service
 
-ROOT_PROBE="$(curl -sS -o /tmp/hrb-public-root -w '%{http_code}:%{time_total}' --max-time 10 https://hrb.it.com/)"
+EXPECTED_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$CURRENT/dist/public/index.html" | head -n1 || true)"
+[ -n "$EXPECTED_JS" ] || { echo 'FAIL=EXPECTED_FRONTEND_BUNDLE_MISSING'; false; }
+PUBLIC_PROBE_RESULT=""
+wait_for_public_http_200() {
+  local url="$1"
+  local output="$2"
+  local marker="$3"
+  local expected_asset="${4:-}"
+  local probe=""
+  local code=000
+  local actual_asset=""
+  for _ in $(seq 1 20); do
+    probe="$(curl -sS -o "$output" -w '%{http_code}:%{time_total}' --connect-timeout 2 --max-time 5 "$url" 2>/dev/null || true)"
+    code="${probe%%:*}"
+    [ -n "$code" ] || code=000
+    if [ "$code" = 200 ]; then
+      if [ -n "$expected_asset" ]; then
+        actual_asset="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$output" | head -n1 || true)"
+        if [ "$actual_asset" != "$expected_asset" ]; then
+          sleep 2
+          continue
+        fi
+      fi
+      PUBLIC_PROBE_RESULT="$probe"
+      echo "$marker=$code"
+      [ -z "$expected_asset" ] || echo 'PUBLIC_BUNDLE_READY=YES'
+      return 0
+    fi
+    sleep 2
+  done
+  echo "FAIL=${marker}:${code:-000}"
+  return 1
+}
+
+wait_for_public_http_200 "https://hrb.it.com/" /tmp/hrb-public-root "PUBLIC_ROOT_READY_HTTP" "$EXPECTED_JS"
+ROOT_PROBE="$PUBLIC_PROBE_RESULT"
 PUBLIC_ROOT_CODE="${ROOT_PROBE%%:*}"
 PUBLIC_ROOT_SECONDS="${ROOT_PROBE#*:}"
-[ "$PUBLIC_ROOT_CODE" = 200 ] || { echo "FAIL=PUBLIC_ROOT_HTTP:$PUBLIC_ROOT_CODE"; false; }
-LOGIN_PROBE="$(curl -sS -o /tmp/hrb-login -w '%{http_code}:%{time_total}' --max-time 10 https://hrb.it.com/login)"
+wait_for_public_http_200 "https://hrb.it.com/login" /tmp/hrb-login "PUBLIC_LOGIN_READY_HTTP"
+LOGIN_PROBE="$PUBLIC_PROBE_RESULT"
 LOGIN_CODE="${LOGIN_PROBE%%:*}"
 LOGIN_SECONDS="${LOGIN_PROBE#*:}"
-[ "$LOGIN_CODE" = 200 ] || { echo "FAIL=PUBLIC_LOGIN_HTTP:$LOGIN_CODE"; false; }
-EXPECTED_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$CURRENT/dist/public/index.html" | head -n1 || true)"
 PUBLIC_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' /tmp/hrb-public-root | head -n1 || true)"
-[ -n "$EXPECTED_JS" ] && [ "$PUBLIC_JS" = "$EXPECTED_JS" ] || { echo 'FAIL=FRONTEND_PUBLIC_BUNDLE_MISMATCH'; false; }
+[ "$PUBLIC_JS" = "$EXPECTED_JS" ] || { echo 'FAIL=FRONTEND_PUBLIC_BUNDLE_MISMATCH'; false; }
 ROUTE_COUNT=0
 for path in /dashboard /workspace /command /tasks /live /reports /admin/platform /admin/platform-monitor /settings/activity-log /logistics/tracking /sectors/logistics /sectors/hr /sectors/retail /sectors/projects /sectors/crm /sectors/monitoring /sectors/maintenance /sectors/integrations /retail/operations /activation /m/driver /m/client; do
-  code="$(curl -sS -o /tmp/hrb-route-body -w '%{http_code}' --max-time 12 "https://hrb.it.com$path")"
+  code="$(curl -sS -o /tmp/hrb-route-body -w '%{http_code}' --connect-timeout 2 --max-time 12 "https://hrb.it.com$path" 2>/dev/null || true)"
   [ "$code" = 200 ] || { echo "FAIL=ROUTE:$path:$code"; false; }
   ROUTE_COUNT="$((ROUTE_COUNT + 1))"
 done

@@ -163,7 +163,8 @@ const PlatformMonitorPage = lazy(() => import("./pages/PlatformMonitorPage"));
 const SettingsActivityLog = lazy(() => import("./pages/settings/ActivityLogPage"));
 const AIProvidersPage = lazy(() => import("./pages/settings/AIProvidersPage"));
 const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPage"));
-const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));\nconst SubscriptionControlCenter = lazy(() => import("./pages/admin/SubscriptionControlCenter"));
+const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
+const SubscriptionControlCenter = lazy(() => import("./pages/admin/SubscriptionControlCenter"));
 const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
 const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
 const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
@@ -646,7 +647,8 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="command" element={<RootCommandCenter />} />
-            <Route path="admin/agent-console" element={<AgentConsole />} />\n            <Route path="admin/subscription-control" element={<SubscriptionControlCenter />} />
+            <Route path="admin/agent-console" element={<AgentConsole />} />
+            <Route path="admin/subscription-control" element={<SubscriptionControlCenter />} />
             <Route path="admin/source-manager" element={<SourceManager />} />
             <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
             <Route path="admin/readiness-overview" element={<PlatformReadiness />} />

@@ -234,13 +234,18 @@ export default function Login({ onLogin }: LoginProps) {
       })
       const data = await res.json().catch(() => ({}))
       if (res.ok && data.success) {
-        // Role decides the landing address; authority itself is read from the
-        // server by useRBAC, never written here.
+        // The server decides both platform ownership and the landing route.
+        // The browser must not infer global ownership from role=admin.
         const role = data.user?.role
-        if (role === 'admin') onLogin('platform_owner', '/command')
-        else if (role === 'operations_manager') onLogin('operations_manager', '/')
-        else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
-        else onLogin('user', '/subscriber')
+        const platformOwner = data.user?.isPlatformOwner === true
+        const target = typeof data.redirectTo === 'string'
+          ? data.redirectTo
+          : platformOwner
+            ? '/command'
+            : role === 'admin'
+              ? '/admin'
+              : '/dashboard'
+        onLogin(platformOwner ? 'platform_owner' : role === 'admin' ? 'tenant_admin' : 'user', target)
       } else {
         setAuthError(data.error || 'رمز التحقق غير صحيح')
       }

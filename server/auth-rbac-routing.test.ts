@@ -23,6 +23,9 @@ const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/H
 const envTs = readFileSync(resolve(__dirname, "_core/env.ts"), "utf-8");
 const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.ts"), "utf-8");
 const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
+const passwordLoginRoutesTs = readFileSync(resolve(__dirname, "_core/passwordLoginRoutes.ts"), "utf-8");
+const authRouterTs = readFileSync(resolve(__dirname, "auth/router.ts"), "utf-8");
+const loginTsx = readFileSync(resolve(__dirname, "../client/src/pages/Login.tsx"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
   it("AuthGuard component exists and imports useAuth", () => {
@@ -52,6 +55,32 @@ describe("AuthGuard Architecture", () => {
   it("platform owner roles can view every client module without weakening server gates", () => {
     expect(authGuardTsx).toContain('userRole === "admin" || userRole === "owner"');
     expect(authGuardTsx).toContain('perms.includes("*")');
+  });
+});
+
+describe("Role-aware entry routing", () => {
+  it("redirects every unauthenticated non-public address through /login", () => {
+    expect(appTsx).toContain(
+      'const requestedPath = `${publicPath}${window.location.search}${window.location.hash}`',
+    );
+    expect(appTsx).toContain(
+      '<Navigate to={`/login?next=${encodeURIComponent(requestedPath)}`} replace />',
+    );
+    expect(appTsx).toContain(
+      '<LandingPage onEnter={() => navigate("/login")} />',
+    );
+    expect(appTsx).not.toContain("landingDismissed");
+  });
+
+  it("keeps the server authoritative for user, tenant-admin, and platform-owner landings", () => {
+    const expectedRoleDecision =
+      /\? "\/command"\s*:\s*\w+(?:\.role)? === "admin"\s*\? "\/admin"\s*:\s*"\/dashboard"/s;
+
+    expect(passwordLoginRoutesTs).toMatch(expectedRoleDecision);
+    expect(authRouterTs).toMatch(expectedRoleDecision);
+    expect(microsoftOAuthTs).toMatch(expectedRoleDecision);
+    expect(loginTsx).toContain("typeof data.redirectTo === 'string'");
+    expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });
 });
 

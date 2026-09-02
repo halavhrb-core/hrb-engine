@@ -397,7 +397,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         res.redirect(
           302,
           platformOwner
-            ? "/admin/platform"
+            ? "/command"
             : user.role === "admin"
               ? "/admin"
               : "/dashboard",

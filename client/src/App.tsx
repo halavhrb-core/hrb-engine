@@ -3,7 +3,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import Login from "./pages/Login";
 import LandingPage from "./pages/LandingPage";
@@ -256,11 +256,6 @@ function AppContent() {
   const isLoggedIn = Boolean(sessionQuery.data);
   const sessionResolved = !sessionQuery.isLoading;
 
-  // The landing page is for visitors. It must not flash in front of a signed-in
-  // owner while `auth.me` is still in flight, and must not be dismissed for a
-  // visitor who has not asked to leave it.
-  const [landingDismissed, setLandingDismissed] = useState(false);
-
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const authError = params.get("auth_error");
@@ -310,11 +305,10 @@ function AppContent() {
   */
 
   const handleLogin = (_role: string, path: string) => {
-    // The credential was accepted and the cookie is set; re-read the session so
-    // the shell and every guard observe the same authority, then navigate.
-    void sessionQuery.refetch();
-    setLandingDismissed(true);
-    navigate(path);
+    // The server has already set the signed session cookie and selected the
+    // role-authoritative destination. A full navigation avoids reusing any
+    // anonymous tRPC cache while the first protected route is loading.
+    window.location.assign(path);
   };
 
   // Public addresses, resolved before the session gate.
@@ -337,6 +331,7 @@ function AppContent() {
   // Added as routes ahead of the state gate rather than by restructuring the gate:
   // an addition, not a replacement, so the existing flow is untouched.
   const publicPath = window.location.pathname;
+  const requestedPath = `${publicPath}${window.location.search}${window.location.hash}`;
 
   if (publicPath === "/privacy") {
     return (
@@ -362,12 +357,12 @@ function AppContent() {
     return <Login onLogin={handleLogin} />;
   }
 
-  if (!isLoggedIn && !landingDismissed) {
-    return <LandingPage onEnter={() => setLandingDismissed(true)} />;
+  if (!isLoggedIn && publicPath === "/") {
+    return <LandingPage onEnter={() => navigate("/login")} />;
   }
 
   if (!isLoggedIn) {
-    return <Login onLogin={handleLogin} />;
+    return <Navigate to={`/login?next=${encodeURIComponent(requestedPath)}`} replace />;
   }
 
   return (

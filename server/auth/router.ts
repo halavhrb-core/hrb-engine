@@ -165,7 +165,7 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
       role: user.role,
     });
     const redirectTo = isPlatformOwner
-      ? "/admin/platform"
+      ? "/command"
       : user.role === "admin"
         ? "/admin"
         : "/dashboard";
@@ -489,7 +489,15 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
 
     setRefreshCookie(req, res, session.refreshToken);
     await setCanonicalSessionCookie(req, res, user);
-    return res.redirect("/?auth=success");
+    const postLoginPath = isPlatformOwnerIdentity({
+      id: user.id,
+      role: user.role,
+    })
+      ? "/command"
+      : user.role === "admin"
+        ? "/admin"
+        : "/dashboard";
+    return res.redirect(postLoginPath);
   } catch {
     console.error("[OAuth] Callback failed; details redacted");
     return res.redirect("/?auth_error=oauth_failed");

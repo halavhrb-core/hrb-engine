@@ -3,7 +3,6 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
-  Bot,
   Boxes,
   Building2,
   Calculator,

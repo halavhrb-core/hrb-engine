@@ -226,6 +226,108 @@ function OwnerPasswordForm() {
   );
 }
 
+function SubscriberOtpForm() {
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
+  const [sent, setSent] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function requestCode(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/request-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.success) {
+        setError(body?.error || body?.message || "تعذّر إرسال رمز التحقق.");
+        return;
+      }
+      setSent(true);
+    } catch {
+      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function verifyCode(event: React.FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/auth/verify-otp", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ email, code }),
+      });
+      const body = await res.json().catch(() => null);
+      if (res.ok && body?.success) {
+        window.location.assign(body.redirectTo ?? "/dashboard");
+        return;
+      }
+      setError(body?.error || "رمز التحقق غير صحيح.");
+    } catch {
+      setError("تعذّر الوصول إلى الخادم. تحقّق من الاتصال ثم أعد المحاولة.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form onSubmit={sent ? verifyCode : requestCode} className="mt-6 space-y-3 text-right" noValidate>
+      <label htmlFor="subscriber-email" className="mb-1.5 block text-sm font-medium text-foreground">
+        بريد المشترك
+      </label>
+      <input
+        id="subscriber-email"
+        type="email"
+        dir="ltr"
+        required
+        autoComplete="username"
+        value={email}
+        onChange={event => setEmail(event.target.value)}
+        disabled={sent || pending}
+        className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40 disabled:opacity-60"
+        placeholder="subscriber@example.com"
+      />
+      {sent && (
+        <>
+          <label htmlFor="subscriber-otp" className="mb-1.5 block text-sm font-medium text-foreground">
+            رمز التحقق
+          </label>
+          <input
+            id="subscriber-otp"
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]{6}"
+            maxLength={6}
+            required
+            autoComplete="one-time-code"
+            value={code}
+            onChange={event => setCode(event.target.value.replace(/\D/g, "").slice(0, 6))}
+            className="w-full rounded-xl border bg-background px-3.5 py-2.5 text-center text-sm tracking-[0.35em] text-foreground outline-none focus:ring-2 focus:ring-primary/40"
+          />
+        </>
+      )}
+      {error && <p role="alert" aria-live="polite" className="rounded-xl border border-destructive/30 bg-destructive/5 p-3 text-xs leading-6 text-destructive">{error}</p>}
+      <button type="submit" disabled={pending || email.trim() === "" || (sent && code.length !== 6)} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+        {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
+        {pending ? "جاري التحقق..." : sent ? "تحقق من الرمز" : "إرسال رمز الدخول"}
+      </button>
+    </form>
+  );
+}
+
 export default function LoginPage() {
   const callbackError = useCallbackError();
   const { methods, loading: methodsLoading } = useAuthMethods();
@@ -338,6 +440,13 @@ export default function LoginPage() {
             </p>
           </>
         )}
+
+        <div className="mt-6 flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">دخول المشترك برمز مؤقت</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+        <SubscriberOtpForm />
 
         {!passwordAvailable && !microsoftReady && (
           <button

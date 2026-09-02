@@ -155,6 +155,16 @@ function tokenEmail(payload: Record<string, unknown>): string | null {
   return candidate.includes("@") ? candidate.trim().toLowerCase() : null;
 }
 
+export function isAllowedPlatformOwnerMicrosoftEmail(
+  email: string,
+  configuredOwnerEmails: readonly string[],
+): boolean {
+  return (
+    configuredOwnerEmails.length === 0 ||
+    configuredOwnerEmails.includes(email.toLowerCase())
+  );
+}
+
 async function resolveProvisionedUser(
   email: string | null,
 ): Promise<ProvisionedUserRow | null> {
@@ -180,6 +190,12 @@ async function resolveProvisionedUser(
   const platformOwners = rows.filter((row) =>
     isPlatformOwnerIdentity({ id: Number(row.id), role: row.role }),
   );
+  if (
+    platformOwners.length > 0 &&
+    !isAllowedPlatformOwnerMicrosoftEmail(email, ENV.ownerMicrosoftEmails)
+  ) {
+    return null;
+  }
   if (platformOwners.length === 1) return platformOwners[0];
   if (platformOwners.length > 1) return null;
 

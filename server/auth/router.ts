@@ -26,11 +26,7 @@ import { sdk } from "../_core/sdk";
 export const authRouter = Router();
 
 function getIp(req: Request): string {
-  return (
-    (req.headers["x-forwarded-for"] as string)?.split(",")[0]?.trim() ||
-    req.socket.remoteAddress ||
-    ""
-  );
+  return req.ip || req.socket.remoteAddress || "";
 }
 
 const REFRESH_COOKIE_NAME = "hrb_refresh_token";
@@ -96,7 +92,7 @@ function normalizeEmail(value: unknown): string | null {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
 }
 
-authRouter.post("/login", async (req: Request, res: Response) => {
+async function requestLoginOtp(req: Request, res: Response) {
   try {
     const email = normalizeEmail(req.body?.email);
     if (!email)
@@ -120,7 +116,12 @@ authRouter.post("/login", async (req: Request, res: Response) => {
     console.error("[Auth] Login request failed; details redacted");
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
-});
+}
+
+// `/login` is retained for API compatibility, while this explicit endpoint is
+// the reachable OTP request path because password login owns `/api/auth/login`.
+authRouter.post("/login", requestLoginOtp);
+authRouter.post("/request-otp", requestLoginOtp);
 
 // OTP and password login return the same server-authoritative landing decision.
 // `role=admin` alone never means platform ownership.

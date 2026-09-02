@@ -206,19 +206,22 @@ export default function Login({ onLogin }: LoginProps) {
         return
       }
 
-      // No password entered.
-      //
-      // The OTP request path is unreachable in this build and asking for it would
-      // fail: `authRouter.post("/login")` is the only route that sends a code, and
-      // `registerPasswordLoginRoutes` is mounted on the same address earlier in
-      // _core/index.ts, so the password handler always answers first. Posting to a
-      // second address such as /api/auth/request-otp would 404, and reordering the
-      // mounts would break password sign-in, which is the owner's required path.
-      //
-      // So the form states the requirement instead of issuing a call that cannot
-      // succeed. Password reset still reaches OTP through /forgot-password, which
-      // has its own route and does send a code.
-      setAuthError('كلمة المرور مطلوبة لتسجيل الدخول')
+      // Password login is preferred when available, but subscribers can use the
+      // explicit OTP request path when they leave the password field empty.
+      if (!validateEmail(email)) { setAuthError('أدخل بريداً إلكترونياً صحيحاً'); return }
+      const res = await fetch('/api/auth/request-otp', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ email }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.success) {
+        setOtpSent(true)
+        setAuthMode('otp-verify')
+      } else {
+        setAuthError(data.error || data.message || 'تعذّر إرسال رمز التحقق')
+      }
     } catch {
       setAuthError('خطأ في الاتصال بالخادم')
     }

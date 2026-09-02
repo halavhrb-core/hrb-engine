@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, Camera, CheckCircle2, Loader2, RefreshCw, ScanLine, ShieldCheck } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { AlertTriangle, ArrowLeft, Camera, CheckCircle2, Loader2, RefreshCw, ScanLine, ShieldCheck } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 function StateBadge({ ok, children }: { ok: boolean; children: React.ReactNode }) {
@@ -7,6 +8,7 @@ function StateBadge({ ok, children }: { ok: boolean; children: React.ReactNode }
 }
 
 export default function RetailVisualControlPanel({ closureId }: { closureId: string }) {
+  const navigate = useNavigate();
   const [notice, setNotice] = useState("");
   const alerts = trpc.retailOperationalControls.closureAutomation.visual.ownerAlerts.useQuery(
     { closureId, status: "OPEN" },
@@ -45,8 +47,8 @@ export default function RetailVisualControlPanel({ closureId }: { closureId: str
   return <section className="rounded-3xl border border-cyan-200 bg-cyan-50 p-5 md:p-6" dir="rtl">
     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
       <div>
-        <div className="flex items-center gap-2"><ScanLine className="h-5 w-5 text-cyan-800" /><h2 className="text-xl font-black text-slate-950">التحكم البصري صفر-لمس</h2></div>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">الجرد البشري محصور في جولتين تأسيسيتين كحد أقصى. بعدهما تستقبل HRB بيانات أحداث ميتاداتا فقط، وتطابقها مع POS والمخزون، وتشغّل سبع بوابات تحقق؛ لا تخزن فيديو الكاميرا ولا تستخدم التعرف على الوجوه أو اللوحات.</p>
+        <div className="flex items-center gap-2"><ScanLine className="h-5 w-5 text-cyan-800" /><h2 className="text-xl font-black text-slate-950">تنبيهات الجرد المرتبطة بالكاميرا</h2></div>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">الجرد البشري محصور في جولتين تأسيسيتين كحد أقصى. بعدهما تستقبل HRB ميتاداتا فقط، وتربط كل تنبيه بصنف وحركة مخزون أو عدم تطابق POS لمراجعة الجرد المستمر؛ لا تخزن فيديو الكاميرا ولا تستخدم التعرف على الوجوه أو اللوحات.</p>
       </div>
       <div className="flex items-center gap-2"><StateBadge ok={visualReady}>{visualReady ? "جاه بصرياً" : "تحت التحقق"}</StateBadge><button type="button" onClick={() => void refresh()} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-cyan-200 bg-white px-3 text-sm font-bold"><RefreshCw className="h-4 w-4" />تحديث</button></div>
     </div>
@@ -67,7 +69,7 @@ export default function RetailVisualControlPanel({ closureId }: { closureId: str
       <div className="rounded-2xl border border-cyan-100 bg-white p-4"><h3 className="font-black">طابور الدليل الموجّه</h3>{captures.isLoading ? <p className="mt-3 text-sm text-slate-500">جارٍ القراءة…</p> : captureQueue.length === 0 ? <div className="mt-3 flex items-center gap-2 text-sm font-bold text-emerald-700"><CheckCircle2 className="h-4 w-4" />لا توجد طلبات تصوير معلقة.</div> : <div className="mt-3 space-y-2">{captureQueue.slice(0, 12).map((item: any) => <div key={item.request_id} className="rounded-xl border border-slate-100 p-3"><p className="font-bold text-slate-900">{item.purpose} · {item.angle} · {item.duration_seconds}ث</p><p className="mt-1 text-xs leading-5 text-slate-500">{item.instruction_ar}</p><p className="mt-1 text-[10px] text-slate-400">{item.status}</p></div>)}</div>}</div>
     </div>
 
-    {openAlerts.length ? <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4"><div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-800" /><h3 className="font-black text-amber-950">تنبيهات المالك المرئية</h3></div><div className="mt-3 grid gap-2 md:grid-cols-2">{openAlerts.slice(0, 20).map((item: any) => <div key={item.alert_id} className="rounded-xl bg-white p-3"><p className="font-bold text-slate-900">{item.code}</p><p className="mt-1 text-xs text-slate-500">{item.severity} · الموقع {item.site_id}</p></div>)}</div></div> : null}
+    {openAlerts.length ? <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-4"><div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-amber-800" /><h3 className="font-black text-amber-950">تنبيهات الجرد التي تحتاج مراجعة</h3></div><button type="button" onClick={() => navigate("/inventory")} className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-amber-300 bg-white px-3 text-sm font-bold text-amber-900">فتح شاشة المخزون <ArrowLeft className="h-4 w-4" /></button></div><div className="mt-3 grid gap-2 md:grid-cols-2">{openAlerts.slice(0, 20).map((item: any) => <div key={item.alert_id} className="rounded-xl bg-white p-3"><p className="font-bold text-slate-900">{item.code}</p><p className="mt-1 text-xs text-slate-500">{item.severity} · الموقع {item.site_id}</p></div>)}</div></div> : null}
     {notice ? <p className="mt-4 rounded-xl border border-cyan-200 bg-white p-3 text-sm text-cyan-950">{notice}</p> : null}
   </section>;
 }

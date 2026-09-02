@@ -82,6 +82,11 @@ describe("Role-aware entry routing", () => {
     expect(loginTsx).toContain("typeof data.redirectTo === 'string'");
     expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });
+
+  it("gives subscribers their own workspace instead of the platform root", () => {
+    expect(appTsx).toContain('<Route path="subscriber" element={<SubscriberDashboard />} />');
+    expect(appTsx).not.toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+  });
 });
 
 describe("Microsoft runtime configuration", () => {
@@ -99,8 +104,8 @@ describe("Stable Login Route", () => {
   // login page without a session, which is what is asserted here.
   it("/login is a public address that renders the login page", () => {
     expect(appTsx).toContain('publicPath === "/login"');
-    expect(appTsx).toContain("<Login onLogin={handleLogin} />");
-    expect(appTsx).toContain('import Login from "./pages/Login"');
+    expect(appTsx).toContain("<LoginPage />");
+    expect(appTsx).toContain('import LoginPage from "./pages/LoginPage"');
   });
 
   it("checks Microsoft readiness before redirecting", () => {

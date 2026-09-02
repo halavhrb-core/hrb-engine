@@ -1,11 +1,24 @@
-import { BarChart3 } from 'lucide-react';
-import { EmptyState } from '@/components/EmptyState';
+import { ArrowLeft, BarChart3, Calculator, CheckCircle2, ClipboardList, CreditCard, Landmark, LockKeyhole, Package, Settings2, ShieldCheck, Store, Users, Warehouse } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+const actions = [
+  ["ابدأ من الصفر", "اختر قالب السوبرماركت وهيكل الفروع والمستودع واحفظ تقدمك.", "/setup/template", Settings2, "bg-blue-600"],
+  ["تشغيل السوبرماركت", "الكاشير والمشتريات والاستلام والإقفالات حسب دور كل موظف.", "/retail/operations", Store, "bg-emerald-600"],
+  ["المخزون والأصناف", "الأصناف والجرد والحركات والمستودعات داخل مؤسستك.", "/inventory", Package, "bg-cyan-600"],
+  ["المحاسبة", "دليل الحسابات والقيود والمصروفات والتقارير المالية.", "/accounting", Calculator, "bg-amber-600"],
+  ["الموظفون والصلاحيات", "الموظفون والحضور والرواتب مع صلاحيات محددة بالمهمة.", "/hr/employees", Users, "bg-violet-600"],
+  ["الموردون والمشتريات", "طلبات الشراء والاستلام والمطابقة قبل أي قرار مالي.", "/retail/operations", ClipboardList, "bg-orange-600"],
+] as const;
+
+const departments = ["المخبز", "الفواكه والخضار", "المشروبات", "التبغ", "المعلبات", "المنظفات"];
 
 export default function SubscriberDashboard() {
-  return (
-    <div className="p-4 md:p-6 space-y-4" dir="rtl">
-      <h1 className="text-2xl font-bold flex items-center gap-2"><BarChart3 className="w-6 h-6 text-blue-600" />لوحة المشترك</h1>
-      <EmptyState icon="chart" title="لا توجد بيانات" description="ستظهر إحصاءات الاشتراك عند تفعيل الخدمة" />
-    </div>
-  );
+  const navigate = useNavigate();
+  return <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl"><div className="mx-auto max-w-6xl space-y-6">
+    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="text-sm font-bold text-emerald-300">أهلاً بك في HRB</p><h1 className="mt-2 text-2xl font-black md:text-3xl">ابدأ إدارة السوبرماركت من مكان واحد</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-200">اختر ما تحتاجه الآن. تقدمك محفوظ داخل مؤسستك، ولا نطلب نقل ملفاتك أو مغادرة المنصة لتهيئة الحساب.</p></div><button type="button" onClick={() => navigate("/setup/template")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950">تجهيز المؤسسة <ArrowLeft className="h-4 w-4" /></button></div></header>
+    <section className="grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4"><CheckCircle2 className="h-5 w-5 text-emerald-600" /><p className="mt-2 font-bold text-emerald-950">بيئة المشترك</p><p className="mt-1 text-xs leading-5 text-emerald-800">بياناتك تبقى داخل مؤسستك وبصلاحياتها.</p></div><div className="rounded-2xl border border-blue-200 bg-blue-50 p-4"><Warehouse className="h-5 w-5 text-blue-600" /><p className="mt-2 font-bold text-blue-950">ابدأ تدريجياً</p><p className="mt-1 text-xs leading-5 text-blue-800">ابدأ بالكتالوج والمخزون ثم أضف المحاسبة والموظفين.</p></div><div className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><ShieldCheck className="h-5 w-5 text-amber-600" /><p className="mt-2 font-bold text-amber-950">قرارات واضحة</p><p className="mt-1 text-xs leading-5 text-amber-800">الدفع والربط الخارجي لا يحدثان تلقائياً.</p></div></section>
+    <section><div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-xl font-black text-slate-950">ما الذي تريد إعداده؟</h2><p className="mt-1 text-sm text-slate-600">كل بطاقة تفتح شاشة العمل المقيدة بصلاحيتك.</p></div><BarChart3 className="h-6 w-6 text-slate-400" /></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{actions.map(([title, description, path, Icon, tone]) => <button key={title} type="button" onClick={() => navigate(path)} className="group rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5 text-white" /></span><h3 className="mt-4 font-black text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p><span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-500">فتح الشاشة <ArrowLeft className="h-3.5 w-3.5" /></span></button>)}</div></section>
+    <section className="grid gap-5 lg:grid-cols-[1fr_0.8fr]"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-emerald-600" /><h2 className="font-black text-slate-950">تقسيم أقسام المتجر</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">تظهر الأقسام داخل المخزون والتقارير حسب حاجتك، ويمكن تعديلها لاحقاً.</p><div className="mt-4 flex flex-wrap gap-2">{departments.map(department => <span key={department} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">{department}</span>)}</div></div><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><LockKeyhole className="h-5 w-5 text-slate-600" /><h2 className="font-black text-slate-950">الكاميرات والحساسات</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">لا تظهر في التشغيل اليومي. يرسل المالك طلب ربط منفصلاً، ولا يتم تفعيل أي مصدر إلا بعد الموافقة والتحقق.</p><button type="button" onClick={() => navigate("/settings")} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-700">إدارة الطلبات من الإعدادات <ArrowLeft className="h-4 w-4" /></button></div></section>
+    <p className="flex items-center gap-2 text-xs leading-6 text-slate-500"><Landmark className="h-4 w-4" /> لا توجد أرقام أو بيانات مخزون افتراضية. ستظهر النتائج بعد إدخال أو اعتماد بيانات مؤسستك.</p>
+  </div></main>;
 }

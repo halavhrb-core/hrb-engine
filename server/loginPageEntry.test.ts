@@ -15,6 +15,7 @@ import { describe, expect, it } from "vitest";
  */
 const page = readFileSync(resolve(process.cwd(), "client/src/pages/LoginPage.tsx"), "utf8");
 const routes = readFileSync(resolve(process.cwd(), "server/_core/passwordLoginRoutes.ts"), "utf8");
+const otpRoutes = readFileSync(resolve(process.cwd(), "server/auth/router.ts"), "utf8");
 
 describe("login page always offers a way in", () => {
   it("renders an email and a password field", () => {
@@ -27,6 +28,12 @@ describe("login page always offers a way in", () => {
     expect(page).toContain('"/api/auth/login"');
     expect(routes).toContain('"/api/auth/login"');
     expect(page).toContain('method: "POST"');
+  });
+
+  it("connects subscriber OTP login to both server endpoints", () => {
+    expect(page).toContain('"/api/auth/request-otp"');
+    expect(page).toContain('"/api/auth/verify-otp"');
+    expect(otpRoutes).toContain('authRouter.post("/request-otp", requestLoginOtp)');
   });
 
   it("asks the server which methods are usable instead of assuming", () => {

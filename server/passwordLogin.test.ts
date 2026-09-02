@@ -96,6 +96,12 @@ describe("login path safety properties", () => {
     expect(credentialSource).toMatch(/failed_attempts\s*=\s*0/);
     expect(credentialSource).toMatch(/locked_until\s*=\s*NULL/);
   });
+
+  it("does not authenticate an inactive account", () => {
+    // Disabled subscribers must not receive a session even when an old
+    // password verifier still exists for the account.
+    expect(credentialSource).toMatch(/lower\(u\.email\)\s*=\s*\$\{normalisedEmail\}[\s\S]*u\.status\s*=\s*'active'/);
+  });
 });
 
 describe("session and mounting", () => {

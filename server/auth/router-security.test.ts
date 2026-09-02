@@ -34,6 +34,12 @@ describe("auth route security invariants", () => {
     expect(otpSource).toContain("orderBy(desc(otpCodes.createdAt))");
   });
 
+  it("exposes a distinct OTP request endpoint without trusting spoofed client IPs", () => {
+    expect(routerSource).toContain('authRouter.post("/request-otp", requestLoginOtp)');
+    expect(routerSource).toContain("return req.ip || req.socket.remoteAddress || \"\"");
+    expect(routerSource).not.toContain("req.headers[\"x-forwarded-for\"]");
+  });
+
   it("keeps platform statistics behind the immutable platform-owner identity boundary", () => {
     expect(routerSource).toContain(
       'authRouter.get("/stats", async (req: Request',

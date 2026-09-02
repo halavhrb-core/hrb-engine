@@ -98,7 +98,9 @@ export async function attemptPasswordLogin(email: string, plaintext: string): Pr
       c.must_change_password
     FROM users u
     LEFT JOIN user_password_credentials c ON c.user_id = u.id
-    WHERE u.email IS NOT NULL AND lower(u.email) = ${normalisedEmail}
+    WHERE u.email IS NOT NULL
+      AND lower(u.email) = ${normalisedEmail}
+      AND u.status = 'active'
     LIMIT 1
   `);
 

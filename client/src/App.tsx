@@ -5,7 +5,7 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
-import Login from "./pages/Login";
+import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
@@ -305,13 +305,6 @@ function AppContent() {
     instead of a placeholder.
   */
 
-  const handleLogin = (_role: string, path: string) => {
-    // The server has already set the signed session cookie and selected the
-    // role-authoritative destination. A full navigation avoids reusing any
-    // anonymous tRPC cache while the first protected route is loading.
-    window.location.replace(path);
-  };
-
   // Public addresses, resolved before the session gate.
   //
   // Authentication here is application STATE, not a route: the component returned
@@ -355,7 +348,7 @@ function AppContent() {
   }
 
   if (!isLoggedIn && publicPath === "/login") {
-    return <Login onLogin={handleLogin} />;
+    return <LoginPage />;
   }
 
   if (!isLoggedIn && publicPath === "/") {
@@ -391,7 +384,7 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<Navigate to="/" replace />} />
+            <Route path="subscriber" element={<SubscriberDashboard />} />
           </Route>
 
           {/* المستفيد الخارجي له راوتره المقيد بعلاقة حساب-عميل، وليس بحزمة المؤسسة. */}

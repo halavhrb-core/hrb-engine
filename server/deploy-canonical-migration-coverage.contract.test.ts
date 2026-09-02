@@ -60,6 +60,14 @@ describe("canonical deployment migration coverage", () => {
     expect(migration52.match(/IF NOT EXISTS/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 
+  it("waits for both systemd services to become active before runtime probes", () => {
+    expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
+    expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
+    expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0056");
+    expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0054");
+  });
+
   it("keeps supermarket customer entry and operations in production route smoke", () => {
     expect(deploy).toContain("/retail/operations");
     expect(deploy).toContain("/activation");

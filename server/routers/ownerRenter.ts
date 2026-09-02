@@ -18,7 +18,7 @@ function lastFour(value?: string): string | null {
 
 function lastFourDigits(value?: string): string | null {
   if (!value) return null;
-  const digits = value.normalize("NFKC").replace(/\\D/g, "");
+  const digits = value.normalize("NFKC").replace(/\D/g, "");
   return digits.length >= 4 ? digits.slice(-4) : null;
 }
 

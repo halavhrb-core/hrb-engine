@@ -121,14 +121,17 @@ describeDb("SYNTHETIC_OWNER_RENTER_E2E — live PostgreSQL", () => {
 
     const owner = await a.ownerRenter.createParty({
       role: "OWNER", type: "INDIVIDUAL", displayName: "مالك اصطناعي",
-      identityReference: `synthetic-owner-${suffix}`,
-      mobile: "0500000001",
-    }) as { id: number };
+      identityReference: `synthetic-owner-${suffix}-12-34`,
+      mobile: "0500000-001",
+    }) as { id: number; identity_last4: string; mobile_last4: string };
     const renter = await a.ownerRenter.createParty({
       role: "RENTER", type: "INDIVIDUAL", displayName: "مستأجر اصطناعي",
-      identityReference: `synthetic-renter-${suffix}`,
-      mobile: "0500000002",
-    }) as { id: number };
+      identityReference: `synthetic-renter-${suffix}-56-78`,
+      mobile: "0500000-002",
+    }) as { id: number; identity_last4: string; mobile_last4: string };
+
+    expect(owner).toMatchObject({ identity_last4: "1234", mobile_last4: "0001" });
+    expect(renter).toMatchObject({ identity_last4: "5678", mobile_last4: "0002" });
 
     await a.ownerRenter.verifyParty({
       tenantId: tenantA, partyId: Number(owner.id), source: "EJAR",

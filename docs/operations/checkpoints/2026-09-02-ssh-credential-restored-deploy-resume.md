@@ -24,3 +24,9 @@ Required receipt before closure:
 - rollback guard armed and no rollback required on success.
 
 The target architecture remains one visible HRB runtime behind `hrb.it.com`, one canonical source branch, and one PostgreSQL production database. Legacy/alternate runtime material is diagnostic-only until unique capabilities are classified and absorbed into the canonical runtime.
+
+## Canonical trigger verification
+
+The canonical n8n deployment workflow error path was hardened to emit a deterministic, secret-free receipt when its SSH node fails before stdout. This commit intentionally uses the real GitHub push trigger so that publication is tested through the same event path future HRB changes will use, rather than only through an MCP/manual invocation.
+
+Success is recognized only when the resulting receipt proves the new branch SHA was deployed and the public bundle, services, PostgreSQL, routes, and deployed SHA all pass their canonical gates.

@@ -308,7 +308,7 @@ function AppContent() {
     // The server has already set the signed session cookie and selected the
     // role-authoritative destination. A full navigation avoids reusing any
     // anonymous tRPC cache while the first protected route is loading.
-    window.location.assign(path);
+    window.location.replace(path);
   };
 
   // Public addresses, resolved before the session gate.

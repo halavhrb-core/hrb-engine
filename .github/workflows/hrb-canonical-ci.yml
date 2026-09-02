@@ -150,6 +150,12 @@ jobs:
           echo "MIGRATIONS_VERIFY=PASS"
           echo "MIGRATIONS_DOWN=PASS"
       - name: Provision the test database with the full schema
+        env:
+          HRB_TEST_DB_NAME: hrb_test
+          HRB_TEST_DB_USER: hrb
+          HRB_TEST_DB_PASSWORD: hrb_ci
+          HRB_TEST_DB_HOST: 127.0.0.1
+          HRB_TEST_DB_PORT: "5432"
         run: ./scripts/provision-test-database.sh
       - name: Typecheck
         run: pnpm check

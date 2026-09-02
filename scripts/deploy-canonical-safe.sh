@@ -441,18 +441,20 @@ systemctl start hrb-platform
 systemctl restart hrb-frontend
 
 BACKEND_READY_HTTP=000
-for _ in $(seq 1 20); do
-  BACKEND_READY_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 4 'https://hrb.it.com/api/trpc/drivers.list' 2>/dev/null || true)"
+for _ in $(seq 1 30); do
+  BACKEND_READY_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --max-time 3 'http://127.0.0.1:3101/api/trpc/drivers.list' 2>/dev/null || true)"
   case "$BACKEND_READY_HTTP" in
     401|403|412) break ;;
   esac
+  systemctl is-active --quiet hrb-platform || break
   sleep 2
 done
 case "$BACKEND_READY_HTTP" in
-  401|403|412) ;;
-  *) echo "FAIL=BACKEND_READINESS_HTTP:$BACKEND_READY_HTTP"; false ;;
+  401|403|412) echo "BACKEND_LOCAL_READINESS_HTTP=$BACKEND_READY_HTTP" ;;
+  *) echo "FAIL=BACKEND_LOCAL_READINESS_HTTP:$BACKEND_READY_HTTP"; false ;;
 esac
 systemctl is-active --quiet hrb-platform
+systemctl restart hrb-frontend
 systemctl is-active --quiet hrb-frontend
 
 ROOT_PROBE="$(curl -sS -o /tmp/hrb-public-root -w '%{http_code}:%{time_total}' --max-time 10 https://hrb.it.com/)"

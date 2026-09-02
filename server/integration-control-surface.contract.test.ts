@@ -32,12 +32,17 @@ describe("integration control surface wiring", () => {
     expect(settings).toContain('navigate("/owner/connector-catalog")');
   });
 
-  it("lands the platform owner on one canonical command surface", () => {
+  it("lands only the explicit platform owner on the canonical command surface", () => {
     expect(app).toContain('<Route path="command" element={<RootCommandCenter />} />');
     expect(passwordLoginRoutes.match(/platformOwner \? "\/command"/g)).toHaveLength(2);
     expect(passwordLoginRoutes).not.toContain('platformOwner ? "/admin/platform"');
-    expect(loginPage).toContain("data.role === 'admin' ? '/command' : '/'");
-    expect(loginPage).toContain("onLogin('platform_owner', '/command')");
+    expect(loginPage).toContain("typeof data.redirectTo === 'string'");
+    expect(loginPage).toContain("data.user?.isPlatformOwner === true");
+    expect(loginPage).toContain(
+      "onLogin(platformOwner ? 'platform_owner' : role === 'admin' ? 'tenant_admin' : 'user', target)",
+    );
+    expect(loginPage).not.toContain("data.role === 'admin' ? '/command' : '/'");
+    expect(loginPage).not.toContain("onLogin('platform_owner', '/command')");
   });
 
   it("collects the owner operations in the command surface without bypassing route guards", () => {

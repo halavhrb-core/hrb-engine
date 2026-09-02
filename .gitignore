@@ -19,3 +19,6 @@ secrets*
 credentials*
 *.tar
 *.tar.gz
+
+# Coverage reports
+coverage/

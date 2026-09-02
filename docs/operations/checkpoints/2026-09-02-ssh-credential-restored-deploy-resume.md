@@ -27,6 +27,8 @@ The target architecture remains one visible HRB runtime behind `hrb.it.com`, one
 
 ## Canonical trigger verification
 
-The canonical n8n deployment workflow error path was hardened to emit a deterministic, secret-free receipt when its SSH node fails before stdout. This commit intentionally uses the real GitHub push trigger so that publication is tested through the same event path future HRB changes will use, rather than only through an MCP/manual invocation.
+The canonical n8n deployment workflow error path was hardened to emit a deterministic, secret-free receipt when its SSH node fails before stdout. This checkpoint intentionally uses the real GitHub push trigger so that publication is tested through the same event path future HRB changes will use, rather than only through an MCP/manual invocation.
+
+The workflow was explicitly unpublished and republished after the credential update to refresh its production GitHub webhook registration. This commit is the post-registration trigger probe.
 
 Success is recognized only when the resulting receipt proves the new branch SHA was deployed and the public bundle, services, PostgreSQL, routes, and deployed SHA all pass their canonical gates.

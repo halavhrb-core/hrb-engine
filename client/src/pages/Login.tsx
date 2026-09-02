@@ -173,10 +173,15 @@ export default function Login({ onLogin }: LoginProps) {
         if (res.ok && data.ok) {
           // The session cookie is set. Hand control to the shell, which re-reads
           // auth.me and lets the guards observe the same authority.
+          const platformOwner = data.platformOwner === true
           const target = typeof data.redirectTo === 'string'
             ? data.redirectTo
-            : data.role === 'admin' ? '/command' : '/'
-          onLogin(data.role === 'admin' ? 'platform_owner' : 'user', target)
+            : platformOwner
+              ? '/command'
+              : data.role === 'admin'
+                ? '/admin'
+                : '/dashboard'
+          onLogin(platformOwner ? 'platform_owner' : data.role === 'admin' ? 'tenant_admin' : 'user', target)
           return
         }
 

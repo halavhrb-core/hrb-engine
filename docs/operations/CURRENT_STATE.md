@@ -1,3 +1,16 @@
+## Role-aware authority closure and blocked HRB705 publication — 2026-09-02
+
+- Canonical branch `hrb-phase3-orchestration` was fast-forwarded (no force, no `main`) from `0ea67de02d6f69d6c2407c1571854acf8a23f31a` to tested source `498a3b35ee69ed6c2e4a6d462e46b2d4c1b9d820`.
+- Authority routing is now explicit and server-authoritative: anonymous protected route -> `/login?next=...`; subscriber/user -> `/dashboard`; tenant/application owner or admin -> `/admin`; explicit HRB platform owner only (`PLATFORM_OWNER_USER_IDS` plus admin role) -> `/command`.
+- A tenant admin is never promoted to HRB platform owner by role alone, and platform-only routes remain guarded server-side.
+- GitHub Copilot paid review execution `33597832912` completed successfully and reviewed 8/8 changed files. Its browser-history finding was applied; its duplicate pnpm pin recommendation was executed, disproved by Actions (`Multiple versions of pnpm specified`), and corrected to the single exact `packageManager` source.
+- Canonical CI execution `33598612678` is PASS: workflow definitions, HRB identity, PostgreSQL-only contract, migrations UP/VERIFY/DOWN, typecheck, live owner-admission gate, live owner-renter gate, 123 test files / 744 tests, PostgreSQL backup/restore, and production build.
+- The canonical n8n workflow `cbTlesFIBQVsClM5` remains active. Its original deploy command was restored byte-for-byte and published as active version `108f70db-17fd-4642-9e10-49d39446fe7f`; the receipt renderer was hardened to expose node JSON instead of emitting a blank receipt.
+- Production executions `28398`, `28399`, `28400`, and the read-only SSH diagnostic `28401` all entered the SSH error path before the first remote command. This isolates the production blocker to the n8n credential/connection `SSH Password account` for HRB705.
+- Public `https://hrb.it.com/login` still returns HTTP 200, but the served index retains the prior modification timestamp; therefore it is availability evidence only, not proof that `498a3b...` is deployed.
+- No database mutation or real-customer operation was executed. Deployment parity is **BLOCKED_CONNECTOR**, not completed.
+- Required continuation: reconnect or repair the existing n8n `SSH Password account` for HRB705, then re-run the same canonical workflow and require `BACKUP=PASS`, `PREFLIGHT=PASS`, exact `DEPLOYED_SHA`, active services, local/public HTTP 200, and `DEPLOY_RESULT=PASS`.
+
 ## Split canonical HRB705 repair/deploy path — 2026-09-01
 
 - Canonical workflow `cbTlesFIBQVsClM5` is now active as version `ce61ed35-8133-4bc1-beb1-a4efe0eda0f5`.

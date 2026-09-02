@@ -370,6 +370,7 @@ export default function PlatformOwner() {
               { to: "/admin/readiness-overview", label: "جاهزية المنصة" },
               { to: "/admin/source-manager", label: "مدير المصادر" },
               { to: "/admin/agent-console", label: "وحدة تحكم الوكيل" },
+              { to: "/admin/subscription-control", label: "الاشتراكات والأتمتة" },
               { to: "/settings/ai-providers", label: "مزوّدو الذكاء الاصطناعي" },
               { to: "/sectors/audit-readiness", label: "جاهزية التدقيق" },
             ].map((link) => (

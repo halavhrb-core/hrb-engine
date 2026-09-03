@@ -79,7 +79,7 @@ describe("platform owner isolation", () => {
     expect(owner).toContain("/command");
   });
 
-  it("does not publish internal assistant or provider destinations in the owner navigation", () => {
+  it("does not expose internal assistant or provider destinations in the owner navigation", () => {
     const owner = paths(true);
     for (const path of [
       "/admin/agent-console",
@@ -101,6 +101,16 @@ describe("platform owner isolation", () => {
     expect(platformOwnerSource).toContain('const PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS"');
     expect(platformOwnerSource).toContain('identity.role === "admin"');
     expect(platformOwnerSource).toContain("parsePlatformOwnerUserIds(configuredIds).has(identity.id)");
+  });
+
+  it("does not request cross-tenant owner data before the owner shell is proven", () => {
+    expect(ownerPageSource).toContain('sessionQuery.data?.access.isPlatformOwner === true');
+    expect(ownerPageSource).toContain('sessionQuery.data?.access.shell === "PLATFORM_OWNER"');
+    expect(ownerPageSource).toContain("const tenantsQuery = trpc.modules.listTenants.useQuery");
+    expect(ownerPageSource).toContain("const monitorQuery = trpc.platformMonitor.status.useQuery");
+    expect(ownerPageSource).toContain("enabled: ownerScope");
+    expect(ownerPageSource).toContain("enabled: ownerScope && Boolean(selectedTenantId)");
+    expect(ownerPageSource).toContain("لم يتم طلب أو عرض بيانات المالك");
   });
 
   it("keeps owner screens functional and hides internal assistant/provider naming", () => {

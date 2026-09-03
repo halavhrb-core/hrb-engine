@@ -76,6 +76,14 @@
 - Evidence: `docs/operations/evidence/RETAIL_WIFI_PRINT_RESEARCH_20260903.md` and `docs/operations/evidence/RETAIL_WIFI_PRINT_BRIDGE_20260903.md`.
 - `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `PRODUCTION_DEPLOYMENT=0`.
 
+## Owner device-continuity self-setup — 2026-09-03
+
+- Added an owner-only device-continuity guide to the existing connector catalog. It explains mobile fallback, barcode capture, print verification and an optional local print bridge as tenant choices. It does not create a second POS, device registry, source connection or visible employee setup surface.
+- The cashier Pocket POS now displays concise device-failure guidance: use the mobile camera when the wired USB reader remains attached to the failed workstation; use a tested USB/Bluetooth reader only with a compatible host; begin printing only after the confirmed receipt number appears. The cashier cannot view owner device guidance or connector contracts.
+- Focused owner-guide, Pocket POS and platform-owner isolation contracts passed, as did TypeScript and production build. No physical device, Wi-Fi/router, printer, scanner, customer, business record, production system or remote-desktop account was accessed.
+- Evidence: `docs/operations/evidence/OWNER_DEVICE_CONTINUITY_SETUP_20260903.md`.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `PRODUCTION_DEPLOYMENT=0`.
+
 ## Zero-touch visual operations — 2026-08-28
 
 - Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.

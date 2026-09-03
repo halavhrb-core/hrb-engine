@@ -1,7 +1,48 @@
 {
   "version": 1,
-  "updated_at": "2026-09-03T16:27:00.000Z",
+  "updated_at": "2026-09-03T16:40:00.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-DEVICE-CONTINUITY-SETUP-20260903",
+      "parent_task_id": "HRB-RETAIL-WIFI-PRINT-BRIDGE-20260903",
+      "objective": "Provide an owner-only, tenant-optional self-setup guide for POS device continuity while keeping cashier use limited to mobile sale, scan and confirmed receipt actions.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "a76009e0cf240b7a716e88a50e7e33a9c2d2b205",
+      "assigned_executor": "Manus local verification",
+      "status": "COMPLETED_LOCAL_PUSH_PENDING",
+      "approval_state": "OWNER_DIRECT_IMPLEMENTATION_REQUEST_2026-09-03",
+      "idempotency_key": "hrb-owner-device-continuity-setup-20260903",
+      "created_at": "2026-09-03T16:30:00.000Z",
+      "updated_at": "2026-09-03T16:40:00.000Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added an owner-only device-continuity guide to the existing connector catalog; no parallel route, device registry or POS writer was created.",
+        "Added concise cashier guidance that directs wired-reader failures to mobile-camera scanning and restricts printing to confirmed receipts.",
+        "Verified owner setup, Pocket POS and platform-owner isolation contracts together with TypeScript and production build."
+      ],
+      "remaining_steps": [
+        "Business owner or authorized local technician must test the actual scanner, printer and phone print dialog without business data.",
+        "Canonical production publication must prove deployed SHA parity before the owner guide is attributed to the public site."
+      ],
+      "blockers": [
+        "No physical device, Wi-Fi/router, local driver, phone print dialog, real POS record or production deployment is accessible in this sandbox."
+      ],
+      "gate_results": {
+        "owner_only_device_setup": "PASS",
+        "cashier_guidance_without_owner_settings": "PASS",
+        "no_parallel_pos_or_device_registry": "PASS",
+        "focused_contract_tests": "PASS_18_OF_18",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "physical_device_connection": "NOT_EXECUTED",
+        "real_data_reads": 0,
+        "real_data_writes": 0
+      },
+      "evidence_links": [
+        "docs/operations/evidence/OWNER_DEVICE_CONTINUITY_SETUP_20260903.md"
+      ]
+    },
     {
       "task_id": "HRB-RETAIL-WIFI-PRINT-BRIDGE-20260903",
       "parent_task_id": "HRB-EMERGENCY-MOBILE-POS-CONTINUITY-20260903",

@@ -590,6 +590,9 @@ export default function POSCashier() {
             <p className="mt-2 text-xs leading-5 text-emerald-100">
               فرع {branchId} · صندوق {cashDrawerRef} · السلة تستمر بعد تحديث الصفحة
             </p>
+            <p className="mt-2 max-w-2xl rounded-xl bg-white/10 px-3 py-2 text-xs leading-5 text-emerald-50">
+              عند تعطل الكمبيوتر: استخدم كاميرا الجوال لمسح الباركود. قارئ USB السلكي يحتاج كمبيوترًا بديلاً أو اتصالاً تم اختباره، والطباعة لا تبدأ إلا بعد ظهور رقم الإيصال.
+            </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-0">
             <div className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${isOnline ? "bg-emerald-400/15 text-emerald-100" : "bg-amber-300/15 text-amber-100"}`}>
@@ -621,7 +624,7 @@ export default function POSCashier() {
                 setNotice("جارٍ مطابقة الصنف…");
               }}
               label="تعرف على الصنف"
-              placeholder="باركود / SKU / قارئ Bluetooth"
+              placeholder="باركود / SKU / قارئ USB أو Bluetooth"
             />
 
             {lookup.isFetching ? (

@@ -21,6 +21,13 @@ describe("owner connector catalog UI contract", () => {
     expect(catalog).toContain("requiresProviderContract: false");
   });
 
+  it("keeps the device-continuity setup inside the owner catalog without persisting printer access", () => {
+    expect(page).toContain("إعداد ذاتي للمالك فقط");
+    expect(page).toContain("قارئ USB الموصول بالكمبيوتر المتعطل لا ينتقل تلقائياً للجوال");
+    expect(page).toContain("لا تحفظ HRB اسم الطابعة أو عنوان الشبكة أو كلمة مرور الجهاز");
+    expect(page).toContain("هذا مخرج طباعة لا موصل بيانات");
+  });
+
   it("keeps the catalog owner-only in behavior and visible from institution settings", () => {
     expect(app).toContain('path="owner/connector-catalog"');
     expect(settings).toContain('navigate("/owner/connector-catalog")');

@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CircleAlert, FileCheck2, LockKeyhole, PlugZap, Power, ShieldCheck } from "lucide-react";
+import { CircleAlert, FileCheck2, LockKeyhole, PlugZap, Power, Printer, ScanLine, ShieldCheck, Smartphone, Wifi } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 const providerOptions = [
@@ -37,6 +37,17 @@ export default function OwnerConnectorCatalogPage() {
 
   return <main className="mx-auto max-w-6xl space-y-6 p-4 md:p-6" dir="rtl">
     <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><p className="text-xs font-bold text-blue-200">خدمات اختيارية لكل منشأة</p><h1 className="mt-2 text-2xl font-black md:text-3xl">كتالوج موصلات المالك</h1><p className="mt-3 max-w-4xl text-sm leading-7 text-slate-200">اختر فقط ما تحتاجه منشأتك. لا تُفرض كاميرات أو كاشير أو برنامج محاسبي أو تطبيق محدد على أي مشترك. لك بدء خدمة أو إيقافها، ولا تظهر كلمة مرور أو مفتاح أو فيديو في HRB.</p></header>
+
+    <section className="rounded-3xl border border-blue-200 bg-blue-50 p-5 md:p-6">
+      <div className="flex items-start gap-3"><Smartphone className="mt-0.5 h-7 w-7 text-blue-700"/><div><p className="text-xs font-bold text-blue-700">إعداد ذاتي للمالك فقط</p><h2 className="mt-1 text-xl font-black text-slate-950">استمرارية نقطة البيع عند تعطل الكمبيوتر</h2><p className="mt-2 max-w-4xl text-sm leading-7 text-slate-700">هذه الإرشادات عامة لكل مؤسسة ولا تفترض نوع كاميرا أو قارئ أو طابعة. لا تحفظ HRB اسم الطابعة أو عنوان الشبكة أو كلمة مرور الجهاز، ولا تعلن أن جهازك متصل لمجرد اختيارك للخيار.</p></div></div>
+      <div className="mt-5 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <article className="rounded-2xl bg-white p-4 shadow-sm"><Smartphone className="h-5 w-5 text-blue-700"/><h3 className="mt-2 font-black">1. الهاتف هو البديل الفوري</h3><p className="mt-2 text-xs leading-6 text-slate-600">عند تعطل الكمبيوتر افتح HRB من جوال الكاشير المفوض؛ البيع يثبت في المصدر المركزي نفسه متى كانت الشبكة متاحة.</p></article>
+        <article className="rounded-2xl bg-white p-4 shadow-sm"><ScanLine className="h-5 w-5 text-blue-700"/><h3 className="mt-2 font-black">2. اختر طريقة المسح</h3><p className="mt-2 text-xs leading-6 text-slate-600">قارئ USB الموصول بالكمبيوتر المتعطل لا ينتقل تلقائياً للجوال. استخدم كاميرا الهاتف الآن، أو قارئ Bluetooth/HID تم اختباره لاحقاً، أو قارئ USB مع كمبيوتر بديل.</p></article>
+        <article className="rounded-2xl bg-white p-4 shadow-sm"><Printer className="h-5 w-5 text-blue-700"/><h3 className="mt-2 font-black">3. اختبر الطباعة بلا بيع</h3><p className="mt-2 text-xs leading-6 text-slate-600">إذا ظهرت الطابعة في مربع طباعة الهاتف أو الكمبيوتر البديل فاطبع اختباراً غير تجاري. إن لم تظهر، احتفظ برقم الإيصال ولا تعيد البيع.</p></article>
+        <article className="rounded-2xl bg-white p-4 shadow-sm"><Wifi className="h-5 w-5 text-blue-700"/><h3 className="mt-2 font-black">4. جسر طباعة اختياري</h3><p className="mt-2 text-xs leading-6 text-slate-600">لطباعة ثابتة من طابعة USB أو Ethernet، يثبت الفني جسراً محلياً معتمداً على كمبيوتر الفرع بعد اختبار الطابعة. هذا مخرج طباعة لا موصل بيانات.</p></article>
+      </div>
+      <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-6 text-amber-950"><strong>قرار واضح:</strong> لا تبدأ عملية طباعة أو بيع تجريبي ببيانات عميل. يؤكد الكاشير البيع فقط عندما يعرض HRB رقم الإيصال، ولا تتحول العملية المؤقتة إلى بيع أو فاتورة قبل تحقق الخادم.</p>
+    </section>
 
     <section className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">{optionalRetail.map((entry: any) => <article key={entry.id} className="rounded-2xl border border-border bg-card p-5"><PlugZap className="h-5 w-5 text-blue-600"/><h2 className="mt-3 font-black">{entry.nameAr}</h2><p className="mt-2 min-h-12 text-sm leading-6 text-muted-foreground">{entry.descriptionAr}</p><p className="mt-3 text-xs leading-5 text-amber-800">{entry.prerequisiteAr}</p></article>)}</section>
 

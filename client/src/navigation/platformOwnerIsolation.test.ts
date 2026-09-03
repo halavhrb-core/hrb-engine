@@ -7,6 +7,7 @@ import { buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 const root = process.cwd();
 const appSource = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+const layoutSource = readFileSync(resolve(root, "client/src/components/Layout.tsx"), "utf8");
 const ownerPageSource = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
 const commandPageSource = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
 const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwner.ts"), "utf8");
@@ -111,6 +112,28 @@ describe("platform owner isolation", () => {
     expect(ownerPageSource).toContain("enabled: ownerScope");
     expect(ownerPageSource).toContain("enabled: ownerScope && Boolean(selectedTenantId)");
     expect(ownerPageSource).toContain("لم يتم طلب أو عرض بيانات المالك");
+  });
+
+  it("fails closed while Safari/mobile session scope is unresolved", () => {
+    expect(layoutSource).not.toContain("readMirroredPermissions");
+    expect(layoutSource).not.toContain("sessionStorage");
+    expect(layoutSource).not.toContain("CORE_MODULES");
+    expect(layoutSource).toContain("const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules ?? []");
+    expect(layoutSource).toContain('serverAccess?.shell === "PLATFORM_OWNER"');
+    expect(layoutSource).toContain("if (modulesQuery.isLoading)");
+    expect(layoutSource).toContain("جارٍ التحقق من نطاق الجلسة");
+    expect(layoutSource).toContain("لن تظهر مساحة المالك أو مساحة المؤسسة حتى يثبت الخادم نوع الجلسة وصلاحياتها.");
+    expect(layoutSource).toContain("if (modulesQuery.isError || !modulesQuery.data)");
+    expect(layoutSource).toContain("لم تُفتح قائمة المالك أو المؤسسة احترازيًا");
+  });
+
+  it("uses the same authoritative navigation for desktop, bottom tabs and the mobile drawer", () => {
+    expect(layoutSource.match(/groups=\{navGroups\}/g)?.length).toBe(2);
+    expect(layoutSource).toContain("const bottomTabs = useMemo");
+    expect(layoutSource).toContain("navGroups.find(candidate => candidate.items.some");
+    expect(layoutSource).toContain("<Navigate to=\"/admin/platform\" replace />");
+    expect(layoutSource).not.toContain("HRB ENGINE");
+    expect(layoutSource).toContain("منصة HRB");
   });
 
   it("keeps owner screens functional and hides internal assistant/provider naming", () => {

@@ -7,7 +7,7 @@ import {
   Menu,
   X,
 } from "lucide-react";
-import { CORE_MODULES, type ModuleCode } from "@shared/enterprise-modules";
+import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
 import {
   buildEnterpriseNavigation,
@@ -17,15 +17,6 @@ import {
 import WorkspaceSwitcher from "./WorkspaceSwitcher";
 import VoiceCommand from "./VoiceCommand";
 import LanguageSwitcher from "./LanguageSwitcher";
-
-function readMirroredPermissions(): string[] {
-  try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem("hrb_permissions") || "[]");
-    return Array.isArray(parsed) ? parsed.filter((value): value is string => typeof value === "string") : [];
-  } catch {
-    return [];
-  }
-}
 
 function pathMatches(itemPath: string, pathname: string): boolean {
   if (itemPath === "/") return pathname === "/";
@@ -106,6 +97,45 @@ function NavigationTree({
   );
 }
 
+function ScopeVerificationState({
+  failed,
+  onRetry,
+}: {
+  failed: boolean;
+  onRetry: () => void;
+}) {
+  return (
+    <div className="min-h-screen bg-[#0A1628] p-6" dir="rtl">
+      <div className="mx-auto flex min-h-[70vh] max-w-md items-center justify-center">
+        <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-6 text-center text-white shadow-xl">
+          <div className="mx-auto grid size-12 place-items-center rounded-2xl bg-blue-600/20">
+            <Building2 className="h-6 w-6 text-blue-200" />
+          </div>
+          <h1 className="mt-4 text-lg font-black">
+            {failed ? "تعذر التحقق من نطاق الجلسة" : "جارٍ التحقق من نطاق الجلسة"}
+          </h1>
+          <p className="mt-2 text-sm leading-6 text-white/60">
+            {failed
+              ? "لم تُفتح قائمة المالك أو المؤسسة احترازيًا. أعد المحاولة بعد استقرار الاتصال."
+              : "لن تظهر مساحة المالك أو مساحة المؤسسة حتى يثبت الخادم نوع الجلسة وصلاحياتها."}
+          </p>
+          {failed ? (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="mt-5 rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white"
+            >
+              إعادة المحاولة
+            </button>
+          ) : (
+            <div className="mx-auto mt-5 h-7 w-7 animate-spin rounded-full border-2 border-blue-300 border-t-transparent" />
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function OperationalWorkspaceShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [expandedGroups, setExpandedGroups] = useState<string[]>(["command", "business"]);
@@ -116,23 +146,16 @@ function OperationalWorkspaceShell() {
     retry: 1,
   });
 
-  const mirroredRole = (() => {
-    try {
-      return sessionStorage.getItem("hrb_role");
-    } catch {
-      return null;
-    }
-  })();
-
-  const settled = !modulesQuery.isLoading;
+  // Navigation is built only from server-authoritative session scope. There is
+  // intentionally no sessionStorage, role mirror or default-module fallback:
+  // a slow Safari/mobile response must never flash a tenant shell to the owner
+  // or an owner shell to a tenant while identity is still unresolved.
   const serverAccess = modulesQuery.data?.access;
-
-  const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules
-    ?? (settled ? [] : CORE_MODULES);
-  const permissions = serverAccess?.permissions
-    ?? (settled ? [] : readMirroredPermissions());
-  const role = serverAccess?.role ?? (settled ? null : mirroredRole);
-  const isPlatformOwner = serverAccess?.isPlatformOwner === true;
+  const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules ?? [];
+  const permissions = serverAccess?.permissions ?? [];
+  const role = serverAccess?.role ?? null;
+  const isPlatformOwner = serverAccess?.isPlatformOwner === true
+    && serverAccess?.shell === "PLATFORM_OWNER";
 
   const navGroups = useMemo(
     () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner }),
@@ -184,9 +207,17 @@ function OperationalWorkspaceShell() {
     return tabs.slice(0, 5);
   }, [navGroups]);
 
+  if (modulesQuery.isLoading) {
+    return <ScopeVerificationState failed={false} onRetry={() => void modulesQuery.refetch()} />;
+  }
+
+  if (modulesQuery.isError || !modulesQuery.data) {
+    return <ScopeVerificationState failed onRetry={() => void modulesQuery.refetch()} />;
+  }
+
   // A global owner session is never a customer workspace. Refreshing the bare
-  // domain or /dashboard always returns the owner to the HRB control plane before
-  // any tenant dashboard outlet can mount or issue tenant-scoped queries.
+  // domain or /dashboard always returns the owner to the platform control plane
+  // before any tenant dashboard outlet can mount or issue tenant-scoped queries.
   if (isPlatformOwner && (location.pathname === "/" || location.pathname === "/dashboard")) {
     return <Navigate to="/admin/platform" replace />;
   }
@@ -217,10 +248,10 @@ function OperationalWorkspaceShell() {
           )}
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
-            title={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data?.tenant.name || "HRB Engine"}
-            aria-label={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data?.tenant.name || "HRB Engine"}
+            title={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
+            aria-label={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
           >
-            {isPlatformOwner ? "HRB" : (modulesQuery.data?.tenant.code || "HRB").slice(0, 3).toUpperCase()}
+            {isPlatformOwner ? "HRB" : (modulesQuery.data.tenant.code || "HRB").slice(0, 3).toUpperCase()}
           </div>
         </div>
       </header>
@@ -233,7 +264,7 @@ function OperationalWorkspaceShell() {
                 <Building2 className="w-5 h-5 text-white" />
               </div>
               <div>
-                <p className="text-sm font-bold text-white">HRB ENGINE</p>
+                <p className="text-sm font-bold text-white">منصة HRB</p>
                 <p className="text-[10px] text-white/50">
                   {isPlatformOwner ? "نطاق التحكم العالمي للمنصة" : "منصة إدارة الأعمال متعددة القطاعات"}
                 </p>
@@ -248,22 +279,12 @@ function OperationalWorkspaceShell() {
               </div>
             ) : (
               <WorkspaceSwitcher
-                tenantName={modulesQuery.data?.tenant.name}
-                tenantCode={modulesQuery.data?.tenant.code}
-                isLoading={modulesQuery.isLoading}
+                tenantName={modulesQuery.data.tenant.name}
+                tenantCode={modulesQuery.data.tenant.code}
+                isLoading={false}
               />
             )}
           </div>
-
-          {modulesQuery.isError && (
-            <button
-              type="button"
-              onClick={() => modulesQuery.refetch()}
-              className="m-2 rounded-xl border border-amber-400/20 bg-amber-400/10 px-3 py-2 text-right text-xs text-amber-200"
-            >
-              تعذر تحميل نطاق الوصول. اضغط لإعادة المحاولة.
-            </button>
-          )}
 
           <nav className="flex-1 p-2 space-y-0.5 overflow-y-auto" aria-label="القائمة الرئيسية">
             <NavigationTree
@@ -275,11 +296,9 @@ function OperationalWorkspaceShell() {
           </nav>
 
           <div className="p-3 border-t border-white/10 text-[11px] text-white/45">
-            {modulesQuery.isLoading
-              ? "جاري التحقق من الحزم والصلاحيات..."
-              : isPlatformOwner
-                ? "نطاق مالك HRB — لا يوجد مستأجر ضمن الجلسة"
-                : `${enabledModules.length} وحدة مفعلة للمؤسسة الحالية`}
+            {isPlatformOwner
+              ? "نطاق مالك HRB — لا يوجد مستأجر ضمن الجلسة"
+              : `${enabledModules.length} خدمة مفعلة للمؤسسة الحالية`}
           </div>
         </aside>
 
@@ -317,11 +336,11 @@ function OperationalWorkspaceShell() {
                   <Building2 className="w-4 h-4 text-white" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>HRB ENGINE</p>
+                  <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>منصة HRB</p>
                   <p className="text-[10px]" style={{ color: "var(--color-text-secondary)" }}>
                     {isPlatformOwner
                       ? "تحكم مالك منصة HRB"
-                      : modulesQuery.data?.tenant.name || "مساحة عمل المؤسسة"}
+                      : modulesQuery.data.tenant.name || "مساحة عمل المؤسسة"}
                   </p>
                 </div>
               </div>

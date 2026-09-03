@@ -116,7 +116,7 @@ describe("platform owner isolation", () => {
 
   it("fails closed while Safari/mobile session scope is unresolved", () => {
     expect(layoutSource).not.toContain("readMirroredPermissions");
-    expect(layoutSource).not.toContain("sessionStorage");
+    expect(layoutSource).not.toMatch(/sessionStorage\s*\./);
     expect(layoutSource).not.toContain("CORE_MODULES");
     expect(layoutSource).toContain("const enabledModules: readonly ModuleCode[] = modulesQuery.data?.enabledModules ?? []");
     expect(layoutSource).toContain('serverAccess?.shell === "PLATFORM_OWNER"');

@@ -1,0 +1,103 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import { MODULE_CODES } from "@shared/enterprise-modules";
+import { buildEnterpriseNavigation } from "./enterpriseNavigation";
+
+const root = process.cwd();
+const appSource = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+const ownerPageSource = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
+const commandPageSource = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
+const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwner.ts"), "utf8");
+
+function paths(isPlatformOwner: boolean) {
+  return buildEnterpriseNavigation({
+    enabledModules: MODULE_CODES,
+    permissions: ["*"],
+    role: "admin",
+    isPlatformOwner,
+  })
+    .flatMap(group => group.items)
+    .map(item => item.path);
+}
+
+describe("platform owner isolation", () => {
+  it("never exposes platform-owner destinations to a tenant administrator", () => {
+    const tenantAdmin = paths(false);
+    for (const path of [
+      "/admin/platform",
+      "/admin/modules",
+      "/admin/subscription-control",
+      "/admin/command-center",
+      "/command",
+      "/admin/platform-monitor",
+      "/admin/readiness-overview",
+      "/admin/source-manager",
+      "/admin/activity-log",
+    ]) {
+      expect(tenantAdmin, `tenant admin unexpectedly received ${path}`).not.toContain(path);
+    }
+
+    expect(tenantAdmin).toContain("/admin/users");
+    expect(tenantAdmin).toContain("/admin/roles");
+    expect(tenantAdmin).toContain("/admin/audit-log");
+  });
+
+  it("keeps the platform-owner shell free of tenant operational destinations", () => {
+    const owner = paths(true);
+    for (const path of [
+      "/",
+      "/workspace",
+      "/retail",
+      "/retail/pos",
+      "/inventory",
+      "/accounting",
+      "/crm",
+      "/admin/users",
+      "/admin/roles",
+      "/admin/audit-log",
+    ]) {
+      expect(owner, `platform owner unexpectedly received tenant route ${path}`).not.toContain(path);
+    }
+
+    expect(owner).toContain("/admin/platform");
+    expect(owner).toContain("/command");
+  });
+
+  it("does not publish internal assistant or provider destinations in the owner navigation", () => {
+    const owner = paths(true);
+    for (const path of [
+      "/admin/agent-console",
+      "/settings/ai-providers",
+      "/settings/microsoft-oauth",
+      "/sectors/ai",
+    ]) {
+      expect(owner).not.toContain(path);
+    }
+  });
+
+  it("wraps both owner entry surfaces in a platform-owner-only route guard", () => {
+    expect(appSource).toContain('<Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>');
+    expect(appSource).toContain('<Route path="admin/platform" element={<PlatformOwner />} />');
+    expect(appSource).toContain('<Route path="command" element={<RootCommandCenter />} />');
+  });
+
+  it("requires an explicit server-controlled owner allow-list and admin role", () => {
+    expect(platformOwnerSource).toContain('const PLATFORM_OWNER_USER_IDS_ENV = "PLATFORM_OWNER_USER_IDS"');
+    expect(platformOwnerSource).toContain('identity.role === "admin"');
+    expect(platformOwnerSource).toContain("parsePlatformOwnerUserIds(configuredIds).has(identity.id)");
+  });
+
+  it("keeps owner screens functional and hides internal assistant/provider naming", () => {
+    for (const source of [ownerPageSource, commandPageSource]) {
+      expect(source).not.toContain("AgentConsole");
+      expect(source).not.toContain("وكيل");
+      expect(source).not.toContain("مزوّدو الذكاء الاصطناعي");
+      expect(source).not.toContain("Relevance");
+      expect(source).not.toContain("Aperture");
+      expect(source).not.toContain("n8n");
+      expect(source).not.toContain("Codex");
+      expect(source).not.toContain("Manus");
+    }
+  });
+});

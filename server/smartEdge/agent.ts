@@ -645,9 +645,9 @@ async function collectPostgresRecords(
 }
 
 async function collect(config: AgentConfig, state: QueueState) {
-  return config.source.kind === "EXPORT_FOLDER" || config.source.kind === "NVR_EXPORT"
-    ? collectExportRecords(config.source, state)
-    : collectPostgresRecords(config.source, state);
+  return config.source.kind === "POSTGRESQL_READ_ONLY"
+    ? collectPostgresRecords(config.source, state)
+    : collectExportRecords(config.source, state);
 }
 
 async function edgeFetch(
@@ -791,9 +791,9 @@ async function main() {
   }
   if (command === "discover") {
     const result =
-      (config.source.kind === "EXPORT_FOLDER" || config.source.kind === "NVR_EXPORT")
-        ? await collectExportRecords(config.source, state)
-        : { records: [], discoveries: [await discoverPostgres(config.source)] };
+      config.source.kind === "POSTGRESQL_READ_ONLY"
+        ? { records: [], discoveries: [await discoverPostgres(config.source)] }
+        : await collectExportRecords(config.source, state);
     console.log(JSON.stringify({ discoveries: result.discoveries }, null, 2));
     return;
   }

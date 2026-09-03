@@ -56,3 +56,23 @@ The preceding canonical execution `28538` published its runtime receipt for sour
 This evidence-only fast-forward update deliberately re-enters the same canonical GitHub-push deployment trigger exactly once so the current owner-isolation source can be deployed without creating another repository, branch, database, deployment path, or public link. It does not change application code, schema, deployment logic, DNS, secrets, or customer data.
 
 Final status remains `PENDING_RUNTIME_RECEIPT` until the new HRB705 receipt proves exact remote/deployed SHA parity, active service state, public/local health, `DEPLOY_RESULT=PASS`, and `ROLLBACK=NOT_REQUIRED` (or an explicit completed rollback on failure).
+
+## Serialized latest-head deployment closure
+
+A read-only production check after the preceding deploy attempts proved that the public service remained on an older release while the canonical branch continued advancing. The deployment trigger previously waited only 10 seconds for its exclusive lock, so pushes arriving during a full deployment were safely rejected but their newer heads were not subsequently deployed.
+
+The existing canonical deployment workflow has now been hardened in place, without adding a workflow or deployment path:
+
+- the exclusive deployment lock waits serially instead of dropping a newer deployment after 10 seconds;
+- the executor fetches the latest remote head only after it owns the lock;
+- an already-current healthy release exits as a verified no-op instead of rebuilding it;
+- the service release identity is bound to the deployed SHA at cutover and restored to the previous SHA on rollback;
+- local and public version identity must match the deployed SHA and canonical head;
+- local and public readiness must return success before `DEPLOY_RESULT=PASS` is allowed;
+- deployment receipts now preserve a compact failure tail so the actual failing gate is visible.
+
+This commit intentionally re-enters the same canonical push trigger once. If another canonical deployment is currently running, this execution must wait behind it rather than execute in parallel. When it acquires the lock it must fetch and deploy the newest available `hrb-phase3-orchestration` head, not the SHA that originally triggered the queued run.
+
+For Safari/mobile owner-versus-tenant isolation, source now fails closed while session scope is unresolved: it does not use mirrored browser role/permission state to construct navigation, and it does not render either the platform-owner shell or tenant shell until the server has proven the session scope. Platform-owner routes remain separately guarded at both navigation and server route-access boundaries.
+
+Final status remains `PENDING_RUNTIME_RECEIPT` until a post-deploy read-only check proves live SHA = latest remote SHA, release identity parity = PASS, service active, database running, public root/login/version healthy, and readiness healthy.

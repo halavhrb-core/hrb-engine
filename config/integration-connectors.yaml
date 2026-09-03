@@ -19,8 +19,17 @@ canonical_methods:
   - read_only_database_replica
   - event_bus
   - manual_controlled_import
+  - webrtc_ephemeral
+  - consent_gated_command_channel
 
 connectors:
+  - id: hrb-support-bridge
+    name_ar: موصل دعم HRB المباشر
+    category: platform_support
+    status: CODE_READY_RUNTIME_CONFIGURATION_REQUIRED
+    enabled: false
+    supported_methods: [webrtc_ephemeral, consent_gated_command_channel]
+    activation_requirements: [support_user_allowlist, turn_server, tenant_consent, audit_retention, device_agent_attestation]
   - id: alshamel-enterprises
     name_ar: الشامل للمؤسسات
     category: accounting_erp

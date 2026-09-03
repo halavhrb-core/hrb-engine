@@ -62,6 +62,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "tasks", path: "/tasks", label: "مركز المهام", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "automation-center", path: "/automation-center", label: "تشغيل أعمالي", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "alerts", path: "/alerts", label: "التنبيهات", requiredModule: "alerts", requiredPermissions: ["alerts"] },
+      { id: "support", path: "/support", label: "الدعم المباشر", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
     ],
   },
   {
@@ -165,6 +166,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "readiness-overview", path: "/admin/readiness-overview", label: "نظرة الجاهزية", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "agent-console", path: "/admin/agent-console", label: "وحدة تحكم الوكيل", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "source-manager", path: "/admin/source-manager", label: "مدير المصادر", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "owner-support", path: "/support", label: "موصل دعم المشتركين", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "ai-sector", path: "/sectors/ai", label: "منسّق الذكاء الاصطناعي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "settings", path: "/settings", label: "الإعدادات", requiredModule: "settings", requiredPermissions: ["settings"] },
       { id: "activity-log", path: "/settings/activity-log", label: "سجل النشاط", requiredModule: "settings", requiredPermissions: ["settings"] },

@@ -51,6 +51,7 @@ import { ownerExecutionBridgeRouter } from "./routers/ownerExecutionBridge";
 import { subscriptionControlRouter } from "./routers/subscriptionControl";
 import { ownerSmartReadRouter } from "./routers/ownerSmartRead";
 import { decisionPulseRouter } from "./routers/decisionPulse";
+import { supportBridgeRouter } from "./routers/supportBridge";
 import { businessOnboardingRouter } from "./routers/businessOnboarding";
 import { sectorTemplateSetupRouter } from "./routers/sectorTemplateSetup";
 import { flexibleOnboardingRouter } from "./routers/flexibleOnboarding";
@@ -108,6 +109,7 @@ import {
   externalCustomerPortalRouter,
 } from "./routers/externalCustomerPortal";
 import { isPlatformOwnerIdentity } from "./auth/platformOwner";
+import { isPlatformSupportIdentity } from "./auth/platformSupport";
 
 export const appRouter = router({
   auditReadiness: auditReadinessRouter,
@@ -122,6 +124,10 @@ export const appRouter = router({
         ...opts.ctx.user,
         // Boolean capability only; the private owner allow-list never leaves the server.
         isPlatformOwner: isPlatformOwnerIdentity({
+          id: opts.ctx.user.id,
+          role: opts.ctx.user.role,
+        }),
+        isPlatformSupport: isPlatformSupportIdentity({
           id: opts.ctx.user.id,
           role: opts.ctx.user.role,
         }),
@@ -155,6 +161,7 @@ export const appRouter = router({
   subscriptionControl: subscriptionControlRouter,
   ownerSmartRead: ownerSmartReadRouter,
   decisionPulse: decisionPulseRouter,
+  supportBridge: supportBridgeRouter,
   ingestion: ingestionCoreRouter,
   businessOnboarding: businessOnboardingRouter,
   sectorTemplateSetup: sectorTemplateSetupRouter,

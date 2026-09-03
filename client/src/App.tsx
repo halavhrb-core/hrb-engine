@@ -183,6 +183,7 @@ const CustomersPage = lazy(() => import("./pages/CustomersPage"));
 const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
 const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
 const SparePartsPage = lazy(() => import("./pages/SparePartsPage"));
+const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
   UI CONSOLIDATION — the sector hub and its eight sector landings.
@@ -387,6 +388,8 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="subscriber" element={<SubscriberDashboard />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
+            {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}
+            <Route path="support" element={<SupportBridge />} />
           </Route>
 
           {/* المستفيد الخارجي له راوتره المقيد بعلاقة حساب-عميل، وليس بحزمة المؤسسة. */}

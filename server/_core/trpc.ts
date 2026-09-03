@@ -4,6 +4,7 @@ import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { isPlatformSupportIdentity } from "../auth/platformSupport";
 import { runWithAiExecutionContext } from "./aiExecutionContext";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
@@ -315,6 +316,26 @@ export const platformOwnerProcedure = t.procedure.use(
       });
     }
 
+    return next({ ctx: { ...ctx, user: ctx.user } });
+  }),
+);
+
+/**
+ * Support operators use a dedicated allow-list and do not inherit the owner's
+ * control-plane permissions. The platform owner is also a support operator.
+ */
+export const platformSupportProcedure = t.procedure.use(
+  t.middleware(async ({ ctx, next }) => {
+    const allowed = Boolean(ctx.user) && isPlatformSupportIdentity({
+      id: Number(ctx.user!.id),
+      role: ctx.user!.role,
+    });
+    if (!ctx.user || !allowed) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "هذا الإجراء مخصص لفريق دعم HRB المعتمد",
+      });
+    }
     return next({ ctx: { ...ctx, user: ctx.user } });
   }),
 );

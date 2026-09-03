@@ -3,12 +3,6 @@ import { AlertTriangle, KeyRound, Loader2, LogIn, RefreshCw, ShieldOff, Settings
 import { useEffect, useState } from "react";
 import { Link } from "wouter";
 
-/**
- * Human-readable explanations for the blocker codes emitted by the Microsoft
- * provider policy validator. Codes are stable identifiers, never secrets, so
- * showing them alongside an explanation turns a dead end into an actionable
- * next step for the operator.
- */
 const BLOCKER_EXPLANATIONS: Record<string, string> = {
   MISSING_CONFIGURATION: "لم يُسجَّل إعداد Microsoft لهذا المستأجر بعد.",
   INVALID_CLIENT_ID: "معرّف التطبيق (Client ID) غير صالح كصيغة UUID.",
@@ -61,15 +55,11 @@ function presentFor(reason: string | undefined, fallbackMessage: string | null |
   }
 }
 
-/**
- * Reads a non-sensitive failure code appended by the OAuth callback when a
- * sign-in attempt could not be completed. Showing it prevents the silent loop
- * where a user is bounced back with no explanation.
- */
 function useCallbackError(): string | null {
   const [code, setCode] = useState<string | null>(null);
   useEffect(() => {
-    const value = new URLSearchParams(window.location.search).get("error");
+    const params = new URLSearchParams(window.location.search);
+    const value = params.get("auth_error") ?? params.get("error");
     if (value) setCode(value);
   }, []);
   return code;
@@ -77,16 +67,17 @@ function useCallbackError(): string | null {
 
 type MethodState = { password: boolean; microsoft: boolean } | null;
 
-/**
- * Which sign-in paths the server can actually honour right now.
- *
- * Asked over plain fetch rather than tRPC because this page must render while
- * the user is anonymous, and it must survive the server being partly degraded:
- * a failure here has to leave the password form reachable rather than blank the
- * screen. Previously this page consulted only msOAuth.getLoginUrl, so when the
- * Entra secret was rejected the owner was shown a retry button and no way in at
- * all — the outage the owner photographed.
- */
+type OAuthProviderState = {
+  configured: boolean;
+  status?: string;
+};
+
+type OAuthProviderMap = {
+  google?: OAuthProviderState;
+  microsoft?: OAuthProviderState;
+  apple?: OAuthProviderState;
+} | null;
+
 function useAuthMethods(): { methods: MethodState; loading: boolean } {
   const [methods, setMethods] = useState<MethodState>(null);
   const [loading, setLoading] = useState(true);
@@ -103,8 +94,6 @@ function useAuthMethods(): { methods: MethodState; loading: boolean } {
         );
       })
       .catch(() => {
-        // Assume the form is worth showing: an unusable form costs one failed
-        // attempt, while hiding it can lock the owner out entirely.
         if (active) setMethods({ password: true, microsoft: true });
       })
       .finally(() => {
@@ -115,6 +104,33 @@ function useAuthMethods(): { methods: MethodState; loading: boolean } {
     };
   }, []);
   return { methods, loading };
+}
+
+function useOAuthProviders(): { providers: OAuthProviderMap; loading: boolean } {
+  const [providers, setProviders] = useState<OAuthProviderMap>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/auth/providers", { credentials: "same-origin" })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => {
+        if (!active) return;
+        setProviders(data && typeof data === "object" ? data : null);
+      })
+      .catch(() => {
+        if (active) setProviders(null);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return { providers, loading };
 }
 
 function OwnerPasswordForm() {
@@ -137,9 +153,6 @@ function OwnerPasswordForm() {
       });
       if (res.ok) {
         const data = await res.json().catch(() => null);
-        // Full reload rather than client-side navigation: the session cookie
-        // must be picked up by the very first authenticated request, and a soft
-        // route change would reuse the anonymous tRPC cache.
         window.location.assign(data?.redirectTo ?? "/dashboard");
         return;
       }
@@ -159,8 +172,6 @@ function OwnerPasswordForm() {
           setError("قاعدة البيانات غير متاحة حالياً، ولذلك لا يمكن التحقق من الاعتماد. لم تُفقد أي بيانات.");
           break;
         default:
-          // One message for a wrong password and for an address that has no
-          // account. Distinguishing them would confirm which addresses exist.
           setError("البريد الإلكتروني أو كلمة المرور غير صحيحة.");
       }
     } catch {
@@ -331,32 +342,29 @@ function SubscriberOtpForm() {
 export default function LoginPage() {
   const callbackError = useCallbackError();
   const { methods, loading: methodsLoading } = useAuthMethods();
+  const { providers, loading: providersLoading } = useOAuthProviders();
   const login = trpc.msOAuth.getLoginUrl.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
   });
 
+  const googleReady = providers?.google?.configured === true;
   const microsoftReady = Boolean(login.data?.enabled && login.data?.url) && !callbackError;
   const passwordAvailable = methods?.password !== false;
-
-  // The old page auto-redirected to Microsoft the moment it was ready, which
-  // removed any chance to choose the owner recovery path. Auto-redirect is kept
-  // only when Microsoft is the sole usable option, so the normal path stays one
-  // step for staff while the owner keeps a way in when Entra is broken.
-  const autoRedirect = microsoftReady && !passwordAvailable;
+  const autoRedirect = microsoftReady && !passwordAvailable && !googleReady;
 
   useEffect(() => {
     if (!autoRedirect || !login.data?.url) return;
     window.location.replace(login.data.url);
   }, [autoRedirect, login.data?.url]);
 
-  const transitioning = autoRedirect || (methodsLoading && login.isLoading);
+  const transitioning = autoRedirect || (methodsLoading && providersLoading && login.isLoading);
   const presentation = callbackError
     ? {
         icon: AlertTriangle,
         tone: "text-destructive",
         heading: "لم تكتمل محاولة تسجيل الدخول",
-        body: "رفض الخادم إتمام الجلسة القادمة من Microsoft. يحدث ذلك عند انتهاء صلاحية المحاولة، أو عند تغيّر الإعداد أثناء الدخول، أو عند عدم استيفاء نوع الحساب لسياسة المنصة. جميع محاولات الدخول تُسجَّل في سجل التدقيق.",
+        body: "رفض الخادم إتمام جلسة تسجيل الدخول. لم تُنشأ جلسة غير موثقة، ويمكن إعادة المحاولة عبر أحد المسارات المتاحة.",
       }
     : presentFor(login.data?.reason, login.data?.message);
   const blockers = login.data?.blockers ?? [];
@@ -370,9 +378,7 @@ export default function LoginPage() {
             <Loader2 className="h-7 w-7 animate-spin text-primary" />
           </div>
           <h1 className="text-2xl font-bold text-foreground">تسجيل الدخول إلى HRB</h1>
-          <p className="mt-3 text-sm leading-7 text-muted-foreground">
-            جاري التحقق من خدمة Microsoft وتحويلك إلى صفحة تسجيل الدخول الآمنة...
-          </p>
+          <p className="mt-3 text-sm leading-7 text-muted-foreground">جاري التحقق من خدمات تسجيل الدخول الآمنة...</p>
         </section>
       </main>
     );
@@ -388,10 +394,20 @@ export default function LoginPage() {
           <h1 className="text-2xl font-bold text-foreground">تسجيل الدخول إلى HRB</h1>
         </div>
 
+        {googleReady && (
+          <a
+            href="/api/auth/oauth/google"
+            className="mt-6 inline-flex w-full items-center justify-center gap-3 rounded-xl border bg-background px-5 py-2.5 text-sm font-semibold text-foreground hover:bg-muted"
+          >
+            <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border text-xs font-bold" dir="ltr">G</span>
+            الدخول عبر حساب Google
+          </a>
+        )}
+
         {microsoftReady && login.data?.url && (
           <a
             href={login.data.url}
-            className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground"
+            className={`${googleReady ? "mt-3" : "mt-6"} inline-flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground`}
           >
             <LogIn className="h-4 w-4" />
             الدخول عبر حساب Microsoft
@@ -405,17 +421,13 @@ export default function LoginPage() {
               {presentation.heading}
             </p>
             <p className="mt-1.5 text-xs leading-6 text-muted-foreground">
-              {login.error
-                ? "تعذر التحقق من خدمة Microsoft حالياً. المنصة ما زالت متاحة، ولم يتم فقد أي بيانات."
-                : presentation.body}
+              {login.error ? "تعذر التحقق من خدمة Microsoft حالياً. المنصة ما زالت متاحة، ولم يتم فقد أي بيانات." : presentation.body}
             </p>
             {blockers.length > 0 && (
               <ul className="mt-2.5 space-y-1.5">
                 {blockers.map(code => (
                   <li key={code} className="text-[11px] leading-6 text-amber-700 dark:text-amber-300">
-                    <span className="font-mono opacity-70" dir="ltr">
-                      {code}
-                    </span>
+                    <span className="font-mono opacity-70" dir="ltr">{code}</span>
                     <span className="mx-1">—</span>
                     {BLOCKER_EXPLANATIONS[code] ?? "عنصر إعداد مطلوب غير مكتمل."}
                   </li>
@@ -425,30 +437,36 @@ export default function LoginPage() {
           </div>
         )}
 
+        {!googleReady && !providersLoading && (
+          <p className="mt-3 text-center text-[11px] leading-6 text-muted-foreground">
+            سيظهر دخول Google تلقائياً فور اكتمال اعتماد Google OAuth على الخادم.
+          </p>
+        )}
+
         {passwordAvailable && (
           <>
             <div className="mt-6 flex items-center gap-3">
               <span className="h-px flex-1 bg-border" />
               <span className="text-xs text-muted-foreground">
-                {microsoftReady ? "أو دخول المالك المباشر" : "دخول المالك المباشر"}
+                {microsoftReady || googleReady ? "أو الدخول بالبريد وكلمة المرور" : "الدخول بالبريد وكلمة المرور"}
               </span>
               <span className="h-px flex-1 bg-border" />
             </div>
             <OwnerPasswordForm />
             <p className="mt-3 text-center text-[11px] leading-6 text-muted-foreground">
-              هذا المسار مخصص لمالك المنصة عند تعذّر الدخول عبر Microsoft. تُسجَّل كل محاولة في سجل التدقيق.
+              هذا مسار دخول حقيقي للحسابات المفعّلة، وتُسجَّل المحاولات في سجل التدقيق.
             </p>
           </>
         )}
 
         <div className="mt-6 flex items-center gap-3">
           <span className="h-px flex-1 bg-border" />
-          <span className="text-xs text-muted-foreground">دخول المشترك برمز مؤقت</span>
+          <span className="text-xs text-muted-foreground">دخول المشترك برمز البريد</span>
           <span className="h-px flex-1 bg-border" />
         </div>
         <SubscriberOtpForm />
 
-        {!passwordAvailable && !microsoftReady && (
+        {!passwordAvailable && !microsoftReady && !googleReady && (
           <button
             type="button"
             onClick={() => login.refetch()}

@@ -8,6 +8,7 @@ import {
   MonitorSmartphone,
   Plus,
   ReceiptText,
+  Printer,
   RefreshCw,
   ShoppingCart,
   Trash2,
@@ -482,6 +483,22 @@ export default function POSCashier() {
     if (completed > 0) void recent.refetch();
   };
 
+  const printLastReceipt = () => {
+    if (!lastReceipt) return;
+    const receiptWindow = window.open("", "_blank", "width=420,height=640");
+    if (!receiptWindow) {
+      setNotice("تعذر فتح نافذة الطباعة. اسمح بالنوافذ المنبثقة لـHRB ثم أعد المحاولة.");
+      return;
+    }
+    receiptWindow.opener = null;
+    const safeReceipt = lastReceipt.receipt.replace(/[^a-zA-Z0-9-]/g, "");
+    const safeTotal = Number.isFinite(lastReceipt.total) ? lastReceipt.total.toFixed(2) : "0.00";
+    receiptWindow.document.write(`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>إيصال HRB ${safeReceipt}</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:22px;color:#111}h1{font-size:20px;margin:0 0 12px}.line{border-top:1px dashed #555;margin:14px 0}.total{font-size:24px;font-weight:700}p{line-height:1.7;margin:6px 0}@media print{body{padding:0}}</style></head><body><h1>HRB — إيصال تشغيلي</h1><p>رقم الإيصال: <strong>${safeReceipt}</strong></p><p>الوقت: ${new Date().toLocaleString("ar-SA")}</p><div class="line"></div><p class="total">الإجمالي: ${safeTotal} ر.س</p><p>الحالة: بيع مثبت ومخزون محدث.</p><p>هذا إيصال تشغيلي؛ الفاتورة الضريبية تصدر من المسار المعتمد فقط.</p></body></html>`);
+    receiptWindow.document.close();
+    receiptWindow.focus();
+    receiptWindow.print();
+  };
+
   const completeSale = async () => {
     if (!branchId || !cashDrawerRef || cart.length === 0) return;
     setNotice("");
@@ -653,6 +670,14 @@ export default function POSCashier() {
                 <p className="mt-1 text-xs leading-5 text-emerald-800">
                   البيع وحركة المخزون مثبتان. الفاتورة الضريبية النظامية تبقى في مسار الفوترة المعتمد ولا تُفترض تلقائياً من هذا الإيصال.
                 </p>
+                <button
+                  type="button"
+                  onClick={printLastReceipt}
+                  className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-800 px-3 text-xs font-black text-white"
+                >
+                  <Printer className="h-4 w-4" />
+                  طباعة الإيصال التشغيلي
+                </button>
               </div>
             ) : null}
           </div>

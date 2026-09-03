@@ -13,10 +13,12 @@ describe("owner connector catalog UI contract", () => {
   const router = read("server/routers/integrations.ts");
 
   it("lists generic retail choices rather than requiring a named vendor", () => {
-    for (const id of ["retail_pos_generic", "retail_erp_generic", "retail_nvr_onvif", "retail_iot_sensor", "retail_signed_export", "retail_custom_readonly"]) expect(catalog).toContain(id);
+    for (const id of ["retail_pos_generic", "retail_erp_generic", "retail_nvr_onvif", "retail_iot_sensor", "retail_local_print_bridge", "retail_signed_export", "retail_custom_readonly"]) expect(catalog).toContain(id);
     expect(catalog).toContain("optionalForTenant: true");
     expect(catalog).toContain("requiresProviderContract");
     expect(page).toContain("لا تُفرض كاميرات أو كاشير أو برنامج محاسبي");
+    expect(catalog).toContain("هذا مخرج محلي وليس موصل قراءة");
+    expect(catalog).toContain("requiresProviderContract: false");
   });
 
   it("keeps the catalog owner-only in behavior and visible from institution settings", () => {

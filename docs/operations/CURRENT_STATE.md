@@ -67,6 +67,15 @@
 - Evidence: `docs/operations/evidence/EMERGENCY_MOBILE_POS_CONTINUITY_20260903.md`.
 - `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `PRODUCTION_DEPLOYMENT=0`.
 
+## Retail Wi-Fi print bridge decision — 2026-09-03
+
+- Added a browser-print action to the canonical Pocket POS receipt card. It becomes visible only after the server returns a confirmed operational receipt number; it opens the operating-system print dialog and never treats an unconfirmed queued sale as a fiscal invoice or printed completion.
+- Added the owner-optional `retail_local_print_bridge` catalog option. It is explicitly a local output choice, not a read-only data provider contract. HRB stores no printer name, network address, device credential or driver setting, and a tenant is never required to choose it.
+- The owner-supplied `PROPOS PP9000EU` page documents USB+Ethernet/USB variants and 80 mm thermal paper, but does not evidence native Wi-Fi or AirPrint. Direct iPhone printing requires an AirPrint-capable printer or print server on the same Wi-Fi; a local bridge requires a separately installed and tested local application. Neither was installed or contacted here.
+- Focused TypeScript, Pocket POS and owner-catalog contract tests passed after the change. No physical printer, scanner, router, remote-desktop session, production endpoint or real business data was accessed.
+- Evidence: `docs/operations/evidence/RETAIL_WIFI_PRINT_RESEARCH_20260903.md` and `docs/operations/evidence/RETAIL_WIFI_PRINT_BRIDGE_20260903.md`.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `PRODUCTION_DEPLOYMENT=0`.
+
 ## Zero-touch visual operations — 2026-08-28
 
 - Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.

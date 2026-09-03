@@ -62,6 +62,14 @@ describe("HRB Pocket POS continuity contract", () => {
     expect(pos).toContain("tenantId && userId > 0 && branchId && cashDrawerRef");
   });
 
+  it("prints only an already confirmed operational receipt through the browser print dialog", () => {
+    expect(pos).toContain("const printLastReceipt");
+    expect(pos).toContain("if (!lastReceipt) return");
+    expect(pos).toContain("receiptWindow.print()");
+    expect(pos).toContain("طباعة الإيصال التشغيلي");
+    expect(pos).toContain("الفاتورة الضريبية تصدر من المسار المعتمد فقط");
+  });
+
   it("keeps checkout server-authoritative and idempotent", () => {
     expect(visualControl).toContain("FOR UPDATE");
     expect(visualControl).toContain("ON CONFLICT (tenant_id,sale_ref) DO NOTHING");

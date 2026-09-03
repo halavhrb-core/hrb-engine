@@ -178,6 +178,17 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     prerequisiteAr: "يلزم هوية الجهاز ودليل مزود وإثبات اختبار، ولا يؤدي تنبيه الحساس إلى تعديل مخزون أو قيد أو دفع تلقائي.",
   },
   {
+    id: "retail_local_print_bridge",
+    nameAr: "جسر طباعة إيصالات محلي",
+    descriptionAr: "طباعة إيصال HRB التشغيلي من الجوال أو المتصفح إلى طابعة النظام المتاحة، عبر نافذة الطباعة أو جسر محلي معتمد.",
+    sector: "RETAIL",
+    optionalForTenant: true,
+    requiresProviderContract: false,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "هذا مخرج محلي وليس موصل قراءة. تبدأ طباعة المتصفح بعد نجاح اختبار طابعة غير تجاري؛ الطباعة الصامتة تحتاج جسراً محلياً مثبتاً ومفوضاً ولا تحفظ HRB اسم الطابعة أو عنوانها أو تعريفها.",
+  },
+  {
     id: "retail_signed_export",
     nameAr: "استيراد ملف موقّع (CSV / Excel)",
     descriptionAr: "بديل عملي للأنظمة التي لا توفر واجهة API؛ يحوّل الملف إلى مسودة مراجعة مقيدة بالمستأجر.",

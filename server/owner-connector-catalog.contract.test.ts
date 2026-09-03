@@ -22,10 +22,10 @@ describe("owner connector catalog UI contract", () => {
   });
 
   it("keeps the device-continuity setup inside the owner catalog without persisting printer access", () => {
-    expect(page).toContain("إعداد ذاتي للمالك فقط");
-    expect(page).toContain("قارئ USB الموصول بالكمبيوتر المتعطل لا ينتقل تلقائياً للجوال");
-    expect(page).toContain("لا تحفظ HRB اسم الطابعة أو عنوان الشبكة أو كلمة مرور الجهاز");
-    expect(page).toContain("هذا مخرج طباعة لا موصل بيانات");
+    expect(page).toContain("إعداد ذاتي لمالك المؤسسة فقط");
+    expect(page).toContain("القارئ السلكي المتصل بالكمبيوتر المتعطل لا ينتقل تلقائياً للجوال");
+    expect(page).toContain("لا تحفظ المنصة اسم الطابعة أو عنوان الشبكة أو كلمة مرور الجهاز");
+    expect(page).toContain("هذا مخرج طباعة وليس موصل بيانات");
   });
 
   it("keeps the catalog owner-only in behavior and visible from institution settings", () => {
@@ -38,6 +38,6 @@ describe("owner connector catalog UI contract", () => {
   it("does not disclose server configuration or permit a manually asserted active integration", () => {
     expect(router).toContain("Never return config");
     expect(router).toContain('ownerRequestedConnectionStatus = z.enum(["DISABLED", "NOT_CONFIGURED"])');
-    expect(page).toContain("لا اتصال مثبت ولا كتابة عكسية من HRB");
+    expect(page).toContain("لا اتصال مثبت ولا كتابة عكسية من المنصة");
   });
 });

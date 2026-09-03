@@ -1,7 +1,42 @@
 {
   "version": 1,
-  "updated_at": "2026-09-03T16:43:00.000Z",
+  "updated_at": "2026-09-03T17:20:00.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-CANONICAL-DEPLOY-GATE-REPAIR-20260903",
+      "parent_task_id": "HRB-OWNER-DEVICE-CONTINUITY-SETUP-20260903",
+      "objective": "Repair stale source-contract expectations that blocked the canonical production gate while preserving platform-owner versus tenant separation.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "316b8a33e84160fcfc1134294f178eb3777d1fee",
+      "pushed_sha": null,
+      "assigned_executor": "Manus canonical deployment verification",
+      "status": "READY_FOR_CANONICAL_PUSH",
+      "approval_state": "OWNER_DIRECT_PRODUCTION_PUBLICATION_REQUEST_2026-09-03",
+      "idempotency_key": "hrb-canonical-deploy-gate-repair-20260903",
+      "created_at": "2026-09-03T17:20:00.000Z",
+      "updated_at": "2026-09-03T17:20:00.000Z",
+      "progress_percent": 75,
+      "completed_steps": [
+        "Diagnosed canonical n8n execution 28554 without exposing credentials or executing a parallel deployment.",
+        "Confirmed BACKUP, runtime preflight, typecheck, build, PostgreSQL readiness and schema gate through 0059 before the source-test block.",
+        "Updated only stale UI contract assertions to enforce the current platform-owner and tenant separation.",
+        "Verified TypeScript, focused contracts 25/25, full source suite 706 PASS with 96 explicit database skips, and production build PASS."
+      ],
+      "remaining_steps": [
+        "Fast-forward the evidence and test-repair commit to the canonical branch.",
+        "Use the existing GitHub-push deployment trigger once and require a new runtime receipt with exact SHA parity before declaring production success."
+      ],
+      "blockers": [
+        "No production success is claimed until the canonical runtime receipt reports DEPLOY_RESULT=PASS, active services, public health and exact deployed SHA."
+      ],
+      "evidence": [
+        "docs/operations/evidence/CANONICAL_DEPLOY_GATE_REPAIR_20260903.md",
+        "server/integration-control-surface.contract.test.ts",
+        "server/owner-connector-catalog.contract.test.ts",
+        "server/routers/retail-pocket-pos.contract.test.ts"
+      ]
+    },
     {
       "task_id": "HRB-OWNER-DEVICE-CONTINUITY-SETUP-20260903",
       "parent_task_id": "HRB-RETAIL-WIFI-PRINT-BRIDGE-20260903",

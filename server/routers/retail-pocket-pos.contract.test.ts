@@ -48,8 +48,7 @@ describe("HRB Pocket POS continuity contract", () => {
     expect(scanner).toContain('"KEYBOARD_WEDGE_SCANNER"');
     expect(scanner).toContain('emit(manualCode, "MANUAL")');
     expect(scanner).toContain('emit(code, "MOBILE_CAMERA")');
-    expect(pos).toContain("قارئ USB السلكي يحتاج كمبيوترًا بديلاً أو اتصالاً تم اختباره");
-    expect(pos).toContain("باركود / SKU / قارئ USB أو Bluetooth");
+    expect(pos).toContain("القارئ السلكي يحتاج كمبيوترًا بديلاً أو اتصالاً تم اختباره");
     expect(pos).toContain("sourceKind,");
     expect(visualControl).toContain('z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"])');
   });

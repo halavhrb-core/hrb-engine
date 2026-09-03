@@ -22,14 +22,15 @@ describe("integration control surface wiring", () => {
     expect(rootRouter).toContain("integrations: integrationsRouter");
   });
 
-  it("makes the live integration center discoverable from every control surface", () => {
+  it("keeps the tenant integration center discoverable from tenant surfaces but absent from the platform-owner surface", () => {
     expect(dashboard).toContain('{ label: "التكاملات", path: "/integrations"');
     expect(dashboard).toContain('permission: "integrations"');
-    expect(commandCenter).toContain('navigate("/integrations")');
-    expect(commandCenter).toContain('navigate("/owner/connector-catalog")');
     expect(settings).toContain('title="مركز الربط والتكامل"');
     expect(settings).toContain('navigate("/integrations")');
     expect(settings).toContain('navigate("/owner/connector-catalog")');
+    expect(commandCenter).not.toContain('navigate("/integrations")');
+    expect(commandCenter).not.toContain('navigate("/owner/connector-catalog")');
+    expect(commandCenter).toContain("لا تعرض نقطة بيع أو مخزون أو محاسبة أو تشغيل يومي لمؤسسة");
   });
 
   it("lands only the explicit platform owner on the canonical command surface", () => {
@@ -45,31 +46,23 @@ describe("integration control surface wiring", () => {
     expect(loginPage).not.toContain("onLogin('platform_owner', '/command')");
   });
 
-  it("collects the owner operations in the command surface without bypassing route guards", () => {
+  it("collects only platform-owner operations in the command surface without bypassing route guards", () => {
     const destinations = [
-      "/hub",
-      "/workspace",
-      "/tasks",
-      "/retail/operations",
-      "/integrations",
-      "/owner/connect-source",
-      "/owner/operational-events",
-      "/owner/connector-catalog",
-      "/settings",
-      "/admin/command-center",
+      "/admin/platform",
+      "/admin/modules",
+      "/admin/subscription-control",
       "/admin/platform-monitor",
       "/admin/readiness-overview",
-      "/admin/platform",
       "/admin/source-manager",
-      "/admin/agent-console",
-      "/settings/ai-providers",
-      "/sectors/audit-readiness",
-      "/reports",
-      "/live",
+      "/admin/activity-log",
     ];
 
-    expect(commandCenter).toContain('id="unified-platform-entry"');
-    expect(commandCenter).toContain("لا توجد منصة أو قاعدة أو رابط موازٍ");
+    expect(commandCenter).toContain("const ownerDestinations");
+    expect(commandCenter).toContain("نطاق مالك المنصة فقط");
+    expect(commandCenter).toContain("onClick={() => navigate(item.path)}");
+    expect(commandCenter).toContain("ولا يحوّل جلسة المالك إلى جلسة مستأجر");
+    expect(commandCenter).not.toContain('path: "/retail/operations"');
+    expect(commandCenter).not.toContain('path: "/owner/connector-catalog"');
     for (const destination of destinations) {
       expect(commandCenter).toContain(`path: "${destination}"`);
     }

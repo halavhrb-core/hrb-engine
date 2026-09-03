@@ -16,6 +16,19 @@ await build({
   packages: "external",
 });
 
+// Camera recovery is deliberately a second edge-local executable. It processes
+// NVR/video exports on the customer device and writes metadata-only observations
+// into the Smart Edge export-folder channel; raw media is never bundled/uploaded.
+await build({
+  entryPoints: ["server/smartEdge/cameraRecovery.ts"],
+  outfile: `${outputDir}/hrb-camera-recovery.mjs`,
+  bundle: true,
+  format: "esm",
+  platform: "node",
+  target: "node20",
+  packages: "external",
+});
+
 await writeFile(`${outputDir}/package.json`, JSON.stringify({
   name: "@hrb/smart-edge",
   private: true,

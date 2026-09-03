@@ -12,7 +12,7 @@ const capabilities = [
   {
     icon: ScanLine,
     title: "تعرف على الصنف بالباركود",
-    description: "كاميرا الجوال أو قارئ Bluetooth/USB أو الإدخال اليدوي، ثم مطابقة الصنف قبل إضافته للسلة.",
+    description: "كاميرا الجوال أو قارئ USB / Bluetooth أو الإدخال اليدوي، ثم مطابقة الصنف قبل إضافته للسلة.",
     href: "/retail/pos",
     action: "بدء المسح",
   },

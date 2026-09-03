@@ -115,7 +115,7 @@ export const retailVisualControlRouter = router({
 
   postEmergencySale: admittedTenantProcedure.input(z.object({
     saleRef: z.string().trim().min(8).max(128), branchId: z.number().int().positive(), warehouseId: z.number().int().positive().optional(),
-    cashDrawerRef: z.string().trim().min(2).max(96), sourceKind: z.enum(["MOBILE_CAMERA","BLUETOOTH_SCANNER","MANUAL"]),
+    cashDrawerRef: z.string().trim().min(2).max(96), sourceKind: z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"]),
     paymentMethod: z.enum(["CASH","MADA","CARD","OTHER"]), occurredAt: z.string().datetime().optional(), evidenceHash: hash64.optional(),
     lines: z.array(z.object({ sector: z.enum(saleSectors), itemId: z.number().int().positive(), quantity: z.number().positive().max(10000) })).min(1).max(200),
   })).mutation(async ({ ctx, input }) => {

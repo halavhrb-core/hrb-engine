@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Camera, CameraOff, Keyboard, ScanLine } from "lucide-react";
 
-export type BarcodeSource = "MOBILE_CAMERA" | "BLUETOOTH_SCANNER" | "MANUAL";
+// USB and Bluetooth barcode readers commonly behave as a keyboard wedge.  This
+// name is hardware-neutral and avoids recording a wired scanner as Bluetooth.
+export type BarcodeSource = "MOBILE_CAMERA" | "KEYBOARD_WEDGE_SCANNER" | "MANUAL";
 
 type BarcodeDetectorLike = {
   detect: (source: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
@@ -23,6 +25,7 @@ export default function BarcodeScanner({ onScan, label, placeholder }: Props) {
   const streamRef = useRef<MediaStream | null>(null);
   const frameRef = useRef<number | null>(null);
   const lastScanRef = useRef<{ code: string; at: number } | null>(null);
+  const keyBurstRef = useRef({ startedAt: 0, lastAt: 0, count: 0 });
 
   const stopCamera = () => {
     if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
@@ -57,8 +60,23 @@ export default function BarcodeScanner({ onScan, label, placeholder }: Props) {
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    const now = Date.now();
+    if (event.key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const burst = keyBurstRef.current;
+      if (!burst.lastAt || now - burst.lastAt > 100) {
+        keyBurstRef.current = { startedAt: now, lastAt: now, count: 1 };
+      } else {
+        keyBurstRef.current = { ...burst, lastAt: now, count: burst.count + 1 };
+      }
+      return;
+    }
     if (event.key !== "Enter" || !manualCode.trim()) return;
-    emit(manualCode, "BLUETOOTH_SCANNER");
+    const burst = keyBurstRef.current;
+    // A scanner emits a compact sequence followed by Enter.  This preserves an
+    // auditable distinction while a visible Add button remains manual by design.
+    const looksLikeKeyboardWedge = burst.count >= 5 && now - burst.lastAt <= 150 && now - burst.startedAt <= 1500;
+    emit(manualCode, looksLikeKeyboardWedge ? "KEYBOARD_WEDGE_SCANNER" : "MANUAL");
+    keyBurstRef.current = { startedAt: 0, lastAt: 0, count: 0 };
     setManualCode("");
   };
 
@@ -185,7 +203,7 @@ export default function BarcodeScanner({ onScan, label, placeholder }: Props) {
             value={manualCode}
             onChange={event => setManualCode(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={placeholder || "باركود / SKU أو قارئ Bluetooth/USB"}
+            placeholder={placeholder || "باركود / SKU أو قارئ USB / Bluetooth"}
             inputMode="text"
             autoComplete="off"
             className="min-h-11 w-full rounded-xl border border-slate-200 bg-white pr-9 pl-3 text-sm outline-none focus:ring-2 focus:ring-slate-400"
@@ -202,7 +220,7 @@ export default function BarcodeScanner({ onScan, label, placeholder }: Props) {
       </div>
 
       <p className="mt-2 text-[11px] leading-5 text-slate-500">
-        كاميرا الجوال لا ترفع صورة الباركود إلى HRB؛ ترسل الرمز المقروء فقط. قارئ Bluetooth/USB يعمل كلوحة مفاتيح ويُسجل كمصدر مسح مستقل.
+        كاميرا الجوال لا ترفع صورة الباركود إلى HRB؛ ترسل الرمز المقروء فقط. قارئ USB أو Bluetooth يعمل كلوحة مفاتيح ويُسجل كمصدر مسح مستقل عن الإدخال اليدوي.
       </p>
     </div>
   );

@@ -39,11 +39,13 @@ describe("HRB Pocket POS continuity contract", () => {
   });
 
   it("records how the barcode was acquired instead of labelling every scan as camera", () => {
-    expect(scanner).toContain('"MOBILE_CAMERA" | "BLUETOOTH_SCANNER" | "MANUAL"');
-    expect(scanner).toContain('emit(manualCode, "BLUETOOTH_SCANNER")');
+    expect(scanner).toContain('"MOBILE_CAMERA" | "KEYBOARD_WEDGE_SCANNER" | "MANUAL"');
+    expect(scanner).toContain('looksLikeKeyboardWedge');
+    expect(scanner).toContain('"KEYBOARD_WEDGE_SCANNER"');
     expect(scanner).toContain('emit(manualCode, "MANUAL")');
     expect(scanner).toContain('emit(code, "MOBILE_CAMERA")');
     expect(pos).toContain("sourceKind,");
+    expect(visualControl).toContain('z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"])');
   });
 
   it("keeps checkout server-authoritative and idempotent", () => {

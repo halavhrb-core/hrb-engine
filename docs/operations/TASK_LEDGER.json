@@ -1,7 +1,54 @@
 {
   "version": 1,
-  "updated_at": "2026-09-02T07:00:03.398Z",
+  "updated_at": "2026-09-03T15:25:00.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-RETAIL-POS-DEVICE-PATH-20260903",
+      "parent_task_id": "HRB-SUPERMARKET-OPERATIONAL-CLOSURE-20260828",
+      "objective": "Correct canonical Pocket POS scanner provenance for USB/Bluetooth keyboard-wedge readers and document a safe single-path setup for owner-supplied POS hardware.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "a40c1f9fe8d66e9ac88d3c38ccb975a243aea66a",
+      "assigned_executor": "Manus local verification",
+      "status": "COMPLETED_LOCAL_PUSH_PENDING",
+      "approval_state": "OWNER_DIRECT_IMPLEMENTATION_REQUEST_2026-09-03",
+      "idempotency_key": "hrb-retail-pos-device-path-20260903",
+      "created_at": "2026-09-03T15:00:00.000Z",
+      "updated_at": "2026-09-03T15:25:00.000Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Restored the latest canonical branch and confirmed preceding retail and connector work remains in its history.",
+        "Corrected source attribution: rapid USB/Bluetooth keyboard-wedge input is recorded as KEYBOARD_WEDGE_SCANNER, camera as MOBILE_CAMERA, and visible-button entry as MANUAL.",
+        "Confirmed the single Pocket POS route retains server-authoritative tenant, branch, warehouse, drawer, stock-lock and idempotency checks.",
+        "Provisioned local PostgreSQL 16.15; migrations through 0058 applied and the full synthetic suite passed 778/778. TypeScript and production build passed.",
+        "Recorded device setup for the supplied Dell workstation, barcode reader and PROPOS PP9000EU without connecting any physical device or real source."
+      ],
+      "remaining_steps": [
+        "Owner or authorized local technician must install the vendor printer driver and perform non-business scanner and printer test pages on the Dell.",
+        "The canonical production path must produce an independent deployed-SHA receipt before public deployment parity is claimed."
+      ],
+      "blockers": [
+        "No physical-device access or vendor driver execution is available in this sandbox.",
+        "The public hrb.it.com asset fingerprint differs from the local canonical build, so deployed-SHA parity is unproven."
+      ],
+      "gate_results": {
+        "canonical_source_history": "PASS",
+        "usb_keyboard_wedge_provenance": "PASS",
+        "pocket_pos_server_authority": "PASS",
+        "postgresql_16_15_migrations_through_0058": "PASS",
+        "synthetic_full_tests": "PASS_778_OF_778",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "public_deployed_sha_parity": "UNPROVEN",
+        "physical_device_connection": "NOT_EXECUTED",
+        "real_data_reads": 0,
+        "real_data_writes": 0
+      },
+      "evidence_links": [
+        "docs/operations/evidence/RETAIL_POS_DEVICE_SETUP_20260903.md",
+        "https://propos.com.sa/en/products/receipt-printers/11-propos-pp9000eu"
+      ]
+    },
     {
       "task_id": "HRB-ROLE-AWARE-AUTHORITY-DEPLOY-20260902",
       "parent_task_id": "HRB-PRODUCTION-PUBLICATION-20260901",

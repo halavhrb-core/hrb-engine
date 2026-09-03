@@ -46,6 +46,17 @@
 
 # Current state
 
+## Retail device path and canonical-source check — 2026-09-03
+
+- The canonical branch was restored fresh at `a40c1f9fe8d66e9ac88d3c38ccb975a243aea66a` and contains the earlier operational-event, retail-controls and optional-connector catalog commits as ancestors. No parallel repository, branch, tenant database or POS writer was created.
+- Owner-supplied equipment photos identify a Dell POS workstation, a USB barcode-reader form factor, and `PROPOS PP9000EU` receipt printer hardware. The official product page lists 80 mm thermal paper, USB/Ethernet variants and 250 mm/s print speed; physical installation, driver installation and printing were not performed from this environment.
+- The canonical Pocket POS scanner now records a rapid keyboard-wedge scan as `KEYBOARD_WEDGE_SCANNER`, rather than incorrectly describing every wired reader as Bluetooth or recording manual Enter input as a scanner. Phone camera scanning remains `MOBILE_CAMERA`; visible-button entry remains `MANUAL`.
+- The platform-owner `/command` screen remains the existing single canonical control surface. Its current integration contract requires its unified navigation entry; no parallel owner console, retail route or database was added. The role and tenant guards remain server-authoritative.
+- Fresh local PostgreSQL 16.15 provisioning applied migrations through `0058` and found 186 public tables. The full current PostgreSQL suite passed `778/778`; TypeScript and production build passed. The temporary local test database is pending teardown after the source commit.
+- Public `https://hrb.it.com/` returned the landing page, but its served JS asset name (`index-CSTjHPvk.js`) did not match the local build of the canonical source at this time (`index-BIMyyucF.js`). It is therefore **availability evidence only**, not deployed-SHA parity. No production, HRB705, SSH, n8n, live POS, camera, printer, or real business data was accessed.
+- Evidence: `docs/operations/evidence/RETAIL_POS_DEVICE_SETUP_20260903.md`.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `EXTERNAL_CONNECTOR_READS=0`; `PRODUCTION_DEPLOYMENT=0`.
+
 ## Zero-touch visual operations — 2026-08-28
 
 - Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.

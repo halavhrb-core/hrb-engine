@@ -2,17 +2,28 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  CloudOff,
   ExternalLink,
   Minus,
   MonitorSmartphone,
   Plus,
   ReceiptText,
+  RefreshCw,
   ShoppingCart,
   Trash2,
   Wifi,
 } from "lucide-react";
 import BarcodeScanner, { type BarcodeSource } from "@/components/BarcodeScanner";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import {
+  emergencySaleQueueKey,
+  enqueueEmergencySale,
+  queuedSaleForRetry,
+  readEmergencySaleQueue,
+  replaceEmergencySaleQueue,
+  type QueuedEmergencySale,
+} from "@/lib/emergencySaleQueue";
 
 type PaymentMethod = "CASH" | "MADA" | "CARD" | "OTHER";
 
@@ -183,6 +194,7 @@ export default function POSCashier() {
   const params = new URLSearchParams(window.location.search);
   const customerSaleRef = params.get("customerDisplay");
 
+  const { user } = useAuth();
   const workspace = trpc.retailOperationalControls.myWorkspace.useQuery(undefined, {
     enabled: !customerSaleRef,
     retry: 1,
@@ -201,6 +213,8 @@ export default function POSCashier() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("MADA");
   const [sourceKind, setSourceKind] = useState<BarcodeSource>("MOBILE_CAMERA");
   const [notice, setNotice] = useState("");
+  const [isOnline, setIsOnline] = useState(() => typeof navigator === "undefined" || navigator.onLine);
+  const [pendingSales, setPendingSales] = useState<QueuedEmergencySale[]>([]);
   const [lastReceipt, setLastReceipt] = useState<{
     receipt: string;
     total: number;
@@ -223,6 +237,14 @@ export default function POSCashier() {
     },
   );
   const postSale = trpc.retailOperationalControls.closureAutomation.visual.postEmergencySale.useMutation();
+  const tenantId = String((user as { tenantId?: string } | null)?.tenantId ?? "").trim();
+  const userId = Number((user as { id?: number } | null)?.id ?? 0);
+  const pendingSalesKey = useMemo(
+    () => tenantId && userId > 0 && branchId && cashDrawerRef
+      ? emergencySaleQueueKey({ tenantId, userId, branchId, cashDrawerRef })
+      : null,
+    [branchId, cashDrawerRef, tenantId, userId],
+  );
   const recent = trpc.retailOperationalControls.closureAutomation.visual.recentEmergencySales.useQuery(
     {
       branchId: branchId || 1,
@@ -249,6 +271,23 @@ export default function POSCashier() {
     ) / 100;
     return { total, vat };
   }, [cart]);
+
+  useEffect(() => {
+    if (!pendingSalesKey || customerSaleRef) return;
+    setPendingSales(readEmergencySaleQueue(window.localStorage, pendingSalesKey));
+  }, [customerSaleRef, pendingSalesKey]);
+
+  useEffect(() => {
+    if (customerSaleRef) return;
+    const markOnline = () => setIsOnline(true);
+    const markOffline = () => setIsOnline(false);
+    window.addEventListener("online", markOnline);
+    window.addEventListener("offline", markOffline);
+    return () => {
+      window.removeEventListener("online", markOnline);
+      window.removeEventListener("offline", markOffline);
+    };
+  }, [customerSaleRef]);
 
   useEffect(() => {
     if (!branchId || !cashDrawerRef || customerSaleRef) return;
@@ -379,6 +418,70 @@ export default function POSCashier() {
     if (!opened) setInlineCustomerView(true);
   };
 
+  const queueCurrentSale = (completedSaleRef: string, message: string) => {
+    if (!pendingSalesKey || !tenantId || !userId || !branchId || !cashDrawerRef || cart.length === 0) return false;
+    const queuedAt = new Date().toISOString();
+    const queued = enqueueEmergencySale(window.localStorage, {
+      version: 1,
+      saleRef: completedSaleRef,
+      tenantId,
+      userId,
+      branchId,
+      warehouseId,
+      cashDrawerRef,
+      sourceKind,
+      paymentMethod,
+      lines: cart.map(line => ({ sector: line.sector, itemId: line.id, quantity: line.quantity })),
+      occurredAt: queuedAt,
+      queuedAt,
+      attemptCount: 0,
+      lastError: message,
+    });
+    setPendingSales(queued);
+    safeRemove(privateCartKey(completedSaleRef));
+    safeRemove(customerCartKey(completedSaleRef));
+    safeRemove(activeCartKey(branchId, cashDrawerRef));
+    setCart([]);
+    setScanCode("");
+    processedCode.current = "";
+    setSaleRef(newSaleRef());
+    setLastReceipt(null);
+    return true;
+  };
+
+  const syncPendingSales = async () => {
+    if (!pendingSalesKey || pendingSales.length === 0) return;
+    if (!isOnline) {
+      setNotice("لا توجد شبكة الآن. تبقى العمليات المؤقتة محفوظة على هذا الجهاز.");
+      return;
+    }
+    const remaining: QueuedEmergencySale[] = [];
+    let completed = 0;
+    for (const queued of pendingSales) {
+      try {
+        await postSale.mutateAsync({
+          saleRef: queued.saleRef,
+          branchId: queued.branchId,
+          warehouseId: queued.warehouseId,
+          cashDrawerRef: queued.cashDrawerRef,
+          sourceKind: queued.sourceKind,
+          paymentMethod: queued.paymentMethod,
+          occurredAt: queued.occurredAt,
+          lines: queued.lines,
+        });
+        completed += 1;
+      } catch (error: any) {
+        remaining.push(queuedSaleForRetry(queued, String(error?.message ?? "SYNC_RETRY_REQUIRED")));
+      }
+    }
+    replaceEmergencySaleQueue(window.localStorage, pendingSalesKey, remaining);
+    setPendingSales(remaining);
+    setNotice(completed > 0
+      ? `تمت مزامنة ${completed} عملية مؤقتة. ${remaining.length ? `${remaining.length} تنتظر مراجعة أو اتصالاً لاحقاً.` : ""}`
+      : "لم تُعتمد أي عملية مؤقتة بعد. تحقّق من الشبكة والصلاحية والمخزون ثم أعد المحاولة.");
+    if (completed > 0) void recent.refetch();
+  };
+
   const completeSale = async () => {
     if (!branchId || !cashDrawerRef || cart.length === 0) return;
     setNotice("");
@@ -422,11 +525,14 @@ export default function POSCashier() {
       );
       void recent.refetch();
     } catch (error: any) {
-      setNotice(
-        error?.message?.includes("INSUFFICIENT_STOCK")
-          ? "تغيّر المخزون قبل الإتمام والكمية لم تعد كافية. أعد مسح الصنف."
-          : "لم يكتمل البيع ولم تُعتمد العملية. السلة محفوظة محلياً، ونفس مرجع العملية يمنع الخصم المكرر عند إعادة المحاولة.",
-      );
+      if (error?.message?.includes("INSUFFICIENT_STOCK")) {
+        setNotice("تغيّر المخزون قبل الإتمام والكمية لم تعد كافية. أعد مسح الصنف.");
+        return;
+      }
+      const queued = queueCurrentSale(completedSaleRef, String(error?.message ?? "SALE_POST_UNAVAILABLE"));
+      setNotice(queued
+        ? "حُفظت العملية مؤقتاً على هذا الجهاز ولم يخصم HRB المخزون بعد. بعد عودة الشبكة اضغط «مزامنة العمليات المؤقتة»؛ يعيد الخادم التحقق من الصلاحية والمخزون ويمنع تكرار الخصم بالمرجع نفسه."
+        : "لم يكتمل البيع ولم تُعتمد العملية. السلة محفوظة محلياً؛ تحقق من الاتصال والصلاحية ثم أعد المحاولة بنفس المرجع.");
     }
   };
 
@@ -469,6 +575,10 @@ export default function POSCashier() {
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-0">
+            <div className={`inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-bold ${isOnline ? "bg-emerald-400/15 text-emerald-100" : "bg-amber-300/15 text-amber-100"}`}>
+              {isOnline ? <Wifi className="h-4 w-4" /> : <CloudOff className="h-4 w-4" />}
+              {isOnline ? "متصل" : "طوارئ دون اتصال"}
+            </div>
             <button
               type="button"
               onClick={openCustomerDisplay}
@@ -637,8 +747,24 @@ export default function POSCashier() {
 
             <div className="mt-3 flex items-start gap-2 rounded-xl bg-amber-50 p-3 text-xs leading-5 text-amber-900">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-              لا تعتبر العملية مكتملة إلا بعد ظهور رقم الإيصال. عند انقطاع الاتصال تبقى السلة على هذا الجهاز ويمنع مرجع العملية الخصم المكرر.
+              لا تعتبر العملية مكتملة إلا بعد ظهور رقم الإيصال. عند انقطاع الاتصال يمكن حفظ العملية مؤقتاً على هذا الجهاز فقط؛ لا يخصم HRB المخزون قبل المزامنة والمراجعة الخادمية.
             </div>
+
+            {pendingSales.length > 0 ? (
+              <div className="mt-3 rounded-xl border border-blue-200 bg-blue-50 p-3 text-sm text-blue-950">
+                <p className="font-black">{pendingSales.length} عملية مؤقتة تنتظر المزامنة</p>
+                <p className="mt-1 text-xs leading-5">لا تظهر هذه العمليات كبيع مثبت ولا تُطبع كفاتورة نظامية حتى يعيد الخادم التحقق منها.</p>
+                <button
+                  type="button"
+                  disabled={!isOnline || postSale.isPending}
+                  onClick={() => void syncPendingSales()}
+                  className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-blue-700 px-3 text-xs font-black text-white disabled:opacity-50"
+                >
+                  <RefreshCw className={postSale.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} />
+                  مزامنة العمليات المؤقتة
+                </button>
+              </div>
+            ) : null}
           </div>
         </div>
       </div>

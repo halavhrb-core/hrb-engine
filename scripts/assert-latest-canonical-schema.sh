@@ -81,8 +81,9 @@ assert_eq LOYALTY_LEDGER_APPEND_ONLY 1 "select count(*) from pg_trigger where no
 assert_eq SUPPORT_BRIDGE_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('support_devices','support_cases','support_sessions','support_actions','support_signals');"
 assert_eq SUPPORT_SESSION_CAPABILITIES 2 "select count(*) from pg_constraint where conname in ('support_sessions_requested_caps_chk','support_sessions_approved_caps_chk');"
 
-# 0058: emergency mobile POS and evidence-gated retrospective camera inventory recovery.
+# 0058-0059: emergency mobile POS, retrospective camera inventory recovery, and canonical keyboard-wedge provenance.
 assert_eq EMERGENCY_POS_RETRO_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('retail_emergency_sales','retail_emergency_sale_lines','retail_retro_recovery_runs','retail_retro_camera_observations','retail_camera_edge_bindings');"
 assert_eq EMERGENCY_POS_RETRO_CONSTRAINTS 3 "select count(*) from pg_constraint where conname in ('retail_emergency_sales_ref_uq','retail_retro_recovery_window_ck','retail_retro_observation_uq');"
+assert_eq EMERGENCY_POS_SOURCE_KIND_CONSTRAINT 1 "select count(*) from pg_constraint where conname='retail_emergency_sales_source_kind_chk';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0058\n'
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nLATEST_SCHEMA_THROUGH=0059\n'

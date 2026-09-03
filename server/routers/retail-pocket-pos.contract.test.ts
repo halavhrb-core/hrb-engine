@@ -18,6 +18,10 @@ const visualControl = readFileSync(
   resolve(__dirname, "./retailVisualControl.ts"),
   "utf8",
 );
+const emergencyMigration = readFileSync(
+  resolve(__dirname, "../../drizzle/0059_retail_emergency_keyboard_wedge.sql"),
+  "utf8",
+);
 
 describe("HRB Pocket POS continuity contract", () => {
   it("keeps the mobile fallback discoverable from the retail workspace", () => {
@@ -48,11 +52,23 @@ describe("HRB Pocket POS continuity contract", () => {
     expect(visualControl).toContain('z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"])');
   });
 
+  it("queues only failed sales locally and replays them with the original idempotency reference", () => {
+    expect(pos).toContain("emergencySaleQueueKey");
+    expect(pos).toContain("enqueueEmergencySale");
+    expect(pos).toContain("syncPendingSales");
+    expect(pos).toContain("مزامنة العمليات المؤقتة");
+    expect(pos).toContain("لم يخصم HRB المخزون بعد");
+    expect(pos).toContain("saleRef: queued.saleRef");
+    expect(pos).toContain("tenantId && userId > 0 && branchId && cashDrawerRef");
+  });
+
   it("keeps checkout server-authoritative and idempotent", () => {
     expect(visualControl).toContain("FOR UPDATE");
     expect(visualControl).toContain("ON CONFLICT (tenant_id,sale_ref) DO NOTHING");
     expect(visualControl).toContain("INSUFFICIENT_STOCK");
     expect(visualControl).toContain("OPERATIONAL_RECEIPT_ONLY");
     expect(visualControl).toContain("retail_emergency_sale_lines");
+    expect(emergencyMigration).toContain("KEYBOARD_WEDGE_SCANNER");
+    expect(emergencyMigration).toContain("BLUETOOTH_SCANNER");
   });
 });

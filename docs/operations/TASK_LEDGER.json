@@ -1,7 +1,53 @@
 {
   "version": 1,
-  "updated_at": "2026-09-03T15:25:00.000Z",
+  "updated_at": "2026-09-03T16:10:00.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-EMERGENCY-MOBILE-POS-CONTINUITY-20260903",
+      "parent_task_id": "HRB-SUPERMARKET-OPERATIONAL-CLOSURE-20260828",
+      "objective": "Provide one tenant- and scope-bound mobile/browser cashier continuity path when a POS workstation or peripheral fails, with local pending-sale replay and no parallel POS authority.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "6ca7ce0ef31117fde117cf268693f4c35f1262a1",
+      "assigned_executor": "Manus local verification",
+      "status": "COMPLETED_LOCAL_PUSH_PENDING",
+      "approval_state": "OWNER_DIRECT_IMPLEMENTATION_REQUEST_2026-09-03",
+      "idempotency_key": "hrb-emergency-mobile-pos-continuity-20260903",
+      "created_at": "2026-09-03T16:00:00.000Z",
+      "updated_at": "2026-09-03T16:10:00.000Z",
+      "progress_percent": 100,
+      "completed_steps": [
+        "Added an isolated browser-local pending-sale queue keyed by tenant, signed-in user, branch and cash drawer.",
+        "Retained saleRef during a cashier-selected retry, preserving server-side idempotency and stock locking.",
+        "Added canonical KEYBOARD_WEDGE_SCANNER migration support while keeping legacy Bluetooth provenance valid.",
+        "Proved focused queue, Pocket POS, migration-gate and PostgreSQL source-kind checks; full synthetic PostgreSQL suite passed 785/785, TypeScript and production build passed."
+      ],
+      "remaining_steps": [
+        "A business owner or authorized technician must perform non-business scanner and printer test pages on the actual Dell/POS hardware.",
+        "Production deployment must independently prove deployed SHA parity before the public device path is claimed live."
+      ],
+      "blockers": [
+        "No physical device, printer driver, point-of-sale account, production, HRB705 or remote-desktop credential was accessed in this task.",
+        "A full new sale cannot be started without network lookup unless the product is already present in the current cart; HRB deliberately does not create an offline inventory authority."
+      ],
+      "gate_results": {
+        "single_canonical_pos_path": "PASS",
+        "local_pending_sale_isolation": "PASS",
+        "sale_ref_replay_protection": "PASS",
+        "keyboard_wedge_postgresql_constraint": "PASS",
+        "focused_tests": "PASS_18_OF_18",
+        "synthetic_postgresql_full_tests": "PASS_785_OF_785",
+        "typecheck": "PASS",
+        "production_build": "PASS",
+        "physical_device_connection": "NOT_EXECUTED",
+        "production_deployed_sha_parity": "UNPROVEN",
+        "real_data_reads": 0,
+        "real_data_writes": 0
+      },
+      "evidence_links": [
+        "docs/operations/evidence/EMERGENCY_MOBILE_POS_CONTINUITY_20260903.md"
+      ]
+    },
     {
       "task_id": "HRB-RETAIL-POS-DEVICE-PATH-20260903",
       "parent_task_id": "HRB-SUPERMARKET-OPERATIONAL-CLOSURE-20260828",

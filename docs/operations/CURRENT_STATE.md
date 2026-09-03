@@ -57,6 +57,16 @@
 - Evidence: `docs/operations/evidence/RETAIL_POS_DEVICE_SETUP_20260903.md`.
 - `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `EXTERNAL_CONNECTOR_READS=0`; `PRODUCTION_DEPLOYMENT=0`.
 
+## Emergency mobile POS continuity — 2026-09-03
+
+- Closed the documented continuity gap in canonical Pocket POS: a failed checkout can now be stored as a local pending sale, bounded to the tenant, signed-in user, branch and cash drawer. The original `saleRef` is retained when the cashier later selects synchronization, so the server-side unique key and transaction prevent duplicate stock deduction.
+- Deferred operations are not sales until the server accepts them. HRB never deducts stock, posts a financial journal, creates a fiscal invoice, opens a cash drawer or executes a payment from local pending state. The active cashier scope, branch, drawer, stock and idempotency checks all run again at synchronization.
+- The migration reconciles `KEYBOARD_WEDGE_SCANNER` for USB or Bluetooth readers with the existing legacy `BLUETOOTH_SCANNER` provenance. A direct PostgreSQL test proved acceptance of both allowed sources and rejection of an arbitrary source kind.
+- The mobile/browser route remains `/retail/pos`; the browser service worker caches application shell only and does not cache API, authentication or business data. This supports device-failure continuity after the page is opened, without creating an offline inventory authority or a parallel POS database.
+- Local validation: focused emergency queue/Pocket POS/migration gate tests `18/18 PASS`; full PostgreSQL 16.15 synthetic suite `785/785 PASS`; TypeScript and production build passed. No device, printer, remote-desktop account, HRB705, production, camera, customer, inventory, POS or financial data was accessed.
+- Evidence: `docs/operations/evidence/EMERGENCY_MOBILE_POS_CONTINUITY_20260903.md`.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `PHYSICAL_DEVICE_CONNECTIONS=0`; `PRODUCTION_DEPLOYMENT=0`.
+
 ## Zero-touch visual operations — 2026-08-28
 
 - Added metadata-only camera/POS/inventory correlation in migration `0054` and `retailClosureAutomation.visual`.

@@ -117,16 +117,19 @@ VITE_GOOGLE_MAPS_BROWSER_KEY="$MAP_BROWSER_KEY" "$PNPM_BIN" build
 test -f dist/index.js
 test -d dist/public
 test -f dist/smart-edge/hrb-smart-edge.mjs
+test -f dist/smart-edge/hrb-camera-recovery.mjs
 test -f dist/smart-edge/package.json
 BUILD_FINISHED_MS="$(date +%s%3N)"
 BUILD_DURATION_MS="$((BUILD_FINISHED_MS - BUILD_STARTED_MS))"
 SERVER_BUNDLE_BYTES="$(stat -c%s dist/index.js)"
 SERVER_BUNDLE_SHA256="$(sha256sum dist/index.js | awk '{print $1}')"
 SMART_EDGE_BUNDLE_SHA256="$(sha256sum dist/smart-edge/hrb-smart-edge.mjs | awk '{print $1}')"
+CAMERA_RECOVERY_BUNDLE_SHA256="$(sha256sum dist/smart-edge/hrb-camera-recovery.mjs | awk '{print $1}')"
 echo "BUILD_DURATION_MS=$BUILD_DURATION_MS"
 echo "SERVER_BUNDLE_BYTES=$SERVER_BUNDLE_BYTES"
 echo "SERVER_BUNDLE_SHA256=$SERVER_BUNDLE_SHA256"
 echo "SMART_EDGE_BUNDLE_SHA256=$SMART_EDGE_BUNDLE_SHA256"
+echo "CAMERA_RECOVERY_BUNDLE_SHA256=$CAMERA_RECOVERY_BUNDLE_SHA256"
 
 chmod a+rx "$RELEASE"
 chmod -R a+rX dist node_modules
@@ -134,6 +137,7 @@ RUNTIME_USER="$(systemctl show hrb-platform -p User --value 2>/dev/null || true)
 [ -n "$RUNTIME_USER" ] || RUNTIME_USER=root
 runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/index.js" || { echo 'FAIL=RUNTIME_ARTIFACT_NOT_READABLE'; exit 66; }
 runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/smart-edge/hrb-smart-edge.mjs" || { echo 'FAIL=SMART_EDGE_ARTIFACT_NOT_READABLE'; exit 66; }
+runuser -u "$RUNTIME_USER" -- test -r "$RELEASE/dist/smart-edge/hrb-camera-recovery.mjs" || { echo 'FAIL=CAMERA_RECOVERY_ARTIFACT_NOT_READABLE'; exit 66; }
 echo 'RUNTIME_ARTIFACT_PERMISSIONS=PASS'
 echo 'BUILD=PASS'
 

@@ -28,7 +28,7 @@ import {
 } from "./contracts";
 
 type SourceBase = {
-  kind: "EXPORT_FOLDER" | "POSTGRESQL_READ_ONLY";
+  kind: "EXPORT_FOLDER" | "NVR_EXPORT" | "POSTGRESQL_READ_ONLY";
   sourceFingerprint: string;
   entityType?: string;
   externalIdField?: string;
@@ -36,7 +36,7 @@ type SourceBase = {
 };
 
 type ExportFolderSource = SourceBase & {
-  kind: "EXPORT_FOLDER";
+  kind: "EXPORT_FOLDER" | "NVR_EXPORT";
   directory: string;
   extensions?: string[];
 };
@@ -197,12 +197,12 @@ async function loadConfig(configPath: string): Promise<AgentConfig> {
     queuePath,
     pollSeconds: Number(raw.pollSeconds ?? DEFAULT_POLL_SECONDS),
   };
-  if (source.kind === "EXPORT_FOLDER") {
+  if (source.kind === "EXPORT_FOLDER" || source.kind === "NVR_EXPORT") {
     return {
       ...common,
       source: {
         ...base,
-        kind: "EXPORT_FOLDER",
+        kind: source.kind,
         directory: path.resolve(
           requireString(source.directory, "source.directory"),
         ),
@@ -645,7 +645,7 @@ async function collectPostgresRecords(
 }
 
 async function collect(config: AgentConfig, state: QueueState) {
-  return config.source.kind === "EXPORT_FOLDER"
+  return config.source.kind === "EXPORT_FOLDER" || config.source.kind === "NVR_EXPORT"
     ? collectExportRecords(config.source, state)
     : collectPostgresRecords(config.source, state);
 }
@@ -791,7 +791,7 @@ async function main() {
   }
   if (command === "discover") {
     const result =
-      config.source.kind === "EXPORT_FOLDER"
+      (config.source.kind === "EXPORT_FOLDER" || config.source.kind === "NVR_EXPORT")
         ? await collectExportRecords(config.source, state)
         : { records: [], discoveries: [await discoverPostgres(config.source)] };
     console.log(JSON.stringify({ discoveries: result.discoveries }, null, 2));

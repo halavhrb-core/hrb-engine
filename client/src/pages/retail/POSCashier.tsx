@@ -59,6 +59,25 @@ type PersistedCart = {
   updatedAt: string;
 };
 
+function sectorLabel(value: string): string {
+  const labels: Record<string, string> = {
+    inventory: "المخزون",
+    grocery: "البقالة",
+    spare_parts: "قطع الغيار",
+  };
+  return labels[value] ?? "صنف مخزني";
+}
+
+function paymentMethodLabel(value: string): string {
+  const labels: Record<string, string> = {
+    MADA: "مدى",
+    CASH: "نقدي",
+    CARD: "بطاقة",
+    OTHER: "أخرى",
+  };
+  return labels[value] ?? "طريقة دفع مسجلة";
+}
+
 function newSaleRef() {
   const uuid = typeof crypto !== "undefined" && "randomUUID" in crypto
     ? crypto.randomUUID()
@@ -142,7 +161,7 @@ function CustomerCartMirror({ saleRef }: { saleRef: string }) {
       <section className="mx-auto max-w-3xl">
         <header className="flex items-center justify-between gap-4 border-b border-white/10 py-5">
           <div>
-            <p className="text-xs font-bold text-emerald-300">HRB Customer Display</p>
+            <p className="text-xs font-bold text-emerald-300">شاشة عميل HRB</p>
             <h1 className="mt-1 text-2xl font-black">سلتك الآن</h1>
           </div>
           <MonitorSmartphone className="h-8 w-8 text-emerald-300" />
@@ -585,13 +604,13 @@ export default function POSCashier() {
       <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-white shadow-sm">
         <header className="bg-emerald-950 p-5 text-white md:flex md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold text-emerald-200">HRB Pocket POS · نقطة بيع متنقلة</p>
+            <p className="text-xs font-bold text-emerald-200">نقطة بيع HRB بالجوال</p>
             <h1 className="mt-1 text-2xl font-black">الجوال بديل تشغيلي لنقطة البيع</h1>
             <p className="mt-2 text-xs leading-5 text-emerald-100">
               فرع {branchId} · صندوق {cashDrawerRef} · السلة تستمر بعد تحديث الصفحة
             </p>
             <p className="mt-2 max-w-2xl rounded-xl bg-white/10 px-3 py-2 text-xs leading-5 text-emerald-50">
-              عند تعطل الكمبيوتر: استخدم كاميرا الجوال لمسح الباركود. قارئ USB السلكي يحتاج كمبيوترًا بديلاً أو اتصالاً تم اختباره، والطباعة لا تبدأ إلا بعد ظهور رقم الإيصال.
+              عند تعطل الكمبيوتر: استخدم كاميرا الجوال لمسح الباركود. القارئ السلكي يحتاج كمبيوترًا بديلاً أو اتصالاً تم اختباره، والطباعة لا تبدأ إلا بعد ظهور رقم الإيصال.
             </p>
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2 md:mt-0">
@@ -624,7 +643,7 @@ export default function POSCashier() {
                 setNotice("جارٍ مطابقة الصنف…");
               }}
               label="تعرف على الصنف"
-              placeholder="باركود / SKU / قارئ USB أو Bluetooth"
+              placeholder="باركود أو رمز الصنف أو قارئ سلكي أو لاسلكي"
             />
 
             {lookup.isFetching ? (
@@ -647,7 +666,7 @@ export default function POSCashier() {
                     >
                       <span className="font-black">{match.name}</span>
                       <span className="mr-2 text-xs text-slate-500">
-                        {match.sector} · {match.sku_ref}
+                        {sectorLabel(String(match.sector))} · رمز الصنف: {match.sku_ref}
                       </span>
                     </button>
                   ))}
@@ -708,7 +727,7 @@ export default function POSCashier() {
                       <div>
                         <p className="font-bold text-slate-900">{line.name}</p>
                         <p className="mt-1 text-xs text-slate-500">
-                          {line.sku_ref} · {line.sellPrice.toFixed(2)} ر.س
+                          رمز الصنف: {line.sku_ref} · {line.sellPrice.toFixed(2)} ر.س
                         </p>
                       </div>
                       <button
@@ -758,7 +777,7 @@ export default function POSCashier() {
                   onClick={() => setPaymentMethod(method)}
                   className={`min-h-10 rounded-xl text-xs font-bold ${paymentMethod === method ? "bg-slate-950 text-white" : "border border-slate-200 bg-white"}`}
                 >
-                  {method === "MADA" ? "مدى" : method === "CASH" ? "نقدي" : method === "CARD" ? "بطاقة" : "أخرى"}
+                  {paymentMethodLabel(method)}
                 </button>
               ))}
             </div>
@@ -811,7 +830,7 @@ export default function POSCashier() {
               <div key={sale.sale_id} className="rounded-xl border border-slate-100 p-3">
                 <p className="text-xs font-bold text-slate-500">{sale.receipt_number}</p>
                 <p className="mt-1 font-black">{Number(sale.total).toFixed(2)} ر.س</p>
-                <p className="mt-1 text-[11px] text-slate-500">{sale.payment_method}</p>
+                <p className="mt-1 text-[11px] text-slate-500">{paymentMethodLabel(String(sale.payment_method))}</p>
               </div>
             ))}
           </div>

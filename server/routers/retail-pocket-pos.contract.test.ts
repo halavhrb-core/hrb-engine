@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
+const pos = readFileSync(
+  resolve(__dirname, "../../client/src/pages/retail/POSCashier.tsx"),
+  "utf8",
+);
+const scanner = readFileSync(
+  resolve(__dirname, "../../client/src/components/BarcodeScanner.tsx"),
+  "utf8",
+);
+const retailDashboard = readFileSync(
+  resolve(__dirname, "../../client/src/pages/retail/RetailDashboard.tsx"),
+  "utf8",
+);
+const visualControl = readFileSync(
+  resolve(__dirname, "./retailVisualControl.ts"),
+  "utf8",
+);
+
+describe("HRB Pocket POS continuity contract", () => {
+  it("keeps the mobile fallback discoverable from the retail workspace", () => {
+    expect(retailDashboard).toContain('to="/retail/pos"');
+    expect(retailDashboard).toContain("Pocket POS");
+    expect(retailDashboard).not.toMatch(/الجوري|0557598446|واتساب/i);
+  });
+
+  it("persists an unfinished cart and exposes a separate narrow customer display", () => {
+    expect(pos).toContain("hrb:pocket-pos:active");
+    expect(pos).toContain("hrb:pocket-pos:private");
+    expect(pos).toContain("hrb:pocket-pos:customer");
+    expect(pos).toContain("customerDisplay");
+    expect(pos).toContain("CustomerCartSnapshot");
+    expect(pos).toContain('name: line.name');
+    expect(pos).toContain('quantity: line.quantity');
+    expect(pos).toContain('sellPrice: line.sellPrice');
+    expect(pos).not.toMatch(/الجوري|0557598446|واتساب/i);
+  });
+
+  it("records how the barcode was acquired instead of labelling every scan as camera", () => {
+    expect(scanner).toContain('"MOBILE_CAMERA" | "BLUETOOTH_SCANNER" | "MANUAL"');
+    expect(scanner).toContain('emit(manualCode, "BLUETOOTH_SCANNER")');
+    expect(scanner).toContain('emit(manualCode, "MANUAL")');
+    expect(scanner).toContain('emit(code, "MOBILE_CAMERA")');
+    expect(pos).toContain("sourceKind,");
+  });
+
+  it("keeps checkout server-authoritative and idempotent", () => {
+    expect(visualControl).toContain("FOR UPDATE");
+    expect(visualControl).toContain("ON CONFLICT (tenant_id,sale_ref) DO NOTHING");
+    expect(visualControl).toContain("INSUFFICIENT_STOCK");
+    expect(visualControl).toContain("OPERATIONAL_RECEIPT_ONLY");
+    expect(visualControl).toContain("retail_emergency_sale_lines");
+  });
+});

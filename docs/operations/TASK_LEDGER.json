@@ -8,7 +8,7 @@
       "objective": "Correct canonical Pocket POS scanner provenance for USB/Bluetooth keyboard-wedge readers and document a safe single-path setup for owner-supplied POS hardware.",
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
-      "base_sha": "a40c1f9fe8d66e9ac88d3c38ccb975a243aea66a",
+      "base_sha": "2e8a1fe59ff33c69c468ddc57b63644cae7c8dd5",
       "assigned_executor": "Manus local verification",
       "status": "COMPLETED_LOCAL_PUSH_PENDING",
       "approval_state": "OWNER_DIRECT_IMPLEMENTATION_REQUEST_2026-09-03",

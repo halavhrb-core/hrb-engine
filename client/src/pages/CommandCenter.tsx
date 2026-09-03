@@ -4,6 +4,7 @@ import {
   Activity,
   AlertTriangle,
   BarChart3,
+  Bot,
   Building2,
   CheckCircle,
   FileText,
@@ -13,6 +14,7 @@ import {
   PlugZap,
   RefreshCw,
   Shield,
+  Sparkles,
 } from "lucide-react";
 
 const unifiedDestinations = [
@@ -32,6 +34,8 @@ const unifiedDestinations = [
   { label: "جاهزية المنصة", description: "قرار الجاهزية المثبت", icon: Shield, path: "/admin/readiness-overview" },
   { label: "بوابة المالك", description: "القرارات والتنفيذ المحكوم", icon: Shield, path: "/admin/platform" },
   { label: "مدير المصادر", description: "المصادر والإصدارات والأدلة", icon: FileText, path: "/admin/source-manager" },
+  { label: "وحدة الوكلاء", description: "الوكلاء المتخصصون", icon: Bot, path: "/admin/agent-console" },
+  { label: "مزودو الذكاء", description: "السياسات والتكلفة والتشغيل", icon: Sparkles, path: "/settings/ai-providers" },
   { label: "جاهزية التدقيق", description: "المحاسبة وسلسلة الأدلة", icon: Shield, path: "/sectors/audit-readiness" },
   { label: "التقارير", description: "مخرجات كل القطاعات", icon: BarChart3, path: "/reports" },
   { label: "العمليات الحية", description: "المتابعة التشغيلية", icon: Activity, path: "/live" },
@@ -212,9 +216,11 @@ export default function CommandCenter() {
             ))}
           </div>
 
-          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             <button onClick={() => navigate("/retail/pos")} className="rounded-xl bg-emerald-500/15 p-3 text-sm font-bold hover:bg-emerald-500/20">نقطة البيع</button>
             <button onClick={() => navigate("/retail/operations")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">تشغيل المتجر</button>
+            <button onClick={() => navigate("/integrations")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">مركز الربط</button>
+            <button onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">خيارات الموصلات</button>
             <button onClick={() => navigate("/sectors/audit-readiness")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">المراجعة اليومية</button>
             <button onClick={() => navigate("/reports")} className="rounded-xl bg-white/10 p-3 text-sm font-bold hover:bg-white/15">التقارير</button>
           </div>

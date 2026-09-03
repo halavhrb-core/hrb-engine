@@ -1,45 +1,11 @@
 // ════════════════════════════════════════════════════════════════════════════
 // Accounting
 //
-// Rewritten from a version that was structurally unable to work correctly. The
-// defects, all recorded in release-evidence/SQL_INJECTION_ACCOUNTING.md:
-//
-//   1. SQL was assembled by string concatenation and run through sql.raw,
-//      bypassing bound parameters entirely. Seven call sites interpolated client
-//      input directly into query text, including
-//        `... AND type='${input.type}'`  and
-//        `... description LIKE '%${input.search}%'`
-//      Any authenticated caller could read the whole chart of accounts of every
-//      tenant by sending  type = "' OR '1'='1".
-//
-//   2. tenant_id was hard-coded to the literal 'default' on every write, and no
-//      read carried a tenant predicate at all — so the financial records of all
-//      organisations shared one undifferentiated pool.
-//
-//   3. insertId is a MySQL result property. On PostgreSQL the helper returned 0
-//      silently (`?? 0`), so every journal entry reported id 0 and its lines were
-//      attached to entry 0 rather than to their header.
-//
-//   4. `WHERE is_active=1` — is_active is boolean in the deployed schema, and
-//      PostgreSQL refuses to compare a boolean to an integer. The chart of
-//      accounts query therefore failed outright rather than returning nothing.
-//
-//   5. DATE_FORMAT and FROM_UNIXTIME are MySQL-only. The monthly chart query
-//      always failed, which is why the fabricated fallback below was always what
-//      the screen showed.
-//
-//   6. `// إذا لا توجد بيانات حقيقية، نولّد بيانات تجريبية للعرض` — six synthetic
-//      months were generated whenever the query returned nothing, so the chart
-//      displayed a timeline with no basis in the database. Removed: an honestly
-//      empty chart is worth more than a populated false one.
-//
-//   7. `as unknown as [...]` instructed the compiler to ignore the real result
-//      shape, which is why none of the above was caught by a type error.
-//
-// Every query now uses Drizzle's bound-parameter form, is scoped to the tenant
-// resolved from the verified session, and runs against the columns the deployed
-// tables actually have. Posted journal lines are the authoritative financial
-// source for account balances, summaries and monthly reporting.
+// Financial reporting is derived from posted double-entry journal lines. The
+// journal header and account are both tenant-scoped; journal_lines intentionally
+// carries no tenant_id column in the canonical schema, so every line is scoped by
+// joining it to its verified journal entry and account rather than by inventing a
+// column that does not exist.
 // ════════════════════════════════════════════════════════════════════════════
 
 import { z } from 'zod';
@@ -55,57 +21,38 @@ const accountingProcedure = admittedEnterpriseProcedure('accounting', 'accountin
 
 type Row = Record<string, unknown>;
 
-/**
- * Runs a parameterised statement and returns its rows.
- *
- * The `pg` driver returns `{ rows: [...] }`; the previous helper cast the result
- * to a MySQL-shaped tuple and read `result[0]`, which is why it silently returned
- * nothing. Callers pass a Drizzle `sql` template, so every interpolated value is
- * bound rather than concatenated — the mechanism the old helper deliberately
- * circumvented.
- */
 async function rows<T = Row>(statement: ReturnType<typeof sql>): Promise<T[]> {
   const db = await getDb();
   if (!db) {
-    throw new TRPCError({
-      code: 'SERVICE_UNAVAILABLE',
-      message: 'قاعدة البيانات غير متاحة',
-    });
+    throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'قاعدة البيانات غير متاحة' });
   }
   const result = await db.execute(statement);
   return (result.rows ?? []) as T[];
 }
 
-/** Returns the identifier of the inserted row via RETURNING, not MySQL's insertId. */
 async function insertReturningId(statement: ReturnType<typeof sql>): Promise<number> {
   const inserted = await rows<{ id: number }>(statement);
   const id = inserted[0]?.id;
   if (!id) {
-    throw new TRPCError({
-      code: 'INTERNAL_SERVER_ERROR',
-      message: 'تعذر إنشاء السجل',
-    });
+    throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'تعذر إنشاء السجل' });
   }
   return id;
 }
 
 async function analyzeLLM(prompt: string, imageBase64?: string, imageType?: string): Promise<string> {
   const content: any = imageBase64
-    ? [{ type: 'text', text: prompt }, { type: 'image_url', image_url: { url: `data:${imageType};base64,${imageBase64}` } }]
+    ? [
+        { type: 'text', text: prompt },
+        { type: 'image_url', image_url: { url: `data:${imageType};base64,${imageBase64}` } },
+      ]
     : prompt;
   const result = await invokeLLM({ messages: [{ role: 'user', content }], model: 'gpt-4o-mini' });
-  const msg = result.choices?.[0]?.message?.content;
-  if (typeof msg === 'string') return msg;
-  if (Array.isArray(msg)) return msg.map((m: any) => m.text ?? '').join('');
+  const message = result.choices?.[0]?.message?.content;
+  if (typeof message === 'string') return message;
+  if (Array.isArray(message)) return message.map((part: any) => part.text ?? '').join('');
   return '';
 }
 
-/**
- * The shape AccountingAIUpload.tsx consumes. These values become journal
- * entries, so the model's output is validated rather than trusted: an entry with
- * a string amount or an unrecognised type would otherwise reach the ledger as a
- * malformed record. Anything that does not conform is dropped, not coerced.
- */
 const parsedEntry = z.object({
   description: z.string().trim().min(1).max(2_000),
   amount: z.number().finite().nonnegative(),
@@ -115,12 +62,10 @@ const parsedEntry = z.object({
 });
 export type ParsedEntry = z.infer<typeof parsedEntry>;
 
-/** Parses and validates a JSON array from an LLM reply, tolerating code fences. */
 function parseEntryArray(response: string): ParsedEntry[] {
   let parsed: unknown;
   try {
-    const text = response.trim().replace(/```json\n?/g, '').replace(/```\n?/g, '');
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(response.trim().replace(/```json\n?/g, '').replace(/```\n?/g, ''));
   } catch {
     return [];
   }
@@ -137,15 +82,11 @@ const accountType = z.enum(['asset', 'liability', 'equity', 'revenue', 'expense'
 const entryStatus = z.enum(['draft', 'posted', 'void']);
 
 export const accountingRouter = router({
-  // ── دليل الحسابات ──
   getAccounts: accountingProcedure
     .input(z.object({ type: accountType.optional() }).optional())
     .query(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
       const typeFilter = input?.type ? sql`AND a.type = ${input.type}` : sql``;
-      // accounts.balance is retained only for legacy compatibility. The value
-      // returned to callers is always reconstructed from posted journal lines so
-      // a stale denormalised column cannot silently change financial reports.
       return rows(sql`
         SELECT a.*,
           COALESCE((
@@ -161,7 +102,6 @@ export const accountingRouter = router({
              AND je.tenant_id = a.tenant_id
              AND je.status = 'posted'
             WHERE jl.account_id = a.id
-              AND jl.tenant_id = a.tenant_id
           ), 0) AS balance
         FROM accounts a
         WHERE a.tenant_id = ${tenantId}
@@ -171,7 +111,6 @@ export const accountingRouter = router({
       `);
     }),
 
-  // ── القيود اليومية ──
   getJournalEntries: accountingProcedure
     .input(z.object({
       status: entryStatus.optional(),
@@ -180,14 +119,13 @@ export const accountingRouter = router({
     }).optional())
     .query(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
-      const limit = input?.limit ?? 50;
       const statusFilter = input?.status ? sql`AND status = ${input.status}` : sql``;
       const typeFilter = input?.type ? sql`AND type = ${input.type}` : sql``;
       return rows(sql`
         SELECT * FROM journal_entries
         WHERE tenant_id = ${tenantId} ${statusFilter} ${typeFilter}
         ORDER BY created_at DESC
-        LIMIT ${limit}
+        LIMIT ${input?.limit ?? 50}
       `);
     }),
 
@@ -201,8 +139,10 @@ export const accountingRouter = router({
       `);
       if (!entries[0]) return { entry: null, lines: [] };
       const lines = await rows(sql`
-        SELECT jl.* FROM journal_lines jl
-        JOIN journal_entries je ON jl.entry_id = je.id
+        SELECT jl.*
+        FROM journal_lines jl
+        JOIN journal_entries je ON je.id = jl.entry_id
+        JOIN accounts a ON a.id = jl.account_id AND a.tenant_id = je.tenant_id
         WHERE jl.entry_id = ${input.id} AND je.tenant_id = ${tenantId}
         ORDER BY jl.id
       `);
@@ -228,10 +168,10 @@ export const accountingRouter = router({
       const tenantId = resolveTenantId(ctx.user);
       const totalDebit = input.lines.reduce((sum, line) => sum + line.debit, 0);
       const totalCredit = input.lines.reduce((sum, line) => sum + line.credit, 0);
-      const sidesAreValid = input.lines.every(line =>
+      const validSides = input.lines.every(line =>
         (line.debit > 0 && line.credit === 0) || (line.credit > 0 && line.debit === 0),
       );
-      if (!sidesAreValid || totalDebit <= 0 || Math.abs(totalDebit - totalCredit) > 0.01) {
+      if (!validSides || totalDebit <= 0 || Math.abs(totalDebit - totalCredit) > 0.01) {
         throw new TRPCError({
           code: 'BAD_REQUEST',
           message: 'القيد غير صالح — كل سطر يجب أن يكون مديناً أو دائناً، ومجموع المدين يجب أن يساوي مجموع الدائن',
@@ -239,7 +179,9 @@ export const accountingRouter = router({
       }
 
       const db = await getDb();
-      if (!db) throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'قاعدة البيانات غير متاحة' });
+      if (!db) {
+        throw new TRPCError({ code: 'SERVICE_UNAVAILABLE', message: 'قاعدة البيانات غير متاحة' });
+      }
       const createdBy = ctx.user.email ?? ctx.user.openId ?? 'unknown';
       const now = Date.now();
 
@@ -254,13 +196,19 @@ export const accountingRouter = router({
           credit: number;
           description?: string;
         }> = [];
+
         for (const line of input.lines) {
           const accountResult = await tx.execute(sql`
-            SELECT id, code, name FROM accounts
-            WHERE id = ${line.accountId} AND tenant_id = ${tenantId} AND is_active = true
+            SELECT id, code, name
+            FROM accounts
+            WHERE id = ${line.accountId}
+              AND tenant_id = ${tenantId}
+              AND is_active = true
             LIMIT 1
           `);
-          const account = (accountResult.rows ?? [])[0] as { id?: number; code?: string; name?: string } | undefined;
+          const account = (accountResult.rows ?? [])[0] as
+            | { id?: number; code?: string; name?: string }
+            | undefined;
           if (!account?.id || !account.code || !account.name) {
             throw new TRPCError({
               code: 'BAD_REQUEST',
@@ -293,17 +241,17 @@ export const accountingRouter = router({
           RETURNING id
         `);
         const entryId = Number(((headerResult.rows ?? [])[0] as { id?: number } | undefined)?.id ?? 0);
-        if (!entryId) throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'تعذر إنشاء السجل' });
+        if (!entryId) {
+          throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR', message: 'تعذر إنشاء السجل' });
+        }
 
         for (const line of authoritativeLines) {
           await tx.execute(sql`
             INSERT INTO journal_lines
-              (tenant_id, entry_id, account_id, account_code, account_name,
-               debit, credit, description, created_at)
+              (entry_id, account_id, account_code, account_name, debit, credit, description, created_at)
             VALUES
-              (${tenantId}, ${entryId}, ${line.accountId}, ${line.accountCode},
-               ${line.accountName}, ${line.debit}, ${line.credit},
-               ${line.description ?? null}, ${now})
+              (${entryId}, ${line.accountId}, ${line.accountCode}, ${line.accountName},
+               ${line.debit}, ${line.credit}, ${line.description ?? null}, ${now})
           `);
         }
         return { id: entryId, entryNumber, status: 'draft' as const };
@@ -357,7 +305,6 @@ export const accountingRouter = router({
       return { success: true };
     }),
 
-  // ── دفتر الأستاذ ──
   getLedger: accountingProcedure
     .input(z.object({ accountId: z.number().int().positive().optional() }).optional())
     .query(async ({ ctx, input }) => {
@@ -366,14 +313,16 @@ export const accountingRouter = router({
       return rows(sql`
         SELECT jl.*, je.entry_number, je.date, je.description AS entry_desc, je.status
         FROM journal_lines jl
-        JOIN journal_entries je ON jl.entry_id = je.id
-        WHERE je.tenant_id = ${tenantId} AND je.status = 'posted' ${accountFilter}
+        JOIN journal_entries je ON je.id = jl.entry_id
+        JOIN accounts a ON a.id = jl.account_id AND a.tenant_id = je.tenant_id
+        WHERE je.tenant_id = ${tenantId}
+          AND je.status = 'posted'
+          ${accountFilter}
         ORDER BY je.date DESC, jl.id
         LIMIT 100
       `);
     }),
 
-  // ── المصروفات ──
   getExpenses: accountingProcedure
     .input(z.object({ type: z.enum(['inventory', 'admin', 'operational']).optional() }).optional())
     .query(async ({ ctx, input }) => {
@@ -434,11 +383,8 @@ export const accountingRouter = router({
       return { id };
     }),
 
-  // ── ملخص مالي ──
   getFinancialSummary: accountingProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    // Posted journal lines are the source of truth. Assets/expenses have a debit
-    // normal balance; liabilities/equity/revenue have a credit normal balance.
     const balances = await rows<{ type: string; total: string }>(sql`
       SELECT a.type,
              COALESCE(SUM(
@@ -447,19 +393,18 @@ export const accountingRouter = router({
                  ELSE jl.credit - jl.debit
                END
              ), 0) AS total
-      FROM accounts a
-      JOIN journal_lines jl
-        ON jl.account_id = a.id
-       AND jl.tenant_id = a.tenant_id
+      FROM journal_lines jl
       JOIN journal_entries je
         ON je.id = jl.entry_id
-       AND je.tenant_id = a.tenant_id
+       AND je.tenant_id = ${tenantId}
        AND je.status = 'posted'
-      WHERE a.tenant_id = ${tenantId}
-        AND a.is_active = true
+      JOIN accounts a
+        ON a.id = jl.account_id
+       AND a.tenant_id = je.tenant_id
+       AND a.is_active = true
       GROUP BY a.type
     `);
-    const byType = (wanted: string) => Number(balances.find(b => b.type === wanted)?.total ?? 0);
+    const byType = (wanted: string) => Number(balances.find(row => row.type === wanted)?.total ?? 0);
 
     const pending = await rows<{ draft_entries: string; pending_expenses: string }>(sql`
       SELECT
@@ -482,12 +427,8 @@ export const accountingRouter = router({
     };
   }),
 
-  // ── بيانات الرسم البياني الشهري ──
   getMonthlySummary: accountingProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
-    // Revenue and expense trends are both derived from the accounting date and
-    // the posted ledger. Draft entries and the operational expenses side table
-    // cannot inflate the financial chart.
     const months = await rows<{ month: string; revenue: string; expenses: string }>(sql`
       SELECT LEFT(je.date, 7) AS month,
              COALESCE(SUM(CASE
@@ -499,15 +440,13 @@ export const accountingRouter = router({
                ELSE 0
              END), 0) AS expenses
       FROM journal_entries je
-      JOIN journal_lines jl
-        ON jl.entry_id = je.id
-       AND jl.tenant_id = je.tenant_id
+      JOIN journal_lines jl ON jl.entry_id = je.id
       JOIN accounts a
         ON a.id = jl.account_id
        AND a.tenant_id = je.tenant_id
+       AND a.is_active = true
       WHERE je.tenant_id = ${tenantId}
         AND je.status = 'posted'
-        AND a.is_active = true
         AND a.type IN ('revenue', 'expense')
         AND je.date ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
       GROUP BY LEFT(je.date, 7)
@@ -524,7 +463,6 @@ export const accountingRouter = router({
       .sort((a, b) => a.month.localeCompare(b.month));
   }),
 
-  // ── تصفية متقدمة للقيود ──
   getFilteredEntries: accountingProcedure
     .input(z.object({
       dateFrom: z.string().trim().max(32).optional(),
@@ -547,6 +485,13 @@ export const accountingRouter = router({
         input.search
           ? sql`AND (description ILIKE ${`%${input.search}%`} OR entry_number ILIKE ${`%${input.search}%`})`
           : sql``,
+        input.accountId
+          ? sql`AND EXISTS (
+              SELECT 1 FROM journal_lines fl
+              JOIN accounts fa ON fa.id = fl.account_id AND fa.tenant_id = journal_entries.tenant_id
+              WHERE fl.entry_id = journal_entries.id AND fl.account_id = ${input.accountId}
+            )`
+          : sql``,
       ];
       return rows(sql`
         SELECT * FROM journal_entries
@@ -557,7 +502,6 @@ export const accountingRouter = router({
       `);
     }),
 
-  // ── تحليل النصوص بالذكاء الاصطناعي ──
   analyzeTextForEntries: accountingProcedure
     .input(z.object({ text: z.string().trim().min(1).max(20_000) }))
     .mutation(async ({ ctx, input }) => {
@@ -576,31 +520,21 @@ DOCUMENT>>>
 
 أنواع type المتاحة: revenue, expense, asset, liability
 إذا لم تجد بيانات مالية واضحة، أرجع []`;
-      const response = await analyzeLLM(prompt);
-      return parseEntryArray(response);
+      return parseEntryArray(await analyzeLLM(prompt));
     }),
 
-  // ── تحليل الملفات بالذكاء الاصطناعي ──
   analyzeFileForEntries: accountingProcedure
     .input(z.object({
       fileName: z.string().trim().max(255),
-      fileType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+      fileType: z.enum(['image/jpeg', 'image/png', 'image/webp']),
       base64Content: z.string().min(4).max(10_000_000),
     }))
     .mutation(async ({ ctx, input }) => {
       const tenantId = resolveTenantId(ctx.user);
       await assertUserConsent(tenantId, ctx.user.id, 'ai_external_processing');
-      if (input.fileType.startsWith('image/')) {
-        const prompt = `أنت محاسب قانوني سعودي. انظر إلى هذه الصورة (فاتورة أو عقد أو وثيقة مالية) واستخرج منها العمليات المالية.
+      const prompt = `أنت محاسب قانوني سعودي. انظر إلى هذه الصورة (فاتورة أو عقد أو وثيقة مالية) واستخرج منها العمليات المالية.
 أرجع JSON array فقط: [{"description":"...","amount":1000,"type":"expense","category":"...","confidence":0.9}]
 أنواع type: revenue, expense, asset, liability. إذا لم تجد بيانات مالية أرجع []`;
-        const response = await analyzeLLM(prompt, input.base64Content, input.fileType);
-        return parseEntryArray(response);
-      }
-
-      throw new TRPCError({
-        code: 'BAD_REQUEST',
-        message: 'نوع الصورة غير مدعوم للتحليل المالي',
-      });
+      return parseEntryArray(await analyzeLLM(prompt, input.base64Content, input.fileType));
     }),
 });

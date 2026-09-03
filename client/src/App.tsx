@@ -126,6 +126,7 @@ const CommandCenter = lazy(() => import("./pages/admin/CommandCenter"));
 const InsurancePage = lazy(() => import("./pages/insurance/InsurancePage"));
 
 const Notifications = lazy(() => import("./pages/Notifications"));
+const AutomationSubscriptionCenter = lazy(() => import("./pages/AutomationSubscriptionCenter"));
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 const OwnerOperationalEventsPage = lazy(() => import("./pages/OwnerOperationalEventsPage"));
@@ -385,6 +386,7 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="subscriber" element={<SubscriberDashboard />} />
+            <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
           </Route>
 
           {/* المستفيد الخارجي له راوتره المقيد بعلاقة حساب-عميل، وليس بحزمة المؤسسة. */}

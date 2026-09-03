@@ -5,6 +5,8 @@ import { z } from "zod";
  * HRB Smart Edge is a customer-installed acquisition boundary. It never receives
  * an HRB tenant id from a local source: the server binds an authenticated edge to
  * one tenant, and every submitted envelope is checked against that binding.
+ * Camera/NVR connectors keep media URLs and credentials locally and submit only
+ * derived metadata plus evidence hashes through the signed batch channel.
  */
 export const SMART_EDGE_SECTORS = [
   "SPARE_PARTS",
@@ -19,6 +21,9 @@ export const SMART_EDGE_SOURCE_KINDS = [
   "EXPORT_FOLDER",
   "CSV_EXPORT",
   "JSON_EXPORT",
+  "CAMERA_ONVIF",
+  "CAMERA_RTSP",
+  "NVR_EXPORT",
 ] as const;
 
 export const SMART_EDGE_CONNECTION_STATES = [

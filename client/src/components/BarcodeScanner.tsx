@@ -79,7 +79,7 @@ export default function BarcodeScanner({ onScan, label, placeholder }: { onScan?
             const code = codes.find(item => item.rawValue?.trim())?.rawValue;
             if (code) emit(code);
           } catch {
-            // One bad frame is not a terminal camera failure.
+            // A single unreadable frame is not a terminal camera failure.
           } finally {
             detecting = false;
           }
@@ -106,7 +106,6 @@ export default function BarcodeScanner({ onScan, label, placeholder }: { onScan?
         <video ref={videoRef} playsInline muted className="aspect-video w-full object-cover" />
         <p className="bg-black px-3 py-2 text-center text-xs font-bold text-white">وجّه الكاميرا الخلفية إلى الباركود حتى تتم إضافته تلقائياً.</p>
       </div>
-      {!cameraActive ? <video ref={videoRef} playsInline muted className="hidden" /> : null}
 
       {cameraMessage ? <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">{cameraMessage}</p> : null}
 

@@ -79,14 +79,29 @@ describe("enterprise navigation", () => {
     const tenantAdminPaths = pathsFor(CORE_MODULES, ["*"], "admin", false);
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
-    expect(tenantAdminPaths).not.toContain("/admin/platform-monitor");
-    expect(tenantAdminPaths).not.toContain("/admin/source-manager");
-    expect(tenantAdminPaths).not.toContain("/admin/agent-console");
-    expect(tenantAdminPaths).not.toContain("/settings/microsoft-oauth");
-    expect(ownerPaths).toContain("/admin/platform-monitor");
-    expect(ownerPaths).toContain("/admin/source-manager");
-    expect(ownerPaths).toContain("/admin/agent-console");
-    expect(ownerPaths).toContain("/settings/microsoft-oauth");
+    for (const path of [
+      "/admin/platform",
+      "/admin/modules",
+      "/admin/subscription-control",
+      "/admin/command-center",
+      "/command",
+      "/admin/platform-monitor",
+      "/admin/readiness-overview",
+      "/admin/source-manager",
+      "/admin/activity-log",
+    ]) {
+      expect(tenantAdminPaths).not.toContain(path);
+      expect(ownerPaths).toContain(path);
+    }
+  });
+
+  it("does not expose internal assistant or provider destinations in the owner menu", () => {
+    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
+
+    expect(ownerPaths).not.toContain("/admin/agent-console");
+    expect(ownerPaths).not.toContain("/settings/ai-providers");
+    expect(ownerPaths).not.toContain("/settings/microsoft-oauth");
+    expect(ownerPaths).not.toContain("/sectors/ai");
   });
 
   it("never renders tenant operational destinations inside the platform-owner shell", () => {
@@ -95,9 +110,14 @@ describe("enterprise navigation", () => {
     expect(ownerPaths).toContain("/admin/platform");
     expect(ownerPaths).toContain("/admin/modules");
     expect(ownerPaths).not.toContain("/");
+    expect(ownerPaths).not.toContain("/workspace");
     expect(ownerPaths).not.toContain("/crm");
     expect(ownerPaths).not.toContain("/accounting");
+    expect(ownerPaths).not.toContain("/inventory");
+    expect(ownerPaths).not.toContain("/retail");
     expect(ownerPaths).not.toContain("/logistics/shipments");
     expect(ownerPaths).not.toContain("/admin/users");
+    expect(ownerPaths).not.toContain("/admin/roles");
+    expect(ownerPaths).not.toContain("/admin/audit-log");
   });
 });

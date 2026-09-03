@@ -26,7 +26,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0056");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0057");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
 
@@ -49,6 +49,8 @@ describe("canonical deployment migration coverage", () => {
       "DYNAMIC_CAPABILITY_TABLES",
       "LOYALTY_TABLES",
       "LOYALTY_LEDGER_APPEND_ONLY",
+      "SUPPORT_BRIDGE_TABLES",
+      "SUPPORT_SESSION_CAPABILITIES",
     ]) expect(latestAssert).toContain(marker);
   });
 
@@ -64,7 +66,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
     expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
     expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0056");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0057");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0054");
   });
 
@@ -79,5 +81,6 @@ describe("canonical deployment migration coverage", () => {
   it("keeps supermarket customer entry and operations in production route smoke", () => {
     expect(deploy).toContain("/retail/operations");
     expect(deploy).toContain("/activation");
+    expect(deploy).toContain("/support");
   });
 });

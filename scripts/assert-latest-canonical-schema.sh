@@ -77,4 +77,8 @@ assert_eq DYNAMIC_CAPABILITY_TABLES 3 "select count(*) from information_schema.t
 assert_eq LOYALTY_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('loyalty_programs','loyalty_accounts','loyalty_ledger');"
 assert_eq LOYALTY_LEDGER_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='loyalty_ledger_no_update';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0056\n'
+# 0057: consent-gated subscriber support bridge and ephemeral signaling.
+assert_eq SUPPORT_BRIDGE_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('support_devices','support_cases','support_sessions','support_actions','support_signals');"
+assert_eq SUPPORT_SESSION_CAPABILITIES 1 "select count(*) from pg_constraint where conname='support_sessions_capabilities_check';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0057\n'

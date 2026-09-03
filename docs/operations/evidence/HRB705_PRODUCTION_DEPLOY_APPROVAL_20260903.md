@@ -45,4 +45,14 @@ The lock holder, execution `28533`, completed the preceding canonical source dep
 
 This update is a fast-forward evidence-only commit after the prior lock holder completed. It intentionally re-enters the same existing `GitHub Push — hrb-engine` trigger so the canonical workflow can deploy the latest remote HEAD and close exact GitHub/HRB705 SHA parity. No application code, database schema, deployment script, workflow logic, DNS, secret, or customer data is changed by this commit.
 
-Final status must remain `PENDING_RUNTIME_RECEIPT` until the new HRB705 receipt proves exact deployed-SHA parity and health.
+## Platform-owner and tenant isolation closure
+
+The platform-owner and tenant shells were separated at navigation, route-guard, session, and server-route boundaries. The owner control surface now presents platform administration only, while tenant administrators retain only tenant-local administration. Published owner destinations use business-functional Arabic labels and do not publish internal assistant/provider destinations in the navigation.
+
+Source closure was completed through `831ed8d12b37c6057cb1ec49b64d4743dc15e534`, including the missing server-side owner classification for the subscription-control and platform-command destinations plus regression coverage proving that tenant administrators cannot receive those routes.
+
+The preceding canonical execution `28538` published its runtime receipt for source head `23459019041d2287bb26d327bc347e50a3c95b41`. The subsequent execution `28539`, triggered after the owner-isolation source advanced, returned `DEPLOY_RESULT=BLOCKED_LOCK`; the lock was preserved and no concurrent deployment was forced. Because the `28538` receipt is now published, its deployment lock has been released.
+
+This evidence-only fast-forward update deliberately re-enters the same canonical GitHub-push deployment trigger exactly once so the current owner-isolation source can be deployed without creating another repository, branch, database, deployment path, or public link. It does not change application code, schema, deployment logic, DNS, secrets, or customer data.
+
+Final status remains `PENDING_RUNTIME_RECEIPT` until the new HRB705 receipt proves exact remote/deployed SHA parity, active service state, public/local health, `DEPLOY_RESULT=PASS`, and `ROLLBACK=NOT_REQUIRED` (or an explicit completed rollback on failure).

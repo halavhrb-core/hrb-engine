@@ -2,8 +2,8 @@
  * Global platform control addresses. These paths are never tenant-admin routes:
  * a tenant administrator may manage their own people and configuration, but may
  * not enumerate tenants, operate platform infrastructure, or configure shared
- * providers. The server enforces this list; the client only uses the capability
- * returned by the server to avoid showing controls that will be refused.
+ * platform services. The server enforces this list; the client only uses the
+ * capability returned by the server to avoid showing controls that will be refused.
  */
 export const PLATFORM_OWNER_ROUTE_PREFIXES = [
   "/pricing",
@@ -11,6 +11,7 @@ export const PLATFORM_OWNER_ROUTE_PREFIXES = [
   "/admin/platform",
   "/admin/modules",
   "/admin/tenants",
+  "/admin/subscription-control",
   "/admin/command-center",
   "/admin/platform-monitor",
   "/admin/readiness-overview",

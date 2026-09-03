@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { readFileSync } from "fs";
 import { resolve } from "path";
 import { MODULE_CODES } from "@shared/enterprise-modules";
+import { isPlatformOwnerRoute } from "@shared/platform-owner-routes";
 import { buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 const root = process.cwd();
@@ -9,6 +10,18 @@ const appSource = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const ownerPageSource = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
 const commandPageSource = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
 const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwner.ts"), "utf8");
+
+const ownerOnlyPaths = [
+  "/admin/platform",
+  "/admin/modules",
+  "/admin/subscription-control",
+  "/admin/command-center",
+  "/command",
+  "/admin/platform-monitor",
+  "/admin/readiness-overview",
+  "/admin/source-manager",
+  "/admin/activity-log",
+] as const;
 
 function paths(isPlatformOwner: boolean) {
   return buildEnterpriseNavigation({
@@ -24,23 +37,25 @@ function paths(isPlatformOwner: boolean) {
 describe("platform owner isolation", () => {
   it("never exposes platform-owner destinations to a tenant administrator", () => {
     const tenantAdmin = paths(false);
-    for (const path of [
-      "/admin/platform",
-      "/admin/modules",
-      "/admin/subscription-control",
-      "/admin/command-center",
-      "/command",
-      "/admin/platform-monitor",
-      "/admin/readiness-overview",
-      "/admin/source-manager",
-      "/admin/activity-log",
-    ]) {
+    for (const path of ownerOnlyPaths) {
       expect(tenantAdmin, `tenant admin unexpectedly received ${path}`).not.toContain(path);
     }
 
     expect(tenantAdmin).toContain("/admin/users");
     expect(tenantAdmin).toContain("/admin/roles");
     expect(tenantAdmin).toContain("/admin/audit-log");
+  });
+
+  it("marks every published owner destination as server-authoritative owner-only", () => {
+    for (const path of ownerOnlyPaths) {
+      expect(isPlatformOwnerRoute(path), `${path} missing from server owner registry`).toBe(true);
+      expect(isPlatformOwnerRoute(`${path}/nested`), `${path} prefix not protected`).toBe(true);
+    }
+
+    expect(isPlatformOwnerRoute("/admin/users")).toBe(false);
+    expect(isPlatformOwnerRoute("/admin/roles")).toBe(false);
+    expect(isPlatformOwnerRoute("/admin/audit-log")).toBe(false);
+    expect(isPlatformOwnerRoute("/retail/pos")).toBe(false);
   });
 
   it("keeps the platform-owner shell free of tenant operational destinations", () => {

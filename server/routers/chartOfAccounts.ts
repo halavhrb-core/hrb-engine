@@ -263,7 +263,9 @@ export const chartOfAccountsRouter = router({
     };
   }),
 
-  // إنشاء قيد محاسبي (PostgreSQL Transaction — Debit = Credit)
+  // Legacy compatibility endpoint only. Direct posting here bypassed the
+  // canonical draft -> independent approval -> posting controls, so writes are
+  // deliberately refused. New journal writes must use accounting.createJournalEntry.
   createJournalEntry: accountingProcedure
     .input(z.object({
       description: z.string().min(1).max(500),
@@ -276,92 +278,11 @@ export const chartOfAccountsRouter = router({
         description: z.string().max(255).optional(),
       })).min(2),
     }))
-    .mutation(async ({ input, ctx }) => {
-      const db = await requireDb();
-      const tenantId = getTenantFromUser(ctx.user as Record<string, unknown>);
-      const createdBy = String(ctx.user?.id ?? 'unknown');
-
-      // التحقق من التوازن
-      const totalDebit = input.entries.reduce((s, e) => s + e.debit, 0);
-      const totalCredit = input.entries.reduce((s, e) => s + e.credit, 0);
-
-      if (Math.abs(totalDebit - totalCredit) > 0.01) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: `القيد غير متوازن: مدين ${totalDebit.toFixed(2)} ≠ دائن ${totalCredit.toFixed(2)}`,
-        });
-      }
-
-      // التحقق من الحسابات
-      for (const entry of input.entries) {
-        const [account] = await db.select()
-          .from(accounts)
-          .where(and(eq(accounts.id, entry.accountId), eq(accounts.tenantId, tenantId)));
-
-        if (!account) {
-          throw new TRPCError({ code: 'NOT_FOUND', message: `الحساب ${entry.accountId} غير موجود` });
-        }
-        if (!account.isActive) {
-          throw new TRPCError({ code: 'PRECONDITION_FAILED', message: `الحساب ${account.code} غير نشط` });
-        }
-      }
-
-      // إنشاء رقم القيد
-      const count = await db.select({ c: sql<number>`COUNT(*)` })
-        .from(journalEntries).where(eq(journalEntries.tenantId, tenantId));
-      const entryNumber = `JE-${tenantId.substring(0, 6).toUpperCase()}-${String((count[0]?.c ?? 0) + 1).padStart(5, '0')}`;
-
-      const now = Date.now();
-
-      // إنشاء القيد + السطور في transaction
-      const [entry] = await db.insert(journalEntries).values({
-        tenantId,
-        entryNumber,
-        date: input.date,
-        description: input.description,
-        reference: input.reference ?? null,
-        type: 'manual',
-        status: 'posted',
-        totalDebit: totalDebit.toFixed(2),
-        totalCredit: totalCredit.toFixed(2),
-        createdBy,
-        createdAt: now,
-        postedAt: now,
-      }).returning();
-
-      // إنشاء سطور القيد مع اسم الحساب
-      for (const line of input.entries) {
-        const [account] = await db.select()
-          .from(accounts).where(eq(accounts.id, line.accountId));
-
-        await db.insert(journalLines).values({
-          entryId: entry.id,
-          accountId: line.accountId,
-          accountCode: account!.code,
-          accountName: account!.name,
-          debit: line.debit.toFixed(2),
-          credit: line.credit.toFixed(2),
-          description: line.description ?? null,
-          createdAt: now,
-        });
-
-        // تحديث رصيد الحساب
-        const balanceDelta = line.debit - line.credit;
-        await db.update(accounts)
-          .set({ balance: sql`${accounts.balance}::numeric + ${balanceDelta}` })
-          .where(eq(accounts.id, line.accountId));
-      }
-
-      return {
-        ok: true,
-        entryId: entry.id,
-        entryNumber,
-        totalDebit,
-        totalCredit,
-        entries_count: input.entries.length,
-        correlation_id: generateCorrelationId(),
-        data_source: 'postgresql:journal_entries',
-      };
+    .mutation(async () => {
+      throw new TRPCError({
+        code: 'PRECONDITION_FAILED',
+        message: 'تم إيقاف مسار إنشاء القيود القديم؛ استخدم مسار المحاسبة المعتمد الذي ينشئ مسودة ثم يتطلب اعتماداً مستقلاً وترحيلاً صريحاً',
+      });
     }),
 
   // قائمة القيود

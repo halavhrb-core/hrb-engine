@@ -24,6 +24,7 @@ import {
 import { eq, desc, and, sql } from "drizzle-orm";
 import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { accountingRouter } from "./routers/accounting";
+import { accountingBaselineRouter } from "./routers/accountingBaseline";
 import { inventoryRouter } from "./routers/inventory";
 import { hrRouter } from "./routers/hr";
 import { projectsRouter } from "./routers/projects";
@@ -683,6 +684,7 @@ export const appRouter = router({
   }),
   aiOrchestrator: aiOrchestratorRouter,
   accounting: accountingRouter,
+  accountingBaseline: accountingBaselineRouter,
   inventory: inventoryRouter,
   hr: hrRouter,
   projects: projectsRouter,

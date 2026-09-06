@@ -21,7 +21,7 @@ function Status({ value }: { value: string }) {
   return <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${tone[value] ?? tone.UNAVAILABLE}`}>{value}</span>;
 }
 
-export default function OwnerExecutionWorkspace({ prefillTask = "" }: { prefillTask?: string }) {
+export default function OwnerExecutionWorkspace({ prefillTask = "", agentId }: { prefillTask?: string; agentId?: string }) {
   const [task, setTask] = useState("");
   const [operationClass, setOperationClass] = useState<"READ_ONLY" | "EXECUTION">("READ_ONLY");
   const capabilities = trpc.ownerExecution.capabilities.useQuery(undefined, { retry: false });
@@ -33,11 +33,18 @@ export default function OwnerExecutionWorkspace({ prefillTask = "" }: { prefillT
   const pending = submit.isPending || dispatch.isPending || approve.isPending || retry.isPending;
   const n8nCapability = capabilities.data?.capabilities.find(item => item.provider === "n8n");
   const executionChannelReady = n8nCapability?.status === "EXECUTION_READY";
+  const normalizedAgentId = agentId && agentId !== "auto" ? agentId : undefined;
 
   useEffect(() => {
     const value = prefillTask.trim();
     if (value) setTask(value.slice(0, 2000));
   }, [prefillTask]);
+
+  const submitBoundRequest = () => {
+    const prefix = normalizedAgentId ? `[HRB_AGENT:${normalizedAgentId}]\n` : "";
+    const outboundTask = `${prefix}${task.trim()}`.slice(0, 2000);
+    submit.mutate({ task: outboundTask, operationClass });
+  };
 
   return (
     <section className="rounded-2xl border border-slate-200 bg-white shadow-sm" dir="rtl">
@@ -47,6 +54,7 @@ export default function OwnerExecutionWorkspace({ prefillTask = "" }: { prefillT
           <div>
             <h2 className="font-bold text-slate-900">مساحة تنفيذ المالك</h2>
             <p className="text-xs text-slate-500">التخطيط في الواجهة، والقرار في سياسة HRB، والتنفيذ عبر قناة خادمية مثبتة فقط.</p>
+            <p className="mt-1 text-xs font-semibold text-indigo-700">{normalizedAgentId ? `الوكيل المرتبط: ${normalizedAgentId}` : "التوجيه: تلقائي من HRB"}</p>
           </div>
         </div>
         <button type="button" onClick={() => { void capabilities.refetch(); void recent.refetch(); }} className="inline-flex items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
@@ -81,7 +89,7 @@ export default function OwnerExecutionWorkspace({ prefillTask = "" }: { prefillT
                 <option value="EXECUTION">تنفيذ يتطلب موافقة</option>
               </select>
             </label>
-            <button type="button" disabled={!task.trim() || pending} onClick={() => submit.mutate({ task, operationClass })} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
+            <button type="button" disabled={!task.trim() || pending} onClick={submitBoundRequest} className="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-50">
               {submit.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />} تسجيل الطلب
             </button>
           </div>

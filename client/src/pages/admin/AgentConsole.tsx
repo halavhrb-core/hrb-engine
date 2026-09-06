@@ -226,7 +226,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
 
         {result && !askMut.error ? (
           <div className="text-slate-900">
-            <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} />
+            <OwnerExecutionWorkspace prefillTask={lastSubmittedTask} agentId={selectedAgentId} />
           </div>
         ) : null}
       </div>

@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Activity,
-  Bot,
   Building2,
   CheckCircle2,
   FileText,
@@ -14,11 +13,11 @@ import { trpc } from "@/lib/trpc";
 
 const ownerDestinations = [
   {
-    title: "الوكلاء والتنفيذ",
-    method: "اختيار الوكيل المتخصص وربطه بنفس طلب المالك، ثم تحويل الطلب إلى قناة التنفيذ الموثقة مع بقاء التنفيذ الحساس خلف الموافقة.",
-    result: "مسار واحد من اختيار الوكيل إلى الإيصال والتنفيذ، دون فقد هوية الوكيل أو إنشاء مسار موازٍ.",
+    title: "مركز التنفيذ الذكي",
+    method: "اختيار المسار المتخصص وربطه بنفس طلب المالك، ثم تحويل الطلب إلى قناة التنفيذ الموثقة مع بقاء التنفيذ الحساس خلف الموافقة.",
+    result: "مسار واحد من اختيار التخصص إلى الإيصال والتنفيذ، دون فقد سياق التوجيه أو إنشاء مسار موازٍ.",
     path: "/admin/agent-console",
-    icon: Bot,
+    icon: Activity,
   },
   {
     title: "إدارة المؤسسات",
@@ -111,7 +110,7 @@ export default function CommandCenter() {
           <div>
             <p className="text-xs font-bold text-emerald-300">نطاق مالك المنصة فقط</p>
             <h1 className="mt-1 text-xl font-black">مركز القيادة السيادي</h1>
-            <p className="mt-1 text-xs text-slate-400">إدارة المنصة والمؤسسات والجاهزية والوكلاء من مصدر واحد، دون الدخول في تشغيل مؤسسة عميل.</p>
+            <p className="mt-1 text-xs text-slate-400">إدارة المنصة والمؤسسات والجاهزية والتنفيذ الذكي من مصدر واحد، دون الدخول في تشغيل مؤسسة عميل.</p>
           </div>
           <button
             type="button"

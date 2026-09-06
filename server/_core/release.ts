@@ -119,7 +119,14 @@ function computeAssetDigest(): string | null {
 }
 
 export function releaseIdentity(): ReleaseIdentity {
-  const commit = normalizeSha(readEnv("HRB_RELEASE_COMMIT") ?? readEnv("GIT_COMMIT_SHA")) ?? readArtifactCommit();
+  const environmentCommit = normalizeSha(readEnv("HRB_RELEASE_COMMIT") ?? readEnv("GIT_COMMIT_SHA"));
+  const artifactCommit = readArtifactCommit();
+  // In production, the running artifact path is the strongest identity source.
+  // Mutable service/env metadata can be stale after rollback or cutover, so it
+  // is only a fallback when the artifact itself cannot prove a release SHA.
+  const commit = process.env.NODE_ENV === "production"
+    ? artifactCommit ?? environmentCommit
+    : environmentCommit ?? artifactCommit;
   const canonicalHead = readCanonicalHead();
   const canonicalAligned = Boolean(commit && canonicalHead && commit === canonicalHead);
   const explicitBranch = readEnv("HRB_RELEASE_BRANCH");

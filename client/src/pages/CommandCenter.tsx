@@ -13,6 +13,13 @@ import { trpc } from "@/lib/trpc";
 
 const ownerDestinations = [
   {
+    title: "مركز التنفيذ الذكي",
+    method: "اختيار المسار المتخصص وربطه بنفس طلب المالك، ثم تحويل الطلب إلى قناة التنفيذ الموثقة مع بقاء التنفيذ الحساس خلف الموافقة.",
+    result: "مسار واحد من اختيار التخصص إلى الإيصال والتنفيذ، دون فقد سياق التوجيه أو إنشاء مسار موازٍ.",
+    path: "/admin/agent-console",
+    icon: Activity,
+  },
+  {
     title: "إدارة المؤسسات",
     method: "عرض المؤسسات المسجلة واختيار المؤسسة المقصودة صراحةً قبل أي تعديل.",
     result: "لا تختلط جلسة مالك المنصة بمساحة عمل أي مؤسسة.",
@@ -103,7 +110,7 @@ export default function CommandCenter() {
           <div>
             <p className="text-xs font-bold text-emerald-300">نطاق مالك المنصة فقط</p>
             <h1 className="mt-1 text-xl font-black">مركز القيادة السيادي</h1>
-            <p className="mt-1 text-xs text-slate-400">إدارة المنصة والمؤسسات والجاهزية من مصدر واحد، دون الدخول في تشغيل مؤسسة عميل.</p>
+            <p className="mt-1 text-xs text-slate-400">إدارة المنصة والمؤسسات والجاهزية والتنفيذ الذكي من مصدر واحد، دون الدخول في تشغيل مؤسسة عميل.</p>
           </div>
           <button
             type="button"

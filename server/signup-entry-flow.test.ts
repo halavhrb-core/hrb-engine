@@ -59,14 +59,30 @@ describe("verified account creation entry", () => {
     expect(signupRoutes).not.toContain("existingAccount: true");
   });
 
+  it("derives every persisted trial window from the exported policy constant", () => {
+    expect(provisioning).toContain("SUBSCRIBER_TRIAL_DAYS");
+    expect(provisioning).toContain("${SUBSCRIBER_TRIAL_DAYS} * interval '1 day'");
+    expect(provisioning).not.toContain("interval '30 days'");
+  });
+
+  it("does not return internal user identifiers in the public email-signup response", () => {
+    expect(signupRoutes).not.toContain("...subscriber");
+    expect(signupRoutes).toContain("redirectTo: subscriber.redirectTo");
+    expect(signupRoutes).toContain("planCode: subscriber.planCode");
+    expect(signupRoutes).toContain("trialDays: subscriber.trialDays");
+  });
+
   it("keeps Google signup state signed and reuses the registered callback without hijacking login", () => {
     expect(googleSignup).toContain("new SignJWT(transaction)");
     expect(googleSignup).toContain("jwtVerify(value, secretKey()");
     expect(googleSignup).toContain('app.get("/api/auth/signup/oauth/google"');
     expect(googleSignup).toContain('"/api/auth/callback/google"');
+    expect(googleSignup).toContain('"/api/auth/oauth/google"');
+    expect(googleSignup).toContain("clearTransactionCookie(res)");
     expect(googleSignup).toContain("next();");
     expect(googleSignup).toContain("googleOAuth.handleCallback(code, transaction.codeVerifier)");
     expect(googleSignup).toContain('provider: "google"');
+    expect(googleSignup).toContain("Session cookie signing secret must contain at least 32 characters");
   });
 
   it("binds Microsoft signup intent and business name into its signed OIDC transaction", () => {
@@ -79,6 +95,11 @@ describe("verified account creation entry", () => {
     expect(microsoftOAuth).toContain("provisionVerifiedSubscriber({");
     expect(microsoftOAuth).toContain("payload.nonce !== transaction.nonce");
     expect(microsoftOAuth).toContain("validateMicrosoftTokenTenant");
+  });
+
+  it("keeps Microsoft logins that were already in flight compatible during rollout", () => {
+    expect(microsoftOAuth).toContain('const intent = transaction.intent === "signup" ? "signup" : "login"');
+    expect(microsoftOAuth).not.toContain("Missing Microsoft OAuth intent");
   });
 
   it("fails closed when SMTP cannot deliver instead of exposing a development code", () => {

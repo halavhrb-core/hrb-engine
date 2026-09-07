@@ -129,14 +129,14 @@ const SECTORS: readonly SectorCard[] = [
   },
   {
     id: "ai",
-    label: "مركز الذكاء الاصطناعي",
-    desc: "مساعدون متخصصون، Model Routing، تحليل البيانات",
+    label: "خدمات النمو الذكية",
+    desc: "دراسات السوق والعملاء والنمو والتسويق والمحتوى والتطوير عبر أزرار عملية بلا دردشة",
     icon: Brain,
     color: "from-violet-600 to-violet-800",
     accent: "border-violet-500/30 hover:border-violet-500",
     path: "/sectors/ai",
-    moduleCode: "admin",
-    permission: "admin",
+    moduleCode: "ai_services",
+    permission: "ai_services",
   },
   {
     id: "integrations",

@@ -50,6 +50,12 @@ const UI_REGISTRIES = [
   "client/src/pages/sectors/AISector.tsx",
 ] as const;
 
+const AUTH_ENTRY_FILES = [
+  "server/_core/passwordLoginRoutes.ts",
+  "server/auth/router.ts",
+  "server/_core/microsoftOAuth.ts",
+] as const;
+
 describe("operational route contract", () => {
   it("keeps every registered UI target addressable by App.tsx", () => {
     const patterns = appRoutePatterns();
@@ -72,5 +78,17 @@ describe("operational route contract", () => {
     expect(getModuleForRoute("/m/client")).toBe("unknown");
     expect(getModuleForRoute("/client")).toBe("unknown");
     expect(getModuleForRoute("/sectors/maintenance")).toBe("inventory");
+  });
+
+  it("uses one server-authoritative landing resolver across all login methods", () => {
+    for (const file of AUTH_ENTRY_FILES) {
+      const source = read(file);
+      expect(source, file).toContain("postLoginPathForIdentity");
+      expect(source, file).not.toMatch(/\?\s*["']\/command["']/);
+    }
+
+    const ownerIdentity = read("server/auth/platformOwner.ts");
+    expect(ownerIdentity).toContain('return "/admin/platform"');
+    expect(ownerIdentity).toContain('identity.role === "admin" ? "/admin" : "/dashboard"');
   });
 });

@@ -420,7 +420,7 @@ VALUES
    false, true, now())
 ON CONFLICT (tenant_id, provider) DO UPDATE SET
   client_id = EXCLUDED.client_id,
-  tenant_azure_id = EXCLUDED.tenant_id,
+  tenant_azure_id = EXCLUDED.tenant_azure_id,
   redirect_uri = EXCLUDED.redirect_uri,
   scopes = EXCLUDED.scopes,
   is_enabled = true,

@@ -149,16 +149,23 @@ async function verifyTransaction(value: string): Promise<Transaction> {
   ) {
     throw new Error("Missing Microsoft account policy in OAuth transaction");
   }
-  if (transaction.intent !== "login" && transaction.intent !== "signup") {
-    throw new Error("Missing Microsoft OAuth intent");
-  }
-  if (
-    transaction.intent === "signup" &&
-    !normalizeSubscriberLabel(transaction.businessName, 256)
-  ) {
+
+  // Transactions issued before federated signup was deployed have no intent.
+  // Treat those as login so an in-flight, already-signed Microsoft login keeps
+  // working through the rollout; signup remains explicit and requires its
+  // business name to be present inside the signed transaction.
+  const intent = transaction.intent === "signup" ? "signup" : "login";
+  const businessName = intent === "signup"
+    ? normalizeSubscriberLabel(transaction.businessName, 256)
+    : null;
+  if (intent === "signup" && !businessName) {
     throw new Error("Missing signup business name");
   }
-  return transaction as Transaction;
+  return {
+    ...(transaction as Transaction),
+    intent,
+    businessName,
+  };
 }
 
 function tokenEmail(payload: Record<string, unknown>): string | null {

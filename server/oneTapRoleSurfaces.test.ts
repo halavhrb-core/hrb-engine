@@ -61,6 +61,8 @@ describe("one-tap role surfaces", () => {
     expect(platformOwner).toContain("activeGoal.choices.slice(0, 5)");
     expect(platformOwner).toContain("اضغط هدفًا واحدًا");
     expect(platformOwner).toContain("العمل التقني يبقى خلف الكواليس");
+    expect(platformOwner).toContain('to: "/admin/tenants"');
+    expect(platformOwner).not.toContain('to: "/admin/platform"');
     expect(platformOwner).not.toContain("modules.listTenants.useQuery");
     expect(platformOwner).not.toContain("platformMonitor.status.useQuery");
     expect(platformOwner).not.toContain("tenantConfig.useQuery");

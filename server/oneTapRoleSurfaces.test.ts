@@ -10,6 +10,7 @@ const subscriptionControl = readFileSync(resolve(root, "client/src/pages/admin/S
 const platformMonitor = readFileSync(resolve(root, "client/src/pages/PlatformMonitorPage.tsx"), "utf8");
 const commandCenter = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
 const legacyCommandCenter = readFileSync(resolve(root, "client/src/pages/admin/CommandCenter.tsx"), "utf8");
+const layout = readFileSync(resolve(root, "client/src/components/HRBLayout.tsx"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
@@ -122,6 +123,23 @@ describe("one-tap role surfaces", () => {
     expect(legacyCommandCenter).not.toContain("لا توجد مهام مسجلة");
   });
 
+  it("keeps global navigation minimal so no sidebar item can bypass role-aware filtering", () => {
+    expect(layout).toContain('from "react-router-dom"');
+    expect(layout).toContain('to="/dashboard"');
+    for (const removed of [
+      'from "wouter"',
+      "/admin/readiness",
+      "/sectors/",
+      "/logistics/customers",
+      "/inventory/spare-parts",
+      "<Bell",
+      "bottomNavItems",
+      "navGroups",
+    ]) {
+      expect(layout).not.toContain(removed);
+    }
+  });
+
   it("makes the root dashboard the role-aware one-tap entry instead of another sector/KPI hub", () => {
     expect(dashboard).toContain('import AdminDashboard from "./admin/AdminDashboard"');
     expect(dashboard).toContain("return <AdminDashboard />");
@@ -131,7 +149,7 @@ describe("one-tap role surfaces", () => {
   });
 
   it("uses the HRB blue palette without green entry-surface styling", () => {
-    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, landing, dashboard, subscriber]) {
+    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, layout, landing, dashboard, subscriber]) {
       expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal|cyan)-/);
     }
   });

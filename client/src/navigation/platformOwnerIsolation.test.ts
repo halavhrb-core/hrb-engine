@@ -104,14 +104,16 @@ describe("platform owner isolation", () => {
     expect(platformOwnerSource).toContain("parsePlatformOwnerUserIds(configuredIds).has(identity.id)");
   });
 
-  it("does not request cross-tenant owner data before the owner shell is proven", () => {
+  it("proves the owner shell before loading any cross-tenant owner data", () => {
+    expect(ownerPageSource).toContain("const sessionQuery = trpc.modules.current.useQuery");
     expect(ownerPageSource).toContain('sessionQuery.data?.access.isPlatformOwner === true');
     expect(ownerPageSource).toContain('sessionQuery.data?.access.shell === "PLATFORM_OWNER"');
-    expect(ownerPageSource).toContain("const tenantsQuery = trpc.modules.listTenants.useQuery");
-    expect(ownerPageSource).toContain("const monitorQuery = trpc.platformMonitor.status.useQuery");
-    expect(ownerPageSource).toContain("enabled: ownerScope");
-    expect(ownerPageSource).toContain("enabled: ownerScope && Boolean(selectedTenantId)");
-    expect(ownerPageSource).toContain("لم يتم طلب أو عرض بيانات المالك");
+    expect(ownerPageSource).not.toContain("modules.listTenants.useQuery");
+    expect(ownerPageSource).not.toContain("platformMonitor.status.useQuery");
+    expect(ownerPageSource).not.toContain("tenantConfig.useQuery");
+    expect(ownerPageSource).toContain("لم يتم طلب أو عرض بيانات متعددة المؤسسات");
+    expect(ownerPageSource).toContain("لا تُحمّل هذه الواجهة بيانات المؤسسات أو المراقبة مسبقًا");
+    expect(ownerPageSource).toContain("sessionQuery.isError || !ownerScope");
   });
 
   it("fails closed while Safari/mobile session scope is unresolved", () => {

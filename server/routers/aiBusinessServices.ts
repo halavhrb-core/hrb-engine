@@ -8,6 +8,7 @@ import {
   AI_SERVICE_ACTION_MODES,
   AI_SERVICE_IDS,
   getAiBusinessService,
+  type AiServiceActionMode,
 } from "../../shared/ai-business-services";
 import { aiErrorToArabic, hrbChatCompletion, type ChatMessage } from "../_core/aiProviderAdapter";
 import { assertUserConsent } from "../_core/legalDataAdmission";
@@ -45,6 +46,26 @@ function safeJsonParse(value: string): StructuredResult {
     throw new Error("UNSTRUCTURED_MODEL_OUTPUT");
   }
   return structuredResultSchema.parse(JSON.parse(trimmed));
+}
+
+function requiredModePermission(mode: AiServiceActionMode): string {
+  if (mode === "PREPARE") return "ai_services_prepare";
+  if (mode === "EXECUTE") return "ai_services_execute";
+  return "ai_services";
+}
+
+function assertModePermission(mode: AiServiceActionMode, permissions: readonly string[]): void {
+  const required = requiredModePermission(mode);
+  if (!permissions.includes(required)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: mode === "PREPARE"
+        ? "لا يملك الحساب صلاحية تجهيز مواد أو خطط ذكية"
+        : mode === "EXECUTE"
+          ? "لا يملك الحساب صلاحية طلب تنفيذ خدمة ذكية"
+          : "لا يملك الحساب صلاحية استخدام الخدمة الذكية",
+    });
+  }
 }
 
 async function requireDb() {
@@ -118,6 +139,8 @@ export const aiBusinessServicesRouter = router({
       idempotencyKey: z.string().regex(/^[A-Za-z0-9:_-]{8,96}$/).optional(),
     }))
     .mutation(async ({ ctx, input }) => {
+      assertModePermission(input.mode, ctx.enterpriseAccess.permissions);
+
       const db = await requireDb();
       const tenantId = ctx.tenantId;
       const userId = Number(ctx.user!.id);
@@ -224,6 +247,7 @@ export const aiBusinessServicesRouter = router({
             mode: input.mode,
             status,
             approvalRequired,
+            requiredPermission: requiredModePermission(input.mode),
             correlationId,
           },
           auditStatus: approvalRequired ? "pending_approval" : "success",
@@ -253,7 +277,7 @@ export const aiBusinessServicesRouter = router({
       }
     }),
 
-  approveExternalAction: admittedEnterpriseProcedure("ai_services", "admin")
+  approveExternalAction: admittedEnterpriseProcedure("ai_services", "ai_services_approve")
     .input(z.object({ actionId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -277,7 +301,7 @@ export const aiBusinessServicesRouter = router({
         action: "ai_business_service_approved",
         entityType: "ai_business_service",
         entityId: input.actionId,
-        metadata: { status: "APPROVED_PENDING_DISPATCH" },
+        metadata: { status: "APPROVED_PENDING_DISPATCH", requiredPermission: "ai_services_approve" },
         auditStatus: "success",
       });
       return updated.rows[0];

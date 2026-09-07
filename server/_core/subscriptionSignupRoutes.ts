@@ -2,15 +2,19 @@ import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
-import { MODULE_CODES } from "@shared/enterprise-modules";
 import { requestOtp, verifyOtp } from "../auth/otp";
-import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { attachTenantMembership } from "./tenantMembership";
 import { getSessionCookieOptions } from "./cookies";
 import { sdk } from "./sdk";
+import {
+  normalizeSubscriberLabel,
+  normalizeVerifiedEmail,
+  provisionVerifiedSubscriber,
+  SubscriberProvisioningError,
+  SUBSCRIBER_TRIAL_DAYS,
+} from "./subscriberProvisioning";
 
-const TRIAL_DAYS = 30;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 type SubscriptionRow = {
@@ -20,18 +24,6 @@ type SubscriptionRow = {
   trial_end?: Date | string | null;
   auto_renew?: boolean | null;
 };
-
-function normalizeEmail(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().toLowerCase();
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized) ? normalized : null;
-}
-
-function normalizeLabel(value: unknown, max: number): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim().replace(/\s+/g, " ");
-  return normalized.length >= 2 && normalized.length <= max ? normalized : null;
-}
 
 function effectiveSubscription(row: SubscriptionRow | undefined) {
   if (!row) {
@@ -82,7 +74,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
   app.get("/api/subscription/policy", (_req, res) => {
     res.json({
       planCode: "FULL_PLATFORM_TRIAL",
-      trialDays: TRIAL_DAYS,
+      trialDays: SUBSCRIBER_TRIAL_DAYS,
       mandatoryForNewAccounts: true,
       priceDuringTrial: 0,
       paymentMethodRequiredDuringTrial: false,
@@ -93,9 +85,9 @@ export function registerSubscriptionSignupRoutes(app: Express) {
     });
   });
 
-  /** Starts one verified-email subscription path; it creates no user, tenant or subscription before OTP verification. */
+  /** Starts verified-email registration; it creates no account before OTP verification. */
   app.post("/api/auth/subscription/start", async (req, res) => {
-    const email = normalizeEmail(req.body?.email);
+    const email = normalizeVerifiedEmail(req.body?.email);
     if (!email) {
       res.status(400).json({ error: "VALID_EMAIL_REQUIRED" });
       return;
@@ -104,25 +96,31 @@ export function registerSubscriptionSignupRoutes(app: Express) {
       const result = await requestOtp(email, "email_verify", req.ip);
       if (!result.success) {
         const rateLimited = /الحد|الانتظار|لاحق/i.test(result.message);
-        res.status(rateLimited ? 429 : 503).json({ error: rateLimited ? "OTP_RATE_LIMITED" : "OTP_DELIVERY_FAILED", message: result.message });
+        res.status(rateLimited ? 429 : 503).json({
+          error: rateLimited ? "OTP_RATE_LIMITED" : "OTP_DELIVERY_FAILED",
+          message: result.message,
+        });
         return;
       }
-      res.status(202).json({ success: true, next: "VERIFY_EMAIL", trialDays: TRIAL_DAYS });
+      res.status(202).json({
+        success: true,
+        next: "VERIFY_EMAIL",
+        trialDays: SUBSCRIBER_TRIAL_DAYS,
+      });
     } catch {
       res.status(503).json({ error: "SUBSCRIPTION_START_UNAVAILABLE" });
     }
   });
 
   /**
-   * Email verification is the creation boundary. New customers receive one tenant,
-   * one owner membership and one 30-day full-platform trial in the canonical DB.
-   * No card, bank account or external billing identifier is read or persisted.
+   * Email verification is the account-creation boundary. Existing identities are
+   * rejected here and must use the login tab instead of being silently signed in.
    */
   app.post("/api/auth/subscription/verify", async (req, res) => {
-    const email = normalizeEmail(req.body?.email);
+    const email = normalizeVerifiedEmail(req.body?.email);
     const code = typeof req.body?.code === "string" ? req.body.code.trim() : "";
-    const ownerName = normalizeLabel(req.body?.ownerName, 120);
-    const businessName = normalizeLabel(req.body?.businessName, 256);
+    const ownerName = normalizeSubscriberLabel(req.body?.ownerName, 120);
+    const businessName = normalizeSubscriberLabel(req.body?.businessName, 256);
     if (!email || !/^\d{6}$/.test(code) || !ownerName || !businessName) {
       res.status(400).json({ error: "INVALID_SUBSCRIPTION_VERIFICATION" });
       return;
@@ -130,152 +128,34 @@ export function registerSubscriptionSignupRoutes(app: Express) {
 
     const verification = await verifyOtp(email, code, "email_verify", req.ip);
     if (!verification.valid) {
-      res.status(401).json({ error: "INVALID_OR_EXPIRED_CODE", message: verification.message });
-      return;
-    }
-
-    const database = await getDb();
-    if (!database) {
-      res.status(503).json({ error: "DATABASE_UNAVAILABLE" });
+      res.status(401).json({
+        error: "INVALID_OR_EXPIRED_CODE",
+        message: verification.message,
+      });
       return;
     }
 
     try {
-      const existingUsers = await database.execute(sql`
-        SELECT id, openid, name, role, status
-        FROM users
-        WHERE email IS NOT NULL AND lower(email) = lower(${email})
-        ORDER BY id ASC
-        LIMIT 2
-      `);
-      if (existingUsers.rows.length > 1) {
-        res.status(409).json({ error: "ACCOUNT_IDENTITY_NOT_UNIQUE" });
-        return;
-      }
-
-      if (existingUsers.rows.length === 1) {
-        const existing = existingUsers.rows[0] as { id: number; openid: string; name?: string | null; role: string; status: string };
-        if (existing.status !== "active") {
-          res.status(403).json({ error: "ACCOUNT_NOT_ACTIVE" });
-          return;
-        }
-        const memberships = await database.execute(sql`
-          SELECT tenant_id
-          FROM tenant_memberships
-          WHERE user_open_id = ${existing.openid} AND status = 'active'
-          ORDER BY created_at DESC
-          LIMIT 2
-        `);
-        if (memberships.rows.length !== 1) {
-          res.status(409).json({ error: "ACCOUNT_TENANT_MEMBERSHIP_REQUIRED" });
-          return;
-        }
-        const tenantId = String((memberships.rows[0] as { tenant_id?: unknown }).tenant_id ?? "");
-        const subscription = await database.execute(sql`
-          SELECT plan_code, status, trial_start, trial_end, auto_renew
-          FROM tenant_subscriptions WHERE tenant_id = ${tenantId} LIMIT 1
-        `);
-        const current = effectiveSubscription(subscription.rows[0] as SubscriptionRow | undefined);
-        if (subscription.rows[0] && !current.entitled) {
-          res.status(409).json({
-            error: "SUBSCRIPTION_REACTIVATION_REQUIRED",
-            status: current.status,
-            message: "هذا الحساب موجود وله اشتراك سابق غير نشط. سجّل الدخول لإدارة الاشتراك؛ لا تبدأ تجربة جديدة فوق اشتراك منتهٍ أو ملغى.",
-          });
-          return;
-        }
-        if (!subscription.rows[0]) {
-          await database.execute(sql`
-            INSERT INTO tenant_subscriptions
-              (tenant_id, plan_code, status, trial_start, trial_end, activated_at, auto_renew)
-            VALUES
-              (${tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + interval '30 days', now(), false)
-          `);
-        }
-        await setSession(req, res, existing.openid, existing.name || ownerName);
-        res.json({ success: true, existingAccount: true, redirectTo: "/subscriber", trialDays: TRIAL_DAYS });
-        return;
-      }
-
-      const tenantId = `t_${randomUUID().replace(/-/g, "")}`;
-      const openId = `sub_${randomUUID().replace(/-/g, "")}`;
-      const moduleSettings = JSON.stringify({
-        enterprise: {
-          enabledModules: [...MODULE_CODES],
-          package: "FULL_PLATFORM_TRIAL",
-          provisionedBy: "VERIFIED_FREE_SUBSCRIPTION",
-        },
+      const subscriber = await provisionVerifiedSubscriber({
+        email,
+        ownerName,
+        businessName,
+        provider: "email_otp",
       });
-
-      let userId = 0;
-      await database.transaction(async (tx) => {
-        await tx.execute(sql`
-          INSERT INTO tenants (id, name, plan, is_active, settings)
-          VALUES (${tenantId}, ${businessName}, 'trial', true, ${moduleSettings}::jsonb)
-        `);
-        const insertedUser = await tx.execute(sql`
-          INSERT INTO users (openid, name, email, loginmethod, role, tenant_id, status, createdat, updatedat, lastsignedin)
-          VALUES (${openId}, ${ownerName}, ${email}, 'email_otp', 'admin', ${tenantId}, 'active', now(), now(), now())
-          RETURNING id
-        `);
-        userId = Number((insertedUser.rows[0] as { id?: unknown } | undefined)?.id ?? 0);
-        if (!userId) throw new Error("USER_CREATE_FAILED");
-
-        await tx.execute(sql`
-          INSERT INTO tenant_memberships (user_open_id, tenant_id, tenant_role, status)
-          VALUES (${openId}, ${tenantId}, 'owner', 'active')
-        `);
-        await tx.execute(sql`
-          INSERT INTO tenant_subscriptions
-            (tenant_id, plan_code, status, trial_start, trial_end, activated_at, auto_renew)
-          VALUES
-            (${tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + interval '30 days', now(), false)
-        `);
-        await tx.execute(sql`
-          INSERT INTO legal_data_admissions (tenant_id, status)
-          VALUES (${tenantId}, 'LOCKED')
-          ON CONFLICT (tenant_id) DO NOTHING
-        `);
-        await tx.execute(sql`
-          INSERT INTO business_activation_journeys
-            (tenant_id, entry_level, activation_status, trial_started_at, trial_ends_at, created_by, updated_by)
-          VALUES
-            (${tenantId}, 'REAL_BUSINESS_ACTIVATION', 'TRIAL_ACTIVE', now(), now() + interval '30 days', ${userId}, ${userId})
-        `);
-        await tx.execute(sql`
-          INSERT INTO business_onboarding_audit_log
-            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
-          VALUES
-            (${tenantId}, 'VERIFIED_FREE_SUBSCRIPTION_CREATED', ${userId}, ${randomUUID()}, 'TENANT', ${tenantId},
-             ${JSON.stringify({ planCode: "FULL_PLATFORM_TRIAL", trialDays: TRIAL_DAYS, autoRenew: false, paymentMethodCollected: false })}::jsonb)
-        `);
-      });
-
-      await setSession(req, res, openId, ownerName);
-      try {
-        await recordAuditEvent({
-          userId,
-          tenantId,
-          action: "verified_free_subscription_created",
-          entityType: "tenant_subscription",
-          entityId: tenantId,
-          metadata: { planCode: "FULL_PLATFORM_TRIAL", trialDays: TRIAL_DAYS, autoRenew: false },
-          auditStatus: "success",
-        });
-      } catch {
-        console.error("[Subscription] Secondary audit write failed; primary onboarding audit preserved");
-      }
+      await setSession(req, res, subscriber.openId, subscriber.name);
       res.status(201).json({
         success: true,
         existingAccount: false,
-        redirectTo: "/subscriber",
-        tenantId,
-        planCode: "FULL_PLATFORM_TRIAL",
-        trialDays: TRIAL_DAYS,
-        autoRenew: false,
-        paymentMethodCollected: false,
+        ...subscriber,
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof SubscriberProvisioningError) {
+        res.status(error.httpStatus).json({
+          error: error.code,
+          message: error.publicMessage,
+        });
+        return;
+      }
       console.error("[Subscription] Verified enrollment failed; details redacted");
       res.status(500).json({ error: "SUBSCRIPTION_ENROLLMENT_FAILED" });
     }
@@ -332,7 +212,12 @@ export function registerSubscriptionSignupRoutes(app: Express) {
         return;
       }
       if (String((current.rows[0] as { status?: unknown }).status) === "CANCELLED") {
-        res.json({ success: true, idempotent: true, status: "CANCELLED", autoRenew: false });
+        res.json({
+          success: true,
+          idempotent: true,
+          status: "CANCELLED",
+          autoRenew: false,
+        });
         return;
       }
       await database.transaction(async (tx) => {
@@ -354,7 +239,12 @@ export function registerSubscriptionSignupRoutes(app: Express) {
              ${JSON.stringify({ autoRenew: false, paymentMethodAttached: false })}::jsonb)
         `);
       });
-      res.json({ success: true, idempotent: false, status: "CANCELLED", autoRenew: false });
+      res.json({
+        success: true,
+        idempotent: false,
+        status: "CANCELLED",
+        autoRenew: false,
+      });
     } catch {
       res.status(401).json({ error: "AUTHENTICATED_TENANT_REQUIRED" });
     }

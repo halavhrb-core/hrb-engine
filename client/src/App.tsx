@@ -643,6 +643,10 @@ function AppContent() {
             <Route path="settings/microsoft-oauth" element={<MicrosoftOAuthPage />} />
           </Route>
 
+          <Route element={<RouteGuard moduleCode="ai_services" />}>
+            <Route path="sectors/ai/*" element={<AISector />} />
+          </Route>
+
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="command" element={<RootCommandCenter />} />
             <Route path="admin/agent-console" element={<AgentConsole />} />
@@ -651,7 +655,6 @@ function AppContent() {
             <Route path="admin/platform-monitor" element={<PlatformMonitorPage />} />
             <Route path="admin/readiness-overview" element={<PlatformReadiness />} />
             <Route path="admin/activity-log" element={<ActivityLogPage />} />
-            <Route path="sectors/ai/*" element={<AISector />} />
           </Route>
 
           {/* Mobile aliases: /driver and /client are the addresses an owner types. */}

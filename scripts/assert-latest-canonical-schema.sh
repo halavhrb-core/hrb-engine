@@ -86,4 +86,9 @@ assert_eq EMERGENCY_POS_RETRO_TABLES 5 "select count(*) from information_schema.
 assert_eq EMERGENCY_POS_RETRO_CONSTRAINTS 3 "select count(*) from pg_constraint where conname in ('retail_emergency_sales_ref_uq','retail_retro_recovery_window_ck','retail_retro_observation_uq');"
 assert_eq EMERGENCY_POS_SOURCE_KIND_CONSTRAINT 1 "select count(*) from pg_constraint where conname='retail_emergency_sales_source_kind_chk';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nLATEST_SCHEMA_THROUGH=0059\n'
+# 0060: tenant-scoped AI business service actions and idempotent approval handoff.
+assert_eq AI_BUSINESS_SERVICE_ACTION_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='ai_business_service_actions';"
+assert_eq AI_BUSINESS_SERVICE_ACTION_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_business_service_actions' and column_name in ('tenant_id','service_id','action_mode','execution_policy','status','approval_required','idempotency_key');"
+assert_eq AI_BUSINESS_SERVICE_ACTION_UNIQUE 1 "select count(*) from pg_constraint where conrelid='ai_business_service_actions'::regclass and contype='u' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0060\n'

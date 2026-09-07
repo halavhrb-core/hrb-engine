@@ -5,7 +5,7 @@ import { createRemoteJWKSet, decodeJwt, jwtVerify, SignJWT } from "jose";
 import { sql } from "drizzle-orm";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import * as db from "../db";
-import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import {
@@ -466,10 +466,8 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           maxAge: ONE_YEAR_MS,
         });
 
-        const platformOwner = isPlatformOwnerIdentity({
-          id: Number(user.id),
-          role: user.role,
-        });
+        const identity = { id: Number(user.id), role: user.role };
+        const platformOwner = isPlatformOwnerIdentity(identity);
         await recordAudit("microsoft_oauth_callback", "success", req, {
           microsoftTenant,
           accountType:
@@ -480,14 +478,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           tenantId: user.tenantId,
           identityKey,
         });
-        res.redirect(
-          302,
-          platformOwner
-            ? "/command"
-            : user.role === "admin"
-              ? "/admin"
-              : "/dashboard",
-        );
+        res.redirect(302, postLoginPathForIdentity(identity));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           await recordAudit("microsoft_oauth_signup", "failure", req, {

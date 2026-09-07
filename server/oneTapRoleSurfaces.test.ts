@@ -8,6 +8,7 @@ const tenantOwner = readFileSync(resolve(root, "client/src/pages/admin/AdminDash
 const platformOwner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
 const subscriptionControl = readFileSync(resolve(root, "client/src/pages/admin/SubscriptionControlCenter.tsx"), "utf8");
 const platformMonitor = readFileSync(resolve(root, "client/src/pages/PlatformMonitorPage.tsx"), "utf8");
+const commandCenter = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
@@ -93,8 +94,19 @@ describe("one-tap role surfaces", () => {
     }
   });
 
+  it("keeps command center limited to owner decisions instead of explaining the engine", () => {
+    for (const label of ["القرارات العاجلة", "ما يحتاج قرارك", "المؤسسات", "الاشتراكات", "الجاهزية"]) {
+      expect(commandCenter).toContain(label);
+    }
+    expect(commandCenter).toContain("blocked.slice(0, 5)");
+    expect(commandCenter).not.toContain("modules.listTenants.useQuery");
+    for (const hidden of ["HRB FIB", "fibLoop", "طريقة التنفيذ", "Sparkles", "n8n", "Codex", "Manus"]) {
+      expect(commandCenter).not.toContain(hidden);
+    }
+  });
+
   it("uses the HRB blue palette without green entry-surface styling", () => {
-    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, landing, dashboard, subscriber]) {
+    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, landing, dashboard, subscriber]) {
       expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal|cyan)-/);
     }
   });

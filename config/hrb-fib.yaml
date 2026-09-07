@@ -33,6 +33,12 @@ customer_ai_experience:
   surface: service_action_only
   conversational_chat: forbidden
   provider_identity: internal_only
+  dynamic_service_catalog: true
+  service_tiers:
+    - basic
+    - advanced
+    - add_on
+  service_count: 36
   action_modes:
     - opinion
     - propose
@@ -65,6 +71,11 @@ permission_binding:
     approve_external_effect: ai_services_approve
   external_action_approval_permission: ai_services_approve
   runtime_policy_matrix: HRB_AI_Service_Permission_Matrix_V2
+  default_role_policy:
+    business_owner: opinion_prepare_execute_approve
+    general_manager: opinion_prepare_execute
+    branch_manager: opinion_prepare
+    existing_role_rows: preserved_no_automatic_rewrite
 control_plane:
   orchestrator: HRB FIB MASTER ORCHESTRATOR — Proactive Business Control Plane
   readiness_probe: HRB Server Agent — Final Readiness Matrix
@@ -94,7 +105,11 @@ models:
     fallback:
       - gpt-5.6-luna
   n8n_openai_credential:
-    verified_available: gpt-5.6-luna
+    verified_chat: gpt-5.6-luna
+    verified_image:
+      - gpt-image-1-mini
+      - gpt-image-2
+    verified_video: none
     upgrade_when_verified:
       - gpt-5.6-sol
   independent_review:
@@ -112,9 +127,12 @@ existing_control_tables:
   action_queue: HRB_Action_Queue
   automation_budget: HRB_Tenant_Automation_Budget
   connector_registry: HRB_Team_Connector_Registry
+  connector_health_snapshot: HRB_FIB_Connector_Health_Snapshot
+  runtime_connector_parity: HRB_Runtime_Connector_Parity
   model_routing_policy: HRB_Model_Routing_Policy
   service_catalog: HRB_Proactive_Service_Catalog
   ai_service_permission_matrix: HRB_AI_Service_Permission_Matrix_V2
+  ai_service_execution_capability: HRB_AI_Service_Execution_Capability
   identity_registry: HRB_Team_Identity_Registry
   authorization_policy: HRB_Authorization_Policy
   approval_audit: HRB_Approval_Audit
@@ -122,22 +140,57 @@ team_parity:
   target: functional_parity_through_shared_control_plane
   institutional_account: ferad@halavhrb.com
   oauth_tokens_shared_between_chatgpt_accounts: false
+  chatgpt_oauth_tokens_shared_with_hrb_runtime: false
   shared_backend_capabilities: true
   parity_gap_policy: detect_and_remediate
 connectors:
-  github: source_truth
-  n8n: execution_fabric
-  stripe: sandbox_first_billing
-  hubspot: crm_context
-  slack: collaboration_and_alerts
-  gmail: mailbox_context
-  outlook: mailbox_context
-  google_drive: document_context
-  sharepoint: document_context
-  google_calendar: schedule_context
-  google_contacts: contact_resolution
-  linear: work_management_when_populated
-  replit: prototype_only_not_canonical_source
+  github:
+    chatgpt: connected
+    n8n_runtime: connected
+    role: source_truth
+  n8n:
+    state: connected
+    role: execution_fabric
+  gmail:
+    chatgpt: connected_institutional
+    hrb_runtime: authorization_required
+  outlook:
+    chatgpt: connected
+    hrb_runtime: authorization_required_or_existing_platform_oauth_verification
+  google_calendar:
+    chatgpt: connected
+    hrb_runtime: authorization_required_if_product_enabled
+  google_contacts:
+    chatgpt: connected
+    hrb_runtime: authorization_required_if_product_enabled
+  google_drive:
+    chatgpt: connected
+    hrb_runtime: authorization_required_or_platform_document_store
+  sharepoint:
+    chatgpt: connected
+    hrb_runtime: authorization_required_if_product_enabled
+  slack:
+    chatgpt: connected
+    hrb_runtime: authorization_required_if_product_enabled
+  hubspot:
+    chatgpt: connected_partial
+    chatgpt_read_available:
+      - contact
+      - company
+      - deal
+      - ticket
+    chatgpt_write: reauthorization_required
+    n8n_runtime: credential_missing
+  stripe:
+    chatgpt_live: connected_approval_gated
+    chatgpt_sandbox: connected
+    hrb_runtime: verify_or_add_before_product_execution
+  linear:
+    chatgpt: connected_empty
+    canonical_work_source: false
+  replit:
+    chatgpt: connected_no_apps
+    role: prototype_only_not_canonical_source
   twilio:
     chatgpt_plugin: connected
     n8n_runtime_credential: missing
@@ -147,30 +200,23 @@ connectors:
       - sendgrid
   control_plane:
     status: blocked_until_org_membership
+    role: optional_observability_only
     intended_use:
       - container_runtime_visibility
       - logs
       - metrics
       - deployment_diagnostics
-connector_health:
-  verified_at: 2026-09-07T05:51:00+03:00
-  github: connected
-  n8n: connected
-  gmail_institutional: connected
-  google_calendar: connected
-  google_contacts: connected_empty_directory_result
-  google_drive: connected
-  outlook_email: connected
-  sharepoint: connected
-  slack: connected
-  hubspot: connected_partial_reauthorization_required
-  stripe_live: connected_approval_gated
-  stripe_sandbox: connected
-  linear: connected_empty_workspace_result
-  replit: connected_no_apps
-  twilio_chatgpt: connected
-  twilio_n8n: credential_missing
-  control_plane: authorization_blocked_no_organization
+external_blockers:
+  control_plane: create_or_join_single_org_then_authorize
+  twilio_runtime: add_credential_securely_outside_chat
+  hubspot_write: reauthorize_connector_then_add_runtime_path
+media_execution:
+  image_generation:
+    models_verified: true
+    dispatcher_wired_to_hrb_customer_service: false
+  video_generation:
+    model_verified: false
+    customer_service_mode: prepare_only
 billing:
   stripe_mode: sandbox_first
   quota_authority: HRB

@@ -6,6 +6,7 @@ const serviceContract = readFileSync(resolve(__dirname, '../../shared/ai-busines
 const serviceRouter = readFileSync(resolve(__dirname, './aiBusinessServices.ts'), 'utf8');
 const aiSector = readFileSync(resolve(__dirname, '../../client/src/pages/sectors/AISector.tsx'), 'utf8');
 const app = readFileSync(resolve(__dirname, '../../client/src/App.tsx'), 'utf8');
+const rbac = readFileSync(resolve(__dirname, '../auth/rbac.ts'), 'utf8');
 
 describe('HRB AI business services product contract', () => {
   it('keeps customer AI as service actions rather than provider chat', () => {
@@ -56,7 +57,7 @@ describe('HRB AI business services product contract', () => {
     expect(serviceRouter).toContain('approval_required = true');
   });
 
-  it('routes the AI service surface by tenant ai_services RBAC, not platform-owner-only access', () => {
+  it('routes the AI service surface and every subroute by tenant ai_services RBAC', () => {
     expect(app).toContain('<Route element={<RouteGuard moduleCode="ai_services" />}>');
     expect(app).toContain('<Route path="sectors/ai/*" element={<AISector />} />');
     const aiGuard = app.indexOf('<Route element={<RouteGuard moduleCode="ai_services" />}>');
@@ -67,5 +68,8 @@ describe('HRB AI business services product contract', () => {
     const ownerGuard = app.indexOf('<Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>', nextClose);
     const ownerClose = app.indexOf('</Route>', ownerGuard);
     expect(app.slice(ownerGuard, ownerClose)).not.toContain('sectors/ai');
+    expect(rbac).toContain('"/sectors/ai": "ai_services"');
+    expect(rbac).toContain('if (normalized.startsWith("/sectors/ai/")) return "ai_services";');
+    expect(rbac).not.toContain('if (normalized.startsWith("/sectors/ai/")) return "admin";');
   });
 });

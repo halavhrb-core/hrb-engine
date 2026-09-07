@@ -33,11 +33,21 @@ function StateCard({ title, message, action, actionLabel = "إعادة المح�
  * 1) tenant package activation, and 2) server-authoritative RBAC permission.
  * Platform-owner routes are a separate global control plane and never imply
  * membership in the tenant shown by an operational route.
+ *
+ * /sectors/ai is the historical route name. It is now a tenant business-service
+ * surface, not an owner/provider administration surface. Normalize the legacy
+ * route declaration here while App.tsx is migrated incrementally; the server
+ * independently maps the same route to ai_services and remains authoritative.
  */
 export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
+  const aiServiceRoute = location.pathname === "/sectors/ai" || location.pathname.startsWith("/sectors/ai/");
+  const effectiveModuleCode: ModuleCode | undefined = aiServiceRoute ? "ai_services" : moduleCode;
+  const effectivePlatformOwnerOnly = aiServiceRoute ? false : platformOwnerOnly;
+  const needsModuleState = Boolean(effectiveModuleCode || effectivePlatformOwnerOnly);
+
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
-    enabled: Boolean(moduleCode || platformOwnerOnly),
+    enabled: needsModuleState,
     staleTime: 60_000,
     retry: 1,
   });
@@ -55,7 +65,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     },
   });
 
-  if (((moduleCode || platformOwnerOnly) && modulesQuery.isLoading) || accessQuery.isLoading) {
+  if ((needsModuleState && modulesQuery.isLoading) || accessQuery.isLoading) {
     return (
       <div className="flex h-40 items-center justify-center">
         <div className="h-7 w-7 animate-spin rounded-full border-2 border-blue-600 border-t-transparent" />
@@ -63,7 +73,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
-  if ((moduleCode || platformOwnerOnly) && modulesQuery.isError) {
+  if (needsModuleState && modulesQuery.isError) {
     return (
       <StateCard
         title="تعذر التحقق من نطاق الوصول"
@@ -83,7 +93,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
-  if (platformOwnerOnly && modulesQuery.data?.access.isPlatformOwner !== true) {
+  if (effectivePlatformOwnerOnly && modulesQuery.data?.access.isPlatformOwner !== true) {
     return (
       <StateCard
         title="هذه منطقة مالك منصة HRB"
@@ -92,10 +102,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
-  if (moduleCode && !modulesQuery.data?.enabledModules.includes(moduleCode)) {
-    // A global platform owner never activates a package through an implicit
-    // session tenant. The owner must select the tenant explicitly from the
-    // control plane; only the tenant's own administrator may self-activate here.
+  if (effectiveModuleCode && !modulesQuery.data?.enabledModules.includes(effectiveModuleCode)) {
     const canActivate = modulesQuery.data?.access.shell === "TENANT_ADMIN";
     const ownerScope = modulesQuery.data?.access.isPlatformOwner === true;
     return (
@@ -106,7 +113,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
           : activateModule.isError
             ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
             : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
-        action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode }) : undefined}
+        action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode: effectiveModuleCode }) : undefined}
         actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
       />
     );

@@ -24,9 +24,9 @@ const credentialTypes = [
 ] as const;
 
 const DEFAULT_ROLE_TEMPLATES = [
-  ["business_owner", "Business Owner", ["dashboard", "settings", "admin", "reports", "integrations"]],
-  ["general_manager", "General Manager", ["dashboard", "fleet", "inventory", "accounting", "hr", "reports"]],
-  ["branch_manager", "Branch Manager", ["dashboard", "fleet", "inventory", "hr", "reports"]],
+  ["business_owner", "Business Owner", ["dashboard", "settings", "admin", "reports", "integrations", "ai_services", "ai_services_prepare", "ai_services_execute", "ai_services_approve"]],
+  ["general_manager", "General Manager", ["dashboard", "fleet", "inventory", "accounting", "hr", "reports", "ai_services", "ai_services_prepare", "ai_services_execute"]],
+  ["branch_manager", "Branch Manager", ["dashboard", "fleet", "inventory", "hr", "reports", "ai_services", "ai_services_prepare"]],
   ["accountant", "Accountant", ["accounting", "reports"]],
   ["finance_manager", "Finance Manager", ["accounting", "reports", "analytics"]],
   ["cashier", "Cashier", ["retail", "dashboard"]],

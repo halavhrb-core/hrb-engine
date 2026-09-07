@@ -37,6 +37,19 @@ const TIER_LABELS = {
   ADD_ON: "إضافية",
 } as const;
 
+const STATUS_LABELS: Record<string, string> = {
+  PROCESSING: "جاري العمل",
+  NEEDS_INPUT: "ينتظر معلومات",
+  READY: "جاهز",
+  COMPLETED_READ_ONLY: "اكتمل التحليل",
+  PREPARED_INTERNAL: "تم التجهيز داخل HRB",
+  AWAITING_APPROVAL: "بانتظار الاعتماد",
+  APPROVED_PENDING_DISPATCH: "معتمد — ينتظر قناة التنفيذ",
+  BLOCKED: "متوقف",
+  FAILED: "فشل",
+  CANCELLED: "ملغي",
+};
+
 const SERVICE_ICONS: Record<string, typeof Sparkles> = {
   "market-area-study": FileSearch,
   "customer-study": Target,
@@ -87,6 +100,7 @@ function errorText(error: unknown): string {
 export default function AISector() {
   const catalogQuery = trpc.chat.catalog.useQuery(undefined, { retry: 1, staleTime: 60_000 });
   const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1, staleTime: 30_000 });
+  const recentQuery = trpc.chat.recent.useQuery({ limit: 12 }, { retry: 1, refetchOnWindowFocus: false });
   const runMutation = trpc.chat.run.useMutation();
   const approveMutation = trpc.chat.approveExternalAction.useMutation();
   const [selectedServiceId, setSelectedServiceId] = useState<AiBusinessServiceId | null>(null);
@@ -160,6 +174,7 @@ export default function AISector() {
         allowExternalProcessing: true,
       });
       setResult(response as ActionResult);
+      void recentQuery.refetch();
       if (response.status === "NEEDS_INPUT") {
         setNotice("لم تخمّن HRB المعلومات الناقصة؛ المطلوب ظاهر في النتيجة أدناه.");
       } else if (response.approvalRequired) {
@@ -178,6 +193,7 @@ export default function AISector() {
     try {
       await approveMutation.mutateAsync({ actionId: result.actionId });
       setResult(current => current ? { ...current, status: "APPROVED_PENDING_DISPATCH", approvalRequired: true } : current);
+      void recentQuery.refetch();
       setNotice("تم الاعتماد. أصبح الإجراء جاهزاً لمسار التنفيذ المتخصص، ولم يُرسل أو يُنشر أو يُنفق شيء من هذه الشاشة.");
     } catch (error) {
       setNotice(errorText(error));
@@ -330,6 +346,42 @@ export default function AISector() {
             </div>
           </section>
         )}
+
+        <section className="rounded-3xl border border-border bg-card p-5 md:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-black text-foreground">آخر عمليات الخدمات</h2>
+              <p className="mt-1 text-xs text-muted-foreground">حالة تشغيلية مختصرة داخل هذه المؤسسة فقط. لا تعرض هذه القائمة حقائق الطلب أو بيانات العميل.</p>
+            </div>
+            <button type="button" onClick={() => void recentQuery.refetch()} disabled={recentQuery.isFetching} className="rounded-xl border border-border bg-background px-3 py-2 text-xs font-bold text-foreground disabled:opacity-50">
+              {recentQuery.isFetching ? "جاري التحديث…" : "تحديث الحالة"}
+            </button>
+          </div>
+          {recentQuery.isError ? (
+            <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-900">تعذر قراءة سجل العمليات الآن.</p>
+          ) : (recentQuery.data?.actions.length ?? 0) === 0 ? (
+            <p className="mt-4 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">لا توجد عمليات خدمات مسجلة لهذه المؤسسة بعد.</p>
+          ) : (
+            <div className="mt-4 grid gap-2 lg:grid-cols-2">
+              {recentQuery.data?.actions.map(action => {
+                const service = services.find(item => item.id === action.serviceId);
+                return (
+                  <article key={action.actionId} className="rounded-2xl border border-border bg-background p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <p className="font-black text-foreground">{service?.labelAr ?? action.serviceId}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">{action.mode} · {new Date(action.createdAt).toLocaleString("ar-SA")}</p>
+                      </div>
+                      <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-2.5 py-1 text-[11px] font-bold text-violet-700">{STATUS_LABELS[action.status] ?? action.status}</span>
+                    </div>
+                    {action.approvalRequired && <p className="mt-3 text-xs font-bold text-amber-800">هذا الإجراء له أثر خارجي ويبقى خلف الاعتماد/قناة التنفيذ المتخصصة.</p>}
+                    <p className="mt-2 text-[11px] text-muted-foreground">مرجع التدقيق: {action.correlationId}</p>
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </section>
 
         {notice && <section className="rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-foreground">{notice}</section>}
 

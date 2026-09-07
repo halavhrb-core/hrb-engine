@@ -9,6 +9,7 @@ const platformOwner = readFileSync(resolve(root, "client/src/pages/admin/Platfor
 const subscriptionControl = readFileSync(resolve(root, "client/src/pages/admin/SubscriptionControlCenter.tsx"), "utf8");
 const platformMonitor = readFileSync(resolve(root, "client/src/pages/PlatformMonitorPage.tsx"), "utf8");
 const commandCenter = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
+const legacyCommandCenter = readFileSync(resolve(root, "client/src/pages/admin/CommandCenter.tsx"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
@@ -35,11 +36,13 @@ describe("one-tap role surfaces", () => {
     expect(login).not.toMatch(/<li key=\{code\}>/);
   });
 
-  it("limits the tenant owner home to five goals and five choices", () => {
+  it("limits the tenant owner home to five goals and five choices and hides unauthorized destinations", () => {
     expect(tenantOwner).toContain(".slice(0, 5)");
     expect(tenantOwner).toContain("اضغط هدفًا واحدًا");
-    expect(tenantOwner).toContain("تظهر الخيارات حسب الحزمة والصلاحية المثبتة من الخادم");
     expect(tenantOwner).toContain("requiredModule");
+    expect(tenantOwner).toContain("requiredPermission");
+    expect(tenantOwner).toContain("permissions.has(choice.requiredPermission)");
+    expect(tenantOwner).toContain("أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس");
   });
 
   it("reuses existing guarded destinations instead of adding a parallel application", () => {
@@ -84,11 +87,19 @@ describe("one-tap role surfaces", () => {
     }
   });
 
-  it("keeps platform health owner-readable without raw infrastructure controls", () => {
-    for (const label of ["الحالة الآن", "المشكلات المهمة", "فحص الجاهزية", "ما الذي تغيّر؟"]) {
+  it("collapses platform health to one result with one refresh action", () => {
+    for (const label of [
+      "نسبة اكتمال سجل التنفيذ",
+      "تحديث الآن",
+      "أول عائق يحتاج الانتباه",
+      "فتح السجل الكامل عند الحاجة",
+    ]) {
       expect(platformMonitor).toContain(label);
     }
-    expect(platformMonitor).toContain("data.blocked.slice(0, 5)");
+    expect(platformMonitor).toContain("data.blocked[0]");
+    expect(platformMonitor).toContain("data.active[0]");
+    expect(platformMonitor).not.toContain("المشكلات المهمة");
+    expect(platformMonitor).not.toContain("فحص الجاهزية");
     for (const hidden of ["HRB705_SSH", "POSTGRES_RUNNING", "DB_CONNECTION", "LIVE_SYNC", "GitHub SHA", "فحص الترابط الفعلي", "اسأل مراقب المنصة"]) {
       expect(platformMonitor).not.toContain(hidden);
     }
@@ -102,6 +113,20 @@ describe("one-tap role surfaces", () => {
     expect(commandCenter).not.toContain("modules.listTenants.useQuery");
     for (const hidden of ["HRB FIB", "fibLoop", "طريقة التنفيذ", "Sparkles", "n8n", "Codex", "Manus"]) {
       expect(commandCenter).not.toContain(hidden);
+    }
+  });
+
+  it("redirects the obsolete read-only jobs command center to the single owner command surface", () => {
+    expect(legacyCommandCenter).toContain('<Navigate to="/command" replace />');
+    expect(legacyCommandCenter).not.toContain("/api/command-center/jobs");
+    expect(legacyCommandCenter).not.toContain("لا توجد مهام مسجلة");
+  });
+
+  it("makes the root dashboard the role-aware one-tap entry instead of another sector/KPI hub", () => {
+    expect(dashboard).toContain('import AdminDashboard from "./admin/AdminDashboard"');
+    expect(dashboard).toContain("return <AdminDashboard />");
+    for (const removed of ["/hub", "SECTOR_SHORTCUTS", "KPICard", "المهام والموافقات", "القطاعات المفعّلة"]) {
+      expect(dashboard).not.toContain(removed);
     }
   });
 

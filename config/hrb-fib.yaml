@@ -64,7 +64,7 @@ permission_binding:
     execute: ai_services_execute
     approve_external_effect: ai_services_approve
   external_action_approval_permission: ai_services_approve
-  runtime_policy_matrix: HRB_AI_Service_Permission_Matrix
+  runtime_policy_matrix: HRB_AI_Service_Permission_Matrix_V2
 control_plane:
   orchestrator: HRB FIB MASTER ORCHESTRATOR — Proactive Business Control Plane
   readiness_probe: HRB Server Agent — Final Readiness Matrix
@@ -116,7 +116,7 @@ existing_control_tables:
   connector_registry: HRB_Team_Connector_Registry
   model_routing_policy: HRB_Model_Routing_Policy
   service_catalog: HRB_Proactive_Service_Catalog
-  ai_service_permission_matrix: HRB_AI_Service_Permission_Matrix
+  ai_service_permission_matrix: HRB_AI_Service_Permission_Matrix_V2
   identity_registry: HRB_Team_Identity_Registry
   authorization_policy: HRB_Authorization_Policy
   approval_audit: HRB_Approval_Audit

@@ -1,42 +1,29 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Activity,
-  AlertTriangle,
+  ArrowLeft,
   Building2,
-  CheckCircle2,
   FileText,
   Layers,
-  RefreshCw,
   Shield,
   ShieldAlert,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { ENTERPRISE_MODULE_CATALOG } from "@shared/enterprise-modules";
 
-function formatNumber(value: number): string {
-  return new Intl.NumberFormat("ar-SA").format(value);
-}
+type OwnerChoice = {
+  to: string;
+  title: string;
+  description: string;
+};
 
-function planLabel(value: string): string {
-  const labels: Record<string, string> = {
-    free: "مجانية",
-    trial: "تجريبية",
-    basic: "أساسية",
-    standard: "قياسية",
-    professional: "احترافية",
-    pro: "احترافية",
-    business: "أعمال",
-    enterprise: "مؤسسية",
-    founder: "تأسيسية",
-    platform: "مالك المنصة",
-  };
-  return labels[value.trim().toLowerCase()] ?? "مخصصة";
-}
-
-function moduleLabel(code: string): string {
-  return ENTERPRISE_MODULE_CATALOG.find(item => item.id === code)?.labelAr ?? "خدمة مفعلة";
-}
+type OwnerGoal = {
+  id: string;
+  title: string;
+  description: string;
+  icon: React.ElementType;
+  choices: readonly OwnerChoice[];
+};
 
 function ErrorCard({ title, message }: { title: string; message: string }) {
   return (
@@ -52,45 +39,67 @@ function ErrorCard({ title, message }: { title: string; message: string }) {
   );
 }
 
-function StatCard({
-  icon: Icon,
-  label,
-  value,
-  detail,
-}: {
-  icon: React.ElementType;
-  label: string;
-  value: string;
-  detail: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <div className="flex items-start justify-between gap-3">
-        <div>
-          <p className="text-sm text-slate-500">{label}</p>
-          <p className="mt-2 text-3xl font-black text-slate-950">{value}</p>
-          <p className="mt-1 text-xs leading-5 text-slate-500">{detail}</p>
-        </div>
-        <div className="grid size-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
-          <Icon className="h-5 w-5" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-const ownerSections = [
-  { to: "/command", title: "القرارات العاجلة", description: "الموافقات والعوائق التي تحتاج قرارك الآن." },
-  { to: "/admin/modules", title: "المؤسسات والخدمات", description: "الحزم والخدمات المرتبطة بكل مؤسسة." },
-  { to: "/admin/subscription-control", title: "الاشتراكات", description: "حالة الاشتراكات والتغييرات المطلوب اعتمادها." },
-  { to: "/admin/platform-monitor", title: "صحة المنصة", description: "الحالة العامة والمشكلات مرتبة حسب الأولوية." },
-  { to: "/admin/readiness-overview", title: "الجاهزية", description: "نتيجة مختصرة قبل النشر أو التغيير الحساس." },
-] as const;
+const OWNER_GOALS: readonly OwnerGoal[] = [
+  {
+    id: "decisions",
+    title: "القرارات العاجلة",
+    description: "اعرض فقط ما يحتاج قرارك الآن.",
+    icon: FileText,
+    choices: [
+      { to: "/command", title: "القرارات المطلوبة", description: "الموافقات والعوائق المرتبة حسب الأولوية." },
+      { to: "/admin/platform-monitor", title: "المشكلات المهمة", description: "الحالات التي تحتاج تدخلاً أو متابعة." },
+      { to: "/admin/activity-log", title: "السجل", description: "راجع الأثر المسجل عند الحاجة فقط." },
+    ],
+  },
+  {
+    id: "tenants",
+    title: "المؤسسات والخدمات",
+    description: "اختر إدارة المؤسسة أو حزمها فقط.",
+    icon: Building2,
+    choices: [
+      { to: "/admin/platform", title: "المؤسسات", description: "إدارة المؤسسات من المسار المخصص." },
+      { to: "/admin/modules", title: "الخدمات والحزم", description: "تفعيل الخدمات وفق صلاحيات المنصة." },
+      { to: "/admin/tenants", title: "حسابات المؤسسات", description: "إدارة حسابات المؤسسات دون فتح بياناتها التشغيلية." },
+      { to: "/admin/subscription-control", title: "ربط الاشتراك", description: "ربط الخطة بالخدمات المطلوبة." },
+    ],
+  },
+  {
+    id: "subscriptions",
+    title: "الاشتراكات",
+    description: "اعرض إجراءات الاشتراك فقط.",
+    icon: Layers,
+    choices: [
+      { to: "/admin/subscription-control", title: "إدارة الاشتراكات", description: "الحالة والتغييرات المطلوب اعتمادها." },
+      { to: "/admin/modules", title: "تعديل الحزمة", description: "الخدمات المرتبطة بالخطة." },
+    ],
+  },
+  {
+    id: "health",
+    title: "صحة المنصة",
+    description: "الحالة العامة بلا تفاصيل تقنية مشتتة.",
+    icon: Activity,
+    choices: [
+      { to: "/admin/platform-monitor", title: "الحالة الآن", description: "المشكلات مرتبة من الأعلى أثرًا إلى الأقل." },
+      { to: "/admin/activity-log", title: "ما الذي تغيّر؟", description: "السجل عند الحاجة للتحقق من تغيير سابق." },
+    ],
+  },
+  {
+    id: "readiness",
+    title: "الجاهزية",
+    description: "نتيجة مختصرة قبل أي تغيير حساس.",
+    icon: Shield,
+    choices: [
+      { to: "/admin/readiness-overview", title: "فحص الجاهزية", description: "اعرض النتيجة المختصرة والبوابات المطلوبة." },
+      { to: "/command", title: "الإجراء التالي", description: "انتقل فقط إلى القرار الذي يحتاج موافقتك." },
+    ],
+  },
+];
 
 export default function PlatformOwner() {
-  const [selectedTenantId, setSelectedTenantId] = useState<string | null>(null);
+  const [selectedGoal, setSelectedGoal] = useState<string | null>(null);
 
-  // إثبات هوية مالك المنصة يسبق أي طلب متعدد المؤسسات.
+  // التحقق من هوية مالك المنصة هو الطلب الوحيد اللازم لواجهة الدخول.
+  // بقية البيانات لا تُطلب حتى يختار المالك المسار المحمي الذي يريده.
   const sessionQuery = trpc.modules.current.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
@@ -98,32 +107,10 @@ export default function PlatformOwner() {
   const ownerScope = sessionQuery.data?.access.isPlatformOwner === true
     && sessionQuery.data?.access.shell === "PLATFORM_OWNER";
 
-  const tenantsQuery = trpc.modules.listTenants.useQuery(undefined, {
-    enabled: ownerScope,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const monitorQuery = trpc.platformMonitor.status.useQuery(undefined, {
-    enabled: ownerScope,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const configQuery = trpc.modules.tenantConfig.useQuery(
-    { tenantId: selectedTenantId ?? "" },
-    { enabled: ownerScope && Boolean(selectedTenantId), retry: false },
-  );
-
-  const tenants = ownerScope ? (tenantsQuery.data ?? []) : [];
-  const totals = useMemo(() => {
-    const active = tenants.filter(tenant => tenant.status === "active").length;
-    const services = tenants.reduce((sum, tenant) => sum + tenant.enabledModules.length, 0);
-    return { active, suspended: tenants.length - active, services };
-  }, [tenants]);
-
   if (sessionQuery.isLoading) {
     return (
       <div className="min-h-screen bg-slate-50 p-8 text-center text-sm text-slate-500" dir="rtl">
-        جارٍ التحقق من نطاق المالك…
+        جارٍ تجهيز واجهتك الآمنة…
       </div>
     );
   }
@@ -134,146 +121,89 @@ export default function PlatformOwner() {
         <div className="mx-auto max-w-xl">
           <ErrorCard
             title="هذه منطقة مالك المنصة فقط"
-            message="إدارة المؤسسة أو التطبيق لا تمنح صلاحية إدارة المنصة أو الاطلاع على مؤسسات أخرى. لم يتم طلب أو عرض بيانات المالك."
+            message="إدارة المؤسسة أو التطبيق لا تمنح صلاحية إدارة المنصة أو الاطلاع على مؤسسات أخرى. لم يتم طلب أو عرض بيانات متعددة المؤسسات."
           />
         </div>
       </div>
     );
   }
 
+  const activeGoal = OWNER_GOALS.find(goal => goal.id === selectedGoal) ?? null;
+
   return (
-    <div className="min-h-screen bg-slate-50" dir="rtl">
-      <header className="sticky top-0 z-20 border-b border-slate-200 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-4 md:px-6">
+    <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
+      <div className="mx-auto max-w-5xl space-y-6">
+        <header className="rounded-3xl bg-slate-950 p-6 text-white">
           <div className="flex items-center gap-3">
-            <div className="grid size-11 place-items-center rounded-xl bg-slate-950 text-white">
+            <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-600/20 text-blue-200">
               <Shield className="h-6 w-6" />
-            </div>
+            </span>
             <div>
-              <p className="text-xs font-bold text-blue-700">خاص بمالك المنصة</p>
-              <h1 className="text-xl font-black text-slate-950">إدارة المنصة</h1>
-              <p className="mt-1 text-sm text-slate-500">اضغط هدفًا واحدًا؛ تعرض HRB ما يحتاج قرارك فقط.</p>
+              <p className="text-xs font-bold text-blue-200">مالك منصة HRB</p>
+              <h1 className="mt-1 text-2xl font-black">ماذا تريد أن تنجز؟</h1>
             </div>
           </div>
-          <div className="flex items-center gap-2">
-            <Link to="/command" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50">
-              مركز القيادة
-            </Link>
+          <p className="mt-4 text-sm leading-6 text-slate-300">
+            اضغط هدفًا واحدًا؛ تظهر لك فقط الخيارات اللازمة له. العمل التقني يبقى خلف الكواليس.
+          </p>
+        </header>
+
+        {!activeGoal ? (
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="أهداف مالك المنصة">
+            {OWNER_GOALS.slice(0, 5).map(goal => {
+              const Icon = goal.icon;
+              return (
+                <button
+                  key={goal.id}
+                  type="button"
+                  onClick={() => setSelectedGoal(goal.id)}
+                  className="min-h-40 rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+                >
+                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-blue-700">
+                    <Icon className="h-6 w-6" />
+                  </span>
+                  <h2 className="mt-4 text-lg font-black text-slate-950">{goal.title}</h2>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">{goal.description}</p>
+                </button>
+              );
+            })}
+          </section>
+        ) : (
+          <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <button
               type="button"
-              onClick={() => {
-                void sessionQuery.refetch();
-                void tenantsQuery.refetch();
-                void monitorQuery.refetch();
-              }}
-              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 text-sm font-bold text-white"
+              onClick={() => setSelectedGoal(null)}
+              className="inline-flex items-center gap-2 text-sm font-bold text-blue-700"
             >
-              <RefreshCw className={`h-4 w-4 ${sessionQuery.isFetching || tenantsQuery.isFetching || monitorQuery.isFetching ? "animate-spin" : ""}`} />
-              تحديث
+              <ArrowLeft className="h-4 w-4 rotate-180" />
+              العودة للأهداف
             </button>
-          </div>
-        </div>
-      </header>
 
-      <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6">
-        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
-          <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
-            <div>
-              <p className="font-black text-blue-950">جلسة مالك المنصة مثبتة</p>
-              <p className="mt-1 text-sm leading-6 text-blue-800">
-                لا توجد مؤسسة عميل محددة في هذه الجلسة. اختيار مؤسسة أدناه لإدارة حزمها لا يحوّل جلسة المالك إلى جلسة مستأجر ولا يفتح مبيعاتها أو مخزونها أو محاسبتها.
-              </p>
-            </div>
-          </div>
-        </section>
+            <h2 className="mt-5 text-xl font-black text-slate-950">{activeGoal.title}</h2>
+            <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
-        {tenantsQuery.isError ? <ErrorCard title="تعذر قراءة المؤسسات" message={tenantsQuery.error.message} /> : null}
-        {monitorQuery.isError ? <ErrorCard title="تعذر قياس حالة المنصة" message={monitorQuery.error.message} /> : null}
-
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <StatCard icon={Building2} label="المؤسسات المسجلة" value={tenantsQuery.isLoading ? "…" : formatNumber(tenants.length)} detail={tenantsQuery.isError ? "تعذر القياس" : `${formatNumber(totals.active)} نشطة · ${formatNumber(totals.suspended)} موقوفة`} />
-          <StatCard icon={Layers} label="الخدمات المفعلة" value={tenantsQuery.isLoading ? "…" : formatNumber(totals.services)} detail="الإجمالي عبر المؤسسات" />
-          <StatCard icon={Activity} label="تقدم الجاهزية" value={monitorQuery.isLoading || monitorQuery.isError ? "—" : `${formatNumber(monitorQuery.data?.overall_progress_percent ?? 0)}٪`} detail="لا تظهر نسبة عند تعذر القياس" />
-          <StatCard icon={FileText} label="المهام المسجلة" value={monitorQuery.isLoading || monitorQuery.isError ? "—" : formatNumber(monitorQuery.data?.tasks?.length ?? 0)} detail="مهام حالة المنصة المسجلة" />
-        </section>
-
-        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-            <div>
-              <h2 className="font-black text-slate-950">المؤسسات</h2>
-              <p className="mt-1 text-xs text-slate-500">الاختيار هنا لإدارة الحزمة والخدمات فقط.</p>
-            </div>
-            <span className="text-sm font-bold text-slate-500">{tenantsQuery.isError ? "—" : formatNumber(tenants.length)}</span>
-          </div>
-
-          {tenantsQuery.isLoading ? (
-            <div className="p-8 text-center text-sm text-slate-500">جارٍ التحميل…</div>
-          ) : tenants.length === 0 ? (
-            <div className="p-8 text-center text-sm text-slate-500">لا توجد مؤسسات مسجلة.</div>
-          ) : (
-            <div className="divide-y divide-slate-100">
-              {tenants.map(tenant => (
-                <div key={tenant.id} className="p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div>
-                      <p className="font-bold text-slate-950">{tenant.name}</p>
-                      <p className="mt-1 text-xs text-slate-500">الحزمة: {planLabel(tenant.plan)} · الخدمات: {formatNumber(tenant.enabledModules.length)}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${tenant.status === "active" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800"}`}>
-                        {tenant.status === "active" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
-                        {tenant.status === "active" ? "نشطة" : "موقوفة"}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTenantId(current => current === tenant.id ? null : tenant.id)}
-                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-slate-700"
-                      >
-                        {selectedTenantId === tenant.id ? "إغلاق" : "إدارة الحزمة"}
-                      </button>
-                    </div>
-                  </div>
-
-                  {selectedTenantId === tenant.id ? (
-                    <div className="mt-4 rounded-xl bg-slate-50 p-4">
-                      {configQuery.isLoading ? (
-                        <p className="text-sm text-slate-500">جارٍ قراءة الحزمة…</p>
-                      ) : configQuery.isError ? (
-                        <p className="text-sm text-red-700">تعذر قراءة الحزمة.</p>
-                      ) : configQuery.data ? (
-                        <div>
-                          <p className="text-xs font-bold text-slate-600">الخدمات الحالية</p>
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {configQuery.data.enabledModules.map(code => (
-                              <span key={code} className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">{moduleLabel(code)}</span>
-                            ))}
-                          </div>
-                          <Link to="/admin/modules" className="mt-4 inline-flex rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">
-                            تعديل الخدمات والحزم
-                          </Link>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              {activeGoal.choices.slice(0, 5).map(choice => (
+                <Link
+                  key={choice.to}
+                  to={choice.to}
+                  className="flex min-h-20 items-center justify-between rounded-2xl border border-slate-200 px-4 py-3 text-right transition hover:border-blue-300 hover:bg-blue-50/40"
+                >
+                  <span>
+                    <span className="block font-bold text-slate-950">{choice.title}</span>
+                    <span className="mt-1 block text-xs leading-5 text-slate-500">{choice.description}</span>
+                  </span>
+                  <ArrowLeft className="h-4 w-4 shrink-0 text-blue-600" />
+                </Link>
               ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        <section>
-          <h2 className="mb-3 font-black text-slate-950">إدارة مستوى المنصة</h2>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {ownerSections.map(section => (
-              <Link key={section.to} to={section.to} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition hover:border-blue-300 hover:shadow-md">
-                <p className="font-bold text-slate-950">{section.title}</p>
-                <p className="mt-1 text-xs leading-5 text-slate-500">{section.description}</p>
-              </Link>
-            ))}
-          </div>
-        </section>
-      </main>
-    </div>
+        <p className="text-center text-xs leading-6 text-slate-500">
+          لا تُحمّل هذه الواجهة بيانات المؤسسات أو المراقبة مسبقًا. كل مسار لاحق يحتفظ بحماية الخادم وسجل التدقيق الخاص به.
+        </p>
+      </div>
+    </main>
   );
 }

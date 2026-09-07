@@ -9,6 +9,7 @@ import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
+import { registerSubscriptionSignupRoutes } from "./subscriptionSignupRoutes";
 import { registerReleaseRoutes } from "./release";
 import { registerSmartEdgeRoutes } from "../smartEdge/routes";
 import { registerRetailPartnerRoutes } from "../retailPartnerApi";
@@ -60,6 +61,7 @@ async function startServer() {
   registerOAuthRoutes(app);
   registerMicrosoftOAuthRoutes(app);
   registerPasswordLoginRoutes(app);
+  registerSubscriptionSignupRoutes(app);
 
   app.use("/api/auth", authRouter);
   app.use("/api/integrations", integrationsRouter);

@@ -1,0 +1,123 @@
+version: 1
+stage: HRB_FIB
+status: staged
+identity:
+  platform: HRB ENGINE
+  codename: HRB FIB
+  product_expansion: owner_to_define
+  canonical_url: https://hrb.it.com
+  canonical_server: HRB705
+  canonical_database: postgresql
+  canonical_branch: hrb-phase3-orchestration
+objective:
+  mode: proactive_business_operations
+  loop:
+    - signal
+    - context
+    - decision
+    - safe_action
+    - approval_when_required
+    - evidence
+    - outcome_measurement
+principles:
+  tenant_isolation: mandatory
+  idempotency: mandatory
+  evidence_before_success: mandatory
+  secrets_in_workflow_data: forbidden
+  parallel_database: forbidden
+  parallel_domain: forbidden
+  parallel_delivery_branch: forbidden
+  production_financial_connector_without_owner_gate: forbidden
+  real_data_transfer_without_owner_gate: forbidden
+control_plane:
+  orchestrator: HRB MASTER ORCHESTRATOR — Specialist Control Plane
+  readiness_probe: HRB Server Agent — Final Readiness Matrix
+  ai_router: HRB — Unified AI Task Router — OpenAI → DeepSeek → Claude
+  subscription_fallback: HRB — Service Alternatives & Subscription Fallback Registry
+  cadence_minutes: 15
+  automatic_actions:
+    - read_only_health_checks
+    - signal_classification
+    - context_generation_from_sanitized_data
+    - model_review
+    - queueing_safe_recommendations
+    - evidence_logging
+  approval_gated_actions:
+    - production_mutation
+    - financial_execution
+    - external_send_with_business_effect
+    - permission_change
+    - secret_rotation
+    - destructive_migration
+    - real_data_transfer
+models:
+  policy: strongest_verified_available_per_surface
+  chatgpt_workspace:
+    preferred:
+      - gpt-6
+      - gpt-5.6-sol
+    fallback:
+      - gpt-5.6-luna
+  n8n_openai_credential:
+    verified_available: gpt-5.6-luna
+    upgrade_when_verified:
+      - gpt-5.6-sol
+      - gpt-6
+  independent_review:
+    - deepseek-reasoner
+    - claude-sonnet
+fib_tables:
+  event_inbox: HRB_FIB_Event_Inbox
+  context_snapshot: HRB_FIB_Context_Snapshot
+  decision_ledger: HRB_FIB_Decision_Ledger
+  action_receipt: HRB_FIB_Action_Receipt
+  outcome_value: HRB_FIB_Outcome_Value
+  tenant_health: HRB_FIB_Tenant_Health
+existing_control_tables:
+  proactive_signals: HRB_Proactive_Signals
+  action_queue: HRB_Action_Queue
+  automation_budget: HRB_Tenant_Automation_Budget
+  connector_registry: HRB_Team_Connector_Registry
+  model_routing_policy: HRB_Model_Routing_Policy
+  service_catalog: HRB_Proactive_Service_Catalog
+  identity_registry: HRB_Team_Identity_Registry
+  authorization_policy: HRB_Authorization_Policy
+  approval_audit: HRB_Approval_Audit
+team_parity:
+  target: functional_parity_through_shared_control_plane
+  institutional_account: ferad@halavhrb.com
+  oauth_tokens_shared_between_chatgpt_accounts: false
+  shared_backend_capabilities: true
+  parity_gap_policy: detect_and_remediate
+connectors:
+  github: source_truth
+  n8n: execution_fabric
+  stripe: sandbox_first_billing
+  hubspot: crm_context
+  slack: collaboration_and_alerts
+  gmail: mailbox_context
+  outlook: mailbox_context
+  google_drive: document_context
+  sharepoint: document_context
+  google_calendar: schedule_context
+  linear: work_management_when_populated
+  replit: prototype_only_not_canonical_source
+  twilio:
+    chatgpt_plugin: connected
+    n8n_runtime_credential: missing
+    intended_use:
+      - verify
+      - messaging
+      - sendgrid
+  control_plane:
+    status: optional_pending_connection
+    intended_use:
+      - container_runtime_visibility
+      - logs
+      - metrics
+      - deployment_diagnostics
+billing:
+  stripe_mode: sandbox_first
+  quota_authority: HRB
+  example_monthly_automation_actions: 1000
+  live_financial_mutation: approval_gated

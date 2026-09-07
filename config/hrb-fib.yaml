@@ -1,6 +1,6 @@
 version: 1
 stage: HRB_FIB
-status: staged
+status: production_operational
 identity:
   platform: HRB ENGINE
   codename: HRB FIB
@@ -88,17 +88,15 @@ control_plane:
     - real_data_transfer
 models:
   policy: strongest_verified_available_per_surface
+  service_invocation: on_demand_by_task_not_all_at_once
   chatgpt_workspace:
-    preferred:
-      - gpt-6
-      - gpt-5.6-sol
+    verified_available: gpt-5.6-sol
     fallback:
       - gpt-5.6-luna
   n8n_openai_credential:
     verified_available: gpt-5.6-luna
     upgrade_when_verified:
       - gpt-5.6-sol
-      - gpt-6
   independent_review:
     - deepseek-reasoner
     - claude-sonnet
@@ -137,6 +135,7 @@ connectors:
   google_drive: document_context
   sharepoint: document_context
   google_calendar: schedule_context
+  google_contacts: contact_resolution
   linear: work_management_when_populated
   replit: prototype_only_not_canonical_source
   twilio:
@@ -147,12 +146,31 @@ connectors:
       - messaging
       - sendgrid
   control_plane:
-    status: optional_pending_connection
+    status: blocked_until_org_membership
     intended_use:
       - container_runtime_visibility
       - logs
       - metrics
       - deployment_diagnostics
+connector_health:
+  verified_at: 2026-09-07T05:51:00+03:00
+  github: connected
+  n8n: connected
+  gmail_institutional: connected
+  google_calendar: connected
+  google_contacts: connected_empty_directory_result
+  google_drive: connected
+  outlook_email: connected
+  sharepoint: connected
+  slack: connected
+  hubspot: connected_partial_reauthorization_required
+  stripe_live: connected_approval_gated
+  stripe_sandbox: connected
+  linear: connected_empty_workspace_result
+  replit: connected_no_apps
+  twilio_chatgpt: connected
+  twilio_n8n: credential_missing
+  control_plane: authorization_blocked_no_organization
 billing:
   stripe_mode: sandbox_first
   quota_authority: HRB

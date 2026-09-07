@@ -6,6 +6,8 @@ const root = process.cwd();
 const login = readFileSync(resolve(root, "client/src/pages/LoginPage.tsx"), "utf8");
 const tenantOwner = readFileSync(resolve(root, "client/src/pages/admin/AdminDashboard.tsx"), "utf8");
 const platformOwner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
+const subscriptionControl = readFileSync(resolve(root, "client/src/pages/admin/SubscriptionControlCenter.tsx"), "utf8");
+const platformMonitor = readFileSync(resolve(root, "client/src/pages/PlatformMonitorPage.tsx"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
@@ -71,9 +73,29 @@ describe("one-tap role surfaces", () => {
     }
   });
 
+  it("keeps subscription control progressive and hides automation internals", () => {
+    for (const label of ["الخدمات الحالية", "إدارة الحزم", "حماية الاستهلاك", "صحة الخدمات"]) {
+      expect(subscriptionControl).toContain(label);
+    }
+    expect(subscriptionControl).toContain("services.slice(page * 5, page * 5 + 5)");
+    for (const hidden of ["automationLanes", "agentConsoleUrl", "aiProvidersUrl", "n8n"]) {
+      expect(subscriptionControl).not.toContain(hidden);
+    }
+  });
+
+  it("keeps platform health owner-readable without raw infrastructure controls", () => {
+    for (const label of ["الحالة الآن", "المشكلات المهمة", "فحص الجاهزية", "ما الذي تغيّر؟"]) {
+      expect(platformMonitor).toContain(label);
+    }
+    expect(platformMonitor).toContain("data.blocked.slice(0, 5)");
+    for (const hidden of ["HRB705_SSH", "POSTGRES_RUNNING", "DB_CONNECTION", "LIVE_SYNC", "GitHub SHA", "فحص الترابط الفعلي", "اسأل مراقب المنصة"]) {
+      expect(platformMonitor).not.toContain(hidden);
+    }
+  });
+
   it("uses the HRB blue palette without green entry-surface styling", () => {
-    for (const source of [login, tenantOwner, platformOwner, landing, dashboard, subscriber]) {
-      expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal)-/);
+    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, landing, dashboard, subscriber]) {
+      expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal|cyan)-/);
     }
   });
 });

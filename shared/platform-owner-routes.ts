@@ -32,6 +32,12 @@ function normalizedRoute(route: string): string {
 
 export function isPlatformOwnerRoute(route: string): boolean {
   const normalized = normalizedRoute(route);
+
+  // The exact AI root is now a tenant-governed business-service surface.
+  // Historical/deep AI control paths remain platform-owner-only.
+  if (normalized === "/sectors/ai") return false;
+  if (normalized.startsWith("/sectors/ai/")) return true;
+
   return PLATFORM_OWNER_ROUTE_PREFIXES.some(prefix =>
     normalized === prefix || normalized.startsWith(`${prefix}/`),
   );

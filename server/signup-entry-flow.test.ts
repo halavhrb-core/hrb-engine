@@ -6,6 +6,7 @@ const loginPage = readFileSync(resolve(process.cwd(), "client/src/pages/LoginPag
 const serverIndex = readFileSync(resolve(process.cwd(), "server/_core/index.ts"), "utf8");
 const signupRoutes = readFileSync(resolve(process.cwd(), "server/_core/subscriptionSignupRoutes.ts"), "utf8");
 const otpService = readFileSync(resolve(process.cwd(), "server/auth/otp.ts"), "utf8");
+const oauthAdapters = readFileSync(resolve(process.cwd(), "server/auth/oauth-adapters.ts"), "utf8");
 
 describe("verified account creation entry", () => {
   it("mounts the existing canonical signup router in the production server", () => {
@@ -43,6 +44,14 @@ describe("verified account creation entry", () => {
     expect(loginPage).toContain("أرسل رمز دخول حقيقي");
     expect(loginPage).toContain('href="/api/auth/oauth/google"');
     expect(loginPage).toContain("login.data.url");
+  });
+
+  it("cryptographically verifies Google identity before accepting email or subject", () => {
+    expect(oauthAdapters).toContain("createRemoteJWKSet");
+    expect(oauthAdapters).toContain("jwtVerify(tokens.id_token, googleJwks");
+    expect(oauthAdapters).toContain("audience: this.config.clientId");
+    expect(oauthAdapters).toContain('issuer: ["https://accounts.google.com", "accounts.google.com"]');
+    expect(oauthAdapters).toContain("payload.email_verified !== true");
   });
 
   it("wires password recovery to the real reset endpoints", () => {

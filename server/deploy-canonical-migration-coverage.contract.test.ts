@@ -18,6 +18,7 @@ describe("canonical deployment migration coverage", () => {
     for (const file of post36Migrations) {
       expect(deploy, `${file} is not covered by deploy-canonical-safe.sh`).toContain(`drizzle/${file}`);
     }
+    expect(deploy).toContain("drizzle/0060_ai_business_service_actions.sql");
     expect(deploy).toContain("drizzle/0053_retail_closure_evidence_immutability.sql");
     expect(deploy).toContain("drizzle/0028_owner_renter_domain.sql");
   });
@@ -26,7 +27,8 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0059");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0060");
+    expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
 
@@ -54,6 +56,9 @@ describe("canonical deployment migration coverage", () => {
       "EMERGENCY_POS_RETRO_TABLES",
       "EMERGENCY_POS_RETRO_CONSTRAINTS",
       "EMERGENCY_POS_SOURCE_KIND_CONSTRAINT",
+      "AI_BUSINESS_SERVICE_ACTION_TABLE",
+      "AI_BUSINESS_SERVICE_ACTION_COLUMNS",
+      "AI_BUSINESS_SERVICE_ACTION_UNIQUE",
     ]) expect(latestAssert).toContain(marker);
   });
 
@@ -69,8 +74,8 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
     expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
     expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0059");
-    expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0054");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0060");
+    expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 
   it("waits for public HTTP and the exact frontend bundle before accepting cutover", () => {

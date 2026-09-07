@@ -473,6 +473,7 @@ export default function LoginPage() {
     retry: false,
     refetchOnWindowFocus: false,
   });
+  const [loginMethod, setLoginMethod] = useState<"password" | "otp" | null>(null);
   const [mode, setMode] = useState<EntryMode>(() => {
     const requested = new URLSearchParams(window.location.search).get("mode");
     return requested === "signup" ? "signup" : requested === "forgot" ? "forgot" : "login";
@@ -487,7 +488,7 @@ export default function LoginPage() {
     if (autoRedirect && login.data?.url) window.location.replace(login.data.url);
   }, [autoRedirect, login.data?.url]);
 
-  if (autoRedirect || (methodsLoading && providersLoading && login.isLoading)) {
+  if (autoRedirect) {
     return (
       <main className="flex min-h-screen items-center justify-center" dir="rtl">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
@@ -549,53 +550,52 @@ export default function LoginPage() {
           </div>
         )}
 
-        {mode === "login" && <>
-          {(googleReady || microsoftReady) && (
-            <div className="mt-6 grid gap-2 sm:grid-cols-2">
-              {googleReady && (
-                <a href="/api/auth/oauth/google" className="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold">
-                  <span className="font-bold">G</span>الدخول عبر حساب Google
-                </a>
-              )}
-              {microsoftReady && login.data?.url && (
-                <a href={login.data.url} className="inline-flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold">
-                  <ShieldCheck className="h-4 w-4 text-primary" />الدخول عبر حساب Microsoft
-                </a>
-              )}
+        {mode === "login" && (
+          <div className="mt-6 space-y-4">
+            <div>
+              <h2 className="text-sm font-bold text-foreground">اختر طريقة الدخول</h2>
+              <p className="mt-1 text-xs leading-5 text-muted-foreground">
+                اختر طريقة واحدة فقط. لن تظهر الحقول الأخرى أثناء استخدامها.
+              </p>
             </div>
-          )}
 
-          {!microsoftReady && !login.isLoading && (
-            <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-xs leading-6 text-muted-foreground">
-              <p>{login.error ? "تعذّر فحص Microsoft حالياً، وطرق البريد ما زالت متاحة." : microsoftReason ?? "Microsoft غير متاح حالياً."}</p>
-              {login.data?.blockers?.length ? (
-                <ul className="mt-1">
-                  {login.data.blockers.map(code => (
-                    <li key={code}>
-                      <span dir="ltr" className="font-mono">{code}</span> — {BLOCKER_EXPLANATIONS[code] ?? "إعداد مطلوب غير مكتمل."}
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </div>
-          )}
-          {!googleReady && !providersLoading && (
-            <p className="mt-2 text-center text-[11px] text-muted-foreground">يظهر Google تلقائياً فور اكتمال اعتماده على الخادم.</p>
-          )}
+            {!loginMethod ? (
+              <div className="grid gap-2 sm:grid-cols-2">
+                {googleReady && (
+                  <a href="/api/auth/oauth/google" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
+                    <span className="font-bold">G</span>Google
+                  </a>
+                )}
+                {microsoftReady && login.data?.url && (
+                  <a href={login.data.url} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
+                    <ShieldCheck className="h-4 w-4 text-primary" />Microsoft
+                  </a>
+                )}
+                {passwordAvailable && (
+                  <button type="button" onClick={() => setLoginMethod("password")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
+                    <KeyRound className="h-4 w-4 text-primary" />البريد وكلمة المرور
+                  </button>
+                )}
+                <button type="button" onClick={() => setLoginMethod("otp")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
+                  <Mail className="h-4 w-4 text-primary" />رمز يصل إلى البريد
+                </button>
+              </div>
+            ) : (
+              <div className="rounded-2xl border bg-muted/20 p-4">
+                {loginMethod === "password" ? <PasswordLogin onForgot={() => setMode("forgot")} /> : <OtpLogin />}
+                <button type="button" onClick={() => setLoginMethod(null)} className="mt-4 w-full text-center text-xs font-semibold text-primary hover:underline">
+                  اختيار طريقة أخرى
+                </button>
+              </div>
+            )}
 
-          {passwordAvailable && <>
-            <div className="my-5 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span className="text-xs text-muted-foreground">البريد وكلمة المرور</span><span className="h-px flex-1 bg-border" /></div>
-            <PasswordLogin onForgot={() => setMode("forgot")} />
-          </>}
-          <div className="my-5 flex items-center gap-3"><span className="h-px flex-1 bg-border" /><span className="text-xs text-muted-foreground">أو الدخول برمز البريد</span><span className="h-px flex-1 bg-border" /></div>
-          <OtpLogin />
-
-          {!passwordAvailable && !microsoftReady && !googleReady && (
-            <button type="button" onClick={() => login.refetch()} disabled={login.isFetching} className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-semibold">
-              <RefreshCw className={`h-4 w-4 ${login.isFetching ? "animate-spin" : ""}`} />إعادة التحقق من طرق الدخول
-            </button>
-          )}
-        </>}
+            {!methodsLoading && !providersLoading && !microsoftReady && !googleReady && !passwordAvailable && (
+              <button type="button" onClick={() => login.refetch()} disabled={login.isFetching} className="inline-flex w-full items-center justify-center gap-2 rounded-xl border px-5 py-2.5 text-sm font-semibold">
+                <RefreshCw className={login.isFetching ? "h-4 w-4 animate-spin" : "h-4 w-4"} />إعادة التحقق من طرق الدخول
+              </button>
+            )}
+          </div>
+        )}
 
         <a href="/" className="mt-6 block text-center text-sm text-muted-foreground hover:text-primary">العودة إلى الصفحة الرئيسية</a>
       </section>

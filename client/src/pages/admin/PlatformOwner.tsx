@@ -80,13 +80,11 @@ function StatCard({
 }
 
 const ownerSections = [
-  { to: "/command", title: "مركز القيادة", description: "حالة المنصة والقرارات العليا من نطاق المالك فقط." },
-  { to: "/admin/modules", title: "الخدمات والحزم", description: "تحديد خدمات المؤسسة المختارة صراحةً دون الانتقال إلى تشغيلها اليومي." },
-  { to: "/admin/subscription-control", title: "الاشتراكات", description: "مراجعة الاشتراك والخدمات المرتبطة قبل اعتماد التغيير." },
-  { to: "/admin/platform-monitor", title: "حالة المنصة", description: "العوائق والحالة الفعلية والأدلة التشغيلية." },
-  { to: "/admin/readiness-overview", title: "جاهزية المنصة", description: "بوابات الجاهزية قبل النشر أو التغيير الحساس." },
-  { to: "/admin/source-manager", title: "مصادر النظام", description: "المصدر والإصدار والدليل مع بقاء مصدر حقيقة واحد." },
-  { to: "/admin/activity-log", title: "سجل نشاط المنصة", description: "تتبع القرارات والتغييرات المهمة على مستوى المنصة." },
+  { to: "/command", title: "القرارات العاجلة", description: "الموافقات والعوائق التي تحتاج قرارك الآن." },
+  { to: "/admin/modules", title: "المؤسسات والخدمات", description: "الحزم والخدمات المرتبطة بكل مؤسسة." },
+  { to: "/admin/subscription-control", title: "الاشتراكات", description: "حالة الاشتراكات والتغييرات المطلوب اعتمادها." },
+  { to: "/admin/platform-monitor", title: "صحة المنصة", description: "الحالة العامة والمشكلات مرتبة حسب الأولوية." },
+  { to: "/admin/readiness-overview", title: "الجاهزية", description: "نتيجة مختصرة قبل النشر أو التغيير الحساس." },
 ] as const;
 
 export default function PlatformOwner() {
@@ -154,7 +152,7 @@ export default function PlatformOwner() {
             <div>
               <p className="text-xs font-bold text-blue-700">خاص بمالك المنصة</p>
               <h1 className="text-xl font-black text-slate-950">إدارة المنصة</h1>
-              <p className="mt-1 text-sm text-slate-500">المؤسسات والحزم والاشتراكات والجاهزية والمصادر فقط.</p>
+              <p className="mt-1 text-sm text-slate-500">اضغط هدفًا واحدًا؛ تعرض HRB ما يحتاج قرارك فقط.</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -178,12 +176,12 @@ export default function PlatformOwner() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6">
-        <section className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-4">
           <div className="flex items-start gap-3">
-            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-700" />
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-700" />
             <div>
-              <p className="font-black text-emerald-950">جلسة مالك المنصة مثبتة</p>
-              <p className="mt-1 text-sm leading-6 text-emerald-800">
+              <p className="font-black text-blue-950">جلسة مالك المنصة مثبتة</p>
+              <p className="mt-1 text-sm leading-6 text-blue-800">
                 لا توجد مؤسسة عميل محددة في هذه الجلسة. اختيار مؤسسة أدناه لإدارة حزمها لا يحوّل جلسة المالك إلى جلسة مستأجر ولا يفتح مبيعاتها أو مخزونها أو محاسبتها.
               </p>
             </div>
@@ -204,7 +202,7 @@ export default function PlatformOwner() {
           <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
             <div>
               <h2 className="font-black text-slate-950">المؤسسات</h2>
-              <p className="mt-1 text-xs text-slate-500">الاختيار هنا لإدارة مستوى المنصة فقط.</p>
+              <p className="mt-1 text-xs text-slate-500">الاختيار هنا لإدارة الحزمة والخدمات فقط.</p>
             </div>
             <span className="text-sm font-bold text-slate-500">{tenantsQuery.isError ? "—" : formatNumber(tenants.length)}</span>
           </div>
@@ -223,7 +221,7 @@ export default function PlatformOwner() {
                       <p className="mt-1 text-xs text-slate-500">الحزمة: {planLabel(tenant.plan)} · الخدمات: {formatNumber(tenant.enabledModules.length)}</p>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${tenant.status === "active" ? "bg-emerald-100 text-emerald-800" : "bg-red-100 text-red-800"}`}>
+                      <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${tenant.status === "active" ? "bg-blue-100 text-blue-800" : "bg-red-100 text-red-800"}`}>
                         {tenant.status === "active" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertTriangle className="h-3.5 w-3.5" />}
                         {tenant.status === "active" ? "نشطة" : "موقوفة"}
                       </span>

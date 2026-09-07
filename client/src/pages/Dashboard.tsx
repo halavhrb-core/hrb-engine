@@ -101,7 +101,7 @@ const SECTOR_SHORTCUTS: Array<{
   { label: "اللوجستيات", path: "/logistics/shipments", color: "from-blue-500 to-blue-700", icon: Truck, permission: "fleet" },
   { label: "المحاسبة", path: "/sectors/accounting", color: "from-amber-500 to-amber-700", icon: DollarSign, permission: "accounting" },
   { label: "الموارد البشرية", path: "/hr", color: "from-purple-500 to-purple-700", icon: Users, permission: "hr" },
-  { label: "التجزئة", path: "/retail", color: "from-green-500 to-green-700", icon: Package, permission: "retail" },
+  { label: "التجزئة", path: "/retail", color: "from-indigo-500 to-indigo-700", icon: Package, permission: "retail" },
   { label: "المخزون", path: "/sectors/inventory", color: "from-cyan-500 to-cyan-700", icon: Package, permission: "inventory" },
   { label: "المشاريع", path: "/projects", color: "from-orange-500 to-orange-700", icon: BarChart3, permission: "projects" },
   { label: "العملاء", path: "/crm", color: "from-rose-500 to-rose-700", icon: Users, permission: "crm" },
@@ -145,7 +145,7 @@ function KPICard({
         {trend && trendValue && (
           <div
             className={`flex items-center gap-1 text-xs font-medium ${
-              trend === "up" ? "text-green-600" : trend === "down" ? "text-red-600" : "text-muted-foreground"
+              trend === "up" ? "text-indigo-600" : trend === "down" ? "text-red-600" : "text-muted-foreground"
             }`}
           >
             {trend === "up" ? <ArrowUpRight size={12} /> : trend === "down" ? <ArrowDownRight size={12} /> : null}
@@ -390,7 +390,7 @@ export default function Dashboard() {
                     value={`${numberFormatter.format(v?.active ?? 0)}/${numberFormatter.format(kpis?.vehicles ?? 0)}`}
                     sub={`${numberFormatter.format(v?.maintenance ?? 0)} في الصيانة`}
                     icon={Truck}
-                    color="from-green-500 to-green-700"
+                    color="from-indigo-500 to-indigo-700"
                     trend="neutral"
                     trendValue={(kpis?.vehicles ?? 0) > 0 ? "مستقر" : "لا بيانات"}
                     onClick={() => navigate("/logistics/fleet")}
@@ -438,7 +438,7 @@ export default function Dashboard() {
                     value={numberFormatter.format(kpis?.trips ?? 0)}
                     sub={`${numberFormatter.format(kpis?.drivers ?? 0)} سائق`}
                     icon={MapPin}
-                    color="from-teal-500 to-teal-700"
+                    color="from-cyan-500 to-cyan-700"
                     trend="neutral"
                     trendValue={(kpis?.trips ?? 0) > 0 ? "نشط" : "لا بيانات"}
                     onClick={() => navigate("/logistics/trips")}
@@ -549,11 +549,11 @@ export default function Dashboard() {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
               <div className="rounded-2xl border border-border bg-card p-5">
                 <div className="mb-4 flex items-center gap-2">
-                  <Activity size={16} className={hasError ? "text-red-500" : "text-green-600"} />
+                  <Activity size={16} className={hasError ? "text-red-500" : "text-indigo-600"} />
                   <h3 className="font-bold text-foreground">صحة النظام</h3>
                   <span
                     className={`mr-auto rounded-full px-2 py-0.5 text-xs ${
-                      hasError ? "bg-red-500/10 text-red-600" : "bg-green-500/10 text-green-600"
+                      hasError ? "bg-red-500/10 text-red-600" : "bg-indigo-500/10 text-indigo-600"
                     }`}
                   >
                     {hasError ? "غير متصل" : "نشط"}
@@ -563,12 +563,12 @@ export default function Dashboard() {
                   <SystemHealthBar
                     label="قاعدة البيانات"
                     value={statsQuery.isSuccess ? 100 : 0}
-                    color={statsQuery.isSuccess ? "bg-green-500" : "bg-red-500"}
+                    color={statsQuery.isSuccess ? "bg-indigo-500" : "bg-red-500"}
                   />
                   <SystemHealthBar
                     label="الخادم"
                     value={modulesQuery.isSuccess ? 100 : 0}
-                    color={modulesQuery.isSuccess ? "bg-green-500" : "bg-red-500"}
+                    color={modulesQuery.isSuccess ? "bg-indigo-500" : "bg-red-500"}
                   />
                   <SystemHealthBar
                     label="الوحدات المفعّلة"
@@ -583,7 +583,7 @@ export default function Dashboard() {
                 </div>
                 <div className="mt-4 border-t border-border pt-3">
                   <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <Shield size={12} className={hasError ? "text-red-500" : "text-green-600"} />
+                    <Shield size={12} className={hasError ? "text-red-500" : "text-indigo-600"} />
                     <span>
                       {hasError
                         ? "تعذر الوصول إلى بعض الخدمات"

@@ -1,3 +1,14 @@
+## One-tap role surfaces and guarded production request — 2026-09-07
+
+- Audited the live public landing/login path and the canonical role surfaces at source head `4119c577a1777e5ae009f528866b270a24d6837e`.
+- Prepared a single canonical change that removes the login page's simultaneous duplicate email forms, renders one chosen sign-in method at a time, and keeps verified Google, Microsoft, password and email-code paths separate.
+- Reworked the tenant-administrator landing into at most five server-filtered goals; each goal reveals at most five existing, guarded destinations. No module, database, tenant, provider or parallel route was added.
+- Reduced the platform-owner landing to five decision-oriented entries while preserving the existing server-authoritative `PLATFORM_OWNER_USER_IDS` plus admin-role boundary.
+- Removed green/emerald/teal styling from the public entry, tenant dashboards and platform-owner surface in favor of the HRB blue/indigo/cyan palette; success and active states remain explicit in text and icons.
+- Added a focused regression contract for progressive disclosure, route reuse, bounded choices, palette enforcement and absence of raw internal provider labels in the new role surfaces.
+- Publication is requested through one canonical fast-forward only. Production success remains unclaimed until canonical CI, backup, PostgreSQL, service health, public route and exact deployed-SHA evidence pass.
+- `REAL_DATA_READS=0`; `REAL_DATA_WRITES=0`; `DNS_CHANGE_BY_CODEX=0`; `PRODUCTION_SECRET_ROTATION=0`.
+
 ## Role-aware authority closure and blocked HRB705 publication — 2026-09-02
 
 - Canonical branch `hrb-phase3-orchestration` was fast-forwarded (no force, no `main`) from `0ea67de02d6f69d6c2407c1571854acf8a23f31a` to tested source `498a3b35ee69ed6c2e4a6d462e46b2d4c1b9d820`.

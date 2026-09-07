@@ -1,7 +1,55 @@
 {
   "version": 1,
-  "updated_at": "2026-09-03T17:20:00.000Z",
+  "updated_at": "2026-09-07T16:10:00.000Z",
   "tasks": [
+    {
+      "task_id": "HRB-ONE-TAP-ROLE-SURFACES-20260907",
+      "objective": "Simplify platform-owner and tenant-owner entry into bounded one-tap goals while preserving every existing guarded capability and deploy exactly once through the canonical HRB705 path.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "4119c577a1777e5ae009f528866b270a24d6837e",
+      "pushed_sha": null,
+      "assigned_executor": "Codex canonical execution",
+      "status": "READY_FOR_SINGLE_CANONICAL_PUSH",
+      "approval_state": "OWNER_DIRECT_FIX_AND_PRODUCTION_DEPLOY_REQUEST_2026-09-07",
+      "idempotency_key": "hrb-one-tap-role-surfaces-20260907",
+      "created_at": "2026-09-07T16:10:00.000Z",
+      "updated_at": "2026-09-07T16:10:00.000Z",
+      "progress_percent": 70,
+      "completed_steps": [
+        "Audited the live public landing and login flow without real-data access.",
+        "Verified the canonical head and all five current GitHub CI workflows at the base SHA.",
+        "Prepared progressive-disclosure login and role-specific owner surfaces using existing guarded routes only.",
+        "Preserved server-authoritative platform-owner and tenant/module permission gates.",
+        "Removed green, emerald and teal styling from the public and role-entry surfaces in favor of HRB blue, indigo and cyan."
+      ],
+      "remaining_steps": [
+        "Fast-forward the prepared single commit to the canonical branch.",
+        "Require canonical CI and security workflows to pass.",
+        "Accept only one HRB705 deployment receipt with backup, PostgreSQL, services, public routes and exact SHA parity."
+      ],
+      "blockers": [
+        "Production success is not claimed before the final runtime receipt.",
+        "Real-data admission remains outside this task."
+      ],
+      "gate_results": {
+        "base_ci": "PASS_5_WORKFLOWS",
+        "base_sha": "4119c577a1777e5ae009f528866b270a24d6837e",
+        "role_authority": "PRESERVED_SERVER_AUTHORITATIVE",
+        "real_data_reads": 0,
+        "real_data_writes": 0,
+        "production_deployment": "PENDING_SINGLE_CANONICAL_PUSH"
+      },
+      "evidence": [
+        "client/src/pages/LoginPage.tsx",
+        "client/src/pages/admin/AdminDashboard.tsx",
+        "client/src/pages/admin/PlatformOwner.tsx",
+        "server/oneTapRoleSurfaces.test.ts",
+        "client/src/pages/LandingPage.tsx",
+        "client/src/pages/SubscriberDashboard.tsx",
+        "client/src/pages/Dashboard.tsx"
+      ]
+    },
     {
       "task_id": "HRB-CANONICAL-DEPLOY-GATE-REPAIR-20260903",
       "parent_task_id": "HRB-OWNER-DEVICE-CONTINUITY-SETUP-20260903",

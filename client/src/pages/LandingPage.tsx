@@ -5,7 +5,7 @@ import { trpc } from "@/lib/trpc";
 
 const SECTORS = [
   { id: "logistics", name: "اللوجستيات والنقل", tagline: "إدارة الأساطيل والشحنات والرحلات", modules: ["الرحلات", "الشحنات", "الأسطول", "التتبع المباشر", "السائقون", "طلبات النقل", "المصروفات"], icon: Truck, tone: "bg-blue-600", path: "/sectors/logistics" },
-  { id: "retail", name: "السوبرماركت والتجزئة", tagline: "نقاط البيع والعروض وولاء العملاء", modules: ["نقطة بيع (كاشير)", "إدارة المخزون", "الباركود والأصناف", "العروض والخصومات", "التقارير اليومية", "ولاء العملاء"], icon: ShoppingCart, tone: "bg-emerald-600", path: "/sectors/retail" },
+  { id: "retail", name: "السوبرماركت والتجزئة", tagline: "نقاط البيع والعروض وولاء العملاء", modules: ["نقطة بيع (كاشير)", "إدارة المخزون", "الباركود والأصناف", "العروض والخصومات", "التقارير اليومية", "ولاء العملاء"], icon: ShoppingCart, tone: "bg-blue-600", path: "/sectors/retail" },
   { id: "warehouse", name: "المستودعات والمخزون", tagline: "المشتريات والجرد وقطع الغيار", modules: ["أوامر الشراء", "حركات المخزون", "قطع الغيار", "الجرد", "المحاسبة", "الراكد", "العملاء", "الفواتير", "الإعدادات", "التقارير"], icon: Warehouse, tone: "bg-orange-600", path: "/sectors/warehouse" },
   { id: "hr", name: "الموارد البشرية", tagline: "دورة حياة الموظف من التوظيف للرواتب", modules: ["الموظفون", "الحضور", "الرواتب", "الإجازات", "التوظيف", "التقييم"], icon: Users, tone: "bg-violet-600", path: "/sectors/hr" },
   { id: "finance", name: "المحاسبة والمالية", tagline: "دفاتر متوافقة مع فاتورة ZATCA", modules: ["دفتر الأستاذ", "القيود اليومية", "ZATCA", "الميزانية", "التقارير المالية", "مراكز التكلفة"], icon: BarChart3, tone: "bg-amber-600", path: "/sectors/finance" },

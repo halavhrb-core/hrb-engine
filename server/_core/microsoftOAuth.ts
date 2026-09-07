@@ -17,6 +17,11 @@ import {
   validateMicrosoftTokenTenant,
 } from "./microsoftOAuthPolicy";
 import { sdk } from "./sdk";
+import {
+  normalizeSubscriberLabel,
+  provisionVerifiedSubscriber,
+  SubscriberProvisioningError,
+} from "./subscriberProvisioning";
 
 const TRANSACTION_TTL_MS = 10 * 60 * 1000;
 const TRANSACTION_ISSUER = "hrb-microsoft-oauth";
@@ -41,6 +46,8 @@ type Transaction = {
   redirectUri: string;
   allowPersonalAccounts: boolean;
   allowOrgAccounts: boolean;
+  intent: "login" | "signup";
+  businessName: string | null;
 };
 
 type ProvisionedUserRow = {
@@ -142,7 +149,23 @@ async function verifyTransaction(value: string): Promise<Transaction> {
   ) {
     throw new Error("Missing Microsoft account policy in OAuth transaction");
   }
-  return transaction as Transaction;
+
+  // Transactions issued before federated signup was deployed have no intent.
+  // Treat those as login so an in-flight, already-signed Microsoft login keeps
+  // working through the rollout; signup remains explicit and requires its
+  // business name to be present inside the signed transaction.
+  const intent = transaction.intent === "signup" ? "signup" : "login";
+  const businessName = intent === "signup"
+    ? normalizeSubscriberLabel(transaction.businessName, 256)
+    : null;
+  if (intent === "signup" && !businessName) {
+    throw new Error("Missing signup business name");
+  }
+  return {
+    ...(transaction as Transaction),
+    intent,
+    businessName,
+  };
 }
 
 function tokenEmail(payload: Record<string, unknown>): string | null {
@@ -232,6 +255,14 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
           .status(503)
           .json({ error: "MICROSOFT_OAUTH_NOT_READY", blockers });
 
+      const intent = req.query.intent === "signup" ? "signup" : "login";
+      const businessName = intent === "signup"
+        ? normalizeSubscriberLabel(req.query.businessName, 256)
+        : null;
+      if (intent === "signup" && !businessName) {
+        return void res.status(400).json({ error: "BUSINESS_NAME_REQUIRED" });
+      }
+
       const state = randomBytes(32).toString("base64url");
       const nonce = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
@@ -247,6 +278,8 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         redirectUri: config.redirectUri,
         allowPersonalAccounts: config.allowPersonalAccounts ?? false,
         allowOrgAccounts: config.allowOrgAccounts ?? true,
+        intent,
+        businessName,
       });
       res.cookie(transactionCookieName(), token, {
         httpOnly: true,
@@ -361,6 +394,43 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
         const email = tokenEmail(payload as Record<string, unknown>);
         if (!email)
           throw new Error("Microsoft identity is missing an email address");
+        const identityKey = microsoftIdentityKey(microsoftTenant, objectId);
+
+        if (transaction.intent === "signup") {
+          const ownerName = normalizeSubscriberLabel(
+            typeof payload.name === "string" ? payload.name : email.split("@")[0],
+            120,
+          ) ?? "Microsoft User";
+          const businessName = normalizeSubscriberLabel(transaction.businessName, 256);
+          if (!businessName) throw new Error("Missing signup business name");
+
+          const subscriber = await provisionVerifiedSubscriber({
+            email,
+            ownerName,
+            businessName,
+            provider: "microsoft",
+            providerId: identityKey,
+          });
+          const sessionToken = await sdk.createSessionToken(subscriber.openId, {
+            name: subscriber.name,
+            expiresInMs: ONE_YEAR_MS,
+          });
+          res.cookie(COOKIE_NAME, sessionToken, {
+            ...getSessionCookieOptions(req),
+            maxAge: ONE_YEAR_MS,
+          });
+          await recordAudit("microsoft_oauth_signup", "success", req, {
+            microsoftTenant,
+            accountType:
+              microsoftTenant.toLowerCase() === MICROSOFT_CONSUMER_TENANT_ID
+                ? "personal"
+                : "organization",
+            tenantId: subscriber.tenantId,
+            identityKey,
+          });
+          res.redirect(302, subscriber.redirectTo);
+          return;
+        }
 
         const provisionedUser = await resolveProvisionedUser(email);
         if (!provisionedUser)
@@ -408,7 +478,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
               : "organization",
           platformOwner,
           tenantId: user.tenantId,
-          identityKey: microsoftIdentityKey(microsoftTenant, objectId),
+          identityKey,
         });
         res.redirect(
           302,
@@ -418,7 +488,28 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
               ? "/admin"
               : "/dashboard",
         );
-      } catch {
+      } catch (error) {
+        if (error instanceof SubscriberProvisioningError) {
+          await recordAudit("microsoft_oauth_signup", "failure", req, {
+            code: error.code,
+          });
+          const wantsJson = (req.headers.accept ?? "").includes(
+            "application/json",
+          );
+          if (wantsJson) {
+            res.status(error.httpStatus).json({
+              error: error.code,
+              message: error.publicMessage,
+            });
+            return;
+          }
+          const code = error.code === "ACCOUNT_ALREADY_EXISTS"
+            ? "account_already_exists"
+            : "microsoft_signup_failed";
+          res.redirect(302, `/login?mode=${code === "account_already_exists" ? "login" : "signup"}&auth_error=${code}`);
+          return;
+        }
+
         await recordAudit("microsoft_oauth_callback", "failure", req, {
           code: "CALLBACK_FAILED",
         });

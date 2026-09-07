@@ -7,6 +7,7 @@ import { createExpressMiddleware } from "@trpc/server/adapters/express";
 import { registerOAuthRoutes } from "./oauth";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
+import { registerGoogleSignupRoutes } from "./googleSignupRoutes";
 import { registerMicrosoftOAuthRoutes } from "./microsoftOAuth";
 import { registerPasswordLoginRoutes } from "./passwordLoginRoutes";
 import { registerSubscriptionSignupRoutes } from "./subscriptionSignupRoutes";
@@ -59,6 +60,10 @@ async function startServer() {
   registerReleaseRoutes(app);
   registerSmartEdgeRoutes(app);
   registerOAuthRoutes(app);
+  // Google registration reuses the already-registered Google callback URI and
+  // must run before the generic auth router so it can consume only signed
+  // signup transactions while passing ordinary Google logins through.
+  registerGoogleSignupRoutes(app);
   registerMicrosoftOAuthRoutes(app);
   registerPasswordLoginRoutes(app);
   registerSubscriptionSignupRoutes(app);

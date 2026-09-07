@@ -563,7 +563,7 @@ export default function LoginPage() {
               <div className="grid gap-2 sm:grid-cols-2">
                 {googleReady && (
                   <a href="/api/auth/oauth/google" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
-                    <span className="font-bold">G</span>Google
+                    <span className="font-bold">G</span>الدخول عبر حساب Google
                   </a>
                 )}
                 {microsoftReady && login.data?.url && (
@@ -577,7 +577,7 @@ export default function LoginPage() {
                   </button>
                 )}
                 <button type="button" onClick={() => setLoginMethod("otp")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
-                  <Mail className="h-4 w-4 text-primary" />رمز يصل إلى البريد
+                  <Mail className="h-4 w-4 text-primary" />أرسل رمز دخول حقيقي
                 </button>
               </div>
             ) : (

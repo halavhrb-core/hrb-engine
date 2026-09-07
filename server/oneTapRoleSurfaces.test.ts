@@ -49,7 +49,7 @@ describe("one-tap role surfaces", () => {
     ]) {
       expect(tenantOwner).toContain(route);
     }
-    expect(tenantOwner).not.toContain("fetch(");
+    expect(tenantOwner).not.toMatch(/\bfetch\s*\(/);
     expect(tenantOwner).not.toContain("localStorage");
   });
 

@@ -11,7 +11,7 @@ import {
   setPassword,
 } from "./passwordCredential";
 import { verifyOtp } from "../auth/otp";
-import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
 import * as db from "../db";
 
 const ATTEMPTS_PER_IP = 20;
@@ -111,14 +111,15 @@ export function registerPasswordLoginRoutes(app: Express) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS,
         });
-        const platformOwner = isPlatformOwnerIdentity({ id: outcome.userId, role: outcome.role });
+        const identity = { id: outcome.userId, role: outcome.role };
+        const platformOwner = isPlatformOwnerIdentity(identity);
         const activationReturn = activationReturnPath(req);
         res.json({
           ok: true,
           role: outcome.role,
           platformOwner,
           mustChangePassword: outcome.mustChangePassword,
-          redirectTo: activationReturn ?? (platformOwner ? "/command" : outcome.role === "admin" ? "/admin" : "/dashboard"),
+          redirectTo: activationReturn ?? postLoginPathForIdentity(identity),
         });
         return;
       }
@@ -181,13 +182,14 @@ export function registerPasswordLoginRoutes(app: Express) {
       maxAge: ONE_YEAR_MS,
     });
 
-    const platformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
+    const identity = { id: user.id, role: user.role };
+    const platformOwner = isPlatformOwnerIdentity(identity);
     const activationReturn = activationReturnPath(req);
     res.json({
       ok: true,
       platformOwner,
       role: user.role,
-      redirectTo: activationReturn ?? (platformOwner ? "/command" : user.role === "admin" ? "/admin" : "/dashboard"),
+      redirectTo: activationReturn ?? postLoginPathForIdentity(identity),
     });
   });
 }

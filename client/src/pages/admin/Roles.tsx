@@ -4,7 +4,7 @@ import { trpc } from "@/lib/trpc";
 
 const AVAILABLE_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing", "agriculture", "retail", "inventory",
-  "monitoring", "accounting", "projects", "hr", "documents", "crm", "warehouse", "analytics", "alerts",
+  "monitoring", "accounting", "projects", "hr", "documents", "crm", "warehouse", "analytics", "ai_services", "alerts",
   "integrations", "notifications", "reports", "settings", "admin",
 ] as const;
 

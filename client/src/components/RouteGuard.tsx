@@ -34,14 +34,13 @@ function StateCard({ title, message, action, actionLabel = "إعادة المح�
  * Platform-owner routes are a separate global control plane and never imply
  * membership in the tenant shown by an operational route.
  *
- * /sectors/ai is the historical route name. It is now a tenant business-service
- * surface, not an owner/provider administration surface. Normalize the legacy
- * route declaration here while App.tsx is migrated incrementally; the server
- * independently maps the same route to ai_services and remains authoritative.
+ * Only the exact /sectors/ai route is the tenant business-service surface.
+ * Historical nested /sectors/ai/* control paths remain under their original
+ * owner/admin guard so an old deep link can never inherit tenant AI authority.
  */
 export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
-  const aiServiceRoute = location.pathname === "/sectors/ai" || location.pathname.startsWith("/sectors/ai/");
+  const aiServiceRoute = location.pathname === "/sectors/ai";
   const effectiveModuleCode: ModuleCode | undefined = aiServiceRoute ? "ai_services" : moduleCode;
   const effectivePlatformOwnerOnly = aiServiceRoute ? false : platformOwnerOnly;
   const needsModuleState = Boolean(effectiveModuleCode || effectivePlatformOwnerOnly);

@@ -53,14 +53,22 @@ describe("one-tap role surfaces", () => {
     expect(tenantOwner).not.toContain("localStorage");
   });
 
-  it("keeps the platform owner surface decision-oriented and free of executor names", () => {
+  it("keeps the platform owner surface progressive, decision-oriented, and free of executor names", () => {
     for (const label of ["القرارات العاجلة", "المؤسسات والخدمات", "الاشتراكات", "صحة المنصة", "الجاهزية"]) {
       expect(platformOwner).toContain(label);
     }
+    expect(platformOwner).toContain("OWNER_GOALS.slice(0, 5)");
+    expect(platformOwner).toContain("activeGoal.choices.slice(0, 5)");
+    expect(platformOwner).toContain("اضغط هدفًا واحدًا");
+    expect(platformOwner).toContain("العمل التقني يبقى خلف الكواليس");
+    expect(platformOwner).not.toContain("modules.listTenants.useQuery");
+    expect(platformOwner).not.toContain("platformMonitor.status.useQuery");
+    expect(platformOwner).not.toContain("tenantConfig.useQuery");
     for (const hidden of ["n8n", "Codex", "Manus", "EXECUTION_READY"]) {
       expect(platformOwner).not.toContain(hidden);
     }
   });
+
   it("uses the HRB blue palette without green entry-surface styling", () => {
     for (const source of [login, tenantOwner, platformOwner, landing, dashboard, subscriber]) {
       expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal)-/);

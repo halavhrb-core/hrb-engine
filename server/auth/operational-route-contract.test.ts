@@ -63,7 +63,9 @@ describe("operational route contract", () => {
 
   it("keeps high-risk route permissions aligned with their guarded capabilities", () => {
     expect(getModuleForRoute("/command")).toBe("admin");
-    expect(getModuleForRoute("/sectors/ai/logistics")).toBe("admin");
+    // Tenant AI service routes are deliberately separated from platform-owner admin.
+    // Granular prepare/execute/approve permissions are enforced by the AI services router.
+    expect(getModuleForRoute("/sectors/ai/logistics")).toBe("ai_services");
     expect(getModuleForRoute("/sectors/audit-readiness")).toBe("accounting");
     // The beneficiary portal is not a fleet workspace. It is guarded by the
     // authenticated externalCustomerPortal procedure and an explicit customer link.

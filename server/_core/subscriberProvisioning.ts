@@ -173,7 +173,7 @@ export async function provisionVerifiedSubscriber(
       INSERT INTO tenant_subscriptions
         (tenant_id, plan_code, status, trial_start, trial_end, activated_at, auto_renew)
       VALUES
-        (${tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + interval '30 days', now(), false)
+        (${tenantId}, 'FULL_PLATFORM_TRIAL', 'TRIAL', now(), now() + (${SUBSCRIBER_TRIAL_DAYS} * interval '1 day'), now(), false)
     `);
     await tx.execute(sql`
       INSERT INTO legal_data_admissions (tenant_id, status)
@@ -184,7 +184,7 @@ export async function provisionVerifiedSubscriber(
       INSERT INTO business_activation_journeys
         (tenant_id, entry_level, activation_status, trial_started_at, trial_ends_at, created_by, updated_by)
       VALUES
-        (${tenantId}, 'REAL_BUSINESS_ACTIVATION', 'TRIAL_ACTIVE', now(), now() + interval '30 days', ${userId}, ${userId})
+        (${tenantId}, 'REAL_BUSINESS_ACTIVATION', 'TRIAL_ACTIVE', now(), now() + (${SUBSCRIBER_TRIAL_DAYS} * interval '1 day'), ${userId}, ${userId})
     `);
     await tx.execute(sql`
       INSERT INTO business_onboarding_audit_log

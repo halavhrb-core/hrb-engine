@@ -18,7 +18,7 @@ import {
 } from "./sessions";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
-import { isPlatformOwnerIdentity } from "./platformOwner";
+import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
@@ -161,15 +161,9 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
       user.role,
       user.tenantId || "default",
     );
-    const isPlatformOwner = isPlatformOwnerIdentity({
-      id: user.id,
-      role: user.role,
-    });
-    const redirectTo = isPlatformOwner
-      ? "/command"
-      : user.role === "admin"
-        ? "/admin"
-        : "/dashboard";
+    const identity = { id: user.id, role: user.role };
+    const isPlatformOwner = isPlatformOwnerIdentity(identity);
+    const redirectTo = postLoginPathForIdentity(identity);
     return res.json({
       success: true,
       redirectTo,
@@ -490,14 +484,10 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
 
     setRefreshCookie(req, res, session.refreshToken);
     await setCanonicalSessionCookie(req, res, user);
-    const postLoginPath = isPlatformOwnerIdentity({
+    const postLoginPath = postLoginPathForIdentity({
       id: user.id,
       role: user.role,
-    })
-      ? "/command"
-      : user.role === "admin"
-        ? "/admin"
-        : "/dashboard";
+    });
     return res.redirect(postLoginPath);
   } catch {
     console.error("[OAuth] Callback failed; details redacted");

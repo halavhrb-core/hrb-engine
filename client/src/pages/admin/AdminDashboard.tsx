@@ -17,6 +17,7 @@ type Choice = {
   path: string;
   title: string;
   requiredModule?: ModuleCode;
+  requiredPermission?: string;
 };
 
 type ActionGroup = {
@@ -34,10 +35,10 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "البيع والطلبات والعمليات الجارية.",
     icon: ShoppingCart,
     choices: [
-      { path: "/retail/pos", title: "فتح نقطة البيع", requiredModule: "retail" },
-      { path: "/retail/operations", title: "الموافقات والاستلام", requiredModule: "retail" },
-      { path: "/tasks", title: "مهامي الحالية", requiredModule: "dashboard" },
-      { path: "/alerts", title: "التنبيهات المهمة", requiredModule: "alerts" },
+      { path: "/retail/pos", title: "فتح نقطة البيع", requiredModule: "retail", requiredPermission: "retail" },
+      { path: "/retail/operations", title: "الموافقات والاستلام", requiredModule: "retail", requiredPermission: "retail" },
+      { path: "/tasks", title: "مهامي الحالية", requiredModule: "dashboard", requiredPermission: "dashboard" },
+      { path: "/alerts", title: "التنبيهات المهمة", requiredModule: "alerts", requiredPermission: "alerts" },
     ],
   },
   {
@@ -46,11 +47,11 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الجرد والنواقص والحركات والمشتريات.",
     icon: PackageSearch,
     choices: [
-      { path: "/inventory/items", title: "الأصناف", requiredModule: "inventory" },
-      { path: "/inventory/count", title: "بدء جرد", requiredModule: "inventory" },
-      { path: "/inventory/movements", title: "حركات المخزون", requiredModule: "inventory" },
-      { path: "/warehouse/purchase-orders", title: "طلبات الشراء", requiredModule: "purchasing" },
-      { path: "/inventory/dead-stock", title: "الراكد والنواقص", requiredModule: "inventory" },
+      { path: "/inventory/items", title: "الأصناف", requiredModule: "inventory", requiredPermission: "inventory" },
+      { path: "/inventory/count", title: "بدء جرد", requiredModule: "inventory", requiredPermission: "inventory" },
+      { path: "/inventory/movements", title: "حركات المخزون", requiredModule: "inventory", requiredPermission: "inventory" },
+      { path: "/warehouse/purchase-orders", title: "طلبات الشراء", requiredModule: "purchasing", requiredPermission: "purchasing" },
+      { path: "/inventory/dead-stock", title: "الراكد والنواقص", requiredModule: "inventory", requiredPermission: "inventory" },
     ],
   },
   {
@@ -59,11 +60,11 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الفواتير والمستحقات والتقارير.",
     icon: Calculator,
     choices: [
-      { path: "/accounting/invoices", title: "الفواتير", requiredModule: "accounting" },
-      { path: "/accounting/payables", title: "المبالغ المستحقة", requiredModule: "accounting" },
-      { path: "/accounting/receivables", title: "التحصيل", requiredModule: "accounting" },
-      { path: "/accounting/reports", title: "التقارير المالية", requiredModule: "accounting" },
-      { path: "/accounting", title: "المحاسبة", requiredModule: "accounting" },
+      { path: "/accounting/invoices", title: "الفواتير", requiredModule: "accounting", requiredPermission: "accounting" },
+      { path: "/accounting/payables", title: "المبالغ المستحقة", requiredModule: "accounting", requiredPermission: "accounting" },
+      { path: "/accounting/receivables", title: "التحصيل", requiredModule: "accounting", requiredPermission: "accounting" },
+      { path: "/accounting/reports", title: "التقارير المالية", requiredModule: "accounting", requiredPermission: "accounting" },
+      { path: "/accounting", title: "المحاسبة", requiredModule: "accounting", requiredPermission: "accounting" },
     ],
   },
   {
@@ -72,11 +73,11 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الموظفون والدوام والرواتب والصلاحيات.",
     icon: Users,
     choices: [
-      { path: "/hr/employees", title: "الموظفون", requiredModule: "hr" },
-      { path: "/hr/attendance", title: "الحضور", requiredModule: "hr" },
-      { path: "/hr/payroll", title: "الرواتب", requiredModule: "hr" },
-      { path: "/hr/leaves", title: "الإجازات", requiredModule: "hr" },
-      { path: "/admin/roles", title: "الصلاحيات", requiredModule: "admin" },
+      { path: "/hr/employees", title: "الموظفون", requiredModule: "hr", requiredPermission: "hr" },
+      { path: "/hr/attendance", title: "الحضور", requiredModule: "hr", requiredPermission: "hr" },
+      { path: "/hr/payroll", title: "الرواتب", requiredModule: "hr", requiredPermission: "hr" },
+      { path: "/hr/leaves", title: "الإجازات", requiredModule: "hr", requiredPermission: "hr" },
+      { path: "/admin/roles", title: "الصلاحيات", requiredModule: "admin", requiredPermission: "admin" },
     ],
   },
   {
@@ -85,11 +86,11 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الفروع والخدمات والربط والمستخدمون.",
     icon: Settings,
     choices: [
-      { path: "/setup/template", title: "تجهيز النشاط", requiredModule: "settings" },
-      { path: "/locations/branches", title: "الفروع", requiredModule: "locations" },
-      { path: "/locations/warehouses", title: "المستودعات", requiredModule: "locations" },
-      { path: "/admin/users", title: "المستخدمون", requiredModule: "admin" },
-      { path: "/integrations", title: "الربط الخارجي", requiredModule: "integrations" },
+      { path: "/setup/template", title: "تجهيز النشاط", requiredModule: "settings", requiredPermission: "settings" },
+      { path: "/locations/branches", title: "الفروع", requiredModule: "locations", requiredPermission: "locations" },
+      { path: "/locations/warehouses", title: "المستودعات", requiredModule: "locations", requiredPermission: "locations" },
+      { path: "/admin/users", title: "المستخدمون", requiredModule: "admin", requiredPermission: "admin" },
+      { path: "/integrations", title: "الربط الخارجي", requiredModule: "integrations", requiredPermission: "integrations" },
     ],
   },
 ];
@@ -140,16 +141,20 @@ export default function AdminDashboard() {
   const isPlatformOwner = access.data?.access.shell === "PLATFORM_OWNER"
     && access.data?.access.isPlatformOwner === true;
   const enabled = useMemo(() => new Set(access.data?.enabledModules ?? []), [access.data?.enabledModules]);
+  const permissions = useMemo(() => new Set(access.data?.access.permissions ?? []), [access.data?.access.permissions]);
   const groups = useMemo(() => {
     const source = isPlatformOwner ? PLATFORM_ACTIONS : TENANT_ACTIONS;
     return source
       .map(group => ({
         ...group,
-        choices: group.choices.filter(choice => !choice.requiredModule || enabled.has(choice.requiredModule)),
+        choices: group.choices.filter(choice =>
+          (!choice.requiredModule || enabled.has(choice.requiredModule))
+          && (!choice.requiredPermission || permissions.has(choice.requiredPermission)),
+        ),
       }))
       .filter(group => group.choices.length > 0)
       .slice(0, 5);
-  }, [enabled, isPlatformOwner]);
+  }, [enabled, isPlatformOwner, permissions]);
 
   if (access.isLoading) return <Loading />;
 
@@ -173,7 +178,7 @@ export default function AdminDashboard() {
         <header className="rounded-3xl bg-slate-950 p-6 text-white">
           <p className="text-xs font-bold text-blue-200">{isPlatformOwner ? "مالك منصة HRB" : "مالك المنشأة"}</p>
           <h1 className="mt-2 text-2xl font-black">{isPlatformOwner ? "ماذا تريد أن تنجز؟" : access.data.tenant.name}</h1>
-          <p className="mt-2 text-sm text-slate-300">اضغط هدفًا واحدًا؛ ستظهر الخيارات المرتبطة به فقط.</p>
+          <p className="mt-2 text-sm text-slate-300">اضغط هدفًا واحدًا؛ ستظهر فقط الخيارات التي يملك حسابك صلاحية تنفيذها فعليًا.</p>
         </header>
 
         {!active ? (
@@ -206,7 +211,7 @@ export default function AdminDashboard() {
         )}
 
         <p className="text-center text-xs leading-6 text-slate-500">
-          تظهر الخيارات حسب الحزمة والصلاحية المثبتة من الخادم. التفاصيل التقنية محفوظة في سجل التدقيق ولا تعيق العمل اليومي.
+          أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس. التفاصيل التقنية محفوظة في سجل التدقيق.
         </p>
       </div>
     </main>

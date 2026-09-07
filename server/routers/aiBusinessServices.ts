@@ -128,6 +128,35 @@ export const aiBusinessServicesRouter = router({
     services: AI_BUSINESS_SERVICES,
   })),
 
+  recent: enterpriseProcedure("ai_services", "ai_services")
+    .input(z.object({ limit: z.number().int().min(1).max(50).default(20) }).optional())
+    .query(async ({ ctx, input }) => {
+      const db = await requireDb();
+      const limit = input?.limit ?? 20;
+      const rows = await db.execute(sql`
+        SELECT action_id, service_id, action_mode, execution_policy, status,
+               approval_required, approved_at, correlation_id, created_at, updated_at
+        FROM ai_business_service_actions
+        WHERE tenant_id = ${ctx.tenantId}
+        ORDER BY created_at DESC
+        LIMIT ${limit}
+      `);
+      return {
+        actions: rows.rows.map((row: any) => ({
+          actionId: String(row.action_id),
+          serviceId: String(row.service_id),
+          mode: String(row.action_mode),
+          executionPolicy: String(row.execution_policy),
+          status: String(row.status),
+          approvalRequired: Boolean(row.approval_required),
+          approvedAt: row.approved_at ? new Date(row.approved_at).toISOString() : null,
+          correlationId: String(row.correlation_id),
+          createdAt: new Date(row.created_at).toISOString(),
+          updatedAt: new Date(row.updated_at).toISOString(),
+        })),
+      };
+    }),
+
   run: admittedEnterpriseProcedure("ai_services", "ai_services")
     .input(z.object({
       serviceId: z.enum(AI_SERVICE_IDS),

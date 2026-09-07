@@ -11,6 +11,7 @@ export const RBAC_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing",
   "agriculture", "retail", "inventory", "purchasing", "monitoring", "accounting",
   "projects", "hr", "documents", "crm", "warehouse", "analytics", "ai_services",
+  "ai_services_prepare", "ai_services_execute", "ai_services_approve",
   "alerts", "integrations", "notifications", "reports", "settings", "admin",
 ] as const;
 

@@ -57,10 +57,9 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
     description: "اختر إدارة المؤسسة أو حزمها فقط.",
     icon: Building2,
     choices: [
-      { to: "/admin/platform", title: "المؤسسات", description: "إدارة المؤسسات من المسار المخصص." },
+      { to: "/admin/tenants", title: "المؤسسات", description: "إدارة حسابات المؤسسات دون فتح بياناتها التشغيلية." },
       { to: "/admin/modules", title: "الخدمات والحزم", description: "تفعيل الخدمات وفق صلاحيات المنصة." },
-      { to: "/admin/tenants", title: "حسابات المؤسسات", description: "إدارة حسابات المؤسسات دون فتح بياناتها التشغيلية." },
-      { to: "/admin/subscription-control", title: "ربط الاشتراك", description: "ربط الخطة بالخدمات المطلوبة." },
+      { to: "/admin/subscription-control", title: "الاشتراكات وربط الحزم", description: "ربط الخطة بالخدمات المطلوبة." },
     ],
   },
   {

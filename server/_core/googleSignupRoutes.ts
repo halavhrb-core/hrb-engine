@@ -27,7 +27,7 @@ const cookieName = () =>
 
 function secretKey() {
   if (ENV.cookieSecret.length < 32) {
-    throw new Error("JWT_SECRET must contain at least 32 characters");
+    throw new Error("Session cookie signing secret must contain at least 32 characters");
   }
   return new TextEncoder().encode(ENV.cookieSecret);
 }

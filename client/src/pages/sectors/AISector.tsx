@@ -1,132 +1,344 @@
-import { useLocation, useNavigate } from "react-router-dom";
+import { useMemo, useState } from "react";
 import SectorLayout from "@/components/SectorLayout";
 import {
   BarChart3,
-  Brain,
-  FileText,
-  LockKeyhole,
-  MessageSquare,
-  Scale,
-  Settings,
-  ShoppingCart,
-  Truck,
-  Users,
+  CheckCircle2,
+  ClipboardList,
+  FileSearch,
+  Gauge,
+  Image,
+  Lightbulb,
+  Loader2,
+  Megaphone,
+  PackageSearch,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Target,
+  Video,
 } from "lucide-react";
-import AISettingsPage from "@/pages/AISettingsPage";
+import { trpc } from "@/lib/trpc";
+import type { AiBusinessServiceId, AiServiceActionMode } from "@shared/ai-business-services";
 
 const NAV_ITEMS = [
-  { path: "/sectors/ai", label: "مركز AI", icon: Brain },
-  { path: "/sectors/ai/assistant", label: "المساعد العام", icon: MessageSquare },
-  { path: "/sectors/ai/logistics", label: "مساعد اللوجستيات", icon: Truck },
-  { path: "/sectors/ai/accounting", label: "مساعد المحاسبة", icon: BarChart3 },
-  { path: "/sectors/ai/legal", label: "المساعد القانوني", icon: Scale },
-  { path: "/sectors/ai/hr", label: "مساعد الموارد البشرية", icon: Users },
-  { path: "/sectors/ai/sales", label: "مساعد المبيعات", icon: ShoppingCart },
-  { path: "/sectors/ai/reports", label: "مساعد التقارير", icon: FileText },
-  { path: "/sectors/ai/settings", label: "حوكمة المزوّدين", icon: Settings },
-];
-
-const ASSISTANTS = [
-  { id: "logistics", label: "مساعد اللوجستيات", icon: Truck, color: "from-blue-500 to-blue-700", description: "الشحنات والأسطول والسائقون والرحلات" },
-  { id: "accounting", label: "مساعد المحاسبة", icon: BarChart3, color: "from-amber-500 to-amber-700", description: "القيود والتقارير المالية ومتطلبات ZATCA" },
-  { id: "legal", label: "المساعد القانوني", icon: Scale, color: "from-purple-500 to-purple-700", description: "العقود والالتزامات النظامية" },
-  { id: "hr", label: "مساعد الموارد البشرية", icon: Users, color: "from-green-500 to-green-700", description: "العمل والرواتب والتوظيف" },
-  { id: "sales", label: "مساعد المبيعات", icon: ShoppingCart, color: "from-rose-500 to-rose-700", description: "العروض والعملاء والفرص" },
-  { id: "reports", label: "مساعد التقارير", icon: FileText, color: "from-teal-500 to-teal-700", description: "قراءة التقارير ومؤشرات الأداء" },
+  { path: "/sectors/ai", label: "خدمات النمو الذكية", icon: Sparkles },
 ] as const;
 
-type AssistantId = (typeof ASSISTANTS)[number]["id"];
+const MODE_LABELS: Record<AiServiceActionMode, { label: string; detail: string }> = {
+  OPINION: { label: "أعطني الرأي", detail: "تحليل ورأي فقط دون تجهيز أو تنفيذ." },
+  PROPOSE: { label: "اقترح الخطة", detail: "توصية وخطوات عملية قابلة للمراجعة." },
+  PREPARE: { label: "جهّزها", detail: "تجهيز المادة أو الخطة داخل HRB دون أثر خارجي." },
+  EXECUTE: { label: "نفّذ", detail: "ينفذ الآمن فقط، ويوقف الأثر الخارجي عند بوابة الاعتماد." },
+};
 
-function findAssistant(pathname: string): (typeof ASSISTANTS)[number] | undefined {
-  const id = pathname.replace("/sectors/ai/", "") as AssistantId;
-  return ASSISTANTS.find(assistant => assistant.id === id);
-}
+const SERVICE_ICONS: Record<string, typeof Sparkles> = {
+  "market-area-study": FileSearch,
+  "customer-study": Target,
+  "market-competition-study": BarChart3,
+  "dead-stock-recovery": PackageSearch,
+  "supplier-price-search": PackageSearch,
+  "customer-acquisition": Target,
+  "growth-plan": Rocket,
+  "landing-page": ClipboardList,
+  "email-campaign": Megaphone,
+  "brand-identity": Sparkles,
+  "marketing-campaign": Megaphone,
+  "ad-creative": Megaphone,
+  "image-creative": Image,
+  "video-creative": Video,
+  "product-assortment": PackageSearch,
+  "technology-improvement": Gauge,
+};
 
-function GovernedAssistant({ assistant }: { assistant: (typeof ASSISTANTS)[number] }) {
-  const navigate = useNavigate();
-  const Icon = assistant.icon;
+type FactRow = { key: string; value: string };
 
-  return (
-    <div className="mx-auto max-w-2xl space-y-5" dir="rtl">
-      <div className="rounded-2xl border border-border bg-card p-5">
-        <div className="flex items-start gap-3">
-          <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br ${assistant.color}`}>
-            <Icon className="h-5 w-5 text-white" />
-          </div>
-          <div>
-            <h2 className="font-bold text-foreground">{assistant.label}</h2>
-            <p className="mt-1 text-sm text-muted-foreground">{assistant.description}</p>
-          </div>
-        </div>
-      </div>
+type ActionResult = {
+  actionId: string;
+  serviceId: string;
+  mode: string;
+  status: string;
+  result: {
+    status: "READY" | "NEEDS_INPUT";
+    summary: string;
+    recommendation: string;
+    steps: string[];
+    evidence_gaps: string[];
+    required_inputs: string[];
+    metrics: Array<{ label: string; value: string }>;
+    proposed_actions: Array<{ action: string; external_effect: boolean }>;
+  };
+  approvalRequired: boolean;
+  correlationId: string;
+};
 
-      <section className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-5">
-        <div className="flex gap-3">
-          <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <div>
-            <h3 className="font-bold text-foreground">المحادثة التشغيلية محكومة قبل التفعيل</h3>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">
-              لم تُرسل هذه الشاشة أي رسالة أو سياق تشغيل إلى نموذج خارجي. كان مسار التنفيذ التاريخي غير معزول بالمستأجر، ولذلك يبقى مغلقاً حتى اكتمال طبقة مزوّد محكومة وسجل استخدام وموافقات مناسبة.
-            </p>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={() => navigate("/settings/ai-providers")}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-500/40"
-        >
-          <Settings size={17} />
-          مراجعة حوكمة المزوّدين
-        </button>
-      </section>
-    </div>
-  );
-}
-
-function AIOverview() {
-  const navigate = useNavigate();
-  return (
-    <div className="space-y-6" dir="rtl">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">مركز الذكاء الاصطناعي</h1>
-        <p className="mt-1 text-sm text-muted-foreground">مساعدات متخصصة تُفتح فقط عبر طبقة مزودين معزولة وخاضعة للحوكمة.</p>
-      </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
-        {ASSISTANTS.map(assistant => {
-          const Icon = assistant.icon;
-          return (
-            <button
-              key={assistant.id}
-              type="button"
-              onClick={() => navigate(`/sectors/ai/${assistant.id}`)}
-              className="group rounded-2xl border border-border bg-card p-5 text-right transition-all hover:-translate-y-0.5 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-primary/40"
-            >
-              <div className={`mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${assistant.color}`}>
-                <Icon className="h-5 w-5 text-white" />
-              </div>
-              <h3 className="text-sm font-bold text-foreground">{assistant.label}</h3>
-              <p className="mt-1 text-xs leading-5 text-muted-foreground">{assistant.description}</p>
-              <span className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-amber-600"><LockKeyhole size={12} /> تحت الحوكمة</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+function errorText(error: unknown): string {
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message?: unknown }).message ?? "تعذر إكمال الخدمة");
+  }
+  return "تعذر إكمال الخدمة";
 }
 
 export default function AISector() {
-  const location = useLocation();
-  const assistant = findAssistant(location.pathname);
-  const content = location.pathname === "/sectors/ai/settings"
-    ? <AISettingsPage />
-    : assistant
-      ? <GovernedAssistant assistant={assistant} />
-      : <AIOverview />;
+  const catalogQuery = trpc.chat.catalog.useQuery(undefined, { retry: 1, staleTime: 60_000 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1, staleTime: 30_000 });
+  const runMutation = trpc.chat.run.useMutation();
+  const approveMutation = trpc.chat.approveExternalAction.useMutation();
+  const [selectedServiceId, setSelectedServiceId] = useState<AiBusinessServiceId | null>(null);
+  const [objective, setObjective] = useState("");
+  const [facts, setFacts] = useState<FactRow[]>([
+    { key: "business_context", value: "" },
+    { key: "market_location", value: "" },
+    { key: "constraints", value: "" },
+  ]);
+  const [result, setResult] = useState<ActionResult | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const services = catalogQuery.data?.services ?? [];
+  const selectedService = useMemo(
+    () => services.find(service => service.id === selectedServiceId) ?? null,
+    [services, selectedServiceId],
+  );
+  const canApprove = Boolean(modulesQuery.data?.access.permissions?.includes("admin"));
+
+  const setFact = (index: number, field: keyof FactRow, value: string) => {
+    setFacts(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
+  };
+
+  const runService = async (mode: AiServiceActionMode) => {
+    if (!selectedServiceId) {
+      setNotice("اختر الخدمة أولاً.");
+      return;
+    }
+    if (objective.trim().length < 3) {
+      setNotice("اكتب الهدف المطلوب من الخدمة بجملة واضحة.");
+      return;
+    }
+    setNotice(null);
+    setResult(null);
+    const factMap = Object.fromEntries(
+      facts
+        .map(row => [row.key.trim(), row.value.trim()] as const)
+        .filter(([key, value]) => key.length > 0 && value.length > 0),
+    );
+    try {
+      const response = await runMutation.mutateAsync({
+        serviceId: selectedServiceId,
+        mode,
+        objective: objective.trim(),
+        facts: factMap,
+        sourceRefs: [],
+        allowExternalProcessing: true,
+      });
+      setResult(response as ActionResult);
+      if (response.status === "NEEDS_INPUT") {
+        setNotice("لم تخمّن HRB المعلومات الناقصة؛ المطلوب ظاهر في النتيجة أدناه.");
+      } else if (response.approvalRequired) {
+        setNotice("تم تجهيز الإجراء، وتوقف قبل الأثر الخارجي إلى أن يعتمده صاحب الصلاحية.");
+      } else {
+        setNotice("اكتملت الخدمة ضمن حدود الصلاحيات الحالية دون محادثة أو أثر خارجي غير مصرح.");
+      }
+    } catch (error) {
+      setNotice(errorText(error));
+    }
+  };
+
+  const approve = async () => {
+    if (!result?.actionId) return;
+    setNotice(null);
+    try {
+      await approveMutation.mutateAsync({ actionId: result.actionId });
+      setResult(current => current ? { ...current, status: "APPROVED_PENDING_DISPATCH", approvalRequired: true } : current);
+      setNotice("تم الاعتماد. أصبح الإجراء جاهزاً لمسار التنفيذ المتخصص، ولم يُرسل أو يُنشر أو يُنفق شيء من هذه الشاشة.");
+    } catch (error) {
+      setNotice(errorText(error));
+    }
+  };
 
   return (
-    <SectorLayout sectorName="مركز الذكاء الاصطناعي" sectorColor="from-violet-600 to-violet-800" navItems={NAV_ITEMS} sectorIcon={Brain}>
-      {content}
+    <SectorLayout
+      sectorName="خدمات النمو الذكية"
+      sectorColor="from-violet-600 to-indigo-800"
+      navItems={NAV_ITEMS}
+      sectorIcon={Sparkles}
+    >
+      <div className="space-y-6" dir="rtl">
+        <section className="rounded-3xl border border-violet-500/20 bg-gradient-to-br from-violet-500/10 via-background to-background p-5 md:p-6">
+          <div className="flex items-start gap-3">
+            <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-violet-600" />
+            <div>
+              <h1 className="text-2xl font-black text-foreground">اختر خدمة واضغط ما تريده منها</h1>
+              <p className="mt-2 max-w-4xl text-sm leading-7 text-muted-foreground">
+                لا توجد دردشة مع نموذج ذكاء اصطناعي. HRB تستخدم وكلاءها في الخلفية لتنفيذ خدمة محددة، وتعيد نتيجة منظمة. إذا نقصت المعلومات تتوقف وتطلب المطلوب بدلاً من التخمين، وأي إرسال أو نشر أو إنفاق أو أثر خارجي يبقى خلف الاعتماد.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {catalogQuery.isLoading ? (
+          <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-4 w-4 animate-spin" /> تحميل الخدمات المصرح بها
+          </div>
+        ) : catalogQuery.isError ? (
+          <section className="rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-700">
+            {catalogQuery.error.message}
+          </section>
+        ) : (
+          <section>
+            <div className="mb-3">
+              <h2 className="font-black text-foreground">الخدمات</h2>
+              <p className="mt-1 text-xs text-muted-foreground">ظهور هذه الخدمات لا يمنح صلاحية إضافية؛ الوصول والتنفيذ يتحققان مرة أخرى في الخادم.</p>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {services.map(service => {
+                const Icon = SERVICE_ICONS[service.id] ?? Lightbulb;
+                const selected = selectedServiceId === service.id;
+                return (
+                  <button
+                    type="button"
+                    key={service.id}
+                    onClick={() => { setSelectedServiceId(service.id); setResult(null); setNotice(null); }}
+                    className={`rounded-2xl border p-4 text-right transition ${selected ? "border-violet-500 bg-violet-500/10 ring-2 ring-violet-500/10" : "border-border bg-card hover:border-violet-500/30 hover:bg-muted/40"}`}
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-violet-500/10">
+                        <Icon className="h-5 w-5 text-violet-600" />
+                      </div>
+                      <div>
+                        <p className="font-black text-foreground">{service.labelAr}</p>
+                        <p className="mt-1 text-xs leading-5 text-muted-foreground">{service.descriptionAr}</p>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {selectedService && (
+          <section className="rounded-3xl border border-border bg-card p-5 shadow-sm md:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-bold text-violet-600">الخدمة المختارة</p>
+                <h2 className="mt-1 text-xl font-black text-foreground">{selectedService.labelAr}</h2>
+                <p className="mt-1 text-sm text-muted-foreground">{selectedService.descriptionAr}</p>
+              </div>
+              <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">{selectedService.executionPolicy}</span>
+            </div>
+
+            <label className="mt-5 block text-sm font-bold text-foreground">
+              ما النتيجة التي تريدها؟
+              <textarea
+                value={objective}
+                onChange={event => setObjective(event.target.value)}
+                rows={3}
+                maxLength={1200}
+                placeholder="مثال: أريد خطة لتصريف الأصناف الراكدة خلال 30 يوماً مع المحافظة على هامش الربح."
+                className="mt-2 w-full resize-y rounded-xl border border-border bg-background px-3 py-3 text-sm font-normal outline-none focus:border-violet-500"
+              />
+            </label>
+
+            <div className="mt-4">
+              <div className="mb-2 flex items-center justify-between gap-3">
+                <p className="text-sm font-bold text-foreground">حقائق اختيارية تساعد الخدمة</p>
+                <button type="button" onClick={() => setFacts(current => [...current, { key: "", value: "" }])} className="text-xs font-bold text-violet-600">+ إضافة معلومة</button>
+              </div>
+              <div className="space-y-2">
+                {facts.map((row, index) => (
+                  <div key={`${index}-${row.key}`} className="grid gap-2 sm:grid-cols-[180px_1fr]">
+                    <input value={row.key} onChange={event => setFact(index, "key", event.target.value)} placeholder="نوع المعلومة" className="rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+                    <input value={row.value} onChange={event => setFact(index, "value", event.target.value)} placeholder="المعلومة المؤكدة فقط" className="rounded-xl border border-border bg-background px-3 py-2 text-sm" />
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {(Object.keys(MODE_LABELS) as AiServiceActionMode[]).map(mode => (
+                <button
+                  type="button"
+                  key={mode}
+                  disabled={runMutation.isPending}
+                  onClick={() => void runService(mode)}
+                  className={`min-h-20 rounded-2xl border px-3 py-3 text-right transition disabled:opacity-60 ${mode === "EXECUTE" ? "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15" : "border-border bg-background hover:bg-muted"}`}
+                >
+                  <p className="font-black text-foreground">{runMutation.isPending ? "جاري العمل…" : MODE_LABELS[mode].label}</p>
+                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{MODE_LABELS[mode].detail}</p>
+                </button>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {notice && <section className="rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-foreground">{notice}</section>}
+
+        {result && (
+          <section className="space-y-4 rounded-3xl border border-emerald-500/20 bg-emerald-500/5 p-5 md:p-6">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="flex items-start gap-3">
+                <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-emerald-600" />
+                <div>
+                  <p className="text-xs font-bold text-emerald-700">نتيجة HRB</p>
+                  <h2 className="mt-1 text-lg font-black text-foreground">{result.result.summary}</h2>
+                </div>
+              </div>
+              <span className="rounded-full border border-emerald-500/20 bg-background px-3 py-1 text-xs font-bold text-emerald-700">{result.status}</span>
+            </div>
+
+            <article className="rounded-2xl border border-border bg-background p-4">
+              <p className="text-xs font-bold text-muted-foreground">التوصية</p>
+              <p className="mt-2 text-sm leading-7 text-foreground">{result.result.recommendation}</p>
+            </article>
+
+            {result.result.steps.length > 0 && (
+              <article className="rounded-2xl border border-border bg-background p-4">
+                <p className="font-bold text-foreground">الخطوات</p>
+                <ol className="mt-2 space-y-2 text-sm leading-6 text-muted-foreground">
+                  {result.result.steps.map((step, index) => <li key={`${index}-${step}`}>{index + 1}. {step}</li>)}
+                </ol>
+              </article>
+            )}
+
+            {result.result.required_inputs.length > 0 && (
+              <article className="rounded-2xl border border-amber-500/20 bg-amber-500/10 p-4">
+                <p className="font-bold text-amber-900">معلومات مطلوبة قبل إكمال النتيجة</p>
+                <ul className="mt-2 space-y-1 text-sm leading-6 text-amber-900/80">
+                  {result.result.required_inputs.map(item => <li key={item}>• {item}</li>)}
+                </ul>
+              </article>
+            )}
+
+            {result.result.metrics.length > 0 && (
+              <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                {result.result.metrics.map(metric => (
+                  <article key={`${metric.label}-${metric.value}`} className="rounded-2xl border border-border bg-background p-3">
+                    <p className="text-xs text-muted-foreground">{metric.label}</p>
+                    <p className="mt-1 font-black text-foreground">{metric.value}</p>
+                  </article>
+                ))}
+              </div>
+            )}
+
+            {result.approvalRequired && result.status === "AWAITING_APPROVAL" && (
+              <section className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+                  <div className="flex-1">
+                    <p className="font-black text-amber-950">توقف التنفيذ عند بوابة الاعتماد</p>
+                    <p className="mt-1 text-sm leading-6 text-amber-900/80">لم تُرسل رسالة ولم تُنشر حملة ولم يحدث إنفاق. الاعتماد لا يمنح صلاحية جديدة؛ يتطلب صلاحية الإدارة داخل نفس المؤسسة.</p>
+                    {canApprove && (
+                      <button type="button" disabled={approveMutation.isPending} onClick={() => void approve()} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-bold text-white disabled:opacity-60">
+                        {approveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+                        اعتماد الإجراء
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </section>
+            )}
+          </section>
+        )}
+      </div>
     </SectorLayout>
   );
 }

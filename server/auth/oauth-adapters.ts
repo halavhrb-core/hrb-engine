@@ -5,6 +5,7 @@
  * Credentials come from environment variables.
  */
 import crypto from "crypto";
+import { createRemoteJWKSet, jwtVerify } from "jose";
 
 export interface OAuthConfig {
   clientId: string;
@@ -19,6 +20,10 @@ export interface OAuthUserInfo {
   name: string;
   picture?: string;
 }
+
+const googleJwks = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/oauth2/v3/certs"),
+);
 
 // ═══════════════════════════════════════════════════════════
 // GOOGLE OAuth 2.0
@@ -62,7 +67,6 @@ export class GoogleOAuth {
   }
 
   async handleCallback(code: string, codeVerifier?: string): Promise<OAuthUserInfo> {
-    // Exchange code for tokens
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -77,23 +81,41 @@ export class GoogleOAuth {
     });
 
     if (!tokenRes.ok) {
-      const err = await tokenRes.text();
-      throw new Error(`Google token exchange failed: ${err}`);
+      // Never include the provider response body here: OAuth token errors can
+      // contain correlation details that do not belong in application logs.
+      throw new Error(`Google token exchange failed: ${tokenRes.status}`);
     }
 
-    const tokens = await tokenRes.json() as { id_token: string; access_token: string };
+    const tokens = await tokenRes.json() as { id_token?: string; access_token?: string };
+    if (!tokens.id_token) throw new Error("Google ID token missing");
 
-    // Decode ID token (Google's tokens are JWTs)
-    const payload = JSON.parse(
-      Buffer.from(tokens.id_token.split(".")[1], "base64url").toString()
-    );
+    // A decoded JWT is not an authenticated identity. Verify Google's signature,
+    // issuer and this HRB client audience before accepting sub/email.
+    const { payload } = await jwtVerify(tokens.id_token, googleJwks, {
+      algorithms: ["RS256"],
+      audience: this.config.clientId,
+      issuer: ["https://accounts.google.com", "accounts.google.com"],
+    });
+
+    if (
+      typeof payload.sub !== "string" ||
+      !payload.sub ||
+      typeof payload.email !== "string" ||
+      !payload.email ||
+      payload.email_verified !== true
+    ) {
+      throw new Error("Google identity is missing a verified email or subject");
+    }
 
     return {
       provider: "google",
       providerId: payload.sub,
-      email: payload.email,
-      name: payload.name || payload.email,
-      picture: payload.picture,
+      email: payload.email.trim().toLowerCase(),
+      name:
+        typeof payload.name === "string" && payload.name.trim()
+          ? payload.name.trim()
+          : payload.email,
+      picture: typeof payload.picture === "string" ? payload.picture : undefined,
     };
   }
 }
@@ -158,25 +180,29 @@ export class MicrosoftOAuth {
     );
 
     if (!tokenRes.ok) {
-      const err = await tokenRes.text();
-      throw new Error(`Microsoft token exchange failed: ${err}`);
+      throw new Error(`Microsoft token exchange failed: ${tokenRes.status}`);
     }
 
     const tokens = await tokenRes.json() as { access_token: string };
 
-    // Get user profile from Microsoft Graph
+    // Get user profile from Microsoft Graph. The access token was obtained from
+    // Microsoft's token endpoint for the exact authorization code + PKCE pair.
     const profileRes = await fetch("https://graph.microsoft.com/v1.0/me", {
       headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
 
     if (!profileRes.ok) throw new Error("Failed to get Microsoft profile");
     const profile = await profileRes.json() as { id: string; mail: string; displayName: string; userPrincipalName: string };
+    const email = (profile.mail || profile.userPrincipalName || "").trim().toLowerCase();
+    if (!profile.id || !email.includes("@")) {
+      throw new Error("Microsoft identity is missing an email or provider id");
+    }
 
     return {
       provider: "microsoft",
       providerId: profile.id,
-      email: profile.mail || profile.userPrincipalName,
-      name: profile.displayName,
+      email,
+      name: profile.displayName || email,
     };
   }
 }
@@ -248,8 +274,7 @@ export class AppleOAuth {
     });
 
     if (!tokenRes.ok) {
-      const err = await tokenRes.text();
-      throw new Error(`Apple token exchange failed: ${err}`);
+      throw new Error(`Apple token exchange failed: ${tokenRes.status}`);
     }
 
     const tokens = await tokenRes.json() as { id_token: string };

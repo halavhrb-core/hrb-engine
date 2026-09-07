@@ -25,6 +25,7 @@ const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.t
 const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
 const passwordLoginRoutesTs = readFileSync(resolve(__dirname, "_core/passwordLoginRoutes.ts"), "utf-8");
 const authRouterTs = readFileSync(resolve(__dirname, "auth/router.ts"), "utf-8");
+const platformOwnerTs = readFileSync(resolve(__dirname, "auth/platformOwner.ts"), "utf-8");
 const loginTsx = readFileSync(resolve(__dirname, "../client/src/pages/Login.tsx"), "utf-8");
 
 describe("AuthGuard Architecture", () => {
@@ -73,12 +74,15 @@ describe("Role-aware entry routing", () => {
   });
 
   it("keeps the server authoritative for user, tenant-admin, and platform-owner landings", () => {
-    const expectedRoleDecision =
-      /\? "\/command"\s*:\s*\w+(?:\.role)? === "admin"\s*\? "\/admin"\s*:\s*"\/dashboard"/s;
-
-    expect(passwordLoginRoutesTs).toMatch(expectedRoleDecision);
-    expect(authRouterTs).toMatch(expectedRoleDecision);
-    expect(microsoftOAuthTs).toMatch(expectedRoleDecision);
+    for (const source of [passwordLoginRoutesTs, authRouterTs, microsoftOAuthTs]) {
+      expect(source).toContain("postLoginPathForIdentity");
+    }
+    expect(passwordLoginRoutesTs).toContain("redirectTo: activationReturn ?? postLoginPathForIdentity(identity)");
+    expect(authRouterTs).toContain("const redirectTo = postLoginPathForIdentity(identity)");
+    expect(microsoftOAuthTs).toContain("res.redirect(302, postLoginPathForIdentity(identity))");
+    expect(platformOwnerTs).toContain("export function postLoginPathForIdentity");
+    expect(platformOwnerTs).toContain('if (isPlatformOwnerIdentity(identity, configuredIds)) return "/admin/platform"');
+    expect(platformOwnerTs).toContain('return identity.role === "admin" ? "/admin" : "/dashboard"');
     expect(loginTsx).toContain("typeof data.redirectTo === 'string'");
     expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });

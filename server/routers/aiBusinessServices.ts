@@ -145,6 +145,15 @@ export const aiBusinessServicesRouter = router({
       const tenantId = ctx.tenantId;
       const userId = Number(ctx.user!.id);
       const service = getAiBusinessService(input.serviceId);
+      const missingRequiredInputs = service.inputFields
+        .filter(field => field.required && !String(input.facts[field.key] ?? "").trim())
+        .map(field => field.labelAr);
+      if (missingRequiredInputs.length > 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `أكمل المدخلات المطلوبة لهذه الخدمة: ${missingRequiredInputs.join("، ")}`,
+        });
+      }
       const actionId = randomUUID();
       const correlationId = randomUUID().replace(/-/g, "").slice(0, 20).toUpperCase();
       const normalizedPayload = JSON.stringify({

@@ -10,7 +10,7 @@ import { isPlatformOwnerRoute } from "../../shared/platform-owner-routes";
 export const RBAC_MODULES = [
   "dashboard", "fleet", "tracking", "locations", "manufacturing",
   "agriculture", "retail", "inventory", "purchasing", "monitoring", "accounting",
-  "projects", "hr", "documents", "crm", "warehouse", "analytics",
+  "projects", "hr", "documents", "crm", "warehouse", "analytics", "ai_services",
   "alerts", "integrations", "notifications", "reports", "settings", "admin",
 ] as const;
 
@@ -166,7 +166,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/logistics/fleet-list": "fleet",
   "/logistics/customers-list": "fleet",
   "/logistics/linked-transactions": "fleet",
-  "/sectors/ai": "admin",
+  "/sectors/ai": "ai_services",
   "/driver": "fleet",
 };
 
@@ -194,8 +194,6 @@ export function getModuleForRoute(route: string): string {
 }
 
 export async function getUserPermissions(role: string, tenantId: string = "default"): Promise<string[]> {
-  // `admin` means full administration inside its own scope. Global platform
-  // ownership is a separate immutable identity boundary checked below.
   if (role === "admin") return [...RBAC_MODULES];
 
   const db = await getDb();
@@ -236,10 +234,6 @@ export async function checkRouteAccess(
 
   const isPlatformOwner = isPlatformOwnerIdentity({ id: Number(userId), role });
 
-  // A global owner session is a control-plane identity, not implicit membership
-  // in any customer tenant. It may use only the explicit global route registry.
-  // To operate inside a tenant, a separate explicitly selected tenant context is
-  // required; typing or bookmarking a tenant route never performs impersonation.
   if (isPlatformOwner) {
     return isPlatformOwnerRoute(route);
   }

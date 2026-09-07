@@ -149,8 +149,8 @@ export default function CommandCenter() {
                 {blocked.slice(0, 5).map(item => (
                   <article key={item.task_id} className="rounded-2xl border border-slate-200 p-4">
                     <p className="font-black text-slate-950">{item.objective}</p>
-                    {item.blockers.length > 0 ? (
-                      <p className="mt-2 text-sm leading-6 text-red-700">{item.blockers[0]}</p>
+                    {(item.blockers?.length ?? 0) > 0 ? (
+                      <p className="mt-2 text-sm leading-6 text-red-700">{item.blockers?.[0]}</p>
                     ) : null}
                     <Link
                       to="/admin/platform-monitor"

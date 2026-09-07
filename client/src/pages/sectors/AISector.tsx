@@ -98,13 +98,26 @@ export default function AISector() {
     () => services.find(service => service.id === selectedServiceId) ?? null,
     [services, selectedServiceId],
   );
-  const canApprove = Boolean(modulesQuery.data?.access.permissions?.includes("admin"));
+  const permissions = new Set(modulesQuery.data?.access.permissions ?? []);
+  const canPrepare = permissions.has("ai_services_prepare");
+  const canExecute = permissions.has("ai_services_execute");
+  const canApprove = permissions.has("ai_services_approve");
+
+  const canUseMode = (mode: AiServiceActionMode) => {
+    if (mode === "PREPARE") return canPrepare;
+    if (mode === "EXECUTE") return canExecute;
+    return permissions.has("ai_services");
+  };
 
   const setFact = (index: number, field: keyof FactRow, value: string) => {
     setFacts(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
   };
 
   const runService = async (mode: AiServiceActionMode) => {
+    if (!canUseMode(mode)) {
+      setNotice("هذا الزر غير مفوض لهذا الدور. يمكن لمدير المؤسسة تعديل الصلاحية دون توسيع بقية صلاحيات الحساب.");
+      return;
+    }
     if (!selectedServiceId) {
       setNotice("اختر الخدمة أولاً.");
       return;
@@ -133,7 +146,7 @@ export default function AISector() {
       if (response.status === "NEEDS_INPUT") {
         setNotice("لم تخمّن HRB المعلومات الناقصة؛ المطلوب ظاهر في النتيجة أدناه.");
       } else if (response.approvalRequired) {
-        setNotice("تم تجهيز الإجراء، وتوقف قبل الأثر الخارجي إلى أن يعتمده صاحب الصلاحية.");
+        setNotice("تم تجهيز الإجراء، وتوقف قبل الأثر الخارجي إلى أن يعتمده صاحب صلاحية الاعتماد.");
       } else {
         setNotice("اكتملت الخدمة ضمن حدود الصلاحيات الحالية دون محادثة أو أثر خارجي غير مصرح.");
       }
@@ -143,7 +156,7 @@ export default function AISector() {
   };
 
   const approve = async () => {
-    if (!result?.actionId) return;
+    if (!result?.actionId || !canApprove) return;
     setNotice(null);
     try {
       await approveMutation.mutateAsync({ actionId: result.actionId });
@@ -186,7 +199,7 @@ export default function AISector() {
           <section>
             <div className="mb-3">
               <h2 className="font-black text-foreground">الخدمات</h2>
-              <p className="mt-1 text-xs text-muted-foreground">ظهور هذه الخدمات لا يمنح صلاحية إضافية؛ الوصول والتنفيذ يتحققان مرة أخرى في الخادم.</p>
+              <p className="mt-1 text-xs text-muted-foreground">ظهور الخدمة لا يمنح تجهيزاً أو تنفيذاً أو اعتماداً. كل مستوى صلاحية منفصل ويتحقق منه الخادم.</p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {services.map(service => {
@@ -254,18 +267,22 @@ export default function AISector() {
             </div>
 
             <div className="mt-5 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-              {(Object.keys(MODE_LABELS) as AiServiceActionMode[]).map(mode => (
-                <button
-                  type="button"
-                  key={mode}
-                  disabled={runMutation.isPending}
-                  onClick={() => void runService(mode)}
-                  className={`min-h-20 rounded-2xl border px-3 py-3 text-right transition disabled:opacity-60 ${mode === "EXECUTE" ? "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15" : "border-border bg-background hover:bg-muted"}`}
-                >
-                  <p className="font-black text-foreground">{runMutation.isPending ? "جاري العمل…" : MODE_LABELS[mode].label}</p>
-                  <p className="mt-1 text-xs leading-5 text-muted-foreground">{MODE_LABELS[mode].detail}</p>
-                </button>
-              ))}
+              {(Object.keys(MODE_LABELS) as AiServiceActionMode[]).map(mode => {
+                const allowed = canUseMode(mode);
+                return (
+                  <button
+                    type="button"
+                    key={mode}
+                    disabled={runMutation.isPending || !allowed}
+                    onClick={() => void runService(mode)}
+                    title={allowed ? MODE_LABELS[mode].detail : "هذا الدور لا يملك صلاحية هذا المستوى"}
+                    className={`min-h-20 rounded-2xl border px-3 py-3 text-right transition disabled:cursor-not-allowed disabled:opacity-50 ${mode === "EXECUTE" ? "border-emerald-500/30 bg-emerald-500/10 hover:bg-emerald-500/15" : "border-border bg-background hover:bg-muted"}`}
+                  >
+                    <p className="font-black text-foreground">{runMutation.isPending ? "جاري العمل…" : MODE_LABELS[mode].label}</p>
+                    <p className="mt-1 text-xs leading-5 text-muted-foreground">{allowed ? MODE_LABELS[mode].detail : "غير مفوض لهذا الدور"}</p>
+                  </button>
+                );
+              })}
             </div>
           </section>
         )}
@@ -325,12 +342,14 @@ export default function AISector() {
                   <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
                   <div className="flex-1">
                     <p className="font-black text-amber-950">توقف التنفيذ عند بوابة الاعتماد</p>
-                    <p className="mt-1 text-sm leading-6 text-amber-900/80">لم تُرسل رسالة ولم تُنشر حملة ولم يحدث إنفاق. الاعتماد لا يمنح صلاحية جديدة؛ يتطلب صلاحية الإدارة داخل نفس المؤسسة.</p>
-                    {canApprove && (
+                    <p className="mt-1 text-sm leading-6 text-amber-900/80">لم تُرسل رسالة ولم تُنشر حملة ولم يحدث إنفاق. الاعتماد لا يمنح صلاحية جديدة؛ يتطلب صلاحية اعتماد الخدمات الذكية داخل نفس المؤسسة.</p>
+                    {canApprove ? (
                       <button type="button" disabled={approveMutation.isPending} onClick={() => void approve()} className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-xl bg-amber-600 px-4 text-sm font-bold text-white disabled:opacity-60">
                         {approveMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                         اعتماد الإجراء
                       </button>
+                    ) : (
+                      <p className="mt-3 text-xs font-bold text-amber-900">بانتظار مستخدم يملك صلاحية اعتماد الأثر الخارجي.</p>
                     )}
                   </div>
                 </div>

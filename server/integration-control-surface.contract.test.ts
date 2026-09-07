@@ -2,10 +2,11 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const app = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
-const dashboard = readFileSync(new URL("../client/src/pages/Dashboard.tsx", import.meta.url), "utf8");
+const tenantOwner = readFileSync(new URL("../client/src/pages/admin/AdminDashboard.tsx", import.meta.url), "utf8");
 const commandCenter = readFileSync(new URL("../client/src/pages/CommandCenter.tsx", import.meta.url), "utf8");
 const loginPage = readFileSync(new URL("../client/src/pages/Login.tsx", import.meta.url), "utf8");
 const passwordLoginRoutes = readFileSync(new URL("./_core/passwordLoginRoutes.ts", import.meta.url), "utf8");
+const platformOwnerAuth = readFileSync(new URL("./auth/platformOwner.ts", import.meta.url), "utf8");
 const settings = readFileSync(new URL("../client/src/pages/Settings.tsx", import.meta.url), "utf8");
 const integrationsPage = readFileSync(new URL("../client/src/pages/integrations/IntegrationsDashboard.tsx", import.meta.url), "utf8");
 const integrationsRouter = readFileSync(new URL("./routers/integrations.ts", import.meta.url), "utf8");
@@ -22,50 +23,44 @@ describe("integration control surface wiring", () => {
     expect(rootRouter).toContain("integrations: integrationsRouter");
   });
 
-  it("keeps the tenant integration center discoverable from tenant surfaces but absent from the platform-owner surface", () => {
-    expect(dashboard).toContain('{ label: "التكاملات", path: "/integrations"');
-    expect(dashboard).toContain('permission: "integrations"');
+  it("keeps the tenant integration center discoverable only when module and permission allow it", () => {
+    expect(tenantOwner).toContain('path: "/integrations"');
+    expect(tenantOwner).toContain('requiredModule: "integrations"');
+    expect(tenantOwner).toContain('requiredPermission: "integrations"');
     expect(settings).toContain('title="مركز الربط والتكامل"');
     expect(settings).toContain('navigate("/integrations")');
     expect(settings).toContain('navigate("/owner/connector-catalog")');
-    expect(commandCenter).not.toContain('navigate("/integrations")');
-    expect(commandCenter).not.toContain('navigate("/owner/connector-catalog")');
-    expect(commandCenter).toContain("لا تعرض نقطة بيع أو مخزون أو محاسبة أو تشغيل يومي لمؤسسة");
+    expect(commandCenter).not.toContain('to="/integrations"');
+    expect(commandCenter).not.toContain('to="/owner/connector-catalog"');
   });
 
-  it("lands only the explicit platform owner on the canonical command surface", () => {
+  it("keeps post-login landing server-authoritative and centralized", () => {
     expect(app).toContain('<Route path="command" element={<RootCommandCenter />} />');
-    expect(passwordLoginRoutes.match(/platformOwner \? "\/command"/g)).toHaveLength(2);
-    expect(passwordLoginRoutes).not.toContain('platformOwner ? "/admin/platform"');
+    expect(passwordLoginRoutes).toContain("postLoginPathForIdentity");
+    expect(passwordLoginRoutes).toContain("redirectTo: activationReturn ?? postLoginPathForIdentity(identity)");
+    expect(platformOwnerAuth).toContain("export function postLoginPathForIdentity");
+    expect(platformOwnerAuth).toContain('if (isPlatformOwnerIdentity(identity, configuredIds)) return "/admin/platform"');
+    expect(platformOwnerAuth).toContain('return identity.role === "admin" ? "/admin" : "/dashboard"');
     expect(loginPage).toContain("typeof data.redirectTo === 'string'");
     expect(loginPage).toContain("data.user?.isPlatformOwner === true");
-    expect(loginPage).toContain(
-      "onLogin(platformOwner ? 'platform_owner' : role === 'admin' ? 'tenant_admin' : 'user', target)",
-    );
     expect(loginPage).not.toContain("data.role === 'admin' ? '/command' : '/'");
     expect(loginPage).not.toContain("onLogin('platform_owner', '/command')");
   });
 
-  it("collects only platform-owner operations in the command surface without bypassing route guards", () => {
-    const destinations = [
-      "/admin/platform",
-      "/admin/modules",
+  it("collects only platform-owner decisions in the command surface without bypassing route guards", () => {
+    for (const destination of [
+      "/admin/tenants",
       "/admin/subscription-control",
       "/admin/platform-monitor",
       "/admin/readiness-overview",
-      "/admin/source-manager",
-      "/admin/activity-log",
-    ];
-
-    expect(commandCenter).toContain("const ownerDestinations");
-    expect(commandCenter).toContain("نطاق مالك المنصة فقط");
-    expect(commandCenter).toContain("onClick={() => navigate(item.path)}");
-    expect(commandCenter).toContain("ولا يحوّل جلسة المالك إلى جلسة مستأجر");
-    expect(commandCenter).not.toContain('path: "/retail/operations"');
-    expect(commandCenter).not.toContain('path: "/owner/connector-catalog"');
-    for (const destination of destinations) {
-      expect(commandCenter).toContain(`path: "${destination}"`);
+    ]) {
+      expect(commandCenter).toContain(`to=\"${destination}\"`);
     }
+    expect(commandCenter).toContain("مالك منصة HRB");
+    expect(commandCenter).toContain("التنفيذ والأدلة التقنية تبقى خلف الكواليس");
+    expect(commandCenter).toContain("blocked.slice(0, 5)");
+    expect(commandCenter).not.toContain('to="/retail/operations"');
+    expect(commandCenter).not.toContain('to="/owner/connector-catalog"');
   });
 
   it("uses live tenant-scoped procedures and never promotes a hand-off to ACTIVE in the browser", () => {

@@ -84,6 +84,16 @@ function clearTransactionCookie(res: Response) {
  * login callback remains untouched.
  */
 export function registerGoogleSignupRoutes(app: Express) {
+  // Starting an ordinary Google login invalidates any abandoned signup
+  // transaction so a second action in another tab cannot be misclassified.
+  app.get(
+    "/api/auth/oauth/google",
+    (_req: Request, res: Response, next: NextFunction) => {
+      clearTransactionCookie(res);
+      next();
+    },
+  );
+
   app.get("/api/auth/signup/oauth/google", async (req: Request, res: Response) => {
     try {
       if (!googleOAuth.isConfigured()) {

@@ -32,3 +32,17 @@ export function isPlatformOwnerIdentity(
     && identity.role === "admin"
     && parsePlatformOwnerUserIds(configuredIds).has(identity.id);
 }
+
+/**
+ * One server-authoritative entry decision shared by password, OTP and OAuth.
+ * The global owner lands on the progressive one-tap control surface first;
+ * tenant administrators stay in their tenant admin shell and everyone else
+ * enters the normal workspace.
+ */
+export function postLoginPathForIdentity(
+  identity: { id: number; role?: string },
+  configuredIds = process.env[PLATFORM_OWNER_USER_IDS_ENV],
+): "/admin/platform" | "/admin" | "/dashboard" {
+  if (isPlatformOwnerIdentity(identity, configuredIds)) return "/admin/platform";
+  return identity.role === "admin" ? "/admin" : "/dashboard";
+}

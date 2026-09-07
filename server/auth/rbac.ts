@@ -187,6 +187,8 @@ export function normalizePermissions(value: unknown): string[] {
 
 export function getModuleForRoute(route: string): string {
   const normalized = normalizeRoute(route);
+  if (normalized.startsWith("/sectors/ai/")) return "admin";
+  if (normalized === "/sectors/ai") return "ai_services";
   const match = Object.keys(ROUTE_MODULE_MAP)
     .sort((a, b) => b.length - a.length)
     .find(candidate => normalized === candidate || (candidate !== "/" && normalized.startsWith(`${candidate}/`)));

@@ -8,6 +8,8 @@ import {
   Layers,
   RefreshCw,
   Shield,
+  Sparkles,
+  Zap,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
@@ -27,16 +29,16 @@ const ownerDestinations = [
     icon: Layers,
   },
   {
-    title: "الاشتراكات",
-    method: "مراجعة حالة الاشتراك والخدمات المرتبطة قبل اعتماد أي تغيير.",
-    result: "حالة اشتراك واضحة وقابلة للمراجعة دون التأثير في مؤسسة أخرى.",
+    title: "الاشتراكات والأتمتة",
+    method: "مراجعة حالة الاشتراك وحصة الأتمتة والخدمات المرتبطة قبل اعتماد أي تغيير.",
+    result: "تظل الأتمتة ضمن الخطة والنطاق المصرح مع فصل واضح بين التنفيذ الآمن والإجراء الحساس.",
     path: "/admin/subscription-control",
-    icon: CheckCircle2,
+    icon: Zap,
   },
   {
-    title: "مراقبة المنصة",
-    method: "قراءة حالة التشغيل والعوائق والأدلة من المصدر الرسمي.",
-    result: "معرفة ما يعمل وما تعطل وما يحتاج إصلاحاً دون افتراضات.",
+    title: "مراقبة FIB الاستباقية",
+    method: "قراءة حالة التشغيل والانحرافات والعوائق والأدلة من المصدر الرسمي قبل أن تتحول إلى عطل ظاهر للمستخدم.",
+    result: "اكتشاف مبكر للمشكلة مع توصية قابلة للتنفيذ بدلاً من انتظار سؤال أو بلاغ.",
     path: "/admin/platform-monitor",
     icon: Activity,
   },
@@ -55,11 +57,30 @@ const ownerDestinations = [
     icon: FileText,
   },
   {
-    title: "سجل نشاط المنصة",
-    method: "تتبع القرارات والتغييرات التشغيلية حسب وقتها وصاحبها ونطاقها.",
-    result: "سلسلة مراجعة واضحة لأي تغيير مهم داخل المنصة.",
+    title: "سجل قرارات FIB",
+    method: "تتبع القرارات والتغييرات التشغيلية حسب وقتها وصاحبها ونطاقها ونتيجتها.",
+    result: "سلسلة مراجعة واضحة من الإشارة إلى القرار ثم الإجراء أو التصعيد للموافقة.",
     path: "/admin/activity-log",
     icon: FileText,
+  },
+] as const;
+
+const fibLoop = [
+  {
+    title: "يكتشف",
+    detail: "يراقب الانحرافات والأعطال والمخاطر والفرص دون انتظار أن يسأل المشترك.",
+  },
+  {
+    title: "يفهم",
+    detail: "يجمع سياق المؤسسة والصلاحية والاشتراك والمصدر قبل أي توصية أو تنفيذ.",
+  },
+  {
+    title: "يقرر",
+    detail: "يستخدم القواعد أولاً ثم المراجعة الذكية عند الحاجة ويختار أفضل إجراء تالٍ.",
+  },
+  {
+    title: "ينفذ أو يصعّد",
+    detail: "ينفذ الإجراء الآمن القابل للعكس، ويطلب موافقة صريحة فقط عندما يكون الأثر حساساً.",
   },
 ] as const;
 
@@ -101,9 +122,12 @@ export default function CommandCenter() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-slate-950/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 md:px-6">
           <div>
-            <p className="text-xs font-bold text-emerald-300">نطاق مالك المنصة فقط</p>
-            <h1 className="mt-1 text-xl font-black">مركز القيادة السيادي</h1>
-            <p className="mt-1 text-xs text-slate-400">إدارة المنصة والمؤسسات والجاهزية من مصدر واحد، دون الدخول في تشغيل مؤسسة عميل.</p>
+            <div className="flex items-center gap-2">
+              <p className="text-xs font-bold text-emerald-300">نطاق مالك المنصة فقط</p>
+              <span className="rounded-full border border-cyan-300/20 bg-cyan-300/10 px-2 py-0.5 text-[10px] font-black text-cyan-200">HRB FIB</span>
+            </div>
+            <h1 className="mt-1 text-xl font-black">مركز القيادة الاستباقي</h1>
+            <p className="mt-1 text-xs text-slate-400">منصة تكتشف وتفهم وتقترح وتنفذ العمل الآمن قبل أن يتحول إلى سؤال أو عطل أو خسارة.</p>
           </div>
           <button
             type="button"
@@ -117,13 +141,34 @@ export default function CommandCenter() {
       </header>
 
       <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 md:px-6">
+        <section className="rounded-3xl border border-cyan-400/20 bg-gradient-to-br from-cyan-400/10 via-emerald-400/5 to-transparent p-5">
+          <div className="flex items-start gap-3">
+            <Sparkles className="mt-1 h-6 w-6 shrink-0 text-cyan-200" />
+            <div className="min-w-0">
+              <h2 className="font-black text-cyan-100">HRB FIB — من انتظار المعلومات إلى أداء العمل</h2>
+              <p className="mt-2 text-sm leading-7 text-slate-300">
+                FIB لا تضيف لوحة تقارير أخرى؛ هي طبقة تشغيل تستقبل الإشارة، تبني السياق، تسجل القرار، تنفذ الإجراء منخفض المخاطر وتوثق النتيجة، بينما تبقى المدفوعات والحذف والصلاحيات والنشر الحساس خلف بوابة الموافقة.
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                {fibLoop.map((step, index) => (
+                  <div key={step.title} className="rounded-2xl border border-white/10 bg-slate-950/50 p-3">
+                    <p className="text-[10px] font-black text-cyan-300">0{index + 1}</p>
+                    <p className="mt-1 font-black text-white">{step.title}</p>
+                    <p className="mt-1 text-xs leading-5 text-slate-400">{step.detail}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
         <section className="rounded-3xl border border-emerald-400/20 bg-emerald-400/5 p-5">
           <div className="flex items-start gap-3">
             <Shield className="mt-1 h-6 w-6 shrink-0 text-emerald-300" />
             <div>
-              <h2 className="font-black text-emerald-100">فصل المالك عن المستأجر</h2>
+              <h2 className="font-black text-emerald-100">فصل المالك عن المستأجر باقٍ قاعدة غير قابلة للتجاوز</h2>
               <p className="mt-2 text-sm leading-7 text-slate-300">
-                هذه الشاشة لا تعرض نقطة بيع أو مخزون أو محاسبة أو تشغيل يومي لمؤسسة. اختيار مؤسسة هنا يعني إدارتها من مستوى المنصة فقط، ولا يحوّل جلسة المالك إلى جلسة مستأجر.
+                هذه الشاشة لا تعرض نقطة بيع أو مخزون أو محاسبة أو تشغيل يومي لمؤسسة. اختيار مؤسسة هنا يعني إدارتها من مستوى المنصة فقط، ولا يحوّل جلسة المالك إلى جلسة مستأجر. أتمتة FIB لا تمنح أي صلاحية إضافية من تلقاء نفسها.
               </p>
             </div>
           </div>
@@ -161,7 +206,7 @@ export default function CommandCenter() {
         <section>
           <div className="mb-3">
             <h2 className="text-base font-black">أعمال مالك المنصة</h2>
-            <p className="mt-1 text-xs text-slate-400">كل بطاقة تذكر المهمة وطريقة تنفيذها والنتيجة دون عرض أسماء الأدوات الداخلية.</p>
+            <p className="mt-1 text-xs text-slate-400">كل بطاقة تذكر المهمة وطريقة تنفيذها والنتيجة؛ الأولوية للاستثناءات والإجراء التالي بدلاً من إغراق المالك بتفاصيل الأدوات.</p>
           </div>
           <div className="grid gap-3 md:grid-cols-2">
             {ownerDestinations.map(item => (

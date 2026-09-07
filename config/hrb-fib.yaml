@@ -57,7 +57,13 @@ permission_binding:
   tenant_isolation_required: true
   cross_module_read: forbidden_without_source_module_permission
   platform_owner_provider_settings_separate: true
-  external_action_approval_permission: admin
+  action_permissions:
+    opinion: ai_services
+    propose: ai_services
+    prepare: ai_services_prepare
+    execute: ai_services_execute
+    approve_external_effect: ai_services_approve
+  external_action_approval_permission: ai_services_approve
   runtime_policy_matrix: HRB_AI_Service_Permission_Matrix
 control_plane:
   orchestrator: HRB FIB MASTER ORCHESTRATOR — Proactive Business Control Plane

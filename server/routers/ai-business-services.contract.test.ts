@@ -7,6 +7,7 @@ const serviceRouter = readFileSync(resolve(__dirname, './aiBusinessServices.ts')
 const aiSector = readFileSync(resolve(__dirname, '../../client/src/pages/sectors/AISector.tsx'), 'utf8');
 const app = readFileSync(resolve(__dirname, '../../client/src/App.tsx'), 'utf8');
 const rbac = readFileSync(resolve(__dirname, '../auth/rbac.ts'), 'utf8');
+const onboarding = readFileSync(resolve(__dirname, './businessOnboarding.ts'), 'utf8');
 
 describe('HRB AI business services product contract', () => {
   it('keeps customer AI as service actions rather than provider chat', () => {
@@ -71,5 +72,21 @@ describe('HRB AI business services product contract', () => {
     expect(rbac).toContain('"/sectors/ai": "ai_services"');
     expect(rbac).toContain('if (normalized.startsWith("/sectors/ai/")) return "ai_services";');
     expect(rbac).not.toContain('if (normalized.startsWith("/sectors/ai/")) return "admin";');
+  });
+
+  it('gives future default roles graduated AI capabilities without rewriting existing roles', () => {
+    const ownerLine = onboarding.match(/\["business_owner"[^\n]+/)?.[0] ?? '';
+    const generalLine = onboarding.match(/\["general_manager"[^\n]+/)?.[0] ?? '';
+    const branchLine = onboarding.match(/\["branch_manager"[^\n]+/)?.[0] ?? '';
+    expect(ownerLine).toContain('"ai_services"');
+    expect(ownerLine).toContain('"ai_services_prepare"');
+    expect(ownerLine).toContain('"ai_services_execute"');
+    expect(ownerLine).toContain('"ai_services_approve"');
+    expect(generalLine).toContain('"ai_services_execute"');
+    expect(generalLine).not.toContain('"ai_services_approve"');
+    expect(branchLine).toContain('"ai_services_prepare"');
+    expect(branchLine).not.toContain('"ai_services_execute"');
+    expect(branchLine).not.toContain('"ai_services_approve"');
+    expect(onboarding).toContain('ON CONFLICT DO NOTHING');
   });
 });

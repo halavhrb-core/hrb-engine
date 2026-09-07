@@ -31,6 +31,12 @@ const MODE_LABELS: Record<AiServiceActionMode, { label: string; detail: string }
   EXECUTE: { label: "نفّذ", detail: "ينفذ الآمن فقط، ويوقف الأثر الخارجي عند بوابة الاعتماد." },
 };
 
+const TIER_LABELS = {
+  BASIC: "أساسية",
+  ADVANCED: "متقدمة",
+  ADD_ON: "إضافية",
+} as const;
+
 const SERVICE_ICONS: Record<string, typeof Sparkles> = {
   "market-area-study": FileSearch,
   "customer-study": Target,
@@ -85,11 +91,7 @@ export default function AISector() {
   const approveMutation = trpc.chat.approveExternalAction.useMutation();
   const [selectedServiceId, setSelectedServiceId] = useState<AiBusinessServiceId | null>(null);
   const [objective, setObjective] = useState("");
-  const [facts, setFacts] = useState<FactRow[]>([
-    { key: "business_context", value: "" },
-    { key: "market_location", value: "" },
-    { key: "constraints", value: "" },
-  ]);
+  const [facts, setFacts] = useState<FactRow[]>([]);
   const [result, setResult] = useState<ActionResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -113,6 +115,14 @@ export default function AISector() {
     setFacts(current => current.map((row, rowIndex) => rowIndex === index ? { ...row, [field]: value } : row));
   };
 
+  const setServiceFact = (key: string, value: string) => {
+    setFacts(current => {
+      const index = current.findIndex(row => row.key === key);
+      if (index === -1) return [...current, { key, value }];
+      return current.map((row, rowIndex) => rowIndex === index ? { ...row, value } : row);
+    });
+  };
+
   const runService = async (mode: AiServiceActionMode) => {
     if (!canUseMode(mode)) {
       setNotice("هذا الزر غير مفوض لهذا الدور. يمكن لمدير المؤسسة تعديل الصلاحية دون توسيع بقية صلاحيات الحساب.");
@@ -124,6 +134,13 @@ export default function AISector() {
     }
     if (objective.trim().length < 3) {
       setNotice("اكتب الهدف المطلوب من الخدمة بجملة واضحة.");
+      return;
+    }
+    const missingRequired = (selectedService?.inputFields ?? [])
+      .filter(field => field.required && !facts.find(row => row.key === field.key)?.value.trim())
+      .map(field => field.labelAr);
+    if (missingRequired.length > 0) {
+      setNotice(`أكمل المدخلات المطلوبة أولاً: ${missingRequired.join("، ")}`);
       return;
     }
     setNotice(null);
@@ -209,7 +226,12 @@ export default function AISector() {
                   <button
                     type="button"
                     key={service.id}
-                    onClick={() => { setSelectedServiceId(service.id); setResult(null); setNotice(null); }}
+                    onClick={() => {
+                      setSelectedServiceId(service.id);
+                      setFacts(service.inputFields.map(field => ({ key: field.key, value: "" })));
+                      setResult(null);
+                      setNotice(null);
+                    }}
                     className={`rounded-2xl border p-4 text-right transition ${selected ? "border-violet-500 bg-violet-500/10 ring-2 ring-violet-500/10" : "border-border bg-card hover:border-violet-500/30 hover:bg-muted/40"}`}
                   >
                     <div className="flex items-start gap-3">
@@ -217,7 +239,10 @@ export default function AISector() {
                         <Icon className="h-5 w-5 text-violet-600" />
                       </div>
                       <div>
-                        <p className="font-black text-foreground">{service.labelAr}</p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-black text-foreground">{service.labelAr}</p>
+                          <span className="rounded-full bg-violet-500/10 px-2 py-0.5 text-[10px] font-black text-violet-700">{TIER_LABELS[service.tier]}</span>
+                        </div>
                         <p className="mt-1 text-xs leading-5 text-muted-foreground">{service.descriptionAr}</p>
                       </div>
                     </div>
@@ -236,7 +261,10 @@ export default function AISector() {
                 <h2 className="mt-1 text-xl font-black text-foreground">{selectedService.labelAr}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">{selectedService.descriptionAr}</p>
               </div>
-              <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">{selectedService.executionPolicy}</span>
+              <div className="flex flex-wrap gap-2">
+                <span className="rounded-full border border-violet-500/20 bg-violet-500/10 px-3 py-1 text-xs font-black text-violet-700">{TIER_LABELS[selectedService.tier]}</span>
+                <span className="rounded-full border border-border bg-muted px-3 py-1 text-xs font-bold text-muted-foreground">{selectedService.executionPolicy}</span>
+              </div>
             </div>
 
             <label className="mt-5 block text-sm font-bold text-foreground">
@@ -252,13 +280,29 @@ export default function AISector() {
             </label>
 
             <div className="mt-4">
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <p className="text-sm font-bold text-foreground">حقائق اختيارية تساعد الخدمة</p>
-                <button type="button" onClick={() => setFacts(current => [...current, { key: "", value: "" }])} className="text-xs font-bold text-violet-600">+ إضافة معلومة</button>
+              <div className="mb-3 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-sm font-bold text-foreground">مدخلات هذه الخدمة</p>
+                  <p className="mt-1 text-xs text-muted-foreground">تتغير الحقول تلقائياً حسب الخدمة المختارة؛ لا تطلب HRB بيانات لا تحتاجها.</p>
+                </div>
+                <button type="button" onClick={() => setFacts(current => [...current, { key: "", value: "" }])} className="text-xs font-bold text-violet-600">+ معلومة إضافية</button>
               </div>
-              <div className="space-y-2">
-                {facts.map((row, index) => (
-                  <div key={`${index}-${row.key}`} className="grid gap-2 sm:grid-cols-[180px_1fr]">
+              <div className="grid gap-3 md:grid-cols-2">
+                {selectedService.inputFields.map(field => (
+                  <label key={field.key} className="text-sm font-bold text-foreground">
+                    {field.labelAr}{field.required ? <span className="mr-1 text-red-600">*</span> : null}
+                    <input
+                      value={facts.find(row => row.key === field.key)?.value ?? ""}
+                      onChange={event => setServiceFact(field.key, event.target.value)}
+                      placeholder={field.placeholderAr}
+                      className="mt-2 w-full rounded-xl border border-border bg-background px-3 py-2 text-sm font-normal"
+                    />
+                  </label>
+                ))}
+              </div>
+              <div className="mt-3 space-y-2">
+                {facts.map((row, index) => selectedService.inputFields.some(field => field.key === row.key) ? null : (
+                  <div key={`extra-${index}`} className="grid gap-2 sm:grid-cols-[180px_1fr]">
                     <input value={row.key} onChange={event => setFact(index, "key", event.target.value)} placeholder="نوع المعلومة" className="rounded-xl border border-border bg-background px-3 py-2 text-sm" />
                     <input value={row.value} onChange={event => setFact(index, "value", event.target.value)} placeholder="المعلومة المؤكدة فقط" className="rounded-xl border border-border bg-background px-3 py-2 text-sm" />
                   </div>

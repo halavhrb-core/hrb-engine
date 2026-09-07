@@ -79,6 +79,14 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     ],
   },
   {
+    id: "growth",
+    label: "النمو والسوق",
+    icon: BarChart3,
+    items: [
+      { id: "ai-business-services", path: "/sectors/ai", label: "خدمات النمو الذكية", requiredModule: "ai_services", requiredPermissions: ["ai_services"] },
+    ],
+  },
+  {
     id: "finance-resources",
     label: "المالية والموارد",
     icon: Calculator,

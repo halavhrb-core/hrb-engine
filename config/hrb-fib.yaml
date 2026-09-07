@@ -29,8 +29,37 @@ principles:
   parallel_delivery_branch: forbidden
   production_financial_connector_without_owner_gate: forbidden
   real_data_transfer_without_owner_gate: forbidden
+customer_ai_experience:
+  surface: service_action_only
+  conversational_chat: forbidden
+  provider_identity: internal_only
+  action_modes:
+    - opinion
+    - propose
+    - prepare
+    - execute
+  insufficient_context: return_required_inputs
+  unstructured_model_output: fail_closed
+  external_effect_execution: approval_gated
+  customer_result_contract:
+    - summary
+    - recommendation
+    - steps
+    - evidence_gaps
+    - required_inputs
+    - metrics
+    - proposed_actions
+permission_binding:
+  module: ai_services
+  package_activation_required: true
+  rbac_required: true
+  legal_data_admission_required: true
+  tenant_isolation_required: true
+  cross_module_read: forbidden_without_source_module_permission
+  platform_owner_provider_settings_separate: true
+  external_action_approval_permission: admin
 control_plane:
-  orchestrator: HRB MASTER ORCHESTRATOR — Specialist Control Plane
+  orchestrator: HRB FIB MASTER ORCHESTRATOR — Proactive Business Control Plane
   readiness_probe: HRB Server Agent — Final Readiness Matrix
   ai_router: HRB — Unified AI Task Router — OpenAI → DeepSeek → Claude
   subscription_fallback: HRB — Service Alternatives & Subscription Fallback Registry

@@ -143,10 +143,17 @@ export function registerSubscriptionSignupRoutes(app: Express) {
         provider: "email_otp",
       });
       await setSession(req, res, subscriber.openId, subscriber.name);
+      // Keep the public creation response intentionally small. The session cookie
+      // carries identity; browser code does not need internal user/openId values.
       res.status(201).json({
         success: true,
         existingAccount: false,
-        ...subscriber,
+        redirectTo: subscriber.redirectTo,
+        tenantId: subscriber.tenantId,
+        planCode: subscriber.planCode,
+        trialDays: subscriber.trialDays,
+        autoRenew: subscriber.autoRenew,
+        paymentMethodCollected: subscriber.paymentMethodCollected,
       });
     } catch (error) {
       if (error instanceof SubscriberProvisioningError) {

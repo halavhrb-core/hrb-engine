@@ -568,7 +568,7 @@ export default function LoginPage() {
                 )}
                 {microsoftReady && login.data?.url && (
                   <a href={login.data.url} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
-                    <ShieldCheck className="h-4 w-4 text-primary" />Microsoft
+                    <ShieldCheck className="h-4 w-4 text-primary" />الدخول عبر حساب Microsoft
                   </a>
                 )}
                 {passwordAvailable && (

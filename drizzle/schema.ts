@@ -460,3 +460,164 @@ export const integrations = mysqlTable("integrations", {
 });
 export type Integration = typeof integrations.$inferSelect;
 export type InsertIntegration = typeof integrations.$inferInsert;
+
+// ═══════════════════════════════════════════════════════════════
+// PLATFORM KERNEL TABLES — client → service → package → addons
+// ═══════════════════════════════════════════════════════════════
+
+/** Service catalog — commercial services/verticals offered by HRB */
+export const services = mysqlTable("services", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }),
+  category: mysqlEnum("category", ["logistics", "spare_parts", "ecommerce", "accounting", "inventory", "assets", "agriculture", "ops", "documents", "ai"]).notNull(),
+  description: text("description"),
+  status: mysqlEnum("status", ["active", "inactive", "dead_seed"]).default("active").notNull(),
+  config: json("config"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Service = typeof services.$inferSelect;
+export type InsertService = typeof services.$inferInsert;
+
+/** Packages — subscription tiers attached to one service */
+export const packages = mysqlTable("packages", {
+  id: int("id").autoincrement().primaryKey(),
+  serviceId: int("serviceId").notNull(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }),
+  priceMonthlySar: double("priceMonthlySar").default(0),
+  limits: json("limits"),
+  features: json("features"),
+  status: mysqlEnum("status", ["active", "inactive", "archived"]).default("active").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Package = typeof packages.$inferSelect;
+export type InsertPackage = typeof packages.$inferInsert;
+
+/** Add-ons — optional modules such as POS, cameras, sensors, GPS, ZATCA */
+export const addons = mysqlTable("addons", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }),
+  addonType: mysqlEnum("addonType", ["module", "integration", "device", "ai", "workflow", "report", "compliance"]).notNull(),
+  description: text("description"),
+  priceMonthlySar: double("priceMonthlySar").default(0),
+  configSchema: json("configSchema"),
+  status: mysqlEnum("status", ["active", "inactive", "dead_seed"]).default("active").notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type Addon = typeof addons.$inferSelect;
+export type InsertAddon = typeof addons.$inferInsert;
+
+/** Package add-ons — allowed/default add-ons per package */
+export const packageAddons = mysqlTable("package_addons", {
+  id: int("id").autoincrement().primaryKey(),
+  packageId: int("packageId").notNull(),
+  addonId: int("addonId").notNull(),
+  included: boolean("included").default(false).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type PackageAddon = typeof packageAddons.$inferSelect;
+export type InsertPackageAddon = typeof packageAddons.$inferInsert;
+
+/** Tenant subscriptions — selected service/package per tenant */
+export const tenantSubscriptions = mysqlTable("tenant_subscriptions", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull(),
+  serviceId: int("serviceId").notNull(),
+  packageId: int("packageId").notNull(),
+  status: mysqlEnum("status", ["trial", "active", "past_due", "suspended", "cancelled"]).default("trial").notNull(),
+  startsAt: timestamp("startsAt").defaultNow().notNull(),
+  endsAt: timestamp("endsAt"),
+  billingCycle: mysqlEnum("billingCycle", ["monthly", "quarterly", "yearly"]).default("monthly").notNull(),
+  metadata: json("metadata"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TenantSubscription = typeof tenantSubscriptions.$inferSelect;
+export type InsertTenantSubscription = typeof tenantSubscriptions.$inferInsert;
+
+/** Tenant enabled modules — concrete features/add-ons enabled for a tenant */
+export const tenantEnabledModules = mysqlTable("tenant_enabled_modules", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull(),
+  moduleCode: varchar("moduleCode", { length: 100 }).notNull(),
+  sourceType: mysqlEnum("sourceType", ["service", "package", "addon", "integration", "dead_seed"]).notNull(),
+  sourceId: int("sourceId"),
+  enabled: boolean("enabled").default(true).notNull(),
+  config: json("config"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type TenantEnabledModule = typeof tenantEnabledModules.$inferSelect;
+export type InsertTenantEnabledModule = typeof tenantEnabledModules.$inferInsert;
+
+/** Room registry — Microkernel rooms and their lifecycle */
+export const roomRegistry = mysqlTable("room_registry", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 64 }).notNull().unique(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  nameEn: varchar("nameEn", { length: 255 }),
+  roomNumber: int("roomNumber").notNull(),
+  status: mysqlEnum("status", ["planned", "seed", "active", "disabled", "archived"]).default("planned").notNull(),
+  kernelBoundary: json("kernelBoundary"),
+  config: json("config"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type RoomRegistry = typeof roomRegistry.$inferSelect;
+export type InsertRoomRegistry = typeof roomRegistry.$inferInsert;
+
+/** Dead seeds — future capabilities reserved behind feature flags/contracts */
+export const deadSeeds = mysqlTable("dead_seeds", {
+  id: int("id").autoincrement().primaryKey(),
+  code: varchar("code", { length: 100 }).notNull().unique(),
+  nameAr: varchar("nameAr", { length: 255 }).notNull(),
+  seedType: mysqlEnum("seedType", ["code", "contract", "reservation"]).notNull(),
+  roomCode: varchar("roomCode", { length: 64 }),
+  status: mysqlEnum("status", ["reserved", "flag_off", "ready", "activated", "rejected"]).default("reserved").notNull(),
+  activationCriteria: json("activationCriteria"),
+  riskNotes: text("riskNotes"),
+  ownerUserId: int("ownerUserId"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+  updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
+});
+export type DeadSeed = typeof deadSeeds.$inferSelect;
+export type InsertDeadSeed = typeof deadSeeds.$inferInsert;
+
+/** Evidence records — no important business record without evidence */
+export const evidenceRecords = mysqlTable("evidence_records", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull(),
+  evidenceType: mysqlEnum("evidenceType", ["document", "image", "audio", "video", "barcode", "qr", "gps", "signature", "api_payload"]).notNull(),
+  storagePath: varchar("storagePath", { length: 500 }),
+  contentHash: varchar("contentHash", { length: 128 }),
+  capturedLat: double("capturedLat"),
+  capturedLng: double("capturedLng"),
+  capturedAt: timestamp("capturedAt"),
+  source: varchar("source", { length: 100 }),
+  metadata: json("metadata"),
+  createdBy: int("createdBy"),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type EvidenceRecord = typeof evidenceRecords.$inferSelect;
+export type InsertEvidenceRecord = typeof evidenceRecords.$inferInsert;
+
+/** Evidence links — attach evidence to invoices, inventory movements, trips, etc. */
+export const evidenceLinks = mysqlTable("evidence_links", {
+  id: int("id").autoincrement().primaryKey(),
+  tenantId: int("tenantId").notNull(),
+  evidenceId: int("evidenceId").notNull(),
+  entityType: varchar("entityType", { length: 100 }).notNull(),
+  entityId: int("entityId").notNull(),
+  required: boolean("required").default(true).notNull(),
+  createdAt: timestamp("createdAt").defaultNow().notNull(),
+});
+export type EvidenceLink = typeof evidenceLinks.$inferSelect;
+export type InsertEvidenceLink = typeof evidenceLinks.$inferInsert;

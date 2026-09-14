@@ -112,3 +112,10 @@ temp/
 # Manus version file (auto-generated, not part of source)
 client/public/__manus__/version.json
 .project-config.json
+
+# Python backend local environments
+backend/venv/
+backend/.venv/
+backend/__pycache__/
+backend/**/*.pyc
+.pytest_cache/

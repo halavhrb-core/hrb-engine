@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Shield, Truck, Mail, Key, ArrowRight, ArrowLeft, User, Phone, Building2, CheckCircle2, XCircle, Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react'
 import KSALegalWaiverModal from '../components/KSALegalWaiverModal'
+import { fastapiAuth } from '../services/fastapiAuth'
 
 interface LoginProps {
   onLogin: (role: string, path: string) => void
@@ -39,6 +40,9 @@ export default function Login({ onLogin }: LoginProps) {
   const [password, setPassword] = useState('')
   const [otp, setOtp] = useState(['', '', '', '', '', ''])
   const [otpSent, setOtpSent] = useState(false)
+  const [otpChallengeId, setOtpChallengeId] = useState('')
+  const [otpDestination, setOtpDestination] = useState('')
+  const [otpExpiresIn, setOtpExpiresIn] = useState(0)
   const [authError, setAuthError] = useState('')
 
   const [regEmail, setRegEmail] = useState('')
@@ -56,6 +60,12 @@ export default function Login({ onLogin }: LoginProps) {
   useEffect(() => {
     if (authMode === 'login') emailRef.current?.focus()
   }, [authMode])
+
+  useEffect(() => {
+    if (authMode !== 'otp-verify' || !otpChallengeId) return
+    const timer = window.setInterval(() => setOtpExpiresIn(value => Math.max(0, value - 1)), 1000)
+    return () => window.clearInterval(timer)
+  }, [authMode, otpChallengeId])
 
   const handleKeyEvent = useCallback((e: React.KeyboardEvent) => {
     setCapsLock(e.getModifierState('CapsLock'))
@@ -129,23 +139,20 @@ export default function Login({ onLogin }: LoginProps) {
   }
 
   const handleLogin = async () => {
-    if (!email.trim()) { setAuthError('البريد الإلكتروني مطلوب'); return }
+    if (!validateEmail(email.trim())) { setAuthError('أدخل بريداً إلكترونياً صحيحاً'); return }
+    if (!password) { setAuthError('كلمة المرور مطلوبة'); return }
     setAuthError('')
     setIsLoading(true)
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email })
-      })
-      const data = await res.json()
-      if (res.ok && data.success) {
-        setOtpSent(true)
-        setAuthMode('otp-verify')
-        if (data.devCode) console.log('[DEV] OTP Code:', data.devCode)
-      } else {
-        setAuthError(data.error || 'فشل إرسال رمز التحقق')
-      }
-    } catch (e) {
-      setAuthError('خطأ في الاتصال بالخادم')
+      const challenge = await fastapiAuth.requestOtp(email.trim(), password)
+      setOtpChallengeId(challenge.challenge_id)
+      setOtpDestination(challenge.destination_hint)
+      setOtpExpiresIn(challenge.expires_in)
+      setOtpSent(true)
+      setOtp(['', '', '', '', '', ''])
+      setAuthMode('otp-verify')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'خطأ في الاتصال بالخادم')
     }
     finally { setIsLoading(false) }
   }
@@ -153,40 +160,60 @@ export default function Login({ onLogin }: LoginProps) {
   const handleOtpVerify = async () => {
     const otpValue = otp.join('')
     if (otpValue.length < 6) { setAuthError('أدخل رمز التحقق المكون من 6 أرقام'); return }
+    if (!otpChallengeId || otpExpiresIn <= 0) { setAuthError('انتهت صلاحية الرمز؛ أعد إرساله'); return }
     setAuthError('')
     setIsLoading(true)
     try {
-      const res = await fetch('/api/auth/verify-otp', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email || regEmail, code: otpValue })
-      })
-      const data = await res.json()
-      if (res.ok && data.success) {
-        localStorage.setItem('hrb_token', data.accessToken)
-        localStorage.setItem('hrb_refresh', data.refreshToken)
-        sessionStorage.setItem('hrb_role', data.user.role)
-        sessionStorage.setItem('hrb_permissions', JSON.stringify(data.user.permissions))
-        sessionStorage.setItem('hrb_company', 'برق غيث اللوجستية')
-        // Route based on role
-        const role = data.user.role
-        if (role === 'admin') onLogin('platform_owner', '/admin/platform')
-        else if (role === 'operations_manager') onLogin('operations_manager', '/')
-        else if (role === 'readonly_manager') onLogin('readonly_manager', '/')
-        else onLogin('user', '/subscriber')
-      } else {
-        setAuthError(data.error || 'رمز التحقق غير صحيح')
-      }
-    } catch (e) {
-      setAuthError('خطأ في الاتصال بالخادم')
+      const data = await fastapiAuth.verifyOtp(otpChallengeId, email.trim(), otpValue)
+      localStorage.setItem('hrb_token', data.access_token)
+      localStorage.setItem('hrb_auth_backend', 'fastapi')
+      localStorage.removeItem('hrb_refresh')
+      sessionStorage.setItem('hrb_role', data.user.role)
+      sessionStorage.setItem('hrb_permissions', JSON.stringify([]))
+      sessionStorage.setItem('hrb_company', data.user.full_name || 'برق غيث')
+      if (data.user.role === 'admin') onLogin('platform_owner', '/admin/platform')
+      else if (data.user.role === 'manager') onLogin('operations_manager', '/')
+      else if (data.user.role === 'client') onLogin('user', '/subscriber')
+      else onLogin('driver', '/m/driver')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'خطأ في الاتصال بالخادم')
     }
     finally { setIsLoading(false) }
   }
 
+  const handleOtpResend = async () => {
+    if (isLoading) return
+    await handleLogin()
+  }
+
   const handleRegister = async () => {
     if (!regResponsible.trim()) { setAuthError('اسم الشخص المسؤول مطلوب'); return }
-    if (!regEmail.trim() && !regPhone.trim()) { setAuthError('البريد أو رقم الجوال مطلوب'); return }
+    if (!validateEmail(regEmail.trim())) { setAuthError('بريد إلكتروني صحيح مطلوب لإرسال رمز التحقق'); return }
+    if (!validatePassword(regPassword)) { setAuthError('كلمة المرور يجب أن تكون 8 أحرف على الأقل'); return }
     setAuthError('')
     setIsLoading(true)
-    setTimeout(() => { setIsLoading(false); setOtpSent(true); setAuthMode('otp-verify') }, 600)
+    try {
+      const normalizedEmail = regEmail.trim().toLowerCase()
+      const username = `${normalizedEmail.split('@')[0].replace(/[^a-zA-Z0-9_.-]/g, '')}-${Date.now().toString().slice(-6)}`
+      const challenge = await fastapiAuth.register({
+        email: normalizedEmail,
+        username,
+        password: regPassword,
+        full_name: regResponsible.trim(),
+      })
+      setEmail(normalizedEmail)
+      setPassword(regPassword)
+      setOtpChallengeId(challenge.challenge_id)
+      setOtpDestination(challenge.destination_hint)
+      setOtpExpiresIn(challenge.expires_in)
+      setOtpSent(true)
+      setOtp(['', '', '', '', '', ''])
+      setAuthMode('otp-verify')
+    } catch (error) {
+      setAuthError(error instanceof Error ? error.message : 'تعذر إنشاء الحساب')
+    } finally {
+      setIsLoading(false)
+    }
   }
 
   const handleSocialLogin = (provider: string) => {
@@ -515,7 +542,12 @@ export default function Login({ onLogin }: LoginProps) {
                 </div>
                 <h3 className="text-sm font-bold text-gray-900">التحقق من الهوية</h3>
                 <p className="text-xs text-gray-500 mt-1">
-                  تم إرسال رمز التحقق إلى: <span className="font-bold text-gray-700">{email || regEmail || regPhone}</span>
+                  تم إرسال رمز التحقق إلى: <span className="font-bold text-gray-700">{otpDestination || email}</span>
+                </p>
+                <p className={`text-[11px] mt-1 font-semibold ${otpExpiresIn > 0 ? 'text-[#0052FF]' : 'text-red-500'}`} aria-live="polite">
+                  {otpExpiresIn > 0
+                    ? `ينتهي خلال ${Math.floor(otpExpiresIn / 60)}:${String(otpExpiresIn % 60).padStart(2, '0')}`
+                    : 'انتهت صلاحية الرمز'}
                 </p>
               </div>
               {/* 6-box OTP */}
@@ -541,7 +573,10 @@ export default function Login({ onLogin }: LoginProps) {
                   className="text-xs text-gray-500 font-semibold hover:text-[#0052FF] transition-colors flex items-center gap-1">
                   <ArrowRight size={12} /> العودة
                 </button>
-                <button className="text-xs text-[#0052FF] font-semibold hover:underline">إعادة إرسال الرمز</button>
+                <button onClick={handleOtpResend} disabled={isLoading || otpExpiresIn > 240}
+                  className="text-xs text-[#0052FF] disabled:text-gray-300 font-semibold hover:underline disabled:no-underline">
+                  إعادة إرسال الرمز
+                </button>
               </div>
             </div>
           )}

@@ -17,6 +17,7 @@ import { registerRetailPartnerRoutes } from "../retailPartnerApi";
 import { registerDynamicActionRoutes } from "../dynamicActions/routes";
 import { registerAutomationTaskRoutes } from "../automationTasks/routes";
 import { registerLoyaltyRoutes } from "../loyalty/routes";
+import { registerWhatsAppWebhook } from "../integrations/whatsappWebhook";
 import {
   generateCorrelationId,
   hrbErrorMiddleware,
@@ -49,6 +50,7 @@ async function startServer() {
   // Mount it before the platform-wide 50 MB parser so oversized partner JSON is
   // rejected before materialization and can never borrow the upload allowance.
   registerRetailPartnerRoutes(app);
+  registerWhatsAppWebhook(app);
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

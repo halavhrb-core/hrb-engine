@@ -32,7 +32,7 @@ function checkAdapter(id: string, nameAr: string, requiredVars: string[]): Adapt
   return {
     name: id,
     nameAr,
-    enabled: missingVars.length === 0,
+    enabled: missingVars.length === 0 && (id !== 'whatsapp' || process.env.WHATSAPP_MODE === 'test'),
     configured: missingVars.length < requiredVars.length && missingVars.length > 0,
     requiredEnvVars: requiredVars,
     missingVars,

@@ -29,6 +29,7 @@ credentials*
 
 # Server-generated TLS/PKI state and local access material must never enter Git.
 /data/caddy/
+/data/postgres/
 /.ssh/
 /hrb-n8n-ssh/
 /hrb-access-backup-*/

@@ -1,24 +1,56 @@
-/**
- * WhatsApp Business API Integration Adapter
- * Sends notifications and OTP via WhatsApp.
- * DISABLED by default — requires WHATSAPP_API_URL, WHATSAPP_API_TOKEN, WHATSAPP_PHONE_ID
- */
+/** Server-side WhatsApp Cloud API adapter. Fail closed until Meta test credentials are set. */
+const PHONE = /^\d{8,15}$/;
+const GRAPH_VERSION = /^v\d+\.\d+$/;
+
+type Result = { success: boolean; messageId?: string; error?: string };
 
 export async function sendWhatsAppMessage(
   to: string,
   template: string,
-  params: Record<string, string>
-): Promise<{ success: boolean; messageId?: string; error?: string }> {
-  const apiUrl = process.env.WHATSAPP_API_URL;
+  params: Record<string, string>,
+): Promise<Result> {
   const token = process.env.WHATSAPP_API_TOKEN;
   const phoneId = process.env.WHATSAPP_PHONE_ID;
-  if (!apiUrl || !token || !phoneId) {
-    return { success: false, error: 'WhatsApp adapter not configured' };
+  const version = process.env.WHATSAPP_GRAPH_VERSION;
+  const allowed = (process.env.WHATSAPP_TEST_RECIPIENTS ?? "").split(",").map(v => v.trim());
+  if (process.env.WHATSAPP_MODE !== "test" || !token || !phoneId || !version || !GRAPH_VERSION.test(version)) {
+    return { success: false, error: "WHATSAPP_TEST_NOT_CONFIGURED" };
   }
-  return { success: false, error: 'WhatsApp integration pending activation' };
+  if (!PHONE.test(to) || !allowed.includes(to) || !/^\d+$/.test(phoneId)) {
+    return { success: false, error: "RECIPIENT_NOT_ALLOWED" };
+  }
+  if (!/^[a-z0-9_]{1,128}$/.test(template) || Object.keys(params).length > 10 ||
+      Object.values(params).some(v => typeof v !== "string" || v.length > 256)) {
+    return { success: false, error: "INVALID_TEMPLATE" };
+  }
+  const body = {
+    messaging_product: "whatsapp",
+    to,
+    type: "template",
+    template: {
+      name: template,
+      language: { code: process.env.WHATSAPP_TEMPLATE_LANGUAGE || "en_US" },
+      ...(Object.keys(params).length ? { components: [{ type: "body", parameters: Object.values(params).map(text => ({ type: "text", text })) }] } : {}),
+    },
+  };
+  try {
+    const response = await fetch(`https://graph.facebook.com/${version}/${phoneId}/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) return { success: false, error: `META_HTTP_${response.status}` };
+    const data = await response.json() as { messages?: Array<{ id?: string }> };
+    const messageId = data.messages?.[0]?.id;
+    return messageId ? { success: true, messageId } : { success: false, error: "META_MISSING_MESSAGE_ID" };
+  } catch {
+    return { success: false, error: "META_UNAVAILABLE" };
+  }
 }
 
 export async function sendOtpViaWhatsApp(phone: string, code: string): Promise<boolean> {
-  const result = await sendWhatsAppMessage(phone, 'otp_verification', { code });
-  return result.success;
+  const approvedTemplate = process.env.WHATSAPP_OTP_TEMPLATE;
+  if (!approvedTemplate || !/^\d{4,8}$/.test(code)) return false;
+  return (await sendWhatsAppMessage(phone, approvedTemplate, { code })).success;
 }

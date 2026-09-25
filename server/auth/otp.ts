@@ -210,8 +210,14 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
   const smtpPass = process.env.SMTP_PASS;
   const smtpFrom = process.env.SMTP_FROM || "noreply@hrb-engine.com";
 
-  if (!smtpHost || !smtpUser || !smtpPass) {
-    return false; // Configuration required — never log or expose OTP values.
+  // Mailpit-style capture is restricted to development and loopback only.
+  // Real SMTP still requires credentials, including in production.
+  const localCapture = process.env.NODE_ENV !== "production" &&
+    process.env.HRB_TEST_SMTP_CAPTURE === "true" &&
+    (smtpHost === "127.0.0.1" || smtpHost === "localhost") &&
+    email.toLowerCase() === process.env.HRB_TEST_EMAIL_RECIPIENT?.toLowerCase();
+  if (!smtpHost || (!localCapture && (!smtpUser || !smtpPass))) {
+    return false; // A code without a delivery path must never authorize login.
   }
 
   try {
@@ -221,7 +227,7 @@ async function sendOtpEmail(email: string, code: string): Promise<boolean> {
       host: smtpHost,
       port: smtpPort,
       secure: smtpPort === 465,
-      auth: { user: smtpUser, pass: smtpPass },
+      ...(localCapture ? {} : { auth: { user: smtpUser, pass: smtpPass } }),
     });
 
     await transporter.sendMail({

@@ -12,30 +12,30 @@ import { useNavigate } from 'react-router-dom'
 const commands: Record<string, string> = {
   // Arabic commands
   'لوحة القيادة': '/',
-  'الأسطول': '/fleet',
-  'الشحنات': '/shipments',
-  'الرحلات': '/trips',
-  'السائقين': '/drivers',
-  'العملاء': '/customers',
-  'المالية': '/finance',
+  'الأسطول': '/logistics/fleet',
+  'الشحنات': '/logistics/shipments',
+  'الرحلات': '/logistics/trips',
+  'السائقين': '/logistics/drivers',
+  'العملاء': '/logistics/customers',
+  'المالية': '/accounting',
   'الإعدادات': '/settings',
   'المخزون': '/inventory',
   'التقارير': '/reports',
-  'شحنة جديدة': '/shipments?action=new',
-  'رحلة جديدة': '/trips?action=new',
+  'شحنة جديدة': '/logistics/shipments',
+  'رحلة جديدة': '/logistics/trips',
   // English commands
   'dashboard': '/',
-  'fleet': '/fleet',
-  'shipments': '/shipments',
-  'trips': '/trips',
-  'drivers': '/drivers',
-  'customers': '/customers',
-  'finance': '/finance',
+  'fleet': '/logistics/fleet',
+  'shipments': '/logistics/shipments',
+  'trips': '/logistics/trips',
+  'drivers': '/logistics/drivers',
+  'customers': '/logistics/customers',
+  'finance': '/accounting',
   'settings': '/settings',
   'inventory': '/inventory',
   'reports': '/reports',
-  'new shipment': '/shipments?action=new',
-  'new trip': '/trips?action=new',
+  'new shipment': '/logistics/shipments',
+  'new trip': '/logistics/trips',
 }
 
 interface VoiceCommandProps {
@@ -83,7 +83,7 @@ export default function VoiceCommand({ onCommand }: VoiceCommandProps) {
 
         if (matchedRoute) {
           setStatus('success')
-          navigate(matchedRoute.split('?')[0])
+          navigate(matchedRoute)
           onCommand?.(text, matchedRoute)
         } else {
           setStatus('idle')

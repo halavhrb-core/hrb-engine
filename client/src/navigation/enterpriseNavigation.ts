@@ -73,6 +73,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "crm", path: "/crm", label: "العملاء وإدارة العلاقات", requiredModule: "crm", requiredPermissions: ["crm"] },
       { id: "quotations", path: "/crm/quotations", label: "العروض والأسعار", requiredModule: "crm", requiredPermissions: ["crm"] },
       { id: "inventory", path: "/inventory", label: "المخزون والأصناف", requiredModule: "inventory", requiredPermissions: ["inventory"] },
+      { id: "spare-parts", path: "/inventory/spare-parts", label: "قطع الغيار", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "inventory-sector", path: "/sectors/inventory", label: "إدارة المخزون المتقدمة", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "spare-parts-dispatch", path: "/inventory/spare-parts-dispatch", label: "صرف قطع الغيار", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "purchasing", path: "/warehouse/purchase-orders", label: "المشتريات والموردون", requiredModule: "purchasing", requiredPermissions: ["warehouse"] },

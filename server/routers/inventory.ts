@@ -122,10 +122,10 @@ export const inventoryRouter = router({
     return result;
   }),
 
-  listSpareParts: inventoryProcedure.input(z.object({ search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100) })).query(({ ctx, input }) => query(sql`
+  listSpareParts: inventoryProcedure.input(z.object({ search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100), offset: z.number().int().min(0).max(1000000).default(0) })).query(({ ctx, input }) => query(sql`
     SELECT * FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR sku ILIKE ${`%${input.search}%`} OR coalesce(original_part_number,'') ILIKE ${`%${input.search}%`})
-      AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point)) ORDER BY name LIMIT ${input.limit}
+      AND (${input.lowStock}=false OR quantity<=greatest(min_quantity,reorder_point)) ORDER BY name, id LIMIT ${input.limit} OFFSET ${input.offset}
   `)),
 
   createSparePart: inventoryProcedure.input(z.object({
@@ -134,7 +134,9 @@ export const inventoryRouter = router({
     costPrice:z.number().nonnegative().default(0), sellPrice:z.number().nonnegative().default(0), vatRate:z.number().min(0).max(100).default(15), minQuantity:z.number().int().nonnegative().default(0), reorderPoint:z.number().int().nonnegative().default(0),
   })).mutation(async ({ ctx,input }) => {
     const result=await query<{id:number}>(sql`INSERT INTO spare_parts (tenant_id,sku,barcode,name,original_part_number,alternate_part_number,brand,category,compatible_make,compatible_model,compatible_engine,cost_price,sell_price,vat_rate,min_quantity,reorder_point)
-      VALUES (${ctx.tenantId},${input.sku},${input.barcode??null},${input.name},${input.originalPartNumber??null},${input.alternatePartNumber??null},${input.brand??null},${input.category??null},${input.compatibleMake??null},${input.compatibleModel??null},${input.compatibleEngine??null},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint}) RETURNING id`);
+      VALUES (${ctx.tenantId},${input.sku.trim()},${input.barcode??null},${input.name.trim()},${input.originalPartNumber??null},${input.alternatePartNumber??null},${input.brand??null},${input.category??null},${input.compatibleMake??null},${input.compatibleModel??null},${input.compatibleEngine??null},${input.costPrice},${input.sellPrice},${input.vatRate},${input.minQuantity},${input.reorderPoint})
+      ON CONFLICT (tenant_id, sku) DO NOTHING RETURNING id`);
+    if (!result[0]) throw new TRPCError({ code: "CONFLICT", message: "رقم الصنف موجود مسبقًا في هذا الحساب" });
     return result[0];
   }),
 

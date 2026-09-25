@@ -83,9 +83,21 @@ describe("route integrity", () => {
     expect(appSource).not.toContain('<Route path="m/client" element={<ClientView />} />\n          </Route>');
   });
 
-  it("redirects legacy accounting sector addresses to the canonical accounting workspace", () => {
-    expect(appSource).toContain('<Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />');
+  it("opens the advanced accounting workspace and preserves the finance legacy alias", () => {
+    expect(appSource).toContain('<Route path="sectors/accounting" element={<AccountingSector />} />');
     expect(appSource).toContain('<Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />');
+  });
+
+  it("shows an unknown route rather than silently returning to the dashboard", () => {
+    expect(appSource).toContain('<Route path="*" element={<NotFound />} />');
+  });
+
+  it("keeps voice destinations on real routes", () => {
+    const voice = readFileSync(resolve(root, "client/src/components/VoiceCommand.tsx"), "utf8");
+    const dead = [...voice.matchAll(/^\s*\x27[^\x27]+\x27: \x27(\/[^\x27]+)\x27/gm)]
+      .map(match => match[1])
+      .filter(path => !resolvesToConcreteRoute(path, patterns));
+    expect(dead).toEqual([]);
   });
 
   it("does not mistake the SPA catch-all for a valid business route", () => {

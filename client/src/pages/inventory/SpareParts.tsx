@@ -29,7 +29,7 @@
  * and the count in sparePartsSummary can never disagree.
  */
 import { useState } from 'react';
-import { Wrench, Search, AlertTriangle } from 'lucide-react';
+import { Wrench, Search, AlertTriangle, Plus } from 'lucide-react';
 import { trpc } from '@/lib/trpc';
 import { Input } from '@/components/ui/input';
 import { EmptyState } from '@/components/EmptyState';
@@ -69,15 +69,35 @@ const riyal = (v: number) =>
 export default function SpareParts() {
   const [search, setSearch] = useState('');
   const [lowStockOnly, setLowStockOnly] = useState(false);
+  const [page, setPage] = useState(1);
+  const [showCreate, setShowCreate] = useState(false);
+  const [sku, setSku] = useState('');
+  const [name, setName] = useState('');
+  const [originalPartNumber, setOriginalPartNumber] = useState('');
+  const [sellPrice, setSellPrice] = useState('');
+  const [costPrice, setCostPrice] = useState('');
+  const [createError, setCreateError] = useState('');
+  const utils = trpc.useUtils();
+  const create = trpc.inventory.createSparePart.useMutation({
+    onSuccess: async () => {
+      setShowCreate(false);
+      setSku(''); setName(''); setOriginalPartNumber(''); setSellPrice(''); setCostPrice(''); setCreateError('');
+      setPage(1);
+      await Promise.all([utils.inventory.listSpareParts.invalidate(), utils.inventory.sparePartsSummary.invalidate()]);
+    },
+    onError: error => setCreateError(error.message),
+  });
 
   const list = trpc.inventory.listSpareParts.useQuery({
     search,
     lowStock: lowStockOnly,
-    limit: 100,
+    limit: 101,
+    offset: (page - 1) * 100,
   });
   const summaryQuery = trpc.inventory.sparePartsSummary.useQuery();
 
-  const rows = (list.data ?? []) as SparePart[];
+  const allRows = (list.data ?? []) as SparePart[];
+  const rows = allRows.slice(0, 100);
   const summary = summaryQuery.data as SparePartsSummary | undefined;
 
   return (
@@ -87,6 +107,9 @@ export default function SpareParts() {
           <Wrench className="w-6 h-6 text-blue-600" />
           قطع الغيار
         </h1>
+        <button type="button" onClick={() => setShowCreate(value => !value)} className="flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2 text-white">
+          <Plus size={16} /> إضافة صنف
+        </button>
         {summary && (
           <div className="flex gap-4 text-sm">
             <span className="text-muted-foreground">
@@ -109,6 +132,24 @@ export default function SpareParts() {
         )}
       </div>
 
+      {showCreate && (
+        <form className="hrb-card p-4 grid gap-3 md:grid-cols-2" onSubmit={event => {
+          event.preventDefault();
+          setCreateError('');
+          create.mutate({ sku: sku.trim(), name: name.trim(), originalPartNumber: originalPartNumber.trim() || undefined,
+            sellPrice: Number(sellPrice), costPrice: Number(costPrice) });
+        }}>
+          <h2 className="font-bold md:col-span-2">صنف جديد لهذا الحساب</h2>
+          <Input aria-label="رقم الصنف" placeholder="رقم الصنف" required maxLength={50} value={sku} onChange={event => setSku(event.target.value)} />
+          <Input aria-label="اسم الصنف" placeholder="اسم الصنف" required minLength={2} maxLength={255} value={name} onChange={event => setName(event.target.value)} />
+          <Input aria-label="رقم القطعة الأصلي" placeholder="رقم القطعة الأصلي (اختياري)" maxLength={100} value={originalPartNumber} onChange={event => setOriginalPartNumber(event.target.value)} />
+          <Input aria-label="سعر التكلفة" placeholder="سعر التكلفة" type="number" min="0" step="0.01" required value={costPrice} onChange={event => setCostPrice(event.target.value)} />
+          <Input aria-label="سعر البيع" placeholder="سعر البيع" type="number" min="0" step="0.01" required value={sellPrice} onChange={event => setSellPrice(event.target.value)} />
+          {createError && <p role="alert" className="text-red-600 md:col-span-2">تعذر حفظ الصنف: {createError}</p>}
+          <button type="submit" disabled={create.isPending} className="rounded-lg bg-blue-600 px-4 py-2 text-white disabled:opacity-50">{create.isPending ? 'جارٍ الحفظ...' : 'حفظ الصنف'}</button>
+        </form>
+      )}
+
       <div className="hrb-card p-4 flex gap-3 flex-wrap items-center">
         <div className="relative flex-1 min-w-[240px]">
           <Search
@@ -118,7 +159,7 @@ export default function SpareParts() {
           <Input
             placeholder="بحث بالاسم أو رقم القطعة أو رقم الصنف..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={e => { setSearch(e.target.value); setPage(1); }}
             className="pr-9"
           />
         </div>
@@ -126,7 +167,7 @@ export default function SpareParts() {
           <input
             type="checkbox"
             checked={lowStockOnly}
-            onChange={e => setLowStockOnly(e.target.checked)}
+            onChange={e => { setLowStockOnly(e.target.checked); setPage(1); }}
           />
           المخزون المنخفض فقط
         </label>
@@ -202,6 +243,13 @@ export default function SpareParts() {
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+      {!list.isError && !list.isLoading && (page > 1 || allRows.length > 100) && (
+        <div className="flex items-center gap-3 justify-end text-sm">
+          <button type="button" disabled={page === 1} onClick={() => setPage(value => value - 1)} className="rounded border px-3 py-2 disabled:opacity-40">السابق</button>
+          <span>صفحة {page}</span>
+          <button type="button" disabled={allRows.length <= 100} onClick={() => setPage(value => value + 1)} className="rounded border px-3 py-2 disabled:opacity-40">التالي</button>
         </div>
       )}
     </div>

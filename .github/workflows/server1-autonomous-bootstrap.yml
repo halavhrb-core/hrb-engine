@@ -1,0 +1,205 @@
+name: HRB server1 autonomous bootstrap
+
+on:
+  push:
+    branches:
+      - ops/server1-autonomous-bootstrap-20260927
+    paths:
+      - ".github/workflows/server1-autonomous-bootstrap.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Detect Tailscale authentication mode
+        id: auth
+        shell: bash
+        env:
+          TS_ID: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          TS_SECRET: ${{ secrets.TS_OAUTH_SECRET }}
+          TS_AUDIENCE: ${{ secrets.TS_AUDIENCE }}
+          TS_AUTHKEY: ${{ secrets.TAILSCALE_AUTHKEY }}
+        run: |
+          set -euo pipefail
+          if [[ -n "${TS_ID}" && -n "${TS_AUDIENCE}" ]]; then
+            echo "mode=federated" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${TS_ID}" && -n "${TS_SECRET}" ]]; then
+            echo "mode=oauth" >> "$GITHUB_OUTPUT"
+          elif [[ -n "${TS_AUTHKEY}" ]]; then
+            echo "mode=authkey" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::No supported Tailscale credential is available to this workflow."
+            exit 20
+          fi
+
+      - name: Connect to Tailscale with workload identity
+        if: steps.auth.outputs.mode == 'federated'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          audience: ${{ secrets.TS_AUDIENCE }}
+          tags: tag:ci
+          ping: server1
+          version: latest
+
+      - name: Connect to Tailscale with OAuth
+        if: steps.auth.outputs.mode == 'oauth'
+        uses: tailscale/github-action@v4
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+          ping: server1
+          version: latest
+
+      - name: Connect to Tailscale with auth key
+        if: steps.auth.outputs.mode == 'authkey'
+        uses: tailscale/github-action@v4
+        with:
+          authkey: ${{ secrets.TAILSCALE_AUTHKEY }}
+          ping: server1
+          version: latest
+
+      - name: Locate an authorized Tailscale SSH account on server1
+        id: ssh
+        shell: bash
+        run: |
+          set -euo pipefail
+          tailscale ping --timeout=15s server1
+          for user in root hrb ubuntu; do
+            if timeout 25s tailscale ssh "${user}@server1"               'printf "HRB_SERVER1_OK\n"; hostname; id -u; command -v docker || true; command -v node || true'               > /tmp/server1-probe 2>&1; then
+              echo "user=${user}" >> "$GITHUB_OUTPUT"
+              sed -n '1,5p' /tmp/server1-probe
+              exit 0
+            fi
+          done
+          echo "::error::server1 is reachable through Tailscale, but no tested SSH identity (root/hrb/ubuntu) is authorized."
+          exit 30
+
+      - name: Bootstrap Desktop Commander and ensure existing n8n is running
+        shell: bash
+        env:
+          REMOTE_USER: ${{ steps.ssh.outputs.user }}
+        run: |
+          set -euo pipefail
+          cat > /tmp/hrb-server1-bootstrap.sh <<'REMOTE_SCRIPT'
+          set -euo pipefail
+
+          if [[ "$(id -u)" -eq 0 ]]; then
+            SUDO=""
+          elif sudo -n true 2>/dev/null; then
+            SUDO="sudo -n"
+          else
+            echo "BOOTSTRAP_STATUS=no_privileged_executor"
+            exit 40
+          fi
+
+          echo "HOSTNAME=$(hostname)"
+          echo "OS=$(. /etc/os-release 2>/dev/null; printf '%s %s' "${ID:-unknown}" "${VERSION_ID:-unknown}")"
+
+          # Ensure the already-existing HRB n8n deployment is up without creating
+          # a second instance or changing its data/configuration.
+          N8N_STATUS="not_found"
+          if command -v docker >/dev/null 2>&1; then
+            if docker ps --format '{{.Names}}' 2>/dev/null | grep -Eiq '(^|[-_])n8n($|[-_])|^n8n$'; then
+              N8N_STATUS="running"
+            elif [[ -f /opt/hrb-stack/n8n/compose.yml ]]; then
+              if docker compose -f /opt/hrb-stack/n8n/compose.yml up -d; then
+                N8N_STATUS="started_from_existing_compose"
+              fi
+            fi
+          fi
+          if [[ "${N8N_STATUS}" == "not_found" ]] && systemctl list-unit-files 2>/dev/null | grep -q '^n8n\.service'; then
+            $SUDO systemctl start n8n
+            N8N_STATUS="started_systemd"
+          fi
+          echo "N8N_STATUS=${N8N_STATUS}"
+
+          NODE_MAJOR=0
+          if command -v node >/dev/null 2>&1; then
+            NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || echo 0)"
+          fi
+
+          if [[ "${NODE_MAJOR}" -lt 18 ]]; then
+            if command -v dnf >/dev/null 2>&1; then
+              $SUDO dnf -y module reset nodejs >/dev/null 2>&1 || true
+              $SUDO dnf -y module enable nodejs:20 >/dev/null 2>&1 || true
+              $SUDO dnf -y install nodejs npm
+            elif command -v apt-get >/dev/null 2>&1; then
+              $SUDO apt-get update
+              $SUDO apt-get install -y ca-certificates curl nodejs npm
+            else
+              echo "BOOTSTRAP_STATUS=no_supported_package_manager"
+              exit 41
+            fi
+          fi
+
+          NODE_MAJOR="$(node -p 'Number(process.versions.node.split(".")[0])' 2>/dev/null || echo 0)"
+          if [[ "${NODE_MAJOR}" -lt 18 ]]; then
+            echo "BOOTSTRAP_STATUS=node_version_below_18"
+            exit 42
+          fi
+
+          $SUDO npm install -g @wonderwhy-er/desktop-commander@0.2.51
+
+          if ! id hrb-agent >/dev/null 2>&1; then
+            $SUDO useradd --create-home --home-dir /var/lib/hrb-agent --shell /bin/bash hrb-agent
+          fi
+          $SUDO install -d -o hrb-agent -g hrb-agent -m 0750 /var/lib/hrb-agent
+
+          DC_BIN="$(command -v desktop-commander)"
+          cat >/tmp/hrb-desktop-commander.service <<SERVICE
+          [Unit]
+          Description=HRB Remote Desktop Commander on server1
+          Wants=network-online.target
+          After=network-online.target
+          StartLimitIntervalSec=300
+          StartLimitBurst=10
+
+          [Service]
+          Type=simple
+          User=hrb-agent
+          Group=hrb-agent
+          WorkingDirectory=/var/lib/hrb-agent
+          Environment=HOME=/var/lib/hrb-agent
+          ExecStart=${DC_BIN} remote
+          Restart=always
+          RestartSec=10
+          TimeoutStopSec=30
+
+          [Install]
+          WantedBy=multi-user.target
+          SERVICE
+
+          $SUDO install -m 0644 /tmp/hrb-desktop-commander.service /etc/systemd/system/hrb-desktop-commander.service
+          $SUDO systemctl daemon-reload
+          $SUDO systemctl enable --now hrb-desktop-commander.service
+
+          echo "DESKTOP_COMMANDER_SERVICE=$(systemctl is-active hrb-desktop-commander.service 2>/dev/null || true)"
+          echo "DESKTOP_COMMANDER_ENABLED=$(systemctl is-enabled hrb-desktop-commander.service 2>/dev/null || true)"
+          echo "NODE_VERSION=$(node --version)"
+          echo "BOOTSTRAP_STATUS=completed"
+          REMOTE_SCRIPT
+
+          tailscale ssh "${REMOTE_USER}@server1" 'bash -s' < /tmp/hrb-server1-bootstrap.sh
+
+      - name: Verify server1 services without exposing credentials
+        shell: bash
+        env:
+          REMOTE_USER: ${{ steps.ssh.outputs.user }}
+        run: |
+          set -euo pipefail
+          tailscale ssh "${REMOTE_USER}@server1" '
+            printf "server1=%s\n" "$(hostname)"
+            printf "desktop_commander=%s\n" "$(systemctl is-active hrb-desktop-commander.service 2>/dev/null || true)"
+            if command -v docker >/dev/null 2>&1; then
+              printf "n8n_containers=%s\n" "$(docker ps --format "{{.Names}}" 2>/dev/null | grep -Ei "n8n" | wc -l)"
+            else
+              printf "n8n_containers=0\n"
+            fi
+          '

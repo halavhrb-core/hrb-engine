@@ -1,4 +1,5 @@
 import { AlertCircle, Building2, RefreshCw, Settings2 } from "lucide-react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 
@@ -13,11 +14,14 @@ type TenantSummary = {
 
 export default function Tenants() {
   const navigate = useNavigate();
+  const [search, setSearch] = useState("");
   const tenantsQuery = trpc.modules.listTenants.useQuery(undefined, {
     retry: 1,
     staleTime: 30_000,
   });
   const tenants = (tenantsQuery.data ?? []) as TenantSummary[];
+
+  const filteredTenants = tenants.filter(tenant => `${tenant.name} ${tenant.code}`.toLocaleLowerCase("ar").includes(search.trim().toLocaleLowerCase("ar")));
 
   return (
     <div className="space-y-5 p-4 md:p-6" dir="rtl">
@@ -51,6 +55,13 @@ export default function Tenants() {
         </div>
       </div>
 
+      <div className="space-y-2">
+        <label htmlFor="tenant-search" className="text-sm font-semibold">ابحث عن مؤسستك أو مصنعك</label>
+        <input id="tenant-search" type="search" value={search} onChange={event => setSearch(event.target.value)} placeholder="اسم المؤسسة أو رمزها" className="min-h-11 w-full rounded-xl border bg-card px-4" />
+        <p className="text-xs text-muted-foreground">هذه قائمة إدارة المؤسسات. تشغيل المخزون والإنتاج يتطلب الدخول بحساب مرتبط بالمؤسسة المحددة.</p>
+      </div>
+      {!tenantsQuery.isLoading && !tenantsQuery.isError && tenants.length > 0 && filteredTenants.length === 0 && <p role="status">لا توجد مؤسسة مطابقة للبحث.</p>}
+
       {tenantsQuery.isError ? (
         <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
           <AlertCircle className="mx-auto mb-3 h-9 w-9 text-red-600" />
@@ -71,7 +82,7 @@ export default function Tenants() {
         </div>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {tenants.map(tenant => (
+          {filteredTenants.map(tenant => (
             <article key={tenant.id} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">

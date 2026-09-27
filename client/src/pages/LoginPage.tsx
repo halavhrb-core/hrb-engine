@@ -39,7 +39,7 @@ const CALLBACK_ERROR_EXPLANATIONS: Record<string, string> = {
 };
 
 type EntryMode = "login" | "signup" | "forgot";
-type MethodState = { password: boolean; microsoft: boolean } | null;
+type MethodState = { password: boolean; microsoft: boolean; emailOtp?: { configured: boolean } } | null;
 type OAuthProviderMap = {
   google?: { configured: boolean };
   microsoft?: { configured: boolean };
@@ -65,7 +65,7 @@ function useAuthMethods() {
         if (!active) return;
         setMethods(
           data && typeof data.password === "boolean"
-            ? { password: data.password, microsoft: Boolean(data.microsoft) }
+            ? { password: data.password, microsoft: Boolean(data.microsoft), emailOtp: typeof data.emailOtp?.configured === "boolean" ? { configured: data.emailOtp.configured } : undefined }
             : { password: true, microsoft: true },
         );
       })
@@ -535,6 +535,12 @@ export default function LoginPage() {
           </div>
         )}
 
+        {methods?.emailOtp?.configured === false && (
+          <div role="status" className="mt-5 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-xs leading-6 text-amber-700">
+            إرسال رموز البريد غير مهيأ حاليًا. تسجيل الحساب بالبريد واستعادة كلمة المرور يحتاجان إعداد البريد من إدارة المنصة. يمكنك استخدام كلمة المرور أو مزود دخول متاح لحسابك.
+          </div>
+        )}
+
         {mode === "signup" && (
           <div className="mt-6">
             <Signup
@@ -566,6 +572,14 @@ export default function LoginPage() {
                     <span className="font-bold">G</span>الدخول عبر حساب Google
                   </a>
                 )}
+                {!googleReady && (
+                  <div className="rounded-xl border px-4 py-3 text-sm">
+                    <button type="button" disabled className="font-semibold opacity-60">الدخول عبر حساب Google</button>
+                    <p role="status" className="mt-1 text-xs text-muted-foreground">
+                      {providersLoading ? "جارٍ التحقق من Google…" : "دخول Google غير متاح الآن؛ يلزم إكمال إعداد الربط لدى إدارة المنصة. اختر طريقة دخول أخرى."}
+                    </p>
+                  </div>
+                )}
                 {microsoftReady && login.data?.url && (
                   <a href={login.data.url} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
                     <ShieldCheck className="h-4 w-4 text-primary" />الدخول عبر حساب Microsoft
@@ -576,7 +590,7 @@ export default function LoginPage() {
                     <KeyRound className="h-4 w-4 text-primary" />البريد وكلمة المرور
                   </button>
                 )}
-                <button type="button" onClick={() => setLoginMethod("otp")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
+                <button type="button" onClick={() => setLoginMethod("otp")} disabled={methods?.emailOtp?.configured === false} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border px-4 py-3 text-sm font-semibold">
                   <Mail className="h-4 w-4 text-primary" />أرسل رمز دخول حقيقي
                 </button>
               </div>

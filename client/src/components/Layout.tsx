@@ -186,7 +186,9 @@ function OperationalWorkspaceShell() {
   const currentTitle = findNavigationTitle(navGroups, location.pathname);
 
   const bottomTabs = useMemo(() => {
-    const preferredIds = ["dashboard", "shipments", "inventory", "alerts", "settings"];
+    const preferredIds = isPlatformOwner
+      ? ["platform-owner", "platform-tenants", "ai-providers", "root-command", "platform-monitor"]
+      : ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
     preferredIds.forEach(id => {
@@ -205,7 +207,7 @@ function OperationalWorkspaceShell() {
     }
 
     return tabs.slice(0, 5);
-  }, [navGroups]);
+  }, [navGroups, isPlatformOwner]);
 
   if (modulesQuery.isLoading) {
     return <ScopeVerificationState failed={false} onRetry={() => void modulesQuery.refetch()} />;

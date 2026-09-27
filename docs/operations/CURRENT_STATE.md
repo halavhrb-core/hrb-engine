@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-09-27 navigation/login repair
+
+See `checkpoints/2026-09-27-navigation-login-repair.md`. Additive changes tested locally; canonical CI/deployment pending. SMTP and Google configuration missing; factory entry and conversational AI unresolved. Historical state follows.
+
 ## One-tap role surfaces and guarded production request — 2026-09-07
 
 - Audited the live public landing/login path and the canonical role surfaces at source head `4119c577a1777e5ae009f528866b270a24d6837e`.

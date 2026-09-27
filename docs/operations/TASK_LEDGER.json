@@ -1,7 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-09-07T16:10:00.000Z",
+  "updated_at": "2026-09-27T23:45:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-NAVIGATION-LOGIN-20260927",
+      "idempotency_key": "hrb-navigation-login-20260927",
+      "objective": "Restore owner discovery of institutions and AI keys; expose login provider readiness without changing tenant boundaries",
+      "status": "IMPLEMENTED_LOCAL_VALIDATION_PASSED",
+      "progress_percent": 50,
+      "base_sha": "b78acd3ab7f17906869223f38896e983d1f4e079",
+      "completed_steps": [
+        "Additive owner navigation and mobile shortcuts",
+        "Tenant registry search",
+        "SMTP configuration status and Google unavailable explanation",
+        "Typecheck, build and 39 targeted tests passed"
+      ],
+      "remaining_steps": [
+        "Canonical push and CI",
+        "Guarded deployment and runtime receipt",
+        "Factory scoped entry implementation",
+        "Conversational AI implementation"
+      ],
+      "blockers": [
+        "SMTP and Google credentials absent",
+        "Existing chat namespace exposes business services only"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-09-27-navigation-login-repair.md"
+      ]
+    },
     {
       "task_id": "HRB-ONE-TAP-ROLE-SURFACES-20260907",
       "objective": "Simplify platform-owner and tenant-owner entry into bounded one-tap goals while preserving every existing guarded capability and deploy exactly once through the canonical HRB705 path.",

@@ -73,7 +73,11 @@ export function registerPasswordLoginRoutes(app: Express) {
         passwordUsable = false;
       }
     }
-    res.json({ password: passwordUsable, microsoft: true });
+    res.json({
+      password: passwordUsable,
+      microsoft: true,
+      emailOtp: { configured: Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS) },
+    });
   });
 
   app.post("/api/auth/login", async (req: Request, res: Response) => {

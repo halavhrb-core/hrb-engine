@@ -165,6 +165,9 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
 
       /* نطاق مالك المنصة فقط: أسماء وظيفية، بلا عرض للأدوات الداخلية. */
+      { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات والمصانع", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي والمفاتيح", requiredModule: "settings", platformOwnerOnly: true },
+      { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "إعدادات دخول Microsoft", requiredModule: "settings", platformOwnerOnly: true },
       { id: "platform-owner", path: "/admin/platform", label: "إدارة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "subscription-control", path: "/admin/subscription-control", label: "الاشتراكات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

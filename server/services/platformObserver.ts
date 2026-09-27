@@ -48,12 +48,43 @@ export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.c
   const database = matched.filter(file => file.startsWith("drizzle/"));
   const tests = matched.filter(file => /\.(test|spec)\.[jt]sx?$/.test(file));
   const contents = (file: string) => { try { return fs.readFileSync(path.join(repositoryRoot, file), "utf8"); } catch { return ""; } };
-  const mysql = matched.filter(file => {
-    try { return /mysql|onDuplicateKeyUpdate|dialect:\s*["']mysql["']/.test(fs.readFileSync(path.join(repositoryRoot, file), "utf8")); }
+  // Report operational runtime findings only. Historical evidence, tests and
+  // Drizzle metadata are useful context but are not live production dependencies.
+  const operational = matched.filter(file =>
+    !/\.(test|spec)\.[jt]sx?$/.test(file) &&
+    !file.startsWith("docs/") &&
+    !file.startsWith("drizzle/meta/") &&
+    file !== "server/services/platformObserver.ts",
+  );
+  const mysqlRuntimePattern =
+    /(?:from\s+["']mysql2?(?:\/[^"']*)?["']|require\(\s*["']mysql2?|mysqlTable\s*\(|\bmysql\s*\.|onDuplicateKeyUpdate|dialect:\s*["']mysql["']|mysql:\/\/)/i;
+  const mysql = operational.filter(file => {
+    try { return mysqlRuntimePattern.test(fs.readFileSync(path.join(repositoryRoot, file), "utf8")); }
     catch { return false; }
   });
-  const misleadingSuccess = matched.filter(file => /saveApiKey|testConnection/.test(contents(file)) && /key_hint|لا نستدعي API|isConfigured/.test(contents(file)));
-  const placeholders = matched.filter(file => /In Development|قيد الربط النهائي|TODO|mock|placeholder/i.test(contents(file)));
+
+  // A connection check is misleading only if that check itself claims success
+  // without a real network/provider probe. Success from saveApiKey elsewhere in
+  // the same router must not contaminate this result.
+  const misleadingSuccess = operational.filter(file => {
+    const source = contents(file);
+    const marker = source.indexOf("testConnection");
+    if (marker < 0) return false;
+    const tail = source.slice(marker);
+    const nextRoute = tail.search(/\n\s{2}[A-Za-z][A-Za-z0-9_]*:\s*(?:platformOwnerProcedure|tenantProcedure|publicProcedure|protectedProcedure)/);
+    const check = nextRoute > 0 ? tail.slice(0, nextRoute) : tail;
+    const claimsSuccess = /success\s*:\s*true/.test(check);
+    const performsProbe = /\bfetch\s*\(|\baxios\b|providerHealth\s*\(|hrbChatCompletion\s*\(|probe[A-Z][A-Za-z]*\s*\(/.test(check);
+    return claimsSuccess && !performsProbe;
+  });
+
+  // HTML placeholder props and defensive uses of "mock" are not unfinished
+  // functionality. Count explicit implementation-gap markers only.
+  const placeholders = operational.filter(file => {
+    const source = contents(file);
+    return /In Development|قيد الربط النهائي/i.test(source) ||
+      /\b(?:TODO|FIXME|NOT_IMPLEMENTED|STUB)\b/.test(source);
+  });
   const persistenceSignals = matched.filter(file => /insert\s+into|\.insert\(|upload|putObject|transcript|journal_entries/i.test(contents(file)));
   const runtimeSha = process.env.HRB_RELEASE_SHA || process.env.GITHUB_SHA || null;
   const expectedSha = process.env.HRB_GITHUB_SHA || null;

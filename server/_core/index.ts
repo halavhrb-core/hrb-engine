@@ -11,6 +11,7 @@ import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
+import { projectSyncRouter } from "../integrations/projectSync";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -47,6 +48,9 @@ async function startServer() {
 
   // Integrations status API
   app.use("/api/integrations", integrationsRouter);
+
+  // Project/Knowledge Sync ingestion API
+  app.use("/api/project-sync", projectSyncRouter);
 
   // tRPC API
   app.use(

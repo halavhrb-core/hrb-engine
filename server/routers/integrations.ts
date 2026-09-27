@@ -1,7 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { sql, type SQL } from "drizzle-orm";
-import { protectedProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
@@ -57,12 +58,16 @@ const ownerRequestedConnectionStatus = z.enum(["DISABLED", "NOT_CONFIGURED"]);
 function requireIntegrationManager(user: { id: number; role: string }) {
   const isTenantAdmin = user.role === "admin";
   const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
-  if (!isTenantAdmin && !isPlatformOwner) throw new Error("يتطلب إجراء التكامل مدير المؤسسة");
+  if (!isTenantAdmin && !isPlatformOwner) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "يتطلب إجراء التكامل مدير المؤسسة" });
+  }
 }
+
+const integrationsProcedure = admittedEnterpriseProcedure("integrations", "integrations");
 
 export const integrationsRouter = router({
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
-  connectionCenter: protectedProcedure.query(async ({ ctx }) => {
+  connectionCenter: integrationsProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     // Never return config: even an encrypted or future server-only setting must
     // not become a hidden client-side secret by way of the connection center.
@@ -81,7 +86,7 @@ export const integrationsRouter = router({
    * Starts a tracked provider hand-off for this tenant. It never accepts a secret
    * or marks a provider ACTIVE: the return journey must pass a real health check.
    */
-  beginConnection: protectedProcedure.input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+  beginConnection: integrationsProcedure.input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     const entry = getIntegrationCatalogEntry(input.integrationId);
     if (!entry) throw new Error("نوع التكامل غير معروف");
@@ -114,35 +119,41 @@ export const integrationsRouter = router({
     };
   }),
 
-  list: protectedProcedure.query(async ({ ctx }) => {
+  list: integrationsProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     return q<IntegrationRow>(sql`SELECT id,tenant_id,name,integration_type,status,last_checked_at,last_check_result,is_enabled,created_at,updated_at FROM integration_registry WHERE tenant_id = ${tenantId} ORDER BY name`);
   }),
 
-  updateStatus: protectedProcedure.input(z.object({ id: z.number().int().positive(), status: ownerRequestedConnectionStatus })).mutation(async ({ ctx, input }) => {
+  updateStatus: integrationsProcedure.input(z.object({ id: z.number().int().positive(), status: ownerRequestedConnectionStatus })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
     const status = input.status;
-    await exec(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
+    const updated = await q<{ id: number }>(sql`UPDATE integration_registry SET status = ${status}, last_checked_at = NOW(),
       last_check_result = ${status}, updated_at = NOW()
-      WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+      WHERE id = ${input.id} AND tenant_id = ${tenantId}
+      RETURNING id`);
+    if (!updated[0]) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "التكامل غير موجود داخل المؤسسة الحالية" });
+    }
     await audit(tenantId, ctx.user.openId, "INTEGRATION_STATUS_UPDATED", String(input.id), { status });
     return { success: true };
   }),
 
-  listApiKeys: protectedProcedure.query(async ({ ctx }) => {
+  listApiKeys: integrationsProcedure.query(async ({ ctx }) => {
+    requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
     return q<ApiKeyListRow>(sql`SELECT id, name, key_prefix, key_hint, scopes, rate_limit,
       last_used_at, expires_at, is_active, created_at
       FROM api_keys WHERE tenant_id = ${tenantId} ORDER BY created_at DESC`);
   }),
 
-  createApiKey: protectedProcedure.input(z.object({
+  createApiKey: integrationsProcedure.input(z.object({
     name: z.string().min(2).max(128),
     scopes: z.array(z.string().min(1).max(128)).max(50).default([]),
     rateLimit: z.number().int().min(1).max(1000000).default(1000),
     expiresAt: z.string().datetime().optional(),
   })).mutation(async ({ ctx, input }) => {
+    requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
     const rawKey = `hrb_${randomBytes(32).toString("base64url")}`;
     const prefix = rawKey.slice(0, 12);
@@ -161,14 +172,20 @@ export const integrationsRouter = router({
     return { success: true, id, key: rawKey, prefix, hint };
   }),
 
-  revokeApiKey: protectedProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+  revokeApiKey: integrationsProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ ctx, input }) => {
+    requireIntegrationManager(ctx.user);
     const tenantId = resolveTenantId(ctx.user);
-    await exec(sql`UPDATE api_keys SET is_active = false WHERE id = ${input.id} AND tenant_id = ${tenantId}`);
+    const revoked = await q<{ id: number }>(sql`UPDATE api_keys SET is_active = false
+      WHERE id = ${input.id} AND tenant_id = ${tenantId} AND is_active = true
+      RETURNING id`);
+    if (!revoked[0]) {
+      throw new TRPCError({ code: "NOT_FOUND", message: "مفتاح API غير موجود داخل المؤسسة الحالية" });
+    }
     await audit(tenantId, ctx.user.openId, "API_KEY_REVOKED", String(input.id));
     return { success: true };
   }),
 
-  getStats: protectedProcedure.query(async ({ ctx }) => {
+  getStats: integrationsProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     const integrations = await q<{ total: number; active: number; not_configured: number }>(sql`SELECT
       COUNT(*)::int AS total,

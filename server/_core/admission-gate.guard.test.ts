@@ -39,6 +39,7 @@ describe("legal-data admission gate", () => {
       "drivers.",
       "hr.",
       "ilm.",
+      "invoices.",
       "projects.",
       "reliability.",
       "security.",
@@ -54,7 +55,6 @@ describe("legal-data admission gate", () => {
     for (const path of [
       "employees.",
       "spareParts.",
-      "invoices.",
       "appModules.",
       "integrations.",
       "aiOrchestrator.",
@@ -97,7 +97,11 @@ describe("legal-data admission gate", () => {
       join(import.meta.dirname, "..", "routers", "projects-crosstenant.db.test.ts"),
       "utf8",
     );
-    const proof = sector + finance + hr + systemAdmin + projects;
+    const invoices = readFileSync(
+      join(import.meta.dirname, "..", "routers", "invoices-crosstenant.db.test.ts"),
+      "utf8",
+    );
+    const proof = sector + finance + hr + systemAdmin + projects + invoices;
 
     for (const prefix of TENANT_PROVEN_PATH_PREFIXES) {
       const router = prefix.replace(/\.$/, "");
@@ -109,6 +113,7 @@ describe("legal-data admission gate", () => {
     expect(hr).toContain("DATABASE_URL");
     expect(systemAdmin).toContain("DATABASE_URL");
     expect(projects).toContain("DATABASE_URL");
+    expect(invoices).toContain("DATABASE_URL");
   });
 
   it("matches the mounted ingestion path and keeps incomplete source storage closed", () => {

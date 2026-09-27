@@ -95,12 +95,12 @@ describe("enterprise navigation", () => {
     }
   });
 
-  it("does not expose internal assistant or provider destinations in the owner menu", () => {
+  it("restores owner configuration entries while excluding tenant AI services", () => {
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
     expect(ownerPaths).not.toContain("/admin/agent-console");
-    expect(ownerPaths).not.toContain("/settings/ai-providers");
-    expect(ownerPaths).not.toContain("/settings/microsoft-oauth");
+    expect(ownerPaths).toContain("/settings/ai-providers");
+    expect(ownerPaths).toContain("/settings/microsoft-oauth");
     expect(ownerPaths).not.toContain("/sectors/ai");
   });
 

@@ -80,12 +80,15 @@ describe("platform owner isolation", () => {
     expect(owner).toContain("/command");
   });
 
-  it("does not expose internal assistant or provider destinations in the owner navigation", () => {
+  it("exposes configuration only to the owner while keeping internal assistants hidden", () => {
     const owner = paths(true);
+    for (const path of ["/settings/ai-providers", "/settings/microsoft-oauth"]) {
+      expect(owner).toContain(path);
+      expect(paths(false)).not.toContain(path);
+      expect(isPlatformOwnerRoute(path)).toBe(true);
+    }
     for (const path of [
       "/admin/agent-console",
-      "/settings/ai-providers",
-      "/settings/microsoft-oauth",
       "/sectors/ai",
     ]) {
       expect(owner).not.toContain(path);

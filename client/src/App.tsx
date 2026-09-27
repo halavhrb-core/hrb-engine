@@ -173,7 +173,6 @@ const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
 const MatchingSector = lazy(() => import("./pages/sectors/MatchingSector"));
 const InventorySector = lazy(() => import("./pages/sectors/InventorySector"));
 const AISector = lazy(() => import("./pages/sectors/AISector"));
-const SparePartsDispatch = lazy(() => import("./pages/inventory/SparePartsDispatch"));
 const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
 const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
 const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
@@ -181,8 +180,6 @@ const ShipmentsPage = lazy(() => import("./pages/ShipmentsPage"));
 const TripsPage = lazy(() => import("./pages/TripsPage"));
 const VehiclesPage = lazy(() => import("./pages/VehiclesPage"));
 const CustomersPage = lazy(() => import("./pages/CustomersPage"));
-const InvoicesPage = lazy(() => import("./pages/InvoicesPage"));
-const EmployeesPage = lazy(() => import("./pages/EmployeesPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
@@ -620,7 +617,7 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="inventory" />}>
             <Route path="sectors/inventory" element={<InventorySector />} />
             <Route path="sectors/warehouse" element={<Navigate to="/sectors/inventory" replace />} />
-            <Route path="inventory/spare-parts-dispatch" element={<SparePartsDispatch />} />
+            <Route path="inventory/spare-parts-dispatch" element={<Navigate to="/inventory/spare-parts" replace />} />
             <Route path="inventory/spare-parts-list" element={<Navigate to="/inventory/spare-parts" replace />} />
           </Route>
 
@@ -628,11 +625,11 @@ function AppContent() {
             <Route path="sectors/accounting" element={<AccountingSector />} />
             <Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />
             <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
-            <Route path="accounting/invoices-list" element={<InvoicesPage />} />
+            <Route path="accounting/invoices-list" element={<Navigate to="/accounting/invoices" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="hr" />}>
-            <Route path="hr/employees-list" element={<EmployeesPage />} />
+            <Route path="hr/employees-list" element={<Navigate to="/hr/employees" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="settings" />}>

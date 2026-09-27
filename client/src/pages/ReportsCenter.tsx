@@ -29,7 +29,7 @@ export default function ReportsCenter() {
   const [period, setPeriod] = useState("month");
 
   const { data: dashData } = trpc.dashboard.stats.useQuery(undefined, { retry: false });
-  const { data: invValue } = trpc.logisticsAccounting.getInventoryValue.useQuery(undefined, { retry: false });
+  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, { retry: false });
   const { data: hrStats } = trpc.hr.getStats.useQuery(undefined, { retry: false });
 
   const s = dashData?.shipmentStats as any;
@@ -74,7 +74,7 @@ export default function ReportsCenter() {
         </div>
         <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
           <DollarSign size={16} className="mx-auto mb-1" style={{ color: "oklch(0.65 0.15 75)" }} />
-          <p className="text-lg font-bold text-white">{invVal ? Number(invVal.totalValue || 0).toLocaleString() : "—"}</p>
+          <p className="text-lg font-bold text-white">{invVal ? Number(invVal.inventory_value || 0).toLocaleString() : "—"}</p>
           <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>قيمة المخزون</p>
         </div>
       </div>

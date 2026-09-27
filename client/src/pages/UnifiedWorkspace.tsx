@@ -104,7 +104,7 @@ export default function UnifiedWorkspace() {
   const [, navigate] = useLocation();
   const [activeFilter, setActiveFilter] = useState<string>("all");
   const { data: dashData, isLoading, refetch } = trpc.dashboard.stats.useQuery(undefined, { refetchInterval: 30000 });
-  const { data: invValue } = trpc.logisticsAccounting.getInventoryValue.useQuery(undefined, { refetchInterval: 60000 });
+  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, { refetchInterval: 60000 });
   const { data: hrStats } = trpc.hr.getStats.useQuery(undefined, { retry: false });
 
   // Hydrate KPIs from real data
@@ -139,9 +139,9 @@ export default function UnifiedWorkspace() {
     }
     if (sec.id === "inventory" && invVal) {
       copy.kpis = [
-        { label: "قيمة المخزون", value: `${Number(invVal.totalValue || 0).toLocaleString()} ر.س` },
-        { label: "الأصناف", value: invVal.uniqueParts || 0 },
-        { label: "الوحدات", value: invVal.totalItems || 0 },
+        { label: "قيمة المخزون", value: `${Number(invVal.inventory_value || 0).toLocaleString()} ر.س` },
+        { label: "الأصناف", value: invVal.sku_count || 0 },
+        { label: "الوحدات", value: invVal.total_quantity || 0 },
       ];
     }
     return copy;
@@ -195,7 +195,7 @@ export default function UnifiedWorkspace() {
               <span className="text-xs text-muted-foreground">قيمة المخزون</span>
             </div>
             <p className="text-xl font-bold text-foreground">
-              {invVal ? `${Number(invVal.totalValue || 0).toLocaleString()} ر.س` : "—"}
+              {invVal ? `${Number(invVal.inventory_value || 0).toLocaleString()} ر.س` : "—"}
             </p>
           </div>
           <div className="kpi-card">

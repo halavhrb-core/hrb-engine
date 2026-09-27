@@ -62,7 +62,6 @@ const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
   "appModules.",
-  "integrations.",
   "aiOrchestrator.",
   // This legacy bridge mutates inventory and posts journal entries using a
   // historical tenant fallback/account placeholders. Keep it fail-closed until
@@ -105,6 +104,7 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "apiKeys.",
   "hr.",
   "ilm.",
+  "integrations.",
   "invoices.",
   "projects.",
   "dlq.",

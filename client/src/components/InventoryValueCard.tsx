@@ -1,14 +1,21 @@
 /**
  * InventoryValueCard — بطاقة القيمة اللحظية للمخزون
  * تعرض القيمة الإجمالية الحية لمخزون قطع الغيار
- * تستخدم دالة getInventoryValue من logisticsAccounting router
+ * تستخدم ملخص قطع الغيار المعزول من inventory router
  * عند عدم المصادقة أو عدم توفر البيانات: تعرض حالة صادقة
  */
 import { trpc } from "@/lib/trpc";
 import { Package, TrendingUp, RefreshCw, AlertCircle } from "lucide-react";
 
+type SparePartsSummary = {
+  sku_count: number;
+  total_quantity: number;
+  inventory_value: string;
+  low_stock_count: number;
+};
+
 export function InventoryValueCard() {
-  const { data, isLoading, isError, error, refetch, isFetching } = trpc.logisticsAccounting.getInventoryValue.useQuery(
+  const { data, isLoading, isError, error, refetch, isFetching } = trpc.inventory.sparePartsSummary.useQuery(
     undefined,
     { refetchInterval: 60000, retry: false }
   );
@@ -47,9 +54,10 @@ export function InventoryValueCard() {
     );
   }
 
-  const totalValue = Number(data?.totalValue ?? 0);
-  const totalItems = Number(data?.totalItems ?? 0);
-  const uniqueParts = Number(data?.uniqueParts ?? 0);
+  const summary = data as SparePartsSummary | undefined;
+  const totalValue = Number(summary?.inventory_value ?? 0);
+  const totalItems = Number(summary?.total_quantity ?? 0);
+  const uniqueParts = Number(summary?.sku_count ?? 0);
 
   // If data is available but empty
   if (totalValue === 0 && totalItems === 0) {

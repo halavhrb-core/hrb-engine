@@ -61,7 +61,6 @@ const OWNER_ONLY_LEGACY_RETAIL_CLOSURE_PATHS = new Set([
 const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
-  "invoices.",
   "appModules.",
   "integrations.",
   "aiOrchestrator.",
@@ -106,6 +105,7 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "apiKeys.",
   "hr.",
   "ilm.",
+  "invoices.",
   "projects.",
   "dlq.",
   "sensitiveData.",

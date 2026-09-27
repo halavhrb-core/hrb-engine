@@ -142,6 +142,45 @@ export const inventoryRouter = router({
 
   sparePartsSummary: inventoryProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
 
+  listSparePartMovements: inventoryProcedure.input(z.object({
+    partId: z.number().int().positive().optional(),
+    limit: z.number().int().min(1).max(200).default(50),
+    offset: z.number().int().min(0).max(1_000_000).default(0),
+  })).query(async ({ ctx, input }) => {
+    const movements = await query(sql`
+      SELECT
+        m.id,
+        m.part_id AS "partId",
+        m.movement_type AS "movementType",
+        m.quantity,
+        m.unit_cost AS "unitCost",
+        m.unit_price AS "unitPrice",
+        m.reference_number AS "referenceNumber",
+        m.notes,
+        m.created_at AS "createdAt",
+        p.name AS "partName",
+        p.sku AS "partNumber"
+      FROM spare_part_movements m
+      JOIN spare_parts p
+        ON p.id = m.part_id
+       AND p.tenant_id = m.tenant_id
+      WHERE m.tenant_id = ${ctx.tenantId}
+        AND (${input.partId ?? null}::int IS NULL OR m.part_id = ${input.partId ?? null})
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT ${input.limit} OFFSET ${input.offset}
+    `);
+    const [count] = await query<{ total: number }>(sql`
+      SELECT count(*)::int AS total
+      FROM spare_part_movements m
+      JOIN spare_parts p
+        ON p.id = m.part_id
+       AND p.tenant_id = m.tenant_id
+      WHERE m.tenant_id = ${ctx.tenantId}
+        AND (${input.partId ?? null}::int IS NULL OR m.part_id = ${input.partId ?? null})
+    `);
+    return { movements, total: Number(count?.total ?? 0) };
+  }),
+
   listGroceryItems: inventoryProcedure.input(z.object({ search:z.string().max(120).default(""), lowStock:z.boolean().default(false), expiring:z.boolean().default(false), limit:z.number().int().min(1).max(200).default(100) })).query(({ctx,input}) => query(sql`
     SELECT * FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR barcode ILIKE ${`%${input.search}%`} OR coalesce(plu,'') ILIKE ${`%${input.search}%`})

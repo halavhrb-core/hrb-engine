@@ -19,7 +19,8 @@ const authGuardTsx = readFileSync(resolve(__dirname, "../client/src/components/A
 const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginPage.tsx"), "utf-8");
 const landingPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LandingPage.tsx"), "utf-8");
 const mainTsx = readFileSync(resolve(__dirname, "../client/src/main.tsx"), "utf-8");
-const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
+const canonicalLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/Layout.tsx"), "utf-8");
+const enterpriseNavigationTs = readFileSync(resolve(__dirname, "../client/src/navigation/enterpriseNavigation.ts"), "utf-8");
 const envTs = readFileSync(resolve(__dirname, "_core/env.ts"), "utf-8");
 const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.ts"), "utf-8");
 const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
@@ -282,8 +283,8 @@ describe("Navigation Links — No 404s", () => {
     .map(m => m.replace('path="', '').replace('"', ''))
     .filter(p => !p.includes(":"));
 
-  it("HRBLayout navigation links all point to registered routes", () => {
-    const layoutPaths = (hrbLayoutTsx.match(/path: "(\/[^"]+)"/g) || [])
+  it("canonical enterprise navigation links all point to registered routes", () => {
+    const layoutPaths = (enterpriseNavigationTs.match(/path: "(\/[^"]+)"/g) || [])
       .map(m => m.replace('path: "', '').replace('"', ''));
 
     // Nested React Router paths are declared RELATIVE ("logistics/shipments", not
@@ -347,7 +348,7 @@ describe("Navigation Links — No 404s", () => {
     }
 
     for (const path of suspect) {
-      const linked = hrbLayoutTsx.includes(`"${path}"`);
+      const linked = enterpriseNavigationTs.includes(`"${path}"`);
       if (!linked) continue;
       expect(
         declared.has(path),
@@ -358,8 +359,15 @@ describe("Navigation Links — No 404s", () => {
 });
 
 describe("Logout Protection", () => {
-  it("HRBLayout logout redirects to /", () => {
-    expect(hrbLayoutTsx).toContain('window.location.href = "/"');
+  it("canonical shell exposes a visible logout and returns to /login", () => {
+    expect(canonicalLayoutTsx).toContain('aria-label="تسجيل الخروج"');
+    expect(canonicalLayoutTsx).toContain("await logout()");
+    expect(canonicalLayoutTsx).toContain('window.location.assign("/login")');
+  });
+
+  it("canonical shell exposes a stable home action", () => {
+    expect(canonicalLayoutTsx).toContain('aria-label="الرئيسية"');
+    expect(canonicalLayoutTsx).toContain('const homePath = isPlatformOwner ? "/admin/platform" : "/"');
   });
 
   it("AuthGuard re-checks auth and fails closed through /login", () => {

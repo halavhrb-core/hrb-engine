@@ -26,6 +26,7 @@ import { aiOrchestratorRouter } from "./routers/aiOrchestrator";
 import { accountingRouter } from "./routers/accounting";
 import { accountingBaselineRouter } from "./routers/accountingBaseline";
 import { inventoryRouter } from "./routers/inventory";
+import { manufacturingRouter } from "./routers/manufacturing";
 import { hrRouter } from "./routers/hr";
 import { projectsRouter } from "./routers/projects";
 import { appModulesRouter } from "./routers/appModules";
@@ -686,6 +687,7 @@ export const appRouter = router({
   accounting: accountingRouter,
   accountingBaseline: accountingBaselineRouter,
   inventory: inventoryRouter,
+  manufacturing: manufacturingRouter,
   hr: hrRouter,
   projects: projectsRouter,
   appModules: appModulesRouter,

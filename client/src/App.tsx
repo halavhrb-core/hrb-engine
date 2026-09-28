@@ -25,7 +25,6 @@ const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboar
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
 const OwnerConnectorCatalogPage = lazy(() => import("./pages/OwnerConnectorCatalogPage"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
-const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
 
 const RetailDashboard = lazy(() => import("./pages/retail/RetailDashboard"));
@@ -415,7 +414,7 @@ function AppContent() {
           {/* مالك منصة HRB فقط؛ الحارس الخادمي يرفض الرابط المباشر لمدير المستأجر. */}
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="pricing" element={<PricingEngine />} />
-            <Route path="templates" element={<IndustryTemplates />} />
+            <Route path="templates" element={<Navigate to="/setup/template" replace />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
             <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />

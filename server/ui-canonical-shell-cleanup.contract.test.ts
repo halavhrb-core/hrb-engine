@@ -33,6 +33,20 @@ describe("canonical HRB shell cleanup", () => {
     expect(app).not.toContain("./pages/CustomersPage");
   });
 
+  it("keeps readiness and invoices inside the canonical shell only", () => {
+    const readiness = readFileSync(
+      new URL("../client/src/pages/ReadinessPage.tsx", import.meta.url),
+      "utf8",
+    );
+    const invoices = readFileSync(
+      new URL("../client/src/pages/accounting/Invoices.tsx", import.meta.url),
+      "utf8",
+    );
+    expect(readiness).not.toContain("HRBLayout");
+    expect(invoices).not.toContain("HRBLayout");
+    expect(invoices).not.toContain("../InvoicesPage");
+  });
+
   it("does not ship the orphan legacy shell and root pages", () => {
     const removed = [
       "../client/src/components/HRBLayout.tsx",

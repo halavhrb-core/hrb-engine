@@ -22,6 +22,17 @@ describe("canonical HRB shell cleanup", () => {
     expect(layout).toContain('window.location.assign("/login")');
   });
 
+  it("redirects legacy logistics list URLs to canonical operational screens", () => {
+    expect(app).toContain('path="logistics/shipments-list" element={<Navigate to="/logistics/shipments" replace />}');
+    expect(app).toContain('path="logistics/trips-list" element={<Navigate to="/logistics/trips" replace />}');
+    expect(app).toContain('path="logistics/fleet-list" element={<Navigate to="/logistics/fleet" replace />}');
+    expect(app).toContain('path="logistics/customers-list" element={<Navigate to="/logistics/customers" replace />}');
+    expect(app).not.toContain("./pages/ShipmentsPage");
+    expect(app).not.toContain("./pages/TripsPage");
+    expect(app).not.toContain("./pages/VehiclesPage");
+    expect(app).not.toContain("./pages/CustomersPage");
+  });
+
   it("does not ship the orphan legacy shell and root pages", () => {
     const removed = [
       "../client/src/components/HRBLayout.tsx",

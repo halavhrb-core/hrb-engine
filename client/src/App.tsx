@@ -175,10 +175,6 @@ const AISector = lazy(() => import("./pages/sectors/AISector"));
 const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
 const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
 const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
-const ShipmentsPage = lazy(() => import("./pages/ShipmentsPage"));
-const TripsPage = lazy(() => import("./pages/TripsPage"));
-const VehiclesPage = lazy(() => import("./pages/VehiclesPage"));
-const CustomersPage = lazy(() => import("./pages/CustomersPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
@@ -607,10 +603,10 @@ function AppContent() {
             <Route path="live" element={<LiveOperations />} />
             <Route path="sectors/matching" element={<MatchingSector />} />
             <Route path="logistics/linked-transactions" element={<LinkedTransactions />} />
-            <Route path="logistics/shipments-list" element={<ShipmentsPage />} />
-            <Route path="logistics/trips-list" element={<TripsPage />} />
-            <Route path="logistics/fleet-list" element={<VehiclesPage />} />
-            <Route path="logistics/customers-list" element={<CustomersPage />} />
+            <Route path="logistics/shipments-list" element={<Navigate to="/logistics/shipments" replace />} />
+            <Route path="logistics/trips-list" element={<Navigate to="/logistics/trips" replace />} />
+            <Route path="logistics/fleet-list" element={<Navigate to="/logistics/fleet" replace />} />
+            <Route path="logistics/customers-list" element={<Navigate to="/logistics/customers" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="inventory" />}>

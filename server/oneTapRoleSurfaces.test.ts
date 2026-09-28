@@ -10,7 +10,8 @@ const subscriptionControl = readFileSync(resolve(root, "client/src/pages/admin/S
 const platformMonitor = readFileSync(resolve(root, "client/src/pages/PlatformMonitorPage.tsx"), "utf8");
 const commandCenter = readFileSync(resolve(root, "client/src/pages/CommandCenter.tsx"), "utf8");
 const legacyCommandCenter = readFileSync(resolve(root, "client/src/pages/admin/CommandCenter.tsx"), "utf8");
-const layout = readFileSync(resolve(root, "client/src/components/HRBLayout.tsx"), "utf8");
+const layout = readFileSync(resolve(root, "client/src/components/Layout.tsx"), "utf8");
+const navigation = readFileSync(resolve(root, "client/src/navigation/enterpriseNavigation.ts"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
@@ -123,21 +124,22 @@ describe("one-tap role surfaces", () => {
     expect(legacyCommandCenter).not.toContain("لا توجد مهام مسجلة");
   });
 
-  it("keeps global navigation minimal so no sidebar item can bypass role-aware filtering", () => {
+  it("keeps one canonical role-aware navigation shell with obvious home and logout", () => {
     expect(layout).toContain('from "react-router-dom"');
-    expect(layout).toContain('to="/dashboard"');
-    for (const removed of [
-      'from "wouter"',
-      "/admin/readiness",
-      "/sectors/",
-      "/logistics/customers",
-      "/inventory/spare-parts",
-      "<Bell",
-      "bottomNavItems",
-      "navGroups",
-    ]) {
-      expect(layout).not.toContain(removed);
-    }
+    expect(layout).toContain("buildEnterpriseNavigation");
+    expect(layout).toContain('aria-label="الرئيسية"');
+    expect(layout).toContain('aria-label="تسجيل الخروج"');
+    expect(layout).toContain("await logout()");
+    expect(layout).not.toContain('from "wouter"');
+    expect(layout).not.toContain("bottomNavItems");
+
+    expect(navigation).toContain("requiredModule");
+    expect(navigation).toContain("requiredPermissions");
+    expect(navigation).toContain("platformOwnerOnly");
+    expect(navigation).toContain("buildEnterpriseNavigation");
+    expect(navigation).not.toContain("/locations/factories");
+    expect(navigation).not.toContain("/locations/farms");
+    expect(navigation).not.toContain("/locations/stores");
   });
 
   it("makes the root dashboard the role-aware one-tap entry instead of another sector/KPI hub", () => {

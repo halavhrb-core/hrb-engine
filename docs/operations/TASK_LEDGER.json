@@ -6,23 +6,25 @@
       "task_id": "HRB-RELEASE-IDENTITY-20261001",
       "idempotency_key": "hrb-release-identity-20261001",
       "objective": "Prevent false deployment parity from release directory names and reject rebuilding active release",
-      "status": "IMPLEMENTED_TARGETED_TESTS_PASSED",
+      "status": "PUSHED_PRODUCTION_BLOCKED",
       "base_sha": "f8d0957ebac80575877ccdb7db8dc361470e5212",
       "completed_steps": [
         "Read canonical state and PR history",
         "Verified live release drift without modifying running release",
         "Added source and bundle identity gates and active-release rebuild protection",
-        "Eight native Node tests passed locally and on server; Bash syntax passed"
+        "Eight native Node tests passed locally and on server; Bash syntax passed",
+        "Fast-forward pushed code and verified file through GitHub"
       ],
       "remaining_steps": [
-        "Canonical push and CI verification",
+        "Resolve CI security dependency and Python collection findings",
         "Reconcile preserved unpublished source",
         "Clean release and guarded deployment with new runtime receipt"
       ],
       "blockers": [
         "Running release Git HEAD differs from directory label and source is dirty",
         "Both n8n connectors return internal errors",
-        "Automatic approval review rejected live process-environment inspection"
+        "Automatic approval review rejected live process-environment inspection",
+        "Security CI 36839385242 failed PyJWT audit; Python collection errors also observed"
       ],
       "evidence": [
         "docs/operations/checkpoints/2026-10-01-release-identity.md"
@@ -31,8 +33,10 @@
         "targeted_tests": "PASS_8_OF_8",
         "bash_syntax": "PASS",
         "live_identity": "RELEASE_GIT_SHA_MISMATCH",
-        "production_cutover": "NOT_PERFORMED"
-      }
+        "production_cutover": "NOT_PERFORMED",
+        "security_ci": "FAILED_RUN_36839385242"
+      },
+      "pushed_sha": "b4fd7b163e7560d06ca4cc40e9701a9f94419868"
     },
     {
       "task_id": "HRB-NAVIGATION-LOGIN-20260927",

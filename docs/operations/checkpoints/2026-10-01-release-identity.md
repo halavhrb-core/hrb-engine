@@ -32,3 +32,9 @@ Base source: f8d0957ebac80575877ccdb7db8dc361470e5212.
 4. Communications remain last; no customer, bank, government or camera data connection is claimed.
 
 Status: IMPLEMENTED_TARGETED_TESTS_PASSED; production parity BLOCKED_EXISTING_RELEASE_DRIFT.
+
+## Canonical push and CI evidence
+Code commit b4fd7b163e7560d06ca4cc40e9701a9f94419868 was fast-forward pushed and independently read back through GitHub.
+Security CI run 36839385242 failed production dependency audit: pip-audit reported 13 findings for PyJWT 2.13.0; one finding had no fixed version in that output. Its Python collection also printed 40 errors (missing app module and duplicate test basenames). These are observed gate failures, not proven production exploitation.
+Canonical run 36839385259 passed workflow-startup, PostgreSQL contract and platform-identity jobs; full quality was still running at the first check.
+No production deployment is approved by these partial results. The existing live source drift, security gate and connector failures remain unresolved.

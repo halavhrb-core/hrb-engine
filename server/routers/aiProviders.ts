@@ -188,9 +188,12 @@ export const aiProvidersRouter = router({
         assignments.push(sql`is_active = ${fields.is_active}`);
       if (fields.is_default !== undefined) {
         if (fields.is_default)
-          await exec(
-            sql`UPDATE ai_providers SET is_default = false WHERE tenant_id = ${tenantId}`,
-          );
+          await exec(sql`UPDATE ai_providers SET is_default = false
+            WHERE tenant_id = ${tenantId} AND id <> ${id}
+              AND EXISTS (
+                SELECT 1 FROM ai_providers target
+                WHERE target.id = ${id} AND target.tenant_id = ${tenantId}
+              )`);
         assignments.push(sql`is_default = ${fields.is_default}`);
       }
       if (fields.max_tokens !== undefined)

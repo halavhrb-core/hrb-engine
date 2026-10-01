@@ -1,6 +1,7 @@
 import { sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
-import { encryptSecret } from "../_core/secretCrypto";
+import { probeAiProviderConnection } from "../_core/aiProviderConnectionProbe";
+import { decryptSecret, encryptSecret } from "../_core/secretCrypto";
 import { resolveTenantId } from "../_core/tenant";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
@@ -298,34 +299,61 @@ export const aiProvidersRouter = router({
       }>(sql`SELECT provider_type, api_endpoint, api_key_encrypted
         FROM ai_providers WHERE id = ${input.providerId} AND tenant_id = ${tenantId}`);
       const provider = rows[0];
-      if (!provider)
+      if (!provider) {
         return {
           success: false,
           status: "NOT_CONFIGURED" as const,
           message: "المزود غير موجود",
         };
-      const adapterHasDefaultEndpoint = ["openai", "deepseek"].includes(
-        provider.provider_type,
-      );
-      const configured = Boolean(
-        provider.api_key_encrypted &&
-          (provider.api_endpoint || adapterHasDefaultEndpoint),
-      );
-      const status = configured ? "DEGRADED" : "NOT_CONFIGURED";
-      const message = configured
-        ? "الإعداد والمفتاح موجودان، لكن لم يُنفذ طلب خارجي في هذا الفحص"
-        : "يلزم مفتاح API مشفر وendpoint إذا لم يملك المحول عنواناً افتراضياً";
-      await exec(sql`UPDATE ai_providers SET connection_status = ${status},
-        last_test_status = 'failed', last_test_message = ${message}, last_tested_at = NOW()
+      }
+
+      let result: {
+        success: boolean;
+        status: ConnectionStatus;
+        message: string;
+      };
+      if (!provider.api_key_encrypted) {
+        result = {
+          success: false,
+          status: "NOT_CONFIGURED",
+          message: "يلزم حفظ مفتاح API فعلي قبل الفحص",
+        };
+      } else {
+        try {
+          const apiKey = decryptSecret(provider.api_key_encrypted).trim();
+          result = apiKey
+            ? await probeAiProviderConnection({
+                providerType: provider.provider_type,
+                configuredEndpoint: provider.api_endpoint,
+                apiKey,
+              })
+            : {
+                success: false,
+                status: "AUTH_FAILED",
+                message: "المفتاح المحفوظ فارغ بعد فك التشفير",
+              };
+        } catch {
+          result = {
+            success: false,
+            status: "AUTH_FAILED",
+            message:
+              "تعذر فك تشفير المفتاح؛ تحقق من HRB_SECRET_ENCRYPTION_KEY دون إعادة كشف المفتاح",
+          };
+        }
+      }
+
+      await exec(sql`UPDATE ai_providers SET connection_status = ${result.status},
+        last_test_status = ${result.success ? "success" : "failed"},
+        last_test_message = ${result.message}, last_tested_at = NOW(), updated_at = NOW()
         WHERE id = ${input.providerId} AND tenant_id = ${tenantId}`);
       await audit(
         tenantId,
         ctx.user.openId,
         "AI_PROVIDER_CONNECTION_CHECKED",
         String(input.providerId),
-        { status },
+        { status: result.status, success: result.success },
       );
-      return { success: false, status, message };
+      return result;
     }),
 
   usageStats: platformOwnerProcedure.query(async ({ ctx }) => {

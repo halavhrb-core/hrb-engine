@@ -60,6 +60,9 @@ describe("tenant operations advisor contract", () => {
 
     expect(capture).toContain("trpc.tenantAdvisor.status.useQuery");
     expect(capture).toContain("readiness.data.capture.startAllowed");
-    expect(capture).toContain("التصوير ظاهر للعميل لكنه لن يرفع صوراً حقيقية قبل اكتمال الجاهزية");
+    expect(capture).toContain("readiness.data.capture.storageConfigured");
+    expect(capture).toContain("readiness.data.admission.allowed");
+    expect(capture).toContain('capture="environment"');
+    expect(capture).not.toContain("إكمال تفعيل المؤسسة</a>");
   });
 });

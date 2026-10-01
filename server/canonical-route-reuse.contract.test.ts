@@ -36,6 +36,13 @@ describe("canonical route reuse closure", () => {
     expect(sector).toContain("trpc.inventory.listWarehouses.useQuery");
   });
 
+  it("reuses the canonical inventory and accounting report surfaces for remaining exact aliases", () => {
+    expect(read("client/src/pages/warehouse/Inventory.tsx")).toContain('initialTab="items"');
+    expect(read("client/src/pages/accounting/FinancialReports.tsx")).toContain('initialView="charts"');
+    expect(read("client/src/pages/sectors/InventorySector.tsx")).toContain("trpc.inventory.listItems.useQuery");
+    expect(read("client/src/pages/sectors/AccountingSector.tsx")).toContain("trpc.accounting.getMonthlySummary.useQuery");
+  });
+
   it("binds both project entry routes to the existing tenant-scoped projects router", () => {
     const workspace = read("client/src/pages/projects/ProjectsWorkspace.tsx");
     expect(read("client/src/pages/projects/ProjectsDashboard.tsx")).toContain('mode="dashboard"');

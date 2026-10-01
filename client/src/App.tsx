@@ -129,6 +129,7 @@ const AutomationSubscriptionCenter = lazy(() => import("./pages/AutomationSubscr
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 const OwnerOperationalEventsPage = lazy(() => import("./pages/OwnerOperationalEventsPage"));
+const SmartCapturePage = lazy(() => import("./pages/SmartCapturePage"));
 
 /*
   Pages that were built, wired to registered tRPC procedures, and unreachable.
@@ -566,6 +567,7 @@ function AppContent() {
             */}
             <Route path="hub" element={<SectorHub />} />
             <Route path="modules" element={<ModulesOverview />} />
+            <Route path="smart-capture" element={<SmartCapturePage />} />
           </Route>
 
           {/*

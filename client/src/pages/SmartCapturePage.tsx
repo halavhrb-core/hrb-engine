@@ -1,0 +1,1082 @@
+import { useMemo, useState } from "react";
+import {
+  Boxes,
+  Camera,
+  CheckCircle2,
+  Circle,
+  Layers3,
+  Loader2,
+  Plus,
+  Ruler,
+  ScanSearch,
+  ShieldAlert,
+  Trash2,
+  Users,
+} from "lucide-react";
+
+import { trpc } from "@/lib/trpc";
+
+type TargetType =
+  | "factory"
+  | "warehouse"
+  | "store"
+  | "office"
+  | "farm"
+  | "site"
+  | "home"
+  | "construction"
+  | "facility"
+  | "other";
+
+const targetOptions: Array<{ value: TargetType; label: string }> = [
+  { value: "factory", label: "مصنع" },
+  { value: "warehouse", label: "مستودع" },
+  { value: "store", label: "متجر / محل" },
+  { value: "office", label: "مكتب" },
+  { value: "farm", label: "مزرعة" },
+  { value: "home", label: "منزل / فيلا" },
+  { value: "construction", label: "موقع بناء / مشروع مقاولات" },
+  { value: "facility", label: "منشأة تجارية / تشغيلية" },
+  { value: "site", label: "موقع عام" },
+  { value: "other", label: "أخرى" },
+];
+
+type Zone = {
+  zoneId: string;
+  floorNo: number;
+  zoneType: string;
+  nameAr: string;
+  indoor: boolean;
+  criticality: string;
+  requiresDimensions: boolean;
+  lengthM: number | null;
+  widthM: number | null;
+  heightM: number | null;
+  areaM2: number | null;
+  measurementSource: string | null;
+  measurementConfirmed: boolean;
+  userConfirmed: boolean;
+  coveragePercent: number;
+  auditStatus: string;
+  auditRound: number;
+  auditReport: any;
+  aiReport: any;
+};
+
+type SpatialTask = {
+  taskId: string;
+  zoneId: string;
+  taskKey: string;
+  category: string;
+  labelAr: string;
+  instructionAr: string;
+  required: boolean;
+  status: string;
+  qualityStatus: string | null;
+  qualityScore: number | null;
+  qualityReason: string | null;
+  capturedAt: string | Date | null;
+};
+
+function smartCaptureErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error ?? "");
+  if (message.includes("SMART_CAPTURE_AI_RATE_LIMITED")) {
+    return "خدمة تحليل الصور وصلت حدها المؤقت. الصور والجلسة محفوظة؛ أعد المحاولة لاحقاً دون إعادة الجولة.";
+  }
+  if (message.includes("SMART_CAPTURE_DUPLICATE")) {
+    return "هذه الصورة مكررة من لقطة أخرى ولن تُحتسب ضمن التغطية.";
+  }
+  if (message.includes("SMART_CAPTURE_AI_NOT_CONFIGURED")) {
+    return "مزود تحليل الصور غير مهيأ لهذه المؤسسة.";
+  }
+  return "تعذر إكمال العملية. لم تُحذف الصور أو الجلسة؛ أعد المحاولة.";
+}
+
+function ProgressBar({ value }: { value: number }) {
+  return (
+    <div className="h-2 overflow-hidden rounded-full bg-muted">
+      <div
+        className="h-full bg-primary transition-all"
+        style={{ width: `${Math.min(100, Math.max(0, value))}%` }}
+      />
+    </div>
+  );
+}
+
+function ZonePanel({
+  sessionId,
+  zone,
+  tasks,
+  onChanged,
+  aiApproved,
+}: {
+  sessionId: string;
+  zone: Zone;
+  tasks: SpatialTask[];
+  onChanged: () => Promise<unknown> | unknown;
+  aiApproved: boolean;
+}) {
+  const [lengthM, setLengthM] = useState(zone.lengthM?.toString() ?? "");
+  const [widthM, setWidthM] = useState(zone.widthM?.toString() ?? "");
+  const [heightM, setHeightM] = useState(zone.heightM?.toString() ?? "");
+  const [source, setSource] = useState<
+    "MANUAL" | "LASER" | "TAPE" | "PLAN" | "LIDAR" | "AR"
+  >((zone.measurementSource as any) || "LASER");
+  const [uploadingTask, setUploadingTask] = useState<string | null>(null);
+
+  const saveMeasurements = trpc.smartCaptureSpatial.saveMeasurements.useMutation({
+    async onSuccess() {
+      await onChanged();
+    },
+  });
+  const presign = trpc.smartCaptureSpatial.presignTask.useMutation();
+  const confirm = trpc.smartCaptureSpatial.confirmTask.useMutation();
+  const remove = trpc.smartCaptureSpatial.removeZone.useMutation({
+    async onSuccess() {
+      await onChanged();
+    },
+  });
+  const audit = trpc.smartCaptureSpatial.auditZone.useMutation({
+    onError(error) {
+      window.alert(smartCaptureErrorMessage(error));
+    },
+    async onSuccess(data) {
+      if (data.complete) {
+        window.alert("فحص المنطقة: PASS — لا توجد فجوة تصوير مطلوبة حالياً.");
+      } else {
+        window.alert(
+          `فحص المنطقة وجد نقصاً وأُضيفت ${data.followUpTasksAdded} مهام تصوير جديدة.`,
+        );
+      }
+      await onChanged();
+    },
+  });
+
+  async function uploadTask(task: SpatialTask, file: File) {
+    if (!aiApproved) {
+      window.alert("فعّل موافقة تحليل AI أولاً؛ كل لقطة مكانية تُفحص قبل احتسابها ضمن 100%.");
+      return;
+    }
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      window.alert("الصورة يجب أن تكون JPEG أو PNG أو WEBP.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      window.alert("حجم الصورة يتجاوز 8MB.");
+      return;
+    }
+    setUploadingTask(task.taskId);
+    try {
+      const signed = await presign.mutateAsync({
+        sessionId,
+        zoneId: zone.zoneId,
+        taskId: task.taskId,
+        contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
+        contentLength: file.size,
+      });
+      const response = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: signed.requiredHeaders,
+        body: file,
+      });
+      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
+      const validated = await confirm.mutateAsync({
+        sessionId,
+        zoneId: zone.zoneId,
+        taskId: task.taskId,
+        storageKey: signed.storageKey,
+        externalProcessingApproved: true,
+      });
+      if (!validated.accepted) {
+        window.alert(`الصورة لم تُحتسب: ${validated.qualityReason}`);
+      }
+      await onChanged();
+    } catch (error) {
+      console.error(error);
+      window.alert(smartCaptureErrorMessage(error));
+    } finally {
+      setUploadingTask(null);
+    }
+  }
+
+  const completed = tasks.filter(
+    (t) => t.status === "CAPTURED" && t.qualityStatus === "ACCEPTED",
+  ).length;
+  const tasksReady = tasks.length > 0 && completed === tasks.length;
+  const measurementsReady = !zone.requiresDimensions || zone.measurementConfirmed;
+
+  return (
+    <div className="rounded-2xl border p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <div className="text-lg font-bold">{zone.nameAr}</div>
+          <div className="mt-1 text-xs text-muted-foreground">
+            الدور {zone.floorNo} · {zone.zoneType} ·{" "}
+            {zone.indoor ? "داخلي" : "خارجي"}
+          </div>
+        </div>
+        <button
+          type="button"
+          title="حذف المنطقة"
+          onClick={() => {
+            if (window.confirm("حذف هذه المنطقة وإعادة اعتماد بنية الموقع؟")) {
+              remove.mutate({ sessionId, zoneId: zone.zoneId });
+            }
+          }}
+          className="rounded-lg border p-2"
+        >
+          <Trash2 className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-3">
+        <div className="rounded-xl bg-muted p-3">
+          <div className="text-xs text-muted-foreground">تغطية المنطقة</div>
+          <div className="mt-1 text-xl font-bold">
+            {Math.round(zone.coveragePercent)}%
+          </div>
+        </div>
+        <div className="rounded-xl bg-muted p-3">
+          <div className="text-xs text-muted-foreground">اللقطات</div>
+          <div className="mt-1 text-xl font-bold">
+            {completed}/{tasks.length}
+          </div>
+        </div>
+        <div className="rounded-xl bg-muted p-3">
+          <div className="text-xs text-muted-foreground">فحص الفجوات</div>
+          <div className="mt-1 text-sm font-bold">
+            {zone.auditStatus === "PASS"
+              ? "PASS"
+              : zone.auditStatus === "NEEDS_MORE"
+                ? "يحتاج متابعة"
+                : "لم يُفحص"}
+          </div>
+        </div>
+      </div>
+
+      {zone.requiresDimensions && (
+        <div className="mt-4 rounded-xl border p-3">
+          <div className="mb-3 flex items-center gap-2 font-semibold">
+            <Ruler className="h-4 w-4" />
+            القياسات المؤكدة
+          </div>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            <input
+              inputMode="decimal"
+              value={lengthM}
+              onChange={(e) => setLengthM(e.target.value)}
+              placeholder="الطول م"
+              className="rounded-lg border bg-background px-3 py-2"
+            />
+            <input
+              inputMode="decimal"
+              value={widthM}
+              onChange={(e) => setWidthM(e.target.value)}
+              placeholder="العرض م"
+              className="rounded-lg border bg-background px-3 py-2"
+            />
+            {zone.indoor && (
+              <input
+                inputMode="decimal"
+                value={heightM}
+                onChange={(e) => setHeightM(e.target.value)}
+                placeholder="الارتفاع م"
+                className="rounded-lg border bg-background px-3 py-2"
+              />
+            )}
+            <select
+              value={source}
+              onChange={(e) => setSource(e.target.value as any)}
+              className="rounded-lg border bg-background px-3 py-2"
+            >
+              <option value="LASER">ليزر</option>
+              <option value="TAPE">شريط قياس</option>
+              <option value="PLAN">مخطط معتمد</option>
+              <option value="MANUAL">إدخال يدوي</option>
+              <option value="LIDAR">LiDAR</option>
+              <option value="AR">AR</option>
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={
+              saveMeasurements.isPending ||
+              !Number(lengthM) ||
+              !Number(widthM) ||
+              (zone.indoor && !Number(heightM))
+            }
+            onClick={() =>
+              saveMeasurements.mutate({
+                sessionId,
+                zoneId: zone.zoneId,
+                lengthM: Number(lengthM),
+                widthM: Number(widthM),
+                ...(zone.indoor ? { heightM: Number(heightM) } : {}),
+                source,
+              })
+            }
+            className="mt-3 w-full rounded-lg border px-3 py-2 font-medium disabled:opacity-50"
+          >
+            {zone.measurementConfirmed
+              ? `تحديث القياسات · المساحة ${zone.areaM2 ?? "-"} م²`
+              : "حفظ القياسات"}
+          </button>
+          <p className="mt-2 text-xs leading-5 text-muted-foreground">
+            HRB لا يخمّن الأبعاد بالمتر من صورة عادية. يجب أن تأتي القياسات من
+            ليزر/شريط/مخطط أو مستشعر قياس معتمد.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-4 space-y-2">
+        {tasks.map((task) => {
+          const done = task.status === "CAPTURED" && task.qualityStatus === "ACCEPTED";
+          const uploading = uploadingTask === task.taskId;
+          return (
+            <div key={task.taskId} className="rounded-xl border p-3">
+              <div className="flex gap-3">
+                {done ? (
+                  <CheckCircle2 className="mt-1 h-5 w-5 shrink-0" />
+                ) : (
+                  <Circle className="mt-1 h-5 w-5 shrink-0" />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="font-medium">{task.labelAr}</div>
+                  <div className="mt-1 text-xs leading-5 text-muted-foreground">
+                    {task.instructionAr}
+                  </div>
+                  {task.qualityStatus === "REJECTED" && task.qualityReason && (
+                    <div className="mt-2 rounded-lg border p-2 text-xs">
+                      لم تُحتسب اللقطة: {task.qualityReason}
+                    </div>
+                  )}
+                  {done && task.qualityScore != null && (
+                    <div className="mt-2 text-xs text-muted-foreground">
+                      جودة اللقطة: {Math.round(task.qualityScore * 100)}%
+                    </div>
+                  )}
+                  <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                    {uploading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Camera className="h-4 w-4" />
+                    )}
+                    {done ? "إعادة التصوير" : "التقاط"}
+                    <input
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp"
+                      capture="environment"
+                      className="hidden"
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void uploadTask(task, file);
+                        e.currentTarget.value = "";
+                      }}
+                    />
+                  </label>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {tasksReady && measurementsReady && (
+        <div className="mt-4 rounded-xl border p-3">
+          {zone.auditStatus === "PASS" ? (
+            <div className="flex items-center gap-2 text-sm font-semibold">
+              <CheckCircle2 className="h-5 w-5" />
+              اجتازت المنطقة فحص الفجوات بعد الجولة {zone.auditRound}.
+            </div>
+          ) : (
+            <>
+              <p className="text-sm leading-6 text-muted-foreground">
+                انتهت المهام الحالية. شغّل فحص الفجوات ليتأكد HRB أن حدود المنطقة
+                والكاميرات والمداخل والمخزون والمخاطر موثقة فعلاً؛ إذا وجد نقصاً
+                سيضيف مهام جديدة تلقائياً.
+              </p>
+              <button
+                type="button"
+                disabled={!aiApproved || audit.isPending}
+                onClick={() =>
+                  audit.mutate({
+                    sessionId,
+                    zoneId: zone.zoneId,
+                    externalProcessingApproved: true,
+                  })
+                }
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 font-medium text-primary-foreground disabled:opacity-50"
+              >
+                {audit.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ScanSearch className="h-4 w-4" />
+                )}
+                فحص اكتمال المنطقة بالذكاء
+              </button>
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function SmartCapturePage() {
+  const [title, setTitle] = useState("");
+  const [targetType, setTargetType] = useState<TargetType>("factory");
+  const [sessionId, setSessionId] = useState<string | null>(() =>
+    window.localStorage.getItem("hrb-smart-capture-session"),
+  );
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
+  const [aiApproved, setAiApproved] = useState(false);
+  const [attested, setAttested] = useState(false);
+  const [newZoneName, setNewZoneName] = useState("");
+  const [newZoneFloor, setNewZoneFloor] = useState("0");
+  const [newZoneType, setNewZoneType] = useState("room");
+  const [newZoneIndoor, setNewZoneIndoor] = useState(true);
+
+  const start = trpc.smartCapture.start.useMutation({
+    onSuccess(data) {
+      setSessionId(data.sessionId);
+      window.localStorage.setItem("hrb-smart-capture-session", data.sessionId);
+    },
+  });
+
+  const baseline = trpc.smartCapture.get.useQuery(
+    { sessionId: sessionId ?? "" },
+    { enabled: Boolean(sessionId), refetchOnWindowFocus: false },
+  );
+
+  const spatial = trpc.smartCaptureSpatial.get.useQuery(
+    { sessionId: sessionId ?? "" },
+    {
+      enabled: Boolean(sessionId) && (baseline.data?.session.completionPercent ?? 0) >= 100,
+      retry: false,
+      refetchOnWindowFocus: false,
+    },
+  );
+
+  const baselinePresign = trpc.smartCapture.presign.useMutation();
+  const baselineConfirm = trpc.smartCapture.confirm.useMutation();
+
+  const discover = trpc.smartCaptureSpatial.discover.useMutation({
+    onError(error) {
+      window.alert(smartCaptureErrorMessage(error));
+    },
+    async onSuccess(data) {
+      if (data.uncertainAreas.length) {
+        window.alert(
+          "HRB اكتشف مناطق تحتاج تأكيداً:\n" +
+            data.uncertainAreas.map((x: unknown) => `• ${String(x)}`).join("\n"),
+        );
+      }
+      await spatial.refetch();
+    },
+  });
+
+  const addZone = trpc.smartCaptureSpatial.addZone.useMutation({
+    async onSuccess() {
+      setNewZoneName("");
+      await spatial.refetch();
+    },
+  });
+
+  const confirmStructure = trpc.smartCaptureSpatial.confirmStructure.useMutation({
+    async onSuccess() {
+      await spatial.refetch();
+    },
+  });
+
+  const finalize = trpc.smartCaptureSpatial.finalize.useMutation({
+    onError(error) {
+      window.alert(smartCaptureErrorMessage(error));
+    },
+    async onSuccess() {
+      await spatial.refetch();
+      await baseline.refetch();
+    },
+  });
+
+  async function uploadBaseline(slotKey: string, file: File) {
+    if (!sessionId) return;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      window.alert("الصورة يجب أن تكون JPEG أو PNG أو WEBP.");
+      return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+      window.alert("حجم الصورة يتجاوز 8MB.");
+      return;
+    }
+    setUploadingSlot(slotKey);
+    try {
+      const signed = await baselinePresign.mutateAsync({
+        sessionId,
+        slotKey,
+        contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
+        contentLength: file.size,
+      });
+      const response = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: signed.requiredHeaders,
+        body: file,
+      });
+      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
+      await baselineConfirm.mutateAsync({
+        sessionId,
+        slotKey,
+        storageKey: signed.storageKey,
+      });
+      await baseline.refetch();
+    } catch (error) {
+      console.error(error);
+      window.alert(smartCaptureErrorMessage(error));
+    } finally {
+      setUploadingSlot(null);
+    }
+  }
+
+  const spatialData = spatial.data;
+  const zones = (spatialData?.zones ?? []) as Zone[];
+  const tasks = (spatialData?.tasks ?? []) as SpatialTask[];
+  const floorCount = useMemo(
+    () => new Set(zones.map((z) => z.floorNo)).size,
+    [zones],
+  );
+  const report = spatialData?.session.finalReport as any;
+
+  if (!sessionId) {
+    return (
+      <div dir="rtl" className="mx-auto max-w-2xl p-4 md:p-8">
+        <div className="mb-6 flex items-center gap-3">
+          <ScanSearch className="h-8 w-8" />
+          <div>
+            <h1 className="text-2xl font-bold">HRB Smart Spatial Capture</h1>
+            <p className="text-sm text-muted-foreground">
+              اكتشاف الموقع · تقسيم ديناميكي · قياسات · تغطية كاميرات · تحليل تشغيل
+            </p>
+          </div>
+        </div>
+        <div className="space-y-5 rounded-2xl border p-5">
+          <div>
+            <label className="mb-2 block text-sm font-medium">اسم الموقع</label>
+            <input
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              placeholder="مثال: المستودع الرئيسي / مصنع / فيلا / مشروع إنشاء"
+              className="w-full rounded-xl border bg-background px-4 py-3"
+            />
+          </div>
+          <div>
+            <label className="mb-2 block text-sm font-medium">نوع الموقع</label>
+            <select
+              value={targetType}
+              onChange={(e) => setTargetType(e.target.value as TargetType)}
+              className="w-full rounded-xl border bg-background px-4 py-3"
+            >
+              {targetOptions.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <button
+            type="button"
+            disabled={title.trim().length < 2 || start.isPending}
+            onClick={() => start.mutate({ title: title.trim(), targetType })}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
+          >
+            {start.isPending ? (
+              <Loader2 className="h-5 w-5 animate-spin" />
+            ) : (
+              <Camera className="h-5 w-5" />
+            )}
+            بدء المسح الذكي
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (baseline.isError) {
+    return (
+      <div dir="rtl" className="mx-auto max-w-xl p-8 text-center">
+        <p>تعذر فتح جلسة التصوير المحفوظة.</p>
+        <button
+          type="button"
+          className="mt-4 rounded-xl border px-4 py-2"
+          onClick={() => {
+            window.localStorage.removeItem("hrb-smart-capture-session");
+            setSessionId(null);
+          }}
+        >
+          بدء جلسة جديدة
+        </button>
+      </div>
+    );
+  }
+
+  if (baseline.isLoading || !baseline.data) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
+
+  const baselineProgress = baseline.data.session.completionPercent;
+  const discovered = spatialData?.session.discoveryStatus === "DISCOVERED";
+
+  return (
+    <div dir="rtl" className="mx-auto max-w-4xl space-y-6 p-4 md:p-8">
+      <div className="rounded-2xl border p-5">
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-bold">HRB Smart Spatial Capture</h1>
+            <p className="mt-1 text-muted-foreground">
+              {baseline.data.session.title}
+            </p>
+          </div>
+          <div className="text-left">
+            <div className="text-3xl font-bold">
+              {discovered
+                ? Math.round(spatialData?.session.readinessPercent ?? 0)
+                : Math.round(baselineProgress)}
+              %
+            </div>
+            <div className="text-xs text-muted-foreground">
+              {discovered ? "جاهزية الموقع" : "جولة الاكتشاف"}
+            </div>
+          </div>
+        </div>
+        <div className="mt-4">
+          <ProgressBar
+            value={
+              discovered
+                ? spatialData?.session.readinessPercent ?? 0
+                : baselineProgress
+            }
+          />
+        </div>
+      </div>
+
+      {!discovered && (
+        <>
+          <div className="rounded-2xl border p-4">
+            <h2 className="font-bold">المرحلة 1 — اكتشاف الموقع</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              هذه اللقطات لا تعتبر المسح النهائي؛ تستخدم لاكتشاف الأدوار والمساحات
+              وبناء خطة تصوير ديناميكية.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            {baseline.data.items.map((item) => {
+              const done = item.status === "CAPTURED";
+              return (
+                <div key={item.captureId} className="rounded-2xl border p-4">
+                  <div className="flex gap-3">
+                    {done ? (
+                      <CheckCircle2 className="mt-1 h-6 w-6 shrink-0" />
+                    ) : (
+                      <Circle className="mt-1 h-6 w-6 shrink-0" />
+                    )}
+                    <div className="flex-1">
+                      <div className="font-semibold">
+                        {item.sequence}. {item.labelAr}
+                      </div>
+                      <p className="mt-1 text-sm leading-6 text-muted-foreground">
+                        {item.instructionAr}
+                      </p>
+                      <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3">
+                        {uploadingSlot === item.slotKey ? (
+                          <Loader2 className="h-5 w-5 animate-spin" />
+                        ) : (
+                          <Camera className="h-5 w-5" />
+                        )}
+                        {done ? "إعادة التصوير" : "التقاط الصورة"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          capture="environment"
+                          className="hidden"
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) void uploadBaseline(item.slotKey, file);
+                            e.currentTarget.value = "";
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {baselineProgress >= 100 && (
+            <div className="rounded-2xl border p-5">
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={aiApproved}
+                  onChange={(e) => setAiApproved(e.target.checked)}
+                  className="mt-1 h-5 w-5"
+                />
+                <span className="text-sm leading-6">
+                  أوافق على تحليل صور الموقع لدى مزود AI المعتمد في HRB لإنشاء
+                  خريطة المناطق وخطة المسح الديناميكية.
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={!aiApproved || discover.isPending}
+                onClick={() =>
+                  discover.mutate({
+                    sessionId,
+                    externalProcessingApproved: true,
+                  })
+                }
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                {discover.isPending ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <Layers3 className="h-5 w-5" />
+                )}
+                اكتشاف الأدوار والمساحات وبناء الخطة
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {discovered && spatialData && (
+        <>
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+            {[
+              ["البنية", spatialData.session.structurePercent],
+              ["التغطية", spatialData.session.coveragePercent],
+              ["القياسات", spatialData.session.measurementPercent],
+              ["فحص الفجوات", spatialData.session.auditPercent],
+              ["الجاهزية", spatialData.session.readinessPercent],
+            ].map(([label, value]) => (
+              <div key={String(label)} className="rounded-2xl border p-4">
+                <div className="text-xs text-muted-foreground">{label}</div>
+                <div className="mt-1 text-2xl font-bold">
+                  {Math.round(Number(value))}%
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <label className="flex items-start gap-3 rounded-2xl border p-4">
+            <input
+              type="checkbox"
+              checked={aiApproved}
+              onChange={(e) => setAiApproved(e.target.checked)}
+              className="mt-1 h-5 w-5"
+            />
+            <span className="text-sm leading-6">
+              أوافق على فحص جودة كل لقطة بالذكاء الاصطناعي. اللقطة المكررة أو غير المطابقة لا تُحتسب ضمن نسبة التغطية.
+            </span>
+          </label>
+
+          {!spatialData.session.structureConfirmed && (
+            <div className="rounded-2xl border p-5">
+              <h2 className="font-bold">اعتماد بنية الموقع</h2>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                AI لا يستطيع معرفة غرفة مغلقة أو دوراً لم يظهر في الصور. راجع القائمة
+                وأضف أي مستودع أو غرفة إنتاج أو محل أو حوش أو دور أو مساحة لم تظهر.
+              </p>
+
+              <div className="mt-4 grid grid-cols-2 gap-2 md:grid-cols-4">
+                <input
+                  value={newZoneName}
+                  onChange={(e) => setNewZoneName(e.target.value)}
+                  placeholder="اسم المنطقة"
+                  className="rounded-lg border bg-background px-3 py-2"
+                />
+                <input
+                  inputMode="numeric"
+                  value={newZoneFloor}
+                  onChange={(e) => setNewZoneFloor(e.target.value)}
+                  placeholder="رقم الدور"
+                  className="rounded-lg border bg-background px-3 py-2"
+                />
+                <select
+                  value={newZoneType}
+                  onChange={(e) => setNewZoneType(e.target.value)}
+                  className="rounded-lg border bg-background px-3 py-2"
+                >
+                  <option value="room">غرفة</option>
+                  <option value="warehouse">مستودع</option>
+                  <option value="production">إنتاج</option>
+                  <option value="shop">محل</option>
+                  <option value="yard">حوش / ساحة</option>
+                  <option value="office">مكتب</option>
+                  <option value="field">حقل / مزرعة</option>
+                  <option value="construction">منطقة إنشاء</option>
+                  <option value="utility">خدمات</option>
+                  <option value="other">أخرى</option>
+                </select>
+                <label className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                  <input
+                    type="checkbox"
+                    checked={newZoneIndoor}
+                    onChange={(e) => setNewZoneIndoor(e.target.checked)}
+                  />
+                  داخلي
+                </label>
+              </div>
+              <button
+                type="button"
+                disabled={!newZoneName.trim() || addZone.isPending}
+                onClick={() =>
+                  addZone.mutate({
+                    sessionId,
+                    floorNo: Number(newZoneFloor) || 0,
+                    nameAr: newZoneName.trim(),
+                    zoneType: newZoneType,
+                    indoor: newZoneIndoor,
+                    requiresDimensions: true,
+                    criticality: "NORMAL",
+                  })
+                }
+                className="mt-2 flex w-full items-center justify-center gap-2 rounded-lg border px-3 py-2 disabled:opacity-50"
+              >
+                <Plus className="h-4 w-4" />
+                إضافة منطقة ناقصة
+              </button>
+
+              <label className="mt-4 flex items-start gap-3 rounded-xl bg-muted p-3">
+                <input
+                  type="checkbox"
+                  checked={attested}
+                  onChange={(e) => setAttested(e.target.checked)}
+                  className="mt-1 h-5 w-5"
+                />
+                <span className="text-sm leading-6">
+                  أؤكد أني راجعت جميع الأدوار والمساحات والمداخل ولم أترك منطقة
+                  تشغيلية أو غرفة أو حوشاً أو مستودعاً دون إدراج.
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={!attested || zones.length === 0 || confirmStructure.isPending}
+                onClick={() =>
+                  confirmStructure.mutate({
+                    sessionId,
+                    floorCount: Math.max(1, floorCount),
+                    zoneCount: zones.length,
+                    attestedAllAreasVisited: true,
+                  })
+                }
+                className="mt-3 w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                اعتماد البنية وبدء المسح الكامل
+              </button>
+            </div>
+          )}
+
+          <div className="space-y-4">
+            {zones.map((zone) => (
+              <ZonePanel
+                key={zone.zoneId}
+                sessionId={sessionId}
+                zone={zone}
+                tasks={tasks.filter((t) => t.zoneId === zone.zoneId)}
+                onChanged={async () => {
+                  await spatial.refetch();
+                }}
+                aiApproved={aiApproved}
+              />
+            ))}
+          </div>
+
+          {spatialData.session.readinessPercent >= 100 && !report && (
+            <div className="rounded-2xl border p-5">
+              <div className="flex items-center gap-2 font-bold">
+                <CheckCircle2 className="h-5 w-5" />
+                المسح مكتمل 100%
+              </div>
+              <p className="mt-2 text-sm leading-6 text-muted-foreground">
+                اكتملت البنية والتغطية والقياسات واجتازت جميع المناطق فحص الفجوات.
+                يمكن الآن إنتاج تقرير الكاميرات والفجوات والأصول والبضاعة والعمالة
+                الظاهرة والسلامة والإدارة.
+              </p>
+              <label className="mt-4 flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  checked={aiApproved}
+                  onChange={(e) => setAiApproved(e.target.checked)}
+                  className="mt-1 h-5 w-5"
+                />
+                <span className="text-sm">
+                  أوافق على التحليل النهائي لصور الموقع.
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={!aiApproved || finalize.isPending}
+                onClick={() =>
+                  finalize.mutate({
+                    sessionId,
+                    externalProcessingApproved: true,
+                  })
+                }
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
+              >
+                {finalize.isPending ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <ScanSearch className="h-5 w-5" />
+                )}
+                إنتاج التقرير التنفيذي الآن
+              </button>
+            </div>
+          )}
+
+          {report && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                <div className="rounded-2xl border p-4">
+                  <Camera className="h-5 w-5" />
+                  <div className="mt-2 text-2xl font-bold">
+                    {report.camera_summary?.visible_camera_observations ?? 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    كاميرات ظاهرة
+                  </div>
+                </div>
+                <div className="rounded-2xl border p-4">
+                  <ShieldAlert className="h-5 w-5" />
+                  <div className="mt-2 text-2xl font-bold">
+                    {report.camera_summary?.blind_spot_count ?? 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    فجوات تغطية
+                  </div>
+                </div>
+                <div className="rounded-2xl border p-4">
+                  <Camera className="h-5 w-5" />
+                  <div className="mt-2 text-2xl font-bold">
+                    {report.camera_summary?.recommended_camera_count_estimate ?? 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    كاميرات مقترحة
+                  </div>
+                </div>
+                <div className="rounded-2xl border p-4">
+                  <Ruler className="h-5 w-5" />
+                  <div className="mt-2 text-2xl font-bold">
+                    {report.total_measured_area_m2 ?? 0}
+                  </div>
+                  <div className="text-xs text-muted-foreground">
+                    م² موثقة
+                  </div>
+                </div>
+              </div>
+
+              {report.executive?.executive_summary_ar && (
+                <div className="rounded-2xl border p-5">
+                  <h2 className="text-xl font-bold">النتيجة التنفيذية</h2>
+                  <p className="mt-3 leading-7">
+                    {report.executive.executive_summary_ar}
+                  </p>
+                </div>
+              )}
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div className="rounded-2xl border p-5">
+                  <div className="flex items-center gap-2 font-bold">
+                    <ShieldAlert className="h-5 w-5" />
+                    فجوات الكاميرات
+                  </div>
+                  <div className="mt-3 space-y-2 text-sm">
+                    {(report.blind_spots ?? []).length === 0
+                      ? "لم تُرصد فجوة مؤكدة من الصور المتاحة."
+                      : (report.blind_spots ?? []).map((x: any, i: number) => (
+                          <div key={i} className="rounded-lg bg-muted p-3">
+                            <b>{x.zone}</b> — {x.area_ar}: {x.reason_ar}
+                          </div>
+                        ))}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border p-5">
+                  <div className="flex items-center gap-2 font-bold">
+                    <Boxes className="h-5 w-5" />
+                    البضاعة والأصول المرئية
+                  </div>
+                  <div className="mt-3 space-y-2 text-sm">
+                    {(report.inventory_estimates ?? []).slice(0, 12).map(
+                      (x: any, i: number) => (
+                        <div key={i} className="rounded-lg bg-muted p-3">
+                          {x.zone} — {x.category_ar}:{" "}
+                          {x.quantity_estimate ?? "غير محسوم"} {x.unit_ar ?? ""}
+                          {" "}· ثقة {Math.round(Number(x.confidence ?? 0) * 100)}%
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border p-5">
+                  <div className="flex items-center gap-2 font-bold">
+                    <Users className="h-5 w-5" />
+                    الأشخاص الظاهرون
+                  </div>
+                  <div className="mt-3 space-y-2 text-sm">
+                    {(report.visible_people_estimates_by_zone ?? []).map(
+                      (x: any, i: number) => (
+                        <div key={i} className="rounded-lg bg-muted p-3">
+                          {x.zone}: {x.min ?? 0}–{x.max ?? 0} ظاهرين · ثقة{" "}
+                          {Math.round(Number(x.confidence ?? 0) * 100)}%
+                        </div>
+                      ),
+                    )}
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-muted-foreground">
+                    لا توجد مطابقة هوية، وقد يظهر الشخص نفسه في أكثر من لقطة.
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border p-5">
+                  <div className="font-bold">إجراءات الإدارة والتشغيل</div>
+                  <div className="mt-3 space-y-2 text-sm">
+                    {(report.management_actions ?? []).slice(0, 15).map(
+                      (x: any, i: number) => (
+                        <div key={i} className="rounded-lg bg-muted p-3">
+                          <b>{x.priority}</b> · {x.zone}: {x.action_ar}
+                        </div>
+                      ),
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="rounded-2xl border p-5 text-xs leading-6 text-muted-foreground">
+                اكتمال 100% يعني اكتمال متطلبات المسح المسجلة: البنية والتغطية
+                والقياسات. تقديرات مجال رؤية الكاميرات والكميات والأشخاص تبقى
+                استدلالاً بصرياً بدرجة ثقة، وليست بديلاً عن جرد رسمي أو معايرة
+                هندسية لمواصفات العدسات.
+              </div>
+
+              <details className="rounded-2xl border p-5">
+                <summary className="cursor-pointer font-bold">
+                  التقرير الفني الكامل
+                </summary>
+                <pre className="mt-4 max-h-[700px] overflow-auto whitespace-pre-wrap rounded-xl bg-muted p-4 text-xs">
+                  {JSON.stringify(report, null, 2)}
+                </pre>
+              </details>
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}

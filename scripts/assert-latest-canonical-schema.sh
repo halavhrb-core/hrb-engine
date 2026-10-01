@@ -91,6 +91,13 @@ assert_eq AI_BUSINESS_SERVICE_ACTION_TABLE 1 "select count(*) from information_s
 assert_eq AI_BUSINESS_SERVICE_ACTION_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_business_service_actions' and column_name in ('tenant_id','service_id','action_mode','execution_policy','status','approval_required','idempotency_key');"
 assert_eq AI_BUSINESS_SERVICE_ACTION_UNIQUE 1 "select count(*) from pg_constraint where conrelid='ai_business_service_actions'::regclass and contype='u' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
 
+# 0061 + 0063: tenant-scoped adaptive spatial capture, measurements, quality and gap-audit gates.
+assert_eq SMART_CAPTURE_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('smart_capture_sessions','smart_capture_items','smart_capture_zones','smart_capture_spatial_tasks','smart_capture_camera_findings');"
+assert_eq SMART_CAPTURE_SESSION_COLUMNS 8 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_sessions' and column_name in ('discovery_status','structure_confirmed','spatial_coverage_percent','measurement_percent','gap_audit_percent','readiness_percent','discovery_report','final_report');"
+assert_eq SMART_CAPTURE_ZONE_AUDIT_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_zones' and column_name in ('audit_status','audit_round','audit_report','length_m','width_m','height_m','area_m2');"
+assert_eq SMART_CAPTURE_TASK_QUALITY_COLUMNS 4 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_spatial_tasks' and column_name in ('content_sha256','quality_status','quality_score','quality_reason');"
+assert_eq SMART_CAPTURE_AUDIT_CONSTRAINTS 4 "select count(*) from pg_constraint where conname in ('smart_capture_zones_audit_status_ck','smart_capture_zones_audit_round_ck','smart_capture_spatial_tasks_quality_status_ck','smart_capture_spatial_tasks_quality_score_ck');"
+
 # 0062: tenant-safe operations orchestration persistence and immutable audit.
 assert_eq OPERATIONS_ORCHESTRATOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('operations_transactions','operations_idempotency','operations_audit_events','operations_outbox');"
 assert_eq OPERATIONS_IDEMPOTENCY_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_idempotency'::regclass and contype='p' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
@@ -100,4 +107,4 @@ assert_eq OPERATIONS_STATE_CHECK 1 "select count(*) from pg_constraint where con
 assert_eq OPERATIONS_AUDIT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='operations_audit_events_immutable';"
 assert_eq OPERATIONS_OUTBOX_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='operations_outbox_unprocessed_idx';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0062\n'
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0063\n'

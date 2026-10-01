@@ -7,7 +7,9 @@ const deploy = readFileSync(resolve(root, "scripts/deploy-canonical-safe.sh"), "
 const latestAssert = readFileSync(resolve(root, "scripts/assert-latest-canonical-schema.sh"), "utf8");
 const migration48 = readFileSync(resolve(root, "drizzle/0048_retail_connector_provider_catalog.sql"), "utf8");
 const migration52 = readFileSync(resolve(root, "drizzle/0052_retail_closure_partner_api.sql"), "utf8");
+const migration61 = readFileSync(resolve(root, "drizzle/0061_smart_capture.sql"), "utf8");
 const migration62 = readFileSync(resolve(root, "drizzle/0062_operations_orchestrator_persistence.sql"), "utf8");
+const migration63 = readFileSync(resolve(root, "drizzle/0063_smart_capture_spatial_engine.sql"), "utf8");
 
 const post36Migrations = readdirSync(resolve(root, "drizzle"))
   .filter((file) => /^00(?:3[7-9]|[4-9]\d)_.*\.sql$/.test(file))
@@ -20,7 +22,9 @@ describe("canonical deployment migration coverage", () => {
       expect(deploy, `${file} is not covered by deploy-canonical-safe.sh`).toContain(`drizzle/${file}`);
     }
     expect(deploy).toContain("drizzle/0060_ai_business_service_actions.sql");
+    expect(deploy).toContain("drizzle/0061_smart_capture.sql");
     expect(deploy).toContain("drizzle/0062_operations_orchestrator_persistence.sql");
+    expect(deploy).toContain("drizzle/0063_smart_capture_spatial_engine.sql");
     expect(deploy).toContain("drizzle/0053_retail_closure_evidence_immutability.sql");
     expect(deploy).toContain("drizzle/0028_owner_renter_domain.sql");
   });
@@ -29,7 +33,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0062");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0063");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
@@ -68,6 +72,11 @@ describe("canonical deployment migration coverage", () => {
       "OPERATIONS_STATE_CHECK",
       "OPERATIONS_AUDIT_APPEND_ONLY",
       "OPERATIONS_OUTBOX_PENDING_INDEX",
+      "SMART_CAPTURE_TABLES",
+      "SMART_CAPTURE_SESSION_COLUMNS",
+      "SMART_CAPTURE_ZONE_AUDIT_COLUMNS",
+      "SMART_CAPTURE_TASK_QUALITY_COLUMNS",
+      "SMART_CAPTURE_AUDIT_CONSTRAINTS",
     ]) expect(latestAssert).toContain(marker);
   });
 
@@ -85,11 +94,18 @@ describe("canonical deployment migration coverage", () => {
     expect(migration52.match(/IF NOT EXISTS/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 
+  it("keeps smart spatial capture migration additive and repeatable", () => {
+    expect(migration61).toContain("smart_capture_sessions");
+    expect(migration63).toContain("ADD COLUMN IF NOT EXISTS");
+    expect(migration63).toContain("smart_capture_zones_audit_status_ck");
+    expect(migration63).toContain("smart_capture_spatial_tasks_quality_status_ck");
+  });
+
   it("waits for both systemd services to become active before runtime probes", () => {
     expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
     expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
     expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0062");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0063");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 
@@ -105,5 +121,6 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain("/retail/operations");
     expect(deploy).toContain("/activation");
     expect(deploy).toContain("/support");
+    expect(deploy).toContain("/smart-capture");
   });
 });

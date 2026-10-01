@@ -59,6 +59,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "workspace", path: "/workspace", label: "مساحة العمل الموحدة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "smart-capture", path: "/smart-capture", label: "المسح الذكي للموقع", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "tasks", path: "/tasks", label: "مركز المهام", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "automation-center", path: "/automation-center", label: "تشغيل أعمالي", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "alerts", path: "/alerts", label: "التنبيهات", requiredModule: "alerts", requiredPermissions: ["alerts"] },

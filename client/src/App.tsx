@@ -636,6 +636,7 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="ai_services" />}>
+            <Route path="sectors/ai" element={<AISector />} />
             <Route path="sectors/ai/*" element={<AISector />} />
           </Route>
 

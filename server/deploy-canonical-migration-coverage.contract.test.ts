@@ -19,6 +19,7 @@ describe("canonical deployment migration coverage", () => {
       expect(deploy, `${file} is not covered by deploy-canonical-safe.sh`).toContain(`drizzle/${file}`);
     }
     expect(deploy).toContain("drizzle/0060_ai_business_service_actions.sql");
+    expect(deploy).toContain("drizzle/0062_operations_orchestrator_persistence.sql");
     expect(deploy).toContain("drizzle/0053_retail_closure_evidence_immutability.sql");
     expect(deploy).toContain("drizzle/0028_owner_renter_domain.sql");
   });
@@ -27,7 +28,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0060");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0062");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
@@ -59,6 +60,11 @@ describe("canonical deployment migration coverage", () => {
       "AI_BUSINESS_SERVICE_ACTION_TABLE",
       "AI_BUSINESS_SERVICE_ACTION_COLUMNS",
       "AI_BUSINESS_SERVICE_ACTION_UNIQUE",
+      "OPERATIONS_ORCHESTRATOR_TABLES",
+      "OPERATIONS_IDEMPOTENCY_TENANT_KEY",
+      "OPERATIONS_STATE_CHECK",
+      "OPERATIONS_AUDIT_APPEND_ONLY",
+      "OPERATIONS_OUTBOX_PENDING_INDEX",
     ]) expect(latestAssert).toContain(marker);
   });
 
@@ -74,7 +80,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
     expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
     expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0060");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0062");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 

@@ -91,4 +91,11 @@ assert_eq AI_BUSINESS_SERVICE_ACTION_TABLE 1 "select count(*) from information_s
 assert_eq AI_BUSINESS_SERVICE_ACTION_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_business_service_actions' and column_name in ('tenant_id','service_id','action_mode','execution_policy','status','approval_required','idempotency_key');"
 assert_eq AI_BUSINESS_SERVICE_ACTION_UNIQUE 1 "select count(*) from pg_constraint where conrelid='ai_business_service_actions'::regclass and contype='u' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0060\n'
+# 0062: tenant-safe operations orchestration persistence and immutable audit.
+assert_eq OPERATIONS_ORCHESTRATOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('operations_transactions','operations_idempotency','operations_audit_events','operations_outbox');"
+assert_eq OPERATIONS_IDEMPOTENCY_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_idempotency'::regclass and contype='p' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
+assert_eq OPERATIONS_STATE_CHECK 1 "select count(*) from pg_constraint where conrelid='operations_transactions'::regclass and conname='operations_transactions_state_check' and convalidated=true;"
+assert_eq OPERATIONS_AUDIT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='operations_audit_events_immutable';"
+assert_eq OPERATIONS_OUTBOX_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='operations_outbox_unprocessed_idx';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0062\n'

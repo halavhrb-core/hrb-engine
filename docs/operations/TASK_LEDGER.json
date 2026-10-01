@@ -1,7 +1,35 @@
 {
   "version": 1,
-  "updated_at": "2026-10-01T08:54:58.177486+00:00",
+  "updated_at": "2026-10-01T09:06:06.266192+00:00",
   "tasks": [
+    {
+      "task_id": "HRB-SECURITY-READINESS-20261001",
+      "idempotency_key": "hrb-security-readiness-20261001",
+      "status": "IMPLEMENTED_LOCAL_GATES_PASSED",
+      "objective": "Repair Python security CI and record explicitly authorized presence-only provider readiness",
+      "completed_steps": [
+        "Protected backup of uncommitted and unpublished source",
+        "Presence-only settings check with no secret values exposed",
+        "PyJWT 2.15.1 isolated dependency audit PASS",
+        "23 auth tests PASS; 128 canonical tests collected",
+        "Ruff and Bandit PASS; canonical pytest collection fixed"
+      ],
+      "remaining_steps": [
+        "Apply preserved workflow patch with authorized workflow scope",
+        "Canonical push and full CI",
+        "Preserve and reconcile concurrent route commits",
+        "Provider setup and E2E before customer admission",
+        "Guarded deployment with actual source identity"
+      ],
+      "blockers": [
+        "SMTP/Google/S3 configuration missing",
+        "Concurrent route work in /opt/hrb-engine must not be overwritten",
+        "GitHub OAuth connection lacks workflow scope; pipefail workflow patch preserved but unapplied"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-security-readiness.md"
+      ]
+    },
     {
       "task_id": "HRB-RELEASE-IDENTITY-20261001",
       "idempotency_key": "hrb-release-identity-20261001",

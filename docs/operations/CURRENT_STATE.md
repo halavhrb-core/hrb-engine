@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-01 authorized readiness and Python security repair
+
+See `checkpoints/2026-10-01-security-readiness.md`. Presence-only runtime inspection completed with explicit owner approval. SMTP, Google credentials and HRB S3 keys absent; other named settings present but E2E unverified. PyJWT upgraded; isolated audit has zero known findings, 23 auth tests pass and 128 canonical tests collect cleanly. Full CI pending; production parity remains open.
+
 # Latest checkpoint: 2026-10-01 release identity guard
 
 See `checkpoints/2026-10-01-release-identity.md`. Release directory label disagrees with live Git HEAD and source is dirty. Read-only identity gate and active-release rebuild protection implemented; 8 targeted tests pass. Production parity remains blocked; no new deployment claimed. Historical state follows.

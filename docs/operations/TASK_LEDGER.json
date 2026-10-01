@@ -1,7 +1,48 @@
 {
   "version": 1,
-  "updated_at": "2026-10-01T12:10:16.591667+00:00",
+  "updated_at": "2026-10-01T15:38:08.191065Z",
   "tasks": [
+    {
+      "task_id": "HRB-CUSTOMER-CONTROLS-20261001",
+      "idempotency_key": "hrb-customer-controls-20261001",
+      "objective": "Replace simulated customer operations with permitted persisted tasks, warehouse entry, and first-photo capture startup.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "candidate_branch": "ops/live-saas-20261001-1419",
+      "pull_request": 51,
+      "base_sha": "bc306b42b80253380c36b34d25883662f1719449",
+      "status": "LOCAL_GATES_PASSED_PENDING_CI_AND_DEPLOYMENT",
+      "updated_at": "2026-10-01T15:38:08.191065Z",
+      "gate_results": {
+        "locked_install": "PASS",
+        "targeted_tests": "27_PASS",
+        "warehouse_disposable_postgresql": "2_PASS",
+        "full_nondb_suite": "802_PASS_114_SKIPPED",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "full_postgresql_suite": "NOT_COMPLETED",
+        "physical_camera": "UNVERIFIED",
+        "production_deployment": "NOT_PERFORMED"
+      },
+      "completed_steps": [
+        "Removed fake usage and local-only success",
+        "Bound customer choices to server modules/permissions",
+        "Enforced target authorization in task API",
+        "Wired admitted warehouse create/list and validated cross-tenant isolation",
+        "Added smart-capture permission route and first-photo startup",
+        "Preserved concurrent live-source changes"
+      ],
+      "remaining_steps": [
+        "Fresh PR CI and canonical merge",
+        "Reconcile concurrent live source without losing its unique changes",
+        "Canonical deployment and exact SHA verification",
+        "Physical camera, image storage and vision E2E"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-01-customer-controls.md",
+        "https://github.com/halavhrb-core/hrb-engine/pull/51"
+      ]
+    },
     {
       "task_id": "HRB-LIVE-SAAS-OPERATIONS-20261001",
       "idempotency_key": "hrb-live-saas-operations-20261001",

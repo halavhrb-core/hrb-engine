@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-01 customer controls candidate
+
+See checkpoints/2026-10-01-customer-controls.md. Fixes remove simulated role/usage/run state, connect permitted tasks and warehouse persistence, hide tenant-inappropriate owner links, and repair smart-capture route admission and first-photo startup. 802 non-DB tests plus 2 disposable PostgreSQL persistence tests pass; typecheck/build pass. Fresh CI/canonical merge/deployment and physical camera/storage/AI E2E remain pending. Concurrent live-source work is preserved.
+
 # Latest checkpoint: 2026-10-01 live SaaS operations candidate
 
 See `checkpoints/2026-10-01-live-saas-operations.md`. PR #51 carries canonical route reuse plus operations persistence through migration 0062. Review fixes now tenant-qualify all orchestrator child foreign keys, normalize route discovery, and stop project statistics from presenting unavailable summaries as zero. Initial CI and security review passed, but the changed review-fix head must rerun gates before merge. Production remains on `e84fdf0ab61f85e7965d3cac1f9779861be603ae`; migration 0062 is not yet applied in production and SHA parity remains open.

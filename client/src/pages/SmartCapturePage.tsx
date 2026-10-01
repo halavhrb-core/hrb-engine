@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Boxes,
   Camera,
@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { beginCapture } from "@/domain/captureStartup";
 
 type TargetType =
   | "factory"
@@ -80,6 +82,11 @@ type SpatialTask = {
 
 function smartCaptureErrorMessage(error: unknown): string {
   const message = error instanceof Error ? error.message : String(error ?? "");
+  if (message.includes("FORBIDDEN") || message.includes("ADMISSION") || message.includes("PRECONDITION")) {
+    return "تعذر بدء الجولة: تحقق من تفعيل المؤسسة وصلاحية استخدام التصوير، ثم أعد المحاولة.";
+  }
+  if (message.includes("UNAUTHORIZED")) return "انتهت جلسة الدخول. سجّل الدخول مجدداً ثم استأنف التصوير.";
+  if (message.includes("STORAGE")) return "رفع الصور غير متاح حالياً. يلزم استكمال تهيئة تخزين الصور قبل الحفظ.";
   if (message.includes("SMART_CAPTURE_AI_RATE_LIMITED")) {
     return "خدمة تحليل الصور وصلت حدها المؤقت. الصور والجلسة محفوظة؛ أعد المحاولة لاحقاً دون إعادة الجولة.";
   }
@@ -89,7 +96,7 @@ function smartCaptureErrorMessage(error: unknown): string {
   if (message.includes("SMART_CAPTURE_AI_NOT_CONFIGURED")) {
     return "مزود تحليل الصور غير مهيأ لهذه المؤسسة.";
   }
-  return "تعذر إكمال العملية. لم تُحذف الصور أو الجلسة؛ أعد المحاولة.";
+  return "تعذر إكمال العملية. أعد المحاولة من آخر خطوة؛ لا تُحتسب الصورة حتى يُؤكد حفظها.";
 }
 
 function ProgressBar({ value }: { value: number }) {
@@ -424,11 +431,18 @@ function ZonePanel({
 }
 
 export default function SmartCapturePage() {
+  const { user } = useAuth();
+  const sessionKey = user ? "hrb-smart-capture-session:" + user.tenantId + ":" + user.id : null;
+  const firstPhoto = useRef<HTMLInputElement>(null);
+  const [startError, setStartError] = useState<string | null>(null);
+  const [starting, setStarting] = useState(false);
   const [title, setTitle] = useState("");
   const [targetType, setTargetType] = useState<TargetType>("factory");
-  const [sessionId, setSessionId] = useState<string | null>(() =>
-    window.localStorage.getItem("hrb-smart-capture-session"),
-  );
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  useEffect(() => {
+    try { setSessionId(sessionKey ? window.localStorage.getItem(sessionKey) : null); }
+    catch { setSessionId(null); }
+  }, [sessionKey]);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
   const [aiApproved, setAiApproved] = useState(false);
   const [attested, setAttested] = useState(false);
@@ -440,7 +454,7 @@ export default function SmartCapturePage() {
   const start = trpc.smartCapture.start.useMutation({
     onSuccess(data) {
       setSessionId(data.sessionId);
-      window.localStorage.setItem("hrb-smart-capture-session", data.sessionId);
+      try { if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId); } catch { /* Session remains usable without local storage. */ }
     },
   });
 
@@ -499,8 +513,8 @@ export default function SmartCapturePage() {
     },
   });
 
-  async function uploadBaseline(slotKey: string, file: File) {
-    if (!sessionId) return;
+  async function uploadBaseline(slotKey: string, file: File, captureSessionId = sessionId) {
+    if (!captureSessionId) return;
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
       window.alert("الصورة يجب أن تكون JPEG أو PNG أو WEBP.");
       return;
@@ -512,7 +526,7 @@ export default function SmartCapturePage() {
     setUploadingSlot(slotKey);
     try {
       const signed = await baselinePresign.mutateAsync({
-        sessionId,
+        sessionId: captureSessionId,
         slotKey,
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
@@ -524,7 +538,7 @@ export default function SmartCapturePage() {
       });
       if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
       await baselineConfirm.mutateAsync({
-        sessionId,
+        sessionId: captureSessionId,
         slotKey,
         storageKey: signed.storageKey,
       });
@@ -584,8 +598,8 @@ export default function SmartCapturePage() {
           </div>
           <button
             type="button"
-            disabled={title.trim().length < 2 || start.isPending}
-            onClick={() => start.mutate({ title: title.trim(), targetType })}
+            disabled={title.trim().length < 2 || start.isPending || starting || !user}
+            onClick={() => { setStartError(null); firstPhoto.current?.click(); }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
           >
             {start.isPending ? (
@@ -595,6 +609,24 @@ export default function SmartCapturePage() {
             )}
             بدء المسح الذكي
           </button>
+          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. بعد التقاطها تُنشأ الجولة وتُرفع الصورة.</p>
+          <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.currentTarget.value = "";
+              if (!file || starting) return;
+              if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
+                setStartError("اختر صورة JPEG أو PNG أو WEBP لا تتجاوز 8MB."); return;
+              }
+              setStarting(true); setStartError(null);
+              try {
+                await beginCapture(file,
+                  () => start.mutateAsync({ title: title.trim(), targetType }),
+                  (slotKey, createdId) => uploadBaseline(slotKey, file, createdId));
+              } catch (error) { setStartError(smartCaptureErrorMessage(error)); }
+              finally { setStarting(false); }
+            }} />
+          {startError && <p role="alert" className="text-sm text-destructive">{startError}</p>}
         </div>
       </div>
     );
@@ -608,7 +640,7 @@ export default function SmartCapturePage() {
           type="button"
           className="mt-4 rounded-xl border px-4 py-2"
           onClick={() => {
-            window.localStorage.removeItem("hrb-smart-capture-session");
+            try { if (sessionKey) window.localStorage.removeItem(sessionKey); } catch { /* Clear in-memory session regardless. */ }
             setSessionId(null);
           }}
         >

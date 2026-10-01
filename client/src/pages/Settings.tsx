@@ -70,6 +70,8 @@ function Row({ icon: Icon, title, description, action, onClick }: { icon: any; t
 export default function Settings() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const modules = trpc.modules.current.useQuery(undefined, { retry: 1 });
+  const platformOwner = modules.data?.access.isPlatformOwner === true;
   const admission = trpc.system.admissionStatus.useQuery(undefined, { retry: 1 });
   const journey = trpc.businessOnboarding.journey.useQuery(undefined, { retry: 1 });
   const account = trpc.system.accountExperience.useQuery(undefined, { retry: 1 });
@@ -129,7 +131,7 @@ export default function Settings() {
     <main className="mx-auto max-w-5xl space-y-7 p-4 pb-24 md:p-6" dir="rtl">
       <header className="flex items-start justify-between gap-4">
         <div><p className="text-xs font-semibold text-blue-600">الحساب ومركز الإعدادات</p><h1 className="mt-1 text-3xl font-black text-foreground">حساب HRB</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">حساب واحد، مساحات العمل، الأجهزة، الخصوصية، الموصلات وأدوات المالك من مكان واحد. لا تعرض هذه الصفحة اسم منشأة أو ادعاء امتثال ثابتاً؛ الحالات النظامية تُقرأ من سجل التفعيل الموثق.</p></div>
-        <button type="button" onClick={() => navigate("/command")} className="rounded-xl border border-border px-3 py-2 text-sm font-bold">مركز القيادة</button>
+        <button type="button" onClick={() => navigate(platformOwner ? "/command" : "/workspace")} className="rounded-xl border border-border px-3 py-2 text-sm font-bold">مركز القيادة</button>
       </header>
 
       {loading ? <section className="flex min-h-48 items-center justify-center rounded-2xl border border-border bg-card"><Loader2 className="h-7 w-7 animate-spin text-primary" /></section> : blocked ? <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">تعذر قراءة إعدادات الحساب من الخادم. لم يتم استبدالها بقيم وهمية.</section> : <>
@@ -160,11 +162,11 @@ export default function Settings() {
 
         <Section title="أدوات HRB">
           <Row icon={Network} title="ربط بيانات المالك" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
-          <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />
+          {platformOwner && <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />}
           <Row icon={PlugZap} title="مركز الربط والتكامل" description="حالة الاتصال والتفويض والفحص الحقيقي لكل خدمة" onClick={() => navigate("/integrations")} />
           <Row icon={Network} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />
-          <Row icon={Network} title="Agent Console" description="الوكلاء المسجلون وعزل مصادرهم" onClick={() => navigate("/admin/agent-console")} />
-          <Row icon={Code2} title="أدوات المطور والمالك" description="المصادر، المراقبة، سجل النشاط ومركز الأوامر" onClick={() => navigate("/admin/source-manager")} />
+          {platformOwner && <Row icon={Network} title="Agent Console" description="الوكلاء المسجلون وعزل مصادرهم" onClick={() => navigate("/admin/agent-console")} />}
+          {platformOwner && <Row icon={Code2} title="أدوات المطور والمالك" description="المصادر، المراقبة، سجل النشاط ومركز الأوامر" onClick={() => navigate("/admin/source-manager")} />}
           <Row icon={FileText} title="المستندات" description="الأرشيف، البحث، الموافقات والتوقيعات" onClick={() => navigate("/documents")} />
         </Section>
 

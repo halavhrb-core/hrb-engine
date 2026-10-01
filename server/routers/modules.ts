@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   ENTERPRISE_MODULE_CATALOG,
@@ -158,12 +158,14 @@ export const modulesRouter = router({
     }
 
     if (isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role })) {
-      return platformOwnerConfiguration(ctx.user.role, ctx.user.id);
+      return { ...await platformOwnerConfiguration(ctx.user.role, ctx.user.id), activityTemplate: null };
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
     const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-    return publicTenantConfiguration(tenant, access);
+    const template = await db.execute(sql`SELECT template_id FROM tenant_sector_template_configs WHERE tenant_id = ${tenant.id} AND archived_at IS NULL LIMIT 1`);
+    const templateId = (template.rows[0] as { template_id?: string } | undefined)?.template_id ?? null;
+    return { ...publicTenantConfiguration(tenant, access), activityTemplate: templateId };
   }),
 
   /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
@@ -239,7 +241,9 @@ export const modulesRouter = router({
 
       const tenant = await findTenantById(db, input.tenantId);
       const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-      return publicTenantConfiguration(tenant, access);
+      const template = await db.execute(sql`SELECT template_id FROM tenant_sector_template_configs WHERE tenant_id = ${tenant.id} AND archived_at IS NULL LIMIT 1`);
+    const templateId = (template.rows[0] as { template_id?: string } | undefined)?.template_id ?? null;
+    return { ...publicTenantConfiguration(tenant, access), activityTemplate: templateId };
     }),
 
   /** Server-authoritative permission check used by route guards. */

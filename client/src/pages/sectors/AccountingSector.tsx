@@ -11,11 +11,15 @@ import { ExportButtons } from './AccountingExport';
 import { AccountingAIUpload } from './AccountingAIUpload';
 import { ACCOUNTING_DECISION_GATES } from '@shared/accounting-decision-gates';
 
-type View = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
+export type AccountingView = 'home' | 'journal' | 'new-entry' | 'ledger' | 'expenses-inventory' | 'expenses-admin' | 'new-expense' | 'accounts' | 'charts';
 
-export default function AccountingSector() {
+type AccountingSectorProps = {
+  initialView?: AccountingView;
+};
+
+export default function AccountingSector({ initialView = 'home' }: AccountingSectorProps) {
   const navigate = useNavigate();
-  const [view, setView] = useState<View>('home');
+  const [view, setView] = useState<AccountingView>(initialView);
   const [expenseType, setExpenseType] = useState<'inventory' | 'admin' | 'operational'>('inventory');
 
   // فلاتر القيود
@@ -199,12 +203,12 @@ export default function AccountingSector() {
         {/* بطاقات التنقل */}
         <div className="px-4 grid grid-cols-2 gap-3">
           {[
-            { Icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 0} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as View },
-            { Icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 0} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as View },
-            { Icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as View },
-            { Icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as View },
-            { Icon: BarChart2, label: 'الرسوم البيانية', sub: 'إيرادات · مصروفات · ربح', color: 'bg-pink-50 border-pink-200', iconColor: 'text-pink-600', view: 'charts' as View },
-            { Icon: DollarSign, label: 'دليل الحسابات', sub: `${accounts.data?.length ?? 0} حساب`, color: 'bg-gray-50 border-gray-200', iconColor: 'text-gray-600', view: 'accounts' as View },
+            { Icon: FileText, label: 'القيود اليومية', sub: `${journalEntries.data?.length ?? 0} قيد`, color: 'bg-purple-50 border-purple-200', iconColor: 'text-purple-600', view: 'journal' as AccountingView },
+            { Icon: BookOpen, label: 'دفتر الأستاذ', sub: `${ledger.data?.length ?? 0} حركة`, color: 'bg-indigo-50 border-indigo-200', iconColor: 'text-indigo-600', view: 'ledger' as AccountingView },
+            { Icon: Fuel, label: 'مصروفات المخزون', sub: 'وقود · صيانة · قطع غيار', color: 'bg-orange-50 border-orange-200', iconColor: 'text-orange-600', view: 'expenses-inventory' as AccountingView },
+            { Icon: Building2, label: 'المصاريف الإدارية', sub: 'رواتب · إيجار · مكتبية', color: 'bg-teal-50 border-teal-200', iconColor: 'text-teal-600', view: 'expenses-admin' as AccountingView },
+            { Icon: BarChart2, label: 'الرسوم البيانية', sub: 'إيرادات · مصروفات · ربح', color: 'bg-pink-50 border-pink-200', iconColor: 'text-pink-600', view: 'charts' as AccountingView },
+            { Icon: DollarSign, label: 'دليل الحسابات', sub: `${accounts.data?.length ?? 0} حساب`, color: 'bg-gray-50 border-gray-200', iconColor: 'text-gray-600', view: 'accounts' as AccountingView },
           ].map(item => (
             <button key={item.label} onClick={() => setView(item.view)}
               className={`${item.color} border rounded-xl p-4 text-right active:scale-95 transition-transform`}>

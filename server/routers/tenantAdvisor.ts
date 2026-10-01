@@ -1,0 +1,506 @@
+import { sql } from "drizzle-orm";
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+
+import { recordAuditEvent } from "../auth/auditRecorder";
+import { getDb } from "../db";
+import {
+  assertLegalDataAdmission,
+  assertUserConsent,
+  evaluateLegalDataAdmission,
+  getConsentStatus,
+} from "../_core/legalDataAdmission";
+import { assertExternalTextAllowed } from "../_core/privacyGate";
+import { getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
+import { router, tenantProcedure } from "../_core/trpc";
+
+const historyMessage = z.object({
+  role: z.enum(["user", "assistant"]),
+  content: z.string().trim().min(1).max(1600),
+});
+
+const askSchema = z.object({
+  message: z.string().trim().min(1).max(1800),
+  history: z.array(historyMessage).max(8).default([]),
+});
+
+type GuidanceItem = {
+  code: string;
+  priority: "critical" | "high" | "normal";
+  title: string;
+  detail: string;
+  actionPath: string | null;
+  actionLabel: string | null;
+};
+
+function configured(name: string): boolean {
+  return Boolean(process.env[name]?.trim());
+}
+
+function storageConfigured(): boolean {
+  return [
+    "HRB_S3_BUCKET",
+    "HRB_S3_REGION",
+    "HRB_S3_ACCESS_KEY_ID",
+    "HRB_S3_SECRET_ACCESS_KEY",
+  ].every(configured);
+}
+
+function managedTextAiConfigured(): boolean {
+  return configured("HRB_N8N_AI_ROUTER_URL")
+    || (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true" && configured("OPENAI_API_KEY"));
+}
+
+function businessScope(text: string): boolean {
+  const normalized = text.trim().toLocaleLowerCase("ar");
+  if (!normalized) return false;
+
+  const greetings = [
+    "السلام", "مرحبا", "هلا", "صباح", "مساء", "من أنت", "ماذا تستطيع",
+    "وش تقدر", "ساعدني", "ابدأ", "الخطوة التالية",
+  ];
+  if (greetings.some((term) => normalized.includes(term))) return true;
+
+  const terms = [
+    "مصنع", "مؤسسة", "شركة", "بخور", "انتاج", "إنتاج", "تشغيل", "ادارة", "إدارة",
+    "مخزون", "مستودع", "مادة", "مواد", "خام", "عبوة", "تعبئة", "جودة", "صيانة",
+    "آلة", "الات", "آلات", "معدات", "موظف", "عامل", "عمال", "دوام", "راتب", "موارد",
+    "مورد", "توريد", "شراء", "مشتريات", "عميل", "عملاء", "بيع", "مبيعات", "تسويق",
+    "فاتورة", "محاسبة", "تكلفة", "ربح", "سعر", "ضريبة", "زاتكا", "نقد", "ميزانية",
+    "كاميرا", "كاميرات", "تصوير", "موقع", "سلامة", "حريق", "مخرج", "شبكة", "راوتر",
+    "ترخيص", "سجل", "امتثال", "مهمة", "طلب", "تقرير", "تنبيه", "ربط", "تكامل",
+    "hrb", "inventory", "factory", "warehouse", "accounting", "camera", "sales",
+  ];
+  return terms.some((term) => normalized.includes(term));
+}
+
+async function dbOrThrow() {
+  const db = await getDb();
+  if (!db) {
+    throw new TRPCError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "تعذر قراءة حالة المؤسسة حالياً",
+    });
+  }
+  return db;
+}
+
+async function tenantContext(tenantId: string) {
+  const db = await dbOrThrow();
+
+  const tenantResult = await db.execute(sql`
+    SELECT id, name, plan, is_active
+    FROM tenants
+    WHERE id = ${tenantId}
+    LIMIT 1
+  `);
+
+  const tenant = tenantResult.rows[0] as Record<string, unknown> | undefined;
+  if (!tenant) {
+    throw new TRPCError({ code: "NOT_FOUND", message: "لم يتم العثور على المؤسسة" });
+  }
+
+  let template: Record<string, unknown> | null = null;
+  let setupSteps: Array<Record<string, unknown>> = [];
+  let latestCapture: Record<string, unknown> | null = null;
+  let directVisionProvider = false;
+  let directTextProviderState = "NOT_CONFIGURED";
+
+  try {
+    const result = await db.execute(sql`
+      SELECT template_id, state, updated_at
+      FROM tenant_sector_template_configs
+      WHERE tenant_id = ${tenantId}
+        AND archived_at IS NULL
+      LIMIT 1
+    `);
+    template = (result.rows[0] as Record<string, unknown> | undefined) ?? null;
+  } catch {
+    template = null;
+  }
+
+  try {
+    const result = await db.execute(sql`
+      SELECT step_code, state, updated_at
+      FROM tenant_setup_progress
+      WHERE tenant_id = ${tenantId}
+      ORDER BY step_code
+    `);
+    setupSteps = result.rows as Array<Record<string, unknown>>;
+  } catch {
+    setupSteps = [];
+  }
+
+  try {
+    const result = await db.execute(sql`
+      SELECT session_id, title, target_type, status, completed_count,
+             required_count, completion_percent, analysis_summary,
+             analysis_confidence, updated_at
+      FROM smart_capture_sessions
+      WHERE tenant_id = ${tenantId}
+      ORDER BY updated_at DESC
+      LIMIT 1
+    `);
+    latestCapture = (result.rows[0] as Record<string, unknown> | undefined) ?? null;
+  } catch {
+    latestCapture = null;
+  }
+
+  try {
+    const result = await db.execute(sql`
+      SELECT connection_status
+      FROM ai_providers
+      WHERE tenant_id = ${tenantId}
+        AND provider_type = 'openai'
+        AND is_active = true
+        AND api_key_encrypted IS NOT NULL
+      ORDER BY is_default DESC, id ASC
+      LIMIT 1
+    `);
+    const row = result.rows[0] as { connection_status?: unknown } | undefined;
+    directTextProviderState = String(row?.connection_status ?? "NOT_CONFIGURED");
+    directVisionProvider = directTextProviderState === "ACTIVE";
+  } catch {
+    directVisionProvider = false;
+  }
+
+  return {
+    tenant: {
+      id: String(tenant.id),
+      name: String(tenant.name),
+      plan: String(tenant.plan ?? ""),
+      active: Boolean(tenant.is_active),
+    },
+    template,
+    setupSteps,
+    latestCapture,
+    directVisionProvider,
+    directTextProviderState,
+  };
+}
+
+function buildGuidance(input: {
+  admissionAllowed: boolean;
+  aiConsent: boolean;
+  storageReady: boolean;
+  textAiReady: boolean;
+  visionReady: boolean;
+  templateId: string | null;
+  templateState: string | null;
+  capturePercent: number | null;
+  captureStatus: string | null;
+  setupSteps: Array<{ step: string; state: string }>;
+}): GuidanceItem[] {
+  const guidance: GuidanceItem[] = [];
+
+  if (!input.templateId) {
+    guidance.push({
+      code: "SELECT_SECTOR_TEMPLATE",
+      priority: "high",
+      title: "حدد نوع نشاط المؤسسة",
+      detail: "اختر قالب المصنع ليضبط HRB الوحدات المطلوبة للإنتاج والمخزون والمشتريات والمحاسبة دون إظهار أقسام لا تحتاجها.",
+      actionPath: "/setup/template",
+      actionLabel: "اختيار قالب المصنع",
+    });
+  } else if (input.templateState !== "APPLIED") {
+    guidance.push({
+      code: "APPLY_SECTOR_TEMPLATE",
+      priority: input.admissionAllowed ? "high" : "normal",
+      title: "خطة المصنع محفوظة وتنتظر التطبيق",
+      detail: input.admissionAllowed
+        ? "طبّق خطة النشاط حتى تظهر وحدات المصنع المناسبة تلقائياً."
+        : "يبقى القالب محفوظاً الآن، وسيصبح تطبيقه متاحاً بعد اكتمال بوابة البيانات الحقيقية.",
+      actionPath: "/setup/template",
+      actionLabel: "مراجعة خطة النشاط",
+    });
+  }
+
+  if (!input.admissionAllowed) {
+    guidance.push({
+      code: "LEGAL_ADMISSION",
+      priority: "critical",
+      title: "أكمل تفعيل المؤسسة قبل إدخال البيانات الحقيقية",
+      detail: "HRB تمنع الصور والبيانات التشغيلية الحقيقية حتى يكتمل التحقق والخصوصية والعزل والإقامة والاشتراك.",
+      actionPath: "/activation",
+      actionLabel: "إكمال رحلة التفعيل",
+    });
+  }
+
+  if (!input.storageReady) {
+    guidance.push({
+      code: "CAPTURE_STORAGE_PENDING",
+      priority: "critical",
+      title: "تصوير الموقع ظاهر لكنه ينتظر تخزين HRB الآمن",
+      detail: "لن تطلب المنصة من العميل رفع صور حقيقية قبل جاهزية التخزين المعتمد؛ تظهر له الخطوات المطلوبة دون فقدان مسار الإعداد.",
+      actionPath: "/smart-capture",
+      actionLabel: "عرض خطوات التصوير",
+    });
+  } else if (input.capturePercent == null) {
+    guidance.push({
+      code: "START_SMART_CAPTURE",
+      priority: "high",
+      title: "ابدأ تصوير المصنع والمستودع",
+      detail: "التصوير الموجّه يتابع الواجهة وخط الإنتاج والمواد الخام والمنتج النهائي والسلامة والكاميرات حتى تصل التغطية المطلوبة إلى 100%.",
+      actionPath: "/smart-capture",
+      actionLabel: "بدء التصوير الذكي",
+    });
+  } else if (input.capturePercent < 100) {
+    guidance.push({
+      code: "CONTINUE_SMART_CAPTURE",
+      priority: "high",
+      title: `أكمل جولة التصوير — ${Math.round(input.capturePercent)}%`,
+      detail: "HRB يحتفظ بنسبة الاكتمال ويعيد توجيه العميل إلى الأجزاء الناقصة بدلاً من الاكتفاء بصورة واحدة.",
+      actionPath: "/smart-capture",
+      actionLabel: "متابعة التصوير",
+    });
+  } else if (input.captureStatus !== "COMPLETED" && !input.visionReady) {
+    guidance.push({
+      code: "VISION_PENDING",
+      priority: "normal",
+      title: "اكتمل التصوير وتنتظر مرحلة التحليل الذكي",
+      detail: "الصور مكتملة، وسيعمل تحليل الموقع بعد جاهزية محرك الرؤية المعتمد لهذه المؤسسة.",
+      actionPath: "/smart-capture",
+      actionLabel: "فتح نتيجة التصوير",
+    });
+  }
+
+  if (!input.aiConsent) {
+    guidance.push({
+      code: "AI_CONSENT",
+      priority: "normal",
+      title: "فعّل المستشار التشغيلي للمؤسسة",
+      detail: "المستشار لا يرسل نصاً إلى مزود خارجي قبل موافقتك الصريحة، ويمكن سحب الموافقة في أي وقت.",
+      actionPath: "/privacy",
+      actionLabel: "مركز الخصوصية",
+    });
+  } else if (!input.textAiReady) {
+    guidance.push({
+      code: "AI_GATEWAY_PENDING",
+      priority: "normal",
+      title: "المستشار التشغيلي ينتظر قناة الذكاء المعتمدة",
+      detail: "واجهة المساعد موجودة، ولن تعرض إجابات مصطنعة قبل توفر مسار ذكاء فعلي.",
+      actionPath: null,
+      actionLabel: null,
+    });
+  }
+
+  const incomplete = input.setupSteps.filter((step) => step.state !== "READY" && step.state !== "RECONCILED");
+  if (input.admissionAllowed && input.templateId === "FACTORY" && incomplete.length > 0) {
+    guidance.push({
+      code: "FACTORY_SETUP_PROGRESS",
+      priority: "normal",
+      title: "تابع تجهيز المصنع خطوة بخطوة",
+      detail: `تبقى ${incomplete.length} خطوات إعداد تحتاج متابعة؛ HRB يعرضها وفق حالة المؤسسة ولا يفترض بيانات غير موجودة.`,
+      actionPath: "/activation",
+      actionLabel: "عرض خطوات الإعداد",
+    });
+  }
+
+  if (guidance.length === 0) {
+    guidance.push({
+      code: "READY_FOR_OPERATIONS",
+      priority: "normal",
+      title: "المؤسسة جاهزة للانتقال إلى التشغيل",
+      detail: "ابدأ بإدخال المواد الخام والمخزون وخطة الإنتاج ثم اربط مصادر البيانات التي تحتاجها فقط.",
+      actionPath: input.templateId === "FACTORY" ? "/sectors/manufacturing" : "/inventory",
+      actionLabel: "فتح التشغيل",
+    });
+  }
+
+  return guidance;
+}
+
+export const tenantAdvisorRouter = router({
+  status: tenantProcedure.query(async ({ ctx }) => {
+    const context = await tenantContext(ctx.tenantId);
+    const [admission, consent] = await Promise.all([
+      evaluateLegalDataAdmission(ctx.tenantId),
+      getConsentStatus(ctx.tenantId, ctx.user.id),
+    ]);
+
+    const capturePercent = context.latestCapture?.completion_percent == null
+      ? null
+      : Number(context.latestCapture.completion_percent);
+    const captureStatus = context.latestCapture?.status == null
+      ? null
+      : String(context.latestCapture.status);
+    const templateId = context.template?.template_id == null
+      ? null
+      : String(context.template.template_id);
+    const templateState = context.template?.state == null
+      ? null
+      : String(context.template.state);
+
+    const storageReady = storageConfigured();
+    const textAiConfigured = managedTextAiConfigured() || context.directTextProviderState !== "NOT_CONFIGURED";
+    const n8nRuntimeState = getProviderState("n8n");
+    const textAiReady = context.directTextProviderState === "ACTIVE" || n8nRuntimeState === "ACTIVE";
+    const visionReady = context.directVisionProvider
+      || (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true" && configured("OPENAI_API_KEY"));
+
+    const setupSteps = context.setupSteps.map((step) => ({
+      step: String(step.step_code ?? ""),
+      state: String(step.state ?? "NOT_STARTED"),
+    }));
+
+    return {
+      tenant: context.tenant,
+      template: {
+        id: templateId,
+        state: templateState,
+      },
+      admission,
+      consent: {
+        aiExternalProcessing: consent.ai_external_processing === true,
+      },
+      ai: {
+        managedTextGatewayConfigured: textAiConfigured,
+        managedTextGatewayState: n8nRuntimeState,
+        directTextProviderState: context.directTextProviderState,
+        directVisionConfigured: visionReady,
+        canUseAdvisor: admission.allowed && consent.ai_external_processing === true && textAiReady,
+      },
+      capture: {
+        storageConfigured: storageReady,
+        startAllowed: admission.allowed && storageReady,
+        latest: context.latestCapture
+          ? {
+              sessionId: String(context.latestCapture.session_id),
+              title: String(context.latestCapture.title ?? ""),
+              targetType: String(context.latestCapture.target_type ?? ""),
+              status: captureStatus,
+              completionPercent: capturePercent ?? 0,
+              analysisSummary: context.latestCapture.analysis_summary == null
+                ? null
+                : String(context.latestCapture.analysis_summary),
+              analysisConfidence: context.latestCapture.analysis_confidence == null
+                ? null
+                : Number(context.latestCapture.analysis_confidence),
+              updatedAt: context.latestCapture.updated_at ?? null,
+            }
+          : null,
+      },
+      setupSteps,
+      guidance: buildGuidance({
+        admissionAllowed: admission.allowed,
+        aiConsent: consent.ai_external_processing === true,
+        storageReady,
+        textAiReady,
+        visionReady,
+        templateId,
+        templateState,
+        capturePercent,
+        captureStatus,
+        setupSteps,
+      }),
+      refreshedAt: new Date().toISOString(),
+    };
+  }),
+
+  ask: tenantProcedure
+    .input(askSchema)
+    .mutation(async ({ ctx, input }) => {
+      await assertLegalDataAdmission(ctx.tenantId);
+      await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
+
+      const readinessContext = await tenantContext(ctx.tenantId);
+      const providerReady = readinessContext.directTextProviderState === "ACTIVE"
+        || getProviderState("n8n") === "ACTIVE";
+      if (!providerReady) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "المستشار التشغيلي ينتظر اجتياز اختبار محرك الذكاء المعتمد",
+        });
+      }
+
+      if (!businessScope(input.message)) {
+        return {
+          status: "OUT_OF_SCOPE" as const,
+          response: "هذه الدردشة مخصصة لتشغيل مؤسستك واستخدام HRB فقط. اسألني عن المصنع، الإنتاج، المخزون، المشتريات، المحاسبة، الموظفين، التصوير، الكاميرات، السلامة، المبيعات أو إجراءات التهيئة.",
+          correlationId: null,
+          provider: null,
+        };
+      }
+
+      const joinedExternalText = [
+        ...input.history.map((item) => item.content),
+        input.message,
+      ].join("\n");
+      assertExternalTextAllowed(joinedExternalText, true);
+
+      const context = readinessContext;
+      const templateId = context.template?.template_id == null
+        ? "غير محدد"
+        : String(context.template.template_id);
+      const templateState = context.template?.state == null
+        ? "غير محدد"
+        : String(context.template.state);
+      const capturePercent = context.latestCapture?.completion_percent == null
+        ? "لا توجد جولة"
+        : `${Number(context.latestCapture.completion_percent)}%`;
+
+      const steps = context.setupSteps
+        .map((step) => `${String(step.step_code)}=${String(step.state)}`)
+        .join(", ");
+
+      const completion = await hrbChatCompletion({
+        messages: [
+          {
+            role: "system",
+            content: [
+              `أنت المستشار التشغيلي الداخلي لمؤسسة "${context.tenant.name}" داخل منصة HRB.`,
+              "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام HRB: المصنع والإنتاج والمخزون والمشتريات والمحاسبة والموظفين والعملاء والمبيعات والتسويق التشغيلي والمواقع والتصوير والكاميرات والسلامة والتكاملات.",
+              "لا تتحول إلى دردشة عامة. إذا طُلب موضوع خارج أعمال المؤسسة أو HRB فارفضه بجملة قصيرة واطلب سؤالاً تشغيلياً.",
+              "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",
+              "لا تطلب كلمات مرور أو رموز OTP أو مفاتيح سرية. لا تنفذ أثراً خارجياً أو دفعاً أو إرسالاً أو نشراً.",
+              "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة، ثم ما يلزم بعدها. إذا كانت معلومة ناقصة فاطلب أقل معلومة لازمة فقط.",
+              `حالة المؤسسة: القالب=${templateId}، حالة القالب=${templateState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
+            ].join("\n"),
+          },
+          ...input.history.map((item) => ({
+            role: item.role,
+            content: item.content,
+          })),
+          { role: "user", content: input.message },
+        ],
+        max_tokens: 900,
+        tenant_id: ctx.tenantId,
+        user_id: String(ctx.user.id),
+        session_id: `tenant-advisor-${ctx.user.id}`,
+        agent_id: "tenant-operations-advisor",
+        workflow_id: "tenant-operations-advisor",
+        request_kind: "tenant_operations_advisor",
+        external_processing_approved: true,
+      });
+
+      const response = completion.choices[0]?.message?.content?.trim();
+      if (!response) {
+        throw new TRPCError({
+          code: "BAD_GATEWAY",
+          message: "لم يصل رد موثوق من المستشار التشغيلي",
+        });
+      }
+
+      await recordAuditEvent({
+        userId: ctx.user.id,
+        tenantId: ctx.tenantId,
+        action: "tenant_operations_advisor_query",
+        entityType: "tenant_advisor",
+        entityId: ctx.tenantId,
+        metadata: {
+          provider: completion._hrb.provider_used,
+          correlationId: completion._hrb.correlation_id,
+          responseLength: response.length,
+          messageContentStored: false,
+        },
+        auditStatus: "success",
+      }).catch(() => undefined);
+
+      return {
+        status: "READY" as const,
+        response,
+        correlationId: completion._hrb.correlation_id,
+        provider: "HRB AI",
+      };
+    }),
+});

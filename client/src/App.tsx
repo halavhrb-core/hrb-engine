@@ -129,6 +129,8 @@ const AutomationSubscriptionCenter = lazy(() => import("./pages/AutomationSubscr
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 const OwnerOperationalEventsPage = lazy(() => import("./pages/OwnerOperationalEventsPage"));
+const SmartCapturePage = lazy(() => import("./pages/SmartCapturePage"));
+const TenantAdvisorPage = lazy(() => import("./pages/TenantAdvisorPage"));
 
 /*
   Pages that were built, wired to registered tRPC procedures, and unreachable.
@@ -379,6 +381,7 @@ function AppContent() {
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="subscriber" element={<SubscriberDashboard />} />
+            <Route path="advisor" element={<TenantAdvisorPage />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
             {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}
             <Route path="support" element={<SupportBridge />} />
@@ -566,6 +569,7 @@ function AppContent() {
             */}
             <Route path="hub" element={<SectorHub />} />
             <Route path="modules" element={<ModulesOverview />} />
+            <Route path="smart-capture" element={<SmartCapturePage />} />
           </Route>
 
           {/*
@@ -636,6 +640,7 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="ai_services" />}>
+            <Route path="sectors/ai" element={<AISector />} />
             <Route path="sectors/ai/*" element={<AISector />} />
           </Route>
 

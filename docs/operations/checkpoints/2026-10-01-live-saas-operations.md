@@ -1,0 +1,22 @@
+# Live SaaS operations candidate — 2026-10-01
+
+- Canonical repository: `halavhrb-core/hrb-engine`.
+- Canonical delivery branch: `hrb-phase3-orchestration`.
+- Isolated candidate branch: `ops/live-saas-20261001-1419`.
+- Candidate base: `c7e1a6c27bff9a46478c0dfc540ce909d45d84d6`.
+- Pull request: #51 into `hrb-phase3-orchestration`; no `main` merge.
+- Preserved pre-existing local work in `backup/pre-parity-20261001-1419` and `stash@{0}`; CRM migration 0061 remains outside this candidate.
+- Parallel FastAPI PR #39 was converted to Draft and is not part of this delivery.
+- Existing accounting, inventory, warehouse and project surfaces are reused rather than duplicated.
+- Migration 0062 adds operations transactions, tenant-scoped idempotency, immutable audit events and an outbox.
+- Transaction child rows now use tenant-qualified composite foreign keys `(tenant_id, transaction_id)` to prevent cross-tenant linkage.
+- The route-depth auditor normalizes relative React Router paths before navigation discovery.
+- Project statistics show loading/unavailable states instead of reporting missing summaries as zero.
+- Canonical deployment gates now assert schema through 0062, including tenant-qualified operations foreign keys.
+- Initial PR CI run 36858101183 passed migrations, PostgreSQL live gates, tests, backup/restore and production build before review fixes.
+- Codex security review completed; code review identified two P1 and two P2 findings, all addressed locally in this follow-up.
+- The review-fix head must rerun CI before merge; the earlier green run is not final evidence for the changed head.
+- Current production runtime remains `e84fdf0ab61f85e7965d3cac1f9779861be603ae`.
+- Production migration 0062 has not been applied from this candidate and production SHA parity is not claimed.
+- No DNS change, secret rotation, real-customer data transfer, government connection or financial execution was performed.
+- Next gates: targeted validation -> full CI -> merge PR #51 -> canonical production precheck/deploy -> exact deployed SHA and public-route receipt.

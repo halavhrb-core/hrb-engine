@@ -36,7 +36,7 @@ describe("owner smart read layer contract", () => {
     const ui = source("client/src/pages/OwnerSmartReadPage.tsx");
     expect(app).toContain("owner/connect-source");
     expect(rbac).toContain('"/owner/connect-source": "settings"');
-    expect(settings).toContain("ربط بيانات المالك");
+    expect(settings).toContain("ربط بيانات المؤسسة");
     expect(ui).toContain("لا تضع كلمة المرور");
     expect(ui).toContain("Write-back=OFF");
   });

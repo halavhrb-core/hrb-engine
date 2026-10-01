@@ -163,8 +163,8 @@ function OperationalWorkspaceShell() {
     && serverAccess?.shell === "PLATFORM_OWNER";
 
   const navGroups = useMemo(
-    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner }),
-    [enabledModules, permissions, role, isPlatformOwner],
+    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate: modulesQuery.data?.activityTemplate }),
+    [enabledModules, permissions, role, isPlatformOwner, modulesQuery.data?.activityTemplate],
   );
 
   useEffect(() => {

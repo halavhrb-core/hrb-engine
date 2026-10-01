@@ -61,6 +61,9 @@ import { operationalEventsRouter } from "./routers/operationalEvents";
 import { retailOperationalControlsRouter } from "./routers/retailOperationalControls";
 import { retailPurchaseWorkflowRouter } from "./routers/retailPurchaseWorkflow";
 import { retailConnectorContractsRouter } from "./routers/retailConnectorContracts";
+import { smartCaptureRouter } from "./routers/smartCapture";
+import { smartCaptureSpatialRouter } from "./routers/smartCaptureSpatial";
+import { tenantAdvisorRouter } from "./routers/tenantAdvisor";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -143,6 +146,9 @@ export const appRouter = router({
   }),
 
   dashboard: dashboardRouter,
+  smartCapture: smartCaptureRouter,
+  smartCaptureSpatial: smartCaptureSpatialRouter,
+  tenantAdvisor: tenantAdvisorRouter,
 
   shipments: shipmentsRouter,
 

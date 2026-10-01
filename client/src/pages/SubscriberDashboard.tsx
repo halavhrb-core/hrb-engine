@@ -1,24 +1,272 @@
-import { ArrowLeft, BarChart3, Calculator, CheckCircle2, ClipboardList, CreditCard, Landmark, LockKeyhole, Package, Settings2, ShieldCheck, Store, Users, Warehouse } from "lucide-react";
+import {
+  ArrowLeft,
+  Bot,
+  Camera,
+  CheckCircle2,
+  ClipboardCheck,
+  Factory,
+  Gauge,
+  LockKeyhole,
+  Package,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-const actions = [
-  ["ابدأ من الصفر", "اختر قالب السوبرماركت وهيكل الفروع والمستودع واحفظ تقدمك.", "/setup/template", Settings2, "bg-blue-600"],
-  ["تشغيل السوبرماركت", "الكاشير والمشتريات والاستلام والإقفالات حسب دور كل موظف.", "/retail/operations", Store, "bg-blue-600"],
-  ["المخزون والأصناف", "الأصناف والجرد والحركات والمستودعات داخل مؤسستك.", "/inventory", Package, "bg-blue-600"],
-  ["المحاسبة", "دليل الحسابات والقيود والمصروفات والتقارير المالية.", "/accounting", Calculator, "bg-amber-600"],
-  ["الموظفون والصلاحيات", "الموظفون والحضور والرواتب مع صلاحيات محددة بالمهمة.", "/hr/employees", Users, "bg-violet-600"],
-  ["الموردون والمشتريات", "طلبات الشراء والاستلام والمطابقة قبل أي قرار مالي.", "/retail/operations", ClipboardList, "bg-orange-600"],
-] as const;
-
-const departments = ["المخبز", "الفواكه والخضار", "المشروبات", "التبغ", "المعلبات", "المنظفات"];
+import { buildEnterpriseNavigation } from "@/navigation/enterpriseNavigation";
+import { trpc } from "@/lib/trpc";
 
 export default function SubscriberDashboard() {
   const navigate = useNavigate();
-  return <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl"><div className="mx-auto max-w-6xl space-y-6">
-    <header className="rounded-3xl bg-slate-950 p-6 text-white md:p-8"><div className="flex flex-wrap items-start justify-between gap-5"><div><p className="text-sm font-bold text-blue-300">أهلاً بك في HRB</p><h1 className="mt-2 text-2xl font-black md:text-3xl">ابدأ إدارة السوبرماركت من مكان واحد</h1><p className="mt-3 max-w-2xl text-sm leading-7 text-slate-200">اختر ما تحتاجه الآن. تقدمك محفوظ داخل مؤسستك، ولا نطلب نقل ملفاتك أو مغادرة المنصة لتهيئة الحساب.</p></div><button type="button" onClick={() => navigate("/setup/template")} className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-bold text-slate-950">تجهيز المؤسسة <ArrowLeft className="h-4 w-4" /></button></div></header>
-    <section className="grid gap-3 sm:grid-cols-3"><div className="rounded-2xl border border-blue-200 bg-blue-50 p-4"><CheckCircle2 className="h-5 w-5 text-blue-600" /><p className="mt-2 font-bold text-blue-950">بيئة المشترك</p><p className="mt-1 text-xs leading-5 text-blue-800">بياناتك تبقى داخل مؤسستك وبصلاحياتها.</p></div><div className="rounded-2xl border border-blue-200 bg-blue-50 p-4"><Warehouse className="h-5 w-5 text-blue-600" /><p className="mt-2 font-bold text-blue-950">ابدأ تدريجياً</p><p className="mt-1 text-xs leading-5 text-blue-800">ابدأ بالكتالوج والمخزون ثم أضف المحاسبة والموظفين.</p></div><div className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><ShieldCheck className="h-5 w-5 text-amber-600" /><p className="mt-2 font-bold text-amber-950">قرارات واضحة</p><p className="mt-1 text-xs leading-5 text-amber-800">الدفع والربط الخارجي لا يحدثان تلقائياً.</p></div></section>
-    <section><div className="mb-3 flex items-end justify-between gap-3"><div><h2 className="text-xl font-black text-slate-950">ما الذي تريد إعداده؟</h2><p className="mt-1 text-sm text-slate-600">كل بطاقة تفتح شاشة العمل المقيدة بصلاحيتك.</p></div><BarChart3 className="h-6 w-6 text-slate-400" /></div><div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{actions.map(([title, description, path, Icon, tone]) => <button key={title} type="button" onClick={() => navigate(path)} className="group rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"><span className={`flex h-11 w-11 items-center justify-center rounded-xl ${tone}`}><Icon className="h-5 w-5 text-white" /></span><h3 className="mt-4 font-black text-slate-950">{title}</h3><p className="mt-2 text-sm leading-6 text-slate-600">{description}</p><span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-500">فتح الشاشة <ArrowLeft className="h-3.5 w-3.5" /></span></button>)}</div></section>
-    <section className="grid gap-5 lg:grid-cols-[1fr_0.8fr]"><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><CreditCard className="h-5 w-5 text-blue-600" /><h2 className="font-black text-slate-950">تقسيم أقسام المتجر</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">تظهر الأقسام داخل المخزون والتقارير حسب حاجتك، ويمكن تعديلها لاحقاً.</p><div className="mt-4 flex flex-wrap gap-2">{departments.map(department => <span key={department} className="rounded-full bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-700">{department}</span>)}</div></div><div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><div className="flex items-center gap-3"><LockKeyhole className="h-5 w-5 text-slate-600" /><h2 className="font-black text-slate-950">الكاميرات والحساسات</h2></div><p className="mt-2 text-sm leading-6 text-slate-600">لا تظهر في التشغيل اليومي. يرسل المالك طلب ربط منفصلاً، ولا يتم تفعيل أي مصدر إلا بعد الموافقة والتحقق.</p><button type="button" onClick={() => navigate("/settings")} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-blue-700">إدارة الطلبات من الإعدادات <ArrowLeft className="h-4 w-4" /></button></div></section>
-    <p className="flex items-center gap-2 text-xs leading-6 text-slate-500"><Landmark className="h-4 w-4" /> لا توجد أرقام أو بيانات مخزون افتراضية. ستظهر النتائج بعد إدخال أو اعتماد بيانات مؤسستك.</p>
-  </div></main>;
+  const modules = trpc.modules.current.useQuery(undefined, { retry: 1 });
+  const advisor = trpc.tenantAdvisor.status.useQuery(undefined, {
+    retry: 1,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+  });
+
+  const tenantName =
+    modules.data?.tenant.name ?? advisor.data?.tenant.name ?? "مؤسستك";
+  const isFactory = advisor.data?.template.id === "FACTORY";
+  const capture = advisor.data?.capture.latest;
+  const primaryGuidance = advisor.data?.guidance?.[0] ?? null;
+
+  const config = modules.data;
+  const allowedPaths = new Set(config ? buildEnterpriseNavigation({ enabledModules: config.enabledModules, permissions: config.access.permissions, role: config.access.role, isPlatformOwner: config.access.isPlatformOwner, activityTemplate: config.activityTemplate }).flatMap(group => group.items.map(item => item.path)) : []);
+  const actions = [
+    {
+      title: "مستشار المؤسسة",
+      description: "توجيه عملي خاص بمؤسستك ومتابعة تلقائية لما ينقصك الآن.",
+      path: "/advisor",
+      icon: Bot,
+      className: "bg-indigo-600",
+    },
+    {
+      title: "تصوير الموقع الذكي",
+      description: capture
+        ? `استكمال جولة الموقع من ${Math.round(capture.completionPercent)}% حتى التغطية المطلوبة.`
+        : "جولة تصوير موجهة للموقع والمخزون والمعدات والكاميرات.",
+      path: "/smart-capture",
+      icon: Camera,
+      className: "bg-blue-600",
+    },
+    {
+      title: "تجهيز النشاط",
+      description: isFactory
+        ? "إعداد المصنع والإنتاج والمواد الخام والمخزون والمشتريات."
+        : "اختر نوع النشاط ليضبط HRB الوحدات المناسبة تلقائياً.",
+      path: "/setup/template",
+      icon: isFactory ? Factory : Settings2,
+      className: "bg-slate-700",
+    },
+    {
+      title: "رحلة التفعيل",
+      description: advisor.data?.admission.allowed
+        ? "بوابة البيانات مفتوحة؛ راجع تقدم الإعداد والمصادر."
+        : "أكمل التحقق والخصوصية والعزل قبل إدخال البيانات الحقيقية.",
+      path: "/activation",
+      icon: ClipboardCheck,
+      className: advisor.data?.admission.allowed
+        ? "bg-blue-600"
+        : "bg-amber-600",
+    },
+    {
+      title: isFactory ? "الإنتاج والتصنيع" : "المخزون والتشغيل",
+      description: isFactory
+        ? "دفعات الإنتاج والمواد والمخزون المرتبط بالمصنع."
+        : "الأصناف والمستودعات والحركات التشغيلية.",
+      path: isFactory ? "/sectors/manufacturing" : "/inventory",
+      icon: isFactory ? Factory : Package,
+      className: "bg-violet-600",
+    },
+    {
+      title: "الخصوصية والموافقات",
+      description: advisor.data?.consent.aiExternalProcessing
+        ? "موافقة المستشار الذكي فعالة ويمكن سحبها في أي وقت."
+        : "فعّل فقط الموافقات التي تحتاجها المؤسسة.",
+      path: "/privacy",
+      icon: ShieldCheck,
+      className: "bg-blue-700",
+    },
+  ] as const;
+
+  return (
+    <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="rounded-3xl bg-slate-950 p-6 text-white shadow-sm md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="max-w-3xl">
+              <p className="flex items-center gap-2 text-sm font-bold text-blue-300">
+                <Sparkles className="h-4 w-4" />
+                مساحة المؤسسة في HRB
+              </p>
+              <h1 className="mt-2 text-2xl font-black md:text-3xl">
+                {tenantName}
+              </h1>
+              <p className="mt-3 text-sm leading-7 text-slate-200">
+                لا توجد لوحة عامة ثابتة لكل الأنشطة. HRB يقرأ حالة مؤسستك ويظهر
+                الخطوات والخدمات المناسبة لها فقط، مع فصل بيانات كل مؤسسة عن
+                غيرها.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate("/advisor")}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-black text-slate-950"
+            >
+              افتح مستشار المؤسسة
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        {advisor.isError ? (
+          <section className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="flex items-start gap-3">
+              <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" />
+              <p>
+                تعذر تحديث التوجيه التلقائي الآن؛ بقية شاشات المؤسسة ما زالت
+                متاحة.
+              </p>
+            </div>
+          </section>
+        ) : null}
+
+        {primaryGuidance ? (
+          <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div className="max-w-4xl">
+                <p className="text-xs font-black text-blue-700">
+                  الخطوة المقترحة الآن
+                </p>
+                <h2 className="mt-1 text-lg font-black text-blue-950">
+                  {primaryGuidance.title}
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-blue-900">
+                  {primaryGuidance.detail}
+                </p>
+              </div>
+              {primaryGuidance.actionPath && primaryGuidance.actionLabel ? (
+                <button
+                  type="button"
+                  onClick={() => navigate(primaryGuidance.actionPath!)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white"
+                >
+                  {primaryGuidance.actionLabel}
+                  <ArrowLeft className="h-4 w-4" />
+                </button>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              {advisor.data?.tenant.active ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 text-blue-600" />
+              ) : (
+                <LockKeyhole className="mt-0.5 h-5 w-5 text-amber-600" />
+              )}
+              <div>
+                <p className="font-black text-slate-950">حساب المؤسسة</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {advisor.data?.tenant.active ? "نشط" : "ينتظر التفعيل"}
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              {advisor.data?.admission.allowed ? (
+                <CheckCircle2 className="mt-0.5 h-5 w-5 text-blue-600" />
+              ) : (
+                <LockKeyhole className="mt-0.5 h-5 w-5 text-amber-600" />
+              )}
+              <div>
+                <p className="font-black text-slate-950">البيانات الحقيقية</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {advisor.data?.admission.allowed
+                    ? "مسموحة ضمن الصلاحيات"
+                    : "مقفلة حتى اكتمال المتطلبات"}
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <Camera className="mt-0.5 h-5 w-5 text-blue-600" />
+              <div>
+                <p className="font-black text-slate-950">التصوير الذكي</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {capture
+                    ? `${Math.round(capture.completionPercent)}% من الجولة مكتمل`
+                    : advisor.data?.capture.startAllowed
+                      ? "جاهز للبدء"
+                      : "ظاهر ويعرض المتطلبات قبل التفعيل"}
+                </p>
+              </div>
+            </div>
+          </article>
+
+          <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+            <div className="flex items-start gap-3">
+              <Gauge className="mt-0.5 h-5 w-5 text-indigo-600" />
+              <div>
+                <p className="font-black text-slate-950">المستشار التشغيلي</p>
+                <p className="mt-1 text-xs text-slate-600">
+                  {advisor.data?.ai.canUseAdvisor
+                    ? "جاهز للعمل داخل نطاق المؤسسة"
+                    : "ينتظر المتطلبات أو الموافقة"}
+                </p>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section>
+          <div className="mb-3">
+            <h2 className="text-xl font-black text-slate-950">ابدأ من هنا</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              كل بطاقة تدخل إلى الوظيفة نفسها؛ لا توجد تطبيقات منفصلة أو بيانات
+              تجريبية مخفية.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {actions.filter(action => allowedPaths.has(action.path) || (["/activation", "/privacy", "/setup/template"].includes(action.path) && config?.access.role === "admin")).map(action => {
+              const Icon = action.icon;
+              return (
+                <button
+                  key={action.title}
+                  type="button"
+                  onClick={() => navigate(action.path)}
+                  className="group rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+                >
+                  <span
+                    className={`flex h-11 w-11 items-center justify-center rounded-xl ${action.className}`}
+                  >
+                    <Icon className="h-5 w-5 text-white" />
+                  </span>
+                  <h3 className="mt-4 font-black text-slate-950">
+                    {action.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-600">
+                    {action.description}
+                  </p>
+                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-slate-500">
+                    فتح
+                    <ArrowLeft className="h-3.5 w-3.5" />
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      </div>
+    </main>
+  );
 }

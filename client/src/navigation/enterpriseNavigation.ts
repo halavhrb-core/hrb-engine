@@ -41,6 +41,7 @@ export interface NavigationGroup {
 }
 
 export interface NavigationContext {
+  activityTemplate?: string | null;
   enabledModules: readonly ModuleCode[];
   permissions: readonly string[];
   role?: string | null;
@@ -59,6 +60,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "dashboard", path: "/", label: "لوحة التحكم العامة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "workspace", path: "/workspace", label: "مساحة العمل الموحدة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "tenant-advisor", path: "/advisor", label: "مستشار المؤسسة", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
+      { id: "smart-capture", path: "/smart-capture", label: "تصوير الموقع الذكي", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "tasks", path: "/tasks", label: "مركز المهام", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "automation-center", path: "/automation-center", label: "تشغيل أعمالي", requiredModule: "dashboard", requiredPermissions: ["dashboard"] },
       { id: "alerts", path: "/alerts", label: "التنبيهات", requiredModule: "alerts", requiredPermissions: ["alerts"] },
@@ -194,6 +197,8 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
   return item.requiredPermissions.some(permission => permissions.has(permission));
 }
 
+const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "inventory", "warehouses", "manufacturing", "purchasing", "documents", "settings", "users", "roles", "audit", "activity-log"]);
+
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
   const enabledModules = new Set<ModuleCode>(context.enabledModules);
   const permissions = new Set(context.permissions);
@@ -204,6 +209,9 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
+      // Factory presentation stays within its verified operational workflows.
+      // Permissions still gate each destination and the server remains authoritative.
+      if (!isPlatformOwner && context.activityTemplate === "FACTORY" && !FACTORY_OPERATION_IDS.has(item.id)) return false;
 
       // Global owners and tenant users have separate shells. A platform owner
       // sees only control-plane destinations and never inherits a customer's

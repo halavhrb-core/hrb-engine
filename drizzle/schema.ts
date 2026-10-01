@@ -2830,3 +2830,89 @@ export const retailConnectorContracts = pgTable("retail_connector_contracts", {
   uniqueIndex("retail_connector_contract_tenant_profile_uq").on(table.tenantId, table.profileId),
   index("retail_connector_contracts_tenant_state_idx").on(table.tenantId, table.state, table.createdAt),
 ]);
+
+// ── Operations orchestrator persistence (migration 0062) ──────────────────
+export const operationsTransactions = pgTable("operations_transactions", {
+  transactionId: uuid("transaction_id").primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  currentState: varchar("current_state", {
+    length: 32,
+    enum: ["REGISTERED", "IN_OPERATIONS_QUEUE", "PROCESSING", "QUALITY_CHECK", "COMPLETED", "FAILED", "ESCALATED"],
+  }).notNull(),
+  version: integer("version").notNull().default(1),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  index("operations_transactions_tenant_state_idx").on(table.tenantId, table.currentState, table.updatedAt),
+  unique("operations_transactions_tenant_transaction_uq").on(table.tenantId, table.transactionId),
+  check("operations_transactions_state_check", sql`${table.currentState} IN ('REGISTERED', 'IN_OPERATIONS_QUEUE', 'PROCESSING', 'QUALITY_CHECK', 'COMPLETED', 'FAILED', 'ESCALATED')`),
+  check("operations_transactions_version_check", sql`${table.version} > 0`),
+]);
+
+export const operationsIdempotency = pgTable("operations_idempotency", {
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  idempotencyKey: varchar("idempotency_key", { length: 128 }).notNull(),
+  requestHash: char("request_hash", { length: 64 }).notNull(),
+  transactionId: uuid("transaction_id").notNull(),
+  status: varchar("status", { length: 32, enum: ["PROCESSING", "COMPLETED", "FAILED"] }).notNull().default("PROCESSING"),
+  resultJson: jsonb("result_json").$type<Record<string, unknown>>(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  primaryKey({ columns: [table.tenantId, table.idempotencyKey], name: "operations_idempotency_pkey" }),
+  unique("operations_idempotency_transaction_uq").on(table.transactionId),
+  index("operations_idempotency_tenant_status_idx").on(table.tenantId, table.status, table.updatedAt),
+  check("operations_idempotency_status_check", sql`${table.status} IN ('PROCESSING', 'COMPLETED', 'FAILED')`),
+  foreignKey({
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
+    name: "operations_idempotency_transaction_fk",
+  }).onDelete("restrict"),
+]);
+
+export const operationsAuditEvents = pgTable("operations_audit_events", {
+  eventId: bigserial("event_id", { mode: "number" }).primaryKey(),
+  transactionId: uuid("transaction_id").notNull(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  eventType: varchar("event_type", { length: 64 }).notNull(),
+  fromState: varchar("from_state", { length: 32 }),
+  toState: varchar("to_state", { length: 32 }),
+  stage: varchar("stage", { length: 64 }).notNull(),
+  statusCode: varchar("status_code", { length: 64 }).notNull(),
+  payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull().default({}),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  index("operations_audit_events_tenant_txn_idx").on(table.tenantId, table.transactionId, table.createdAt),
+  foreignKey({
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
+    name: "operations_audit_events_transaction_fk",
+  }).onDelete("restrict"),
+]);
+
+export const operationsOutbox = pgTable("operations_outbox", {
+  outboxId: bigserial("outbox_id", { mode: "number" }).primaryKey(),
+  tenantId: varchar("tenant_id", { length: 64 }).notNull(),
+  transactionId: uuid("transaction_id").notNull(),
+  eventType: varchar("event_type", { length: 64 }).notNull(),
+  payloadJson: jsonb("payload_json").$type<Record<string, unknown>>().notNull(),
+  processed: boolean("processed").notNull().default(false),
+  attempts: integer("attempts").notNull().default(0),
+  lastError: text("last_error"),
+  processedAt: timestamp("processed_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, table => [
+  index("operations_outbox_unprocessed_idx").on(table.createdAt).where(sql`${table.processed} = false`),
+  index("operations_outbox_tenant_txn_idx").on(table.tenantId, table.transactionId, table.createdAt),
+  check("operations_outbox_attempts_check", sql`${table.attempts} >= 0`),
+  foreignKey({
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
+    name: "operations_outbox_transaction_fk",
+  }).onDelete("restrict"),
+]);
+
+export type OperationsTransaction = typeof operationsTransactions.$inferSelect;
+export type OperationsIdempotencyRecord = typeof operationsIdempotency.$inferSelect;
+export type OperationsAuditEvent = typeof operationsAuditEvents.$inferSelect;
+export type OperationsOutboxEvent = typeof operationsOutbox.$inferSelect;

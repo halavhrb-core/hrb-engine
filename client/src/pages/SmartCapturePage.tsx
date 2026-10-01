@@ -436,6 +436,13 @@ export default function SmartCapturePage() {
   const readiness = trpc.tenantAdvisor.status.useQuery(undefined, { retry: 1, refetchInterval: 20_000 });
   const firstPhoto = useRef<HTMLInputElement>(null);
   const libraryPhoto = useRef<HTMLInputElement>(null);
+  const [selectedPhoto, setSelectedPhoto] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  useEffect(() => {
+    if (!selectedPhoto) { setPhotoPreview(null); return; }
+    const url = URL.createObjectURL(selectedPhoto); setPhotoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [selectedPhoto]);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [title, setTitle] = useState("");
@@ -605,7 +612,7 @@ export default function SmartCapturePage() {
           </div>
           <button
             type="button"
-            disabled={title.trim().length < 2 || start.isPending || starting || !user || !readiness.data?.capture.startAllowed}
+            disabled={start.isPending || starting || !user}
             onClick={() => { setStartError(null); firstPhoto.current?.click(); }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
           >
@@ -614,11 +621,11 @@ export default function SmartCapturePage() {
             ) : (
               <Camera className="h-5 w-5" />
             )}
-            فتح الكاميرا وبدء المسح
+            فتح الكاميرا للمسح الذكي
           </button>
-          <button type="button" disabled={title.trim().length < 2 || starting || start.isPending || !readiness.data?.capture.startAllowed}
+          <button type="button" disabled={starting || start.isPending || !user}
             onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
-          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. بعد التقاطها تُنشأ الجولة وتُرفع الصورة.</p>
+          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];
@@ -627,13 +634,7 @@ export default function SmartCapturePage() {
               if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
                 setStartError("اختر صورة JPEG أو PNG أو WEBP لا تتجاوز 8MB."); return;
               }
-              setStarting(true); setStartError(null);
-              try {
-                await beginCapture(file,
-                  () => start.mutateAsync({ title: title.trim(), targetType }),
-                  (slotKey, createdId) => uploadBaseline(slotKey, file, createdId));
-              } catch (error) { setStartError(smartCaptureErrorMessage(error)); }
-              finally { setStarting(false); }
+              setSelectedPhoto(file); setStartError(null);
             }} />
           <input ref={libraryPhoto} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
             onChange={async (event) => {
@@ -643,14 +644,26 @@ export default function SmartCapturePage() {
               if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
                 setStartError("اختر صورة JPEG أو PNG أو WEBP لا تتجاوز 8MB."); return;
               }
-              setStarting(true); setStartError(null);
-              try {
-                await beginCapture(file,
-                  () => start.mutateAsync({ title: title.trim(), targetType }),
-                  (slotKey, createdId) => uploadBaseline(slotKey, file, createdId));
-              } catch (error) { setStartError(smartCaptureErrorMessage(error)); }
-              finally { setStarting(false); }
+              setSelectedPhoto(file); setStartError(null);
             }} />
+          {selectedPhoto && <section className="space-y-3 rounded-xl border p-3">
+            {photoPreview && <img src={photoPreview} alt="الصورة المختارة محلياً" className="max-h-64 w-full rounded-lg object-contain" />}
+            <p className="text-sm">{selectedPhoto.name} · الصورة على جهازك ولم تُرفع بعد.</p>
+            <button type="button" disabled={starting || start.isPending || title.trim().length < 2 || !readiness.data?.capture.startAllowed}
+              onClick={async () => {
+                setStarting(true); setStartError(null);
+                try {
+                  await beginCapture(selectedPhoto, () => start.mutateAsync({ title: title.trim(), targetType }),
+                    (slotKey, createdId) => uploadBaseline(slotKey, selectedPhoto, createdId));
+                  setSelectedPhoto(null);
+                } catch (error) { const message = smartCaptureErrorMessage(error); setStartError(message); window.alert(message); }
+                finally { setStarting(false); }
+              }} className="w-full rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50">
+              {starting ? "جارٍ حفظ الصورة…" : "حفظ الصورة وبدء الجولة"}
+            </button>
+            {!readiness.data?.capture.startAllowed && <p className="text-sm">احتفظ بالصورة على جهازك؛ الرفع ينتظر تفعيل تخزين الصور ومتطلبات المؤسسة.</p>}
+            {title.trim().length < 2 && <p className="text-sm">أدخل اسم الموقع لحفظ الجولة.</p>}
+          </section>}
           {startError && <p role="alert" className="text-sm text-destructive">{startError}</p>}
         </div>
       </div>

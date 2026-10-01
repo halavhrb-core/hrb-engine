@@ -577,7 +577,7 @@ export default function SmartCapturePage() {
         <div className="mb-6 flex items-center gap-3">
           <ScanSearch className="h-8 w-8" />
           <div>
-            <h1 className="text-2xl font-bold">HRB Smart Spatial Capture</h1>
+            <h1 className="text-2xl font-bold">تصوير الموقع الذكي</h1>
             <p className="text-sm text-muted-foreground">
               اكتشاف الموقع · تقسيم ديناميكي · قياسات · تغطية كاميرات · تحليل تشغيل
             </p>
@@ -585,16 +585,16 @@ export default function SmartCapturePage() {
         </div>
         <div className="space-y-5 rounded-2xl border p-5">
           <div role="status" className="rounded-xl border p-4 text-sm">
-            {readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "التصوير ظاهر للعميل لكنه لن يرفع صوراً حقيقية قبل اكتمال الجاهزية"}
+            {readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "يمكنك فتح كاميرا الجوال واختيار صورة. الحفظ والتحليل يحتاجان إكمال الخدمات أدناه."}
             {readiness.data && !readiness.data.capture.storageConfigured && <p className="mt-2">تخزين الصور الآمن غير مفعّل على الخادم. يلزم إكمال تهيئته قبل بدء الجولة.</p>}
-            {readiness.data && !readiness.data.admission.allowed && <a className="mt-2 block underline" href="/activation">إكمال تفعيل المؤسسة</a>}
+            {readiness.data && !readiness.data.admission.allowed && <a className="mt-2 block underline" href="/activation">مراجعة متطلبات حفظ بيانات المؤسسة</a>}
           </div>
           <div>
             <label className="mb-2 block text-sm font-medium">اسم الموقع</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="مثال: المستودع الرئيسي / مصنع / فيلا / مشروع إنشاء"
+              placeholder={activity.data?.activityTemplate === "SUPERMARKET_GROCERY" ? "مثال: السوبرماركت أو مستودع المتجر" : "مثال: الموقع الرئيسي أو المستودع"}
               className="w-full rounded-xl border bg-background px-4 py-3"
             />
           </div>
@@ -706,7 +706,7 @@ export default function SmartCapturePage() {
       <div className="rounded-2xl border p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold">HRB Smart Spatial Capture</h1>
+            <h1 className="text-2xl font-bold">تصوير الموقع الذكي</h1>
             <p className="mt-1 text-muted-foreground">
               {baseline.data.session.title}
             </p>

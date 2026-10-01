@@ -58,6 +58,27 @@ function taskProgress(task: LedgerTask): number {
   return STATUS_PROGRESS[task.status] ?? 0;
 }
 
+export function isBlockedTaskStatus(status: string): boolean {
+  return status === "BLOCKED" || status.startsWith("BLOCKED_");
+}
+
+export function hasActionableBlocker(task: LedgerTask): boolean {
+  if ((task.blockers?.length ?? 0) === 0) return false;
+  if (isBlockedTaskStatus(task.status)) return false;
+  return [
+    "RECEIVED",
+    "VALIDATED",
+    "QUEUED",
+    "NOT_STARTED",
+    "RUNNING",
+    "IN_PROGRESS",
+    "RETRYING",
+    "WAITING_EXTERNAL",
+    "VERIFYING",
+    "FAILED",
+  ].includes(task.status);
+}
+
 function snapshot() {
   const ledger = readLedger();
   const tasks = (ledger.tasks ?? []).map((task) => ({
@@ -85,10 +106,11 @@ function snapshot() {
         "RETRYING",
       ].includes(task.status),
     ),
-    blocked: tasks.filter(
-      (task) =>
-        task.status.includes("BLOCKED") || (task.blockers?.length ?? 0) > 0,
-    ),
+    // "blocked" is a status, not every historical note that ever used the
+    // blockers field. Keep actionable non-blocked notes separate so the command
+    // center does not turn completed history into owner decisions.
+    blocked: tasks.filter((task) => isBlockedTaskStatus(task.status)),
+    attention: tasks.filter((task) => hasActionableBlocker(task)),
     current_state: fs.existsSync(CURRENT_STATE_PATH)
       ? fs.readFileSync(CURRENT_STATE_PATH, "utf8")
       : "",

@@ -3,7 +3,11 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
-import { admittedTenantProcedure, router } from "../_core/trpc";
+import {
+  admittedTenantProcedure,
+  router,
+  tenantProcedure,
+} from "../_core/trpc";
 import { getDb } from "../db";
 import {
   createPresignedUpload,
@@ -11,6 +15,7 @@ import {
   verifyStoredObject,
 } from "../storage";
 import { hrbVisionAnalysis } from "../_core/visionProvider";
+import { assertUserConsent } from "../_core/legalDataAdmission";
 
 const TARGET_TYPES = [
   "factory",
@@ -34,11 +39,7 @@ type CaptureSlot = {
   required: boolean;
 };
 
-const SAFE_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
+const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
 function planFor(targetType: TargetType): CaptureSlot[] {
   const common: CaptureSlot[] = [
@@ -85,8 +86,7 @@ function planFor(targetType: TargetType): CaptureSlot[] {
       {
         key: "finished_goods",
         labelAr: "المنتج النهائي والتخزين",
-        instructionAr:
-          "صوّر المخزون النهائي ومنطقة التعبئة أو التجهيز للشحن.",
+        instructionAr: "صوّر المخزون النهائي ومنطقة التعبئة أو التجهيز للشحن.",
         required: true,
       },
       {
@@ -112,43 +112,37 @@ function planFor(targetType: TargetType): CaptureSlot[] {
       {
         key: "aisles",
         labelAr: "الممرات والأرفف",
-        instructionAr:
-          "صوّر الممرات الرئيسية والأرفف من زاوية واسعة.",
+        instructionAr: "صوّر الممرات الرئيسية والأرفف من زاوية واسعة.",
         required: true,
       },
       {
         key: "receiving",
         labelAr: "منطقة الاستلام",
-        instructionAr:
-          "صوّر بوابة ومنطقة استلام البضائع ومسار دخولها.",
+        instructionAr: "صوّر بوابة ومنطقة استلام البضائع ومسار دخولها.",
         required: true,
       },
       {
         key: "dispatch",
         labelAr: "منطقة التجهيز والشحن",
-        instructionAr:
-          "صوّر منطقة التجهيز والتسليم أو التحميل.",
+        instructionAr: "صوّر منطقة التجهيز والتسليم أو التحميل.",
         required: true,
       },
       {
         key: "inventory",
         labelAr: "المخزون",
-        instructionAr:
-          "صوّر نموذجًا واضحًا من المخزون وترتيب مواقع التخزين.",
+        instructionAr: "صوّر نموذجًا واضحًا من المخزون وترتيب مواقع التخزين.",
         required: true,
       },
       {
         key: "safety_utilities",
         labelAr: "السلامة والخدمات",
-        instructionAr:
-          "صوّر مخارج الطوارئ والطفايات والكهرباء والخدمات.",
+        instructionAr: "صوّر مخارج الطوارئ والطفايات والكهرباء والخدمات.",
         required: true,
       },
       {
         key: "cameras_network",
         labelAr: "الكاميرات والشبكة",
-        instructionAr:
-          "صوّر كاميرات المراقبة والمسجل ومعدات الشبكة.",
+        instructionAr: "صوّر كاميرات المراقبة والمسجل ومعدات الشبكة.",
         required: true,
       },
     ];
@@ -167,36 +161,31 @@ function planFor(targetType: TargetType): CaptureSlot[] {
       {
         key: "crop_closeup",
         labelAr: "حالة المحصول",
-        instructionAr:
-          "التقط صورة قريبة واضحة للنباتات والتربة.",
+        instructionAr: "التقط صورة قريبة واضحة للنباتات والتربة.",
         required: true,
       },
       {
         key: "irrigation",
         labelAr: "نظام الري",
-        instructionAr:
-          "صوّر المحور أو المضخة أو خطوط الري ومصدر المياه.",
+        instructionAr: "صوّر المحور أو المضخة أو خطوط الري ومصدر المياه.",
         required: true,
       },
       {
         key: "equipment",
         labelAr: "المعدات",
-        instructionAr:
-          "صوّر المعدات والآليات المستخدمة في الموقع.",
+        instructionAr: "صوّر المعدات والآليات المستخدمة في الموقع.",
         required: true,
       },
       {
         key: "storage",
         labelAr: "المستودع والمدخلات",
-        instructionAr:
-          "صوّر الأسمدة أو المستلزمات أو مناطق التخزين إن وجدت.",
+        instructionAr: "صوّر الأسمدة أو المستلزمات أو مناطق التخزين إن وجدت.",
         required: true,
       },
       {
         key: "utilities",
         labelAr: "الكهرباء والخدمات",
-        instructionAr:
-          "صوّر الكهرباء والمولدات والخدمات الأساسية.",
+        instructionAr: "صوّر الكهرباء والمولدات والخدمات الأساسية.",
         required: true,
       },
     ];
@@ -207,43 +196,37 @@ function planFor(targetType: TargetType): CaptureSlot[] {
     {
       key: "left_view",
       labelAr: "الجهة اليسرى",
-      instructionAr:
-        "صوّر الجهة اليسرى للموقع كاملة من زاوية واسعة.",
+      instructionAr: "صوّر الجهة اليسرى للموقع كاملة من زاوية واسعة.",
       required: true,
     },
     {
       key: "right_view",
       labelAr: "الجهة اليمنى",
-      instructionAr:
-        "صوّر الجهة اليمنى للموقع كاملة من زاوية واسعة.",
+      instructionAr: "صوّر الجهة اليمنى للموقع كاملة من زاوية واسعة.",
       required: true,
     },
     {
       key: "critical_assets",
       labelAr: "الأصول والمعدات",
-      instructionAr:
-        "صوّر أهم المعدات أو الأصول التشغيلية في الموقع.",
+      instructionAr: "صوّر أهم المعدات أو الأصول التشغيلية في الموقع.",
       required: true,
     },
     {
       key: "storage",
       labelAr: "التخزين والمخزون",
-      instructionAr:
-        "صوّر مناطق التخزين والمخزون الرئيسية.",
+      instructionAr: "صوّر مناطق التخزين والمخزون الرئيسية.",
       required: true,
     },
     {
       key: "safety_utilities",
       labelAr: "السلامة والخدمات",
-      instructionAr:
-        "صوّر مخارج الطوارئ والكهرباء ومعدات السلامة.",
+      instructionAr: "صوّر مخارج الطوارئ والكهرباء ومعدات السلامة.",
       required: true,
     },
     {
       key: "cameras_network",
       labelAr: "الكاميرات والشبكة",
-      instructionAr:
-        "صوّر كاميرات المراقبة ومعدات الشبكة والمسجل إن وجدت.",
+      instructionAr: "صوّر كاميرات المراقبة ومعدات الشبكة والمسجل إن وجدت.",
       required: true,
     },
   ];
@@ -286,9 +269,7 @@ function parseAnalysis(text: string): Record<string, unknown> {
   };
 }
 
-function confidenceFrom(
-  analysis: Record<string, unknown>,
-): number | null {
+function confidenceFrom(analysis: Record<string, unknown>): number | null {
   const raw = Number(analysis.confidence);
 
   if (!Number.isFinite(raw)) return null;
@@ -297,13 +278,74 @@ function confidenceFrom(
 }
 
 export const smartCaptureRouter = router({
+  readiness: tenantProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const provider = await db.execute(sql`
+      SELECT id
+      FROM ai_providers
+      WHERE tenant_id = ${ctx.tenantId}
+        AND provider_type = 'openai'
+        AND is_active = true
+        AND api_key_encrypted IS NOT NULL
+      ORDER BY is_default DESC, id ASC
+      LIMIT 1
+    `);
+    const storageKeys = [
+      "HRB_S3_ENDPOINT",
+      "HRB_S3_BUCKET",
+      "HRB_S3_REGION",
+      "HRB_S3_ACCESS_KEY_ID",
+      "HRB_S3_SECRET_ACCESS_KEY",
+    ] as const;
+    const missingStorage = storageKeys.filter(
+      key => !String(process.env[key] ?? "").trim()
+    );
+    const externalProcessingEnabled =
+      process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true";
+    const visionProviderConfigured = provider.rows.length > 0;
+    return {
+      storageConfigured: missingStorage.length === 0,
+      missingStorage,
+      externalProcessingEnabled,
+      visionProviderConfigured,
+      readyForCapture:
+        missingStorage.length === 0 &&
+        externalProcessingEnabled &&
+        visionProviderConfigured,
+    };
+  }),
+
+  latest: admittedTenantProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const result = await db.execute(sql`
+      SELECT session_id, title, target_type, status, completion_percent,
+             readiness_percent, created_at, updated_at
+      FROM smart_capture_sessions
+      WHERE tenant_id = ${ctx.tenantId}
+      ORDER BY created_at DESC
+      LIMIT 1
+    `);
+    const row = result.rows[0] as Record<string, any> | undefined;
+    if (!row) return null;
+    return {
+      sessionId: String(row.session_id),
+      title: String(row.title),
+      targetType: String(row.target_type),
+      status: String(row.status),
+      completionPercent: Number(row.completion_percent ?? 0),
+      readinessPercent: Number(row.readiness_percent ?? 0),
+      createdAt: row.created_at,
+      updatedAt: row.updated_at,
+    };
+  }),
+
   start: admittedTenantProcedure
     .input(
       z.object({
         title: z.string().trim().min(2).max(200),
         targetType: z.enum(TARGET_TYPES),
         siteRef: z.string().trim().max(160).optional(),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -311,7 +353,7 @@ export const smartCaptureRouter = router({
       const plan = planFor(input.targetType);
       const planJson = JSON.stringify(plan);
 
-      await db.transaction(async (tx) => {
+      await db.transaction(async tx => {
         await tx.execute(sql`
           INSERT INTO smart_capture_sessions (
             session_id,
@@ -334,7 +376,7 @@ export const smartCaptureRouter = router({
             ${input.targetType},
             'IN_PROGRESS',
             ${planJson}::jsonb,
-            ${plan.filter((item) => item.required).length},
+            ${plan.filter(item => item.required).length},
             0,
             0,
             ${Number(ctx.user.id)}
@@ -371,7 +413,7 @@ export const smartCaptureRouter = router({
 
       return {
         sessionId,
-        requiredCount: plan.filter((item) => item.required).length,
+        requiredCount: plan.filter(item => item.required).length,
         completionPercent: 0,
         plan,
       };
@@ -381,7 +423,7 @@ export const smartCaptureRouter = router({
     .input(
       z.object({
         sessionId: z.string().uuid(),
-      }),
+      })
     )
     .query(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -394,9 +436,7 @@ export const smartCaptureRouter = router({
         LIMIT 1
       `);
 
-      const session = sessionResult.rows[0] as
-        | Record<string, any>
-        | undefined;
+      const session = sessionResult.rows[0] as Record<string, any> | undefined;
 
       if (!session) {
         throw new TRPCError({
@@ -466,17 +506,13 @@ export const smartCaptureRouter = router({
       z.object({
         sessionId: z.string().uuid(),
         slotKey: z.string().min(1).max(64),
-        contentType: z.enum([
-          "image/jpeg",
-          "image/png",
-          "image/webp",
-        ]),
+        contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
         contentLength: z
           .number()
           .int()
           .positive()
           .max(8 * 1024 * 1024),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -545,14 +581,13 @@ export const smartCaptureRouter = router({
         sessionId: z.string().uuid(),
         slotKey: z.string().min(1).max(64),
         storageKey: z.string().min(1).max(500),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
 
       const expectedPrefix =
-        `tenants/${ctx.tenantId}/smart-capture/` +
-        `${input.sessionId}/`;
+        `tenants/${ctx.tenantId}/smart-capture/` + `${input.sessionId}/`;
 
       if (
         !input.storageKey.startsWith(expectedPrefix) ||
@@ -576,9 +611,7 @@ export const smartCaptureRouter = router({
         LIMIT 1
       `);
 
-      const item = itemResult.rows[0] as
-        | Record<string, any>
-        | undefined;
+      const item = itemResult.rows[0] as Record<string, any> | undefined;
 
       if (!item || item.storage_key !== input.storageKey) {
         throw new TRPCError({
@@ -649,9 +682,7 @@ export const smartCaptureRouter = router({
           : 0;
 
       const status =
-        completionPercent >= 100
-          ? "READY_FOR_ANALYSIS"
-          : "IN_PROGRESS";
+        completionPercent >= 100 ? "READY_FOR_ANALYSIS" : "IN_PROGRESS";
 
       await db.execute(sql`
         UPDATE smart_capture_sessions
@@ -678,10 +709,15 @@ export const smartCaptureRouter = router({
       z.object({
         sessionId: z.string().uuid(),
         externalProcessingApproved: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
+      await assertUserConsent(
+        ctx.tenantId,
+        Number(ctx.user.id),
+        "ai_external_processing"
+      );
 
       const sessionResult = await db.execute(sql`
         SELECT
@@ -694,9 +730,7 @@ export const smartCaptureRouter = router({
         LIMIT 1
       `);
 
-      const session = sessionResult.rows[0] as
-        | Record<string, any>
-        | undefined;
+      const session = sessionResult.rows[0] as Record<string, any> | undefined;
 
       if (!session) {
         throw new TRPCError({
@@ -754,9 +788,7 @@ export const smartCaptureRouter = router({
           images.push({
             label: String(row.label_ar),
             mimeType: row.content_type as
-              | "image/jpeg"
-              | "image/png"
-              | "image/webp",
+              "image/jpeg" | "image/png" | "image/webp",
             base64: buffer.toString("base64"),
           });
         }
@@ -764,8 +796,7 @@ export const smartCaptureRouter = router({
         const result = await hrbVisionAnalysis({
           tenantId: ctx.tenantId,
           userId: String(ctx.user.id),
-          externalProcessingApproved:
-            input.externalProcessingApproved,
+          externalProcessingApproved: input.externalProcessingApproved,
           images,
           prompt: `
 أنت محرك HRB Smart Capture لتحليل المواقع التشغيلية.
@@ -880,9 +911,7 @@ ${session.target_type}
 
         console.error(
           "[HRB Smart Capture] analysis failed:",
-          error instanceof Error
-            ? error.message
-            : "UNKNOWN_ERROR",
+          error instanceof Error ? error.message : "UNKNOWN_ERROR"
         );
 
         throw new TRPCError({

@@ -433,7 +433,9 @@ function ZonePanel({
 export default function SmartCapturePage() {
   const { user } = useAuth();
   const sessionKey = user ? "hrb-smart-capture-session:" + user.tenantId + ":" + user.id : null;
+  const readiness = trpc.tenantAdvisor.status.useQuery(undefined, { retry: 1, refetchInterval: 20_000 });
   const firstPhoto = useRef<HTMLInputElement>(null);
+  const libraryPhoto = useRef<HTMLInputElement>(null);
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [title, setTitle] = useState("");
@@ -573,6 +575,11 @@ export default function SmartCapturePage() {
           </div>
         </div>
         <div className="space-y-5 rounded-2xl border p-5">
+          <div role="status" className="rounded-xl border p-4 text-sm">
+            {readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "التصوير ظاهر للعميل لكنه لن يرفع صوراً حقيقية قبل اكتمال الجاهزية"}
+            {readiness.data && !readiness.data.capture.storageConfigured && <p className="mt-2">تخزين الصور الآمن غير مفعّل على الخادم. يلزم إكمال تهيئته قبل بدء الجولة.</p>}
+            {readiness.data && !readiness.data.admission.allowed && <a className="mt-2 block underline" href="/activation">إكمال تفعيل المؤسسة</a>}
+          </div>
           <div>
             <label className="mb-2 block text-sm font-medium">اسم الموقع</label>
             <input
@@ -598,7 +605,7 @@ export default function SmartCapturePage() {
           </div>
           <button
             type="button"
-            disabled={title.trim().length < 2 || start.isPending || starting || !user}
+            disabled={title.trim().length < 2 || start.isPending || starting || !user || !readiness.data?.capture.startAllowed}
             onClick={() => { setStartError(null); firstPhoto.current?.click(); }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
           >
@@ -607,10 +614,28 @@ export default function SmartCapturePage() {
             ) : (
               <Camera className="h-5 w-5" />
             )}
-            بدء المسح الذكي
+            فتح الكاميرا وبدء المسح
           </button>
+          <button type="button" disabled={title.trim().length < 2 || starting || start.isPending || !readiness.data?.capture.startAllowed}
+            onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
           <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. بعد التقاطها تُنشأ الجولة وتُرفع الصورة.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              event.currentTarget.value = "";
+              if (!file || starting) return;
+              if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 8 * 1024 * 1024) {
+                setStartError("اختر صورة JPEG أو PNG أو WEBP لا تتجاوز 8MB."); return;
+              }
+              setStarting(true); setStartError(null);
+              try {
+                await beginCapture(file,
+                  () => start.mutateAsync({ title: title.trim(), targetType }),
+                  (slotKey, createdId) => uploadBaseline(slotKey, file, createdId));
+              } catch (error) { setStartError(smartCaptureErrorMessage(error)); }
+              finally { setStarting(false); }
+            }} />
+          <input ref={libraryPhoto} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];
               event.currentTarget.value = "";

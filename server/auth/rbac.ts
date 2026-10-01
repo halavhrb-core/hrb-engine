@@ -129,6 +129,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/modules": "dashboard",
   "/workspace": "dashboard",
   "/smart-capture": "dashboard",
+  "/advisor": "dashboard",
   "/support": "dashboard",
   "/tasks": "dashboard",
   "/command": "admin",

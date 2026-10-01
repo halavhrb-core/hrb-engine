@@ -13,7 +13,7 @@ export default function OperationalActions({ automation = false }: { automation?
   const [advanced, setAdvanced] = useState(false);
   const [search, setSearch] = useState("");
   const config = modules.data;
-  const context = { enabledModules: config?.enabledModules ?? [], permissions: config?.access.permissions ?? [], role: config?.access.role, isPlatformOwner: config?.access.isPlatformOwner === true };
+  const context = { activityTemplate: config?.activityTemplate, enabledModules: config?.enabledModules ?? [], permissions: config?.access.permissions ?? [], role: config?.access.role, isPlatformOwner: config?.access.isPlatformOwner === true };
   const destinations = workspaceDestinations(context);
   const primary = primaryDestinations(context);
   const tasks = useQuery({

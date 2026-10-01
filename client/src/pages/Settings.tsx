@@ -110,7 +110,7 @@ export default function Settings() {
   }, [prefs?.theme]);
 
   const save = (patch: Parameters<typeof updateExperience.mutate>[0]) => updateExperience.mutate(patch);
-  const workspaces = (account.data?.workspaces ?? []) as any[];
+  const workspaces = ((account.data?.workspaces ?? []) as any[]).filter(item => item.tenant_id === modules.data?.tenant.id);
   const devices = (account.data?.devices ?? []) as any[];
   const guestWorkspaces = workspaces.filter(item => String(item.tenant_role ?? "").toLowerCase().includes("guest"));
   const ownWorkspaces = workspaces.filter(item => !guestWorkspaces.includes(item));
@@ -142,7 +142,6 @@ export default function Settings() {
 
         <Section title="مساحات العمل">
           <Row icon={Building2} title={`مساحاتك (${ownWorkspaces.length})`} description={ownWorkspaces.length ? ownWorkspaces.map(item => `${item.tenant_name} · ${item.tenant_role}`).join("، ") : "لا توجد عضوية مساحة عمل مثبتة"} onClick={() => navigate("/workspace")} />
-          <Row icon={UserRound} title={`مساحات ضيف (${guestWorkspaces.length})`} description={guestWorkspaces.length ? guestWorkspaces.map(item => item.tenant_name).join("، ") : "لا توجد عضويات ضيف"} />
         </Section>
 
         <Section title="المظهر واللغة والإشعارات">
@@ -161,7 +160,7 @@ export default function Settings() {
         </Section>
 
         <Section title="أدوات HRB">
-          <Row icon={Network} title="ربط بيانات المالك" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
+          <Row icon={Network} title="ربط بيانات المؤسسة" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
           {platformOwner && <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />}
           <Row icon={PlugZap} title="مركز الربط والتكامل" description="حالة الاتصال والتفويض والفحص الحقيقي لكل خدمة" onClick={() => navigate("/integrations")} />
           <Row icon={Network} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />
@@ -184,7 +183,7 @@ export default function Settings() {
         <section className="grid gap-5 lg:grid-cols-2">
           <article className="rounded-2xl border border-border bg-card p-5 shadow-sm"><div className="flex items-start gap-3"><Building2 className="mt-0.5 h-6 w-6 text-blue-600"/><div><h2 className="font-bold">رحلة تفعيل المنشأة</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">التجربة وقوالب الأدوار وربط المصادر تبقى مقيدة بالمؤسسة الحالية.</p></div></div><div className="mt-4 rounded-xl bg-muted/40 p-3 text-sm">الحالة: <b>{String(journey.data?.journey?.activation_status ?? "EXPLORATION")}</b></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/activation")} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">فتح التفعيل</button><button type="button" onClick={() => navigate("/onboarding/data")} className="rounded-xl border border-border px-4 py-2 text-sm font-bold">إدخال أو نقل البيانات</button><button type="button" onClick={() => navigate("/owner/connect-source")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">ربط مصدر</button></div></article>
           <article className={`rounded-2xl border p-5 shadow-sm ${allowed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}><div className="flex items-start gap-3"><ShieldCheck className={`mt-0.5 h-6 w-6 ${allowed ? "text-emerald-700" : "text-amber-700"}`}/><div><h2 className="font-bold">بوابة القبول النظامي للبيانات</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{allowed ? "مفتوحة للمسارات التي اجتازت شروطها." : "مقفلة حتى تكتمل متطلبات التحقق والخصوصية والعزل والإقامة والاشتراك."}</p></div></div>{!allowed && admission.data?.reasonCodes.length ? <div className="mt-4 flex flex-wrap gap-2">{admission.data.reasonCodes.map(reason => <span key={reason} className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-xs text-amber-900">{reason}</span>)}</div> : null}</article>
-          <article className="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-6 w-6 text-slate-600"/><div><h2 className="font-bold">التكاملات والمصادر</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">كل مصدر يبدأ بالقراءة فقط ثم لقطة خام وخريطة وتجربة جافة ومراجعة وتسوية. لا اعتماد مخزن في المتصفح.</p></div></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/owner/operational-events")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">الكاشير والكاميرات والحساسات</button><button type="button" onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold">كتالوج خدمات المالك</button></div></article>
+          <article className="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-6 w-6 text-slate-600"/><div><h2 className="font-bold">التكاملات والمصادر</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">كل مصدر يبدأ بالقراءة فقط ثم لقطة خام وخريطة وتجربة جافة ومراجعة وتسوية. لا اعتماد مخزن في المتصفح.</p></div></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/owner/operational-events")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">الكاشير والكاميرات والحساسات</button><button type="button" onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold">كتالوج مصادر المؤسسة</button></div></article>
         </section>
       </>}
     </main>

@@ -12,6 +12,7 @@ import {
 } from "../storage";
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { hrbChatCompletion } from "../_core/aiProviderAdapter";
+import { assertUserConsent } from "../_core/legalDataAdmission";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -111,8 +112,7 @@ function taskPlan(zone: { zoneType: string; indoor: boolean }): TaskSpec[] {
           key: "floor",
           category: "FLOOR",
           labelAr: "الأرضية ومسار الحركة",
-          instructionAr:
-            "صوّر الأرضية ومسارات الحركة والعوائق وممرات التشغيل.",
+          instructionAr: "صوّر الأرضية ومسارات الحركة والعوائق وممرات التشغيل.",
         },
         {
           key: "access",
@@ -222,7 +222,7 @@ async function insertTasks(
   tenantId: string,
   sessionId: string,
   zoneId: string,
-  zone: { zoneType: string; indoor: boolean },
+  zone: { zoneType: string; indoor: boolean }
 ) {
   const tasks = taskPlan(zone);
   for (const task of tasks) {
@@ -242,7 +242,7 @@ async function insertTasks(
 
 async function refreshReadiness(
   tenantId: string,
-  sessionId: string,
+  sessionId: string
 ): Promise<{
   structurePercent: number;
   coveragePercent: number;
@@ -310,11 +310,11 @@ async function refreshReadiness(
 
   const readinessPercent =
     Math.round(
-      (structurePercent * 0.10 +
-        coveragePercent * 0.40 +
+      (structurePercent * 0.1 +
+        coveragePercent * 0.4 +
         measurementPercent * 0.25 +
         auditPercent * 0.25) *
-        100,
+        100
     ) / 100;
 
   await db.execute(sql`
@@ -343,11 +343,7 @@ async function refreshReadiness(
   };
 }
 
-async function zoneImages(
-  tenantId: string,
-  sessionId: string,
-  zoneId: string,
-) {
+async function zoneImages(tenantId: string, sessionId: string, zoneId: string) {
   const db = await requireDb();
   const result = await db.execute(sql`
     SELECT label_ar, storage_key, content_type
@@ -385,7 +381,7 @@ function asArray(value: unknown): any[] {
 }
 
 async function runVisionAnalysis(
-  input: Parameters<typeof hrbVisionAnalysis>[0],
+  input: Parameters<typeof hrbVisionAnalysis>[0]
 ) {
   try {
     return await hrbVisionAnalysis(input);
@@ -419,10 +415,15 @@ export const smartCaptureSpatialRouter = router({
       z.object({
         sessionId: z.string().uuid(),
         externalProcessingApproved: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
+      await assertUserConsent(
+        ctx.tenantId,
+        Number(ctx.user.id),
+        "ai_external_processing"
+      );
       const sessionResult = await db.execute(sql`
         SELECT title, target_type, structure_confirmed
         FROM smart_capture_sessions
@@ -432,10 +433,16 @@ export const smartCaptureSpatialRouter = router({
       `);
       const session = sessionResult.rows[0] as any;
       if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "SMART_CAPTURE_SESSION_NOT_FOUND" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "SMART_CAPTURE_SESSION_NOT_FOUND",
+        });
       }
       if (session.structure_confirmed) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "SMART_CAPTURE_STRUCTURE_ALREADY_CONFIRMED" });
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_STRUCTURE_ALREADY_CONFIRMED",
+        });
       }
 
       const baseline = await db.execute(sql`
@@ -458,9 +465,14 @@ export const smartCaptureSpatialRouter = router({
           AND session_id = ${input.sessionId}::uuid
       `);
       const rc = requiredCount.rows[0] as any;
-      if (Number(rc?.required_count ?? 0) === 0 ||
-          Number(rc?.captured_count ?? 0) < Number(rc?.required_count ?? 0)) {
-        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "SMART_CAPTURE_BASELINE_INCOMPLETE" });
+      if (
+        Number(rc?.required_count ?? 0) === 0 ||
+        Number(rc?.captured_count ?? 0) < Number(rc?.required_count ?? 0)
+      ) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_BASELINE_INCOMPLETE",
+        });
       }
 
       const images = [];
@@ -468,7 +480,8 @@ export const smartCaptureSpatialRouter = router({
         const buffer = await getStoredObjectBuffer(row.storage_key);
         images.push({
           label: String(row.label_ar),
-          mimeType: row.content_type as "image/jpeg" | "image/png" | "image/webp",
+          mimeType: row.content_type as
+            "image/jpeg" | "image/png" | "image/webp",
           base64: buffer.toString("base64"),
         });
       }
@@ -518,7 +531,9 @@ export const smartCaptureSpatialRouter = router({
 
       const parsed = parseJsonObject(result.text);
       if (parsed.baseline_sufficient === false) {
-        const issue = String(parsed.baseline_issue_ar ?? "لقطات الاكتشاف غير كافية").slice(0, 240);
+        const issue = String(
+          parsed.baseline_issue_ar ?? "لقطات الاكتشاف غير كافية"
+        ).slice(0, 240);
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: `SMART_CAPTURE_BASELINE_INSUFFICIENT:${issue}`,
@@ -537,7 +552,9 @@ export const smartCaptureSpatialRouter = router({
             nameAr: nameAr.slice(0, 200),
             zoneType: String(zone?.zone_type ?? "other").slice(0, 40),
             indoor: zone?.indoor !== false,
-            criticality: ["LOW", "NORMAL", "HIGH", "CRITICAL"].includes(zone?.criticality)
+            criticality: ["LOW", "NORMAL", "HIGH", "CRITICAL"].includes(
+              zone?.criticality
+            )
               ? zone.criticality
               : "NORMAL",
             requiresDimensions: zone?.requires_dimensions !== false,
@@ -552,7 +569,7 @@ export const smartCaptureSpatialRouter = router({
         });
       }
 
-      await db.transaction(async (tx) => {
+      await db.transaction(async tx => {
         await tx.execute(sql`
           DELETE FROM smart_capture_zones
           WHERE tenant_id = ${ctx.tenantId}
@@ -580,7 +597,7 @@ export const smartCaptureSpatialRouter = router({
             discovery_report = ${JSON.stringify(parsed)}::jsonb,
             structure_confirmed = false,
             declared_zone_count = ${seeds.length},
-            declared_floor_count = ${new Set(seeds.map((z) => z.floorNo)).size},
+            declared_floor_count = ${new Set(seeds.map(z => z.floorNo)).size},
             structure_percent = 0,
             readiness_percent = 0,
             status = 'IN_PROGRESS',
@@ -608,13 +625,15 @@ export const smartCaptureSpatialRouter = router({
         zoneType: z.string().trim().min(2).max(40),
         indoor: z.boolean(),
         requiresDimensions: z.boolean().default(true),
-        criticality: z.enum(["LOW", "NORMAL", "HIGH", "CRITICAL"]).default("NORMAL"),
-      }),
+        criticality: z
+          .enum(["LOW", "NORMAL", "HIGH", "CRITICAL"])
+          .default("NORMAL"),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       const zoneId = crypto.randomUUID();
-      await db.transaction(async (tx) => {
+      await db.transaction(async tx => {
         await tx.execute(sql`
           INSERT INTO smart_capture_zones (
             zone_id, tenant_id, session_id, floor_no, zone_type, name_ar,
@@ -634,11 +653,16 @@ export const smartCaptureSpatialRouter = router({
             AND session_id = ${input.sessionId}::uuid
         `);
       });
-      return { zoneId, ...(await refreshReadiness(ctx.tenantId, input.sessionId)) };
+      return {
+        zoneId,
+        ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
+      };
     }),
 
   removeZone: admittedTenantProcedure
-    .input(z.object({ sessionId: z.string().uuid(), zoneId: z.string().uuid() }))
+    .input(
+      z.object({ sessionId: z.string().uuid(), zoneId: z.string().uuid() })
+    )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       await db.execute(sql`
@@ -653,7 +677,10 @@ export const smartCaptureSpatialRouter = router({
         WHERE tenant_id = ${ctx.tenantId}
           AND session_id = ${input.sessionId}::uuid
       `);
-      return { success: true, ...(await refreshReadiness(ctx.tenantId, input.sessionId)) };
+      return {
+        success: true,
+        ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
+      };
     }),
 
   confirmStructure: admittedTenantProcedure
@@ -663,7 +690,7 @@ export const smartCaptureSpatialRouter = router({
         floorCount: z.number().int().min(1).max(200),
         zoneCount: z.number().int().min(1).max(2000),
         attestedAllAreasVisited: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -700,7 +727,10 @@ export const smartCaptureSpatialRouter = router({
         WHERE tenant_id = ${ctx.tenantId}
           AND session_id = ${input.sessionId}::uuid
       `);
-      return { success: true, ...(await refreshReadiness(ctx.tenantId, input.sessionId)) };
+      return {
+        success: true,
+        ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
+      };
     }),
 
   saveMeasurements: admittedTenantProcedure
@@ -712,7 +742,7 @@ export const smartCaptureSpatialRouter = router({
         widthM: z.number().positive().max(100000),
         heightM: z.number().positive().max(1000).optional(),
         source: z.enum(["MANUAL", "LASER", "TAPE", "PLAN", "LIDAR", "AR"]),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
@@ -726,7 +756,10 @@ export const smartCaptureSpatialRouter = router({
       `);
       const row = zone.rows[0] as any;
       if (!row) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "SMART_CAPTURE_ZONE_NOT_FOUND" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "SMART_CAPTURE_ZONE_NOT_FOUND",
+        });
       }
       if (row.indoor && !input.heightM) {
         throw new TRPCError({
@@ -750,7 +783,10 @@ export const smartCaptureSpatialRouter = router({
           AND session_id = ${input.sessionId}::uuid
           AND zone_id = ${input.zoneId}::uuid
       `);
-      return { areaM2: area, ...(await refreshReadiness(ctx.tenantId, input.sessionId)) };
+      return {
+        areaM2: area,
+        ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
+      };
     }),
 
   presignTask: admittedTenantProcedure
@@ -760,13 +796,20 @@ export const smartCaptureSpatialRouter = router({
         zoneId: z.string().uuid(),
         taskId: z.string().uuid(),
         contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
-        contentLength: z.number().int().positive().max(8 * 1024 * 1024),
-      }),
+        contentLength: z
+          .number()
+          .int()
+          .positive()
+          .max(8 * 1024 * 1024),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       if (!SAFE_IMAGE_TYPES.has(input.contentType)) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "SMART_CAPTURE_UNSUPPORTED_IMAGE" });
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "SMART_CAPTURE_UNSUPPORTED_IMAGE",
+        });
       }
       const taskResult = await db.execute(sql`
         SELECT task_key
@@ -779,7 +822,10 @@ export const smartCaptureSpatialRouter = router({
       `);
       const task = taskResult.rows[0] as any;
       if (!task) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "SMART_CAPTURE_TASK_NOT_FOUND" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "SMART_CAPTURE_TASK_NOT_FOUND",
+        });
       }
       const ext =
         input.contentType === "image/png"
@@ -788,8 +834,7 @@ export const smartCaptureSpatialRouter = router({
             ? "webp"
             : "jpg";
       const result = await createPresignedUpload({
-        key:
-          `tenants/${ctx.tenantId}/smart-capture/${input.sessionId}/zones/${input.zoneId}/${task.task_key}.${ext}`,
+        key: `tenants/${ctx.tenantId}/smart-capture/${input.sessionId}/zones/${input.zoneId}/${task.task_key}.${ext}`,
         contentType: input.contentType,
       });
       await db.execute(sql`
@@ -819,14 +864,24 @@ export const smartCaptureSpatialRouter = router({
         taskId: z.string().uuid(),
         storageKey: z.string().min(1).max(500),
         externalProcessingApproved: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
-      const prefix =
-        `tenants/${ctx.tenantId}/smart-capture/${input.sessionId}/zones/${input.zoneId}/`;
-      if (!input.storageKey.startsWith(prefix) || input.storageKey.includes("..")) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "SMART_CAPTURE_INVALID_STORAGE_KEY" });
+      await assertUserConsent(
+        ctx.tenantId,
+        Number(ctx.user.id),
+        "ai_external_processing"
+      );
+      const prefix = `tenants/${ctx.tenantId}/smart-capture/${input.sessionId}/zones/${input.zoneId}/`;
+      if (
+        !input.storageKey.startsWith(prefix) ||
+        input.storageKey.includes("..")
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "SMART_CAPTURE_INVALID_STORAGE_KEY",
+        });
       }
 
       const taskResult = await db.execute(sql`
@@ -844,7 +899,10 @@ export const smartCaptureSpatialRouter = router({
       `);
       const task = taskResult.rows[0] as any;
       if (!task || task.storage_key !== input.storageKey) {
-        throw new TRPCError({ code: "FORBIDDEN", message: "SMART_CAPTURE_STORAGE_KEY_MISMATCH" });
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "SMART_CAPTURE_STORAGE_KEY_MISMATCH",
+        });
       }
 
       const verified = await verifyStoredObject({
@@ -854,7 +912,10 @@ export const smartCaptureSpatialRouter = router({
         sizeToleranceBytes: 1024,
       });
       const buffer = await getStoredObjectBuffer(input.storageKey);
-      const contentHash = crypto.createHash("sha256").update(buffer).digest("hex");
+      const contentHash = crypto
+        .createHash("sha256")
+        .update(buffer)
+        .digest("hex");
 
       const duplicate = await db.execute(sql`
         SELECT source
@@ -892,11 +953,14 @@ export const smartCaptureSpatialRouter = router({
         tenantId: ctx.tenantId,
         userId: String(ctx.user.id),
         externalProcessingApproved: input.externalProcessingApproved,
-        images: [{
-          label: String(task.label_ar),
-          mimeType: task.content_type as "image/jpeg" | "image/png" | "image/webp",
-          base64: buffer.toString("base64"),
-        }],
+        images: [
+          {
+            label: String(task.label_ar),
+            mimeType: task.content_type as
+              "image/jpeg" | "image/png" | "image/webp",
+            base64: buffer.toString("base64"),
+          },
+        ],
         prompt: `
 أنت بوابة جودة تصوير HRB Smart Spatial Capture.
 المنطقة: ${task.zone_name_ar}
@@ -915,9 +979,15 @@ export const smartCaptureSpatialRouter = router({
         `.trim(),
       });
       const quality = parseJsonObject(qualityResult.text);
-      const score = Math.max(0, Math.min(1, Number(quality.quality_score ?? 0)));
+      const score = Math.max(
+        0,
+        Math.min(1, Number(quality.quality_score ?? 0))
+      );
       const accepted = quality.accepted === true && score >= 0.6;
-      const reason = String(quality.reason_ar ?? (accepted ? "مقبولة" : "الصورة لا تحقق متطلبات المهمة")).slice(0, 1000);
+      const reason = String(
+        quality.reason_ar ??
+          (accepted ? "مقبولة" : "الصورة لا تحقق متطلبات المهمة")
+      ).slice(0, 1000);
 
       await db.execute(sql`
         UPDATE smart_capture_spatial_tasks
@@ -947,7 +1017,9 @@ export const smartCaptureSpatialRouter = router({
       const zp = zoneProgress.rows[0] as any;
       const pct =
         Number(zp?.required_count ?? 0) > 0
-          ? Math.round((Number(zp.captured_count) / Number(zp.required_count)) * 10000) / 100
+          ? Math.round(
+              (Number(zp.captured_count) / Number(zp.required_count)) * 10000
+            ) / 100
           : 0;
       await db.execute(sql`
         UPDATE smart_capture_zones
@@ -986,7 +1058,10 @@ export const smartCaptureSpatialRouter = router({
       `);
       const session = sessionResult.rows[0] as any;
       if (!session) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "SMART_CAPTURE_SESSION_NOT_FOUND" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "SMART_CAPTURE_SESSION_NOT_FOUND",
+        });
       }
       const zonesResult = await db.execute(sql`
         SELECT *
@@ -1059,7 +1134,8 @@ export const smartCaptureSpatialRouter = router({
           required: Boolean(t.required),
           status: t.status,
           qualityStatus: t.quality_status,
-          qualityScore: t.quality_score == null ? null : Number(t.quality_score),
+          qualityScore:
+            t.quality_score == null ? null : Number(t.quality_score),
           qualityReason: t.quality_reason,
           capturedAt: t.captured_at,
         })),
@@ -1081,10 +1157,15 @@ export const smartCaptureSpatialRouter = router({
         sessionId: z.string().uuid(),
         zoneId: z.string().uuid(),
         externalProcessingApproved: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
+      await assertUserConsent(
+        ctx.tenantId,
+        Number(ctx.user.id),
+        "ai_external_processing"
+      );
       const zoneResult = await db.execute(sql`
         SELECT *
         FROM smart_capture_zones
@@ -1095,7 +1176,10 @@ export const smartCaptureSpatialRouter = router({
       `);
       const zone = zoneResult.rows[0] as any;
       if (!zone) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "SMART_CAPTURE_ZONE_NOT_FOUND" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "SMART_CAPTURE_ZONE_NOT_FOUND",
+        });
       }
 
       const taskState = await db.execute(sql`
@@ -1110,8 +1194,10 @@ export const smartCaptureSpatialRouter = router({
           AND zone_id = ${input.zoneId}::uuid
       `);
       const ts = taskState.rows[0] as any;
-      if (Number(ts?.required_count ?? 0) === 0 ||
-          Number(ts?.completed_count ?? 0) < Number(ts?.required_count ?? 0)) {
+      if (
+        Number(ts?.required_count ?? 0) === 0 ||
+        Number(ts?.completed_count ?? 0) < Number(ts?.required_count ?? 0)
+      ) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: "SMART_CAPTURE_ZONE_TASKS_INCOMPLETE",
@@ -1130,7 +1216,11 @@ export const smartCaptureSpatialRouter = router({
         });
       }
 
-      const images = await zoneImages(ctx.tenantId, input.sessionId, input.zoneId);
+      const images = await zoneImages(
+        ctx.tenantId,
+        input.sessionId,
+        input.zoneId
+      );
       if (!images.length) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
@@ -1180,18 +1270,35 @@ export const smartCaptureSpatialRouter = router({
       const complete = auditReport.complete === true && missing.length === 0;
       const nextRound = Math.min(5, Number(zone.audit_round ?? 0) + 1);
       const allowedCategories = new Set([
-        "OVERVIEW", "BOUNDARY", "CEILING", "FLOOR", "ACCESS", "CAMERA",
-        "ASSET", "INVENTORY", "SAFETY", "UTILITY", "PROCESS", "IRRIGATION",
+        "OVERVIEW",
+        "BOUNDARY",
+        "CEILING",
+        "FLOOR",
+        "ACCESS",
+        "CAMERA",
+        "ASSET",
+        "INVENTORY",
+        "SAFETY",
+        "UTILITY",
+        "PROCESS",
+        "IRRIGATION",
       ]);
 
-      await db.transaction(async (tx) => {
+      await db.transaction(async tx => {
         if (!complete) {
           for (let i = 0; i < missing.length; i += 1) {
             const m = missing[i] ?? {};
             const rawCategory = String(m.category ?? "OVERVIEW").toUpperCase();
-            const category = allowedCategories.has(rawCategory) ? rawCategory : "OVERVIEW";
-            const label = String(m.label_ar ?? `لقطة متابعة ${i + 1}`).slice(0, 220);
-            const instruction = String(m.instruction_ar ?? "صوّر الجزء الناقص بوضوح ومن زاوية واسعة.").slice(0, 800);
+            const category = allowedCategories.has(rawCategory)
+              ? rawCategory
+              : "OVERVIEW";
+            const label = String(m.label_ar ?? `لقطة متابعة ${i + 1}`).slice(
+              0,
+              220
+            );
+            const instruction = String(
+              m.instruction_ar ?? "صوّر الجزء الناقص بوضوح ومن زاوية واسعة."
+            ).slice(0, 800);
             const key = `audit_${nextRound}_${i + 1}_${crypto.randomUUID().slice(0, 8)}`;
             await tx.execute(sql`
               INSERT INTO smart_capture_spatial_tasks (
@@ -1231,7 +1338,10 @@ export const smartCaptureSpatialRouter = router({
         auditRound: nextRound,
         followUpTasksAdded: complete ? 0 : missing.length,
         summaryAr: String(auditReport.summary_ar ?? ""),
-        coverageScore: Math.max(0, Math.min(1, Number(auditReport.coverage_score ?? 0))),
+        coverageScore: Math.max(
+          0,
+          Math.min(1, Number(auditReport.coverage_score ?? 0))
+        ),
         ...readiness,
       };
     }),
@@ -1241,10 +1351,15 @@ export const smartCaptureSpatialRouter = router({
       z.object({
         sessionId: z.string().uuid(),
         externalProcessingApproved: z.literal(true),
-      }),
+      })
     )
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
+      await assertUserConsent(
+        ctx.tenantId,
+        Number(ctx.user.id),
+        "ai_external_processing"
+      );
       const readiness = await refreshReadiness(ctx.tenantId, input.sessionId);
       if (readiness.readinessPercent < 100) {
         throw new TRPCError({
@@ -1276,7 +1391,11 @@ export const smartCaptureSpatialRouter = router({
 
       try {
         for (const zone of zones) {
-          const images = await zoneImages(ctx.tenantId, input.sessionId, zone.zone_id);
+          const images = await zoneImages(
+            ctx.tenantId,
+            input.sessionId,
+            zone.zone_id
+          );
           const result = await runVisionAnalysis({
             tenantId: ctx.tenantId,
             userId: String(ctx.user.id),
@@ -1376,7 +1495,9 @@ export const smartCaptureSpatialRouter = router({
             `);
           }
           for (const blind of asArray(report.blind_spots)) {
-            const level = ["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(blind?.risk_level)
+            const level = ["LOW", "MEDIUM", "HIGH", "CRITICAL"].includes(
+              blind?.risk_level
+            )
               ? blind.risk_level
               : "MEDIUM";
             await db.execute(sql`
@@ -1396,38 +1517,55 @@ export const smartCaptureSpatialRouter = router({
 
         const cameraVisible = zoneReports.reduce(
           (sum, r) => sum + asArray(r.cameras_visible).length,
-          0,
+          0
         );
-        const blindSpots = zoneReports.flatMap((r) =>
-          asArray(r.blind_spots).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const blindSpots = zoneReports.flatMap(r =>
+          asArray(r.blind_spots).map(x => ({ zone: r.zoneNameAr, ...x }))
         );
         const recCameraRaw = zoneReports.reduce(
-          (sum, r) => sum + Math.max(0, Number(r.recommended_camera_count ?? 0)),
-          0,
+          (sum, r) =>
+            sum + Math.max(0, Number(r.recommended_camera_count ?? 0)),
+          0
         );
-        const assets = zoneReports.flatMap((r) =>
-          asArray(r.assets).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const assets = zoneReports.flatMap(r =>
+          asArray(r.assets).map(x => ({ zone: r.zoneNameAr, ...x }))
         );
-        const inventory = zoneReports.flatMap((r) =>
-          asArray(r.inventory_estimates).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const inventory = zoneReports.flatMap(r =>
+          asArray(r.inventory_estimates).map(x => ({
+            zone: r.zoneNameAr,
+            ...x,
+          }))
         );
-        const peopleByZone = zoneReports.map((r) => ({
+        const peopleByZone = zoneReports.map(r => ({
           zone: r.zoneNameAr,
           ...(r.visible_people_estimate ?? {}),
         }));
-        const lossRisks = zoneReports.flatMap((r) =>
-          asArray(r.loss_prevention_risks).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const lossRisks = zoneReports.flatMap(r =>
+          asArray(r.loss_prevention_risks).map(x => ({
+            zone: r.zoneNameAr,
+            ...x,
+          }))
         );
-        const safety = zoneReports.flatMap((r) =>
-          asArray(r.safety_findings).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const safety = zoneReports.flatMap(r =>
+          asArray(r.safety_findings).map(x => ({ zone: r.zoneNameAr, ...x }))
         );
-        const actions = zoneReports.flatMap((r) =>
-          asArray(r.management_actions).map((x) => ({ zone: r.zoneNameAr, ...x })),
+        const actions = zoneReports.flatMap(r =>
+          asArray(r.management_actions).map(x => ({ zone: r.zoneNameAr, ...x }))
         );
 
-        const overallConfidence = zoneReports.length > 0
-          ? Math.max(0, Math.min(1, zoneReports.reduce((sum, r) => sum + Number(r.confidence ?? 0), 0) / zoneReports.length))
-          : 0;
+        const overallConfidence =
+          zoneReports.length > 0
+            ? Math.max(
+                0,
+                Math.min(
+                  1,
+                  zoneReports.reduce(
+                    (sum, r) => sum + Number(r.confidence ?? 0),
+                    0
+                  ) / zoneReports.length
+                )
+              )
+            : 0;
 
         const deterministic = {
           report_type: "HRB_SMART_SPATIAL_SITE_REPORT",
@@ -1437,7 +1575,7 @@ export const smartCaptureSpatialRouter = router({
           zone_count: zones.length,
           total_measured_area_m2:
             Math.round(
-              zones.reduce((sum, z) => sum + Number(z.area_m2 ?? 0), 0) * 1000,
+              zones.reduce((sum, z) => sum + Number(z.area_m2 ?? 0), 0) * 1000
             ) / 1000,
           camera_summary: {
             visible_camera_observations: cameraVisible,
@@ -1484,7 +1622,7 @@ export const smartCaptureSpatialRouter = router({
             ],
           });
           const synth = parseJsonObject(
-            synthesis.choices[0]?.message?.content ?? "{}",
+            synthesis.choices[0]?.message?.content ?? "{}"
           );
           executive = { ...deterministic, executive: synth };
         } catch {
@@ -1515,7 +1653,7 @@ export const smartCaptureSpatialRouter = router({
         `);
         console.error(
           "[HRB Smart Spatial Capture] finalize failed:",
-          error instanceof Error ? error.message : "UNKNOWN_ERROR",
+          error instanceof Error ? error.message : "UNKNOWN_ERROR"
         );
         throw new TRPCError({
           code: "INTERNAL_SERVER_ERROR",

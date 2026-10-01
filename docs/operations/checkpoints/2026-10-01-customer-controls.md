@@ -27,3 +27,11 @@ Release state:
 Candidate is saved to the existing ops/live-saas-20261001-1419 PR #51.
 Canonical merge/fresh CI and deployment remain pending. The live source has concurrent uncommitted advisor/capture/readiness changes; this task does not overwrite them or claim source parity.
 No production deployment or real-photo/AI E2E is claimed.
+
+## Publication follow-up
+- Integrated preserved tenant advisor/readiness changes from existing server checkout.
+- Factory navigation uses current-tenant template and hides unrelated sectors and departments, independent of broad enabled modules.
+- Separate native camera and phone-library selectors both create and upload against server-issued sessions.
+- Settings membership presentation is restricted to current institution.
+- Deployment verification restores schema only into the disposable test database; production cutover backup remains full and untouched.
+- Storage env in env.production points at loopback port9000; no service listens there and runtime does not load that file. Real image upload remains blocked pending genuine approved storage. No invented readiness or provisioned residency.

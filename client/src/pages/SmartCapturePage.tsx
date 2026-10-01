@@ -432,6 +432,7 @@ function ZonePanel({
 
 export default function SmartCapturePage() {
   const { user } = useAuth();
+  const activity = trpc.modules.current.useQuery(undefined, { retry: 1 });
   const sessionKey = user ? "hrb-smart-capture-session:" + user.tenantId + ":" + user.id : null;
   const readiness = trpc.tenantAdvisor.status.useQuery(undefined, { retry: 1, refetchInterval: 20_000 });
   const firstPhoto = useRef<HTMLInputElement>(null);
@@ -447,6 +448,7 @@ export default function SmartCapturePage() {
   const [starting, setStarting] = useState(false);
   const [title, setTitle] = useState("");
   const [targetType, setTargetType] = useState<TargetType>("factory");
+  useEffect(() => { if (activity.data?.activityTemplate === "SUPERMARKET_GROCERY") setTargetType("store"); }, [activity.data?.activityTemplate]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
     try { setSessionId(sessionKey ? window.localStorage.getItem(sessionKey) : null); }
@@ -603,7 +605,7 @@ export default function SmartCapturePage() {
               onChange={(e) => setTargetType(e.target.value as TargetType)}
               className="w-full rounded-xl border bg-background px-4 py-3"
             >
-              {targetOptions.map((option) => (
+              {targetOptions.filter(option => !activity.data?.activityTemplate || (activity.data.activityTemplate === "FACTORY" ? ["factory", "warehouse"].includes(option.value) : activity.data.activityTemplate === "SUPERMARKET_GROCERY" ? ["store", "warehouse"].includes(option.value) : true)).map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

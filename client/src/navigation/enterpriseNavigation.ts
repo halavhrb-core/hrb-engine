@@ -209,6 +209,7 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
+      if (!isPlatformOwner && context.activityTemplate && ["spare-parts", "linked-transactions"].includes(item.id) && !["SPARE_PARTS", "WORKSHOP"].includes(context.activityTemplate)) return false;
       // Factory presentation stays within its verified operational workflows.
       // Permissions still gate each destination and the server remains authoritative.
       if (!isPlatformOwner && context.activityTemplate === "FACTORY" && !FACTORY_OPERATION_IDS.has(item.id)) return false;

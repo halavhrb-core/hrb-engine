@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, Check, Loader2, LockKeyhole, PackageCheck, Save } from "lucide-react";
 import type { ModuleCode, ModuleKind } from "@shared/enterprise-modules";
+import { useSearchParams } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 
 const KIND_LABELS: Record<ModuleKind, string> = {
@@ -11,12 +12,14 @@ const KIND_LABELS: Record<ModuleKind, string> = {
 
 export default function ModuleManagement() {
   const utils = trpc.useUtils();
+  const [searchParams] = useSearchParams();
+  const requestedTenant = searchParams.get("tenantId");
   const currentQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const tenantListQuery = trpc.modules.listTenants.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   // The tenant key is varchar(64) in the deployed database — values such as
 // 'burq-ghaith'. Holding it as a number here is the client half of the defect that
 // made modules.ts reject every request with FORBIDDEN.
-  const [tenantId, setTenantId] = useState<string | null>(null);
+  const [tenantId, setTenantId] = useState<string | null>(requestedTenant);
   const tenantConfigQuery = trpc.modules.tenantConfig.useQuery(
     { tenantId: tenantId ?? "" },
     { enabled: tenantId !== null, staleTime: 30_000, retry: 1 },
@@ -29,8 +32,8 @@ export default function ModuleManagement() {
     if (tenantId !== null || !tenantListQuery.data?.length) return;
     const currentTenantId = currentQuery.data?.tenant.id;
     const initialTenant = tenantListQuery.data.find(tenant => tenant.id === currentTenantId)
-      ?? tenantListQuery.data[0];
-    setTenantId(initialTenant.id);
+      ;
+    if (initialTenant) setTenantId(initialTenant.id);
   }, [currentQuery.data, tenantId, tenantListQuery.data]);
 
   useEffect(() => {
@@ -123,9 +126,10 @@ export default function ModuleManagement() {
     );
   }
 
-  if (!config || tenantId === null) {
-    return null;
+  if (tenantId === null) {
+    return <div dir="rtl" className="space-y-3 p-6"><h1 className="text-xl font-bold">اختر المؤسسة التي تريد إعدادها</h1>{tenantListQuery.data.map(tenant => <button key={tenant.id} type="button" onClick={() => setTenantId(tenant.id)} className="block min-h-11 w-full rounded-xl border p-3 text-right">{tenant.name}</button>)}</div>;
   }
+  if (!config) return <p dir="rtl" className="p-6">تعذر قراءة المؤسسة المختارة.</p>;
 
   return (
     <div className="space-y-6 p-4 md:p-6" dir="rtl">

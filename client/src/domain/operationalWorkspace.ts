@@ -1,7 +1,7 @@
 import { buildEnterpriseNavigation, type NavigationContext } from "../navigation/enterpriseNavigation";
 
 export type WorkspaceTask = { taskId: string; title: string; status: string; actionTarget: string; priority: string };
-const primaryIds = ["smart-capture", "warehouses", "inventory", "manufacturing", "tasks"];
+const primaryIds = ["smart-capture", "warehouses", "inventory", "manufacturing", "retail", "tasks"];
 export function workspaceDestinations(context: NavigationContext) {
   return buildEnterpriseNavigation(context).flatMap(group => group.items.map(item => ({ ...item, icon: group.icon })))
     .filter(item => !["workspace", "automation-center", "dashboard"].includes(item.id));

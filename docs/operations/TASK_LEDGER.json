@@ -1,7 +1,33 @@
 {
   "version": 1,
-  "updated_at": "2026-10-01T15:38:08.191065Z",
+  "updated_at": "2026-10-01T17:01:06.283913Z",
   "tasks": [
+    {
+      "task_id": "HRB-ACTIVITY-SCOPE-20261001",
+      "objective": "Use saved activity boundaries for modules and API authorization, truthful account status and useful customer entry points",
+      "status": "SOURCE_VERIFIED_PENDING_CANONICAL_CI_DEPLOY",
+      "base_sha": "de90812c8424a9e62cb8a26c73217fa90db2b66c",
+      "branch": "hrb-phase3-orchestration",
+      "updated_at": "2026-10-01T17:01:06.283913Z",
+      "completed_steps": [
+        "TypeScript PASS",
+        "811 non-DB tests PASS before final navigation regression",
+        "HTTP and www redirect to HTTPS canonical verified",
+        "No OCI account configuration available; storage cannot be provisioned anonymously"
+      ],
+      "remaining_steps": [
+        "Fresh full PostgreSQL CI",
+        "Canonical deployment and public SHA/health receipt",
+        "Saudi storage and vision external account prerequisites"
+      ],
+      "production_data_writes": 0,
+      "delivery": "Fast-forward canonical branch; previous PR branch was removed after merge",
+      "gate_results": {
+        "typecheck": "PASS",
+        "activity_regressions": "4_PASS",
+        "non_db_suite_before_final_navigation": "811_PASS_114_SKIPPED"
+      }
+    },
     {
       "task_id": "HRB-CUSTOMER-CONTROLS-20261001",
       "idempotency_key": "hrb-customer-controls-20261001",
@@ -11,7 +37,7 @@
       "candidate_branch": "ops/live-saas-20261001-1419",
       "pull_request": 51,
       "base_sha": "bc306b42b80253380c36b34d25883662f1719449",
-      "status": "LOCAL_GATES_PASSED_PENDING_CI_AND_DEPLOYMENT",
+      "status": "DEPLOYED_CORE_EXTERNAL_CAPTURE_PENDING",
       "updated_at": "2026-10-01T15:38:08.191065Z",
       "gate_results": {
         "locked_install": "PASS",
@@ -20,9 +46,10 @@
         "full_nondb_suite": "802_PASS_114_SKIPPED",
         "typecheck": "PASS",
         "build": "PASS",
-        "full_postgresql_suite": "NOT_COMPLETED",
+        "full_postgresql_suite": "922_PASS",
         "physical_camera": "UNVERIFIED",
-        "production_deployment": "NOT_PERFORMED"
+        "production_deployment": "PASS",
+        "fresh_ci": "36889788994_PASS"
       },
       "completed_steps": [
         "Removed fake usage and local-only success",
@@ -33,15 +60,15 @@
         "Preserved concurrent live-source changes"
       ],
       "remaining_steps": [
-        "Fresh PR CI and canonical merge",
-        "Reconcile concurrent live source without losing its unique changes",
-        "Canonical deployment and exact SHA verification",
-        "Physical camera, image storage and vision E2E"
+        "Saudi object storage account and validated configuration",
+        "Vision provider key and admission prerequisites",
+        "Physical iPhone camera/upload/analysis E2E"
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-01-customer-controls.md",
         "https://github.com/halavhrb-core/hrb-engine/pull/51"
-      ]
+      ],
+      "deployed_sha": "de90812c8424a9e62cb8a26c73217fa90db2b66c"
     },
     {
       "task_id": "HRB-LIVE-SAAS-OPERATIONS-20261001",

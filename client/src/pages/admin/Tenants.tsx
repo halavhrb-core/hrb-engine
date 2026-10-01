@@ -10,6 +10,8 @@ type TenantSummary = {
   plan: string;
   status: string;
   enabledModules: string[];
+  activityLabel?: string | null;
+  dataAdmission?: { allowed: boolean; reasonCodes: string[] };
 };
 
 export default function Tenants() {
@@ -32,7 +34,7 @@ export default function Tenants() {
             المؤسسات
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            قائمة فعلية من سجل المؤسسات، مع الحزمة والوحدات المفعلة لكل مؤسسة.
+            حالة حساب كل مؤسسة وأدوات نشاطها. جاهزية إدخال البيانات تظهر بصورة مستقلة.
           </p>
         </div>
         <div className="flex gap-2">
@@ -90,19 +92,23 @@ export default function Tenants() {
                   <p className="mt-1 font-mono text-xs text-muted-foreground">{tenant.code}</p>
                 </div>
                 <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${tenant.status === "active" ? "bg-emerald-500/10 text-emerald-700" : "bg-amber-500/10 text-amber-700"}`}>
-                  {tenant.status === "active" ? "نشطة" : "موقوفة"}
+                  {tenant.status === "active" ? "الحساب نشط" : "الحساب موقوف"}
                 </span>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
                 <div className="rounded-xl bg-muted/50 p-3">
                   <p className="text-xs text-muted-foreground">الحزمة</p>
-                  <p className="mt-1 font-semibold text-foreground">{tenant.plan}</p>
+                  <p className="mt-1 font-semibold text-foreground">{tenant.plan === "trial" ? "تجريبية" : tenant.plan === "full_platform" ? "كاملة" : tenant.plan}</p>
                 </div>
                 <div className="rounded-xl bg-muted/50 p-3">
-                  <p className="text-xs text-muted-foreground">الوحدات المفعلة</p>
+                  <p className="text-xs text-muted-foreground">حزم النشاط</p>
                   <p className="mt-1 font-semibold text-foreground">{tenant.enabledModules.length}</p>
                 </div>
               </div>
+              <p className="mt-3 text-sm">النشاط: {tenant.activityLabel ?? "لم يُحدد بعد"}</p>
+              <p className="mt-2 text-sm">إدخال البيانات التشغيلية: {tenant.dataAdmission?.allowed ? "مسموح" : "ينتظر استكمال متطلبات التفعيل"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">حالة الحساب لا تعني جاهزية رفع الصور أو التحليل.</p>
+              <button type="button" onClick={() => navigate("/admin/modules?tenantId=" + encodeURIComponent(tenant.id))} className="mt-4 min-h-11 w-full rounded-xl border px-4 py-2 font-semibold">إعداد أدوات هذه المؤسسة</button>
             </article>
           ))}
         </div>

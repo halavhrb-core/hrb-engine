@@ -8,6 +8,7 @@ import {
   resolveEnabledModules,
   type ModuleCode,
 } from "../../shared/enterprise-modules";
+import { tenantActivity } from "./tenantActivity";
 import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
 import { getUserPermissions, hasAnyPermission } from "./rbac";
@@ -58,7 +59,7 @@ export async function assertEnterpriseAccess(
     });
   }
 
-  const enabledModules = resolveEnabledModules(tenant.settings, tenant.id);
+  const { enabledModules } = await tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id));
   if (!isModuleEnabled(enabledModules, moduleCode)) {
     throw new TRPCError({
       code: "FORBIDDEN",

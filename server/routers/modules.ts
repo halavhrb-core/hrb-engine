@@ -12,6 +12,8 @@ import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
 import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
+import { tenantActivity } from "../auth/tenantActivity";
+import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -158,14 +160,13 @@ export const modulesRouter = router({
     }
 
     if (isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role })) {
-      return { ...await platformOwnerConfiguration(ctx.user.role, ctx.user.id), activityTemplate: null };
+      return { ...await platformOwnerConfiguration(ctx.user.role, ctx.user.id), activityTemplate: null, activityLabel: null };
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
     const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-    const template = await db.execute(sql`SELECT template_id FROM tenant_sector_template_configs WHERE tenant_id = ${tenant.id} AND archived_at IS NULL LIMIT 1`);
-    const templateId = (template.rows[0] as { template_id?: string } | undefined)?.template_id ?? null;
-    return { ...publicTenantConfiguration(tenant, access), activityTemplate: templateId };
+    const scope = await tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id));
+    return { ...publicTenantConfiguration(tenant, access), ...scope };
   }),
 
   /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
@@ -176,9 +177,11 @@ export const modulesRouter = router({
     }
 
     const rows = await db.select().from(tenants);
-    return rows
-      .map(tenantSummary)
-      .sort((left, right) => left.name.localeCompare(right.name, "ar"));
+    const summaries = await Promise.all(rows.map(async tenant => {
+      const [scope, admission] = await Promise.all([tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id)), evaluateLegalDataAdmission(tenant.id)]);
+      return { ...tenantSummary(tenant), ...scope, dataAdmission: { allowed: admission.allowed, reasonCodes: admission.reasonCodes } };
+    }));
+    return summaries.sort((left, right) => left.name.localeCompare(right.name, "ar"));
   }),
 
   /**
@@ -241,9 +244,8 @@ export const modulesRouter = router({
 
       const tenant = await findTenantById(db, input.tenantId);
       const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-      const template = await db.execute(sql`SELECT template_id FROM tenant_sector_template_configs WHERE tenant_id = ${tenant.id} AND archived_at IS NULL LIMIT 1`);
-    const templateId = (template.rows[0] as { template_id?: string } | undefined)?.template_id ?? null;
-    return { ...publicTenantConfiguration(tenant, access), activityTemplate: templateId };
+      const scope = await tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id));
+    return { ...publicTenantConfiguration(tenant, access), ...scope };
     }),
 
   /** Server-authoritative permission check used by route guards. */

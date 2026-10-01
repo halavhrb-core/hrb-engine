@@ -6,7 +6,7 @@ import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { runLiveReadinessCheck } from "../platform/liveReadiness";
 
-interface LedgerTask {
+export interface LedgerTask {
   task_id: string;
   objective: string;
   assigned_executor?: string;

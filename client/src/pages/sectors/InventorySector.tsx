@@ -30,12 +30,17 @@ const MOVEMENT_TYPES = [
 ] as const;
 
 type InventoryMovementType = (typeof MOVEMENT_TYPES)[number][0];
+export type InventoryTab = "items" | "movements" | "warehouses";
+
+type InventorySectorProps = {
+  initialTab?: InventoryTab;
+};
 
 // Movements that reduce stock, used only for the sign shown next to a quantity.
 const OUTBOUND_MOVEMENTS = new Set<string>(["sale", "waste", "damage", "adjustment_out", "transfer_out"]);
 
-export default function InventorySector() {
-  const [tab, setTab] = useState<"items"|"movements"|"warehouses">("items");
+export default function InventorySector({ initialTab = "items" }: InventorySectorProps) {
+  const [tab, setTab] = useState<InventoryTab>(initialTab);
   const [search, setSearch] = useState("");
   const [openItem, setOpenItem] = useState(false);
   const [openMove, setOpenMove] = useState(false);

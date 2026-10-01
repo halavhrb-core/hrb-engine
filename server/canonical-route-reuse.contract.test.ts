@@ -50,6 +50,19 @@ describe("canonical route reuse closure", () => {
     expect(workspace).toContain("trpc.projects.getStats.useQuery");
     expect(workspace).toContain("trpc.projects.list.useQuery");
     expect(workspace).toContain("trpc.projects.create.useMutation");
+    expect(workspace).toContain("statsQuery.isLoading && !stats");
+    expect(workspace).toContain("statsQuery.isError || !stats");
+    expect(workspace).toContain("لم تُستبدل بقيم صفرية");
+    expect(workspace).not.toContain("stats?.total ?? 0");
+    expect(workspace).not.toContain("stats?.active ?? 0");
     expect(workspace).not.toContain("In Development");
+  });
+
+  it("normalizes relative React Router paths before navigation discovery", () => {
+    const audit = read("scripts/audit-routes-depth.mjs");
+    expect(audit).toContain("function normalizeRoutePath(route)");
+    expect(audit).toContain("const normalized = normalizeRoutePath(route)");
+    expect(audit).toContain("const q1 = JSON.stringify(normalized)");
+    expect(audit).not.toContain('const q1 = `"${route}"`');
   });
 });

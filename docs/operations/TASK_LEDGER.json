@@ -1,7 +1,58 @@
 {
   "version": 1,
-  "updated_at": "2026-10-01T09:06:06.266192+00:00",
+  "updated_at": "2026-10-01T12:10:16.591667+00:00",
   "tasks": [
+    {
+      "task_id": "HRB-LIVE-SAAS-OPERATIONS-20261001",
+      "idempotency_key": "hrb-live-saas-operations-20261001",
+      "objective": "Close canonical route reuse and guarded operations persistence for live SaaS readiness without a parallel backend.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "candidate_branch": "ops/live-saas-20261001-1419",
+      "pull_request": 51,
+      "base_sha": "c7e1a6c27bff9a46478c0dfc540ce909d45d84d6",
+      "status": "REVIEW_FIXES_LOCAL_GATES_PASSED",
+      "created_at": "2026-10-01T12:06:12.733986+00:00",
+      "updated_at": "2026-10-01T12:10:16.591667+00:00",
+      "progress_percent": 90,
+      "completed_steps": [
+        "Preserved pre-existing unpublished work before aligning the canonical source.",
+        "Reused canonical accounting, inventory, warehouse and projects surfaces instead of building parallel pages.",
+        "Converted parallel FastAPI PR #39 to Draft; it is not part of this delivery.",
+        "Added migration 0062 and Drizzle schema for transactions, tenant idempotency, immutable audit and outbox persistence.",
+        "Initial PR CI run 36858101183 passed migrations, PostgreSQL gates, tests, backup/restore and build.",
+        "Applied Codex review fixes for tenant-qualified transaction foreign keys, route discovery and unavailable project statistics."
+      ],
+      "remaining_steps": [
+        "Run targeted and full validation on the review-fix head.",
+        "Push the review-fix head and require fresh GitHub CI and review.",
+        "Merge PR #51 to hrb-phase3-orchestration only after green gates.",
+        "Run the canonical production precheck/deploy path and require exact deployed SHA parity.",
+        "Classify remaining route-depth blockers before first-customer admission."
+      ],
+      "blockers": [
+        "Production currently runs e84fdf0ab61f85e7965d3cac1f9779861be603ae, not the candidate.",
+        "Migration 0062 is not yet applied in production.",
+        "The route-depth audit still reports broad platform blockers requiring classification."
+      ],
+      "gate_results": {
+        "initial_pr_ci_run": "PASS_36858101183_SUPERSEDED_BY_REVIEW_FIX",
+        "initial_security_review": "PASS",
+        "review_findings": "2_P1_2_P2_ADDRESSED_LOCAL_VALIDATION_PENDING",
+        "production_deployment": "NOT_PERFORMED",
+        "production_sha_parity": "OPEN",
+        "review_fix_targeted_tests": "PASS_13_WITH_3_DB_TESTS_SKIPPED_LOCALLY",
+        "review_fix_full_tests": "PASS_787_ZERO_FAILED_114_DB_SKIPPED_LOCALLY",
+        "review_fix_typecheck": "PASS",
+        "review_fix_build": "PASS",
+        "review_fix_route_discovery": "PASS_SECTORS_AI_DISCOVERABLE",
+        "fresh_pr_ci": "PENDING_PUSH"
+      },
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-live-saas-operations.md",
+        "PR #51"
+      ]
+    },
     {
       "task_id": "HRB-SECURITY-READINESS-20261001",
       "idempotency_key": "hrb-security-readiness-20261001",

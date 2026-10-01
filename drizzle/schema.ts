@@ -2844,6 +2844,7 @@ export const operationsTransactions = pgTable("operations_transactions", {
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, table => [
   index("operations_transactions_tenant_state_idx").on(table.tenantId, table.currentState, table.updatedAt),
+  unique("operations_transactions_tenant_transaction_uq").on(table.tenantId, table.transactionId),
   check("operations_transactions_state_check", sql`${table.currentState} IN ('REGISTERED', 'IN_OPERATIONS_QUEUE', 'PROCESSING', 'QUALITY_CHECK', 'COMPLETED', 'FAILED', 'ESCALATED')`),
   check("operations_transactions_version_check", sql`${table.version} > 0`),
 ]);
@@ -2863,8 +2864,8 @@ export const operationsIdempotency = pgTable("operations_idempotency", {
   index("operations_idempotency_tenant_status_idx").on(table.tenantId, table.status, table.updatedAt),
   check("operations_idempotency_status_check", sql`${table.status} IN ('PROCESSING', 'COMPLETED', 'FAILED')`),
   foreignKey({
-    columns: [table.transactionId],
-    foreignColumns: [operationsTransactions.transactionId],
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
     name: "operations_idempotency_transaction_fk",
   }).onDelete("restrict"),
 ]);
@@ -2883,8 +2884,8 @@ export const operationsAuditEvents = pgTable("operations_audit_events", {
 }, table => [
   index("operations_audit_events_tenant_txn_idx").on(table.tenantId, table.transactionId, table.createdAt),
   foreignKey({
-    columns: [table.transactionId],
-    foreignColumns: [operationsTransactions.transactionId],
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
     name: "operations_audit_events_transaction_fk",
   }).onDelete("restrict"),
 ]);
@@ -2905,8 +2906,8 @@ export const operationsOutbox = pgTable("operations_outbox", {
   index("operations_outbox_tenant_txn_idx").on(table.tenantId, table.transactionId, table.createdAt),
   check("operations_outbox_attempts_check", sql`${table.attempts} >= 0`),
   foreignKey({
-    columns: [table.transactionId],
-    foreignColumns: [operationsTransactions.transactionId],
+    columns: [table.tenantId, table.transactionId],
+    foreignColumns: [operationsTransactions.tenantId, operationsTransactions.transactionId],
     name: "operations_outbox_transaction_fk",
   }).onDelete("restrict"),
 ]);

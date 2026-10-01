@@ -7,6 +7,7 @@ const deploy = readFileSync(resolve(root, "scripts/deploy-canonical-safe.sh"), "
 const latestAssert = readFileSync(resolve(root, "scripts/assert-latest-canonical-schema.sh"), "utf8");
 const migration48 = readFileSync(resolve(root, "drizzle/0048_retail_connector_provider_catalog.sql"), "utf8");
 const migration52 = readFileSync(resolve(root, "drizzle/0052_retail_closure_partner_api.sql"), "utf8");
+const migration62 = readFileSync(resolve(root, "drizzle/0062_operations_orchestrator_persistence.sql"), "utf8");
 
 const post36Migrations = readdirSync(resolve(root, "drizzle"))
   .filter((file) => /^00(?:3[7-9]|[4-9]\d)_.*\.sql$/.test(file))
@@ -62,10 +63,18 @@ describe("canonical deployment migration coverage", () => {
       "AI_BUSINESS_SERVICE_ACTION_UNIQUE",
       "OPERATIONS_ORCHESTRATOR_TABLES",
       "OPERATIONS_IDEMPOTENCY_TENANT_KEY",
+      "OPERATIONS_TRANSACTION_TENANT_KEY",
+      "OPERATIONS_TENANT_FOREIGN_KEYS",
       "OPERATIONS_STATE_CHECK",
       "OPERATIONS_AUDIT_APPEND_ONLY",
       "OPERATIONS_OUTBOX_PENDING_INDEX",
     ]) expect(latestAssert).toContain(marker);
+  });
+
+  it("tenant-qualifies every operations child foreign key", () => {
+    expect(migration62).toContain("operations_transactions_tenant_transaction_uq");
+    expect(migration62.match(/FOREIGN KEY \(tenant_id, transaction_id\)/g)?.length).toBe(3);
+    expect(migration62.match(/REFERENCES operations_transactions\(tenant_id, transaction_id\)/g)?.length).toBe(3);
   });
 
   it("keeps the two altered late migrations safe for repeated canonical application", () => {

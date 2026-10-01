@@ -14,7 +14,8 @@ CREATE TABLE IF NOT EXISTS operations_transactions (
             'QUALITY_CHECK', 'COMPLETED', 'FAILED', 'ESCALATED'
         )
     ),
-    CONSTRAINT operations_transactions_version_check CHECK (version > 0)
+    CONSTRAINT operations_transactions_version_check CHECK (version > 0),
+    CONSTRAINT operations_transactions_tenant_transaction_uq UNIQUE (tenant_id, transaction_id)
 );
 
 CREATE INDEX IF NOT EXISTS operations_transactions_tenant_state_idx
@@ -32,7 +33,8 @@ CREATE TABLE IF NOT EXISTS operations_idempotency (
     CONSTRAINT operations_idempotency_pkey PRIMARY KEY (tenant_id, idempotency_key),
     CONSTRAINT operations_idempotency_transaction_uq UNIQUE (transaction_id),
     CONSTRAINT operations_idempotency_transaction_fk
-        FOREIGN KEY (transaction_id) REFERENCES operations_transactions(transaction_id) ON DELETE RESTRICT,
+        FOREIGN KEY (tenant_id, transaction_id)
+        REFERENCES operations_transactions(tenant_id, transaction_id) ON DELETE RESTRICT,
     CONSTRAINT operations_idempotency_status_check CHECK (
         status IN ('PROCESSING', 'COMPLETED', 'FAILED')
     )
@@ -53,7 +55,8 @@ CREATE TABLE IF NOT EXISTS operations_audit_events (
     payload_json JSONB NOT NULL DEFAULT '{}'::jsonb,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT operations_audit_events_transaction_fk
-        FOREIGN KEY (transaction_id) REFERENCES operations_transactions(transaction_id) ON DELETE RESTRICT
+        FOREIGN KEY (tenant_id, transaction_id)
+        REFERENCES operations_transactions(tenant_id, transaction_id) ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS operations_audit_events_tenant_txn_idx
@@ -84,7 +87,8 @@ CREATE TABLE IF NOT EXISTS operations_outbox (
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     CONSTRAINT operations_outbox_attempts_check CHECK (attempts >= 0),
     CONSTRAINT operations_outbox_transaction_fk
-        FOREIGN KEY (transaction_id) REFERENCES operations_transactions(transaction_id) ON DELETE RESTRICT
+        FOREIGN KEY (tenant_id, transaction_id)
+        REFERENCES operations_transactions(tenant_id, transaction_id) ON DELETE RESTRICT
 );
 
 CREATE INDEX IF NOT EXISTS operations_outbox_unprocessed_idx

@@ -54,9 +54,16 @@ const clientText = clientFiles.map(file => {
   catch { return { file, source: "" }; }
 });
 
+function normalizeRoutePath(route) {
+  const withoutWildcard = route.replace(/\/\*$/, "");
+  if (withoutWildcard === "" || withoutWildcard === "/") return "/";
+  return withoutWildcard.startsWith("/") ? withoutWildcard : `/${withoutWildcard}`;
+}
+
 function navigationReferences(route) {
-  const q1 = `"${route}"`;
-  const q2 = `'${route}'`;
+  const normalized = normalizeRoutePath(route);
+  const q1 = JSON.stringify(normalized);
+  const q2 = `'${normalized}'`;
   return clientText
     .filter(({ source }) => source.includes(q1) || source.includes(q2))
     .map(({ file }) => path.relative(root, file).replaceAll("\\", "/"));

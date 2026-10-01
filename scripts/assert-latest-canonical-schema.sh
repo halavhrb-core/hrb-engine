@@ -94,6 +94,8 @@ assert_eq AI_BUSINESS_SERVICE_ACTION_UNIQUE 1 "select count(*) from pg_constrain
 # 0062: tenant-safe operations orchestration persistence and immutable audit.
 assert_eq OPERATIONS_ORCHESTRATOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('operations_transactions','operations_idempotency','operations_audit_events','operations_outbox');"
 assert_eq OPERATIONS_IDEMPOTENCY_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_idempotency'::regclass and contype='p' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
+assert_eq OPERATIONS_TRANSACTION_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_transactions'::regclass and conname='operations_transactions_tenant_transaction_uq' and contype='u';"
+assert_eq OPERATIONS_TENANT_FOREIGN_KEYS 3 "select count(*) from pg_constraint where conname in ('operations_idempotency_transaction_fk','operations_audit_events_transaction_fk','operations_outbox_transaction_fk') and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, transaction_id)%REFERENCES operations_transactions(tenant_id, transaction_id)%';"
 assert_eq OPERATIONS_STATE_CHECK 1 "select count(*) from pg_constraint where conrelid='operations_transactions'::regclass and conname='operations_transactions_state_check' and convalidated=true;"
 assert_eq OPERATIONS_AUDIT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='operations_audit_events_immutable';"
 assert_eq OPERATIONS_OUTBOX_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='operations_outbox_unprocessed_idx';"

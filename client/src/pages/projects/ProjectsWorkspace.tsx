@@ -150,24 +150,41 @@ export default function ProjectsWorkspace({ mode }: { mode: Mode }) {
       </div>
 
       {mode === "dashboard" && (
-        <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-xs text-muted-foreground">إجمالي المشاريع</p>
-            <p className="mt-2 text-2xl font-bold">{stats?.total ?? 0}</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-xs text-muted-foreground">النشطة</p>
-            <p className="mt-2 text-2xl font-bold">{stats?.active ?? 0}</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-xs text-muted-foreground">الميزانية</p>
-            <p className="mt-2 text-lg font-bold">{money(stats?.totalBudget)}</p>
-          </div>
-          <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
-            <p className="text-xs text-muted-foreground">متوسط الإنجاز</p>
-            <p className="mt-2 text-2xl font-bold">{Math.round(Number(stats?.avgProgress ?? 0))}%</p>
-          </div>
-        </section>
+        statsQuery.isLoading && !stats ? (
+          <section className="rounded-2xl border border-border bg-card p-4 text-sm text-muted-foreground shadow-sm">
+            جارٍ تحميل مؤشرات المشاريع...
+          </section>
+        ) : statsQuery.isError || !stats ? (
+          <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 shadow-sm">
+            <span>تعذر تحميل ملخص المشاريع الآن؛ قائمة المشاريع أدناه لم تُستبدل بقيم صفرية.</span>
+            <button
+              type="button"
+              onClick={() => statsQuery.refetch()}
+              className="min-h-10 rounded-xl border border-amber-400 bg-white px-3 font-medium hover:bg-amber-100"
+            >
+              إعادة المحاولة
+            </button>
+          </section>
+        ) : (
+          <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs text-muted-foreground">إجمالي المشاريع</p>
+              <p className="mt-2 text-2xl font-bold">{stats.total}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs text-muted-foreground">النشطة</p>
+              <p className="mt-2 text-2xl font-bold">{stats.active}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs text-muted-foreground">الميزانية</p>
+              <p className="mt-2 text-lg font-bold">{money(stats.totalBudget)}</p>
+            </div>
+            <div className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+              <p className="text-xs text-muted-foreground">متوسط الإنجاز</p>
+              <p className="mt-2 text-2xl font-bold">{Math.round(Number(stats.avgProgress))}%</p>
+            </div>
+          </section>
+        )
       )}
 
       <section className="flex flex-wrap gap-2 rounded-2xl border border-border bg-card p-3">

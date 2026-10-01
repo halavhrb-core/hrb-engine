@@ -1,7 +1,39 @@
 {
   "version": 1,
-  "updated_at": "2026-09-27T23:45:00Z",
+  "updated_at": "2026-10-01T08:54:58.177486+00:00",
   "tasks": [
+    {
+      "task_id": "HRB-RELEASE-IDENTITY-20261001",
+      "idempotency_key": "hrb-release-identity-20261001",
+      "objective": "Prevent false deployment parity from release directory names and reject rebuilding active release",
+      "status": "IMPLEMENTED_TARGETED_TESTS_PASSED",
+      "base_sha": "f8d0957ebac80575877ccdb7db8dc361470e5212",
+      "completed_steps": [
+        "Read canonical state and PR history",
+        "Verified live release drift without modifying running release",
+        "Added source and bundle identity gates and active-release rebuild protection",
+        "Eight native Node tests passed locally and on server; Bash syntax passed"
+      ],
+      "remaining_steps": [
+        "Canonical push and CI verification",
+        "Reconcile preserved unpublished source",
+        "Clean release and guarded deployment with new runtime receipt"
+      ],
+      "blockers": [
+        "Running release Git HEAD differs from directory label and source is dirty",
+        "Both n8n connectors return internal errors",
+        "Automatic approval review rejected live process-environment inspection"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-release-identity.md"
+      ],
+      "gate_results": {
+        "targeted_tests": "PASS_8_OF_8",
+        "bash_syntax": "PASS",
+        "live_identity": "RELEASE_GIT_SHA_MISMATCH",
+        "production_cutover": "NOT_PERFORMED"
+      }
+    },
     {
       "task_id": "HRB-NAVIGATION-LOGIN-20260927",
       "idempotency_key": "hrb-navigation-login-20260927",

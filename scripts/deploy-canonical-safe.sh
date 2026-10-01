@@ -93,9 +93,11 @@ HEAD_SHA="$(git rev-parse HEAD)"
 [ "$HEAD_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=RELEASE_SHA_MISMATCH:$HEAD_SHA:$REMOTE_SHA"; exit 65; }
 case "$RELEASE" in "$RELEASES"/*) ;; *) echo 'FAIL=RELEASE_PATH_OUTSIDE_RELEASES'; exit 65;; esac
 OLD_TARGET="$(readlink -f "$CURRENT" 2>/dev/null || true)"
-DEPLOYED_SHA="$(basename "${OLD_TARGET:-none}")"
+[ "$RELEASE" != "$OLD_TARGET" ] || { echo 'FAIL=ACTIVE_RELEASE_REBUILD_FORBIDDEN'; exit 65; }
+DEPLOYED_SHA="$(git -C "${OLD_TARGET:-/nonexistent}" rev-parse HEAD 2>/dev/null || printf UNKNOWN)"
 echo "CANDIDATE_SHA=$REMOTE_SHA"
 echo "PREVIOUS_DEPLOYED_SHA=$DEPLOYED_SHA"
+node scripts/verify-release-identity.mjs "$RELEASE" "$REMOTE_SHA"
 
 PNPM_BIN="$(command -v pnpm || true)"
 [ -n "$PNPM_BIN" ] || PNPM_BIN=/root/.local/share/pnpm/pnpm
@@ -107,6 +109,7 @@ CI=1 NODE_ENV=development "$PNPM_BIN" install --frozen-lockfile --prod=false
 "$PNPM_BIN" check
 echo 'TYPECHECK=PASS'
 node --test scripts/verify-workflow-startup.test.mjs
+node --test scripts/verify-release-identity.test.mjs
 node scripts/verify-workflow-startup.mjs
 node --test scripts/verify-postgresql-contract.test.mjs
 node scripts/verify-postgresql-contract.mjs
@@ -365,6 +368,8 @@ else
   echo 'GOOGLE_MAPS_SERVER_PROBE=NOT_CONFIGURED'
 fi
 
+node scripts/verify-release-identity.mjs "$RELEASE" "$REMOTE_SHA" "$SERVER_BUNDLE_SHA256"
+
 if [ "${HRB_DEPLOY_PRECHECK_ONLY:-false}" = 'true' ]; then
   printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0060\n' "$REMOTE_SHA"
   exit 0
@@ -433,7 +438,7 @@ SQL
 fi
 echo "MICROSOFT_PROVIDER=$MICROSOFT_PROVIDER_STATE"
 
-if [ "$REMOTE_SHA" != "$DEPLOYED_SHA" ]; then
+if [ "$RELEASE" != "$OLD_TARGET" ]; then
   ln -sfn "$RELEASE" "$CURRENT.new"
   mv -Tf "$CURRENT.new" "$CURRENT"
   [ -z "$OLD_TARGET" ] || ln -sfn "$OLD_TARGET" "$PREVIOUS"
@@ -546,7 +551,8 @@ if [ "$MICROSOFT_PROVIDER_STATE" = CONFIGURED ]; then
   [ "$MS_HTTP" = 302 ] || { echo "FAIL=MICROSOFT_START_HTTP:$MS_HTTP"; false; }
 fi
 LIVE_TARGET="$(readlink -f "$CURRENT")"
-LIVE_SHA="$(basename "$LIVE_TARGET")"
+node scripts/verify-release-identity.mjs "$LIVE_TARGET" "$REMOTE_SHA" "$SERVER_BUNDLE_SHA256"
+LIVE_SHA="$(git -C "$LIVE_TARGET" rev-parse HEAD)"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
 DEPLOY_FINISHED_MS="$(date +%s%3N)"

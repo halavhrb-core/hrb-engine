@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-01 release identity guard
+
+See `checkpoints/2026-10-01-release-identity.md`. Release directory label disagrees with live Git HEAD and source is dirty. Read-only identity gate and active-release rebuild protection implemented; 8 targeted tests pass. Production parity remains blocked; no new deployment claimed. Historical state follows.
+
 # Latest checkpoint: 2026-09-27 navigation/login repair
 
 See `checkpoints/2026-09-27-navigation-login-repair.md`. Additive changes tested locally; canonical CI/deployment pending. SMTP and Google configuration missing; factory entry and conversational AI unresolved. Historical state follows.

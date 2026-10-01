@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import { resolveTenantId } from "../_core/tenant";
 import { runLiveReadinessCheck } from "../platform/liveReadiness";
 
 export interface LedgerTask {
@@ -163,7 +164,10 @@ function answerQuestion(question: string) {
   };
 }
 
-async function providerConfiguration(providerType: "openai" | "deepseek") {
+async function providerConfiguration(
+  tenantId: string,
+  providerType: "openai" | "deepseek",
+) {
   const db = await getDb();
   if (!db) return { status: "DATABASE_UNAVAILABLE" };
   try {
@@ -173,7 +177,7 @@ async function providerConfiguration(providerType: "openai" | "deepseek") {
              (api_endpoint IS NOT NULL) AS has_endpoint,
              last_tested_at
       FROM ai_providers
-      WHERE provider_type = ${providerType}
+      WHERE tenant_id = ${tenantId} AND provider_type = ${providerType}
       ORDER BY is_default DESC, is_active DESC, id ASC
       LIMIT 1
     `);
@@ -193,8 +197,10 @@ async function providerConfiguration(providerType: "openai" | "deepseek") {
         detail: "encrypted provider registry",
       };
     }
+    const verifiedActive =
+      row.connection_status === "ACTIVE" && Boolean(row.last_tested_at);
     return {
-      status: "CONFIGURED_NOT_E2E_VERIFIED",
+      status: verifiedActive ? "ACTIVE" : "CONFIGURED_NOT_E2E_VERIFIED",
       detail: `registry_status=${row.connection_status ?? "NOT_CONFIGURED"}`,
       last_tested_at: row.last_tested_at ?? null,
       endpoint_configured: Boolean(row.has_endpoint),
@@ -215,7 +221,8 @@ export const platformMonitorRouter = router({
     runLiveReadinessCheck(process.env.DATABASE_URL),
   ),
 
-  healthCheck: platformOwnerProcedure.mutation(async () => {
+  healthCheck: platformOwnerProcedure.mutation(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
     const services: Record<
       string,
       {
@@ -267,8 +274,8 @@ export const platformMonitorRouter = router({
     // Provider monitoring reads configuration/state from the encrypted registry.
     // It deliberately performs no hidden external call and never loads a key into
     // the monitor. Explicit test calls belong to the governed AI gateway.
-    services.openai = await providerConfiguration("openai");
-    services.deepseek = await providerConfiguration("deepseek");
+    services.openai = await providerConfiguration(tenantId, "openai");
+    services.deepseek = await providerConfiguration(tenantId, "deepseek");
 
     const storageConfigured = Boolean(
       process.env.HRB_S3_BUCKET &&

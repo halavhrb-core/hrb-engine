@@ -18,8 +18,9 @@ describe("saved activity boundaries", () => {
     expect(items.some(item => item.id === "retail")).toBe(true);
     expect(items.some(item => item.id === "spare-parts" || item.platformOwnerOnly)).toBe(false);
   });
-  it("never enables packages outside entitlement and respects explicitly selected auxiliary services", () => {
+  it("never grants unentitled modules or expands activity from legacy all-on flags", () => {
     expect(scopedActivityModules(["dashboard", "inventory"], "FACTORY", { hrEnabled: true })).toEqual(["dashboard", "inventory"]);
-    expect(scopedActivityModules(MODULE_CODES, "FACTORY", { hrEnabled: true })).toContain("hr");
+    const modules = scopedActivityModules(MODULE_CODES, "FACTORY", { hrEnabled: true, posEnabled: true, fleetEnabled: true, deliveryEnabled: true });
+    for (const module of ["hr", "retail", "logistics"]) expect(modules).not.toContain(module);
   });
 });

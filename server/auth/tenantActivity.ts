@@ -8,9 +8,8 @@ export function scopedActivityModules(enabled: readonly ModuleCode[], templateId
   const template = SECTOR_TEMPLATE_REGISTRY.find(item => item.id === templateId);
   if (!template) return [...enabled];
   const relevant = new Set<ModuleCode>(["dashboard", "documents", "settings", "admin", ...template.modules]);
-  if (composition.hrEnabled === true) relevant.add("hr");
-  if (composition.posEnabled === true) relevant.add("retail");
-  if (composition.deliveryEnabled === true || composition.fleetEnabled === true) relevant.add("logistics");
+  // Legacy onboarding set auxiliary flags true by default. Activity scope is
+  // authoritative; those flags cannot expose unrelated business modules.
   return enabled.filter(module => relevant.has(module));
 }
 export async function tenantActivity(db: Database, tenantId: string, enabled: readonly ModuleCode[]) {

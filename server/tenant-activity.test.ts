@@ -3,10 +3,10 @@ import { scopedActivityModules } from "./auth/tenantActivity";
 import { buildEnterpriseNavigation } from "../client/src/navigation/enterpriseNavigation";
 import { MODULE_CODES } from "../shared/enterprise-modules";
 describe("saved activity boundaries", () => {
-  it("factory excludes retail, farm, offices, unrelated HR and fleet despite all packages enabled", () => {
+  it("factory keeps its operational core while excluding unrelated sectors and fleet/POS", () => {
     const modules = scopedActivityModules(MODULE_CODES, "FACTORY");
-    expect(modules).toContain("manufacturing"); expect(modules).toContain("inventory");
-    for (const module of ["retail", "agriculture", "construction", "hr", "office_services", "logistics"]) expect(modules).not.toContain(module);
+    expect(modules).toEqual(expect.arrayContaining(["manufacturing", "crm", "inventory", "purchasing", "accounting", "hr", "locations", "monitoring", "maintenance", "alerts", "integrations", "reports"]));
+    for (const module of ["retail", "agriculture", "construction", "office_services", "logistics"]) expect(modules).not.toContain(module);
   });
   it("supermarket includes POS and inventory while excluding factories, farms and projects", () => {
     const modules = scopedActivityModules(MODULE_CODES, "SUPERMARKET_GROCERY");
@@ -18,9 +18,15 @@ describe("saved activity boundaries", () => {
     expect(items.some(item => item.id === "retail")).toBe(true);
     expect(items.some(item => item.id === "spare-parts" || item.platformOwnerOnly)).toBe(false);
   });
-  it("never grants unentitled modules or expands activity from legacy all-on flags", () => {
+  it("never grants unentitled modules or expands factory scope from legacy POS/fleet flags", () => {
     expect(scopedActivityModules(["dashboard", "inventory"], "FACTORY", { hrEnabled: true })).toEqual(["dashboard", "inventory"]);
     const modules = scopedActivityModules(MODULE_CODES, "FACTORY", { hrEnabled: true, posEnabled: true, fleetEnabled: true, deliveryEnabled: true });
-    for (const module of ["hr", "retail", "logistics"]) expect(modules).not.toContain(module);
+    expect(modules).toContain("hr");
+    for (const module of ["retail", "logistics"]) expect(modules).not.toContain(module);
+  });
+  it("factory navigation exposes connected operations while hiding unrelated sectors", () => {
+    const items = buildEnterpriseNavigation({ activityTemplate: "FACTORY", enabledModules: scopedActivityModules(MODULE_CODES, "FACTORY"), permissions: ["*"], role: "admin", isPlatformOwner: false }).flatMap(group => group.items);
+    for (const id of ["dashboard", "smart-capture", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "integrations", "settings"]) expect(items.some(item => item.id === id), id).toBe(true);
+    for (const id of ["retail", "agriculture", "construction", "shipments", "fleet", "driver-app"]) expect(items.some(item => item.id === id), id).toBe(false);
   });
 });

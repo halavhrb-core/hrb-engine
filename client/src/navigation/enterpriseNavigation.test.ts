@@ -7,8 +7,9 @@ function pathsFor(
   permissions: readonly string[],
   role = "user",
   isPlatformOwner = false,
+  activityTemplate: string | null = null,
 ) {
-  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner })
+  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate })
     .flatMap(group => group.items)
     .map(item => item.path);
 }
@@ -63,6 +64,45 @@ describe("enterprise navigation", () => {
     expect(paths).toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
+  });
+
+  it("keeps the FACTORY shell focused on production, intelligence and live integrations", () => {
+    const paths = pathsFor(MODULE_CODES, ["*"], "admin", false, "FACTORY");
+
+    expect(paths).toEqual(expect.arrayContaining([
+      "/",
+      "/advisor",
+      "/smart-capture",
+      "/inventory",
+      "/warehouse/purchase-orders",
+      "/accounting",
+      "/locations/warehouses",
+      "/sectors/manufacturing",
+      "/sectors/maintenance",
+      "/monitoring",
+      "/monitoring/sensors",
+      "/monitoring/cameras",
+      "/sectors/ai",
+      "/integrations",
+      "/reports",
+      "/settings",
+    ]));
+
+    for (const unrelated of [
+      "/workspace",
+      "/tasks",
+      "/automation-center",
+      "/crm",
+      "/hr",
+      "/projects",
+      "/retail",
+      "/sectors/agriculture",
+      "/logistics/shipments",
+      "/admin/users",
+      "/admin/roles",
+    ]) {
+      expect(paths).not.toContain(unrelated);
+    }
   });
 
   it("reserves multi-tenant package management for the platform owner", () => {

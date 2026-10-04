@@ -7,8 +7,13 @@ import {
   PackagePlus,
   PlayCircle,
   RefreshCw,
+  Sparkles,
+  Plug,
+  ArrowLeft,
+  Activity,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -49,7 +54,52 @@ function ErrorBanner({ message }: { message?: string }) {
   );
 }
 
+function EngineCard({
+  title,
+  detail,
+  status,
+  ready,
+  onOpen,
+  icon: Icon,
+}: {
+  title: string;
+  detail: string;
+  status: string;
+  ready: boolean;
+  onOpen?: () => void;
+  icon: typeof Factory;
+}) {
+  const content = (
+    <>
+      <div className="flex items-start justify-between gap-3">
+        <div className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+          <Icon className="h-5 w-5" />
+        </div>
+        <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${ready ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800"}`}>
+          {status}
+        </span>
+      </div>
+      <p className="mt-3 font-black text-slate-950">{title}</p>
+      <p className="mt-1 text-xs leading-5 text-slate-600">{detail}</p>
+      {onOpen ? (
+        <span className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-blue-700">
+          فتح المحرك <ArrowLeft className="h-3.5 w-3.5" />
+        </span>
+      ) : null}
+    </>
+  );
+
+  return onOpen ? (
+    <button type="button" onClick={onOpen} className="rounded-2xl border border-slate-200 bg-white p-4 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md">
+      {content}
+    </button>
+  ) : (
+    <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">{content}</article>
+  );
+}
+
 export default function Factories() {
+  const navigate = useNavigate();
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
   const [productForm, setProductForm] = useState({
@@ -78,11 +128,46 @@ export default function Factories() {
     { staleTime: 15_000, retry: 1 },
   );
 
+  const readiness = trpc.manufacturing.readiness.useQuery(undefined, {
+    staleTime: 30_000,
+    retry: 1,
+  });
+  const modules = trpc.modules.current.useQuery(undefined, {
+    staleTime: 30_000,
+    retry: 1,
+  });
+  const aiEnabled = modules.data?.enabledModules.includes("ai_services") ?? false;
+  const integrationsEnabled = modules.data?.enabledModules.includes("integrations") ?? false;
+  const monitoringEnabled = modules.data?.enabledModules.includes("monitoring") ?? false;
+  const aiCatalog = trpc.chat.catalog.useQuery(undefined, {
+    enabled: aiEnabled,
+    staleTime: 60_000,
+    retry: 1,
+  });
+  const integrationCenter = trpc.integrations.connectionCenter.useQuery(undefined, {
+    enabled: integrationsEnabled,
+    staleTime: 30_000,
+    retry: 1,
+  });
+
+  const activeConnections = (integrationCenter.data?.connections ?? [])
+    .filter((connection) => connection.status === "ACTIVE").length;
+  const liveConnections = (integrationCenter.data?.operationalReadiness ?? [])
+    .filter((connection) => connection.canClaimLiveService).length;
+  const tenantName = modules.data?.tenant.name ?? "المصنع";
+  const productionReady = readiness.data?.products === true && readiness.data?.productionBatches === true;
+  const aiReady = aiEnabled && !aiCatalog.isLoading && !aiCatalog.isError && (aiCatalog.data?.services.length ?? 0) > 0;
+  const integrationReady = integrationsEnabled && !integrationCenter.isLoading && !integrationCenter.isError;
+
   const refresh = async () => {
     await Promise.all([
       utils.manufacturing.summary.invalidate(),
+      utils.manufacturing.readiness.invalidate(),
       utils.manufacturing.listProducts.invalidate(),
       utils.manufacturing.listBatches.invalidate(),
+      utils.modules.current.invalidate(),
+      utils.chat.catalog.invalidate(),
+      utils.integrations.connectionCenter.invalidate(),
     ]);
   };
 
@@ -137,11 +222,12 @@ export default function Factories() {
         <div>
           <div className="flex items-center gap-2">
             <Factory className="h-7 w-7 text-blue-600" />
-            <h1 className="text-2xl font-bold">مركز التصنيع والإنتاج</h1>
+            <h1 className="text-2xl font-bold">تشغيل {tenantName}</h1>
           </div>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-            الواجهة التشغيلية الموحدة للمنتجات ودفعات الإنتاج. جميع البيانات
-            مربوطة بالمؤسسة الحالية وتخضع لصلاحية التصنيع وبوابة القبول النظامي.
+            هذه واجهة المصنع المركزة: الإنتاج أولاً، ثم الذكاء والربط والمراقبة.
+            الخدمات غير المرتبطة بعمل المصنع لا تظهر هنا، ولا تُعرض أي حالة على أنها جاهزة
+            إلا إذا أعادها المحرك أو الموصل الفعلي من الخادم.
           </p>
         </div>
         <button
@@ -155,6 +241,48 @@ export default function Factories() {
       </header>
 
       <ErrorBanner message={queryError} />
+
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-lg font-black text-slate-950">المحركات الفعلية</h2>
+          <p className="mt-1 text-xs leading-5 text-slate-600">
+            هذه الحالات مقروءة من خدمات HRB الحالية وليست شارات ثابتة.
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <EngineCard
+            title="محرك الإنتاج"
+            detail={productionReady ? "جداول المنتجات ودفعات الإنتاج متاحة للمؤسسة الحالية." : readiness.isError ? "تعذر التحقق من بنية الإنتاج الآن." : "يجري التحقق من بنية الإنتاج."}
+            status={productionReady ? "جاهز" : readiness.isError ? "يحتاج مراجعة" : "جارٍ الفحص"}
+            ready={productionReady}
+            icon={Factory}
+          />
+          <EngineCard
+            title="محرك الذكاء"
+            detail={aiReady ? `${aiCatalog.data?.services.length ?? 0} خدمة ذكية متاحة ضمن صلاحيات المؤسسة.` : aiEnabled ? "الوحدة مفعلة لكن الكتالوج لم يثبت جاهزيته بعد." : "وحدة الذكاء غير مفعلة ضمن نطاق المصنع."}
+            status={aiReady ? "جاهز" : aiEnabled ? "جارٍ التحقق" : "غير مفعّل"}
+            ready={aiReady}
+            onOpen={aiEnabled ? () => navigate("/sectors/ai") : undefined}
+            icon={Sparkles}
+          />
+          <EngineCard
+            title="محرك الربط"
+            detail={integrationReady ? `${activeConnections} موصل بحالة ACTIVE، منها ${liveConnections} موصل مؤهل لادعاء خدمة حيّة.` : integrationsEnabled ? "يجري قراءة حالة الموصلات من مركز التكامل." : "وحدة التكاملات غير مفعلة ضمن نطاق المصنع."}
+            status={integrationReady ? "الحالة مقروءة" : integrationsEnabled ? "جارٍ الفحص" : "غير مفعّل"}
+            ready={integrationReady}
+            onOpen={integrationsEnabled ? () => navigate("/integrations") : undefined}
+            icon={Plug}
+          />
+          <EngineCard
+            title="المراقبة والتصوير"
+            detail={monitoringEnabled ? "المراقبة مفعلة للمصنع؛ افتح الحالة الفعلية للحساسات والكاميرات." : "وحدة المراقبة غير مفعلة ضمن نطاق المصنع."}
+            status={monitoringEnabled ? "مفعلة" : "غير مفعّلة"}
+            ready={monitoringEnabled}
+            onOpen={monitoringEnabled ? () => navigate("/monitoring") : undefined}
+            icon={Activity}
+          />
+        </div>
+      </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <MetricCard label="المنتجات" value={summary.data?.productCount ?? "—"} />

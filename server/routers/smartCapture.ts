@@ -345,6 +345,7 @@ export const smartCaptureRouter = router({
         title: z.string().trim().min(2).max(200),
         targetType: z.enum(TARGET_TYPES),
         siteRef: z.string().trim().max(160).optional(),
+        siteId: z.number().int().positive().optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -354,11 +355,16 @@ export const smartCaptureRouter = router({
       const planJson = JSON.stringify(plan);
 
       await db.transaction(async tx => {
+        if(input.siteId){
+          const site=await tx.execute(sql`SELECT id FROM branches WHERE tenant_id=${ctx.tenantId} AND id=${input.siteId} AND is_active=true FOR SHARE`);
+          if(!site.rows.length) throw new TRPCError({code:"NOT_FOUND",message:"الموقع غير موجود"});
+        }
         await tx.execute(sql`
           INSERT INTO smart_capture_sessions (
             session_id,
             tenant_id,
             site_ref,
+            branch_id,
             title,
             target_type,
             status,
@@ -372,6 +378,7 @@ export const smartCaptureRouter = router({
             ${sessionId}::uuid,
             ${ctx.tenantId},
             ${input.siteRef ?? null},
+            ${input.siteId ?? null},
             ${input.title},
             ${input.targetType},
             'IN_PROGRESS',

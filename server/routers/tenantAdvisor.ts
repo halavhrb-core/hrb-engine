@@ -2,6 +2,9 @@ import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
+import { operationsSnapshot } from "../services/operationsSnapshot";
+import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
+
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import {
@@ -428,6 +431,7 @@ export const tenantAdvisorRouter = router({
       ].join("\n");
       assertExternalTextAllowed(joinedExternalText, true);
 
+      const operationalFacts = await operationsSnapshot(await assertEnterpriseAccess(ctx.user,"dashboard","dashboard"));
       const context = readinessContext;
       const templateId = context.template?.template_id == null
         ? "غير محدد"
@@ -454,6 +458,7 @@ export const tenantAdvisorRouter = router({
               "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",
               "لا تطلب كلمات مرور أو رموز OTP أو مفاتيح سرية. لا تنفذ أثراً خارجياً أو دفعاً أو إرسالاً أو نشراً.",
               "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة، ثم ما يلزم بعدها. إذا كانت معلومة ناقصة فاطلب أقل معلومة لازمة فقط.",
+              "حقائق تشغيلية من قاعدة البيانات بحسب صلاحياتك (UNAVAILABLE تعني غير متحقق): " + JSON.stringify(operationalFacts),
               `حالة المؤسسة: القالب=${templateId}، حالة القالب=${templateState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
             ].join("\n"),
           },

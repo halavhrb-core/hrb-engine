@@ -11,6 +11,12 @@ async function query<T>(statement: ReturnType<typeof sql>): Promise<T[]> {
   return result.rows as T[];
 }
 
+async function assertSite(tenantId:string,siteId:number|undefined) {
+ if(siteId == null)return;
+ const result=await query(sql`SELECT id FROM branches WHERE tenant_id=${tenantId} AND id=${siteId} AND is_active=true`);
+ if(!result.length)throw new TRPCError({code:"NOT_FOUND",message:"SITE_NOT_FOUND_IN_TENANT"});
+}
+
 const inventoryProcedure = admittedEnterpriseProcedure("inventory", "inventory");
 
 const stockMovement = z.enum(["purchase", "sale", "return", "waste", "damage", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"]);
@@ -59,7 +65,7 @@ export const inventoryRouter = router({
     limit: z.number().int().min(1).max(200).default(50),
   })).query(({ ctx, input }) => query(sql`
     SELECT m.id, m.item_id, m.movement_type, m.quantity::text AS quantity,
-           m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
+           m.tenant_id, m.tenant_id AS organization_id, m.branch_id AS site_id, m.user_id, m.source_sector AS source, m.reference AS reference_id, m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
     FROM inventory_movements m
     JOIN inventory_items i ON i.id=m.item_id AND i.tenant_id=m.tenant_id
     WHERE m.tenant_id=${ctx.tenantId}
@@ -71,6 +77,7 @@ export const inventoryRouter = router({
     name: z.string().min(2).max(128), code: z.string().min(1).max(64),
     address: z.string().max(1000).optional(), capacity: z.number().nonnegative().optional(), branchId: z.number().int().positive().optional(),
   })).mutation(async ({ ctx, input }) => {
+    await assertSite(ctx.tenantId,input.branchId);
     const result = await query<{ id: number }>(sql`
       INSERT INTO warehouses (tenant_id,name,code,address,capacity,branch_id)
       VALUES (${ctx.tenantId},${input.name},${input.code},${input.address ?? null},${input.capacity ?? null},${input.branchId ?? null}) RETURNING id
@@ -96,6 +103,7 @@ export const inventoryRouter = router({
     quantity: z.number().nonnegative().default(0), minQuantity: z.number().nonnegative().default(0), reorderPoint: z.number().nonnegative().default(0),
     unitCost: z.number().nonnegative().default(0), sellPrice: z.number().nonnegative().default(0), vatRate: z.number().min(0).max(100).default(15),
   })).mutation(async ({ ctx, input }) => {
+    await assertSite(ctx.tenantId,input.branchId);
     const result = await query<{ id: number }>(sql`
       INSERT INTO inventory_items (tenant_id,warehouse_id,branch_id,sku,barcode,name,category,unit,quantity,min_quantity,reorder_point,unit_cost,sell_price,vat_rate)
       SELECT ${ctx.tenantId},${input.warehouseId ?? null},${input.branchId ?? null},${input.sku},${input.barcode ?? null},${input.name},${input.category ?? null},${input.unit},${input.quantity},${input.minQuantity},${input.reorderPoint},${input.unitCost},${input.sellPrice},${input.vatRate}
@@ -218,7 +226,7 @@ export const inventoryRouter = router({
         throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
       }
       const before=Number(updated.rows[0].quantity_before??0); const after=Number(updated.rows[0].quantity_after??0);
-      if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory')`);
+      if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector,branch_id,user_id) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory',(SELECT COALESCE(i.branch_id,w.branch_id) FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouse_id AND w.tenant_id=i.tenant_id WHERE i.id=${input.itemId} AND i.tenant_id=${ctx.tenantId}),${ctx.user.id})`);
       if(input.sector==="spare_parts") await tx.execute(sql`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
       if(input.sector==="grocery") await tx.execute(sql`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
       return {sector:input.sector,itemId:input.itemId,quantityBefore:before,quantityAfter:after};

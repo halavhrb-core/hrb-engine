@@ -18,6 +18,8 @@ import { useNavigate } from "react-router-dom";
 import { buildEnterpriseNavigation } from "@/navigation/enterpriseNavigation";
 import { trpc } from "@/lib/trpc";
 
+import { InstitutionOperations } from "@/components/InstitutionOperations";
+
 export default function SubscriberDashboard() {
   const navigate = useNavigate();
   const modules = trpc.modules.current.useQuery(undefined, { retry: 1 });
@@ -36,6 +38,8 @@ export default function SubscriberDashboard() {
   const config = modules.data;
   const allowedPaths = new Set(config ? buildEnterpriseNavigation({ enabledModules: config.enabledModules, permissions: config.access.permissions, role: config.access.role, isPlatformOwner: config.access.isPlatformOwner, activityTemplate: config.activityTemplate }).flatMap(group => group.items.map(item => item.path)) : []);
   const actions = [
+    {title:"مواقع المؤسسة",description:"إضافة الموقع ثم المسح والأجهزة والمخزون.",path:"/locations/branches",icon:Factory,className:"bg-blue-700"},
+    {title:"الأجهزة والكاميرات",description:"سجل أجهزة كل موقع وحالة التحقق من الاتصال.",path:"/monitoring/cameras",icon:Camera,className:"bg-indigo-700"},
     {
       title: "مستشار المؤسسة",
       description: "توجيه عملي خاص بمؤسستك ومتابعة تلقائية لما ينقصك الآن.",
@@ -228,6 +232,7 @@ export default function SubscriberDashboard() {
           </article>
         </section>
 
+        <InstitutionOperations enabled={advisor.data?.admission.allowed === true} />
         <section>
           <div className="mb-3">
             <h2 className="text-xl font-black text-slate-950">ابدأ من هنا</h2>

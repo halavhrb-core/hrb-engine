@@ -33,7 +33,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain('bash scripts/assert-latest-canonical-schema.sh "$DB_USER" "$DB_NAME"');
     expect(deploy).toContain("LATEST_CANONICAL_MIGRATIONS=PASS");
-    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0063");
+    expect(latestAssert).toContain("LATEST_SCHEMA_THROUGH=0064");
     expect(latestAssert).toContain("AI_BUSINESS_SERVICES_SCHEMA=PASS");
     expect(deploy).toContain("RETAIL_CLOSURE_SCHEMA=PASS");
   });
@@ -105,7 +105,7 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('wait_for_service_active "hrb-platform.service" "HRB_PLATFORM"');
     expect(deploy).toContain('wait_for_service_active "hrb-frontend.service" "HRB_FRONTEND"');
     expect(deploy).toContain('FAIL=${marker}_SERVICE_STATE:${state:-unknown}');
-    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0063");
+    expect(deploy).toContain("LATEST_SCHEMA_THROUGH=0064");
     expect(deploy).not.toContain("LATEST_SCHEMA_THROUGH=0059");
   });
 

@@ -433,7 +433,7 @@ function ZonePanel({
 export default function SmartCapturePage() {
   const { user } = useAuth();
   const activity = trpc.modules.current.useQuery(undefined, { retry: 1 });
-  const sessionKey = user ? "hrb-smart-capture-session:" + user.tenantId + ":" + user.id : null;
+  const sessionKey = user ? "hrb-smart-capture-session:" + user.tenantId + ":" + user.id + ":" + (new URLSearchParams(window.location.search).get("siteId") ?? "unassigned") : null;
   const readiness = trpc.tenantAdvisor.status.useQuery(undefined, { retry: 1, refetchInterval: 20_000 });
   const firstPhoto = useRef<HTMLInputElement>(null);
   const libraryPhoto = useRef<HTMLInputElement>(null);
@@ -655,7 +655,7 @@ export default function SmartCapturePage() {
               onClick={async () => {
                 setStarting(true); setStartError(null);
                 try {
-                  await beginCapture(selectedPhoto, () => start.mutateAsync({ title: title.trim(), targetType }),
+                  await beginCapture(selectedPhoto, () => start.mutateAsync({ title: title.trim(), targetType, ...(new URLSearchParams(window.location.search).get("siteId") ? {siteId:Number(new URLSearchParams(window.location.search).get("siteId"))} : {}) }),
                     (slotKey, createdId) => uploadBaseline(slotKey, selectedPhoto, createdId));
                   setSelectedPhoto(null);
                 } catch (error) { const message = smartCaptureErrorMessage(error); setStartError(message); window.alert(message); }

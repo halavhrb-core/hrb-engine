@@ -116,7 +116,10 @@ import {
 import { isPlatformOwnerIdentity } from "./auth/platformOwner";
 import { isPlatformSupportIdentity } from "./auth/platformSupport";
 
+import { siteOperationsRouter } from "./routers/siteOperations";
+
 export const appRouter = router({
+  siteOperations: siteOperationsRouter,
   auditReadiness: auditReadinessRouter,
   matching: matchingRouter,
   externalCustomerPortal: externalCustomerPortalRouter,

@@ -57,7 +57,7 @@ export default function CommandCenter() {
               <p className="text-xs font-bold text-blue-200">مالك منصة HRB</p>
               <h1 className="mt-2 text-2xl font-black">القرارات العاجلة</h1>
               <p className="mt-2 text-sm leading-6 text-slate-300">
-                تعرض HRB ما يحتاج قرارك فقط. التنفيذ والأدلة التقنية تبقى خلف الكواليس.
+                تعرض HRB حالات التنفيذ التي تحمل حواجز مسجلة. وجود الحاجز لا يعني تلقائياً أن القرار مطلوب منك.
               </p>
             </div>
             <button
@@ -81,9 +81,9 @@ export default function CommandCenter() {
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-blue-50 text-blue-700">
                 <AlertTriangle className="h-5 w-5" />
               </span>
-              <h2 className="mt-4 font-black text-slate-950">ما يحتاج قرارك</h2>
+              <h2 className="mt-4 font-black text-slate-950">حالات التنفيذ المحجوبة</h2>
               <p className="mt-2 text-sm text-slate-600">
-                {blocked.length === 0 ? "لا توجد عوائق مسجلة الآن." : `${blocked.length} حالة تحتاج مراجعة.`}
+                {blocked.length === 0 ? "لا توجد عوائق مسجلة الآن." : `${blocked.length} سجلًا يحمل حاجزًا؛ بعضها تقني أو خارجي.`}
               </p>
             </button>
 
@@ -133,7 +133,7 @@ export default function CommandCenter() {
             </button>
 
             <div className="mt-5 flex items-center justify-between gap-3">
-              <h2 className="text-xl font-black text-slate-950">ما يحتاج قرارك</h2>
+              <h2 className="text-xl font-black text-slate-950">حالات التنفيذ المحجوبة</h2>
               <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600">{blocked.length}</span>
             </div>
 
@@ -141,12 +141,12 @@ export default function CommandCenter() {
               <div className="mt-4 rounded-2xl border border-blue-100 bg-blue-50 p-5">
                 <div className="flex items-center gap-2 text-blue-900">
                   <CheckCircle2 className="h-5 w-5" />
-                  <p className="font-black">لا توجد عوائق تحتاج قرارك الآن</p>
+                  <p className="font-black">لا توجد حواجز تنفيذ مسجلة الآن</p>
                 </div>
               </div>
             ) : (
               <div className="mt-4 space-y-3">
-                {blocked.slice(0, 5).map(item => (
+                {blocked.map(item => (
                   <article key={item.task_id} className="rounded-2xl border border-slate-200 p-4">
                     <p className="font-black text-slate-950">{item.objective}</p>
                     {(item.blockers?.length ?? 0) > 0 ? (

@@ -690,7 +690,7 @@ export default function AIProvidersPage() {
                     color: "oklch(0.55 0.20 264)",
                   }}
                 >
-                  <Activity className="w-3 h-3" /> فحص الإعداد
+                  <Activity className="w-3 h-3" /> فحص اتصال حقيقي
                 </button>
                 <button
                   onClick={() =>
@@ -719,6 +719,24 @@ export default function AIProvidersPage() {
                 >
                   <CircleDollarSign className="w-3 h-3" /> التسعير
                 </button>
+                {!provider.is_default && (
+                  <button
+                    onClick={() =>
+                      updateMut.mutate({
+                        id: provider.id,
+                        is_default: true,
+                      })
+                    }
+                    disabled={updateMut.isPending}
+                    className="flex-1 min-w-24 py-1.5 rounded-lg text-xs font-medium border"
+                    style={{
+                      borderColor: "oklch(0.65 0.15 75 / 0.3)",
+                      color: "oklch(0.70 0.15 75)",
+                    }}
+                  >
+                    تعيين افتراضي
+                  </button>
+                )}
                 <button
                   onClick={() =>
                     updateMut.mutate({

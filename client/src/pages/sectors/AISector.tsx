@@ -69,6 +69,18 @@ const SERVICE_ICONS: Record<string, typeof Sparkles> = {
   "technology-improvement": Gauge,
 };
 
+const FACTORY_AI_SERVICE_IDS = new Set<AiBusinessServiceId>([
+  "feasibility-study",
+  "expansion-feasibility",
+  "dead-stock-recovery",
+  "supplier-price-search",
+  "pricing-benchmark",
+  "product-assortment",
+  "technology-improvement",
+  "automation-design",
+]);
+
+
 type FactRow = { key: string; value: string };
 
 type ActionResult = {
@@ -109,7 +121,13 @@ export default function AISector() {
   const [result, setResult] = useState<ActionResult | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const services = catalogQuery.data?.services ?? [];
+  const isFactory = modulesQuery.data?.activityTemplate === "FACTORY";
+  const services = (catalogQuery.data?.services ?? []).filter(
+    service => !isFactory || FACTORY_AI_SERVICE_IDS.has(service.id),
+  );
+  const visibleRecentActions = (recentQuery.data?.actions ?? []).filter(
+    action => !isFactory || FACTORY_AI_SERVICE_IDS.has(action.serviceId as AiBusinessServiceId),
+  );
   const selectedService = useMemo(
     () => services.find(service => service.id === selectedServiceId) ?? null,
     [services, selectedServiceId],
@@ -202,7 +220,7 @@ export default function AISector() {
 
   return (
     <SectorLayout
-      sectorName="خدمات النمو الذكية"
+      sectorName={isFactory ? "الذكاء التشغيلي للمصنع" : "خدمات النمو الذكية"}
       sectorColor="from-violet-600 to-indigo-800"
       navItems={NAV_ITEMS}
       sectorIcon={Sparkles}
@@ -212,9 +230,11 @@ export default function AISector() {
           <div className="flex items-start gap-3">
             <ShieldCheck className="mt-1 h-6 w-6 shrink-0 text-violet-600" />
             <div>
-              <h1 className="text-2xl font-black text-foreground">اختر خدمة واضغط ما تريده منها</h1>
+              <h1 className="text-2xl font-black text-foreground">{isFactory ? "محرك الذكاء التشغيلي للمصنع" : "اختر خدمة واضغط ما تريده منها"}</h1>
               <p className="mt-2 max-w-4xl text-sm leading-7 text-muted-foreground">
-                لا توجد دردشة مع نموذج ذكاء اصطناعي. HRB تستخدم وكلاءها في الخلفية لتنفيذ خدمة محددة، وتعيد نتيجة منظمة. إذا نقصت المعلومات تتوقف وتطلب المطلوب بدلاً من التخمين، وأي إرسال أو نشر أو إنفاق أو أثر خارجي يبقى خلف الاعتماد.
+                {isFactory
+                  ? "تظهر هنا فقط خدمات الذكاء المرتبطة بالتشغيل والمخزون والموردين والتقنية والأتمتة. خدمات التسويق العامة مخفية في سياق المصنع حتى لا تشتت التشغيل."
+                  : "لا توجد دردشة مع نموذج ذكاء اصطناعي. HRB تستخدم وكلاءها في الخلفية لتنفيذ خدمة محددة، وتعيد نتيجة منظمة. إذا نقصت المعلومات تتوقف وتطلب المطلوب بدلاً من التخمين، وأي إرسال أو نشر أو إنفاق أو أثر خارجي يبقى خلف الاعتماد."}
               </p>
             </div>
           </div>
@@ -359,11 +379,11 @@ export default function AISector() {
           </div>
           {recentQuery.isError ? (
             <p className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-900">تعذر قراءة سجل العمليات الآن.</p>
-          ) : (recentQuery.data?.actions.length ?? 0) === 0 ? (
+          ) : visibleRecentActions.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">لا توجد عمليات خدمات مسجلة لهذه المؤسسة بعد.</p>
           ) : (
             <div className="mt-4 grid gap-2 lg:grid-cols-2">
-              {recentQuery.data?.actions.map(action => {
+              {visibleRecentActions.map(action => {
                 const service = services.find(item => item.id === action.serviceId);
                 return (
                   <article key={action.actionId} className="rounded-2xl border border-border bg-background p-4">

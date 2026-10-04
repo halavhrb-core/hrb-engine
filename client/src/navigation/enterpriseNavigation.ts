@@ -120,7 +120,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     label: "القطاعات التشغيلية المفعلة",
     icon: Factory,
     items: [
-      { id: "manufacturing", path: "/sectors/manufacturing", label: "التصنيع والمصانع", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
+      { id: "manufacturing", path: "/sectors/manufacturing", label: "تشغيل المصنع", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
       { id: "maintenance", path: "/sectors/maintenance", label: "الصيانة", requiredModule: "maintenance", requiredPermissions: ["maintenance"] },
       { id: "agriculture", path: "/sectors/agriculture", label: "الزراعة والمزارع", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
       { id: "construction", path: "/projects", label: "المقاولات والمشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
@@ -200,7 +200,26 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
   return item.requiredPermissions.some(permission => permissions.has(permission));
 }
 
-const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "reports-center", "integrations", "settings", "users", "roles", "audit", "activity-log"]);
+const FACTORY_OPERATION_IDS = new Set([
+  "dashboard",
+  "tenant-advisor",
+  "smart-capture",
+  "alerts",
+  "inventory",
+  "purchasing",
+  "accounting",
+  "invoices",
+  "warehouses",
+  "manufacturing",
+  "maintenance",
+  "monitoring-center",
+  "sensors",
+  "cameras",
+  "ai-business-services",
+  "integrations",
+  "reports",
+  "settings",
+]);
 
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
   const enabledModules = new Set<ModuleCode>(context.enabledModules);

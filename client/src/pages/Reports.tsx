@@ -1,4 +1,4 @@
-import { BarChart3, Building2, FileText, Loader2, Package, Truck, Users } from "lucide-react";
+import { BarChart3, Building2, Factory, FileText, Loader2, Package, ShoppingCart, Truck, Users, Wrench } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 const numberFormatter = new Intl.NumberFormat("ar-SA");
@@ -17,6 +17,7 @@ export default function Reports() {
   const canViewAccounting = hasPermission("accounting");
   const canViewLocations = hasPermission("locations");
   const canViewFleet = hasPermission("fleet");
+  const factoryMode = modulesQuery.data?.activityTemplate === "FACTORY";
   const showLogistics = canViewReports
     && (modulesQuery.data?.enabledModules.includes("logistics") ?? false)
     && canViewFleet;
@@ -30,34 +31,93 @@ export default function Reports() {
     retry: 1,
   });
 
+  const manufacturingQuery = trpc.manufacturing.summary.useQuery(undefined, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+  const inventoryQuery = trpc.inventory.getStats.useQuery(undefined, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+  const purchasingQuery = trpc.purchasing.listOrders.useQuery({ limit: 200 }, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+  const maintenanceQuery = trpc.maintenance.summary.useQuery(undefined, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+  const hrQuery = trpc.hr.getStats.useQuery(undefined, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+  const financeQuery = trpc.accounting.getFinancialSummary.useQuery(undefined, {
+    enabled: canViewReports && factoryMode,
+    retry: 1,
+  });
+
+  const factoryLoading = factoryMode && (
+    manufacturingQuery.isLoading
+    || inventoryQuery.isLoading
+    || purchasingQuery.isLoading
+    || maintenanceQuery.isLoading
+    || hrQuery.isLoading
+    || financeQuery.isLoading
+  );
+  const factoryFailed = factoryMode && (
+    manufacturingQuery.isError
+    || inventoryQuery.isError
+    || purchasingQuery.isError
+    || maintenanceQuery.isError
+    || hrQuery.isError
+    || financeQuery.isError
+  );
   const loading = modulesQuery.isLoading
     || (canViewReports && summaryQuery.isLoading)
-    || (showLogistics && shipmentsQuery.isLoading);
+    || (showLogistics && shipmentsQuery.isLoading)
+    || factoryLoading;
   const failed = modulesQuery.isError
     || (canViewReports && summaryQuery.isError)
-    || (showLogistics && shipmentsQuery.isError);
+    || (showLogistics && shipmentsQuery.isError)
+    || factoryFailed;
   const summaryData = summaryQuery.data;
 
-  const summary = [
-    ...(canViewCrm
-      ? [{ id: "customers", label: "العملاء", value: numberFormatter.format(summaryData?.customers ?? 0), icon: Users }]
-      : []),
-    ...(canViewAccounting
-      ? [
-          { id: "invoices", label: "الفواتير", value: numberFormatter.format(summaryData?.invoices ?? 0), icon: FileText },
-          { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(summaryData?.invoicedTotal ?? 0), icon: BarChart3 },
-        ]
-      : []),
-    ...(canViewLocations
-      ? [{ id: "locations", label: "المواقع", value: numberFormatter.format(summaryData?.locations ?? 0), icon: Building2 }]
-      : []),
-    ...(showLogistics
-      ? [
-          { id: "shipments", label: "الشحنات", value: numberFormatter.format(summaryData?.shipments ?? 0), icon: Package },
-          { id: "trips", label: "الرحلات", value: numberFormatter.format(summaryData?.trips ?? 0), icon: Truck },
-        ]
-      : []),
-  ];
+  const inventory = inventoryQuery.data as {
+    total_items?: number;
+    low_stock?: number;
+    warehouses?: number;
+  } | undefined;
+  const summary = factoryMode
+    ? [
+        { id: "products", label: "منتجات المصنع", value: numberFormatter.format(manufacturingQuery.data?.productCount ?? 0), icon: Factory },
+        { id: "batches", label: "دفعات قيد الإنتاج", value: numberFormatter.format(manufacturingQuery.data?.inProgressCount ?? 0), icon: Factory },
+        { id: "inventory", label: "مواد وأصناف المخزون", value: numberFormatter.format(inventory?.total_items ?? 0), icon: Package },
+        { id: "low-stock", label: "أصناف تحت الحد", value: numberFormatter.format(inventory?.low_stock ?? 0), icon: Package },
+        { id: "purchase-orders", label: "أوامر الشراء", value: numberFormatter.format(purchasingQuery.data?.length ?? 0), icon: ShoppingCart },
+        { id: "maintenance", label: "أوامر صيانة مفتوحة", value: numberFormatter.format(maintenanceQuery.data?.openOrders ?? 0), icon: Wrench },
+        { id: "employees", label: "الموظفون النشطون", value: numberFormatter.format(hrQuery.data?.active ?? 0), icon: Users },
+        { id: "pending-journals", label: "قيود مالية معلقة", value: numberFormatter.format(financeQuery.data?.pendingEntries ?? 0), icon: FileText },
+      ]
+    : [
+        ...(canViewCrm
+          ? [{ id: "customers", label: "العملاء", value: numberFormatter.format(summaryData?.customers ?? 0), icon: Users }]
+          : []),
+        ...(canViewAccounting
+          ? [
+              { id: "invoices", label: "الفواتير", value: numberFormatter.format(summaryData?.invoices ?? 0), icon: FileText },
+              { id: "invoiced-total", label: "إجمالي الفواتير المسجلة", value: currencyFormatter.format(summaryData?.invoicedTotal ?? 0), icon: BarChart3 },
+            ]
+          : []),
+        ...(canViewLocations
+          ? [{ id: "locations", label: "المواقع", value: numberFormatter.format(summaryData?.locations ?? 0), icon: Building2 }]
+          : []),
+        ...(showLogistics
+          ? [
+              { id: "shipments", label: "الشحنات", value: numberFormatter.format(summaryData?.shipments ?? 0), icon: Package },
+              { id: "trips", label: "الرحلات", value: numberFormatter.format(summaryData?.trips ?? 0), icon: Truck },
+            ]
+          : []),
+      ];
 
   const statusCounts = (shipmentsQuery.data ?? []).reduce<Record<string, number>>((counts, shipment) => {
     const status = shipment.status || "unknown";
@@ -127,7 +187,7 @@ export default function Reports() {
           <BarChart3 className="h-6 w-6" />
         </div>
         <div>
-          <h1 className="text-xl font-bold text-gray-900">التقارير المؤسسية</h1>
+          <h1 className="text-xl font-bold text-gray-900">{factoryMode ? "تقارير المصنع" : "التقارير المؤسسية"}</h1>
           <p className="text-sm text-gray-500">{modulesQuery.data?.tenant.name}</p>
         </div>
       </header>
@@ -156,7 +216,9 @@ export default function Reports() {
       <section className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
         <h2 className="font-semibold text-gray-900">مصادر التقرير</h2>
         <p className="mt-2 text-sm leading-6 text-gray-500">
-          هذه الملخصات محسوبة من سجلات المؤسسة الحالية، وكل مجموعة بيانات تتطلب صلاحية مجالها. لا توجد نسب نمو أو مقارنات زمنية مصطنعة.
+          {factoryMode
+            ? "هذه المؤشرات محسوبة مباشرة من محركات الإنتاج والمخزون والمشتريات والصيانة والموظفين والمالية داخل المؤسسة الحالية."
+            : "هذه الملخصات محسوبة من سجلات المؤسسة الحالية، وكل مجموعة بيانات تتطلب صلاحية مجالها. لا توجد نسب نمو أو مقارنات زمنية مصطنعة."}
         </p>
       </section>
 

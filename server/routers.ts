@@ -65,6 +65,7 @@ import { flexibleOnboardingRouter } from "./routers/flexibleOnboarding";
 import { operationalEventsRouter } from "./routers/operationalEvents";
 import { retailOperationalControlsRouter } from "./routers/retailOperationalControls";
 import { retailPurchaseWorkflowRouter } from "./routers/retailPurchaseWorkflow";
+import { maintenanceRouter } from "./routers/maintenance";
 import { purchasingRouter } from "./routers/purchasing";
 import { retailConnectorContractsRouter } from "./routers/retailConnectorContracts";
 import { smartCaptureRouter } from "./routers/smartCapture";
@@ -188,6 +189,7 @@ export const appRouter = router({
   operationalEvents: operationalEventsRouter,
   retailOperationalControls: retailOperationalControlsRouter,
   retailPurchaseWorkflow: retailPurchaseWorkflowRouter,
+  maintenance: maintenanceRouter,
   purchasing: purchasingRouter,
   retailConnectorContracts: retailConnectorContractsRouter,
 

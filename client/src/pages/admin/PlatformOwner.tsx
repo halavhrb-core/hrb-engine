@@ -89,6 +89,7 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
     icon: Shield,
     choices: [
       { to: "/admin/readiness-overview", title: "فحص الجاهزية", description: "اعرض النتيجة المختصرة والبوابات المطلوبة." },
+      { to: "/admin/smart-capture-readiness", title: "فحص المسح الذكي", description: "تحقق من التخزين والتحليل ودليل التشغيل الحقيقي عبر المؤسسات." },
       { to: "/command", title: "الإجراء التالي", description: "انتقل فقط إلى القرار الذي يحتاج موافقتك." },
     ],
   },

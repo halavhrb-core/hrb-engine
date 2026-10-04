@@ -92,13 +92,46 @@ function automationPriority(priority: AutomationTask["priority"]): UnifiedTask["
 
 export default function TaskCenter() {
   const navigate = useNavigate();
+  const modulesQuery = trpc.modules.current.useQuery(undefined, {
+    retry: 1,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
   const [sectorFilter, setSectorFilter] = useState<TaskSector>("all");
   const [statusFilter, setStatusFilter] = useState<TaskStatus>("all");
   const [automationTasks, setAutomationTasks] = useState<AutomationTask[]>([]);
   const [automationAvailable, setAutomationAvailable] = useState(true);
 
-  // Existing HR approval work remains part of the same center.
-  const { data: leaves } = trpc.hr.listLeaves.useQuery({ status: undefined }, { retry: false });
+  const enabledModules = modulesQuery.data?.enabledModules ?? [];
+  const visibleSectorFilters = useMemo(() => {
+    const enabled = new Set(enabledModules);
+    return SECTOR_FILTERS.filter((filter) => {
+      if (filter.value === "all" || filter.value === "operations") return true;
+      if (filter.value === "logistics") return enabled.has("logistics");
+      if (filter.value === "hr") return enabled.has("hr");
+      if (filter.value === "accounting") return enabled.has("accounting");
+      if (filter.value === "inventory") return enabled.has("inventory");
+      if (filter.value === "projects") return enabled.has("construction");
+      if (filter.value === "crm") return enabled.has("crm");
+      return false;
+    });
+  }, [enabledModules]);
+  const visibleTaskSectors = useMemo(
+    () => new Set(visibleSectorFilters.filter((item) => item.value !== "all").map((item) => item.value)),
+    [visibleSectorFilters],
+  );
+
+  useEffect(() => {
+    if (!visibleSectorFilters.some((filter) => filter.value === sectorFilter)) {
+      setSectorFilter("all");
+    }
+  }, [sectorFilter, visibleSectorFilters]);
+
+  // Existing HR approval work remains part of the same center only when HR is enabled.
+  const { data: leaves } = trpc.hr.listLeaves.useQuery(
+    { status: undefined },
+    { retry: false, enabled: enabledModules.includes("hr") },
+  );
   const leaveList = (leaves as any[] || []);
 
   useEffect(() => {
@@ -150,6 +183,7 @@ export default function TaskCenter() {
   }, [automationTasks, leaveList]);
 
   const filtered = tasks.filter((task) => {
+    if (!visibleTaskSectors.has(task.sector)) return false;
     if (sectorFilter !== "all" && task.sector !== sectorFilter) return false;
     if (statusFilter !== "all" && task.status !== statusFilter) return false;
     return true;
@@ -166,13 +200,13 @@ export default function TaskCenter() {
   return (
     <HRBSectorShell
       title="مركز المهام والموافقات"
-      subtitle="جميع الأعمال المعلقة من كل القطاعات ومحرك الأتمتة"
+      subtitle="الأعمال المعلقة للخدمات المفعلة في مؤسستك ومحرك الأتمتة"
       backHref="/workspace"
       backLabel="مساحة العمل"
     >
       <div className="px-4 pt-4 space-y-3">
         <div className="flex gap-1 overflow-x-auto pb-1" style={{ WebkitOverflowScrolling: "touch" }}>
-          {SECTOR_FILTERS.map((filter) => (
+          {visibleSectorFilters.map((filter) => (
             <button
               key={filter.value}
               onClick={() => setSectorFilter(filter.value)}

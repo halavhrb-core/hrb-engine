@@ -86,9 +86,9 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الفروع والخدمات والربط والمستخدمون.",
     icon: Settings,
     choices: [
+      { path: "/smart-capture", title: "المسح الذكي للموقع", requiredModule: "dashboard", requiredPermission: "dashboard" },
       { path: "/setup/template", title: "تجهيز النشاط", requiredModule: "settings", requiredPermission: "settings" },
-      { path: "/locations/branches", title: "الفروع", requiredModule: "locations", requiredPermission: "locations" },
-      { path: "/locations/warehouses", title: "المستودعات", requiredModule: "locations", requiredPermission: "locations" },
+      { path: "/locations/warehouses", title: "المواقع والمستودعات", requiredModule: "locations", requiredPermission: "locations" },
       { path: "/admin/users", title: "المستخدمون", requiredModule: "admin", requiredPermission: "admin" },
       { path: "/integrations", title: "الربط الخارجي", requiredModule: "integrations", requiredPermission: "integrations" },
     ],

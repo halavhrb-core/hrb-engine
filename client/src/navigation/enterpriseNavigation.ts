@@ -174,6 +174,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي والمفاتيح", requiredModule: "settings", platformOwnerOnly: true },
       { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "إعدادات دخول Microsoft", requiredModule: "settings", platformOwnerOnly: true },
       { id: "platform-owner", path: "/admin/platform", label: "إدارة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "smart-capture-readiness", path: "/admin/smart-capture-readiness", label: "فحص المسح الذكي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "subscription-control", path: "/admin/subscription-control", label: "الاشتراكات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "command-center", path: "/admin/command-center", label: "متابعة تشغيل المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

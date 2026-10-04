@@ -43,6 +43,25 @@ const targetOptions: Array<{ value: TargetType; label: string }> = [
   { value: "other", label: "أخرى" },
 ];
 
+const TARGET_TYPES_BY_TEMPLATE: Record<string, readonly TargetType[]> = {
+  FACTORY: ["factory", "warehouse", "facility"],
+  SUPERMARKET_GROCERY: ["store", "warehouse", "facility"],
+  RESTAURANT_BUFFET: ["store", "warehouse", "facility"],
+  SPARE_PARTS: ["store", "warehouse", "facility"],
+  WORKSHOP: ["facility", "warehouse", "site"],
+  LOGISTICS: ["warehouse", "site", "facility"],
+  GENERAL_TRADING: ["warehouse", "store", "facility"],
+  SERVICES_OFFICE: ["office", "facility"],
+  FARM_AGRICULTURE: ["farm", "warehouse", "facility"],
+  MULTI_BRANCH_COMPANY: ["office", "warehouse", "store", "facility"],
+};
+
+function targetOptionsForTemplate(templateId?: string | null) {
+  const allowed = templateId ? TARGET_TYPES_BY_TEMPLATE[templateId] : undefined;
+  if (!allowed) return targetOptions.filter(option => ["facility", "office", "site", "other"].includes(option.value));
+  return targetOptions.filter(option => allowed.includes(option.value));
+}
+
 type Zone = {
   zoneId: string;
   floorNo: number;
@@ -447,8 +466,16 @@ export default function SmartCapturePage() {
   const [startError, setStartError] = useState<string | null>(null);
   const [starting, setStarting] = useState(false);
   const [title, setTitle] = useState("");
-  const [targetType, setTargetType] = useState<TargetType>("factory");
-  useEffect(() => { if (activity.data?.activityTemplate === "SUPERMARKET_GROCERY") setTargetType("store"); }, [activity.data?.activityTemplate]);
+  const [targetType, setTargetType] = useState<TargetType>("facility");
+  const allowedTargetOptions = useMemo(
+    () => targetOptionsForTemplate(activity.data?.activityTemplate),
+    [activity.data?.activityTemplate],
+  );
+  useEffect(() => {
+    if (!allowedTargetOptions.some(option => option.value === targetType)) {
+      setTargetType(allowedTargetOptions[0]?.value ?? "facility");
+    }
+  }, [allowedTargetOptions, targetType]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
     try { setSessionId(sessionKey ? window.localStorage.getItem(sessionKey) : null); }
@@ -605,7 +632,7 @@ export default function SmartCapturePage() {
               onChange={(e) => setTargetType(e.target.value as TargetType)}
               className="w-full rounded-xl border bg-background px-4 py-3"
             >
-              {targetOptions.filter(option => !activity.data?.activityTemplate || (activity.data.activityTemplate === "FACTORY" ? ["factory", "warehouse"].includes(option.value) : activity.data.activityTemplate === "SUPERMARKET_GROCERY" ? ["store", "warehouse"].includes(option.value) : true)).map((option) => (
+              {allowedTargetOptions.map((option) => (
                 <option key={option.value} value={option.value}>
                   {option.label}
                 </option>

@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import {
   admittedTenantProcedure,
+  platformOwnerProcedure,
   router,
   tenantProcedure,
 } from "../_core/trpc";
@@ -312,6 +313,68 @@ export const smartCaptureRouter = router({
         missingStorage.length === 0 &&
         externalProcessingEnabled &&
         visionProviderConfigured,
+    };
+  }),
+
+  platformReadiness: platformOwnerProcedure.query(async () => {
+    const db = await requireDb();
+    const storageKeys = [
+      "HRB_S3_ENDPOINT",
+      "HRB_S3_BUCKET",
+      "HRB_S3_REGION",
+      "HRB_S3_ACCESS_KEY_ID",
+      "HRB_S3_SECRET_ACCESS_KEY",
+    ] as const;
+    const missingStorage = storageKeys.filter(
+      key => !String(process.env[key] ?? "").trim(),
+    );
+    const externalProcessingEnabled =
+      process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true";
+
+    const summary = await db.execute(sql`
+      SELECT
+        (SELECT COUNT(*)::int FROM tenants WHERE is_active = true) AS active_tenants,
+        (
+          SELECT COUNT(DISTINCT tenant_id)::int
+          FROM ai_providers
+          WHERE provider_type = 'openai'
+            AND is_active = true
+            AND api_key_encrypted IS NOT NULL
+        ) AS tenants_with_vision_provider,
+        (SELECT COUNT(*)::int FROM smart_capture_sessions) AS total_sessions,
+        (
+          SELECT COUNT(*)::int
+          FROM smart_capture_sessions
+          WHERE status = 'COMPLETED'
+        ) AS completed_sessions,
+        (
+          SELECT COUNT(*)::int
+          FROM smart_capture_sessions
+          WHERE status = 'ANALYSIS_FAILED'
+        ) AS failed_sessions,
+        (SELECT MAX(updated_at) FROM smart_capture_sessions) AS last_session_at
+    `);
+    const row = summary.rows[0] as Record<string, any> | undefined;
+    const activeTenants = Number(row?.active_tenants ?? 0);
+    const tenantsWithVisionProvider = Number(row?.tenants_with_vision_provider ?? 0);
+    const storageConfigured = missingStorage.length === 0;
+
+    return {
+      coreFeatureEnabled: true,
+      storageConfigured,
+      missingStorage,
+      externalProcessingEnabled,
+      activeTenants,
+      tenantsWithVisionProvider,
+      providerCoveragePercent:
+        activeTenants > 0
+          ? Math.round((tenantsWithVisionProvider / activeTenants) * 10000) / 100
+          : 0,
+      totalSessions: Number(row?.total_sessions ?? 0),
+      completedSessions: Number(row?.completed_sessions ?? 0),
+      failedSessions: Number(row?.failed_sessions ?? 0),
+      lastSessionAt: row?.last_session_at ?? null,
+      platformCaptureReady: storageConfigured && externalProcessingEnabled,
     };
   }),
 

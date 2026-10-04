@@ -235,7 +235,7 @@ function OperationalWorkspaceShell() {
   // A global owner session is never a customer workspace. Refreshing the bare
   // domain or /dashboard always returns the owner to the platform control plane
   // before any tenant dashboard outlet can mount or issue tenant-scoped queries.
-  if (isPlatformOwner && (location.pathname === "/" || location.pathname === "/dashboard")) {
+  if (isPlatformOwner && ["/", "/dashboard", "/admin"].includes(location.pathname)) {
     return <Navigate to="/admin/platform" replace />;
   }
 

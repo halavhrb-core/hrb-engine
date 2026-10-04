@@ -125,6 +125,7 @@ const ROUTE_MODULE_MAP: Record<string, string> = {
   "/admin/audit-log": "admin",
   "/admin/tenants": "admin",
   "/admin/platform": "admin",
+  "/admin/smart-capture-readiness": "admin",
   "/hub": "dashboard",
   "/modules": "dashboard",
   "/workspace": "dashboard",

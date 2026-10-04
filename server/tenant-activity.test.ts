@@ -24,9 +24,13 @@ describe("saved activity boundaries", () => {
     expect(modules).toContain("hr");
     for (const module of ["retail", "logistics"]) expect(modules).not.toContain(module);
   });
-  it("factory navigation exposes connected operations while hiding unrelated sectors", () => {
+  it("factory navigation exposes the focused connected experience while hiding unrelated sectors", () => {
     const items = buildEnterpriseNavigation({ activityTemplate: "FACTORY", enabledModules: scopedActivityModules(MODULE_CODES, "FACTORY"), permissions: ["*"], role: "admin", isPlatformOwner: false }).flatMap(group => group.items);
-    for (const id of ["dashboard", "smart-capture", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "integrations", "settings"]) expect(items.some(item => item.id === id), id).toBe(true);
-    for (const id of ["retail", "agriculture", "construction", "shipments", "fleet", "driver-app"]) expect(items.some(item => item.id === id), id).toBe(false);
+    for (const id of ["dashboard", "manufacturing", "inventory", "purchasing", "warehouses", "maintenance", "locations", "tenant-advisor", "ai-business-services", "automation-center", "smart-capture", "monitoring-center", "cameras", "alerts", "integrations", "accounting", "hr", "reports", "settings"]) {
+      expect(items.some(item => item.id === id), id).toBe(true);
+    }
+    for (const id of ["workspace", "crm", "retail", "agriculture", "construction", "shipments", "fleet", "driver-app", "documents", "users", "roles"]) {
+      expect(items.some(item => item.id === id), id).toBe(false);
+    }
   });
 });

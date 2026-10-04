@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import SectorLayout from "@/components/SectorLayout";
 import {
   BarChart3,
@@ -98,8 +99,10 @@ function errorText(error: unknown): string {
 }
 
 export default function AISector() {
+  const navigate = useNavigate();
   const catalogQuery = trpc.chat.catalog.useQuery(undefined, { retry: 1, staleTime: 60_000 });
   const modulesQuery = trpc.modules.current.useQuery(undefined, { retry: 1, staleTime: 30_000 });
+  const advisorStatus = trpc.tenantAdvisor.status.useQuery(undefined, { retry: 1, staleTime: 15_000 });
   const recentQuery = trpc.chat.recent.useQuery({ limit: 12 }, { retry: 1, refetchOnWindowFocus: false });
   const runMutation = trpc.chat.run.useMutation();
   const approveMutation = trpc.chat.approveExternalAction.useMutation();
@@ -115,6 +118,22 @@ export default function AISector() {
     [services, selectedServiceId],
   );
   const permissions = new Set(modulesQuery.data?.access.permissions ?? []);
+  const aiSetupPath = !advisorStatus.data
+    ? null
+    : !advisorStatus.data.admission.allowed
+      ? "/activation"
+      : !advisorStatus.data.consent.aiExternalProcessing
+        ? "/privacy"
+        : !advisorStatus.data.ai.canUseAdvisor
+          ? "/integrations"
+          : null;
+  const aiSetupLabel = aiSetupPath === "/activation"
+    ? "إكمال تفعيل المؤسسة"
+    : aiSetupPath === "/privacy"
+      ? "فتح مركز الخصوصية"
+      : aiSetupPath === "/integrations"
+        ? "فتح مركز الربط"
+        : null;
   const canPrepare = permissions.has("ai_services_prepare");
   const canExecute = permissions.has("ai_services_execute");
   const canApprove = permissions.has("ai_services_approve");
@@ -138,6 +157,10 @@ export default function AISector() {
   };
 
   const runService = async (mode: AiServiceActionMode) => {
+    if (aiSetupPath) {
+      navigate(aiSetupPath);
+      return;
+    }
     if (!canUseMode(mode)) {
       setNotice("هذا الزر غير مفوض لهذا الدور. يمكن لمدير المؤسسة تعديل الصلاحية دون توسيع بقية صلاحيات الحساب.");
       return;
@@ -219,6 +242,23 @@ export default function AISector() {
             </div>
           </div>
         </section>
+
+        {advisorStatus.isError ? (
+          <section className="rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-sm text-red-700">
+            تعذر التحقق من جاهزية محرك الذكاء. لن تُنفذ خدمة قبل نجاح فحص الجاهزية.
+            <button type="button" onClick={() => void advisorStatus.refetch()} className="mr-3 font-black underline">إعادة الفحص</button>
+          </section>
+        ) : aiSetupPath && aiSetupLabel ? (
+          <section className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-5">
+            <h2 className="font-black text-amber-950">أكمل متطلب الذكاء قبل التنفيذ</h2>
+            <p className="mt-2 text-sm leading-6 text-amber-900">
+              الخدمات ظاهرة للتعريف فقط، لكن HRB لن ترسل طلباً إلى محرك الذكاء حتى تكتمل بوابة المؤسسة والموافقة وقناة المزود الفعلية.
+            </p>
+            <button type="button" onClick={() => navigate(aiSetupPath)} className="mt-4 rounded-xl bg-amber-700 px-4 py-2 text-sm font-bold text-white">
+              {aiSetupLabel}
+            </button>
+          </section>
+        ) : null}
 
         {catalogQuery.isLoading ? (
           <div className="flex min-h-40 items-center justify-center gap-2 text-sm text-muted-foreground">

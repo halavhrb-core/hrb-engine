@@ -8,6 +8,7 @@ export default function Warehouses() {
     { route: "/inventory" },
     { retry: 1 }
   );
+  const modules = trpc.modules.current.useQuery(undefined, { retry: 1 });
   const list = trpc.inventory.listWarehouses.useQuery(undefined, {
     enabled: access.data?.allowed === true,
     retry: 1,
@@ -27,6 +28,8 @@ export default function Warehouses() {
       await list.refetch();
     },
   });
+  const factoryMode = modules.data?.activityTemplate === "FACTORY";
+  const missingFactorySite = factoryMode && !sites.isLoading && !sites.isError && (sites.data?.length ?? 0) === 0;
   const rows = (list.data ?? []) as {
     id: number;
     name: string;
@@ -55,6 +58,13 @@ export default function Warehouses() {
         </p>
       ) : (
         <>
+          {missingFactorySite && (
+            <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+              <h2 className="font-black text-amber-950">اربط المستودع بموقع المصنع أولاً</h2>
+              <p className="mt-2 text-sm text-amber-900">في نشاط المصنع لا ننشئ مستودعاً معزولاً عن الموقع التشغيلي.</p>
+              <button type="button" onClick={() => navigate("/locations/branches")} className="mt-4 rounded-xl bg-amber-700 px-4 py-2 text-sm font-bold text-white">فتح إعداد مواقع المصنع</button>
+            </section>
+          )}
           <form
             className="space-y-4 rounded-2xl border p-5"
             onSubmit={event => {
@@ -72,11 +82,12 @@ export default function Warehouses() {
             <label className="block">
               الموقع
               <select
+                required={factoryMode}
                 className="block w-full rounded border p-2"
                 value={siteId}
                 onChange={e => setSiteId(e.target.value)}
               >
-                <option value="">غير مكتمل</option>
+                <option value="">{factoryMode ? "اختر موقع المصنع" : "بدون ربط موقع"}</option>
                 {sites.data?.map(s => (
                   <option key={s.id} value={s.id}>
                     {s.name}
@@ -120,7 +131,7 @@ export default function Warehouses() {
             <button
               type="submit"
               disabled={
-                create.isPending || name.trim().length < 2 || !code.trim()
+                create.isPending || name.trim().length < 2 || !code.trim() || (factoryMode && !siteId)
               }
               className="min-h-11 rounded-xl bg-primary px-5 font-bold text-primary-foreground disabled:opacity-50"
             >

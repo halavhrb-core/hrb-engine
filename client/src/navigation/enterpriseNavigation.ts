@@ -200,7 +200,75 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
   return item.requiredPermissions.some(permission => permissions.has(permission));
 }
 
-const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "reports-center", "integrations", "settings", "users", "roles", "audit", "activity-log"]);
+const FACTORY_OPERATION_IDS = new Set([
+  "dashboard",
+  "manufacturing",
+  "inventory",
+  "purchasing",
+  "warehouses",
+  "maintenance",
+  "locations",
+  "tenant-advisor",
+  "ai-business-services",
+  "automation-center",
+  "smart-capture",
+  "monitoring-center",
+  "cameras",
+  "alerts",
+  "integrations",
+  "accounting",
+  "hr",
+  "reports",
+  "settings",
+]);
+
+const FACTORY_NAVIGATION_GROUPS: readonly {
+  id: string;
+  label: string;
+  icon: LucideIcon;
+  items: readonly { id: string; label?: string }[];
+}[] = [
+  {
+    id: "factory-operations",
+    label: "تشغيل المصنع",
+    icon: Factory,
+    items: [
+      { id: "dashboard", label: "ملخص المصنع" },
+      { id: "manufacturing", label: "لوحة المصنع والإنتاج" },
+      { id: "inventory", label: "المواد والمخزون" },
+      { id: "purchasing", label: "الموردون والمشتريات" },
+      { id: "warehouses", label: "المستودعات" },
+      { id: "maintenance", label: "الصيانة" },
+      { id: "locations", label: "مواقع المصنع" },
+    ],
+  },
+  {
+    id: "factory-intelligence",
+    label: "الذكاء والمراقبة",
+    icon: Activity,
+    items: [
+      { id: "tenant-advisor", label: "مستشار المصنع" },
+      { id: "ai-business-services", label: "محرك الذكاء والخدمات" },
+      { id: "automation-center", label: "الأتمتة والتشغيل" },
+      { id: "smart-capture", label: "التصوير الذكي" },
+      { id: "monitoring-center", label: "المراقبة الحية" },
+      { id: "cameras", label: "الكاميرات والأجهزة" },
+      { id: "alerts", label: "التنبيهات" },
+    ],
+  },
+  {
+    id: "factory-management",
+    label: "الإدارة والربط",
+    icon: Plug,
+    items: [
+      { id: "integrations", label: "الربط والتكامل" },
+      { id: "accounting", label: "المالية" },
+      { id: "hr", label: "الموظفون والموارد البشرية" },
+      { id: "reports", label: "التقارير" },
+      { id: "settings", label: "الإعدادات" },
+    ],
+  },
+];
 
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
   const enabledModules = new Set<ModuleCode>(context.enabledModules);
@@ -208,13 +276,14 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
   const isAdmin = context.role === "admin";
   const isPlatformOwner = context.isPlatformOwner === true;
 
-  return ENTERPRISE_NAVIGATION.map(group => ({
+  const visibleGroups = ENTERPRISE_NAVIGATION.map(group => ({
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
       if (!isPlatformOwner && context.activityTemplate && ["spare-parts", "linked-transactions"].includes(item.id) && !["SPARE_PARTS", "WORKSHOP"].includes(context.activityTemplate)) return false;
-      // Factory presentation stays within its verified operational workflows.
-      // Permissions still gate each destination and the server remains authoritative.
+      // Factory presentation stays within the short list of workflows that
+      // actually serve the factory. This only changes presentation: route
+      // authorization remains server-side and no capability is silently granted.
       if (!isPlatformOwner && context.activityTemplate === "FACTORY" && !FACTORY_OPERATION_IDS.has(item.id)) return false;
 
       // Global owners and tenant users have separate shells. A platform owner
@@ -230,6 +299,24 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
       return canUsePermission(item, permissions, isAdmin);
     }),
   })).filter(group => group.items.length > 0);
+
+  if (!isPlatformOwner && context.activityTemplate === "FACTORY") {
+    const visibleItems = new Map(
+      visibleGroups.flatMap(group => group.items).map(item => [item.id, item] as const),
+    );
+
+    return FACTORY_NAVIGATION_GROUPS.map(group => ({
+      id: group.id,
+      label: group.label,
+      icon: group.icon,
+      items: group.items.flatMap(entry => {
+        const item = visibleItems.get(entry.id);
+        return item ? [{ ...item, label: entry.label ?? item.label }] : [];
+      }),
+    })).filter(group => group.items.length > 0);
+  }
+
+  return visibleGroups;
 }
 
 export function findNavigationTitle(groups: readonly NavigationGroup[], pathname: string): string {

@@ -118,8 +118,8 @@ export const SECTOR_TEMPLATE_REGISTRY: readonly SectorTemplateDefinition[] = [
     modules: ["office_services", "crm", "accounting", "documents", "reports"], defaultRoleKeys: [...baseRoles], suggestedSourceMethods: ["DOCUMENT", "CSV", "ACCOUNTING"], workflows: ["CASE_TO_DOCUMENT", "SERVICE_TO_INVOICE"], reports: ["SERVICE", "REVENUE"], alerts: ["DOCUMENT_EXPIRY"], reconciliationRules: ["INVOICE_VS_PAYMENT"], terminology: { customer: "عميل", document: "مستند" },
   },
   {
-    id: "FACTORY", labelAr: "مصنع", descriptionAr: "إنتاج وجودة ومواد خام وصيانة ومخزون.",
-    modules: ["manufacturing", "inventory", "purchasing", "accounting", "locations", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
+    id: "FACTORY", labelAr: "مصنع", descriptionAr: "إنتاج وجودة ومواد خام وصيانة ومخزون ومراقبة موقعية.",
+    modules: ["manufacturing", "inventory", "purchasing", "accounting", "locations", "monitoring", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager", "camera_monitor"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING", "CAMERA_NVR"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE", "CAMERA_OFFLINE", "DEVICE_OFFLINE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
   },
   {
     id: "FARM_AGRICULTURE", labelAr: "مزرعة وزراعة", descriptionAr: "حقول ومحاصيل وإنتاج ومخزون وتخزين بارد.",

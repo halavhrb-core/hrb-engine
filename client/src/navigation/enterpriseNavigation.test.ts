@@ -138,6 +138,7 @@ describe("enterprise navigation", () => {
     ]);
 
     for (const path of [
+      "/",
       "/sectors/manufacturing",
       "/inventory",
       "/warehouse/purchase-orders",
@@ -147,6 +148,9 @@ describe("enterprise navigation", () => {
       "/monitoring",
       "/monitoring/cameras",
       "/integrations",
+      "/hr",
+      "/hr/payroll",
+      "/locations",
       "/reports",
     ]) {
       expect(paths).toContain(path);
@@ -155,7 +159,6 @@ describe("enterprise navigation", () => {
     for (const unrelated of [
       "/workspace",
       "/crm",
-      "/hr",
       "/projects",
       "/retail",
       "/logistics/shipments",

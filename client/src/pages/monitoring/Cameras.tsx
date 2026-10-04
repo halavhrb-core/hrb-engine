@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 const kinds = [
   "DVR",
@@ -15,6 +16,7 @@ const kinds = [
   "ACCESS_CONTROL",
 ] as const;
 export default function Cameras() {
+  const navigate = useNavigate();
   const utils = trpc.useUtils();
   const list = trpc.siteOperations.listDevices.useQuery({});
   const sites = trpc.siteOperations.listSites.useQuery();
@@ -50,7 +52,14 @@ export default function Cameras() {
         تسجيل الجهاز لا يعني اتصاله. حالة الاتصال تُعرض بعد تحقق الموصل من
         الجهاز والشبكة.
       </p>
-      {canEdit && (
+      {!sites.isLoading && !sites.isError && (sites.data?.length ?? 0) === 0 ? (
+        <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-black text-amber-950">أضف موقع المصنع قبل تسجيل الجهاز</h2>
+          <p className="mt-2 text-sm text-amber-900">كل جهاز يجب أن يرتبط بموقع حقيقي داخل المؤسسة.</p>
+          <button type="button" onClick={() => navigate("/locations/branches")} className="mt-4 rounded-xl bg-amber-700 px-4 py-2 text-sm font-bold text-white">فتح إعداد مواقع المصنع</button>
+        </section>
+      ) : null}
+      {canEdit && (sites.data?.length ?? 0) > 0 && (
         <form
           className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2"
           onSubmit={e => {
@@ -148,8 +157,12 @@ export default function Cameras() {
       {message && <p role="status">{message}</p>}
       {list.isLoading ? (
         <p>جارٍ التحديث…</p>
-      ) : list.data?.length === 0 ? (
-        <p>لا توجد بيانات حتى الآن</p>
+      ) : list.data?.length === 0 && (sites.data?.length ?? 0) > 0 ? (
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5">
+          <h2 className="font-black text-blue-950">لا يوجد جهاز مسجل بعد</h2>
+          <p className="mt-2 text-sm text-blue-900">سجّل الجهاز من النموذج أعلاه، ثم أكمل موصل ONVIF/الشبكة من مركز الربط. التسجيل وحده لا يعني أن الجهاز Online.</p>
+          <button type="button" onClick={() => navigate("/integrations")} className="mt-4 rounded-xl bg-blue-700 px-4 py-2 text-sm font-bold text-white">فتح مركز الربط</button>
+        </section>
       ) : null}
       {list.data?.map(d => (
         <article key={d.id} className="space-y-2 rounded-xl border p-4">
@@ -169,6 +182,11 @@ export default function Cameras() {
                 : d.status}{" "}
             · آخر اتصال: {d.lastSeenAt ?? "غير متحقق"}
           </p>
+          {(d.status === "UNKNOWN" || d.status === "STALE") && (
+            <button type="button" onClick={() => navigate("/integrations")} className="rounded bg-blue-700 p-2 text-white">
+              إكمال الربط والتحقق
+            </button>
+          )}
           {canEdit && (
             <button
               disabled={archive.isPending}

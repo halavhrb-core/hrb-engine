@@ -200,11 +200,13 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
 }
 
 const FACTORY_OPERATION_IDS = new Set([
+  "dashboard",
   "manufacturing",
   "inventory",
   "purchasing",
   "warehouses",
   "maintenance",
+  "locations",
   "tenant-advisor",
   "ai-business-services",
   "automation-center",
@@ -214,6 +216,8 @@ const FACTORY_OPERATION_IDS = new Set([
   "alerts",
   "integrations",
   "accounting",
+  "hr",
+  "payroll",
   "reports",
   "settings",
 ]);
@@ -229,11 +233,13 @@ const FACTORY_NAVIGATION_GROUPS: readonly {
     label: "تشغيل المصنع",
     icon: Factory,
     items: [
+      { id: "dashboard", label: "ملخص المصنع" },
       { id: "manufacturing", label: "لوحة المصنع والإنتاج" },
       { id: "inventory", label: "المواد والمخزون" },
       { id: "purchasing", label: "الموردون والمشتريات" },
       { id: "warehouses", label: "المستودعات" },
       { id: "maintenance", label: "الصيانة" },
+      { id: "locations", label: "مواقع المصنع" },
     ],
   },
   {
@@ -257,6 +263,8 @@ const FACTORY_NAVIGATION_GROUPS: readonly {
     items: [
       { id: "integrations", label: "الربط والتكامل" },
       { id: "accounting", label: "المالية" },
+      { id: "hr", label: "الموظفون والموارد البشرية" },
+      { id: "payroll", label: "الرواتب" },
       { id: "reports", label: "التقارير" },
       { id: "settings", label: "الإعدادات" },
     ],

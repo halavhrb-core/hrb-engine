@@ -15,6 +15,10 @@ const templateRouter = readFileSync(resolve(root, "server/routers/sectorTemplate
 const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const owner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
 const router = readFileSync(resolve(root, "server/routers/smartCapture.ts"), "utf8");
+const tasks = readFileSync(resolve(root, "client/src/pages/TaskCenter.tsx"), "utf8");
+const reports = readFileSync(resolve(root, "client/src/pages/ReportsCenter.tsx"), "utf8");
+const roles = readFileSync(resolve(root, "client/src/pages/admin/Roles.tsx"), "utf8");
+const onboarding = readFileSync(resolve(root, "server/routers/businessOnboarding.ts"), "utf8");
 
 describe("smart capture platform surface and tenant service isolation", () => {
   it("keeps sector catalogs off the public landing page", () => {
@@ -59,6 +63,19 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(templateSetup).toContain("visibleSteps");
     expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
     expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
+  });
+
+  it("filters shared tenant screens and roles by the services actually enabled for the tenant", () => {
+    expect(tasks).toContain("visibleSectorFilters");
+    expect(tasks).toContain('enabled.has("logistics")');
+    expect(tasks).toContain('enabled.has("construction")');
+    expect(reports).toContain("availableReportTypes");
+    expect(reports).toContain('requiredModule: "logistics"');
+    expect(reports).toContain('enabledModules.includes("logistics")');
+    expect(roles).toContain("visiblePermissions");
+    expect(roles).toContain("PERMISSION_MODULE");
+    expect(onboarding).toContain("role_template_keys");
+    expect(onboarding).toContain("configuredKeys.has");
   });
 
   it("exposes smart capture to tenants through the dashboard core and gives the owner a protected readiness check", () => {

@@ -315,13 +315,29 @@ export const businessOnboardingRouter = router({
 
   listRoleTemplates: tenantProcedure.query(async ({ ctx }) => {
     const db = await dbOrThrow();
-    const result = await db.execute(sql`
-      SELECT template_id, role_key, display_name, permissions, scope_rules, is_system_template, is_enabled, disabled_at
-      FROM business_role_templates
-      WHERE tenant_id = ${ctx.tenantId}
-      ORDER BY is_system_template DESC, display_name ASC
-    `);
-    return result.rows;
+    const [result, activityConfig] = await Promise.all([
+      db.execute(sql`
+        SELECT template_id, role_key, display_name, permissions, scope_rules, is_system_template, is_enabled, disabled_at
+        FROM business_role_templates
+        WHERE tenant_id = ${ctx.tenantId}
+        ORDER BY is_system_template DESC, display_name ASC
+      `),
+      db.execute(sql`
+        SELECT role_template_keys
+        FROM tenant_sector_template_configs
+        WHERE tenant_id = ${ctx.tenantId} AND archived_at IS NULL
+        LIMIT 1
+      `),
+    ]);
+    const rawKeys = (activityConfig.rows[0] as { role_template_keys?: unknown } | undefined)?.role_template_keys;
+    const configuredKeys = new Set(
+      Array.isArray(rawKeys) ? rawKeys.filter((value): value is string => typeof value === "string") : [],
+    );
+    if (configuredKeys.size === 0) return result.rows;
+    return result.rows.filter((row) => {
+      const role = row as { role_key?: unknown; is_system_template?: unknown };
+      return role.is_system_template !== true || configuredKeys.has(String(role.role_key ?? ""));
+    });
   }),
 
   seedRoleTemplates: tenantProcedure.mutation(async ({ ctx }) => {

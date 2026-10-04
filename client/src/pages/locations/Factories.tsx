@@ -3,6 +3,7 @@ import {
   Boxes,
   CheckCircle2,
   Brain,
+  Calculator,
   Camera,
   ClipboardList,
   Factory,
@@ -10,7 +11,9 @@ import {
   PlayCircle,
   Plug,
   RefreshCw,
+  Users,
   Warehouse,
+  Wrench,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -116,6 +119,26 @@ export default function Factories() {
     staleTime: 15_000,
     retry: 1,
   });
+  const purchasingReadiness = trpc.purchasing.readiness.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const purchaseOrders = trpc.purchasing.listOrders.useQuery({ limit: 20 }, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const maintenanceSummary = trpc.maintenance.summary.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const financialSummary = trpc.accounting.getFinancialSummary.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const hrStats = trpc.hr.getStats.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
   const advisorStatus = trpc.tenantAdvisor.status.useQuery(undefined, {
     staleTime: 15_000,
     retry: 1,
@@ -199,13 +222,20 @@ export default function Factories() {
   const activeConnections = (integrationCenter.data?.connections ?? [])
     .filter(connection => String(connection.status).toUpperCase() === "ACTIVE").length;
   const factoryConnectorIds = new Set([
-    "microsoft", "n8n", "email", "whatsapp", "zatca",
+    "microsoft", "google_maps", "n8n", "email", "whatsapp", "zatca",
     "retail_nvr_onvif", "retail_iot_sensor", "retail_signed_export", "retail_custom_readonly",
   ]);
   const factoryConnectorCount = (integrationCenter.data?.catalog ?? [])
     .filter(connection => factoryConnectorIds.has(connection.id)).length;
   const productionReady = manufacturingReadiness.data?.products === true
     && manufacturingReadiness.data?.productionBatches === true;
+  const purchasingReady = purchasingReadiness.data?.suppliers === true
+    && purchasingReadiness.data?.orders === true
+    && purchasingReadiness.data?.lines === true
+    && purchasingReadiness.data?.inventory === true
+    && purchasingReadiness.data?.warehouses === true;
+  const financeReady = financialSummary.isSuccess;
+  const hrReady = hrStats.isSuccess;
   const aiReady = advisorStatus.data?.ai.canUseAdvisor === true;
   const captureReady = advisorStatus.data?.capture.startAllowed === true;
   const factoryMode = modules.data?.activityTemplate === "FACTORY";
@@ -241,7 +271,7 @@ export default function Factories() {
             <p className="text-xs font-black text-blue-700">الحالة التشغيلية الحقيقية</p>
             <h2 className="mt-1 text-xl font-black">محركات المصنع</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
-              هذه البطاقات تقرأ من محركات HRB نفسها: الإنتاج والمخزون والذكاء والربط والتصوير.
+              هذه البطاقات تقرأ من محركات HRB نفسها: الإنتاج والمخزون والمشتريات والصيانة والمالية والموظفين والذكاء والربط والتصوير.
               لا تُعرض حالة «جاهز» اعتماداً على اسم الخدمة أو وجود صفحة فقط.
             </p>
           </div>
@@ -250,7 +280,7 @@ export default function Factories() {
           </span>
         </div>
 
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-5">
           <EngineCard
             title="محرك الإنتاج"
             state={manufacturingReadiness.isLoading ? "LOADING" : productionReady ? "READY" : "ATTENTION"}
@@ -268,6 +298,42 @@ export default function Factories() {
               : "تعذر قراءة رصيد المخزون الآن."}
             onOpen={() => navigate("/inventory")}
             icon={Warehouse}
+          />
+          <EngineCard
+            title="محرك المشتريات"
+            state={purchasingReadiness.isLoading ? "LOADING" : purchasingReady ? "READY" : "ATTENTION"}
+            detail={purchasingReady
+              ? `${purchaseOrders.data?.length ?? 0} أمر شراء ظاهر في آخر قائمة`
+              : "عقد الموردين أو أوامر الشراء أو المخزون يحتاج إكمالاً."}
+            onOpen={() => navigate("/warehouse/purchase-orders")}
+            icon={ClipboardList}
+          />
+          <EngineCard
+            title="محرك الصيانة"
+            state={maintenanceSummary.isLoading ? "LOADING" : maintenanceSummary.isSuccess ? "READY" : "ATTENTION"}
+            detail={maintenanceSummary.isSuccess
+              ? `${maintenanceSummary.data?.activeAssets ?? 0} أصل · ${maintenanceSummary.data?.openOrders ?? 0} أوامر مفتوحة · ${maintenanceSummary.data?.overdueOrders ?? 0} متأخرة`
+              : "محرك الصيانة الوقائية يحتاج إكمالاً."}
+            onOpen={() => navigate("/sectors/maintenance")}
+            icon={Wrench}
+          />
+          <EngineCard
+            title="المحرك المالي"
+            state={financialSummary.isLoading ? "LOADING" : financeReady ? "READY" : "ATTENTION"}
+            detail={financeReady
+              ? `قيود معلقة: ${financialSummary.data?.pendingEntries ?? 0} · صافي الربح: ${Number(financialSummary.data?.netProfit ?? 0).toLocaleString("ar-SA")} ر.س`
+              : "تعذر قراءة ملخص الحسابات الآن."}
+            onOpen={() => navigate("/accounting")}
+            icon={Calculator}
+          />
+          <EngineCard
+            title="الموظفون والموارد البشرية"
+            state={hrStats.isLoading ? "LOADING" : hrReady ? "READY" : "ATTENTION"}
+            detail={hrReady
+              ? `${hrStats.data?.active ?? 0} موظف نشط من ${hrStats.data?.total ?? 0}`
+              : "تعذر قراءة محرك الموظفين الآن."}
+            onOpen={() => navigate("/hr")}
+            icon={Users}
           />
           <EngineCard
             title="الذكاء التشغيلي"

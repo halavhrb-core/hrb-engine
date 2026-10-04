@@ -100,6 +100,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "invoices", path: "/accounting/invoices", label: "الفواتير", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "hr", path: "/hr", label: "الموارد البشرية", requiredModule: "hr", requiredPermissions: ["hr"] },
       { id: "employees", path: "/hr/employees", label: "الموظفون", requiredModule: "hr", requiredPermissions: ["hr"] },
+      { id: "attendance", path: "/hr/attendance", label: "الحضور والغياب", requiredModule: "hr", requiredPermissions: ["hr"] },
       { id: "payroll", path: "/hr/payroll", label: "الرواتب", requiredModule: "hr", requiredPermissions: ["hr"] },
     ],
   },
@@ -120,6 +121,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: Factory,
     items: [
       { id: "manufacturing", path: "/sectors/manufacturing", label: "التصنيع والمصانع", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
+      { id: "maintenance", path: "/sectors/maintenance", label: "الصيانة", requiredModule: "maintenance", requiredPermissions: ["maintenance"] },
       { id: "agriculture", path: "/sectors/agriculture", label: "الزراعة والمزارع", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
       { id: "construction", path: "/projects", label: "المقاولات والمشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
       { id: "retail", path: "/retail", label: "المتاجر ونقاط البيع", requiredModule: "retail", requiredPermissions: ["retail"] },
@@ -153,7 +155,7 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     items: [
       { id: "monitoring-center", path: "/monitoring", label: "غرفة المراقبة", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
       { id: "sensors", path: "/monitoring/sensors", label: "الحساسات", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
-      { id: "cameras", path: "/monitoring/cameras", label: "الكاميرات", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
+      { id: "cameras", path: "/monitoring/cameras", label: "الأجهزة والكاميرات", requiredModule: "monitoring", requiredPermissions: ["monitoring"] },
     ],
   },
   {
@@ -197,7 +199,7 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
   return item.requiredPermissions.some(permission => permissions.has(permission));
 }
 
-const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "inventory", "warehouses", "manufacturing", "purchasing", "documents", "settings", "users", "roles", "audit", "activity-log"]);
+const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "reports-center", "integrations", "settings", "users", "roles", "audit", "activity-log"]);
 
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
   const enabledModules = new Set<ModuleCode>(context.enabledModules);

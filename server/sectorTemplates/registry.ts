@@ -119,7 +119,7 @@ export const SECTOR_TEMPLATE_REGISTRY: readonly SectorTemplateDefinition[] = [
   },
   {
     id: "FACTORY", labelAr: "مصنع", descriptionAr: "إنتاج وجودة ومواد خام وصيانة ومخزون ومراقبة موقعية.",
-    modules: ["manufacturing", "inventory", "purchasing", "accounting", "locations", "monitoring", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager", "camera_monitor"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING", "CAMERA_NVR"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE", "CAMERA_OFFLINE", "DEVICE_OFFLINE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
+    modules: ["manufacturing", "crm", "inventory", "purchasing", "accounting", "hr", "locations", "monitoring", "maintenance", "alerts", "integrations", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager", "camera_monitor"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING", "CAMERA_NVR"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE", "CAMERA_OFFLINE", "DEVICE_OFFLINE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
   },
   {
     id: "FARM_AGRICULTURE", labelAr: "مزرعة وزراعة", descriptionAr: "حقول ومحاصيل وإنتاج ومخزون وتخزين بارد.",

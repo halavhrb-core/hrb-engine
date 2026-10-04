@@ -19,6 +19,7 @@ import { buildEnterpriseNavigation } from "@/navigation/enterpriseNavigation";
 import { trpc } from "@/lib/trpc";
 
 import { InstitutionOperations } from "@/components/InstitutionOperations";
+import InstallAppButton from "@/components/InstallAppButton";
 
 export default function SubscriberDashboard() {
   const navigate = useNavigate();
@@ -115,14 +116,17 @@ export default function SubscriberDashboard() {
                 غيرها.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => navigate("/advisor")}
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-black text-slate-950"
-            >
-              افتح مستشار المؤسسة
-              <ArrowLeft className="h-4 w-4" />
-            </button>
+            <div className="flex flex-wrap items-center gap-3">
+              <InstallAppButton />
+              <button
+                type="button"
+                onClick={() => navigate("/advisor")}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-500 px-4 py-2 text-sm font-black text-slate-950"
+              >
+                افتح مستشار المؤسسة
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+            </div>
           </div>
         </header>
 

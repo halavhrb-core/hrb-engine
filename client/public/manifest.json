@@ -1,37 +1,73 @@
 {
   "id": "/",
-  "name": "HRB - إدارة المؤسسة",
+  "name": "HRB - إدارة وتشغيل المؤسسة",
   "short_name": "HRB",
-  "description": "إدارة المؤسسة والتشغيل والمبيعات والمخزون من الجوال والكمبيوتر",
+  "description": "منصة HRB لإدارة المؤسسة والتشغيل والمخزون والتصنيع والمراقبة والخدمات الذكية من الجوال والكمبيوتر.",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "/dashboard?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#f8fafc",
-  "theme_color": "#0f172a",
-  "categories": ["business", "productivity"],
+  "background_color": "#0f172a",
+  "theme_color": "#1e40af",
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "/icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ],
   "shortcuts": [
     {
-      "name": "مساعد المؤسسة",
-      "short_name": "المساعد",
-      "url": "/advisor",
-      "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+      "name": "لوحة المؤسسة",
+      "short_name": "المؤسسة",
+      "description": "فتح مساحة المؤسسة مباشرة",
+      "url": "/dashboard?source=shortcut",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     },
     {
       "name": "المسح الذكي",
       "short_name": "المسح",
-      "url": "/smart-capture",
-      "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+      "description": "بدء أو استكمال مسح الموقع الذكي",
+      "url": "/smart-capture?source=shortcut",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "مستشار المؤسسة",
+      "short_name": "المستشار",
+      "description": "فتح مستشار HRB التشغيلي",
+      "url": "/advisor?source=shortcut",
+      "icons": [
+        {
+          "src": "/icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
-  ]
+  ],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "prefer_related_applications": false
 }

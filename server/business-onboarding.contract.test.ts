@@ -7,6 +7,7 @@ const systemRouter = readFileSync(new URL("./_core/systemRouter.ts", import.meta
 const migration = readFileSync(new URL("../drizzle/0039_zero_friction_onboarding.sql", import.meta.url), "utf8");
 const universal = readFileSync(new URL("./ingestion/contracts/universal-enterprise.contract.ts", import.meta.url), "utf8");
 const ingestion = readFileSync(new URL("./routers/ingestionCore.ts", import.meta.url), "utf8");
+const tenantsPage = readFileSync(new URL("../client/src/pages/admin/Tenants.tsx", import.meta.url), "utf8");
 
 describe("zero-friction onboarding and source mirror contract", () => {
   it("uses the same tenant trial and preserves the legal admission gate", () => {
@@ -20,10 +21,15 @@ describe("zero-friction onboarding and source mirror contract", () => {
     expect(onboarding).not.toContain("CREATE DATABASE");
   });
 
-  it("keeps business-owner authority tenant-scoped and reserves platform ownership", () => {
+  it("keeps business-owner authority tenant-scoped and gives verification only to the explicit platform owner", () => {
     expect(onboarding).toContain("BUSINESS_ADMIN_REQUIRED");
     expect(onboarding).toContain("PLATFORM_OWNER_ROLE_RESERVED");
-    expect(onboarding).not.toContain("platformOwnerProcedure");
+    expect(onboarding).toContain("platformOwnerProcedure");
+    expect(onboarding).toContain("platformReviewQueue");
+    expect(onboarding).toContain("reviewBusinessIdentity");
+    expect(onboarding).toContain("approveLegalDataAdmission");
+    expect(onboarding).toContain("lockLegalDataAdmission");
+    expect(onboarding).toContain("recordAuditEvent");
     expect(onboarding).toContain("seedRoleTemplates");
     expect(onboarding).toContain("createCustomRole");
     expect(onboarding).toContain("updateCustomRole");
@@ -31,6 +37,15 @@ describe("zero-friction onboarding and source mirror contract", () => {
     expect(onboarding).toContain("disableRoleTemplate");
     expect(migration).toContain("business_role_templates_no_platform_owner_ck");
     expect(migration).toContain("role_key <> 'platform_owner'");
+  });
+
+  it("keeps platform verification inside the existing tenant administration surface", () => {
+    expect(tenantsPage).toContain("platformReviewQueue");
+    expect(tenantsPage).toContain("reviewBusinessIdentity");
+    expect(tenantsPage).toContain("approveLegalDataAdmission");
+    expect(tenantsPage).toContain("lockLegalDataAdmission");
+    expect(tenantsPage).toContain("الحساب النشط لا يعني أن البيانات التشغيلية أصبحت مسموحة");
+    expect(tenantsPage).toContain("لا يتم اعتماد سجل تجاري أو سياسة أو بوابة بيانات تلقائيًا");
   });
 
   it("stores only hashes and references for business identity, prefill and passports", () => {

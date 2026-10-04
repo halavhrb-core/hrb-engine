@@ -120,4 +120,52 @@ describe("enterprise navigation", () => {
     expect(ownerPaths).not.toContain("/admin/roles");
     expect(ownerPaths).not.toContain("/admin/audit-log");
   });
+
+  it("shows a focused factory shell instead of the full platform catalogue", () => {
+    const groups = buildEnterpriseNavigation({
+      activityTemplate: "FACTORY",
+      enabledModules: MODULE_CODES,
+      permissions: ["*"],
+      role: "admin",
+      isPlatformOwner: false,
+    });
+    const paths = groups.flatMap(group => group.items).map(item => item.path);
+
+    expect(groups.map(group => group.id)).toEqual([
+      "factory-operations",
+      "factory-intelligence",
+      "factory-management",
+    ]);
+
+    for (const path of [
+      "/sectors/manufacturing",
+      "/inventory",
+      "/warehouse/purchase-orders",
+      "/advisor",
+      "/sectors/ai",
+      "/automation-center",
+      "/monitoring",
+      "/monitoring/cameras",
+      "/integrations",
+      "/reports",
+    ]) {
+      expect(paths).toContain(path);
+    }
+
+    for (const unrelated of [
+      "/workspace",
+      "/crm",
+      "/hr",
+      "/projects",
+      "/retail",
+      "/logistics/shipments",
+      "/sectors/agriculture",
+      "/documents",
+      "/admin/users",
+      "/admin/roles",
+    ]) {
+      expect(paths).not.toContain(unrelated);
+    }
+  });
+
 });

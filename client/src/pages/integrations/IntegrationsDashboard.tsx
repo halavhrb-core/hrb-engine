@@ -15,8 +15,21 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
   NOT_CONFIGURED: { label: "لم يبدأ الربط", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
 };
 
+const FACTORY_CONNECTOR_IDS = new Set([
+  "microsoft",
+  "n8n",
+  "email",
+  "whatsapp",
+  "zatca",
+  "retail_nvr_onvif",
+  "retail_iot_sensor",
+  "retail_signed_export",
+  "retail_custom_readonly",
+]);
+
 export default function IntegrationsDashboard() {
   const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1 });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,6 +49,12 @@ export default function IntegrationsDashboard() {
     }
     return byConnector;
   }, [centerQuery.data]);
+
+  const visibleCatalog = useMemo(() => {
+    const catalog = centerQuery.data?.catalog ?? [];
+    if (modulesQuery.data?.activityTemplate !== "FACTORY") return catalog;
+    return catalog.filter(item => FACTORY_CONNECTOR_IDS.has(item.id));
+  }, [centerQuery.data?.catalog, modulesQuery.data?.activityTemplate]);
 
   useEffect(() => {
     const refreshWhenReturning = () => {
@@ -96,7 +115,7 @@ export default function IntegrationsDashboard() {
       {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
 
       <div className="grid gap-3 lg:grid-cols-2">
-        {centerQuery.data.catalog.map(adapter => {
+        {visibleCatalog.map(adapter => {
           const connection = connections.get(adapter.id);
           const readiness = operationalReadiness.get(adapter.id);
           const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";

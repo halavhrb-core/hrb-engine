@@ -2,13 +2,18 @@ import {
   AlertCircle,
   Boxes,
   CheckCircle2,
+  Brain,
+  Camera,
   ClipboardList,
   Factory,
   PackagePlus,
   PlayCircle,
+  Plug,
   RefreshCw,
+  Warehouse,
 } from "lucide-react";
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 
 const STATUS_LABELS: Record<string, string> = {
@@ -49,7 +54,41 @@ function ErrorBanner({ message }: { message?: string }) {
   );
 }
 
+function EngineCard({
+  title,
+  state,
+  detail,
+  onOpen,
+  icon: Icon,
+}: {
+  title: string;
+  state: "READY" | "ATTENTION" | "LOADING";
+  detail: string;
+  onOpen: () => void;
+  icon: typeof Factory;
+}) {
+  const stateView = state === "READY"
+    ? { label: "جاهز فعلياً", className: "bg-emerald-50 text-emerald-700 border-emerald-200" }
+    : state === "ATTENTION"
+      ? { label: "يحتاج إكمال", className: "bg-amber-50 text-amber-800 border-amber-200" }
+      : { label: "جارٍ التحقق", className: "bg-slate-50 text-slate-600 border-slate-200" };
+
+  return (
+    <button type="button" onClick={onOpen} className="rounded-2xl border bg-card p-4 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md">
+      <div className="flex items-start justify-between gap-3">
+        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-700">
+          <Icon className="h-5 w-5" />
+        </span>
+        <span className={`rounded-full border px-2.5 py-1 text-[11px] font-bold ${stateView.className}`}>{stateView.label}</span>
+      </div>
+      <p className="mt-3 font-black">{title}</p>
+      <p className="mt-1 text-xs leading-5 text-muted-foreground">{detail}</p>
+    </button>
+  );
+}
+
 export default function Factories() {
+  const navigate = useNavigate();
   const utils = trpc.useUtils();
   const [search, setSearch] = useState("");
   const [productForm, setProductForm] = useState({
@@ -67,6 +106,26 @@ export default function Factories() {
 
   const summary = trpc.manufacturing.summary.useQuery(undefined, {
     staleTime: 15_000,
+    retry: 1,
+  });
+  const manufacturingReadiness = trpc.manufacturing.readiness.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const inventoryStats = trpc.inventory.getStats.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const advisorStatus = trpc.tenantAdvisor.status.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const integrationCenter = trpc.integrations.connectionCenter.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+  });
+  const modules = trpc.modules.current.useQuery(undefined, {
+    staleTime: 30_000,
     retry: 1,
   });
   const products = trpc.manufacturing.listProducts.useQuery(
@@ -131,6 +190,26 @@ export default function Factories() {
     products.error?.message ||
     batches.error?.message;
 
+  const inventory = inventoryStats.data as {
+    total_items?: number;
+    total_value?: number | string;
+    warehouses?: number;
+    low_stock?: number;
+  } | undefined;
+  const activeConnections = (integrationCenter.data?.connections ?? [])
+    .filter(connection => String(connection.status).toUpperCase() === "ACTIVE").length;
+  const factoryConnectorIds = new Set([
+    "microsoft", "n8n", "email", "whatsapp", "zatca",
+    "retail_nvr_onvif", "retail_iot_sensor", "retail_signed_export", "retail_custom_readonly",
+  ]);
+  const factoryConnectorCount = (integrationCenter.data?.catalog ?? [])
+    .filter(connection => factoryConnectorIds.has(connection.id)).length;
+  const productionReady = manufacturingReadiness.data?.products === true
+    && manufacturingReadiness.data?.productionBatches === true;
+  const aiReady = advisorStatus.data?.ai.canUseAdvisor === true;
+  const captureReady = advisorStatus.data?.capture.startAllowed === true;
+  const factoryMode = modules.data?.activityTemplate === "FACTORY";
+
   return (
     <div className="space-y-6 p-4 md:p-6" dir="rtl">
       <header className="flex flex-wrap items-start justify-between gap-3">
@@ -155,6 +234,88 @@ export default function Factories() {
       </header>
 
       <ErrorBanner message={queryError} />
+
+      <section className="rounded-3xl border border-blue-100 bg-gradient-to-l from-blue-50 via-white to-white p-5 shadow-sm">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-black text-blue-700">الحالة التشغيلية الحقيقية</p>
+            <h2 className="mt-1 text-xl font-black">محركات المصنع</h2>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
+              هذه البطاقات تقرأ من محركات HRB نفسها: الإنتاج والمخزون والذكاء والربط والتصوير.
+              لا تُعرض حالة «جاهز» اعتماداً على اسم الخدمة أو وجود صفحة فقط.
+            </p>
+          </div>
+          <span className={`rounded-full border px-3 py-1.5 text-xs font-bold ${factoryMode ? "border-emerald-200 bg-emerald-50 text-emerald-700" : "border-amber-200 bg-amber-50 text-amber-800"}`}>
+            {factoryMode ? "قالب النشاط: مصنع" : "قالب المصنع غير مثبت"}
+          </span>
+        </div>
+
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+          <EngineCard
+            title="محرك الإنتاج"
+            state={manufacturingReadiness.isLoading ? "LOADING" : productionReady ? "READY" : "ATTENTION"}
+            detail={productionReady
+              ? `${summary.data?.inProgressCount ?? 0} دفعات قيد الإنتاج · ${summary.data?.productCount ?? 0} منتجات`
+              : "جداول المنتجات ودفعات الإنتاج تحتاج مراجعة."}
+            onOpen={() => navigate("/sectors/manufacturing")}
+            icon={Factory}
+          />
+          <EngineCard
+            title="محرك المواد والمخزون"
+            state={inventoryStats.isLoading ? "LOADING" : inventoryStats.isSuccess ? "READY" : "ATTENTION"}
+            detail={inventoryStats.isSuccess
+              ? `${inventory?.total_items ?? 0} صنف · ${inventory?.warehouses ?? 0} مستودعات · ${inventory?.low_stock ?? 0} تحت الحد`
+              : "تعذر قراءة رصيد المخزون الآن."}
+            onOpen={() => navigate("/inventory")}
+            icon={Warehouse}
+          />
+          <EngineCard
+            title="الذكاء التشغيلي"
+            state={advisorStatus.isLoading ? "LOADING" : aiReady ? "READY" : "ATTENTION"}
+            detail={aiReady
+              ? "مستشار المصنع جاهز ويعمل داخل نطاق المؤسسة."
+              : advisorStatus.data?.consent.aiExternalProcessing
+                ? "الذكاء مهيأ لكنه ينتظر اكتمال بوابات الجاهزية."
+                : "يلزم اعتماد معالجة الذكاء قبل التشغيل."}
+            onOpen={() => navigate("/advisor")}
+            icon={Brain}
+          />
+          <EngineCard
+            title="الربط والتكامل"
+            state={integrationCenter.isLoading ? "LOADING" : integrationCenter.isSuccess ? "READY" : "ATTENTION"}
+            detail={integrationCenter.isSuccess
+              ? `${activeConnections} موصل متحقق من أصل ${factoryConnectorCount} موصلات مناسبة للمصنع`
+              : "تعذر فحص سجل الموصلات الآن."}
+            onOpen={() => navigate("/integrations")}
+            icon={Plug}
+          />
+          <EngineCard
+            title="الرؤية والتصوير"
+            state={advisorStatus.isLoading ? "LOADING" : captureReady ? "READY" : "ATTENTION"}
+            detail={captureReady
+              ? advisorStatus.data?.capture.latest
+                ? `آخر جولة: ${Math.round(advisorStatus.data.capture.latest.completionPercent)}% مكتملة`
+                : "التصوير الذكي جاهز لبدء جولة المصنع."
+              : advisorStatus.data?.capture.storageConfigured
+                ? "التخزين جاهز؛ بقيت بوابة بدء الجولة."
+                : "ينتظر إعداد التخزين الآمن."}
+            onOpen={() => navigate("/smart-capture")}
+            icon={Camera}
+          />
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => navigate("/sectors/ai")} className="rounded-xl bg-violet-600 px-4 py-2 text-sm font-bold text-white">
+            فتح خدمات الذكاء
+          </button>
+          <button type="button" onClick={() => navigate("/automation-center")} className="rounded-xl border px-4 py-2 text-sm font-bold">
+            فتح الأتمتة
+          </button>
+          <button type="button" onClick={() => navigate("/monitoring/cameras")} className="rounded-xl border px-4 py-2 text-sm font-bold">
+            الكاميرات والأجهزة
+          </button>
+        </div>
+      </section>
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-6">
         <MetricCard label="المنتجات" value={summary.data?.productCount ?? "—"} />

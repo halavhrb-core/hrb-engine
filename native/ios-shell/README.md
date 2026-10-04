@@ -18,6 +18,8 @@ The bundle identifier must be registered in the organization's Apple Developer a
 - Deep-link events using the `hrb://` URL scheme.
 - Network status events for native connectivity awareness.
 - App lifecycle and app information bridge.
+- Native HTTP transport rewrites only `/api/*` requests to `https://hrb.it.com` and keeps credentials enabled.
+- Native cookie integration plus `WKAppBoundDomains=hrb.it.com` for HRB's server-issued HttpOnly session cookie.
 
 No token, Apple certificate, provisioning profile, API key, client secret, or payment credential belongs in Git.
 
@@ -38,6 +40,12 @@ Prerequisites: Node 22+, Xcode 26+, Xcode Command Line Tools.
 6. Open the generated Xcode workspace/project with `npx cap open ios`.
 
 The generated `ios/` directory is intentionally ignored until the Apple Team, signing method, bundle identifier registration, Push Notifications capability, Associated Domains, and privacy review are confirmed. The CI job generates it from source on every relevant change and builds it without code signing.
+
+## Native authentication contract
+
+The native shell keeps local signed web assets and routes only HRB API requests through Capacitor's native HTTP layer. Password/OTP authentication uses the existing server-issued HttpOnly session cookie.
+
+Google/Microsoft federated login is intentionally hidden inside the native shell until Universal Links, provider redirect URIs, and the signed callback path are approved in Apple/Google/Microsoft consoles. The web product keeps those providers unchanged.
 
 ## Apple account gate
 

@@ -2,9 +2,13 @@
 
 ## Canonical baseline
 
-This rollout starts from `hrb-phase3-orchestration` commit:
+This rollout started from `hrb-phase3-orchestration` commit:
 
 `2297386dbb9da4d491a5338a7be2f2b7b5253607`
+
+The iOS branch was then synchronized with canonical commit:
+
+`437885ef4d62451ace34550355ec1db48f6df10e`
 
 At rollout start, production was still serving the immediately preceding commit `36418045ce257168cc1041c44649938f862fea4f`. Therefore `canonicalAligned=false` is a truthful readiness signal, not something to hide. Production must only be advanced after the canonical source gates pass.
 
@@ -25,6 +29,15 @@ At rollout start, production was still serving the immediately preceding commit 
 ## App Store minimum-functionality defense
 
 The iOS build must not be a remote website wrapper. The shell packages the approved local HRB web artifact and adds native camera integration used by Smart Capture, APNs integration, deep-link handling, native network status, and app lifecycle integration. Additional native value should be added before public review where it materially improves an HRB workflow.
+
+## Native API/session gate
+
+- Local Capacitor assets remain the UI source; production is not loaded through `server.url`.
+- Only relative `/api/*` requests are rewritten to `https://hrb.it.com` in native mode.
+- Capacitor native HTTP + native cookies are enabled and the iOS project carries `WKAppBoundDomains=hrb.it.com`.
+- Password and email OTP are the first native sign-in methods.
+- Google/Microsoft OAuth is kept off inside the native shell until Universal Links and provider callbacks are registered and device-tested.
+- A successful Xcode compile is not sufficient: TestFlight requires a real-device login/session/termination/relaunch test before release.
 
 ## Payment decision
 

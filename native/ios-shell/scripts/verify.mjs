@@ -34,8 +34,23 @@ if (pkg.devDependencies?.typescript !== "5.9.3") {
 const config = read("capacitor.config.ts");
 if (!config.includes('appId: "com.halavhrb.hrb"')) throw new Error("IOS_BUNDLE_ID_MISSING");
 if (!config.includes('appName: "HRB"')) throw new Error("IOS_APP_NAME_MISSING");
+if (!/CapacitorHttp\s*:\s*\{[\s\S]*?enabled\s*:\s*true/m.test(config)) {
+  throw new Error("IOS_NATIVE_HTTP_NOT_ENABLED");
+}
+if (!/CapacitorCookies\s*:\s*\{[\s\S]*?enabled\s*:\s*true/m.test(config)) {
+  throw new Error("IOS_NATIVE_COOKIES_NOT_ENABLED");
+}
 if (/server\s*:\s*\{[\s\S]*?url\s*:/m.test(config)) {
   throw new Error("IOS_REMOTE_WEBVIEW_URL_FORBIDDEN");
+}
+
+const clientMain = read("../../client/src/main.tsx");
+if (!clientMain.includes("installNativeApiTransport();")) {
+  throw new Error("IOS_NATIVE_API_TRANSPORT_NOT_INSTALLED");
+}
+const nativeRuntime = read("../../client/src/lib/nativeRuntime.ts");
+if (!nativeRuntime.includes('const HRB_NATIVE_API_ORIGIN = "https://hrb.it.com";')) {
+  throw new Error("IOS_NATIVE_API_ORIGIN_MISSING");
 }
 
 const bridge = read("src/native-bridge.ts");
@@ -50,6 +65,12 @@ if (mode === "prepared") {
   if (!index.includes("hrb-native-bridge.js")) throw new Error("IOS_NATIVE_BRIDGE_NOT_INJECTED");
   if (!existsSync(resolve(shellRoot, "www/hrb-native-bridge.js"))) {
     throw new Error("IOS_NATIVE_BRIDGE_BUNDLE_MISSING");
+  }
+  const plist = resolve(shellRoot, "ios/App/App/Info.plist");
+  if (!existsSync(plist)) throw new Error("IOS_INFO_PLIST_MISSING");
+  const plistContent = readFileSync(plist, "utf8");
+  if (!plistContent.includes("WKAppBoundDomains") || !plistContent.includes("hrb.it.com")) {
+    throw new Error("IOS_APP_BOUND_DOMAIN_MISSING");
   }
 }
 

@@ -45,6 +45,10 @@ if (process.platform === "darwin" && existsSync(plist)) {
     "لا يحفظ HRB الصور في المكتبة إلا إذا اختار المستخدم ذلك صراحة.",
   );
 
+  spawnSync(buddy, ["-c", "Delete :WKAppBoundDomains", plist], { stdio: "ignore" });
+  run(buddy, ["-c", "Add :WKAppBoundDomains array", plist]);
+  run(buddy, ["-c", "Add :WKAppBoundDomains:0 string hrb.it.com", plist]);
+
   spawnSync(buddy, ["-c", "Delete :CFBundleURLTypes", plist], { stdio: "ignore" });
   run(buddy, ["-c", "Add :CFBundleURLTypes array", plist]);
   run(buddy, ["-c", "Add :CFBundleURLTypes:0 dict", plist]);

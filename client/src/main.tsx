@@ -4,8 +4,11 @@ import { httpBatchLink } from "@trpc/client";
 import { createRoot } from "react-dom/client";
 import superjson from "superjson";
 import App from "./App";
+import { installNativeApiTransport, isNativeShell } from "./lib/nativeRuntime";
 import "./index.css";
 import "./mobile-safe-area.css";
+
+installNativeApiTransport();
 
 const queryClient = new QueryClient();
 
@@ -51,7 +54,7 @@ createRoot(document.getElementById("root")!).render(
 
 // Offline support caches only the application shell/static assets. The worker is
 // explicitly forbidden from caching /api responses, authentication, or business data.
-if (import.meta.env.PROD && "serviceWorker" in navigator) {
+if (import.meta.env.PROD && !isNativeShell() && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("/sw.js").catch(() => {
       // Offline mode is optional; registration failure must not break the app.

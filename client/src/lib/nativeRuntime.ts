@@ -17,6 +17,7 @@ declare global {
   interface Window {
     HRBNative?: HRBNativeRuntime;
     __HRB_NATIVE_SHELL__?: boolean;
+    __HRB_NATIVE_FETCH_PATCHED__?: boolean;
   }
 }
 
@@ -39,6 +40,68 @@ const ALLOWED_NATIVE_PREFIXES = [
   "/documents/",
   "/reports/",
 ];
+
+const HRB_NATIVE_API_ORIGIN = "https://hrb.it.com";
+
+export function isNativeShell(): boolean {
+  return typeof window !== "undefined" && window.__HRB_NATIVE_SHELL__ === true;
+}
+
+function nativeApiRequest(
+  input: RequestInfo | URL,
+): { input: RequestInfo | URL; isApi: boolean } {
+  if (!isNativeShell()) return { input, isApi: false };
+
+  if (typeof input === "string") {
+    if (input.startsWith("/api/")) {
+      return { input: `${HRB_NATIVE_API_ORIGIN}${input}`, isApi: true };
+    }
+    return { input, isApi: false };
+  }
+
+  if (input instanceof URL) {
+    if (input.origin === window.location.origin && input.pathname.startsWith("/api/")) {
+      return {
+        input: new URL(`${input.pathname}${input.search}${input.hash}`, HRB_NATIVE_API_ORIGIN),
+        isApi: true,
+      };
+    }
+    return { input, isApi: false };
+  }
+
+  if (typeof Request !== "undefined" && input instanceof Request) {
+    const url = new URL(input.url);
+    if (url.origin === window.location.origin && url.pathname.startsWith("/api/")) {
+      return {
+        input: new Request(
+          new URL(`${url.pathname}${url.search}${url.hash}`, HRB_NATIVE_API_ORIGIN),
+          input,
+        ),
+        isApi: true,
+      };
+    }
+  }
+
+  return { input, isApi: false };
+}
+
+export function installNativeApiTransport(): void {
+  if (!isNativeShell() || window.__HRB_NATIVE_FETCH_PATCHED__) return;
+
+  // Preserve CapacitorHttp's patched fetch and only rewrite HRB API-relative
+  // traffic. Static files, camera blob URLs and local shell assets stay local.
+  const nativeFetch = globalThis.fetch.bind(globalThis);
+  globalThis.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    const resolved = nativeApiRequest(input);
+    if (!resolved.isApi) return nativeFetch(resolved.input, init);
+    return nativeFetch(resolved.input, {
+      ...(init ?? {}),
+      credentials: "include",
+    });
+  };
+
+  window.__HRB_NATIVE_FETCH_PATCHED__ = true;
+}
 
 export function nativeRuntime(): HRBNativeRuntime | null {
   if (typeof window === "undefined") return null;

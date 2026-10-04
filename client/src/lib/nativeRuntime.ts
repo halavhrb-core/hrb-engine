@@ -20,6 +20,26 @@ declare global {
   }
 }
 
+const ALLOWED_NATIVE_PATHS = new Set([
+  "/",
+  "/login",
+  "/command",
+  "/workspace",
+  "/tasks",
+  "/notifications",
+  "/settings",
+  "/smart-capture",
+  "/privacy",
+]);
+
+const ALLOWED_NATIVE_PREFIXES = [
+  "/tasks/",
+  "/notifications/",
+  "/smart-capture/",
+  "/documents/",
+  "/reports/",
+];
+
 export function nativeRuntime(): HRBNativeRuntime | null {
   if (typeof window === "undefined") return null;
   return window.HRBNative?.isNative ? window.HRBNative : null;
@@ -27,6 +47,24 @@ export function nativeRuntime(): HRBNativeRuntime | null {
 
 export function hasNativeCamera(): boolean {
   return Boolean(nativeRuntime()?.capturePhoto);
+}
+
+export function safeNativeDeepLinkPath(rawUrl: string): string | null {
+  try {
+    const url = new URL(rawUrl);
+    if (url.protocol !== "hrb:" || url.hostname !== "app") return null;
+    const path = url.pathname || "/";
+    if (
+      !ALLOWED_NATIVE_PATHS.has(path) &&
+      !ALLOWED_NATIVE_PREFIXES.some((prefix) => path.startsWith(prefix))
+    ) {
+      return null;
+    }
+    const query = url.searchParams.toString();
+    return query ? `${path}?${query}` : path;
+  } catch {
+    return null;
+  }
 }
 
 function contentTypeFor(format?: string): string {

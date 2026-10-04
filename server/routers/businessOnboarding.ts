@@ -33,6 +33,7 @@ const DEFAULT_ROLE_TEMPLATES = [
   ["finance_manager", "Finance Manager", ["accounting", "reports", "analytics"]],
   ["cashier", "Cashier", ["retail", "dashboard"]],
   ["inventory_manager", "Inventory Manager", ["inventory", "warehouse", "reports"]],
+  ["camera_monitor", "Camera Monitor", ["dashboard", "monitoring", "alerts"]],
   ["warehouse_manager", "Warehouse Manager", ["inventory", "warehouse", "purchasing", "reports"]],
   ["warehouse_worker", "Warehouse Worker", ["inventory", "warehouse"]],
   ["purchasing_manager", "Purchasing Manager", ["purchasing", "inventory", "reports"]],

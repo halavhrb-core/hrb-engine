@@ -31,6 +31,7 @@ describe("zero-friction onboarding and source mirror contract", () => {
     expect(onboarding).toContain("lockLegalDataAdmission");
     expect(onboarding).toContain("recordAuditEvent");
     expect(onboarding).toContain("seedRoleTemplates");
+    expect(onboarding).toContain('["camera_monitor", "Camera Monitor", ["dashboard", "monitoring", "alerts"]]');
     expect(onboarding).toContain("createCustomRole");
     expect(onboarding).toContain("updateCustomRole");
     expect(onboarding).toContain("copyRoleTemplate");

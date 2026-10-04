@@ -24,6 +24,15 @@ describe("sector template setup engine", () => {
     expect(supermarket.modules).toEqual(expect.arrayContaining(["retail", "inventory", "purchasing", "accounting", "locations", "logistics", "hr"]));
     const spareParts = composeTemplate({ ...supermarket, templateId: "SPARE_PARTS" });
     expect(spareParts.modules).toEqual(expect.arrayContaining(["inventory", "maintenance", "logistics"]));
+    const factory = composeTemplate({
+      templateId: "FACTORY", businessSize: "SMALL", branchModel: "SINGLE", warehouseModel: "SINGLE",
+      posEnabled: false, accountingEnabled: true, deliveryEnabled: false, fleetEnabled: false, hrEnabled: true, complianceEnabled: true,
+    });
+    expect(factory.modules).toEqual(expect.arrayContaining(["manufacturing", "inventory", "purchasing", "accounting", "locations", "monitoring", "hr"]));
+    expect(factory.modules).not.toContain("retail");
+    expect(factory.modules).not.toContain("logistics");
+    expect(factory.roleTemplateKeys).toContain("camera_monitor");
+    expect(factory.template.suggestedSourceMethods).toContain("CAMERA_NVR");
   });
 
   it("builds a dynamic bounded capability registry for every canonical module", () => {

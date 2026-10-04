@@ -282,8 +282,8 @@ function buildGuidance(input: {
       priority: "normal",
       title: "المستشار التشغيلي ينتظر قناة الذكاء المعتمدة",
       detail: "واجهة المساعد موجودة، ولن تعرض إجابات مصطنعة قبل توفر مسار ذكاء فعلي.",
-      actionPath: null,
-      actionLabel: null,
+      actionPath: "/integrations",
+      actionLabel: "فتح مركز الربط",
     });
   }
 

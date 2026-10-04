@@ -17,6 +17,7 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
 
 const FACTORY_CONNECTOR_IDS = new Set([
   "microsoft",
+  "google_maps",
   "n8n",
   "email",
   "whatsapp",

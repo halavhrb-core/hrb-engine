@@ -14,7 +14,8 @@ describe("factory focused runtime", () => {
     expect(factoryUi).toContain("trpc.manufacturing.readiness.useQuery");
     expect(factoryUi).toContain("trpc.chat.catalog.useQuery");
     expect(factoryUi).toContain("trpc.integrations.connectionCenter.useQuery");
-    expect(factoryUi).toContain("canClaimLiveService");
+    expect(factoryUi).toContain("FACTORY_INTEGRATION_IDS");
+    expect(factoryUi).toContain("configuredFactoryConnections");
   });
 
   it("filters AI services and connectors for the factory presentation", () => {

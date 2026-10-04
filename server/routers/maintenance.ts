@@ -30,7 +30,17 @@ export const maintenanceRouter = router({
         to_regclass('public.factory_maintenance_plans') IS NOT NULL AS plans,
         to_regclass('public.factory_maintenance_work_orders') IS NOT NULL AS orders
     `);
-    return { tenantId: ctx.tenantId, ...(result.rows[0] as Record<string, boolean>) };
+    const state = result.rows[0] as {
+      assets?: boolean;
+      plans?: boolean;
+      orders?: boolean;
+    } | undefined;
+    return {
+      tenantId: ctx.tenantId,
+      assets: state?.assets === true,
+      plans: state?.plans === true,
+      orders: state?.orders === true,
+    };
   }),
 
   summary: maintenanceProcedure.query(async ({ ctx }) => {

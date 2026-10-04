@@ -42,7 +42,21 @@ export const purchasingRouter = router({
         to_regclass('public.inventory_items') IS NOT NULL AS inventory,
         to_regclass('public.warehouses') IS NOT NULL AS warehouses
     `);
-    return { tenantId: ctx.tenantId, ...(result.rows[0] as Record<string, boolean>) };
+    const state = result.rows[0] as {
+      suppliers?: boolean;
+      orders?: boolean;
+      lines?: boolean;
+      inventory?: boolean;
+      warehouses?: boolean;
+    } | undefined;
+    return {
+      tenantId: ctx.tenantId,
+      suppliers: state?.suppliers === true,
+      orders: state?.orders === true,
+      lines: state?.lines === true,
+      inventory: state?.inventory === true,
+      warehouses: state?.warehouses === true,
+    };
   }),
 
   listSuppliers: purchasingProcedure.query(async ({ ctx }) => {

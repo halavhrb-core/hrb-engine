@@ -587,6 +587,9 @@ export const businessOnboardingRouter = router({
       if (value.decision === "REJECT" && !value.reason) {
         ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["reason"], message: "سبب الرفض مطلوب" });
       }
+      if (value.decision === "VERIFY" && !value.evidenceReference) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["evidenceReference"], message: "مرجع إثبات التحقق مطلوب" });
+      }
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await dbOrThrow();
@@ -686,7 +689,7 @@ export const businessOnboardingRouter = router({
       incidentResponseVersion: z.string().trim().min(2).max(64),
       dataResidencyReviewed: z.literal(true),
       crossBorderProcessing: z.boolean(),
-      evidenceReference: z.string().trim().min(1).max(255).optional(),
+      evidenceReference: z.string().trim().min(1).max(255),
     }))
     .mutation(async ({ ctx, input }) => {
       const db = await dbOrThrow();

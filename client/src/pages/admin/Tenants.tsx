@@ -124,12 +124,17 @@ export default function Tenants() {
 
   const verifyIdentity = async (tenantId: string) => {
     setNotice(null);
+    if (!evidenceReference.trim()) {
+      setNotice("مرجع إثبات التحقق مطلوب قبل اعتماد هوية المنشأة.");
+      return;
+    }
     try {
       await reviewIdentity.mutateAsync({
         tenantId,
         decision: "VERIFY",
-        evidenceReference: evidenceReference.trim() || undefined,
+        evidenceReference: evidenceReference.trim(),
       });
+      setEvidenceReference("");
       setNotice("تم اعتماد هوية المنشأة. هذا لا يفتح بيانات التشغيل قبل اعتماد بوابة القبول النظامي.");
       await refresh();
     } catch (error) {
@@ -166,8 +171,8 @@ export default function Tenants() {
       retentionPolicyVersion,
       incidentResponseVersion,
     ];
-    if (required.some(value => value.trim().length < 2) || !dataResidencyReviewed) {
-      setNotice("أدخل إصدارات العزل والخصوصية ومعالجة البيانات والاحتفاظ والاستجابة للحوادث، وأكد مراجعة إقامة البيانات.");
+    if (required.some(value => value.trim().length < 2) || !dataResidencyReviewed || !evidenceReference.trim()) {
+      setNotice("أدخل إصدارات العزل والخصوصية ومعالجة البيانات والاحتفاظ والاستجابة للحوادث، وأكد مراجعة إقامة البيانات، وأضف مرجع إثبات الاعتماد.");
       return;
     }
     try {
@@ -180,8 +185,9 @@ export default function Tenants() {
         incidentResponseVersion: incidentResponseVersion.trim(),
         dataResidencyReviewed: true,
         crossBorderProcessing,
-        evidenceReference: evidenceReference.trim() || undefined,
+        evidenceReference: evidenceReference.trim(),
       });
+      setEvidenceReference("");
       setNotice(
         result.allowed
           ? "تم اعتماد بوابة البيانات الحقيقية لهذه المؤسسة وفق الإصدارات المدخلة."
@@ -364,7 +370,7 @@ export default function Tenants() {
                         الاعتماد يؤكد الهوية فقط. لا يفتح المخزون أو الصور أو الكاميرات أو أي بيانات تشغيلية قبل الخطوة الثانية.
                       </p>
                       <label className="mt-3 block text-sm font-semibold text-slate-700">
-                        مرجع الدليل — اختياري
+                        مرجع إثبات القرار الحالي — مطلوب للاعتماد
                         <input
                           value={evidenceReference}
                           onChange={event => setEvidenceReference(event.target.value)}
@@ -376,7 +382,7 @@ export default function Tenants() {
                         <div className="mt-4 grid gap-3 md:grid-cols-[auto_minmax(0,1fr)_auto]">
                           <button
                             type="button"
-                            disabled={busy}
+                            disabled={busy || !evidenceReference.trim()}
                             onClick={() => void verifyIdentity(tenant.id)}
                             className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 font-bold text-white disabled:opacity-50"
                           >
@@ -457,7 +463,7 @@ export default function Tenants() {
                           </div>
                           <button
                             type="button"
-                            disabled={busy || !dataResidencyReviewed}
+                            disabled={busy || !dataResidencyReviewed || !evidenceReference.trim()}
                             onClick={() => void approveLegalGate(tenant.id)}
                             className="min-h-11 rounded-xl bg-violet-700 px-5 font-bold text-white disabled:opacity-50"
                           >

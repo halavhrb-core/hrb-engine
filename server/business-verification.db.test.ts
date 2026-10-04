@@ -134,6 +134,14 @@ describeDb("business verification and legal admission — live PostgreSQL", () =
     })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
+  it("requires evidence before the platform owner can verify an identity", async () => {
+    const caller = appRouter.createCaller(makeContext(ownerUser()));
+    await expect(caller.businessOnboarding.reviewBusinessIdentity({
+      tenantId: targetTenant,
+      decision: "VERIFY",
+    } as never)).rejects.toMatchObject({ code: "BAD_REQUEST" });
+  });
+
   it("lets the platform owner verify the submitted organisation identity", async () => {
     const caller = appRouter.createCaller(makeContext(ownerUser()));
     const queue = await caller.businessOnboarding.platformReviewQueue();
@@ -154,6 +162,20 @@ describeDb("business verification and legal admission — live PostgreSQL", () =
     `)).rows[0];
     expect(row.verification_status).toBe("VERIFIED");
     expect(String(row.verified_by)).toBe(String(ownerUser().id));
+  });
+
+  it("requires evidence before legal data admission approval", async () => {
+    const caller = appRouter.createCaller(makeContext(ownerUser()));
+    await expect(caller.businessOnboarding.approveLegalDataAdmission({
+      tenantId: targetTenant,
+      isolationRevision: "ISO-TEST-1",
+      privacyNoticeVersion: "PRIVACY-TEST-1",
+      dpaVersion: "DPA-TEST-1",
+      retentionPolicyVersion: "RETENTION-TEST-1",
+      incidentResponseVersion: "IR-TEST-1",
+      dataResidencyReviewed: true,
+      crossBorderProcessing: false,
+    } as never)).rejects.toMatchObject({ code: "BAD_REQUEST" });
   });
 
   it("requires explicit policy versions before legal data admission can become approved", async () => {

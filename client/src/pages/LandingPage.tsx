@@ -1,13 +1,13 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Building2, Camera, Link2, Loader2, LogIn, ShieldCheck, Sparkles, Zap } from "lucide-react";
+import { ArrowLeft, Building2, Link2, Loader2, LogIn, Sparkles, Zap } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
 type Props = { onEnter?: () => void };
 
 const CORE_CAPABILITIES = [
-  { title: "تشغيل المؤسسة", description: "مساحة واحدة لإدارة العمل اليومي حسب الخدمات المفعلة فعلياً للحساب.", icon: Building2 },
-  { title: "المسح الذكي", description: "تصوير موجّه للموقع وقياس اكتمال التغطية قبل إصدار النتائج.", icon: Camera },
-  { title: "صلاحيات معزولة", description: "لا تظهر خدمات أو بيانات عميل آخر، ولا تظهر وحدة غير مفعلة للحساب.", icon: ShieldCheck },
+  { title: "نقدم لك", description: "واجهة أعمال موحّدة ترتب ما تحتاجه في مكان واحد وفق نشاط مؤسستك.", icon: Building2 },
+  { title: "نفيدك في", description: "إظهار الأولويات والخطوات والخدمات المناسبة لحسابك فقط دون تشتيت.", icon: Sparkles },
+  { title: "نقوم عنك بـ", description: "تشغيل المهام المتاحة عبر خدمات HRB المربوطة فعلياً وإرجاع النتيجة داخل المنصة.", icon: Zap },
 ] as const;
 
 export default function LandingPage({ onEnter }: Props) {
@@ -30,7 +30,7 @@ export default function LandingPage({ onEnter }: Props) {
             <div className="grid size-10 place-items-center rounded-xl bg-primary"><Zap className="size-5 text-primary-foreground" /></div>
             <div>
               <p className="text-sm font-extrabold">منصة HRB</p>
-              <p className="text-xs text-muted-foreground">تشغيل موحّد للمؤسسة</p>
+              <p className="text-xs text-muted-foreground">منصة HRB لإدارة الأعمال</p>
             </div>
           </div>
           <button type="button" onClick={() => navigate("/login")} className="inline-flex items-center gap-2 rounded-xl bg-foreground px-4 py-2 text-sm font-semibold text-background">
@@ -71,15 +71,15 @@ export default function LandingPage({ onEnter }: Props) {
 
         <section className="mx-auto max-w-5xl px-5 pb-12 pt-16 text-center sm:pt-24">
           <div className="mx-auto mb-5 inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary">
-            <Sparkles className="size-3.5" />منصة تشغيل حسب احتياج كل مؤسسة
+            <Sparkles className="size-3.5" />إدارة أعمالك حسب نشاط مؤسستك
           </div>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">ابدأ بمؤسستك، ثم تظهر لك خدماتك فقط</h1>
+          <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-6xl">إدارة أعمالك من مكان واحد، حسب نشاطك أنت</h1>
           <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-            لا تعرض الشاشة العامة كتالوج قطاعات أو خدمات عميل آخر. بعد الدخول تُبنى الواجهة من الحزمة المفعلة وصلاحيات الحساب.
+            سجّل بيانات مؤسستك أولاً، اختر نشاطك، ثم تعرض HRB فقط ما يخدم ذلك النشاط وما يستطيع حسابك استخدامه فعلياً.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => navigate("/login?trial=1")} className="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-semibold text-primary-foreground shadow-sm">
-              ابدأ الدخول <ArrowLeft className="size-4" />
+              ابدأ بمنشأتك <ArrowLeft className="size-4" />
             </button>
           </div>
         </section>

@@ -180,7 +180,7 @@ export default function AdminDashboard() {
         <header className="rounded-3xl bg-slate-950 p-6 text-white">
           <p className="text-xs font-bold text-blue-200">{isPlatformOwner ? "مالك منصة HRB" : "مالك المنشأة"}</p>
           <h1 className="mt-2 text-2xl font-black">{isPlatformOwner ? "ماذا تريد أن تنجز؟" : access.data.tenant.name}</h1>
-          <p className="mt-2 text-base leading-7 text-slate-200">اختاري عملاً واحداً فقط. إذا لم تعرفي من أين تبدأين، افتحي «عمل اليوم» ثم «اسألي مساعد المؤسسة».</p>
+          <p className="mt-2 text-base leading-7 text-slate-200">اضغط هدفًا واحدًا فقط. إذا لم تعرف من أين تبدأ، افتح «عمل اليوم» ثم «اسأل مساعد المؤسسة».</p>
           {!isPlatformOwner ? <div className="mt-5"><InstallAppButton /></div> : null}
         </header>
 

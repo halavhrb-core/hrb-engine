@@ -9,6 +9,7 @@ export const PLATFORM_OWNER_ROUTE_PREFIXES = [
   "/pricing",
   "/templates",
   "/admin/platform",
+  "/admin/smart-capture-readiness",
   "/admin/modules",
   "/admin/tenants",
   "/admin/subscription-control",

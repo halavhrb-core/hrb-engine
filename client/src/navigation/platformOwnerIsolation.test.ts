@@ -14,6 +14,7 @@ const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwne
 
 const ownerOnlyPaths = [
   "/admin/platform",
+  "/admin/smart-capture-readiness",
   "/admin/modules",
   "/admin/subscription-control",
   "/admin/command-center",

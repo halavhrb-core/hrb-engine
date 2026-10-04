@@ -17,6 +17,7 @@ const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
 const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
+const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
@@ -415,6 +416,7 @@ function AppContent() {
             <Route path="pricing" element={<PricingEngine />} />
             <Route path="templates" element={<Navigate to="/setup/template" replace />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
             <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />
             <Route path="admin/command-center" element={<CommandCenter />} />

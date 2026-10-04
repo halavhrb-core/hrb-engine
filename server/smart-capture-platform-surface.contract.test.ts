@@ -1,0 +1,62 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+import { getModuleForRoute } from "./auth/rbac";
+import { isPlatformOwnerRoute } from "../shared/platform-owner-routes";
+import { scopedActivityModules } from "./auth/tenantActivity";
+import { MODULE_CODES } from "../shared/enterprise-modules";
+
+const root = process.cwd();
+const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
+const hub = readFileSync(resolve(root, "client/src/pages/SectorHub.tsx"), "utf8");
+const capture = readFileSync(resolve(root, "client/src/pages/SmartCapturePage.tsx"), "utf8");
+const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
+const owner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
+const router = readFileSync(resolve(root, "server/routers/smartCapture.ts"), "utf8");
+
+describe("smart capture platform surface and tenant service isolation", () => {
+  it("keeps sector catalogs off the public landing page", () => {
+    expect(landing).not.toContain("GuestAgentGuide");
+    expect(landing).not.toContain("القطاعات المدعومة");
+    expect(landing).not.toContain("/sectors/logistics");
+    expect(landing).not.toContain("وكيل المزارع");
+    expect(landing).toContain("بعد الدخول تُبنى الواجهة من الحزمة المفعلة");
+  });
+
+  it("renders only tenant-enabled services instead of advertising unavailable ones", () => {
+    expect(hub).toContain("availableSectors");
+    expect(hub).toContain("enabled.includes(sector.moduleCode)");
+    expect(hub).toContain("permissions.includes(sector.permission)");
+    expect(hub).not.toContain("unavailableSectors");
+    expect(hub).not.toContain("غير متاح لحسابك");
+    expect(hub).not.toContain('path: "/admin/platform"');
+  });
+
+  it("keeps factory scope free of unrelated agriculture, logistics and retail modules", () => {
+    const factory = scopedActivityModules(MODULE_CODES, "FACTORY");
+    expect(factory).toContain("dashboard");
+    expect(factory).toContain("manufacturing");
+    expect(factory).toContain("monitoring");
+    expect(factory).not.toContain("agriculture");
+    expect(factory).not.toContain("logistics");
+    expect(factory).not.toContain("retail");
+  });
+
+  it("scopes smart-capture site types to the tenant activity template", () => {
+    expect(capture).toContain("TARGET_TYPES_BY_TEMPLATE");
+    expect(capture).toContain('FACTORY: ["factory", "warehouse", "facility"]');
+    expect(capture).toContain('FARM_AGRICULTURE: ["farm", "warehouse", "facility"]');
+    expect(capture).toContain("allowedTargetOptions.map");
+  });
+
+  it("exposes smart capture to tenants through the dashboard core and gives the owner a protected readiness check", () => {
+    expect(app).toContain('<Route path="smart-capture" element={<SmartCapturePage />} />');
+    expect(getModuleForRoute("/smart-capture")).toBe("dashboard");
+    expect(app).toContain('<Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />');
+    expect(getModuleForRoute("/admin/smart-capture-readiness")).toBe("admin");
+    expect(isPlatformOwnerRoute("/admin/smart-capture-readiness")).toBe(true);
+    expect(owner).toContain('to: "/admin/smart-capture-readiness"');
+    expect(router).toContain("platformReadiness: platformOwnerProcedure.query");
+    expect(router).toContain("coreFeatureEnabled: true");
+  });
+});

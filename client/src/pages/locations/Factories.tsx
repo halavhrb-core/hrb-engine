@@ -23,6 +23,18 @@ const STATUS_LABELS: Record<string, string> = {
   CANCELLED: "ملغاة",
 };
 
+const FACTORY_INTEGRATION_IDS = new Set([
+  "n8n",
+  "email",
+  "zatca",
+  "retail_erp_generic",
+  "retail_nvr_onvif",
+  "retail_iot_sensor",
+  "retail_signed_export",
+  "retail_custom_readonly",
+]);
+
+
 function MetricCard({
   label,
   value,
@@ -151,9 +163,9 @@ export default function Factories() {
   });
 
   const activeConnections = (integrationCenter.data?.connections ?? [])
-    .filter((connection) => connection.status === "ACTIVE").length;
-  const liveConnections = (integrationCenter.data?.operationalReadiness ?? [])
-    .filter((connection) => connection.canClaimLiveService).length;
+    .filter((connection) => FACTORY_INTEGRATION_IDS.has(connection.integration_type) && connection.status === "ACTIVE").length;
+  const configuredFactoryConnections = (integrationCenter.data?.connections ?? [])
+    .filter((connection) => FACTORY_INTEGRATION_IDS.has(connection.integration_type)).length;
   const tenantName = modules.data?.tenant.name ?? "المصنع";
   const productionReady = readiness.data?.products === true && readiness.data?.productionBatches === true;
   const aiReady = aiEnabled && !aiCatalog.isLoading && !aiCatalog.isError && (aiCatalog.data?.services.length ?? 0) > 0;
@@ -267,7 +279,7 @@ export default function Factories() {
           />
           <EngineCard
             title="محرك الربط"
-            detail={integrationReady ? `${activeConnections} موصل بحالة ACTIVE، منها ${liveConnections} موصل مؤهل لادعاء خدمة حيّة.` : integrationsEnabled ? "يجري قراءة حالة الموصلات من مركز التكامل." : "وحدة التكاملات غير مفعلة ضمن نطاق المصنع."}
+            detail={integrationReady ? `${activeConnections} موصل مصنع بحالة ACTIVE من أصل ${configuredFactoryConnections} موصل مسجل للمصنع.` : integrationsEnabled ? "يجري قراءة حالة موصلات المصنع من مركز التكامل." : "وحدة التكاملات غير مفعلة ضمن نطاق المصنع."}
             status={integrationReady ? "الحالة مقروءة" : integrationsEnabled ? "جارٍ الفحص" : "غير مفعّل"}
             ready={integrationReady}
             onOpen={integrationsEnabled ? () => navigate("/integrations") : undefined}

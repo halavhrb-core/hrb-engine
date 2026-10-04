@@ -15,8 +15,21 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
   NOT_CONFIGURED: { label: "لم يبدأ الربط", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
 };
 
+const FACTORY_INTEGRATION_IDS = new Set([
+  "n8n",
+  "email",
+  "zatca",
+  "retail_erp_generic",
+  "retail_nvr_onvif",
+  "retail_iot_sensor",
+  "retail_signed_export",
+  "retail_custom_readonly",
+]);
+
+
 export default function IntegrationsDashboard() {
   const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1 });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,6 +49,11 @@ export default function IntegrationsDashboard() {
     }
     return byConnector;
   }, [centerQuery.data]);
+
+  const isFactory = modulesQuery.data?.activityTemplate === "FACTORY";
+  const visibleCatalog = (centerQuery.data?.catalog ?? []).filter(
+    adapter => !isFactory || FACTORY_INTEGRATION_IDS.has(adapter.id),
+  );
 
   useEffect(() => {
     const refreshWhenReturning = () => {
@@ -86,8 +104,10 @@ export default function IntegrationsDashboard() {
         <div className="flex items-start gap-3">
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plug className="h-5 w-5" /></div>
           <div>
-            <h1 className="text-xl font-bold text-slate-950">مركز الربط والتكامل</h1>
-            <p className="mt-1 text-sm leading-6 text-slate-600">اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي، ولا يستقبل GPS أو التأمين بيانات تشغيلية قبل إيصال جاهزية موثق.</p>
+            <h1 className="text-xl font-bold text-slate-950">{isFactory ? "ربط المصنع" : "مركز الربط والتكامل"}</h1>
+            <p className="mt-1 text-sm leading-6 text-slate-600">{isFactory
+              ? "تظهر هنا فقط موصلات المصنع العملية: الأتمتة، البريد، الفوترة، ERP، NVR، الحساسات، والاستيراد أو القراءة المخصصة. لا تُعرض موصلات النقل والتأمين والخرائط داخل سياق المصنع."
+              : "اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي، ولا يستقبل GPS أو التأمين بيانات تشغيلية قبل إيصال جاهزية موثق."}</p>
           </div>
         </div>
       </header>
@@ -96,7 +116,7 @@ export default function IntegrationsDashboard() {
       {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
 
       <div className="grid gap-3 lg:grid-cols-2">
-        {centerQuery.data.catalog.map(adapter => {
+        {visibleCatalog.map(adapter => {
           const connection = connections.get(adapter.id);
           const readiness = operationalReadiness.get(adapter.id);
           const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";

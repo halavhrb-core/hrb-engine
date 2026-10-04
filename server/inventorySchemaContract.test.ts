@@ -25,6 +25,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
  */
 
 const TABLE_COLUMNS: Record<string, string[]> = {
+  branches: ["id", "tenant_id", "is_active"],
   warehouses: ["id", "tenant_id", "name", "location", "manager", "is_active", "created_at", "code", "address", "capacity", "branch_id"],
   inventory_items: [
     "id", "tenant_id", "warehouse_id", "sku", "name", "category", "unit", "quantity",
@@ -34,7 +35,7 @@ const TABLE_COLUMNS: Record<string, string[]> = {
   inventory_movements: [
     "id", "tenant_id", "item_id", "movement_type", "quantity", "reference", "notes",
     "created_by", "created_at", "quantity_before", "quantity_after", "unit_cost",
-    "unit_price", "source_sector",
+    "unit_price", "source_sector", "branch_id", "user_id",
   ],
   spare_parts: [
     "id", "tenant_id", "sku", "barcode", "name", "original_part_number", "alternate_part_number",

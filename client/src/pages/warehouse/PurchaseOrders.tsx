@@ -74,14 +74,21 @@ export default function PurchaseOrders() {
     },
   });
 
+  const inventoryItems = (items.data ?? []) as Array<{
+    id: number;
+    sku: string | null;
+    name: string;
+    quantity: number | string | null;
+  }>;
   const selectedItem = useMemo(
-    () => (items.data ?? []).find((item: any) => String(item.id) === itemId),
-    [items.data, itemId],
+    () => inventoryItems.find(item => String(item.id) === itemId),
+    [inventoryItems, itemId],
   );
 
-  const missingTables = readiness.data && Object.entries(readiness.data)
-    .filter(([key, value]) => key !== "tenantId" && value !== true)
-    .map(([key]) => key);
+  const missingTables = readiness.data
+    ? (["suppliers", "orders", "lines", "inventory", "warehouses"] as const)
+        .filter(key => readiness.data?.[key] !== true)
+    : [];
 
   const loading = readiness.isLoading || suppliers.isLoading || warehouses.isLoading || items.isLoading || orders.isLoading;
   const failed = readiness.isError || suppliers.isError || warehouses.isError || items.isError || orders.isError;

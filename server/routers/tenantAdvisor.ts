@@ -224,8 +224,8 @@ function buildGuidance(input: {
       priority: "critical",
       title: "أكمل تفعيل المؤسسة قبل إدخال البيانات الحقيقية",
       detail: "HRB تمنع الصور والبيانات التشغيلية الحقيقية حتى يكتمل التحقق والخصوصية والعزل والإقامة والاشتراك.",
-      actionPath: "/activation",
-      actionLabel: "إكمال رحلة التفعيل",
+      actionPath: "/advisor",
+      actionLabel: null,
     });
   }
 
@@ -235,8 +235,8 @@ function buildGuidance(input: {
       priority: "critical",
       title: "تصوير الموقع ظاهر لكنه ينتظر تخزين HRB الآمن",
       detail: "لن تطلب المنصة من العميل رفع صور حقيقية قبل جاهزية التخزين المعتمد؛ تظهر له الخطوات المطلوبة دون فقدان مسار الإعداد.",
-      actionPath: "/smart-capture",
-      actionLabel: "عرض خطوات التصوير",
+      actionPath: null,
+      actionLabel: null,
     });
   } else if (input.capturePercent == null) {
     guidance.push({
@@ -294,8 +294,8 @@ function buildGuidance(input: {
       priority: "normal",
       title: "تابع تجهيز المصنع خطوة بخطوة",
       detail: `تبقى ${incomplete.length} خطوات إعداد تحتاج متابعة؛ HRB يعرضها وفق حالة المؤسسة ولا يفترض بيانات غير موجودة.`,
-      actionPath: "/activation",
-      actionLabel: "عرض خطوات الإعداد",
+      actionPath: "/tasks",
+      actionLabel: "فتح مهام المصنع",
     });
   }
 

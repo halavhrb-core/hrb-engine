@@ -61,7 +61,7 @@ export default function SubscriberDashboard() {
       description: isFactory
         ? "إعداد المصنع والإنتاج والمواد الخام والمخزون والمشتريات."
         : "اختر نوع النشاط ليضبط HRB الوحدات المناسبة تلقائياً.",
-      path: "/setup/template",
+      path: isFactory ? "/tasks" : "/setup/template",
       icon: isFactory ? Factory : Settings2,
       className: "bg-slate-700",
     },
@@ -70,7 +70,7 @@ export default function SubscriberDashboard() {
       description: advisor.data?.admission.allowed
         ? "بوابة البيانات مفتوحة؛ راجع تقدم الإعداد والمصادر."
         : "أكمل التحقق والخصوصية والعزل قبل إدخال البيانات الحقيقية.",
-      path: "/activation",
+      path: advisor.data?.admission.allowed ? "/activation" : "/advisor",
       icon: ClipboardCheck,
       className: advisor.data?.admission.allowed
         ? "bg-blue-600"
@@ -242,7 +242,7 @@ export default function SubscriberDashboard() {
             </p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {actions.filter(action => allowedPaths.has(action.path) || (["/activation", "/privacy", "/setup/template"].includes(action.path) && config?.access.role === "admin")).map(action => {
+            {actions.filter(action => allowedPaths.has(action.path) || (["/activation", "/privacy", "/setup/template", "/tasks", "/advisor"].includes(action.path) && config?.access.role === "admin")).map(action => {
               const Icon = action.icon;
               return (
                 <button

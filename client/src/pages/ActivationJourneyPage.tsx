@@ -347,7 +347,7 @@ export default function ActivationJourneyPage() {
           </div>
 
           <aside className="space-y-4">
-            <section className={`rounded-2xl border p-5 ${admission?.allowed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
+            <section id="data-admission" className={`scroll-mt-24 rounded-2xl border p-5 ${admission?.allowed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}>
               <h2 className="font-bold text-slate-950">بوابة القبول النظامي</h2>
               <p className="mt-2 text-sm font-semibold">{admission?.allowed ? "APPROVED" : "LOCKED"}</p>
               <p className="mt-2 text-sm leading-6 text-slate-700">{admission?.allowed ? "يمكن للواجهات الخاضعة للبوابة قبول بيانات وفق صلاحياتها." : "التجربة لا تعني قبول البيانات. أكمل التسجيل والتحقق والخصوصية والعزل والإقامة قبل أي بيانات حقيقية."}</p>

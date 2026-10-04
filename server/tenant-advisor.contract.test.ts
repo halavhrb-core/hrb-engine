@@ -26,6 +26,8 @@ describe("tenant operations advisor contract", () => {
     expect(router).toContain("WHERE id = ${tenantId}");
     expect(router).toContain("WHERE tenant_id = ${tenantId}");
     expect(router).toContain("await assertLegalDataAdmission(ctx.tenantId)");
+    expect(router).toContain('status: "LOCAL_READY"');
+    expect(router).toContain('provider: "HRB Internal"');
     expect(router).toContain('await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing")');
     expect(router).toContain("assertExternalTextAllowed(joinedExternalText, true)");
     expect(router).toContain("tenant_id: ctx.tenantId");

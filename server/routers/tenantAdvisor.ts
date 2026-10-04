@@ -213,8 +213,8 @@ function buildGuidance(input: {
       detail: input.admissionAllowed
         ? "طبّق خطة النشاط حتى تظهر وحدات المصنع المناسبة تلقائياً."
         : "يبقى القالب محفوظاً الآن، وسيصبح تطبيقه متاحاً بعد اكتمال بوابة البيانات الحقيقية.",
-      actionPath: "/setup/template",
-      actionLabel: "مراجعة خطة النشاط",
+      actionPath: input.admissionAllowed ? "/setup/template" : null,
+      actionLabel: input.admissionAllowed ? "مراجعة خطة النشاط" : null,
     });
   }
 
@@ -403,18 +403,13 @@ export const tenantAdvisorRouter = router({
   ask: tenantProcedure
     .input(askSchema)
     .mutation(async ({ ctx, input }) => {
-      await assertLegalDataAdmission(ctx.tenantId);
-      await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
-
       const readinessContext = await tenantContext(ctx.tenantId);
+      const [admission, consent] = await Promise.all([
+        evaluateLegalDataAdmission(ctx.tenantId),
+        getConsentStatus(ctx.tenantId, ctx.user.id),
+      ]);
       const providerReady = readinessContext.directTextProviderState === "ACTIVE"
         || getProviderState("n8n") === "ACTIVE";
-      if (!providerReady) {
-        throw new TRPCError({
-          code: "PRECONDITION_FAILED",
-          message: "المستشار التشغيلي ينتظر اجتياز اختبار محرك الذكاء المعتمد",
-        });
-      }
 
       if (!businessScope(input.message)) {
         return {
@@ -424,6 +419,38 @@ export const tenantAdvisorRouter = router({
           provider: null,
         };
       }
+
+      if (!admission.allowed || consent.ai_external_processing !== true || !providerReady) {
+        const setup = readinessContext.setupSteps
+          .map((step) => `${String(step.step_code)}=${String(step.state)}`)
+          .join("، ");
+        const capture = readinessContext.latestCapture?.completion_percent == null
+          ? "لا توجد جولة تصوير مسجلة"
+          : `اكتمال التصوير ${Number(readinessContext.latestCapture.completion_percent)}%`;
+        const template = readinessContext.template?.template_id == null
+          ? "النشاط غير محدد"
+          : `النشاط ${String(readinessContext.template.template_id)}`;
+        const response = [
+          `الوضع الداخلي لـ HRB يعمل لمؤسسة ${readinessContext.tenant.name}.`,
+          `${template}، ${capture}.`,
+          setup ? `حالة التجهيز: ${setup}.` : "لا توجد خطوات تجهيز مسجلة بعد.",
+          !admission.allowed
+            ? "بوابة البيانات الحقيقية ما زالت مقفلة؛ يمكنك متابعة الاستكشاف والتجهيز الداخلي، أما إدخال/إرسال البيانات المقيدة والتحليل الخارجي فينتظر اعتماد البوابة."
+            : !providerReady
+              ? "قناة الذكاء الخارجي غير جاهزة حالياً؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي."
+              : "المعالجة الخارجية غير مفعلة لهذا المستخدم؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي.",
+          "للتنفيذ الآن افتح الوحدة المطلوبة مباشرة من القائمة: المخزون، التصنيع، المحاسبة، الموظفون، الكاميرات أو التصوير الذكي. لا تحتاج للعودة إلى اختبار القالب.",
+        ].join("\n");
+        return {
+          status: "LOCAL_READY" as const,
+          response,
+          correlationId: null,
+          provider: "HRB Internal",
+        };
+      }
+
+      await assertLegalDataAdmission(ctx.tenantId);
+      await assertUserConsent(ctx.tenantId, ctx.user.id, "ai_external_processing");
 
       const joinedExternalText = [
         ...input.history.map((item) => item.content),

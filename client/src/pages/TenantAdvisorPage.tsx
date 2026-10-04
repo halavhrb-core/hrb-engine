@@ -49,7 +49,8 @@ export default function TenantAdvisorPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const canChat = status.data?.ai.canUseAdvisor === true;
+  const canUseExternalAi = status.data?.ai.canUseAdvisor === true;
+  const canChat = true;
   const tenantName = status.data?.tenant.name ?? "مؤسستك";
   const topGuidance = status.data?.guidance ?? [];
 
@@ -77,12 +78,10 @@ export default function TenantAdvisorPage() {
       },
       {
         label: "المستشار التشغيلي",
-        ready: status.data.ai.canUseAdvisor,
+        ready: true,
         detail: status.data.ai.canUseAdvisor
-          ? "جاهز"
-          : status.data.consent.aiExternalProcessing
-            ? "ينتظر اكتمال الجاهزية"
-            : "يحتاج موافقة الخصوصية",
+          ? "ذكاء HRB الخارجي جاهز"
+          : "الوضع التشغيلي الداخلي جاهز — دون إرسال خارجي",
       },
     ];
   }, [status.data]);
@@ -91,11 +90,6 @@ export default function TenantAdvisorPage() {
     event.preventDefault();
     const message = draft.trim();
     if (!message || ask.isPending) return;
-
-    if (!canChat) {
-      setNotice("أكمل المتطلبات الظاهرة أعلى الصفحة قبل استخدام المستشار التشغيلي.");
-      return;
-    }
 
     setNotice(null);
     const history = messages.slice(-8);
@@ -298,15 +292,15 @@ export default function TenantAdvisorPage() {
             </div>
 
             <div className="border-t border-slate-200 p-4">
-              {!canChat ? (
+              {!canUseExternalAi ? (
                 <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
-                  المستشار الذكي مقفل مؤقتاً حتى تكتمل بوابة البيانات وموافقة المعالجة الخارجية.
+                  المستشار يعمل الآن بالوضع الداخلي من بيانات HRB. التحليل الخارجي المتقدم يبقى مقفلاً حتى اكتمال بوابة البيانات والموافقة.
                   <button
                     type="button"
-                    onClick={() => navigate(status.data?.admission.allowed ? "/privacy" : "/activation")}
+                    onClick={() => navigate(status.data?.admission.allowed ? "/privacy" : "/activation#data-admission")}
                     className="mr-2 font-black underline"
                   >
-                    إكمال المطلوب
+                    عرض حالة التفعيل
                   </button>
                 </div>
               ) : null}
@@ -333,13 +327,13 @@ export default function TenantAdvisorPage() {
                   onChange={(event) => setDraft(event.target.value)}
                   rows={2}
                   maxLength={1800}
-                  disabled={!canChat || ask.isPending}
-                  placeholder={canChat ? "اكتب سؤالك التشغيلي…" : "أكمل متطلبات التفعيل أولاً"}
+                  disabled={ask.isPending}
+                  placeholder="اكتب سؤالك التشغيلي…"
                   className="min-h-12 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
                 />
                 <button
                   type="submit"
-                  disabled={!canChat || !draft.trim() || ask.isPending}
+                  disabled={!draft.trim() || ask.isPending}
                   className="grid min-w-12 place-items-center rounded-xl bg-blue-600 text-white disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="إرسال"
                 >

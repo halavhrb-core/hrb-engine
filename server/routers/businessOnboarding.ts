@@ -136,6 +136,15 @@ export const businessOnboardingRouter = router({
       SELECT entry_level, activation_status, trial_started_at, trial_ends_at, business_verified_at
       FROM business_activation_journeys WHERE tenant_id = ${ctx.tenantId} LIMIT 1
     `);
+    const identity = await db.execute(sql`
+      SELECT t.name AS tenant_name, r.legal_name, r.verification_status,
+             (r.commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file,
+             r.updated_at
+      FROM tenants t
+      LEFT JOIN tenant_registrations r ON r.tenant_id = t.id
+      WHERE t.id = ${ctx.tenantId}
+      LIMIT 1
+    `);
     const sourceMirrors = await db.execute(sql`
       SELECT connection_state, count(*)::int AS count
       FROM source_mirror_connections WHERE tenant_id = ${ctx.tenantId} AND disabled_at IS NULL
@@ -149,6 +158,7 @@ export const businessOnboardingRouter = router({
     const admission = await evaluateLegalDataAdmission(ctx.tenantId);
     return {
       journey: journey.rows[0] ?? null,
+      identity: identity.rows[0] ?? null,
       steps: activationSteps.map((step, order) => {
         const item = progressByStep.get(step);
         return { step, order: order + 1, state: String(item?.state ?? "NOT_STARTED"), summary: item?.summary ?? {}, evidenceRef: item?.evidence_ref ?? null, updatedAt: item?.updated_at ?? null };
@@ -190,6 +200,96 @@ export const businessOnboardingRouter = router({
     await audit(ctx.tenantId, actor.id, "TRIAL_ACTIVATION_STARTED", "TENANT", ctx.tenantId, { durationDays: TRIAL_DAYS });
     return { status: "TRIAL_ACTIVE" as const, durationDays: TRIAL_DAYS, realDataAllowed: false };
   }),
+
+  /**
+   * Records the organisation identity for verification without opening the real-data gate.
+   * The commercial registration is hashed before persistence and is never returned or audited raw.
+   */
+  submitBusinessIdentity: tenantProcedure
+    .input(z.object({
+      legalName: z.string().trim().min(2).max(255),
+      commercialRegistration: z.string().trim().min(2).max(128).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireTenantAdmin(ctx);
+      const db = await dbOrThrow();
+      const registrationHash = input.commercialRegistration ? hash(input.commercialRegistration) : null;
+      const evidence = {
+        source: input.commercialRegistration ? "COMMERCIAL_REGISTRATION" : "MANUAL",
+        commercialRegistrationOnFile: Boolean(input.commercialRegistration),
+        submittedAt: new Date().toISOString(),
+      };
+
+      const registration = await db.transaction(async (tx) => {
+        const current = await tx.execute(sql`
+          SELECT verification_status
+          FROM tenant_registrations
+          WHERE tenant_id = ${ctx.tenantId}
+          FOR UPDATE
+        `);
+        const currentStatus = String(current.rows[0]?.verification_status ?? "");
+        if (["VERIFYING", "VERIFIED", "SUSPENDED"].includes(currentStatus)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "BUSINESS_IDENTITY_LOCKED_AFTER_SUBMISSION" });
+        }
+
+        const saved = await tx.execute(sql`
+          INSERT INTO tenant_registrations
+            (tenant_id, legal_name, commercial_registration_hash, verification_status, evidence)
+          VALUES
+            (${ctx.tenantId}, ${input.legalName}, ${registrationHash}, 'PENDING', ${JSON.stringify(evidence)}::jsonb)
+          ON CONFLICT (tenant_id) DO UPDATE SET
+            legal_name = EXCLUDED.legal_name,
+            commercial_registration_hash = COALESCE(EXCLUDED.commercial_registration_hash, tenant_registrations.commercial_registration_hash),
+            verification_status = 'PENDING',
+            verified_at = NULL,
+            verified_by = NULL,
+            evidence = tenant_registrations.evidence || EXCLUDED.evidence,
+            updated_at = now()
+          RETURNING legal_name, verification_status,
+                    (commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file
+        `);
+
+        await tx.execute(sql`
+          INSERT INTO legal_data_admissions (tenant_id, status, evidence)
+          VALUES (${ctx.tenantId}, 'LOCKED', '{"identitySubmission":"PENDING"}'::jsonb)
+          ON CONFLICT (tenant_id) DO NOTHING
+        `);
+
+        await tx.execute(sql`
+          INSERT INTO tenant_setup_progress
+            (tenant_id, step_code, state, summary, updated_by)
+          VALUES
+            (${ctx.tenantId}, 'BUSINESS_IDENTITY', 'DISCOVERED',
+             ${JSON.stringify({ legalNameOnFile: true, commercialRegistrationOnFile: Boolean(input.commercialRegistration), verificationStatus: "PENDING" })}::jsonb,
+             ${actor.id})
+          ON CONFLICT (tenant_id, step_code) DO UPDATE SET
+            state = CASE
+              WHEN tenant_setup_progress.state IN ('NOT_STARTED', 'NEEDS_ATTENTION') THEN 'DISCOVERED'
+              ELSE tenant_setup_progress.state
+            END,
+            summary = EXCLUDED.summary,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = now()
+        `);
+
+        return saved.rows[0] as {
+          legal_name: string;
+          verification_status: string;
+          commercial_registration_on_file: boolean;
+        };
+      });
+
+      await audit(ctx.tenantId, actor.id, "BUSINESS_IDENTITY_SUBMITTED", "TENANT", ctx.tenantId, {
+        commercialRegistrationOnFile: registration.commercial_registration_on_file,
+        verificationStatus: registration.verification_status,
+      });
+      return {
+        legalName: registration.legal_name,
+        verificationStatus: registration.verification_status,
+        commercialRegistrationOnFile: registration.commercial_registration_on_file,
+        realDataAllowed: false,
+      };
+    }),
 
   /** The raw identifier is deliberately never persisted in this prefill request. */
   requestBusinessPrefill: tenantProcedure

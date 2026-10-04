@@ -33,7 +33,13 @@ describe("zero-friction onboarding and source mirror contract", () => {
     expect(migration).toContain("role_key <> 'platform_owner'");
   });
 
-  it("stores only hashes and references for prefill and passports", () => {
+  it("stores only hashes and references for business identity, prefill and passports", () => {
+    expect(onboarding).toContain("submitBusinessIdentity");
+    expect(onboarding).toContain("commercial_registration_hash");
+    expect(onboarding).toContain("hash(input.commercialRegistration)");
+    expect(onboarding).toContain("verification_status = 'PENDING'");
+    expect(onboarding).toContain("BUSINESS_IDENTITY_SUBMITTED");
+    expect(onboarding).toContain("realDataAllowed: false");
     expect(onboarding).toContain("identifier_hash");
     expect(onboarding).toContain("hash(input.identifier)");
     expect(onboarding).toContain("token_hash");

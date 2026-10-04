@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -48,13 +48,23 @@ export default function ActivationJourneyPage() {
   const policy = trpc.businessOnboarding.entryPolicy.useQuery(undefined, { enabled: signedIn, retry: 1 });
   const journey = trpc.businessOnboarding.journey.useQuery(undefined, { enabled: signedIn, retry: 1 });
   const startTrial = trpc.businessOnboarding.startTrialActivation.useMutation();
+  const submitIdentity = trpc.businessOnboarding.submitBusinessIdentity.useMutation();
   const seedRoles = trpc.businessOnboarding.seedRoleTemplates.useMutation();
   const mirrorsQuery = trpc.businessOnboarding.listSourceMirrors.useQuery(undefined, { enabled: signedIn, retry: 1 });
   const registerMirror = trpc.businessOnboarding.registerSourceMirror.useMutation();
   const claimClosure = trpc.retailOperationalControls.closure.claimBootstrap.useMutation();
+  const [businessLegalName, setBusinessLegalName] = useState("");
+  const [commercialRegistration, setCommercialRegistration] = useState("");
   const [sourceLabel, setSourceLabel] = useState("");
   const [sourceMethod, setSourceMethod] = useState<"API" | "READ_ONLY_DB" | "CSV" | "EXCEL" | "SFTP" | "WEBHOOK" | "LOCAL_AGENT" | "POS" | "ACCOUNTING" | "BACKUP" | "PASSPORT" | "MANUAL" | "DOCUMENT" | "GPS_IOT" | "CAMERA_NVR">("CSV");
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (businessLegalName.trim()) return;
+    const identity = journey.data?.identity as { legal_name?: unknown; tenant_name?: unknown } | null | undefined;
+    const suggestedName = String(identity?.legal_name ?? identity?.tenant_name ?? "").trim();
+    if (suggestedName) setBusinessLegalName(suggestedName);
+  }, [businessLegalName, journey.data?.identity]);
 
   const refresh = async () => {
     await Promise.all([
@@ -80,6 +90,30 @@ export default function ActivationJourneyPage() {
     try {
       await startTrial.mutateAsync();
       setNotice("بدأت تجربة المنشأة لمدة 30 يوماً على المستأجر الحالي. لا تزال البيانات الحقيقية مقفلة حتى اعتماد بوابة القبول النظامي.");
+      await refresh();
+    } catch (error) {
+      setNotice(errorText(error));
+    }
+  };
+
+  const submitBusinessIdentity = async () => {
+    setNotice(null);
+    const legalName = businessLegalName.trim();
+    if (legalName.length < 2) {
+      setNotice("أدخل الاسم النظامي للمنشأة.");
+      return;
+    }
+    try {
+      const result = await submitIdentity.mutateAsync({
+        legalName,
+        commercialRegistration: commercialRegistration.trim() || undefined,
+      });
+      setCommercialRegistration("");
+      setNotice(
+        result.verificationStatus === "PENDING"
+          ? "تم إيداع هوية المنشأة للمراجعة بحالة PENDING. تبقى بيانات التشغيل الحقيقية مقفلة حتى اعتماد التحقق والسياسات النظامية."
+          : `حالة الهوية: ${result.verificationStatus}`,
+      );
       await refresh();
     } catch (error) {
       setNotice(errorText(error));
@@ -174,6 +208,15 @@ export default function ActivationJourneyPage() {
   const admission = journey.data?.legalAdmission;
   const trial = policy.data?.trial;
   const trialActive = journey.data?.journey?.activation_status === "TRIAL_ACTIVE";
+  const identity = journey.data?.identity as {
+    tenant_name?: unknown;
+    legal_name?: unknown;
+    verification_status?: unknown;
+    commercial_registration_on_file?: unknown;
+  } | null | undefined;
+  const identityStatus = String(identity?.verification_status ?? "NOT_SUBMITTED");
+  const identityLocked = ["VERIFYING", "VERIFIED", "SUSPENDED"].includes(identityStatus);
+  const commercialRegistrationOnFile = identity?.commercial_registration_on_file === true;
 
   return (
     <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
@@ -234,6 +277,53 @@ export default function ActivationJourneyPage() {
                 </button>
               </div>
               {notice && <p className="mt-4 rounded-xl bg-slate-50 p-3 text-sm leading-6 text-slate-700">{notice}</p>}
+            </section>
+
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold text-slate-950">هوية المنشأة</h2>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">أودع الاسم النظامي، ويمكن إضافة رقم السجل التجاري للمراجعة. لا يتم اعتماد المنشأة تلقائياً، ولا تُفتح البيانات الحقيقية بمجرد الإيداع.</p>
+                </div>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${identityStatus === "VERIFIED" ? "bg-emerald-100 text-emerald-800" : identityStatus === "REJECTED" ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"}`}>{identityStatus}</span>
+              </div>
+              <div className="mt-4 grid gap-3 md:grid-cols-2">
+                <label className="space-y-1.5 text-sm font-semibold text-slate-700">
+                  <span>الاسم النظامي للمنشأة</span>
+                  <input
+                    value={businessLegalName}
+                    onChange={(event) => setBusinessLegalName(event.target.value)}
+                    disabled={identityLocked}
+                    placeholder="مثال: مؤسسة شموخ الوادي"
+                    className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm disabled:bg-slate-100"
+                  />
+                </label>
+                <label className="space-y-1.5 text-sm font-semibold text-slate-700">
+                  <span>رقم السجل التجاري — اختياري</span>
+                  <input
+                    value={commercialRegistration}
+                    onChange={(event) => setCommercialRegistration(event.target.value)}
+                    disabled={identityLocked}
+                    inputMode="numeric"
+                    autoComplete="off"
+                    placeholder={commercialRegistrationOnFile ? "مسجل سابقاً — لا يُعرض" : "أدخل الرقم للمراجعة"}
+                    className="min-h-11 w-full rounded-xl border border-slate-200 px-3 text-sm disabled:bg-slate-100"
+                  />
+                </label>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-slate-500">يحوّل الخادم رقم السجل إلى SHA-256 قبل التخزين؛ لا يعيد HRB عرض الرقم الخام بعد الإيداع. حالة PENDING تعني «غير متحقق بعد».</p>
+              <div className="mt-4 flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => void submitBusinessIdentity()}
+                  disabled={submitIdentity.isPending || identityLocked || businessLegalName.trim().length < 2}
+                  className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-slate-950 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
+                >
+                  {submitIdentity.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Building2 className="h-4 w-4" />}
+                  {identityLocked ? "الهوية مقفلة للمراجعة" : "إيداع الهوية للمراجعة"}
+                </button>
+                {commercialRegistrationOnFile ? <span className="text-xs font-semibold text-emerald-700">رقم السجل محفوظ بصورة hash فقط</span> : null}
+              </div>
             </section>
 
             <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

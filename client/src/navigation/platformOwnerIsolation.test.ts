@@ -137,6 +137,7 @@ describe("platform owner isolation", () => {
     expect(layoutSource.match(/groups=\{navGroups\}/g)?.length).toBe(2);
     expect(layoutSource).toContain("const bottomTabs = useMemo");
     expect(layoutSource).toContain("navGroups.find(candidate => candidate.items.some");
+    expect(layoutSource).toContain('["/", "/dashboard", "/admin"].includes(location.pathname)');
     expect(layoutSource).toContain("<Navigate to=\"/admin/platform\" replace />");
     expect(layoutSource).not.toContain("HRB ENGINE");
     expect(layoutSource).toContain("منصة HRB");

@@ -27,6 +27,9 @@ for (const [name, version] of Object.entries(required)) {
 if (pkg.devDependencies?.["@capacitor/cli"] !== "8.5.2") {
   throw new Error("IOS_CAPACITOR_CLI_NOT_PINNED");
 }
+if (pkg.devDependencies?.typescript !== "5.9.3") {
+  throw new Error("IOS_TYPESCRIPT_NOT_PINNED");
+}
 
 const config = read("capacitor.config.ts");
 if (!config.includes('appId: "com.halavhrb.hrb"')) throw new Error("IOS_BUNDLE_ID_MISSING");

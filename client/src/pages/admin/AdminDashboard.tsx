@@ -91,6 +91,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
       { path: "/locations/branches", title: "الفروع", requiredModule: "locations", requiredPermission: "locations" },
       { path: "/locations/warehouses", title: "المستودعات", requiredModule: "locations", requiredPermission: "locations" },
       { path: "/admin/users", title: "المستخدمون", requiredModule: "admin", requiredPermission: "admin" },
+      { path: "/integrations", title: "الربط الخارجي", requiredModule: "integrations", requiredPermission: "integrations" },
     ],
   },
 ];

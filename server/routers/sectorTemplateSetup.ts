@@ -153,6 +153,32 @@ export const sectorTemplateSetupRouter = router({
     const actor = requireTenantAdmin(ctx);
     const db = await dbOrThrow();
     const proposal = composeTemplate(input);
+
+    const existing = await db.execute(sql`
+      SELECT template_id, proposed_modules
+      FROM tenant_sector_template_configs
+      WHERE tenant_id = ${ctx.tenantId} AND archived_at IS NULL
+      LIMIT 1
+    `);
+    const existingRow = existing.rows[0] as { template_id?: unknown; proposed_modules?: unknown } | undefined;
+    if (existingRow) {
+      const currentTemplateId = String(existingRow.template_id ?? "");
+      if (currentTemplateId && currentTemplateId !== input.templateId) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER",
+        });
+      }
+      const currentModules = new Set(asStringArray(existingRow.proposed_modules));
+      const expansion = proposal.modules.filter(moduleCode => !currentModules.has(moduleCode));
+      if (expansion.length > 0) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER",
+        });
+      }
+    }
+
     await db.transaction(async (tx) => {
       await tx.execute(sql`
         INSERT INTO tenant_sector_template_configs

@@ -10,6 +10,8 @@ const root = process.cwd();
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const hub = readFileSync(resolve(root, "client/src/pages/SectorHub.tsx"), "utf8");
 const capture = readFileSync(resolve(root, "client/src/pages/SmartCapturePage.tsx"), "utf8");
+const templateSetup = readFileSync(resolve(root, "client/src/pages/SectorTemplateSetupPage.tsx"), "utf8");
+const templateRouter = readFileSync(resolve(root, "server/routers/sectorTemplateSetup.ts"), "utf8");
 const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const owner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
 const router = readFileSync(resolve(root, "server/routers/smartCapture.ts"), "utf8");
@@ -47,6 +49,16 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(capture).toContain('FACTORY: ["factory", "warehouse", "facility"]');
     expect(capture).toContain('FARM_AGRICULTURE: ["farm", "warehouse", "facility"]');
     expect(capture).toContain("allowedTargetOptions.map");
+  });
+
+  it("locks an established tenant to its registered activity and prevents silent service expansion", () => {
+    expect(templateSetup).toContain("visibleTemplates");
+    expect(templateSetup).toContain("configuredTemplateId");
+    expect(templateSetup).toContain("advancedOptions");
+    expect(templateSetup).toContain("visibleAutoSuggestions");
+    expect(templateSetup).toContain("visibleSteps");
+    expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
+    expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
   });
 
   it("exposes smart capture to tenants through the dashboard core and gives the owner a protected readiness check", () => {

@@ -63,6 +63,8 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(templateSetup).toContain("visibleSteps");
     expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
     expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
+    expect(templateRouter).toContain("const enabledModules = normalizeEnabledModules(proposedModules)");
+    expect(templateRouter).not.toContain("normalizeEnabledModules([...existingModules, ...proposedModules])");
   });
 
   it("filters shared tenant screens and roles by the services actually enabled for the tenant", () => {

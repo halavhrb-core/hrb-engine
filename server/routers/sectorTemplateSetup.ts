@@ -219,9 +219,11 @@ export const sectorTemplateSetupRouter = router({
     if (!tenant[0]) throw new TRPCError({ code: "NOT_FOUND", message: "TENANT_NOT_FOUND" });
     const settings = asRecord(tenant[0].settings);
     const enterprise = asRecord(settings.enterprise);
-    const existingModules = asStringArray(enterprise.enabledModules);
     const proposedModules = asStringArray(row.proposed_modules);
-    const enabledModules = normalizeEnabledModules([...existingModules, ...proposedModules]);
+    // The registered activity/package is authoritative for the tenant shell.
+    // Never union historical/global modules back into the customer's workspace:
+    // that would re-expose sectors the customer did not request.
+    const enabledModules = normalizeEnabledModules(proposedModules);
     const nextSettings = {
       ...settings,
       enterprise: {

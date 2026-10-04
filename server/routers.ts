@@ -2,7 +2,12 @@ import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
 import { systemRouter } from "./_core/systemRouter";
-import { admittedEnterpriseProcedure, publicProcedure, protectedProcedure, router } from "./_core/trpc";
+import {
+  admittedEnterpriseProcedure,
+  publicProcedure,
+  protectedProcedure,
+  router,
+} from "./_core/trpc";
 import {
   getDashboardStats,
   getShipments,
@@ -117,16 +122,18 @@ import { isPlatformOwnerIdentity } from "./auth/platformOwner";
 import { isPlatformSupportIdentity } from "./auth/platformSupport";
 
 import { siteOperationsRouter } from "./routers/siteOperations";
+import { operationalAlertsRouter } from "./routers/operationalAlerts";
 
 export const appRouter = router({
   siteOperations: siteOperationsRouter,
+  operationalAlerts: operationalAlertsRouter,
   auditReadiness: auditReadinessRouter,
   matching: matchingRouter,
   externalCustomerPortal: externalCustomerPortalRouter,
   externalCustomerAccess: externalCustomerAccessRouter,
   system: systemRouter,
   auth: router({
-    me: publicProcedure.query((opts) => {
+    me: publicProcedure.query(opts => {
       if (!opts.ctx.user) return null;
       return {
         ...opts.ctx.user,
@@ -190,11 +197,15 @@ export const appRouter = router({
           limit: z.number().int().min(1).max(100).default(20),
           search: z.string().trim().max(120).default(""),
           role: z.string().trim().max(32).default(""),
-        }),
+        })
       )
       .query(async ({ ctx, input }) => {
         const db = await getDb();
-        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        if (!db)
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: "DATABASE_UNAVAILABLE",
+          });
         const offset = (input.page - 1) * input.limit;
         const result = await db.execute(sql`
           SELECT id, name, phone, role, status, salary, vehicleid AS "vehicleId", createdat AS "createdAt"
@@ -212,7 +223,12 @@ export const appRouter = router({
             AND (${input.search} = '' OR name ILIKE ${`%${input.search}%`} OR COALESCE(phone, '') ILIKE ${`%${input.search}%`})
             AND (${input.role} = '' OR role = ${input.role})
         `);
-        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
+        return {
+          data: result.rows,
+          total: Number(
+            (count.rows[0] as { total?: unknown } | undefined)?.total ?? 0
+          ),
+        };
       }),
   }),
 
@@ -223,11 +239,15 @@ export const appRouter = router({
           page: z.number().int().min(1).default(1),
           limit: z.number().int().min(1).max(100).default(20),
           search: z.string().trim().max(120).default(""),
-        }),
+        })
       )
       .query(async ({ ctx, input }) => {
         const db = await getDb();
-        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        if (!db)
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: "DATABASE_UNAVAILABLE",
+          });
         const offset = (input.page - 1) * input.limit;
         const result = await db.execute(sql`
           SELECT id, sku AS "partNumber", name, category, quantity,
@@ -258,7 +278,12 @@ export const appRouter = router({
               OR COALESCE(category, '') ILIKE ${`%${input.search}%`}
             )
         `);
-        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
+        return {
+          data: result.rows,
+          total: Number(
+            (count.rows[0] as { total?: unknown } | undefined)?.total ?? 0
+          ),
+        };
       }),
   }),
 
@@ -270,11 +295,15 @@ export const appRouter = router({
           limit: z.number().int().min(1).max(100).default(20),
           search: z.string().trim().max(120).default(""),
           status: z.string().trim().max(32).default(""),
-        }),
+        })
       )
       .query(async ({ ctx, input }) => {
         const db = await getDb();
-        if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+        if (!db)
+          throw new TRPCError({
+            code: "SERVICE_UNAVAILABLE",
+            message: "DATABASE_UNAVAILABLE",
+          });
         const offset = (input.page - 1) * input.limit;
         const result = await db.execute(sql`
           SELECT i.id, i.invoicenumber AS "invoiceNumber", i.customerid AS "customerId",
@@ -309,7 +338,12 @@ export const appRouter = router({
             )
             AND (${input.status} = '' OR i.status = ${input.status})
         `);
-        return { data: result.rows, total: Number((count.rows[0] as { total?: unknown } | undefined)?.total ?? 0) };
+        return {
+          data: result.rows,
+          total: Number(
+            (count.rows[0] as { total?: unknown } | undefined)?.total ?? 0
+          ),
+        };
       }),
   }),
 
@@ -348,7 +382,7 @@ export const appRouter = router({
           toState: z.string(),
           retentionDays: z.number().default(2555),
           metadata: z.record(z.string(), z.unknown()).optional(),
-        }),
+        })
       )
       .mutation(async ({ ctx, input }) => {
         requireAdmin(ctx);
@@ -390,8 +424,8 @@ export const appRouter = router({
         .where(eq(deadLetterQueue.tenantId, ctx.tenantId))
         .orderBy(desc(deadLetterQueue.createdAt))
         .limit(100);
-      const pending = messages.filter((m) => m.status === "pending").length;
-      const resolved = messages.filter((m) => m.status === "resolved").length;
+      const pending = messages.filter(m => m.status === "pending").length;
+      const resolved = messages.filter(m => m.status === "resolved").length;
       return { messages, total: messages.length, pending, resolved };
     }),
     retry: protectedProcedure
@@ -410,8 +444,8 @@ export const appRouter = router({
           .where(
             and(
               eq(deadLetterQueue.id, input.id),
-              eq(deadLetterQueue.tenantId, ctx.tenantId),
-            ),
+              eq(deadLetterQueue.tenantId, ctx.tenantId)
+            )
           )
           .returning({ id: deadLetterQueue.id });
         if (updated.length === 0)
@@ -441,8 +475,8 @@ export const appRouter = router({
           .where(
             and(
               eq(deadLetterQueue.id, input.id),
-              eq(deadLetterQueue.tenantId, ctx.tenantId),
-            ),
+              eq(deadLetterQueue.tenantId, ctx.tenantId)
+            )
           )
           .returning({ id: deadLetterQueue.id });
         if (updated.length === 0)
@@ -490,7 +524,7 @@ export const appRouter = router({
           accessType: z.enum(["READ", "WRITE", "DELETE", "EXPORT"]),
           purpose: z.string().optional(),
           ipAddress: z.string().optional(),
-        }),
+        })
       )
       .mutation(async ({ ctx, input }) => {
         requireAdmin(ctx);
@@ -530,8 +564,8 @@ export const appRouter = router({
         .from(systemContracts)
         .where(eq(systemContracts.tenantId, ctx.tenantId))
         .orderBy(desc(systemContracts.createdAt));
-      const active = items.filter((c) => c.status === "ACTIVE").length;
-      const broken = items.filter((c) => c.status === "BROKEN").length;
+      const active = items.filter(c => c.status === "ACTIVE").length;
+      const broken = items.filter(c => c.status === "BROKEN").length;
       return { contracts: items, total: items.length, active, broken };
     }),
     create: protectedProcedure
@@ -544,7 +578,7 @@ export const appRouter = router({
           status: z
             .enum(["ACTIVE", "DEPRECATED", "DRAFT", "BROKEN"])
             .default("DRAFT"),
-        }),
+        })
       )
       .mutation(async ({ ctx, input }) => {
         requireAdmin(ctx);
@@ -622,7 +656,7 @@ export const appRouter = router({
       ];
       return {
         contexts,
-        bridges: contracts.map((c) => ({
+        bridges: contracts.map(c => ({
           from: c.provider,
           to: c.consumer,
           contract: c.contractId,
@@ -653,7 +687,7 @@ export const appRouter = router({
       return {
         dst: {
           status: "not_evaluated",
-          failures: dlqItems.filter((m) => m.status === "pending").length,
+          failures: dlqItems.filter(m => m.status === "pending").length,
         },
         tla: { status: "not_evaluated" },
         propertyTests: { status: "not_evaluated" },
@@ -686,7 +720,7 @@ export const appRouter = router({
         recentAudit: auditRecords,
         summary: {
           totalAuditEvents: auditRecords.length,
-          piiAccess: auditRecords.filter((r) => r.classification === "PII")
+          piiAccess: auditRecords.filter(r => r.classification === "PII")
             .length,
         },
       };

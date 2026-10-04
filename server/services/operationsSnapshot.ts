@@ -109,6 +109,40 @@ export async function operationsSnapshot(access: EnterpriseAccessContext) {
       sql`SELECT count(*)::int count FROM tenant_devices WHERE tenant_id=${tenantId} AND archived_at IS NULL AND (last_seen_at IS NULL OR last_seen_at<now()-interval '5 minutes' OR verified_status='UNKNOWN')`
     );
   }
+  if (can("alerts"))
+    await add(
+      "alerts",
+      "تنبيهات تحتاج الانتباه",
+      "/alerts",
+      "tenant_devices + inventory_items + project_tasks + attendance_records + smart_capture_sessions",
+      sql`
+        SELECT (
+          (SELECT count(*) FROM tenant_devices
+           WHERE tenant_id=${tenantId} AND archived_at IS NULL
+             AND last_seen_at IS NOT NULL
+             AND last_seen_at < now()-interval '5 minutes')
+          +
+          (SELECT count(*) FROM inventory_items
+           WHERE tenant_id=${tenantId} AND is_active=true
+             AND greatest(min_quantity,reorder_point)>0
+             AND quantity<=greatest(min_quantity,reorder_point))
+          +
+          (SELECT count(*) FROM project_tasks
+           WHERE tenant_id=${tenantId} AND due_date IS NOT NULL
+             AND due_date < (now() AT TIME ZONE 'Asia/Riyadh')::date
+             AND lower(status) NOT IN ('done','completed','cancelled','canceled'))
+          +
+          (SELECT count(*) FROM attendance_records
+           WHERE tenant_id=${tenantId}
+             AND date=(now() AT TIME ZONE 'Asia/Riyadh')::date
+             AND lower(status)='late')
+          +
+          (SELECT count(*) FROM smart_capture_sessions
+           WHERE tenant_id=${tenantId}
+             AND status<>'COMPLETED' AND completion_percent<100)
+        )::int AS count
+      `
+    );
   if (can("accounting"))
     await add(
       "invoices",

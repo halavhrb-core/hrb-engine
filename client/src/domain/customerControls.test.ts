@@ -7,7 +7,9 @@ describe("customer operation boundaries", () => {
   it("keeps factory navigation scoped even when unrelated modules are enabled", () => {
     const items = workspaceDestinations({ enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", activityTemplate: "FACTORY" });
     expect(items.some(item => item.id === "manufacturing")).toBe(true);
-    expect(items.some(item => ["retail", "agriculture", "construction", "hr", "nationalities", "platform-tenants"].includes(item.id))).toBe(false);
+    expect(items.some(item => item.id === "hr")).toBe(true);
+    expect(items.some(item => item.id === "monitoring-center")).toBe(true);
+    expect(items.some(item => ["retail", "agriculture", "construction", "nationalities", "platform-tenants", "shipments", "fleet"].includes(item.id))).toBe(false);
   });
   it("does not expose global control links to a tenant administrator", () => {
     const items = workspaceDestinations({ enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", isPlatformOwner: false });

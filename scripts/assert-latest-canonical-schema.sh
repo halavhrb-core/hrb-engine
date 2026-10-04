@@ -115,4 +115,9 @@ assert_eq OPERATIONAL_ALERT_TABLE 1 "select count(*) from information_schema.tab
 assert_eq OPERATIONAL_ALERT_TENANT_KEY 1 "select count(*) from pg_constraint where conname='tenant_operational_alerts_tenant_key_uq';"
 assert_eq OPERATIONAL_ALERT_SITE_FK 1 "select count(*) from pg_constraint where conname='tenant_operational_alerts_branch_fk';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0065\n'
+# 0066: tenant-scoped preventive maintenance for factory assets, plans and work orders.
+assert_eq FACTORY_MAINTENANCE_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('factory_maintenance_assets','factory_maintenance_plans','factory_maintenance_work_orders');"
+assert_eq FACTORY_MAINTENANCE_TENANT_KEYS 2 "select count(*) from pg_constraint where conname in ('factory_maintenance_assets_tenant_id_id_key','factory_maintenance_plans_tenant_id_id_key');"
+assert_eq FACTORY_MAINTENANCE_SITE_FK 1 "select count(*) from pg_constraint where conname='factory_maintenance_assets_tenant_id_branch_id_fkey';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0066\n'

@@ -28,7 +28,7 @@ describe("sector template setup engine", () => {
       templateId: "FACTORY", businessSize: "SMALL", branchModel: "SINGLE", warehouseModel: "SINGLE",
       posEnabled: false, accountingEnabled: true, deliveryEnabled: false, fleetEnabled: false, hrEnabled: true, complianceEnabled: true,
     });
-    expect(factory.modules).toEqual(expect.arrayContaining(["manufacturing", "inventory", "purchasing", "accounting", "locations", "monitoring", "hr"]));
+    expect(factory.modules).toEqual(expect.arrayContaining(["manufacturing", "crm", "inventory", "purchasing", "accounting", "hr", "locations", "monitoring", "maintenance", "alerts", "integrations", "reports"]));
     expect(factory.modules).not.toContain("retail");
     expect(factory.modules).not.toContain("logistics");
     expect(factory.roleTemplateKeys).toContain("camera_monitor");

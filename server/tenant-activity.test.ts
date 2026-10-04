@@ -26,7 +26,7 @@ describe("saved activity boundaries", () => {
   });
   it("factory navigation exposes the focused connected experience while hiding unrelated sectors", () => {
     const items = buildEnterpriseNavigation({ activityTemplate: "FACTORY", enabledModules: scopedActivityModules(MODULE_CODES, "FACTORY"), permissions: ["*"], role: "admin", isPlatformOwner: false }).flatMap(group => group.items);
-    for (const id of ["dashboard", "manufacturing", "inventory", "purchasing", "warehouses", "maintenance", "locations", "tenant-advisor", "ai-business-services", "automation-center", "smart-capture", "monitoring-center", "cameras", "alerts", "integrations", "accounting", "hr", "payroll", "reports", "settings"]) {
+    for (const id of ["dashboard", "manufacturing", "inventory", "purchasing", "warehouses", "maintenance", "locations", "tenant-advisor", "ai-business-services", "automation-center", "smart-capture", "monitoring-center", "cameras", "alerts", "integrations", "accounting", "hr", "reports", "settings"]) {
       expect(items.some(item => item.id === id), id).toBe(true);
     }
     for (const id of ["workspace", "crm", "retail", "agriculture", "construction", "shipments", "fleet", "driver-app", "documents", "users", "roles"]) {

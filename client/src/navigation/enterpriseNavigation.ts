@@ -218,7 +218,6 @@ const FACTORY_OPERATION_IDS = new Set([
   "integrations",
   "accounting",
   "hr",
-  "payroll",
   "reports",
   "settings",
 ]);
@@ -265,7 +264,6 @@ const FACTORY_NAVIGATION_GROUPS: readonly {
       { id: "integrations", label: "الربط والتكامل" },
       { id: "accounting", label: "المالية" },
       { id: "hr", label: "الموظفون والموارد البشرية" },
-      { id: "payroll", label: "الرواتب" },
       { id: "reports", label: "التقارير" },
       { id: "settings", label: "الإعدادات" },
     ],

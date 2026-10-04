@@ -149,7 +149,6 @@ describe("enterprise navigation", () => {
       "/monitoring/cameras",
       "/integrations",
       "/hr",
-      "/hr/payroll",
       "/locations",
       "/reports",
     ]) {

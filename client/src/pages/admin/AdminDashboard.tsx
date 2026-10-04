@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
+import InstallAppButton from "@/components/InstallAppButton";
 import type { ModuleCode } from "@shared/enterprise-modules";
 
 type Choice = {
@@ -35,6 +36,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "البيع والطلبات والعمليات الجارية.",
     icon: ShoppingCart,
     choices: [
+      { path: "/advisor", title: "اسألي مساعد المؤسسة: ماذا أفعل الآن؟", requiredModule: "dashboard", requiredPermission: "dashboard" },
       { path: "/retail/pos", title: "فتح نقطة البيع", requiredModule: "retail", requiredPermission: "retail" },
       { path: "/retail/operations", title: "الموافقات والاستلام", requiredModule: "retail", requiredPermission: "retail" },
       { path: "/tasks", title: "مهامي الحالية", requiredModule: "dashboard", requiredPermission: "dashboard" },
@@ -178,7 +180,8 @@ export default function AdminDashboard() {
         <header className="rounded-3xl bg-slate-950 p-6 text-white">
           <p className="text-xs font-bold text-blue-200">{isPlatformOwner ? "مالك منصة HRB" : "مالك المنشأة"}</p>
           <h1 className="mt-2 text-2xl font-black">{isPlatformOwner ? "ماذا تريد أن تنجز؟" : access.data.tenant.name}</h1>
-          <p className="mt-2 text-sm text-slate-300">اضغط هدفًا واحدًا؛ ستظهر فقط الخيارات التي يملك حسابك صلاحية تنفيذها فعليًا.</p>
+          <p className="mt-2 text-base leading-7 text-slate-200">اختاري عملاً واحداً فقط. إذا لم تعرفي من أين تبدأين، افتحي «عمل اليوم» ثم «اسألي مساعد المؤسسة».</p>
+          {!isPlatformOwner ? <div className="mt-5"><InstallAppButton /></div> : null}
         </header>
 
         {!active ? (

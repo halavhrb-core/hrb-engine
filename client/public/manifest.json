@@ -1,23 +1,37 @@
 {
-  "name": "HRB — منصة إدارة الأعمال التكاملية",
+  "id": "/",
+  "name": "HRB - إدارة المؤسسة",
   "short_name": "HRB",
-  "description": "منصة HRB لإدارة الأعمال التكاملية متعددة القطاعات",
-  "start_url": "/",
+  "description": "إدارة المؤسسة والتشغيل والمبيعات والمخزون من الجوال والكمبيوتر",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/dashboard?source=pwa",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#0f172a",
-  "theme_color": "#1e40af",
-  "lang": "ar",
-  "dir": "rtl",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "categories": ["business", "productivity"],
   "icons": [
-    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
   ],
   "shortcuts": [
-    { "name": "مركز القيادة", "short_name": "القيادة", "url": "/command", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-    { "name": "المهام", "short_name": "المهام", "url": "/tasks", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] },
-    { "name": "الإعدادات", "short_name": "الإعدادات", "url": "/settings", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }] }
-  ],
-  "categories": ["business", "productivity", "finance"],
-  "prefer_related_applications": false
+    {
+      "name": "مساعد المؤسسة",
+      "short_name": "المساعد",
+      "url": "/advisor",
+      "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    },
+    {
+      "name": "المسح الذكي",
+      "short_name": "المسح",
+      "url": "/smart-capture",
+      "icons": [{"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml"}]
+    }
+  ]
 }

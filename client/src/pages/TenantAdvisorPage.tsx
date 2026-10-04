@@ -17,6 +17,7 @@ import {
 import { useNavigate } from "react-router-dom";
 
 import { trpc } from "@/lib/trpc";
+import VoiceRecorder from "@/components/VoiceRecorder";
 
 type Message = {
   role: "user" | "assistant";
@@ -315,6 +316,16 @@ export default function TenantAdvisorPage() {
                   {notice}
                 </div>
               ) : null}
+
+              <div className="mb-3">
+                <VoiceRecorder
+                  sessionId="tenant-advisor"
+                  onTranscript={(text) => setDraft(text)}
+                />
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعيه ثم اضغطي إرسال.
+                </p>
+              </div>
 
               <form onSubmit={submit} className="flex gap-2">
                 <textarea

@@ -143,6 +143,18 @@ describe("enterprise production guards", () => {
     });
   });
 
+  it("does not let a direct URL bypass the selected business activity", () => {
+    const guard = source("client/src/components/RouteGuard.tsx");
+    expect(guard).toContain("businessActivityPresentationModules");
+    expect(guard).toContain("isBusinessActivityId");
+    expect(guard).toContain("هذه الخدمة ليست ضمن نشاط مؤسستك");
+
+    const activityCheck = guard.indexOf("businessActivityPresentationModules(activityTemplate)");
+    const activationCheck = guard.indexOf("!modulesQuery.data?.enabledModules.includes(effectiveModuleCode)");
+    expect(activityCheck).toBeGreaterThan(-1);
+    expect(activationCheck).toBeGreaterThan(activityCheck);
+  });
+
   it("offers a self-service package activation without accepting another tenant id", () => {
     const guard = source("client/src/components/RouteGuard.tsx");
     const modulesRouter = source("server/routers/modules.ts");

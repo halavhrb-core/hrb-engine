@@ -57,20 +57,9 @@ export default function CustomerConnectionSetup({
       setPurpose(setup.data.setup.purpose);
     }
   }, [setup.data]);
-  const followup =
-    entry.id === "retail_erp_generic" ||
-    entry.id === "retail_signed_export" ||
-    entry.id === "retail_custom_readonly"
-      ? {
-          path: "/owner/connect-source",
-          label: "إعداد الطبقة الذكية للقراءة فوق البرنامج الحالي",
-        }
-      : entry.id === "retail_nvr_onvif"
-        ? {
-            path: "/monitoring/cameras",
-            label: "تسجيل أجهزة الموقع ومراجعة آخر اتصال",
-          }
-        : null;
+  const followup = entry.workspacePath
+    ? { path: entry.workspacePath, label: entry.workspaceLabelAr ?? "فتح مساحة العمل المرتبطة" }
+    : null;
   return (
     <section
       className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5"

@@ -63,4 +63,25 @@ describe("integration routing contract", () => {
     expect(aiProviders).toContain("gemini-3.1-pro-preview");
     expect(aiProviders).not.toContain("gemini-1.5-pro");
   });
+  it("maps every internal connector to a non-empty canonical workspace", () => {
+    const expected: Record<string, string> = {
+      salla: "/retail", zid: "/retail", n8n: "/automation-center", email: "/settings",
+      whatsapp: "/advisor", zatca: "/accounting/tax-zakat", tga: "/logistics/shipments",
+      gps: "/logistics/tracking", insurance: "/insurance", retail_pos_generic: "/retail/pos",
+      retail_erp_generic: "/accounting", retail_nvr_onvif: "/monitoring/cameras",
+      retail_iot_sensor: "/monitoring/sensors", retail_local_print_bridge: "/retail/pos",
+      retail_signed_export: "/owner/connect-source", retail_custom_readonly: "/owner/connect-source",
+    };
+    for (const [id, path] of Object.entries(expected)) {
+      expect(catalog).toContain(path);
+      expect(app).toContain(`path="${path.slice(1)}"`);
+      const idAt = Math.max(catalog.indexOf(`"id":"${id}"`), catalog.indexOf(`id: "${id}"`));
+      expect(idAt, `catalog entry missing for ${id}`).toBeGreaterThan(-1);
+      expect(catalog.slice(idAt, idAt + 1200), `workspace missing for ${id}`).toContain(path);
+    }
+    const setup = read("client/src/components/CustomerConnectionSetup.tsx");
+    expect(setup).toContain("entry.workspacePath");
+    expect(setup).toContain("workspaceLabelAr");
+  });
+
 });

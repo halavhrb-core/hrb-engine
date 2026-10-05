@@ -26,35 +26,52 @@ if (!existsSync(resolve(shellRoot, "ios"))) {
 run("npx", ["cap", "sync", "ios"]);
 
 const plist = resolve(shellRoot, "ios/App/App/Info.plist");
-if (process.platform === "darwin" && existsSync(plist)) {
-  const buddy = "/usr/libexec/PlistBuddy";
-  const ensure = (key, value) => {
-    spawnSync(buddy, ["-c", `Delete :${key}`, plist], { stdio: "ignore" });
-    run(buddy, ["-c", `Add :${key} string ${value}`, plist]);
+if (existsSync(plist)) {
+  let plistXml = readFileSync(plist, "utf8");
+
+  const ensurePlistEntry = (key, entryXml) => {
+    if (plistXml.includes(`<key>${key}</key>`)) return;
+    const rootDictEnd = plistXml.lastIndexOf("</dict>");
+    if (rootDictEnd < 0) throw new Error("IOS_INFO_PLIST_ROOT_DICT_MISSING");
+    plistXml =
+      plistXml.slice(0, rootDictEnd) +
+      `\t<key>${key}</key>\n${entryXml}\n` +
+      plistXml.slice(rootDictEnd);
   };
-  ensure(
+
+  ensurePlistEntry(
     "NSCameraUsageDescription",
-    "يستخدم HRB الكاميرا لتصوير المواقع والمستندات والباركود بإجراء المستخدم.",
+    "\t<string>يستخدم HRB الكاميرا لتصوير المواقع والمستندات والباركود بإجراء المستخدم.</string>"
   );
-  ensure(
+  ensurePlistEntry(
     "NSPhotoLibraryUsageDescription",
-    "يتيح HRB اختيار صور يحددها المستخدم لرفعها إلى مساحة العمل المصرح بها.",
+    "\t<string>يتيح HRB اختيار صور يحددها المستخدم لرفعها إلى مساحة العمل المصرح بها.</string>"
   );
-  ensure(
+  ensurePlistEntry(
     "NSPhotoLibraryAddUsageDescription",
-    "لا يحفظ HRB الصور في المكتبة إلا إذا اختار المستخدم ذلك صراحة.",
+    "\t<string>لا يحفظ HRB الصور في المكتبة إلا إذا اختار المستخدم ذلك صراحة.</string>"
+  );
+  ensurePlistEntry(
+    "WKAppBoundDomains",
+    "\t<array>\n\t\t<string>hrb.it.com</string>\n\t</array>"
+  );
+  ensurePlistEntry(
+    "CFBundleURLTypes",
+    [
+      "\t<array>",
+      "\t\t<dict>",
+      "\t\t\t<key>CFBundleURLName</key>",
+      "\t\t\t<string>com.halavhrb.hrb</string>",
+      "\t\t\t<key>CFBundleURLSchemes</key>",
+      "\t\t\t<array>",
+      "\t\t\t\t<string>hrb</string>",
+      "\t\t\t</array>",
+      "\t\t</dict>",
+      "\t</array>",
+    ].join("\n")
   );
 
-  spawnSync(buddy, ["-c", "Delete :WKAppBoundDomains", plist], { stdio: "ignore" });
-  run(buddy, ["-c", "Add :WKAppBoundDomains array", plist]);
-  run(buddy, ["-c", "Add :WKAppBoundDomains:0 string hrb.it.com", plist]);
-
-  spawnSync(buddy, ["-c", "Delete :CFBundleURLTypes", plist], { stdio: "ignore" });
-  run(buddy, ["-c", "Add :CFBundleURLTypes array", plist]);
-  run(buddy, ["-c", "Add :CFBundleURLTypes:0 dict", plist]);
-  run(buddy, ["-c", "Add :CFBundleURLTypes:0:CFBundleURLName string com.halavhrb.hrb", plist]);
-  run(buddy, ["-c", "Add :CFBundleURLTypes:0:CFBundleURLSchemes array", plist]);
-  run(buddy, ["-c", "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string hrb", plist]);
+  writeFileSync(plist, plistXml, "utf8");
 }
 
 const delegate = resolve(shellRoot, "ios/App/App/AppDelegate.swift");

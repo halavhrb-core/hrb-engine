@@ -1,5 +1,9 @@
 import { Outlet, useLocation } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
+import {
+  businessActivityPresentationModules,
+  isBusinessActivityId,
+} from "@shared/business-activities";
 import { trpc } from "@/lib/trpc";
 
 interface RouteGuardProps {
@@ -97,6 +101,22 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
       <StateCard
         title="هذه منطقة مالك منصة HRB"
         message="إدارة المؤسسة لا تمنح صلاحية تشغيل المنصة أو الوصول إلى مستأجرين آخرين."
+      />
+    );
+  }
+
+  const activityTemplate = modulesQuery.data?.activityTemplate;
+  const isPlatformOwner = modulesQuery.data?.access.isPlatformOwner === true;
+  if (
+    effectiveModuleCode
+    && !isPlatformOwner
+    && isBusinessActivityId(activityTemplate)
+    && !businessActivityPresentationModules(activityTemplate).includes(effectiveModuleCode)
+  ) {
+    return (
+      <StateCard
+        title="هذه الخدمة ليست ضمن نشاط مؤسستك"
+        message="تعرض HRB فقط الخدمات المرتبطة بالنشاط الذي اعتمدته المؤسسة. لم تُحذف الخدمة من المنصة، ولم تُفتح بيانات أو وحدة غير مرتبطة بنشاطك."
       />
     );
   }

@@ -169,7 +169,8 @@ export default function AdminDashboard() {
           && (!choice.requiredPermission || permissions.has("*") || permissions.has(choice.requiredPermission)),
         ),
       }))
-      .filter(group => group.choices.length > 0);
+      .filter(group => group.choices.length > 0)
+      .slice(0, 5);
   }, [enabled, isPlatformOwner, permissions, visibleActivityModules]);
 
   if (access.isLoading) return <Loading />;
@@ -219,7 +220,9 @@ export default function AdminDashboard() {
         </header>
 
         {!active ? (
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="الخدمات الرئيسية">
+          <>
+            <p className="text-sm font-semibold text-slate-600">اضغط هدفًا واحدًا، ثم اختر الإجراء الذي تريد تنفيذه.</p>
+            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="الخدمات الرئيسية">
             {groups.map(group => {
               const Icon = group.icon;
               return (
@@ -230,7 +233,8 @@ export default function AdminDashboard() {
                 </button>
               );
             })}
-          </section>
+            </section>
+          </>
         ) : (
           <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
             <button type="button" onClick={() => setSelectedAction(null)} className="inline-flex items-center gap-2 text-sm font-bold text-blue-700">
@@ -238,7 +242,7 @@ export default function AdminDashboard() {
             </button>
             <h2 className="mt-5 text-xl font-black text-slate-950">{active.title}</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {active.choices.map(choice => (
+              {active.choices.slice(0, 5).map(choice => (
                 <button key={choice.path} type="button" onClick={() => navigate(choice.path)} className="flex min-h-14 items-center justify-between rounded-2xl border border-slate-200 px-4 py-3 text-right font-bold text-slate-900 transition hover:border-blue-300 hover:bg-blue-50/40">
                   <span>{choice.title}</span><ArrowLeft className="h-4 w-4 text-blue-600" />
                 </button>
@@ -248,7 +252,7 @@ export default function AdminDashboard() {
         )}
 
         <p className="text-center text-xs leading-6 text-slate-500">
-          لا تعرض HRB خدمة لمجرد أنها موجودة في النظام؛ يجب أن تكون ضمن نشاط المؤسسة وحزمتها وصلاحية المستخدم.
+          لا تعرض HRB خدمة لمجرد أنها موجودة في النظام؛ يجب أن تكون ضمن نشاط المؤسسة. أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس.
         </p>
       </div>
     </main>

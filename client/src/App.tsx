@@ -9,6 +9,7 @@ import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
+import { safeNativeDeepLinkPath } from "@/lib/nativeRuntime";
 
 const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
@@ -253,6 +254,29 @@ function AppContent() {
   });
   const isLoggedIn = Boolean(sessionQuery.data);
   const sessionResolved = !sessionQuery.isLoading;
+
+  useEffect(() => {
+    const routeNativeUrl = (url?: string) => {
+      const path = url ? safeNativeDeepLinkPath(url) : null;
+      if (path) navigate(path);
+    };
+    const onDeepLink = (event: Event) => {
+      const detail = (event as CustomEvent<{ url?: string }>).detail;
+      routeNativeUrl(detail?.url);
+    };
+    const onPushAction = (event: Event) => {
+      const detail = (event as CustomEvent<{ notification?: { data?: Record<string, unknown> } }>).detail;
+      const data = detail?.notification?.data;
+      const url = typeof data?.url === "string" ? data.url : typeof data?.deeplink === "string" ? data.deeplink : undefined;
+      routeNativeUrl(url);
+    };
+    window.addEventListener("hrb:native:deeplink", onDeepLink);
+    window.addEventListener("hrb:native:push-action", onPushAction);
+    return () => {
+      window.removeEventListener("hrb:native:deeplink", onDeepLink);
+      window.removeEventListener("hrb:native:push-action", onPushAction);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

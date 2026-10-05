@@ -69,6 +69,7 @@ import { retailConnectorContractsRouter } from "./routers/retailConnectorContrac
 import { smartCaptureRouter } from "./routers/smartCapture";
 import { smartCaptureSpatialRouter } from "./routers/smartCaptureSpatial";
 import { tenantAdvisorRouter } from "./routers/tenantAdvisor";
+import { nativeMobileRouter } from "./routers/nativeMobile";
 // ─────────────────────────────────────────────────────────────────────────────
 // Hardened business routers.
 //
@@ -159,6 +160,7 @@ export const appRouter = router({
   smartCapture: smartCaptureRouter,
   smartCaptureSpatial: smartCaptureSpatialRouter,
   tenantAdvisor: tenantAdvisorRouter,
+  nativeMobile: nativeMobileRouter,
 
   shipments: shipmentsRouter,
 

@@ -1,3 +1,4 @@
+import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
 import { getSessionCookieOptions } from "./_core/cookies";
@@ -177,6 +178,7 @@ export const appRouter = router({
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
   ownerRenter: ownerRenterRouter,
+  serviceDevelopment: serviceDevelopmentRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   subscriptionControl: subscriptionControlRouter,
   ownerSmartRead: ownerSmartReadRouter,

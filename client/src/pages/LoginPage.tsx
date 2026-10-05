@@ -1,4 +1,5 @@
 import { trpc } from "@/lib/trpc";
+import { isNativeShell } from "@/lib/nativeRuntime";
 import {
   AlertTriangle,
   Building2,
@@ -466,6 +467,7 @@ function ForgotPassword({ onBack }: { onBack: () => void }) {
 }
 
 export default function LoginPage() {
+  const nativeShell = isNativeShell();
   const callbackError = useCallbackError();
   const { methods, loading: methodsLoading } = useAuthMethods();
   const { providers, loading: providersLoading } = useOAuthProviders();
@@ -479,8 +481,8 @@ export default function LoginPage() {
     return requested === "signup" ? "signup" : requested === "forgot" ? "forgot" : "login";
   });
 
-  const googleReady = providers?.google?.configured === true;
-  const microsoftReady = Boolean(login.data?.enabled && login.data?.url);
+  const googleReady = !nativeShell && providers?.google?.configured === true;
+  const microsoftReady = !nativeShell && Boolean(login.data?.enabled && login.data?.url);
   const passwordAvailable = methods?.password !== false;
   const autoRedirect = microsoftReady && !passwordAvailable && !googleReady && mode === "login" && !callbackError;
 
@@ -526,6 +528,14 @@ export default function LoginPage() {
           <div className="mt-6 grid grid-cols-2 rounded-2xl border bg-muted/30 p-1">
             <button type="button" onClick={() => setMode("login")} className={`rounded-xl px-3 py-2.5 text-sm font-semibold ${mode === "login" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}>تسجيل دخول</button>
             <button type="button" onClick={() => setMode("signup")} className={`rounded-xl px-3 py-2.5 text-sm font-semibold ${mode === "signup" ? "bg-background text-primary shadow-sm" : "text-muted-foreground"}`}>حساب جديد</button>
+          </div>
+        )}
+
+        {nativeShell && (
+          <div role="status" className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-3 text-xs leading-6 text-muted-foreground">
+            داخل تطبيق iPhone، تسجيل الدخول المباشر متاح بالبريد وكلمة المرور أو رمز البريد.
+            Google وMicrosoft يبقيان معطّلين داخل النسخة الأصلية حتى اعتماد Universal Link
+            وعودة OAuth الموقعة؛ ولا يتم تحويل المستخدم إلى WebView خارجي غير موثوق.
           </div>
         )}
 

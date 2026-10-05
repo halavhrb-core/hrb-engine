@@ -13,6 +13,10 @@
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",
+    "ios:verify": "npm --prefix native/ios-shell run verify:static",
+    "ios:prepare-web": "npm --prefix native/ios-shell run prepare:web",
+    "ios:generate": "npm --prefix native/ios-shell run ios:generate",
+    "ios:verify-prepared": "npm --prefix native/ios-shell run verify:prepared",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {

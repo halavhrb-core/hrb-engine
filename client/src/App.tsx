@@ -64,6 +64,7 @@ const Goods = lazy(() => import("./pages/monitoring/Goods"));
 const AnalyticsDashboard = lazy(() => import("./pages/analytics/AnalyticsDashboard"));
 const AlertsCenter = lazy(() => import("./pages/alerts/AlertsCenter"));
 const IntegrationsDashboard = lazy(() => import("./pages/integrations/IntegrationsDashboard"));
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 
 const AccountingDashboard = lazy(() => import("./pages/accounting/AccountingDashboard"));
 const ChartOfAccounts = lazy(() => import("./pages/accounting/ChartOfAccounts"));
@@ -397,7 +398,6 @@ function AppContent() {
           {/* مالك منصة HRB فقط؛ الحارس الخادمي يرفض الرابط المباشر لمدير المستأجر. */}
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="pricing" element={<PricingEngine />} />
-            <Route path="templates" element={<Navigate to="/setup/template" replace />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
             <Route path="admin/integrations" element={<IntegrationsDashboard catalogOnly />} />
             <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
@@ -482,6 +482,7 @@ function AppContent() {
           </Route>
           <Route element={<RouteGuard moduleCode="integrations" />}>
             <Route path="integrations" element={<IntegrationsDashboard />} />
+            <Route path="templates" element={<TemplatesPage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>

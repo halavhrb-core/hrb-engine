@@ -8,11 +8,11 @@ const layout = readFileSync(
 );
 
 describe("canonical HRB shell cleanup", () => {
-  it("keeps the old templates URL as a compatibility redirect only", () => {
+  it("keeps the legacy IndustryTemplates page removed while /templates is a real canonical builder", () => {
     expect(app).not.toContain("./pages/IndustryTemplates");
-    expect(app).toContain(
-      'path="templates" element={<Navigate to="/setup/template" replace />}',
-    );
+    expect(app).toContain('const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));');
+    expect(app).toContain('path="templates" element={<TemplatesPage />}');
+    expect(app).not.toContain('path="templates" element={<Navigate to="/setup/template" replace />}');
   });
 
   it("provides obvious home and logout actions in the canonical shell", () => {

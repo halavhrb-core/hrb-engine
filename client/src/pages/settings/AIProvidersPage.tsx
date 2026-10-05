@@ -40,10 +40,10 @@ const PROVIDER_META: Record<ProviderType, ProviderMeta> = {
     models: ["gpt-4o", "gpt-4o-mini", "gpt-4-turbo", "gpt-3.5-turbo"],
   },
   gemini: {
-    label: "Google Gemini",
+    label: "Google Gemini 3",
     color: "bg-blue-500/10 border-blue-500/30 text-blue-400",
     endpoint: "https://generativelanguage.googleapis.com/v1beta",
-    models: ["gemini-1.5-pro", "gemini-1.5-flash", "gemini-pro"],
+    models: ["gemini-3.8-flash", "gemini-3.1-pro-preview", "gemini-3-flash-preview", "gemini-3.1-flash-lite"],
   },
   claude: {
     label: "Anthropic Claude",

@@ -33,9 +33,6 @@ export default function CustomerStepTemplates() {
         احفظ تسلسلًا قابلًا لإعادة الاستخدام من خدمات مؤسستك. القالب مسودة
         خطوات؛ كل خطوة تفتح صفحتها المحمية ولا تنفذ عملية تلقائيًا.
       </p>
-      <Link to="/setup/template" className="block font-bold text-blue-700">
-        اختيار قالب نشاط المؤسسة وإعداد خدماته
-      </Link>
       {access.data?.access.role === "admin" && (
         <form
           className="space-y-3"

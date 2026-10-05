@@ -1,6 +1,5 @@
 import { Link } from "react-router-dom";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
-import CustomerStepTemplates from "@/components/CustomerStepTemplates";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Plug, RefreshCw, ShieldCheck, TimerReset } from "lucide-react";
@@ -23,7 +22,6 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
 export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:boolean}) {
   const [selected,setSelected]=useState<IntegrationCatalogEntry|null>(null);
   const [search,setSearch]=useState("");
-  const [showTemplates,setShowTemplates]=useState(false);
   const globalCatalog=trpc.integrations.catalog.useQuery(undefined,{enabled:catalogOnly,retry:1});
   const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
   const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
@@ -69,7 +67,7 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
       }
     }
     if (handoffUrl) {
-      window.open(handoffUrl, "_blank", "noopener,noreferrer");
+      window.location.assign(handoffUrl);
       setNotice("فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.");
       return;
     }
@@ -102,13 +100,13 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="ربط قدرات المؤسسة">
-        <Link to={catalogOnly?"/admin/tenants":"/owner/connect-source"} className="rounded-xl border bg-white p-4"><strong>الطبقة المحاسبية الذكية</strong><p className="mt-2 text-sm text-slate-600">قراءة ومراجعة فوق برنامج المؤسسة الحالي.</p></Link>
-        <Link to={catalogOnly?"/settings/ai-providers":"/sectors/ai"} className="rounded-xl border bg-white p-4"><strong>ربط الذكاء الاصطناعي</strong><p className="mt-2 text-sm text-slate-600">المزود والخدمات والنتائج المحمية.</p></Link>
-        <Link to={catalogOnly?"/admin/tenants":"/hr/employees"} className="rounded-xl border bg-white p-4"><strong>ربط الموظفين</strong><p className="mt-2 text-sm text-slate-600">الموقع والوردية وسجل الموظفين.</p></Link>
-        {catalogOnly?<Link to="/admin/tenants" className="rounded-xl border bg-white p-4"><strong>قوالب المؤسسة</strong><p className="mt-2 text-sm text-slate-600">قوالب خطوات جاهزة وقابلة للتخصيص داخل المؤسسة.</p></Link>:<button type="button" onClick={()=>setShowTemplates(v=>!v)} className="rounded-xl border bg-white p-4 text-right"><strong>القوالب وإنشاء قالب</strong><p className="mt-2 text-sm text-slate-600">قوالب خطوات محفوظة وقابلة للتخصيص.</p></button>}
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="ربط قدرات المؤسسة">
+        <Link to="/accounting" className="rounded-xl border bg-white p-4"><strong>الطبقة المحاسبية الذكية</strong><p className="mt-2 text-sm text-slate-600">تفتح المحاسبة الفعلية وبياناتها وتقاريرها.</p></Link>
+        <Link to="/sectors/ai" className="rounded-xl border bg-white p-4"><strong>ربط الذكاء الاصطناعي</strong><p className="mt-2 text-sm text-slate-600">تفتح خدمات الذكاء؛ إعداد المزودات يبقى محميًا لمالك المنصة.</p></Link>
+        <Link to="/hr/employees" className="rounded-xl border bg-white p-4"><strong>ربط الموظفين</strong><p className="mt-2 text-sm text-slate-600">تفتح الموظفين والورديات والمواقع المرتبطة بهم.</p></Link>
+        <Link to="/templates" className="rounded-xl border bg-white p-4"><strong>القوالب وإنشاء قالب</strong><p className="mt-2 text-sm text-slate-600">تفتح منشئ القوالب وتحفظ القالب على الخادم.</p></Link>
+        <Link to={catalogOnly?"/admin/agent-console":"/advisor"} className="rounded-xl border bg-white p-4"><strong>الوكلاء</strong><p className="mt-2 text-sm text-slate-600">تفتح الوكيل المناسب للحساب بدل صفحة وسيطة فارغة.</p></Link>
       </section>
-      {showTemplates&&!catalogOnly&&<CustomerStepTemplates/>}
       {selected&&<CustomerConnectionSetup key={selected.id} entry={selected} catalogOnly={catalogOnly} onClose={()=>setSelected(null)}/>}
       {notice && <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><ShieldCheck className="ml-2 inline h-4 w-4" />{notice}</div>}
       {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
@@ -125,10 +123,10 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
           const actionLabel = adapter.connectionMode === "OAUTH"
-            ? "تفويض الآن"
+            ? `تفويض ${adapter.nameAr}`
             : adapter.connectionMode === "PROVIDER_PORTAL"
-              ? "فتح بوابة المزود"
-              : "إعداد الربط والفحص";
+              ? `فتح ${adapter.nameAr}`
+              : `ربط ${adapter.nameAr}`;
           return (
             <article key={adapter.id} className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-start justify-between gap-3">

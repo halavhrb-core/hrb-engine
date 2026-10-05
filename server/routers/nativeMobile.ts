@@ -128,7 +128,11 @@ export const nativeMobileRouter = router({
         message: "PUSH_TEST_RATE_LIMITED",
       });
     }
-    testPushLastSent.set(throttleKey, now);
+    if (testPushLastSent.size > 5_000) {
+      for (const [key, sentAt] of testPushLastSent) {
+        if (now - sentAt > TEST_PUSH_COOLDOWN_MS * 10) testPushLastSent.delete(key);
+      }
+    }
 
     const result = await db.execute(sql`
       SELECT id, push_token AS "pushToken"
@@ -146,6 +150,7 @@ export const nativeMobileRouter = router({
         message: "NO_ACTIVE_IOS_DEVICE",
       });
     }
+    testPushLastSent.set(throttleKey, now);
 
     let sent = 0;
     let failed = 0;

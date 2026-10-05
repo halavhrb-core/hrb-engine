@@ -89,8 +89,12 @@ export default function Settings() {
   const pushReadiness = trpc.nativeMobile.pushReadiness.useQuery(undefined, { enabled: Boolean(nativeRuntime()), retry: 1 });
   const registerNativePush = trpc.nativeMobile.registerPushDevice.useMutation({
     onSuccess: () => {
-      setNativePushStatus("تم ربط هذا iPhone بخادم HRB للإشعارات.");
-      void pushReadiness.refetch();
+      setNativePushStatus("تم ربط هذا iPhone بخادم HRB؛ جارٍ فحص قناة Apple…");
+      void pushReadiness.refetch().then(({ data }) => {
+        setNativePushStatus(data?.deliveryReady
+          ? "تم ربط هذا iPhone وقناة Apple APNs جاهزة."
+          : "تم ربط هذا iPhone، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد.");
+      });
     },
     onError: () => setNativePushStatus("تم منح الإذن، لكن تعذر ربط رمز الجهاز بخادم HRB."),
   });
@@ -214,7 +218,9 @@ export default function Settings() {
             description={nativeRuntime()
               ? nativePushStatus ?? (pushReadiness.isLoading
                 ? "جارٍ فحص جاهزية إشعارات iPhone…"
-                : pushReadiness.data?.deliveryReady
+                : pushReadiness.isError
+                  ? "تعذر فحص جاهزية إشعارات iPhone من الخادم."
+                  : pushReadiness.data?.deliveryReady
                   ? `جاهز للإرسال عبر Apple APNs · ${pushReadiness.data.enabledDevices} جهاز مرتبط.`
                   : (pushReadiness.data?.enabledDevices ?? 0) > 0
                     ? "الجهاز مرتبط بـ HRB، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد."

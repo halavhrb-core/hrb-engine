@@ -88,7 +88,7 @@ export default function LandingPage({ onEnter }: Props) {
             </button>
             <button
               type="button"
-              onClick={() => navigate("/login?trial=1")}
+              onClick={() => navigate("/login?mode=signup")}
               className="hidden items-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground sm:inline-flex"
             >
               ابدأ مع HRB
@@ -162,7 +162,7 @@ export default function LandingPage({ onEnter }: Props) {
               <div className="mt-8 flex flex-wrap gap-3">
                 <button
                   type="button"
-                  onClick={() => navigate("/login?trial=1")}
+                  onClick={() => navigate("/login?mode=signup")}
                   className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-sm"
                 >
                   ابدأ مع HRB
@@ -279,7 +279,7 @@ export default function LandingPage({ onEnter }: Props) {
             </p>
             <button
               type="button"
-              onClick={() => navigate("/login?trial=1")}
+              onClick={() => navigate("/login?mode=signup")}
               className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-bold text-slate-950"
             >
               ابدأ الآن

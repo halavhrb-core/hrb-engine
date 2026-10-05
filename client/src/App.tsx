@@ -20,7 +20,6 @@ const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureR
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
-const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
 const OwnerConnectorCatalogPage = lazy(() => import("./pages/OwnerConnectorCatalogPage"));
@@ -180,10 +179,10 @@ const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
-  Sector landing pages are retained as guarded deep links for the capabilities
+  Capability landing pages are retained as guarded deep links for the services
   they serve. The old SectorHub component is preserved in source for audit and
   recovery, but it is no longer a customer entry surface: /hub redirects to the
-  unified, activity-scoped dashboard so there is only one post-login journey.
+  unified HRB dashboard so there is only one post-login journey.
 */
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
@@ -379,7 +378,7 @@ function AppContent() {
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
-            <Route path="setup/template" element={<SectorTemplateSetupPage />} />
+            <Route path="setup/template" element={<Navigate to="/onboarding" replace />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
             <Route path="owner/connect-source" element={<OwnerSmartReadPage />} />
             <Route path="owner/operational-events" element={<OwnerOperationalEventsPage />} />

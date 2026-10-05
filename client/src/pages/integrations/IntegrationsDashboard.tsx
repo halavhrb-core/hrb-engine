@@ -17,6 +17,7 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
 
 export default function IntegrationsDashboard() {
   const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+  const modulesQuery = trpc.modules.current.useQuery(undefined, { staleTime: 60_000, retry: 1 });
   const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1 });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
@@ -36,6 +37,16 @@ export default function IntegrationsDashboard() {
     }
     return byConnector;
   }, [centerQuery.data]);
+
+  const visibleCatalog = useMemo(() => {
+    const enabled = new Set(modulesQuery.data?.enabledModules ?? []);
+    return (centerQuery.data?.catalog ?? []).filter(adapter => {
+      if (adapter.sector === "CORE") return true;
+      if (adapter.sector === "RETAIL") return enabled.has("retail");
+      if (adapter.sector === "LOGISTICS") return enabled.has("logistics");
+      return false;
+    });
+  }, [centerQuery.data?.catalog, modulesQuery.data?.enabledModules]);
 
   useEffect(() => {
     const refreshWhenReturning = () => {
@@ -66,10 +77,10 @@ export default function IntegrationsDashboard() {
     setNotice(`${result.prerequisiteAr} تم تسجيل طلب الربط وستبقى الحالة بانتظار الفحص الحقيقي.`);
   };
 
-  if (centerQuery.isLoading) {
+  if (centerQuery.isLoading || modulesQuery.isLoading) {
     return <div className="flex min-h-[40vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
   }
-  if (centerQuery.isError || !centerQuery.data) {
+  if (centerQuery.isError || modulesQuery.isError || !centerQuery.data || !modulesQuery.data) {
     return (
       <div className="p-6" dir="rtl">
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center text-red-800">
@@ -96,7 +107,7 @@ export default function IntegrationsDashboard() {
       {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
 
       <div className="grid gap-3 lg:grid-cols-2">
-        {centerQuery.data.catalog.map(adapter => {
+        {visibleCatalog.map(adapter => {
           const connection = connections.get(adapter.id);
           const readiness = operationalReadiness.get(adapter.id);
           const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";

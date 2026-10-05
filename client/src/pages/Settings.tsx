@@ -86,9 +86,28 @@ export default function Settings() {
   const [online, setOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
   const [nativeConnection, setNativeConnection] = useState<string | null>(null);
   const [nativePushStatus, setNativePushStatus] = useState<string | null>(null);
+  const pushReadiness = trpc.nativeMobile.pushReadiness.useQuery(undefined, { enabled: Boolean(nativeRuntime()), retry: 1 });
   const registerNativePush = trpc.nativeMobile.registerPushDevice.useMutation({
-    onSuccess: () => setNativePushStatus("تم ربط هذا iPhone بخادم HRB للإشعارات."),
+    onSuccess: () => {
+      setNativePushStatus("تم ربط هذا iPhone بخادم HRB؛ جارٍ فحص قناة Apple…");
+      void pushReadiness.refetch().then(({ data }) => {
+        setNativePushStatus(data?.deliveryReady
+          ? "تم ربط هذا iPhone وقناة Apple APNs جاهزة."
+          : "تم ربط هذا iPhone، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد.");
+      });
+    },
     onError: () => setNativePushStatus("تم منح الإذن، لكن تعذر ربط رمز الجهاز بخادم HRB."),
+  });
+  const sendTestPush = trpc.nativeMobile.sendTestPush.useMutation({
+    onSuccess: result => {
+      setNativePushStatus(result.sent > 0
+        ? `وصل طلب الاختبار إلى Apple بنجاح (${result.sent}/${result.attempted}).`
+        : "لم ينجح إرسال إشعار الاختبار؛ أعد المحاولة بعد التحقق من إعداد Apple.");
+      void pushReadiness.refetch();
+    },
+    onError: error => setNativePushStatus(error.message === "PUSH_TEST_RATE_LIMITED"
+      ? "تم إرسال اختبار قبل قليل؛ انتظر 30 ثانية ثم أعد المحاولة."
+      : "تعذر إرسال إشعار الاختبار من الخادم."),
   });
   const [localFiles, setLocalFiles] = useState<string[]>([]);
   const [supportSubject, setSupportSubject] = useState("");
@@ -197,24 +216,47 @@ export default function Settings() {
             icon={Bell}
             title="إشعارات الدفع"
             description={nativeRuntime()
-              ? nativePushStatus ?? "تطبيق iPhone يستطيع طلب إذن APNs وربط رمز الجهاز بحسابك في HRB. الإرسال الفعلي يتطلب مفاتيح APNs على الخادم."
+              ? nativePushStatus ?? (pushReadiness.isLoading
+                ? "جارٍ فحص جاهزية إشعارات iPhone…"
+                : pushReadiness.isError
+                  ? "تعذر فحص جاهزية إشعارات iPhone من الخادم."
+                  : pushReadiness.data?.deliveryReady
+                  ? `جاهز للإرسال عبر Apple APNs · ${pushReadiness.data.enabledDevices} جهاز مرتبط.`
+                  : (pushReadiness.data?.enabledDevices ?? 0) > 0
+                    ? "الجهاز مرتبط بـ HRB، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد."
+                    : "فعّل الإشعارات على iPhone لربط هذا الجهاز بحسابك في HRB.")
               : "يحفظ HRB التفضيل؛ إرسال Web Push يتطلب قناة دفع موثقة على الخادم."}
             action={nativeRuntime() ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setNativePushStatus("جارٍ طلب إذن الإشعارات من iPhone…");
-                  void nativeRuntime()!.registerForPush().then(({ granted }) => {
-                    setNativePushStatus(granted
-                      ? "تم منح إذن الإشعارات؛ جارٍ انتظار رمز APNs وربطه بخادم HRB…"
-                      : "لم يمنح iPhone إذن الإشعارات.");
-                    if (granted) save({ pushNotifications: true });
-                  }).catch(() => setNativePushStatus("تعذر تسجيل الإشعارات على هذا الجهاز."));
-                }}
-                className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
-              >
-                تفعيل على iPhone
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNativePushStatus("جارٍ طلب إذن الإشعارات من iPhone…");
+                    void nativeRuntime()!.registerForPush().then(({ granted }) => {
+                      setNativePushStatus(granted
+                        ? "تم منح إذن الإشعارات؛ جارٍ انتظار رمز APNs وربطه بخادم HRB…"
+                        : "لم يمنح iPhone إذن الإشعارات.");
+                      if (granted) save({ pushNotifications: true });
+                    }).catch(() => setNativePushStatus("تعذر تسجيل الإشعارات على هذا الجهاز."));
+                  }}
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
+                >
+                  تفعيل على iPhone
+                </button>
+                {pushReadiness.data?.deliveryReady ? (
+                  <button
+                    type="button"
+                    disabled={sendTestPush.isPending}
+                    onClick={() => {
+                      setNativePushStatus("جارٍ إرسال إشعار اختبار عبر Apple…");
+                      sendTestPush.mutate();
+                    }}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-bold disabled:opacity-50"
+                  >
+                    {sendTestPush.isPending ? "جارٍ الإرسال…" : "إرسال اختبار"}
+                  </button>
+                ) : null}
+              </div>
             ) : (
               <Switch checked={Boolean(prefs?.pushNotifications)} onChange={value => save({ pushNotifications: value })} />
             )}

@@ -14,6 +14,7 @@ const layout = readFileSync(resolve(root, "client/src/components/Layout.tsx"), "
 const navigation = readFileSync(resolve(root, "client/src/navigation/enterpriseNavigation.ts"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
+const activities = readFileSync(resolve(root, "shared/business-activities.ts"), "utf8");
 
 describe("one-tap role surfaces", () => {
   it("shows only the selected email sign-in form", () => {
@@ -50,6 +51,34 @@ describe("one-tap role surfaces", () => {
     const paths = Array.from(tenantOwner.matchAll(/\{\s*path:\s*"([^"]+)"/g)).map(match => match[1]);
     expect(paths.length).toBeGreaterThan(0);
     expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("keeps activity policy and tenant command catalogue in sync", () => {
+    const tenantStart = tenantOwner.indexOf("const TENANT_ACTIONS");
+    const tenantEnd = tenantOwner.indexOf("const PLATFORM_ACTIONS");
+    const tenantConfig = tenantOwner.slice(tenantStart, tenantEnd);
+    const tenantPaths = new Set(
+      Array.from(tenantConfig.matchAll(/\{\s*path:\s*"([^"]+)"/g)).map(match => match[1]),
+    );
+
+    const commonStart = activities.indexOf("const COMMON_CUSTOMER_ACTION_PATHS");
+    const commonEnd = activities.indexOf("function customerActions", commonStart);
+    const commonBlock = activities.slice(commonStart, commonEnd);
+    const policyPaths = new Set(
+      Array.from(
+        (commonBlock + activities)
+          .matchAll(/"(\/[^"]+)"/g),
+      ).map(match => match[1]),
+    );
+
+    for (const path of policyPaths) {
+      if (path.startsWith("/api/")) continue;
+      expect(tenantPaths, `activity action has no tenant command: ${path}`).toContain(path);
+    }
+
+    for (const path of tenantPaths) {
+      expect(policyPaths, `tenant command is not assigned to any activity: ${path}`).toContain(path);
+    }
   });
 
   it("reuses existing guarded destinations instead of adding a parallel application", () => {

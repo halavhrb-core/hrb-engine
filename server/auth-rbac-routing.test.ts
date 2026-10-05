@@ -210,6 +210,12 @@ describe("App.tsx Route Protection", () => {
     expect(appTsx).toContain("LandingPage");
   });
 
+  it("does not register duplicate route addresses", () => {
+    const paths = Array.from(appTsx.matchAll(/<Route\s+path="([^"]+)"/g))
+      .map(match => match[1]);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
   it("guards every sensitive route group with a module code", () => {
     // Each guarded group is introduced by a RouteGuard element carrying the
     // module that gates it.

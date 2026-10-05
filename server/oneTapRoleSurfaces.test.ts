@@ -23,8 +23,21 @@ describe("one-tap role surfaces", () => {
         expect(source).not.toContain(hidden);
       }
     }
-    for (const required of ["نقدم لك", "نفيدك في", "نقوم عنك بـ", "تعرف على HRB", "خدمات المنصة", "كيف تبدأ؟"]) {
+    for (const required of [
+      "نقدم لك",
+      "نفيدك في",
+      "نقوم عنك بـ",
+      "تعرف على HRB",
+      "لماذا HRB؟",
+      "الخدمات العامة",
+      "الثقة والأمان",
+      "كيف تعمل المنصة؟",
+      "إنشاء حساب",
+    ]) {
       expect(landing).toContain(required);
+    }
+    for (const anchor of ["#about", "#why-hrb", "#services", "#trust", "#start"]) {
+      expect(landing).toContain(anchor);
     }
     for (const operationalPrompt of ["ماذا تريد أن تنجز؟", "اختر نشاط مؤسستك", "تشغيل النشاط"]) {
       expect(landing).not.toContain(operationalPrompt);
@@ -36,6 +49,16 @@ describe("one-tap role surfaces", () => {
     expect(landing).toContain('navigate("/login")');
     expect(landing).not.toContain("/login?trial=1");
     expect(login).toContain('requested === "signup" ? "signup"');
+  });
+
+  it("keeps the public page commercial rather than operational", () => {
+    expect(landing).toContain('aria-label="التعريف بالمنصة"');
+    expect(landing).toContain("منصة تتشكل حول مؤسستك");
+    expect(landing).toContain("فصل التصفح عن التشغيل");
+    expect(landing).toContain("لا تحتاج لاختيار خدمة أو نشاط وأنت ما زلت تتصفح");
+    expect(landing).not.toContain("requiredModule");
+    expect(landing).not.toContain("requiredPermission");
+    expect(landing).not.toContain("TENANT_ACTIONS");
   });
 
   it("shows only the selected email sign-in form", () => {

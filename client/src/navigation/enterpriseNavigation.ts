@@ -213,6 +213,12 @@ const ACTIVITY_PRESENTATION_MODULES: Readonly<Record<string, ReadonlySet<ModuleC
   MULTI_BRANCH_COMPANY: new Set(["dashboard", "locations", "inventory", "accounting", "hr", "reports", "alerts", "settings", "admin"]),
 };
 
+const NON_OPERATIONAL_CUSTOMER_IDS = new Set([
+  "tracking",   // GPS page is an EmptyState until a real provider + live data engine exists.
+  "insurance",  // UI is intentionally non-operational until insurer integration is verified.
+  "live",       // legacy page synthesizes a system-status event and must not be sold as live service.
+]);
+
 const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "reports-center", "integrations", "settings", "users", "roles", "audit", "activity-log"]);
 
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
@@ -225,6 +231,9 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
     ...group,
     items: group.items.filter(item => {
       if (!enabledModules.has(item.requiredModule)) return false;
+      // Keep unfinished/connector-only screens in the codebase, but never advertise
+      // them to tenant customers as completed HRB services.
+      if (!isPlatformOwner && NON_OPERATIONAL_CUSTOMER_IDS.has(item.id)) return false;
       if (!isPlatformOwner && context.activityTemplate && ["spare-parts", "linked-transactions"].includes(item.id) && !["SPARE_PARTS", "WORKSHOP"].includes(context.activityTemplate)) return false;
 
       // Customer presentation is activity-scoped. This only hides unrelated UI;

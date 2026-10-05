@@ -297,7 +297,7 @@ export default function OnboardingWizardV56() {
               <p className="mt-3 text-sm text-red-200">{errorMessage(grantMutation.error)}</p>
             )}
           </section>
-          <button type="button" onClick={() => navigate("/hub")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold">
+          <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold">
             العودة إلى مركز القطاعات <ArrowLeft size={17} />
           </button>
         </section>
@@ -418,7 +418,7 @@ export default function OnboardingWizardV56() {
                 {submitMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
                 اعتماد وإرسال القسم
               </button>
-              <button type="button" onClick={() => navigate("/hub")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">
+              <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">
                 العودة <ArrowLeft className="h-4 w-4" />
               </button>
             </div>

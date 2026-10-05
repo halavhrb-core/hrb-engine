@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { businessActivityDashboardActionPaths } from "../shared/business-activities";
 
 const dashboard = readFileSync(
   new URL("../client/src/pages/admin/AdminDashboard.tsx", import.meta.url),
@@ -29,8 +28,7 @@ describe("role-aware administration shell", () => {
     expect(tenantActions).not.toContain('"/command"');
   });
 
-  it("gives a supermarket owner bounded access to the canonical activity actions", () => {
-    const paths = businessActivityDashboardActionPaths("SUPERMARKET_GROCERY");
+  it("builds the customer home from enabled services without a sector selector", () => {
     for (const path of [
       "/advisor",
       "/retail/pos",
@@ -40,18 +38,15 @@ describe("role-aware administration shell", () => {
       "/accounting/invoices",
       "/reports",
       "/integrations",
+      "/monitoring",
       "/admin/users",
-      "/setup/template",
-    ]) {
-      expect(paths).toContain(path);
-      expect(dashboard).toContain('path: "' + path + '"');
-    }
-    for (const unrelated of ["/sectors/manufacturing", "/sectors/agriculture", "/logistics/shipments"]) {
-      expect(paths).not.toContain(unrelated);
-    }
-    expect(dashboard).toContain("businessActivityDashboardActionPaths");
+      "/settings",
+    ]) expect(dashboard).toContain('path: "' + path + '"');
+
+    expect(dashboard).not.toContain('path: "/setup/template"');
+    expect(dashboard).not.toContain("businessActivityDashboardActionPaths");
     expect(dashboard).toContain("enabled.has(choice.requiredModule)");
-    expect(dashboard).toContain(".slice(0, 5)");
+    expect(dashboard).toContain("permissions.has(choice.requiredPermission)");
   });
 
   it("fails closed when the server cannot prove the account scope", () => {

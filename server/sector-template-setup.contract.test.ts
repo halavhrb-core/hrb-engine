@@ -8,7 +8,7 @@ const router = readFileSync(new URL("./routers/sectorTemplateSetup.ts", import.m
 const onboarding = readFileSync(new URL("./routers/businessOnboarding.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../drizzle/0040_sector_template_setup_engine.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
-const ui = readFileSync(new URL("../client/src/pages/SectorTemplateSetupPage.tsx", import.meta.url), "utf8");
+const customerOnboarding = readFileSync(new URL("../client/src/components/OnboardingWizardV56.tsx", import.meta.url), "utf8");
 const rbac = readFileSync(new URL("./auth/rbac.ts", import.meta.url), "utf8");
 
 describe("sector template setup engine", () => {
@@ -82,19 +82,16 @@ describe("sector template setup engine", () => {
     expect(findSeedDataStatements(migration)).toEqual([]);
   });
 
-  it("wires a simple RTL activity-selection route through settings RBAC without exposing technical setup internals", () => {
-    expect(app).toContain('const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));');
-    expect(app).toContain('<Route path="setup/template" element={<SectorTemplateSetupPage />} />');
+  it("keeps templates internal and routes customer setup through automatic business profiling", () => {
+    expect(app).not.toContain('const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));');
+    expect(app).toContain('<Route path="setup/template" element={<Navigate to="/onboarding" replace />} />');
     expect(rbac).toContain('"/setup/template": "settings"');
-    expect(ui).toContain('dir="rtl"');
-    expect(ui).toContain("ما هو نشاط مؤسستك؟");
-    expect(ui).toContain("اعتماد النشاط وإظهار خدماتي");
-    expect(ui).toContain("configuredBusinessActivityId");
-    expect(ui).toContain("visibleTemplates");
-    expect(ui).toContain("saveDraft.mutateAsync");
-    expect(ui).toContain("applyDraft.mutateAsync");
-    expect(ui).toContain("لا تُظهر هذه الاختيارات خدمات إضافية");
-    expect(ui).not.toContain("إظهار الخيارات المتقدمة");
-    expect(ui).not.toContain("اكتشاف المصادر");
+    expect(customerOnboarding).toContain('dir="rtl"');
+    expect(customerOnboarding).toContain("businessDescription");
+    expect(customerOnboarding).toContain("productsOrServices");
+    expect(customerOnboarding).toContain("autoConfigureFromProfile");
+    expect(customerOnboarding).toContain("دون أن تختار قطاعاً أو قالباً");
+    expect(router).toContain("AUTO_BUSINESS_PROFILE");
+    expect(router).toContain("customerSelectedSector: false");
   });
 });

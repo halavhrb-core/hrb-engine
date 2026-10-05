@@ -54,7 +54,7 @@ describe("one-tap role surfaces", () => {
     expect(landing).toContain('aria-label="التعريف بالمنصة"');
     expect(landing).toContain("منصة تتشكل حول مؤسستك");
     expect(landing).toContain("فصل التصفح عن التشغيل");
-    expect(landing).toContain("لا تحتاج لاختيار خدمة أو نشاط وأنت ما زلت تتصفح");
+    expect(landing).toContain("لا تحتاج لاختيار قطاع أو قالب");
     expect(landing).not.toContain("requiredModule");
     expect(landing).not.toContain("requiredPermission");
     expect(landing).not.toContain("TENANT_ACTIONS");

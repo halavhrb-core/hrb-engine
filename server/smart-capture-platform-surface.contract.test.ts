@@ -48,14 +48,10 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(hub).not.toContain('path: "/admin/platform"');
   });
 
-  it("keeps factory scope free of unrelated agriculture, logistics and retail modules", () => {
-    const factory = scopedActivityModules(MODULE_CODES, "FACTORY");
-    expect(factory).toContain("dashboard");
-    expect(factory).toContain("manufacturing");
-    expect(factory).toContain("monitoring");
-    expect(factory).not.toContain("agriculture");
-    expect(factory).not.toContain("logistics");
-    expect(factory).not.toContain("retail");
+  it("keeps explicit feature flags authoritative over hidden business classification", () => {
+    const enabled = ["dashboard", "manufacturing", "monitoring", "retail"] as const;
+    expect(scopedActivityModules(enabled, "FACTORY")).toEqual(enabled);
+    expect(scopedActivityModules(enabled, "SUPERMARKET_GROCERY")).toEqual(enabled);
   });
 
   it("scopes smart-capture site types to the tenant activity template", () => {

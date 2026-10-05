@@ -23,6 +23,15 @@ export interface IntegrationCatalogEntry {
  * its real server-held readiness after the user returns.
  */
 export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
+{"id":"salla","nameAr":"سلة","descriptionAr":"ربط متجر سلة بالطبقة الذكية لقراءة الطلبات والمنتجات بعد التفويض.","sector":"RETAIL","prerequisiteAr":"يلزم تطبيق سلة معتمد وتفويض مالك المتجر. المزامنة تحتاج اختبارًا مستقلًا.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"zid","nameAr":"زد","descriptionAr":"ربط متجر زد بالطبقة الذكية فوق المتجر الحالي.","sector":"RETAIL","prerequisiteAr":"يلزم تفويض زد بصلاحية account.read والتحقق من رمزي التطبيق والمتجر.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"telegram","nameAr":"تليجرام","descriptionAr":"ربط بوت المؤسسة والتحقق من هويته دون إرسال رسائل.","sector":"CORE","prerequisiteAr":"أنشئ بوت المؤسسة لدى BotFather وأدخل رمزه في نموذج الربط الآمن.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"instagram","nameAr":"Instagram","descriptionAr":"تهيئة قناة Instagram الخاصة بالمؤسسة باختيار صاحب الحساب.","sector":"CORE","prerequisiteAr":"يلزم حساب أعمال وتطبيق Meta وموافقة مالك الحساب؛ النشر غير مفعل حتى اعتماد موصل القناة.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"facebook","nameAr":"Facebook","descriptionAr":"تهيئة صفحة المؤسسة ومراجعة صلاحيات الربط والنشر.","sector":"CORE","prerequisiteAr":"يلزم تفويض إدارة الصفحة؛ تسجيل طلب الإعداد لا ينشر محتوى.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"tiktok","nameAr":"TikTok","descriptionAr":"تهيئة حساب المؤسسة لربط المحتوى وفق صلاحيات المزود.","sector":"CORE","prerequisiteAr":"يلزم تطبيق معتمد وتفويض الحساب؛ موصل النشر ما زال بحاجة استكمال.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"linkedin","nameAr":"LinkedIn","descriptionAr":"تهيئة صفحة المؤسسة المهنية لربط محتواها.","sector":"CORE","prerequisiteAr":"يلزم اعتماد تطبيق وصلاحية الصفحة؛ موصل النشر ما زال بحاجة استكمال.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"youtube","nameAr":"YouTube","descriptionAr":"تهيئة قناة المؤسسة وربط أعمال المحتوى.","sector":"CORE","prerequisiteAr":"يلزم تفويض Google للقناة؛ رفع الفيديو لا ينفذ من طلب الإعداد.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
+{"id":"x","nameAr":"X","descriptionAr":"تهيئة حساب المؤسسة وربط المحتوى حسب عقد المزود.","sector":"CORE","prerequisiteAr":"يلزم تطبيق مزود معتمد وصلاحيات الحساب؛ موصل النشر ما زال بحاجة استكمال.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},
   {
     id: "microsoft",
     nameAr: "Microsoft المؤسسي",
@@ -80,14 +89,14 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
   },
   {
     id: "whatsapp",
-    nameAr: "WhatsApp Business",
+    nameAr: "واتساب للأعمال",
     sector: "CORE",
     optionalForTenant: true,
     requiresProviderContract: true,
     descriptionAr: "إشعارات العملاء والسائقين عبر حساب أعمال موثق",
-    connectionMode: "PROVIDER_PORTAL",
-    startUrl: "https://developers.facebook.com/apps/",
-    prerequisiteAr: "يتطلب تطبيق Meta Business ورقمًا معتمدًا؛ تعود HRB للتحقق بعد إعداد البيانات الخادمية.",
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    prerequisiteAr: "يتطلب تطبيق Meta Business ورقمًا معتمدًا؛ أدخل تفويض الرقم وإصدار الواجهة لإجراء فحص الهوية؛ الإرسال يحتاج اختبارًا مستقلاً.",
   },
   {
     id: "zatca",

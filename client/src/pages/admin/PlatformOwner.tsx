@@ -141,16 +141,16 @@ export default function PlatformOwner() {
             </span>
             <div>
               <p className="text-xs font-bold text-blue-200">مالك منصة HRB</p>
-              <h1 className="mt-1 text-2xl font-black">ماذا تريد أن تنجز؟</h1>
+              <h1 className="mt-1 text-2xl font-black">إدارة منصة HRB</h1>
             </div>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-300">
-            اضغط هدفًا واحدًا؛ تظهر لك فقط الخيارات اللازمة له. العمل التقني يبقى خلف الكواليس.
+            إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة، مع إبقاء التفاصيل التقنية خلف الكواليس.
           </p>
         </header>
 
         {!activeGoal ? (
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="أهداف مالك المنصة">
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="إدارة منصة HRB">
             {OWNER_GOALS.slice(0, 5).map(goal => {
               const Icon = goal.icon;
               return (
@@ -177,7 +177,7 @@ export default function PlatformOwner() {
               className="inline-flex items-center gap-2 text-sm font-bold text-blue-700"
             >
               <ArrowLeft className="h-4 w-4 rotate-180" />
-              العودة للأهداف
+              العودة لإدارة المنصة
             </button>
 
             <h2 className="mt-5 text-xl font-black text-slate-950">{activeGoal.title}</h2>

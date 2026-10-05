@@ -130,8 +130,9 @@ describe("one-tap role surfaces", () => {
     }
     expect(platformOwner).toContain("OWNER_GOALS.slice(0, 5)");
     expect(platformOwner).toContain("activeGoal.choices.slice(0, 5)");
-    expect(platformOwner).toContain("اضغط هدفًا واحدًا");
-    expect(platformOwner).toContain("العمل التقني يبقى خلف الكواليس");
+    expect(platformOwner).toContain("إدارة منصة HRB");
+    expect(platformOwner).toContain("إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة");
+    expect(platformOwner).not.toContain("ماذا تريد أن تنجز؟");
     expect(platformOwner).toContain('to: "/admin/tenants"');
     expect(platformOwner).not.toContain('to: "/admin/platform"');
     expect(platformOwner).not.toContain("modules.listTenants.useQuery");

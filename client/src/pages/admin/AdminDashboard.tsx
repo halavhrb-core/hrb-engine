@@ -210,7 +210,7 @@ export default function AdminDashboard() {
       <div className="mx-auto max-w-5xl space-y-6">
         <header className="rounded-3xl bg-slate-950 p-6 text-white">
           <p className="text-xs font-bold text-blue-200">{isPlatformOwner ? "مالك منصة HRB" : "HRB لإدارة أعمالك"}</p>
-          <h1 className="mt-2 text-2xl font-black">{isPlatformOwner ? "ماذا تريد أن تنجز؟" : access.data.tenant.name}</h1>
+          <h1 className="mt-2 text-2xl font-black">{isPlatformOwner ? "إدارة منصة HRB" : access.data.tenant.name}</h1>
           <p className="mt-2 text-sm leading-7 text-slate-200">
             {isPlatformOwner
               ? "إدارة المنصة منفصلة عن واجهة العملاء."

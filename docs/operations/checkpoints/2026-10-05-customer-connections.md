@@ -24,3 +24,5 @@ Typecheck and production build pass. 835 non-DB tests pass. 21 targeted catalog/
 Fresh canonical CI and deployment exact-SHA/backup/health/browser evidence must pass before claiming publication. Provider-account end-to-end tests require each customer's authorization and account assets; physical device/camera verification, ERP ingestion, social OAuth/publishing, message delivery and store synchronization remain unverified and are explicitly shown as pending. No full external integration or absence of every possible defect is claimed.
 
 Live before this candidate: /api/version commit d361f64a53c0866f6ae3846cb6f2a32f5e52893d, canonicalHead e22a977de4bc549f6259aa010e00b827c1c124d6, canonicalAligned=false. Use a new exact-SHA release through scripts/deploy-from-ssh.sh and scripts/deploy-canonical-safe.sh; preserve the old target for application rollback.
+
+Full predeploy PostgreSQL verification exposed an older non-admin test expecting the manager resolver message. Enterprise RBAC now correctly rejects earlier with FORBIDDEN; the regression asserts that structured denial instead of a later resolver message. No access boundary was relaxed.

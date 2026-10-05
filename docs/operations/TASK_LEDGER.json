@@ -3,6 +3,32 @@
   "updated_at": "2026-10-01T17:01:06.283913Z",
   "tasks": [
     {
+      "task_id": "HRB-CONTENT-20261005",
+      "objective": "Implement high-quality content, video, publishing and advertising operations",
+      "status": "PARTIAL_SOURCE_IMPLEMENTED_PENDING_FULL_VALIDATION",
+      "base_sha": "e22a977de4bc549f6259aa010e00b827c1c124d6",
+      "completed_steps": [
+        "Complete text artifacts and article service",
+        "Draft validation and review state",
+        "Tenant-scoped persisted result retrieval",
+        "Plain-text artifact display and download",
+        "7 behavioral tests PASS"
+      ],
+      "remaining_steps": [
+        "Typecheck build and full CI",
+        "Rendered video and storage E2E",
+        "Publishing channel adapters and worker",
+        "Ad metrics ingestion and budgets",
+        "Live production verification"
+      ],
+      "blockers": [
+        "HRB n8n connector Internal error"
+      ],
+      "production_deployment": 0,
+      "external_publication": 0,
+      "ad_expenditure": 0
+    },
+    {
       "task_id": "HRB-ACTIVITY-SCOPE-20261001",
       "objective": "Use saved activity boundaries for modules and API authorization, truthful account status and useful customer entry points",
       "status": "SOURCE_VERIFIED_PENDING_CANONICAL_CI_DEPLOY",

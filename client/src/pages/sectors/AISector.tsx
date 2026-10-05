@@ -84,6 +84,7 @@ type ActionResult = {
     evidence_gaps: string[];
     required_inputs: string[];
     metrics: Array<{ label: string; value: string }>;
+    artifacts?: Array<{ kind: string; title: string; body: string; channel: string; reviewStatus: string }>;
     proposed_actions: Array<{ action: string; external_effect: boolean }>;
   };
   approvalRequired: boolean;
@@ -402,6 +403,21 @@ export default function AISector() {
               <p className="text-xs font-bold text-muted-foreground">التوصية</p>
               <p className="mt-2 text-sm leading-7 text-foreground">{result.result.recommendation}</p>
             </article>
+
+            {(result.result.artifacts ?? []).map((artifact, index) => (
+              <article key={index} className="rounded-2xl border border-border bg-background p-4">
+                <h3 className="font-bold">{artifact.title}</h3>
+                <p className="mt-1 text-xs text-muted-foreground">مسودة للمراجعة{artifact.channel ? ` · ${artifact.channel}` : ""}</p>
+                <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm leading-7">{artifact.body}</pre>
+                <button type="button" className="mt-3 rounded-xl border px-3 py-2 text-sm" onClick={() => {
+                  const blob = new Blob([artifact.body], { type: "text/plain;charset=utf-8" });
+                  const url = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = url; link.download = `hrb-content-${index + 1}.txt`; link.click();
+                  URL.revokeObjectURL(url);
+                }}>تحميل المادة</button>
+              </article>
+            ))}
 
             {result.result.steps.length > 0 && (
               <article className="rounded-2xl border border-border bg-background p-4">

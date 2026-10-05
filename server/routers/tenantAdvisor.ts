@@ -182,6 +182,22 @@ async function tenantContext(tenantId: string) {
   };
 }
 
+function activityLabel(templateId: string | null): string {
+  const labels: Record<string, string> = {
+    SUPERMARKET_GROCERY: "تجارة التجزئة والمواد الغذائية",
+    SPARE_PARTS: "قطع الغيار",
+    RESTAURANT_BUFFET: "المطاعم والضيافة",
+    WORKSHOP: "الورش والصيانة",
+    LOGISTICS: "النقل واللوجستيات",
+    GENERAL_TRADING: "التجارة العامة",
+    SERVICES_OFFICE: "الخدمات المكتبية",
+    FACTORY: "التصنيع",
+    FARM_AGRICULTURE: "الزراعة",
+    MULTI_BRANCH_COMPANY: "شركة متعددة الفروع",
+  };
+  return templateId ? labels[templateId] ?? "نشاط المؤسسة" : "غير محدد";
+}
+
 function operationEntry(templateId: string | null): { path: string; label: string } {
   switch (templateId) {
     case "SUPERMARKET_GROCERY":
@@ -460,19 +476,26 @@ export const tenantAdvisorRouter = router({
       }
 
       if (!admission.allowed || consent.ai_external_processing !== true || !providerReady) {
-        const setup = readinessContext.setupSteps
-          .map((step) => `${String(step.step_code)}=${String(step.state)}`)
-          .join("، ");
+        const readySteps = readinessContext.setupSteps.filter((step) => {
+          const state = String(step.state ?? "");
+          return state === "READY" || state === "RECONCILED";
+        }).length;
+        const setup = readinessContext.setupSteps.length > 0
+          ? `خطوات التجهيز المكتملة ${readySteps} من ${readinessContext.setupSteps.length}`
+          : "لم تُسجل خطوات تجهيز بعد";
         const capture = readinessContext.latestCapture?.completion_percent == null
-          ? "لا توجد جولة تصوير مسجلة"
-          : `اكتمال التصوير ${Number(readinessContext.latestCapture.completion_percent)}%`;
-        const template = readinessContext.template?.template_id == null
-          ? "النشاط غير محدد"
-          : `النشاط ${String(readinessContext.template.template_id)}`;
+          ? "لا توجد جولة موقع مسجلة"
+          : `اكتمال جولة الموقع ${Number(readinessContext.latestCapture.completion_percent)}%`;
+        const templateId = readinessContext.template?.template_id == null
+          ? null
+          : String(readinessContext.template.template_id);
+        const template = templateId
+          ? `النشاط: ${activityLabel(templateId)}`
+          : "النشاط غير محدد";
         const response = [
           `الوضع الداخلي لـ HRB يعمل لمؤسسة ${readinessContext.tenant.name}.`,
           `${template}، ${capture}.`,
-          setup ? `حالة التجهيز: ${setup}.` : "لا توجد خطوات تجهيز مسجلة بعد.",
+          `${setup}.`,
           !admission.allowed
             ? "بوابة البيانات الحقيقية ما زالت مقفلة؛ يمكنك متابعة الاستكشاف والتجهيز الداخلي، أما إدخال/إرسال البيانات المقيدة والتحليل الخارجي فينتظر اعتماد البوابة."
             : !providerReady

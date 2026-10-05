@@ -3,9 +3,16 @@ import { sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { getDb } from "../db";
+import {
+  getApnsReadiness,
+  isPermanentApnsTokenFailure,
+  sendApnsAlert,
+} from "../native/apns";
 import { router, tenantProcedure } from "../_core/trpc";
 
 const IOS_APP_ID = "com.halavhrb.hrb";
+const TEST_PUSH_COOLDOWN_MS = 30_000;
+const testPushLastSent = new Map<string, number>();
 const pushToken = z
   .string()
   .trim()
@@ -76,6 +83,117 @@ export const nativeMobileRouter = router({
       LIMIT 20
     `);
     return result.rows;
+  }),
+
+  pushReadiness: tenantProcedure.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const result = await db.execute(sql`
+      SELECT COUNT(*)::int AS count
+      FROM native_mobile_devices
+      WHERE tenant_id = ${ctx.tenantId}
+        AND user_id = ${ctx.user.id}
+        AND enabled = true
+    `);
+    const enabledDevices = Number(
+      (result.rows[0] as { count?: unknown } | undefined)?.count ?? 0
+    );
+    const apns = getApnsReadiness();
+    return {
+      apnsConfigured: apns.ready,
+      environment: apns.environment,
+      bundleId: apns.bundleId,
+      enabledDevices,
+      deliveryReady: apns.ready && enabledDevices > 0,
+      missingConfiguration: apns.missing,
+      invalidConfiguration: apns.invalid,
+    };
+  }),
+
+  sendTestPush: tenantProcedure.mutation(async ({ ctx }) => {
+    const db = await requireDb();
+    const apns = getApnsReadiness();
+    if (!apns.ready) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "APNS_NOT_READY",
+      });
+    }
+
+    const throttleKey = `${ctx.tenantId}:${ctx.user.id}`;
+    const now = Date.now();
+    const lastSent = testPushLastSent.get(throttleKey) ?? 0;
+    if (now - lastSent < TEST_PUSH_COOLDOWN_MS) {
+      throw new TRPCError({
+        code: "TOO_MANY_REQUESTS",
+        message: "PUSH_TEST_RATE_LIMITED",
+      });
+    }
+    testPushLastSent.set(throttleKey, now);
+
+    const result = await db.execute(sql`
+      SELECT id, push_token AS "pushToken"
+      FROM native_mobile_devices
+      WHERE tenant_id = ${ctx.tenantId}
+        AND user_id = ${ctx.user.id}
+        AND enabled = true
+      ORDER BY last_seen_at DESC
+      LIMIT 5
+    `);
+    const devices = result.rows as Array<{ id: unknown; pushToken: unknown }>;
+    if (!devices.length) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "NO_ACTIVE_IOS_DEVICE",
+      });
+    }
+
+    let sent = 0;
+    let failed = 0;
+    let disabled = 0;
+
+    for (const device of devices) {
+      const id = Number(device.id);
+      const token =
+        typeof device.pushToken === "string" ? device.pushToken : "";
+      if (!Number.isFinite(id) || !token) {
+        failed += 1;
+        continue;
+      }
+
+      try {
+        const delivery = await sendApnsAlert({
+          token,
+          title: "HRB",
+          body: "تم ربط إشعارات iPhone بنجاح.",
+          url: "hrb://app/settings",
+        });
+        if (delivery.ok) {
+          sent += 1;
+          continue;
+        }
+
+        failed += 1;
+        if (isPermanentApnsTokenFailure(delivery)) {
+          await db.execute(sql`
+            UPDATE native_mobile_devices
+            SET enabled = false, updated_at = NOW()
+            WHERE id = ${id}
+              AND tenant_id = ${ctx.tenantId}
+              AND user_id = ${ctx.user.id}
+          `);
+          disabled += 1;
+        }
+      } catch {
+        failed += 1;
+      }
+    }
+
+    return {
+      attempted: devices.length,
+      sent,
+      failed,
+      disabled,
+    };
   }),
 
   disablePushDevice: tenantProcedure

@@ -59,6 +59,64 @@ function asStringArray(value: unknown): string[] {
   return [];
 }
 
+
+const UNIFIED_ALWAYS_ON_SERVICES = ["monitoring", "ai_services"] as const;
+
+function textField(payload: Record<string, unknown>, key: string): string {
+  const value = payload[key];
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function normalizeBusinessSignal(payload: Record<string, unknown>): string {
+  return [
+    textField(payload, "legalNameAr"),
+    textField(payload, "legalNameEn"),
+    textField(payload, "businessDescription"),
+    textField(payload, "productsOrServices"),
+  ].filter(Boolean).join(" ").toLocaleLowerCase("ar");
+}
+
+function inferInternalTemplate(signal: string): (typeof SECTOR_TEMPLATE_IDS)[number] {
+  const rules: Array<[(typeof SECTOR_TEMPLATE_IDS)[number], RegExp]> = [
+    ["SPARE_PARTS", /(قطع\s*غيار|spare\s*parts?|auto\s*parts?)/i],
+    ["RESTAURANT_BUFFET", /(مطعم|بوفيه|مقهى|كافيه|restaurant|cafe|food)/i],
+    ["WORKSHOP", /(ورشة|كراج|صيانة\s*مركبات|workshop|garage|repair)/i],
+    ["LOGISTICS", /(لوجست|نقل|شحن|توصيل|أسطول|transport|shipping|delivery|fleet)/i],
+    ["FACTORY", /(مصنع|تصنيع|معمل|خط\s*إنتاج|factory|manufactur|production)/i],
+    ["FARM_AGRICULTURE", /(مزرعة|زراع|محصول|farm|agri|crop)/i],
+    ["SERVICES_OFFICE", /(مكتب\s*خدمات|معاملات|office\s*services?)/i],
+    ["MULTI_BRANCH_COMPANY", /(متعدد\s*الفروع|عدة\s*فروع|سلسلة\s*فروع|multi[-\s]*branch)/i],
+    ["SUPERMARKET_GROCERY", /(سوبر|بقال|تموين|متجر|محل|عطور|بخور|retail|shop|store|market|perfume|incense)/i],
+  ];
+  return rules.find(([, pattern]) => pattern.test(signal))?.[0] ?? "GENERAL_TRADING";
+}
+
+function inferAutomaticComposition(payload: Record<string, unknown>) {
+  const signal = normalizeBusinessSignal(payload);
+  const templateId = inferInternalTemplate(signal);
+  const multiBranch = /(فروع|branches|multi[-\s]*branch)/i.test(signal);
+  const hasWarehouse = /(مستودع|مخزن|warehouse|storage)/i.test(signal);
+  const delivery = /(توصيل|delivery|شحن|shipping)/i.test(signal);
+  const fleet = /(أسطول|مركبات|fleet|transport)/i.test(signal);
+  const pos = ["SUPERMARKET_GROCERY", "RESTAURANT_BUFFET", "SPARE_PARTS", "GENERAL_TRADING"].includes(templateId)
+    || /(نقطة\s*بيع|كاشير|pos|متجر|محل|shop|store)/i.test(signal);
+
+  return {
+    templateId,
+    businessSize: "SMALL" as const,
+    branchModel: multiBranch ? "MULTI_BRANCH" as const : "SINGLE" as const,
+    warehouseModel: hasWarehouse
+      ? (multiBranch ? "CENTRAL_AND_BRANCH" as const : "SINGLE" as const)
+      : "NONE" as const,
+    posEnabled: pos,
+    accountingEnabled: true,
+    deliveryEnabled: delivery,
+    fleetEnabled: fleet,
+    hrEnabled: true,
+    complianceEnabled: true,
+  };
+}
+
 function requireTenantAdmin(ctx: { user: { id: number; role?: string } | null | undefined }) {
   if (!ctx.user || ctx.user.role !== "admin") throw new TRPCError({ code: "FORBIDDEN", message: "BUSINESS_ADMIN_REQUIRED" });
   return ctx.user;
@@ -145,6 +203,133 @@ export const sectorTemplateSetupRouter = router({
         moduleSuggestions: Array.from(moduleSuggestions),
         appliedAutomatically: false,
       },
+    };
+  }),
+
+  /**
+   * Customer-facing onboarding never asks for a sector/template.
+   * HRB derives an internal capability profile from the submitted business profile,
+   * applies the unified core, and enables only evidence-based add-ons.
+   */
+  autoConfigureFromProfile: admittedEnterpriseProcedure("settings", "settings").mutation(async ({ ctx }) => {
+    const actor = requireTenantAdmin(ctx);
+    const db = await dbOrThrow();
+
+    const existing = await db.execute(sql`
+      SELECT template_id, applied_modules, state
+      FROM tenant_sector_template_configs
+      WHERE tenant_id = ${ctx.tenantId} AND archived_at IS NULL
+      LIMIT 1
+    `);
+    const existingRow = existing.rows[0] as { template_id?: unknown; applied_modules?: unknown; state?: unknown } | undefined;
+    if (String(existingRow?.state ?? "") === "APPLIED") {
+      const enabledModules = normalizeEnabledModules(asStringArray(existingRow?.applied_modules));
+      return {
+        success: true as const,
+        alreadyConfigured: true as const,
+        enabledModules,
+        configuredServicesCount: enabledModules.length,
+      };
+    }
+
+    const profileResult = await db.execute(sql`
+      SELECT payload
+      FROM owner_onboarding_drafts
+      WHERE tenant_id = ${ctx.tenantId}
+        AND actor_id = ${actor.id}
+        AND section_key = 'business_profile'
+        AND submitted_at IS NOT NULL
+      ORDER BY submitted_at DESC
+      LIMIT 1
+    `);
+    const profileRow = profileResult.rows[0] as { payload?: unknown } | undefined;
+    const profile = asRecord(profileRow?.payload);
+    if (!textField(profile, "legalNameAr") && !textField(profile, "legalNameEn")) {
+      throw new TRPCError({
+        code: "PRECONDITION_FAILED",
+        message: "BUSINESS_PROFILE_REQUIRED",
+      });
+    }
+
+    const composition = inferAutomaticComposition(profile);
+    const proposal = composeTemplate(composition);
+    const enabledModules = normalizeEnabledModules([
+      ...proposal.modules,
+      ...UNIFIED_ALWAYS_ON_SERVICES,
+    ]);
+
+    const tenantRows = await db.select().from(tenants).where(eq(tenants.id, ctx.tenantId)).limit(1);
+    const tenant = tenantRows[0];
+    if (!tenant) throw new TRPCError({ code: "NOT_FOUND", message: "TENANT_NOT_FOUND" });
+
+    const settings = asRecord(tenant.settings);
+    const enterprise = asRecord(settings.enterprise);
+    const nextSettings = {
+      ...settings,
+      enterprise: {
+        ...enterprise,
+        enabledModules,
+        sectorTemplateId: composition.templateId,
+        roleTemplateKeys: proposal.roleTemplateKeys,
+        autoConfigured: true,
+        updatedAt: new Date().toISOString(),
+        updatedBy: actor.id,
+      },
+    };
+
+    await db.transaction(async (tx) => {
+      await tx.update(tenants).set({ settings: nextSettings }).where(eq(tenants.id, ctx.tenantId));
+      await tx.execute(sql`
+        INSERT INTO tenant_sector_template_configs
+          (tenant_id, template_id, composition, proposed_modules, applied_modules, role_template_keys, state, created_by, updated_by, applied_by, applied_at)
+        VALUES
+          (${ctx.tenantId}, ${composition.templateId}, ${JSON.stringify({ ...composition, source: "AUTO_BUSINESS_PROFILE" })}::jsonb,
+           ${JSON.stringify(enabledModules)}::jsonb, ${JSON.stringify(enabledModules)}::jsonb,
+           ${JSON.stringify(proposal.roleTemplateKeys)}::jsonb, 'APPLIED', ${actor.id}, ${actor.id}, ${actor.id}, now())
+        ON CONFLICT (tenant_id) DO UPDATE SET
+          template_id = EXCLUDED.template_id,
+          composition = EXCLUDED.composition,
+          proposed_modules = EXCLUDED.proposed_modules,
+          applied_modules = EXCLUDED.applied_modules,
+          role_template_keys = EXCLUDED.role_template_keys,
+          state = 'APPLIED',
+          applied_by = EXCLUDED.applied_by,
+          applied_at = now(),
+          updated_by = EXCLUDED.updated_by,
+          updated_at = now()
+      `);
+      for (const step of SETUP_STEP_CODES) {
+        await tx.execute(sql`
+          INSERT INTO tenant_setup_progress (tenant_id, step_code, state, updated_by)
+          VALUES (${ctx.tenantId}, ${step}, 'NOT_STARTED', ${actor.id})
+          ON CONFLICT (tenant_id, step_code) DO NOTHING
+        `);
+      }
+    });
+
+    await recordAuditEvent({
+      userId: actor.id,
+      tenantId: ctx.tenantId,
+      action: "tenant_unified_services_auto_configured",
+      entityType: "tenant",
+      entityId: ctx.tenantId,
+      metadata: {
+        enabledModules,
+        internalProfileStored: true,
+        customerSelectedSector: false,
+      },
+      auditStatus: "success",
+    });
+    await audit(ctx.tenantId, actor.id, "UNIFIED_SERVICES_AUTO_CONFIGURED", null, {
+      enabledModules,
+      source: "AUTO_BUSINESS_PROFILE",
+    });
+
+    return {
+      success: true as const,
+      alreadyConfigured: false as const,
+      enabledModules,
+      configuredServicesCount: enabledModules.length,
     };
   }),
 

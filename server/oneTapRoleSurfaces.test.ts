@@ -65,14 +65,15 @@ describe("one-tap role surfaces", () => {
     const commonEnd = activities.indexOf("function customerActions", commonStart);
     const commonBlock = activities.slice(commonStart, commonEnd);
     const policyPaths = new Set(
-      Array.from(
-        (commonBlock + activities)
-          .matchAll(/"(\/[^"]+)"/g),
-      ).map(match => match[1]),
+      Array.from(commonBlock.matchAll(/"(\/[^"]+)"/g)).map(match => match[1]),
     );
+    for (const match of activities.matchAll(/dashboardActionPaths: customerActions\(([^\n]*)\)/g)) {
+      for (const pathMatch of match[1].matchAll(/"(\/[^"]+)"/g)) {
+        policyPaths.add(pathMatch[1]);
+      }
+    }
 
     for (const path of policyPaths) {
-      if (path.startsWith("/api/")) continue;
       expect(tenantPaths, `activity action has no tenant command: ${path}`).toContain(path);
     }
 

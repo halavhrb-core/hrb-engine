@@ -171,15 +171,15 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
 
       /* نطاق مالك المنصة فقط: أسماء وظيفية، بلا عرض للأدوات الداخلية. */
       { id: "platform-integrations", path: "/admin/integrations", label: "خدمات الربط والقوالب", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
-      { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات والعملاء", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
-      { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي والمفاتيح", requiredModule: "settings", platformOwnerOnly: true },
+      { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي", requiredModule: "settings", platformOwnerOnly: true },
       { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "إعدادات دخول Microsoft", requiredModule: "settings", platformOwnerOnly: true },
       { id: "platform-owner", path: "/admin/platform", label: "إدارة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "smart-capture-readiness", path: "/admin/smart-capture-readiness", label: "فحص المسح الذكي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "modules", path: "/admin/modules", label: "الخدمات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "subscription-control", path: "/admin/subscription-control", label: "الاشتراكات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "command-center", path: "/admin/command-center", label: "متابعة تشغيل المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
-      { id: "root-command", path: "/command", label: "مركز القيادة السيادي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "root-command", path: "/command", label: "مركز القيادة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-monitor", path: "/admin/platform-monitor", label: "مراقبة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "readiness-overview", path: "/admin/readiness-overview", label: "جاهزية المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "source-manager", path: "/admin/source-manager", label: "المصادر والإصدارات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

@@ -10,7 +10,6 @@ import {
   PackageSearch,
   Settings,
   ShoppingCart,
-  Sparkles,
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -94,6 +93,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
       { path: "/integrations", title: "ربط المتجر والخدمات والتواصل", requiredModule: "integrations", requiredPermission: "integrations" },
       { path: "/monitoring", title: "الكاميرات والمراقبة", requiredModule: "monitoring", requiredPermission: "monitoring" },
       { path: "/smart-capture", title: "المسح الذكي للموقع", requiredModule: "dashboard", requiredPermission: "dashboard" },
+      { path: "/sectors/ai", title: "خدمات النمو الذكية", requiredModule: "ai_services", requiredPermission: "ai_services" },
     ],
   },
   {
@@ -105,15 +105,6 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
       { path: "/hr/employees", title: "الموظفون", requiredModule: "hr", requiredPermission: "hr" },
       { path: "/admin/users", title: "المستخدمون والصلاحيات", requiredModule: "admin", requiredPermission: "admin" },
       { path: "/settings", title: "إعدادات المؤسسة", requiredModule: "settings", requiredPermission: "settings" },
-    ],
-  },
-  {
-    id: "growth",
-    title: "النمو الذكي",
-    description: "خدمات مساندة للنمو والمحتوى والمتابعة.",
-    icon: Sparkles,
-    choices: [
-      { path: "/sectors/ai", title: "خدمات النمو الذكية", requiredModule: "ai_services", requiredPermission: "ai_services" },
     ],
   },
 ];

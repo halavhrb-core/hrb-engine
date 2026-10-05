@@ -211,16 +211,7 @@ export default function TenantAdvisorPage() {
               </article>
             ))}
 
-            <button
-              type="button"
-              onClick={() => navigate("/setup/template")}
-              className="w-full rounded-2xl border border-slate-200 bg-white p-4 text-right"
-            >
-              <Building2 className="h-5 w-5 text-slate-700" />
-              <p className="mt-2 font-black text-slate-950">إعداد نشاط المؤسسة</p>
-              <p className="mt-1 text-xs leading-5 text-slate-600">اختر نشاط المؤسسة ليعرض HRB ما يخدمه فقط.</p>
-            </button>
-          </div>
+       </div>
 
           <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <header className="border-b border-slate-200 p-5">
@@ -244,7 +235,7 @@ export default function TenantAdvisorPage() {
                     <MessageSquareText className="mx-auto h-10 w-10 text-slate-300" />
                     <p className="mt-4 font-black text-slate-800">ابدأ بسؤال عملي</p>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                      مثال: ما أول خطوة أحتاجها اليوم؟ أو ما الخدمة المناسبة لنشاط مؤسستي؟
+                      مثال: ما أول خطوة أحتاجها اليوم؟ أو ما الخدمة المناسبة لمؤسستي الآن؟
                     </p>
                   </div>
                 </div>
@@ -296,7 +287,7 @@ export default function TenantAdvisorPage() {
                   onTranscript={(text) => setDraft(text)}
                 />
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعيه ثم اضغطي إرسال.
+                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعه ثم اضغط إرسال.
                 </p>
               </div>
 

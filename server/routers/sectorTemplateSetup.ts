@@ -61,6 +61,12 @@ function asStringArray(value: unknown): string[] {
 
 
 const UNIFIED_ALWAYS_ON_SERVICES = ["monitoring", "ai_services"] as const;
+const AUTO_OPERATIONAL_ADDONS = new Set([
+  "retail",
+  "logistics",
+  "manufacturing",
+  "maintenance",
+] as const);
 
 function textField(payload: Record<string, unknown>, key: string): string {
   const value = payload[key];
@@ -254,8 +260,11 @@ export const sectorTemplateSetupRouter = router({
     const composition = inferAutomaticComposition(profile);
     const businessName = textField(profile, "legalNameAr") || textField(profile, "legalNameEn");
     const proposal = composeTemplate(composition);
+    const operationalAddons = proposal.modules.filter(moduleCode =>
+      AUTO_OPERATIONAL_ADDONS.has(moduleCode as "retail" | "logistics" | "manufacturing" | "maintenance"),
+    );
     const enabledModules = normalizeEnabledModules([
-      ...proposal.modules,
+      ...operationalAddons,
       ...UNIFIED_ALWAYS_ON_SERVICES,
     ]);
 

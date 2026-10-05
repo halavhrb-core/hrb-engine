@@ -17,8 +17,6 @@ import { assertExternalTextAllowed } from "../_core/privacyGate";
 import { getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { router, tenantProcedure } from "../_core/trpc";
 import {
-  businessActivityLabelAr,
-  businessActivityPrimaryEntry,
   businessActivityUsesSmartCapture,
   isBusinessActivityId,
 } from "../../shared/business-activities";
@@ -188,16 +186,26 @@ async function tenantContext(tenantId: string) {
   };
 }
 
-function activityLabel(templateId: string | null): string {
-  return isBusinessActivityId(templateId)
-    ? businessActivityLabelAr(templateId)
-    : "نشاط المؤسسة";
-}
-
 function operationEntry(templateId: string | null): { path: string; label: string } {
-  return isBusinessActivityId(templateId)
-    ? businessActivityPrimaryEntry(templateId)
-    : { path: "/setup/template", label: "اختيار النشاط" };
+  switch (templateId) {
+    case "SUPERMARKET_GROCERY":
+    case "RESTAURANT_BUFFET":
+      return { path: "/retail", label: "فتح المبيعات" };
+    case "SPARE_PARTS":
+      return { path: "/inventory/spare-parts", label: "فتح الأصناف" };
+    case "WORKSHOP":
+      return { path: "/sectors/maintenance", label: "فتح الصيانة" };
+    case "LOGISTICS":
+      return { path: "/logistics/shipments", label: "فتح الشحن والتوصيل" };
+    case "FACTORY":
+      return { path: "/sectors/manufacturing", label: "فتح الإنتاج" };
+    case "FARM_AGRICULTURE":
+      return { path: "/sectors/agriculture", label: "فتح الإنتاج الميداني" };
+    case "MULTI_BRANCH_COMPANY":
+      return { path: "/locations", label: "فتح الفروع والمواقع" };
+    default:
+      return { path: "/crm", label: "فتح العملاء والمبيعات" };
+  }
 }
 
 function smartCaptureRelevant(templateId: string | null): boolean {
@@ -222,23 +230,21 @@ function buildGuidance(input: {
 
   if (!input.templateId) {
     guidance.push({
-      code: "SELECT_SECTOR_TEMPLATE",
+      code: "BUSINESS_PROFILE_REQUIRED",
       priority: "high",
-      title: "حدد نوع نشاط المؤسسة",
-      detail: "اختر نشاط مؤسستك ليعرض HRB الخدمات المرتبطة به فقط دون إظهار قطاعات أو وظائف لا تحتاجها.",
-      actionPath: "/setup/template",
-      actionLabel: "اختيار النشاط",
+      title: "أكمل بيانات المؤسسة",
+      detail: "اكتب اسم المؤسسة ووصف عملها حتى تجهز HRB خدماتها تلقائياً دون اختيار قطاع أو قالب.",
+      actionPath: "/onboarding",
+      actionLabel: "إكمال بيانات المؤسسة",
     });
   } else if (input.templateState !== "APPLIED") {
     guidance.push({
-      code: "APPLY_SECTOR_TEMPLATE",
-      priority: input.admissionAllowed ? "high" : "normal",
-      title: "خطة النشاط محفوظة وتنتظر التطبيق",
-      detail: input.admissionAllowed
-        ? "طبّق خطة النشاط حتى تظهر خدمات المؤسسة المناسبة تلقائياً."
-        : "يبقى القالب محفوظاً الآن، وسيصبح تطبيقه متاحاً بعد اكتمال بوابة البيانات الحقيقية.",
-      actionPath: input.admissionAllowed ? "/setup/template" : null,
-      actionLabel: input.admissionAllowed ? "مراجعة خطة النشاط" : null,
+      code: "SERVICE_CONFIGURATION_PENDING",
+      priority: "high",
+      title: "تهيئة خدمات المؤسسة قيد الاكتمال",
+      detail: "راجع بيانات المؤسسة لإكمال تجهيز الخدمات المفعلة للحساب.",
+      actionPath: "/onboarding",
+      actionLabel: "مراجعة بيانات المؤسسة",
     });
   }
 
@@ -268,7 +274,7 @@ function buildGuidance(input: {
         code: "START_SMART_CAPTURE",
         priority: "high",
         title: "ابدأ المسح الذكي لموقع المؤسسة",
-        detail: "تظهر هذه الخطوة لأن نشاط المؤسسة يستفيد من توثيق الموقع. لا تُعتبر النتيجة مكتملة قبل اكتمال التغطية والتحليل المعتمد.",
+        detail: "تظهر هذه الخطوة لأن خدمات المؤسسة المفعلة تستفيد من توثيق الموقع. لا تُعتبر النتيجة مكتملة قبل اكتمال التغطية والتحليل المعتمد.",
         actionPath: "/smart-capture",
         actionLabel: "بدء المسح الذكي",
       });
@@ -316,9 +322,9 @@ function buildGuidance(input: {
   const incomplete = input.setupSteps.filter((step) => step.state !== "READY" && step.state !== "RECONCILED");
   if (input.admissionAllowed && input.templateId && incomplete.length > 0) {
     guidance.push({
-      code: "ACTIVITY_SETUP_PROGRESS",
+      code: "BUSINESS_SETUP_PROGRESS",
       priority: "normal",
-      title: "تابع تجهيز نشاط المؤسسة",
+      title: "تابع تجهيز المؤسسة",
       detail: `تبقى ${incomplete.length} خطوات إعداد تحتاج متابعة؛ HRB يعرضها وفق حالة المؤسسة ولا يفترض بيانات غير موجودة.`,
       actionPath: "/tasks",
       actionLabel: "فتح مهام الإعداد",
@@ -331,7 +337,7 @@ function buildGuidance(input: {
       code: "READY_FOR_OPERATIONS",
       priority: "normal",
       title: "المؤسسة جاهزة للانتقال إلى التشغيل",
-      detail: "ابدأ من خدمة النشاط الأساسية، ثم اربط فقط المصادر التي تحتاجها المؤسسة. لا يعرض HRB خدمة غير مرتبطة بنشاطك.",
+      detail: "ابدأ من إحدى خدمات المؤسسة المفعلة، ثم اربط فقط المصادر التي تحتاجها. لا تعرض HRB إضافات غير مفعلة للحساب.",
       actionPath: entry.path,
       actionLabel: entry.label,
     });
@@ -441,7 +447,7 @@ export const tenantAdvisorRouter = router({
       if (!businessScope(input.message)) {
         return {
           status: "OUT_OF_SCOPE" as const,
-          response: "هذه الدردشة مخصصة لتشغيل مؤسستك واستخدام HRB فقط. اسألني عن نشاطك، العمليات اليومية، العملاء، المخزون، المالية، الفريق، الربط أو خطوات التهيئة الظاهرة لحسابك.",
+          response: "هذه الدردشة مخصصة لتشغيل مؤسستك واستخدام HRB فقط. اسألني عن العمليات اليومية، العملاء، المخزون، المالية، الفريق، الربط أو خطوات التهيئة الظاهرة لحسابك.",
           correlationId: null,
           provider: null,
         };
@@ -458,22 +464,19 @@ export const tenantAdvisorRouter = router({
         const capture = readinessContext.latestCapture?.completion_percent == null
           ? "لا توجد جولة موقع مسجلة"
           : `اكتمال جولة الموقع ${Number(readinessContext.latestCapture.completion_percent)}%`;
-        const templateId = readinessContext.template?.template_id == null
-          ? null
-          : String(readinessContext.template.template_id);
-        const template = templateId
-          ? `النشاط: ${activityLabel(templateId)}`
-          : "النشاط غير محدد";
+        const configured = readinessContext.template?.template_id == null
+          ? "تهيئة الخدمات لم تكتمل بعد"
+          : "خدمات المؤسسة الأساسية مهيأة";
         const response = [
           `الوضع الداخلي لـ HRB يعمل لمؤسسة ${readinessContext.tenant.name}.`,
-          `${template}، ${capture}.`,
+          `${configured}، ${capture}.`,
           `${setup}.`,
           !admission.allowed
             ? "بوابة البيانات الحقيقية ما زالت مقفلة؛ يمكنك متابعة الاستكشاف والتجهيز الداخلي، أما إدخال/إرسال البيانات المقيدة والتحليل الخارجي فينتظر اعتماد البوابة."
             : !providerReady
               ? "قناة الذكاء الخارجي غير جاهزة حالياً؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي."
               : "المعالجة الخارجية غير مفعلة لهذا المستخدم؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي.",
-          "للتنفيذ الآن استخدم الخدمات الظاهرة في واجهة مؤسستك؛ HRB يخفي الخدمات غير المرتبطة بالنشاط أو غير المتاحة لحسابك.",
+          "للتنفيذ الآن استخدم الخدمات الظاهرة في واجهة مؤسستك؛ HRB يخفي الإضافات غير المفعلة أو غير المتاحة لحسابك.",
         ].join("\n");
         return {
           status: "LOCAL_READY" as const,
@@ -494,11 +497,8 @@ export const tenantAdvisorRouter = router({
 
       const operationalFacts = await operationsSnapshot(await assertEnterpriseAccess(ctx.user,"dashboard","dashboard"));
       const context = readinessContext;
-      const templateId = context.template?.template_id == null
-        ? "غير محدد"
-        : String(context.template.template_id);
-      const templateState = context.template?.state == null
-        ? "غير محدد"
+      const serviceConfigurationState = context.template?.state == null
+        ? "غير مكتمل"
         : String(context.template.state);
       const capturePercent = context.latestCapture?.completion_percent == null
         ? "لا توجد جولة"
@@ -514,13 +514,13 @@ export const tenantAdvisorRouter = router({
             role: "system",
             content: [
               `أنت المستشار التشغيلي الداخلي لمؤسسة "${context.tenant.name}" داخل منصة HRB.`,
-              "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام خدمات HRB المفعلة لنشاطها. لا تقترح قطاعاً أو خدمة لا يثبت السياق أنها تخص المؤسسة.",
+              "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام خدمات HRB المفعلة لحسابها. لا تقترح خدمة غير مفعلة أو غير مثبتة في السياق.",
               "لا تتحول إلى دردشة عامة. إذا طُلب موضوع خارج أعمال المؤسسة أو HRB فارفضه بجملة قصيرة واطلب سؤالاً تشغيلياً.",
               "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",
               "لا تطلب كلمات مرور أو رموز OTP أو مفاتيح سرية. لا تنفذ أثراً خارجياً أو دفعاً أو إرسالاً أو نشراً.",
               "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة. لا تصف خدمة بأنها جاهزة أو متصلة إلا إذا أثبت السياق ذلك، وإذا احتاجت ربطاً وجّه المستخدم إلى مركز الربط بدلاً من صفحة فارغة.",
               "حقائق تشغيلية من قاعدة البيانات بحسب صلاحياتك (UNAVAILABLE تعني غير متحقق): " + JSON.stringify(operationalFacts),
-              `حالة المؤسسة: القالب=${templateId}، حالة القالب=${templateState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
+              `حالة المؤسسة: تهيئة الخدمات=${serviceConfigurationState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
             ].join("\n"),
           },
           ...input.history.map((item) => ({

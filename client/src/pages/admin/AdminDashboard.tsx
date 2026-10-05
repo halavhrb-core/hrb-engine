@@ -61,6 +61,8 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
       { path: "/projects", title: "المشاريع والتنفيذ", requiredModule: "construction", requiredPermission: "projects" },
       { path: "/logistics/shipments", title: "الشحنات والنقل", requiredModule: "logistics", requiredPermission: "fleet" },
       { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "maintenance" },
+      { path: "/inventory/spare-parts", title: "تشغيل قطع الغيار", requiredModule: "inventory", requiredPermission: "inventory" },
+      { path: "/locations", title: "إدارة الفروع والمواقع", requiredModule: "locations", requiredPermission: "locations" },
       { path: "/crm", title: "العملاء والأعمال", requiredModule: "crm", requiredPermission: "crm" },
     ],
   },

@@ -399,6 +399,7 @@ function AppContent() {
             <Route path="pricing" element={<PricingEngine />} />
             <Route path="templates" element={<Navigate to="/setup/template" replace />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/integrations" element={<IntegrationsDashboard catalogOnly />} />
             <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
             <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />

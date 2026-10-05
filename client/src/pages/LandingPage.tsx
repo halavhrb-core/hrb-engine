@@ -66,7 +66,7 @@ const SERVICE_AREAS = [
 
 const START_STEPS = [
   { number: "01", title: "أنشئ حسابك", description: "ابدأ بإنشاء حساب جديد في HRB أو سجّل الدخول إذا كان لديك حساب." },
-  { number: "02", title: "عرّف مؤسستك", description: "أدخل بيانات المؤسسة واختر نشاطها بعد الدخول." },
+  { number: "02", title: "عرّف مؤسستك", description: "أدخل اسم المؤسسة ووصف عملها، وتجهز HRB خدماتها تلقائياً." },
   { number: "03", title: "تظهر تجربتك", description: "تُرتّب الواجهة لتعرض ما يناسب مؤسستك وحسابك فقط." },
   { number: "04", title: "ابدأ العمل", description: "استخدم الخدمات المتاحة، واربط ما تحتاجه عندما تصبح المؤسسة جاهزة له." },
 ] as const;
@@ -226,7 +226,7 @@ export default function LandingPage({ onEnter }: Props) {
               </div>
 
               <p className="mt-4 text-xs leading-6 text-muted-foreground">
-                بعد التسجيل فقط تبدأ تهيئة المؤسسة واختيار النشاط والخدمات المناسبة للحساب.
+                بعد التسجيل تبدأ تهيئة المؤسسة تلقائياً من بياناتها ووصف عملها، ثم تظهر الخدمات المفعلة للحساب.
               </p>
             </div>
 
@@ -381,7 +381,7 @@ export default function LandingPage({ onEnter }: Props) {
             <p className="text-sm font-bold opacity-80">ابدأ مع HRB</p>
             <h2 className="mt-2 text-3xl font-black">تعرّفت على المنصة. الآن ابدأ بتسجيل مؤسستك.</h2>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 opacity-80">
-              لا تحتاج لاختيار خدمة أو نشاط وأنت ما زلت تتصفح. إنشاء الحساب هو بداية تجربة مؤسستك داخل HRB.
+              لا تحتاج لاختيار قطاع أو قالب. إنشاء الحساب ووصف عمل المؤسسة هما بداية تجهيز تجربتها داخل HRB.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button

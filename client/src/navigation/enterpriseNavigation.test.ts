@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
-import {
-  BUSINESS_ACTIVITY_IDS,
-  businessActivityDashboardActionPaths,
-  businessActivityPrimaryEntry,
-  businessActivityPresentationModules,
-} from "@shared/business-activities";
 import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 function pathsFor(
@@ -30,39 +24,22 @@ describe("enterprise navigation", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
-  it("keeps each activity presentation deduplicated and its primary action reachable", () => {
-    for (const activity of BUSINESS_ACTIVITY_IDS) {
-      const modules = businessActivityPresentationModules(activity);
-      const dashboardActions = businessActivityDashboardActionPaths(activity);
-      expect(new Set(modules).size).toBe(modules.length);
-      expect(new Set(dashboardActions).size).toBe(dashboardActions.length);
+  it("uses enabled services as the customer presentation authority", () => {
+    const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
+    const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");
+    const storeClassified = pathsFor(enabled, ["*"], "admin", false, "SUPERMARKET_GROCERY");
 
-      const groups = buildEnterpriseNavigation({
-        enabledModules: MODULE_CODES,
-        permissions: ["*"],
-        role: "admin",
-        isPlatformOwner: false,
-        activityTemplate: activity,
-      });
-      const items = groups.flatMap(group => group.items);
-      const ids = items.map(item => item.id);
-      const paths = items.map(item => item.path);
-
-      expect(new Set(ids).size, `duplicate ids for ${activity}`).toBe(ids.length);
-      expect(new Set(paths).size, `duplicate paths for ${activity}`).toBe(paths.length);
-      expect(paths, `primary action missing for ${activity}`).toContain(
-        businessActivityPrimaryEntry(activity).path,
-      );
-    }
+    expect(factoryClassified).toEqual(storeClassified);
+    expect(factoryClassified).toContain("/sectors/manufacturing");
+    expect(factoryClassified).toContain("/retail");
+    expect(factoryClassified).toContain("/monitoring");
   });
 
-  it("never re-advertises known non-operational destinations through an activity", () => {
-    for (const activity of BUSINESS_ACTIVITY_IDS) {
-      const paths = pathsFor(MODULE_CODES, ["*"], "admin", false, activity);
-      expect(paths).not.toContain("/logistics/tracking");
-      expect(paths).not.toContain("/insurance");
-      expect(paths).not.toContain("/live");
-    }
+  it("never advertises known non-operational destinations", () => {
+    const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
+    expect(paths).not.toContain("/logistics/tracking");
+    expect(paths).not.toContain("/insurance");
+    expect(paths).not.toContain("/live");
   });
 
   it("keeps factories, farms and stores out of locations", () => {
@@ -81,7 +58,7 @@ describe("enterprise navigation", () => {
     expect(paths).not.toContain("/locations/stores");
   });
 
-  it("does not show sector or logistics groups when packages are disabled", () => {
+  it("does not show optional service groups when packages are disabled", () => {
     const groups = buildEnterpriseNavigation({
       enabledModules: CORE_MODULES,
       permissions: ["*"],
@@ -108,7 +85,7 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
   });
 
-  it("uses independent sector routes", () => {
+  it("uses independent optional service routes", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "agriculture", "construction", "retail"];
     const paths = pathsFor(enabled, ["*"], "admin");
 
@@ -116,36 +93,6 @@ describe("enterprise navigation", () => {
     expect(paths).toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
-  });
-
-  it("shows tenant services only from the selected activity", () => {
-    const all = MODULE_CODES;
-    const supermarket = pathsFor(all, ["*"], "admin", false, "SUPERMARKET_GROCERY");
-    const factory = pathsFor(all, ["*"], "admin", false, "FACTORY");
-    const logistics = pathsFor(all, ["*"], "admin", false, "LOGISTICS");
-
-    expect(supermarket).toContain("/retail");
-    expect(supermarket).toContain("/inventory");
-    expect(supermarket).not.toContain("/sectors/manufacturing");
-    expect(supermarket).not.toContain("/sectors/agriculture");
-    expect(supermarket).not.toContain("/logistics/shipments");
-
-    expect(factory).toContain("/sectors/manufacturing");
-    expect(factory).toContain("/monitoring");
-    expect(factory).not.toContain("/retail");
-    expect(factory).not.toContain("/sectors/agriculture");
-
-    expect(logistics).toContain("/logistics/shipments");
-    expect(logistics).not.toContain("/retail");
-    expect(logistics).not.toContain("/sectors/manufacturing");
-  });
-
-  it("does not advertise connector-only or synthetic-result screens to tenant customers", () => {
-    const tenantPaths = pathsFor(MODULE_CODES, ["*"], "admin", false, "LOGISTICS");
-
-    expect(tenantPaths).not.toContain("/logistics/tracking");
-    expect(tenantPaths).not.toContain("/insurance");
-    expect(tenantPaths).not.toContain("/live");
   });
 
   it("reserves multi-tenant package management for the platform owner", () => {

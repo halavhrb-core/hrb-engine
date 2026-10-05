@@ -227,11 +227,11 @@ export default function AdminDashboard() {
       <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
         <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-700"><Building2 className="h-7 w-7" /></span>
-          <p className="mt-5 text-sm font-bold text-blue-700">الخطوة التالية</p>
-          <h1 className="mt-2 text-2xl font-black text-slate-950">اختر نشاط مؤسستك</h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">لن نعرض قائمة خدمات عامة. بعد اختيار النشاط ستظهر فقط الخدمات المناسبة له والمسموح بها لحسابك.</p>
-          <button type="button" onClick={() => navigate("/setup/template")} className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
-            اختيار النشاط <ArrowLeft className="h-4 w-4" />
+          <p className="mt-5 text-sm font-bold text-blue-700">الخطوة 1 من 2</p>
+          <h1 className="mt-2 text-2xl font-black text-slate-950">أكمل بيانات مؤسستك</h1>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">بعد تسجيل بيانات المنشأة الأساسية ستختار نشاطها، ثم تعرض HRB فقط الخدمات المناسبة لذلك النشاط والمسموح بها لحسابك.</p>
+          <button type="button" onClick={() => navigate("/onboarding")} className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
+            تسجيل بيانات المؤسسة <ArrowLeft className="h-4 w-4" />
           </button>
         </section>
       </main>

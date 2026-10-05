@@ -7,7 +7,6 @@ import {
   LayoutDashboard,
   MessageSquareText,
   PackageSearch,
-  Settings,
   ShoppingCart,
   Users,
 } from "lucide-react";

@@ -17,6 +17,17 @@ const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), 
 const activities = readFileSync(resolve(root, "shared/business-activities.ts"), "utf8");
 
 describe("one-tap role surfaces", () => {
+  it("keeps sector names off the public landing and login surfaces", () => {
+    for (const source of [landing, login]) {
+      for (const hidden of ["سوبرماركت", "بقالة", "مصنع", "لوجستيات", "مطعم", "ورشة", "مزرعة", "قطع غيار", "تجزئة"]) {
+        expect(source).not.toContain(hidden);
+      }
+    }
+    for (const required of ["نقدم لك", "نفيدك في", "نقوم عنك بـ"]) {
+      expect(landing).toContain(required);
+    }
+  });
+
   it("shows only the selected email sign-in form", () => {
     expect(login).toContain('useState<"password" | "otp" | null>(null)');
     expect(login).toContain('loginMethod === "password" ? <PasswordLogin');

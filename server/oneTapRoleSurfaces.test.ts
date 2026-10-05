@@ -23,8 +23,11 @@ describe("one-tap role surfaces", () => {
         expect(source).not.toContain(hidden);
       }
     }
-    for (const required of ["نقدم لك", "نفيدك في", "نقوم عنك بـ"]) {
+    for (const required of ["نقدم لك", "نفيدك في", "نقوم عنك بـ", "تعرف على HRB", "خدمات المنصة", "كيف تبدأ؟"]) {
       expect(landing).toContain(required);
+    }
+    for (const operationalPrompt of ["ماذا تريد أن تنجز؟", "اختر نشاط مؤسستك", "تشغيل النشاط"]) {
+      expect(landing).not.toContain(operationalPrompt);
     }
   });
 

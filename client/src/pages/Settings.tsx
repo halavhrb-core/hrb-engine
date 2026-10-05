@@ -31,6 +31,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { useTheme, type Theme } from "@/contexts/ThemeContext";
+import { captureNativePhotoFile, nativeRuntime } from "@/lib/nativeRuntime";
 
 function Switch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
@@ -83,6 +84,8 @@ export default function Settings() {
   const createSignature = trpc.system.createSignatureDraft.useMutation({ onSuccess: () => void signatureRequests.refetch() });
 
   const [online, setOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+  const [nativeConnection, setNativeConnection] = useState<string | null>(null);
+  const [nativePushStatus, setNativePushStatus] = useState<string | null>(null);
   const [localFiles, setLocalFiles] = useState<string[]>([]);
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -102,6 +105,24 @@ export default function Settings() {
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     return () => { window.removeEventListener("online", on); window.removeEventListener("offline", off); };
+  }, []);
+
+  useEffect(() => {
+    const runtime = nativeRuntime();
+    if (!runtime) return;
+
+    void runtime.getNetworkStatus().then((status) => {
+      setOnline(status.connected);
+      setNativeConnection(status.connectionType);
+    }).catch(() => setNativeConnection("unknown"));
+
+    const onNativeNetwork = (event: Event) => {
+      const detail = (event as CustomEvent<{ connected?: boolean; connectionType?: string }>).detail;
+      if (typeof detail?.connected === "boolean") setOnline(detail.connected);
+      if (detail?.connectionType) setNativeConnection(detail.connectionType);
+    };
+    window.addEventListener("hrb:native:network", onNativeNetwork);
+    return () => window.removeEventListener("hrb:native:network", onNativeNetwork);
   }, []);
 
   useEffect(() => {
@@ -147,15 +168,68 @@ export default function Settings() {
         <Section title="المظهر واللغة والإشعارات">
           <div className="p-4"><p className="mb-3 flex items-center gap-2 font-bold"><Sun className="h-4 w-4"/>المظهر</p><div className="grid grid-cols-3 gap-2">{(["system", "light", "dark"] as Theme[]).map(value => <button key={value} type="button" onClick={() => selectTheme(value)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${theme === value ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{value === "system" ? "تلقائي" : value === "light" ? "فاتح" : "داكن"}</button>)}</div></div>
           <Row icon={Languages} title="اللغة" description={`التفضيل الحالي: ${prefs?.language === "en" ? "English" : "العربية"}`} action={<select value={prefs?.language || "ar"} onChange={event => save({ language: event.target.value as "ar" | "en" })} className="rounded-lg border border-border bg-background px-2 py-1 text-sm"><option value="ar">العربية</option><option value="en">English</option></select>} />
-          <Row icon={Bell} title="إشعارات الدفع" description="يحفظ HRB التفضيل؛ إرسال Web Push يتطلب قناة دفع موثقة على الخادم." action={<Switch checked={Boolean(prefs?.pushNotifications)} onChange={value => save({ pushNotifications: value })} />} />
+          <Row
+            icon={Bell}
+            title="إشعارات الدفع"
+            description={nativeRuntime()
+              ? nativePushStatus ?? "تطبيق iPhone يستطيع طلب إذن APNs؛ تسجيل رمز الجهاز في خادم HRB ما يزال مغلقاً حتى يضاف عقد Backend مخصص."
+              : "يحفظ HRB التفضيل؛ إرسال Web Push يتطلب قناة دفع موثقة على الخادم."}
+            action={nativeRuntime() ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setNativePushStatus("جارٍ طلب إذن الإشعارات من iPhone…");
+                  void nativeRuntime()!.registerForPush().then(({ granted }) => {
+                    setNativePushStatus(granted
+                      ? "تم منح إذن الإشعارات على iPhone. لم يُسجل رمز APNs في الخادم بعد."
+                      : "لم يمنح iPhone إذن الإشعارات.");
+                    if (granted) save({ pushNotifications: true });
+                  }).catch(() => setNativePushStatus("تعذر تسجيل الإشعارات على هذا الجهاز."));
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
+              >
+                تفعيل على iPhone
+              </button>
+            ) : (
+              <Switch checked={Boolean(prefs?.pushNotifications)} onChange={value => save({ pushNotifications: value })} />
+            )}
+          />
           <Row icon={Sparkles} title="قناة الميزات التجريبية" description="تفضيل للمستخدم فقط؛ لا يفتح بيانات حقيقية ولا يتجاوز بوابات القبول." action={<Switch checked={Boolean(prefs?.betaChannel)} onChange={value => save({ betaChannel: value })} />} />
         </Section>
 
         <Section title="الأجهزة والملفات والمزامنة">
           <Row icon={devices.some(item => String(item.device_info || "").toLowerCase().includes("iphone")) ? Smartphone : Laptop} title={`الأجهزة والجلسات (${devices.length})`} description={devices.length ? devices.slice(0, 3).map(item => String(item.device_info || `جلسة ${item.id}`)).join("، ") : "لا توجد جلسات جهاز معروضة"} />
-          <Row icon={online ? Wifi : WifiOff} title="حالة المزامنة" description={online ? "الاتصال متاح. عمليات API لا تُخزن في Service Worker." : "الواجهة الأساسية يمكن أن تعمل دون اتصال بعد تثبيت PWA؛ الكتابات تنتظر عودة الاتصال ولا تُرسل تلقائياً من مخزن خفي."} />
+          <Row
+            icon={online ? Wifi : WifiOff}
+            title="حالة المزامنة"
+            description={online
+              ? `الاتصال متاح${nativeConnection ? ` عبر ${nativeConnection}` : ""}. عمليات API لا تُخزن في Service Worker.`
+              : "الواجهة الأساسية يمكن أن تعمل دون اتصال بعد تثبيت PWA؛ الكتابات تنتظر عودة الاتصال ولا تُرسل تلقائياً من مخزن خفي."}
+          />
           <Row icon={FolderOpen} title="الوصول إلى ملفات الجهاز" description={localFiles.length ? localFiles.join("، ") : "اختيار محلي فقط؛ لا يتم رفع الملف إلى HRB دون إجراء رفع صريح."} action={<><input ref={fileRef} type="file" multiple className="hidden" onChange={event => pickLocal(event.target.files)} /><button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">اختيار</button></>} />
-          <Row icon={Camera} title="التقاط صورة مستند" description="التقاط محلي من الكاميرا؛ لا نسخ تلقائي لألبوم الصور ولا رفع خلفي." action={<><input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => pickLocal(event.target.files)} /><button type="button" onClick={() => cameraRef.current?.click()} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">فتح الكاميرا</button></>} />
+          <Row
+            icon={Camera}
+            title="التقاط صورة مستند"
+            description="التقاط محلي من الكاميرا؛ لا نسخ تلقائي لألبوم الصور ولا رفع خلفي."
+            action={<>
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => pickLocal(event.target.files)} />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!nativeRuntime()) {
+                    cameraRef.current?.click();
+                    return;
+                  }
+                  void captureNativePhotoFile("hrb-document").then((file) => {
+                    if (file) setLocalFiles([`${file.name} · ${(file.size / 1024).toFixed(1)} KB`]);
+                  }).catch(() => cameraRef.current?.click());
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
+              >
+                فتح الكاميرا
+              </button>
+            </>}
+          />
           <Row icon={Power} title="الواجهة دون اتصال" description="Service Worker يخزن غلاف التطبيق والملفات الثابتة فقط، وليس API أو بيانات الأعمال." action={<Switch checked={Boolean(prefs?.offlineShellEnabled)} onChange={value => save({ offlineShellEnabled: value })} />} />
         </Section>
 

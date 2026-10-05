@@ -17,6 +17,7 @@ import {
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { beginCapture } from "@/domain/captureStartup";
+import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
 
 type TargetType =
   | "factory"
@@ -381,7 +382,19 @@ function ZonePanel({
                       جودة اللقطة: {Math.round(task.qualityScore * 100)}%
                     </div>
                   )}
-                  <label className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm">
+                  <label
+                    className="mt-2 flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm"
+                    onClick={(event) => {
+                      if (!hasNativeCamera()) return;
+                      event.preventDefault();
+                      void captureNativePhotoFile(`hrb-${task.taskId}`).then((file) => {
+                        if (file) return uploadTask(task, file);
+                      }).catch((error) => {
+                        console.error(error);
+                        window.alert("تعذر فتح كاميرا التطبيق. يمكنك استخدام اختيار الصورة كبديل.");
+                      });
+                    }}
+                  >
                     {uploading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
@@ -642,7 +655,16 @@ export default function SmartCapturePage() {
           <button
             type="button"
             disabled={start.isPending || starting || !user}
-            onClick={() => { setStartError(null); firstPhoto.current?.click(); }}
+            onClick={() => {
+              setStartError(null);
+              if (hasNativeCamera()) {
+                void captureNativePhotoFile("hrb-entry").then((file) => {
+                  if (file) setSelectedPhoto(file);
+                }).catch(() => firstPhoto.current?.click());
+                return;
+              }
+              firstPhoto.current?.click();
+            }}
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-3 font-semibold text-primary-foreground disabled:opacity-50"
           >
             {start.isPending ? (
@@ -789,7 +811,19 @@ export default function SmartCapturePage() {
                       <p className="mt-1 text-sm leading-6 text-muted-foreground">
                         {item.instructionAr}
                       </p>
-                      <label className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3">
+                      <label
+                        className="mt-3 flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-4 py-3"
+                        onClick={(event) => {
+                          if (!hasNativeCamera()) return;
+                          event.preventDefault();
+                          void captureNativePhotoFile(`hrb-${item.slotKey}`).then((file) => {
+                            if (file) return uploadBaseline(item.slotKey, file);
+                          }).catch((error) => {
+                            console.error(error);
+                            window.alert("تعذر فتح كاميرا التطبيق. يمكنك استخدام اختيار الصورة كبديل.");
+                          });
+                        }}
+                      >
                         {uploadingSlot === item.slotKey ? (
                           <Loader2 className="h-5 w-5 animate-spin" />
                         ) : (

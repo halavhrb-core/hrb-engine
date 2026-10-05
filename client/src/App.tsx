@@ -9,6 +9,7 @@ import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
+import { safeNativeDeepLinkPath } from "@/lib/nativeRuntime";
 
 const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
@@ -237,6 +238,17 @@ function AppContent() {
   });
   const isLoggedIn = Boolean(sessionQuery.data);
   const sessionResolved = !sessionQuery.isLoading;
+
+  useEffect(() => {
+    const onDeepLink = (event: Event) => {
+      const detail = (event as CustomEvent<{ url?: string }>).detail;
+      const path = detail?.url ? safeNativeDeepLinkPath(detail.url) : null;
+      if (!path) return;
+      navigate(path);
+    };
+    window.addEventListener("hrb:native:deeplink", onDeepLink);
+    return () => window.removeEventListener("hrb:native:deeplink", onDeepLink);
+  }, [navigate]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);

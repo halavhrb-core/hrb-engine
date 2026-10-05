@@ -137,11 +137,11 @@ export default function Factories() {
         <div>
           <div className="flex items-center gap-2">
             <Factory className="h-7 w-7 text-blue-600" />
-            <h1 className="text-2xl font-bold">مركز التصنيع والإنتاج</h1>
+            <h1 className="text-2xl font-bold">مركز الإنتاج</h1>
           </div>
           <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
             الواجهة التشغيلية الموحدة للمنتجات ودفعات الإنتاج. جميع البيانات
-            مربوطة بالمؤسسة الحالية وتخضع لصلاحية التصنيع وبوابة القبول النظامي.
+            مربوطة بالمؤسسة الحالية وتخضع لصلاحية الإنتاج وبوابة القبول النظامي.
           </p>
         </div>
         <button
@@ -173,7 +173,7 @@ export default function Factories() {
         <form onSubmit={submitProduct} className="space-y-4 rounded-2xl border bg-card p-5 shadow-sm">
           <div className="flex items-center gap-2">
             <PackagePlus className="h-5 w-5 text-blue-600" />
-            <h2 className="font-bold">إضافة منتج تصنيع</h2>
+            <h2 className="font-bold">إضافة منتج</h2>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <input required value={productForm.sku} onChange={(event) => setProductForm((state) => ({ ...state, sku: event.target.value }))} placeholder="رمز المنتج SKU" className="min-h-11 rounded-xl border bg-background px-3" />

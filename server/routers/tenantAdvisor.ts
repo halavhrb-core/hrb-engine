@@ -182,6 +182,42 @@ async function tenantContext(tenantId: string) {
   };
 }
 
+function operationEntry(templateId: string | null): { path: string; label: string } {
+  switch (templateId) {
+    case "SUPERMARKET_GROCERY":
+    case "RESTAURANT_BUFFET":
+      return { path: "/retail", label: "فتح تشغيل النشاط" };
+    case "SPARE_PARTS":
+      return { path: "/inventory/spare-parts", label: "فتح المخزون" };
+    case "WORKSHOP":
+      return { path: "/sectors/maintenance", label: "فتح الصيانة" };
+    case "LOGISTICS":
+      return { path: "/logistics/shipments", label: "فتح التشغيل اللوجستي" };
+    case "GENERAL_TRADING":
+    case "SERVICES_OFFICE":
+      return { path: "/crm", label: "فتح أعمال العملاء" };
+    case "FACTORY":
+      return { path: "/sectors/manufacturing", label: "فتح الإنتاج" };
+    case "FARM_AGRICULTURE":
+      return { path: "/sectors/agriculture", label: "فتح تشغيل الزراعة" };
+    case "MULTI_BRANCH_COMPANY":
+      return { path: "/locations", label: "فتح إدارة الفروع" };
+    default:
+      return { path: "/setup/template", label: "اختيار النشاط" };
+  }
+}
+
+function smartCaptureRelevant(templateId: string | null): boolean {
+  return new Set([
+    "SUPERMARKET_GROCERY",
+    "RESTAURANT_BUFFET",
+    "WORKSHOP",
+    "FACTORY",
+    "FARM_AGRICULTURE",
+    "MULTI_BRANCH_COMPANY",
+  ]).has(templateId ?? "");
+}
+
 function buildGuidance(input: {
   admissionAllowed: boolean;
   aiConsent: boolean;
@@ -201,17 +237,17 @@ function buildGuidance(input: {
       code: "SELECT_SECTOR_TEMPLATE",
       priority: "high",
       title: "حدد نوع نشاط المؤسسة",
-      detail: "اختر قالب المصنع ليضبط HRB الوحدات المطلوبة للإنتاج والمخزون والمشتريات والمحاسبة دون إظهار أقسام لا تحتاجها.",
+      detail: "اختر نشاط مؤسستك ليعرض HRB الخدمات المرتبطة به فقط دون إظهار قطاعات أو وظائف لا تحتاجها.",
       actionPath: "/setup/template",
-      actionLabel: "اختيار قالب المصنع",
+      actionLabel: "اختيار النشاط",
     });
   } else if (input.templateState !== "APPLIED") {
     guidance.push({
       code: "APPLY_SECTOR_TEMPLATE",
       priority: input.admissionAllowed ? "high" : "normal",
-      title: "خطة المصنع محفوظة وتنتظر التطبيق",
+      title: "خطة النشاط محفوظة وتنتظر التطبيق",
       detail: input.admissionAllowed
-        ? "طبّق خطة النشاط حتى تظهر وحدات المصنع المناسبة تلقائياً."
+        ? "طبّق خطة النشاط حتى تظهر خدمات المؤسسة المناسبة تلقائياً."
         : "يبقى القالب محفوظاً الآن، وسيصبح تطبيقه متاحاً بعد اكتمال بوابة البيانات الحقيقية.",
       actionPath: input.admissionAllowed ? "/setup/template" : null,
       actionLabel: input.admissionAllowed ? "مراجعة خطة النشاط" : null,
@@ -229,42 +265,44 @@ function buildGuidance(input: {
     });
   }
 
-  if (!input.storageReady) {
-    guidance.push({
-      code: "CAPTURE_STORAGE_PENDING",
-      priority: "critical",
-      title: "تصوير الموقع ظاهر لكنه ينتظر تخزين HRB الآمن",
-      detail: "لن تطلب المنصة من العميل رفع صور حقيقية قبل جاهزية التخزين المعتمد؛ تظهر له الخطوات المطلوبة دون فقدان مسار الإعداد.",
-      actionPath: null,
-      actionLabel: null,
-    });
-  } else if (input.capturePercent == null) {
-    guidance.push({
-      code: "START_SMART_CAPTURE",
-      priority: "high",
-      title: "ابدأ تصوير المصنع والمستودع",
-      detail: "التصوير الموجّه يتابع الواجهة وخط الإنتاج والمواد الخام والمنتج النهائي والسلامة والكاميرات حتى تصل التغطية المطلوبة إلى 100%.",
-      actionPath: "/smart-capture",
-      actionLabel: "بدء التصوير الذكي",
-    });
-  } else if (input.capturePercent < 100) {
-    guidance.push({
-      code: "CONTINUE_SMART_CAPTURE",
-      priority: "high",
-      title: `أكمل جولة التصوير — ${Math.round(input.capturePercent)}%`,
-      detail: "HRB يحتفظ بنسبة الاكتمال ويعيد توجيه العميل إلى الأجزاء الناقصة بدلاً من الاكتفاء بصورة واحدة.",
-      actionPath: "/smart-capture",
-      actionLabel: "متابعة التصوير",
-    });
-  } else if (input.captureStatus !== "COMPLETED" && !input.visionReady) {
-    guidance.push({
-      code: "VISION_PENDING",
-      priority: "normal",
-      title: "اكتمل التصوير وتنتظر مرحلة التحليل الذكي",
-      detail: "الصور مكتملة، وسيعمل تحليل الموقع بعد جاهزية محرك الرؤية المعتمد لهذه المؤسسة.",
-      actionPath: "/smart-capture",
-      actionLabel: "فتح نتيجة التصوير",
-    });
+  if (smartCaptureRelevant(input.templateId)) {
+    if (!input.storageReady) {
+      guidance.push({
+        code: "CAPTURE_STORAGE_PENDING",
+        priority: "critical",
+        title: "المسح الذكي ينتظر تخزين HRB الآمن",
+        detail: "لن تطلب المنصة صوراً حقيقية قبل جاهزية التخزين المعتمد؛ تبقى الخدمة غير معروضة كخدمة مكتملة حتى تتحقق الجاهزية.",
+        actionPath: null,
+        actionLabel: null,
+      });
+    } else if (input.capturePercent == null) {
+      guidance.push({
+        code: "START_SMART_CAPTURE",
+        priority: "high",
+        title: "ابدأ المسح الذكي لموقع المؤسسة",
+        detail: "تظهر هذه الخطوة لأن نشاط المؤسسة يستفيد من توثيق الموقع. لا تُعتبر النتيجة مكتملة قبل اكتمال التغطية والتحليل المعتمد.",
+        actionPath: "/smart-capture",
+        actionLabel: "بدء المسح الذكي",
+      });
+    } else if (input.capturePercent < 100) {
+      guidance.push({
+        code: "CONTINUE_SMART_CAPTURE",
+        priority: "high",
+        title: `أكمل جولة الموقع — ${Math.round(input.capturePercent)}%`,
+        detail: "HRB يحتفظ بنسبة الاكتمال ويعيد توجيه المستخدم إلى الأجزاء الناقصة بدلاً من ادعاء نتيجة كاملة.",
+        actionPath: "/smart-capture",
+        actionLabel: "متابعة المسح",
+      });
+    } else if (input.captureStatus !== "COMPLETED" && !input.visionReady) {
+      guidance.push({
+        code: "VISION_PENDING",
+        priority: "normal",
+        title: "اكتمل الجمع وتنتظر مرحلة التحليل",
+        detail: "لن تعرض HRB نتيجة تحليل قبل جاهزية محرك الرؤية المعتمد لهذه المؤسسة.",
+        actionPath: "/smart-capture",
+        actionLabel: "فتح حالة المسح",
+      });
+    }
   }
 
   if (!input.aiConsent) {
@@ -288,25 +326,26 @@ function buildGuidance(input: {
   }
 
   const incomplete = input.setupSteps.filter((step) => step.state !== "READY" && step.state !== "RECONCILED");
-  if (input.admissionAllowed && input.templateId === "FACTORY" && incomplete.length > 0) {
+  if (input.admissionAllowed && input.templateId && incomplete.length > 0) {
     guidance.push({
-      code: "FACTORY_SETUP_PROGRESS",
+      code: "ACTIVITY_SETUP_PROGRESS",
       priority: "normal",
-      title: "تابع تجهيز المصنع خطوة بخطوة",
+      title: "تابع تجهيز نشاط المؤسسة",
       detail: `تبقى ${incomplete.length} خطوات إعداد تحتاج متابعة؛ HRB يعرضها وفق حالة المؤسسة ولا يفترض بيانات غير موجودة.`,
       actionPath: "/tasks",
-      actionLabel: "فتح مهام المصنع",
+      actionLabel: "فتح مهام الإعداد",
     });
   }
 
   if (guidance.length === 0) {
+    const entry = operationEntry(input.templateId);
     guidance.push({
       code: "READY_FOR_OPERATIONS",
       priority: "normal",
       title: "المؤسسة جاهزة للانتقال إلى التشغيل",
-      detail: "ابدأ بإدخال المواد الخام والمخزون وخطة الإنتاج ثم اربط مصادر البيانات التي تحتاجها فقط.",
-      actionPath: input.templateId === "FACTORY" ? "/sectors/manufacturing" : "/inventory",
-      actionLabel: "فتح التشغيل",
+      detail: "ابدأ من خدمة النشاط الأساسية، ثم اربط فقط المصادر التي تحتاجها المؤسسة. لا يعرض HRB خدمة غير مرتبطة بنشاطك.",
+      actionPath: entry.path,
+      actionLabel: entry.label,
     });
   }
 
@@ -414,7 +453,7 @@ export const tenantAdvisorRouter = router({
       if (!businessScope(input.message)) {
         return {
           status: "OUT_OF_SCOPE" as const,
-          response: "هذه الدردشة مخصصة لتشغيل مؤسستك واستخدام HRB فقط. اسألني عن المصنع، الإنتاج، المخزون، المشتريات، المحاسبة، الموظفين، التصوير، الكاميرات، السلامة، المبيعات أو إجراءات التهيئة.",
+          response: "هذه الدردشة مخصصة لتشغيل مؤسستك واستخدام HRB فقط. اسألني عن نشاطك، العمليات اليومية، العملاء، المخزون، المالية، الفريق، الربط أو خطوات التهيئة الظاهرة لحسابك.",
           correlationId: null,
           provider: null,
         };
@@ -439,7 +478,7 @@ export const tenantAdvisorRouter = router({
             : !providerReady
               ? "قناة الذكاء الخارجي غير جاهزة حالياً؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي."
               : "المعالجة الخارجية غير مفعلة لهذا المستخدم؛ لذلك لم يُرسل سؤالك إلى أي مزود خارجي.",
-          "للتنفيذ الآن افتح الوحدة المطلوبة مباشرة من القائمة: المخزون، التصنيع، المحاسبة، الموظفون، الكاميرات أو التصوير الذكي. لا تحتاج للعودة إلى اختبار القالب.",
+          "للتنفيذ الآن استخدم الخدمات الظاهرة في واجهة مؤسستك؛ HRB يخفي الخدمات غير المرتبطة بالنشاط أو غير المتاحة لحسابك.",
         ].join("\n");
         return {
           status: "LOCAL_READY" as const,
@@ -480,11 +519,11 @@ export const tenantAdvisorRouter = router({
             role: "system",
             content: [
               `أنت المستشار التشغيلي الداخلي لمؤسسة "${context.tenant.name}" داخل منصة HRB.`,
-              "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام HRB: المصنع والإنتاج والمخزون والمشتريات والمحاسبة والموظفين والعملاء والمبيعات والتسويق التشغيلي والمواقع والتصوير والكاميرات والسلامة والتكاملات.",
+              "مهمتك الوحيدة مساعدة المستخدم في تشغيل مؤسسته واستخدام خدمات HRB المفعلة لنشاطها. لا تقترح قطاعاً أو خدمة لا يثبت السياق أنها تخص المؤسسة.",
               "لا تتحول إلى دردشة عامة. إذا طُلب موضوع خارج أعمال المؤسسة أو HRB فارفضه بجملة قصيرة واطلب سؤالاً تشغيلياً.",
               "لا تخترع بيانات المؤسسة أو الأرقام أو حالة ربط لم يثبتها السياق. اكتب «غير متحقق» عندما لا توجد معلومة مؤكدة.",
               "لا تطلب كلمات مرور أو رموز OTP أو مفاتيح سرية. لا تنفذ أثراً خارجياً أو دفعاً أو إرسالاً أو نشراً.",
-              "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة، ثم ما يلزم بعدها. إذا كانت معلومة ناقصة فاطلب أقل معلومة لازمة فقط.",
+              "قدّم إجابة عربية عملية قصيرة تبدأ بالخطوة التالية الأكثر فائدة. لا تصف خدمة بأنها جاهزة أو متصلة إلا إذا أثبت السياق ذلك، وإذا احتاجت ربطاً وجّه المستخدم إلى مركز الربط بدلاً من صفحة فارغة.",
               "حقائق تشغيلية من قاعدة البيانات بحسب صلاحياتك (UNAVAILABLE تعني غير متحقق): " + JSON.stringify(operationalFacts),
               `حالة المؤسسة: القالب=${templateId}، حالة القالب=${templateState}، اكتمال التصوير=${capturePercent}، خطوات الإعداد=${steps || "لا توجد خطوات مسجلة"}.`,
             ].join("\n"),

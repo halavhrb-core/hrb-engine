@@ -26,7 +26,11 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(landing).not.toContain("القطاعات المدعومة");
     expect(landing).not.toContain("/sectors/logistics");
     expect(landing).not.toContain("وكيل المزارع");
-    expect(landing).toContain("بعد الدخول تُبنى الواجهة من الحزمة المفعلة");
+    expect(landing).toContain("منصة HRB لإدارة الأعمال");
+    expect(landing).toContain("سجّل بيانات مؤسستك أولاً، اختر نشاطك");
+    for (const hidden of ["سوبرماركت", "مصنع", "لوجستيات", "مزرعة"]) {
+      expect(landing).not.toContain(hidden);
+    }
   });
 
   it("renders only tenant-enabled services instead of advertising unavailable ones", () => {
@@ -57,10 +61,9 @@ describe("smart capture platform surface and tenant service isolation", () => {
 
   it("locks an established tenant to its registered activity and prevents silent service expansion", () => {
     expect(templateSetup).toContain("visibleTemplates");
-    expect(templateSetup).toContain("configuredTemplateId");
-    expect(templateSetup).toContain("advancedOptions");
-    expect(templateSetup).toContain("visibleAutoSuggestions");
-    expect(templateSetup).toContain("visibleSteps");
+    expect(templateSetup).toContain("configuredBusinessActivityId");
+    expect(templateSetup).toContain("disabled={Boolean(configuredBusinessActivityId)}");
+    expect(templateSetup).toContain("اعتماد النشاط وإظهار خدماتي");
     expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
     expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
     expect(templateRouter).toContain("const enabledModules = normalizeEnabledModules(proposedModules)");

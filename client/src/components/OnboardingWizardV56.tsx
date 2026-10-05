@@ -314,9 +314,9 @@ export default function OnboardingWizardV56() {
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-semibold text-emerald-700">قبول البيانات نشط</p>
-              <h1 className="text-2xl font-bold text-slate-950">تسجيل بيانات المالك والمنشأة</h1>
-              <p className="mt-1 text-sm leading-6 text-slate-500">الحفظ يتم على الخادم ومقيد بالمؤسسة والمستخدم. لا يعتمد هذا المسار على localStorage أو tenantId قادم من النموذج.</p>
+              <p className="text-xs font-semibold text-emerald-700">الخطوة 1 من 2</p>
+              <h1 className="text-2xl font-bold text-slate-950">بيانات المؤسسة</h1>
+              <p className="mt-1 text-sm leading-6 text-slate-500">ابدأ ببيانات المنشأة الأساسية. بعد اعتمادها تختار نشاطك، ثم تعرض HRB الخدمات المناسبة لذلك النشاط فقط.</p>
             </div>
             <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
               ينتهي القبول: {admissionQuery.data?.expiresAt ? new Date(admissionQuery.data.expiresAt).toLocaleString("ar-SA") : "—"}
@@ -387,6 +387,17 @@ export default function OnboardingWizardV56() {
             {saveError && (
               <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{saveError}</div>
             )}
+
+            {sectionKey === "business_profile" && submittedAt ? (
+              <div className="mt-5 rounded-2xl border border-blue-200 bg-blue-50 p-4">
+                <p className="text-xs font-bold text-blue-700">الخطوة 2 من 2</p>
+                <h3 className="mt-1 font-black text-blue-950">اختر نشاط مؤسستك</h3>
+                <p className="mt-1 text-sm leading-6 text-blue-800">بعد اختيار النشاط ستظهر لك خدمات HRB المناسبة له فقط. ويمكنك استكمال بقية بيانات المؤسسة لاحقًا من الإعدادات.</p>
+                <button type="button" onClick={() => navigate("/setup/template")} className="mt-4 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-bold text-white">
+                  اختيار النشاط <ArrowLeft className="h-4 w-4" />
+                </button>
+              </div>
+            ) : null}
 
             <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
               <button

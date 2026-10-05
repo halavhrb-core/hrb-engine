@@ -15,6 +15,7 @@ import { trpc } from "@/lib/trpc";
 import InstallAppButton from "@/components/InstallAppButton";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import {
+  businessActivityDashboardActionPaths,
   businessActivityLabelAr,
   businessActivityPresentationModules,
   isBusinessActivityId,
@@ -157,6 +158,10 @@ export default function AdminDashboard() {
     () => new Set<ModuleCode>(templateId ? businessActivityPresentationModules(templateId) : []),
     [templateId],
   );
+  const visibleActionPaths = useMemo(
+    () => new Set(templateId ? businessActivityDashboardActionPaths(templateId) : []),
+    [templateId],
+  );
 
   const groups = useMemo(() => {
     if (isPlatformOwner) return PLATFORM_ACTIONS;
@@ -165,13 +170,14 @@ export default function AdminDashboard() {
       .map(group => ({
         ...group,
         choices: group.choices.filter(choice =>
-          (!choice.requiredModule || (enabled.has(choice.requiredModule) && visibleActivityModules.has(choice.requiredModule)))
+          visibleActionPaths.has(choice.path)
+          && (!choice.requiredModule || (enabled.has(choice.requiredModule) && visibleActivityModules.has(choice.requiredModule)))
           && (!choice.requiredPermission || permissions.has("*") || permissions.has(choice.requiredPermission)),
         ),
       }))
       .filter(group => group.choices.length > 0)
       .slice(0, 5);
-  }, [enabled, isPlatformOwner, permissions, visibleActivityModules]);
+  }, [enabled, isPlatformOwner, permissions, visibleActionPaths, visibleActivityModules]);
 
   if (access.isLoading) return <Loading />;
 

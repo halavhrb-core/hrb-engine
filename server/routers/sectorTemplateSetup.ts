@@ -211,7 +211,7 @@ export const sectorTemplateSetupRouter = router({
    * HRB derives an internal capability profile from the submitted business profile,
    * applies the unified core, and enables only evidence-based add-ons.
    */
-  autoConfigureFromProfile: admittedEnterpriseProcedure("settings", "settings").mutation(async ({ ctx }) => {
+  autoConfigureFromProfile: tenantProcedure.mutation(async ({ ctx }) => {
     const actor = requireTenantAdmin(ctx);
     const db = await dbOrThrow();
 

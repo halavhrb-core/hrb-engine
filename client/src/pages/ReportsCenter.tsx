@@ -1,6 +1,6 @@
 /**
  * ReportsCenter — محرك تقارير موحد
- * تقارير على مستوى: مشترك، فرع، قطاع، فترة زمنية
+ * تقارير على مستوى: مؤسسة، فرع، خدمة، فترة زمنية
  * يشمل المالي والتشغيلي والإداري مع Drill-down
  */
 import { useState } from "react";
@@ -21,7 +21,7 @@ const REPORT_TYPES: { value: ReportType; label: string; icon: React.ElementType;
   { value: "operational", label: "التقرير التشغيلي", icon: Activity, description: "المهام والتنبيهات ومؤشرات التشغيل العامة", requiredModule: "dashboard" },
   { value: "hr", label: "تقرير الموارد البشرية", icon: Users, description: "الموظفون، الحضور، الإجازات، الرواتب", requiredModule: "hr" },
   { value: "inventory", label: "تقرير المخزون", icon: Package, description: "الأصناف، الحركات، القيمة، النقص", requiredModule: "inventory" },
-  { value: "logistics", label: "تقرير اللوجستيات", icon: Truck, description: "الشحنات، الرحلات، التسليم والتكاليف", requiredModule: "logistics" },
+  { value: "logistics", label: "تقرير النقل والتوصيل", icon: Truck, description: "الشحنات، الرحلات، التسليم والتكاليف", requiredModule: "logistics" },
 ];
 
 export default function ReportsCenter() {

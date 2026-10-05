@@ -180,24 +180,10 @@ const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
-  UI CONSOLIDATION — the sector hub and its eight sector landings.
-
-  SectorHub.tsx is 221 lines and appeared in nine branches, always identical,
-  and never once in a route table. It is the "sector cards" screen: twelve
-  gradient sector tiles plus a command-centre tile, the screen the owner
-  described from a recorded walkthrough and could not find afterwards. It was
-  never lost; it was never addressable.
-
-  Three faults were repaired on adoption, none of them cosmetic:
-    - it imported useLocation from wouter, which this project does not use;
-    - nine of its twelve destinations pointed at paths no route defines
-      (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
-      /sectors/crm, /sectors/monitoring, /sectors/integrations,
-      /sectors/maintenance) and would have landed on the catch-all;
-    - every tile rendered a hardcoded "نشط" badge regardless of whether the
-      tenant had the module, so the screen asserted an entitlement it had not
-      checked. Tiles are now gated on modules.current and report their true
-      state.
+  Sector landing pages are retained as guarded deep links for the capabilities
+  they serve. The old SectorHub component is preserved in source for audit and
+  recovery, but it is no longer a customer entry surface: /hub redirects to the
+  unified, activity-scoped dashboard so there is only one post-login journey.
 */
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
@@ -560,13 +546,7 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="workspace" element={<UnifiedWorkspace />} />
             <Route path="tasks" element={<TaskCenter />} />
-            {/*
-              The sector hub. Gated on `dashboard` rather than a sector module
-              because it is the chooser, not a sector: it renders each tile
-              against modules.current and marks the ones this tenant does not
-              hold as unavailable, so it must be reachable by anyone who can see
-              a dashboard at all.
-            */}
+            {/* Legacy hub address: keep bookmarks valid without reintroducing a second customer catalogue. */}
             <Route path="hub" element={<Navigate to="/" replace />} />
             <Route path="modules" element={<ModulesOverview />} />
             <Route path="smart-capture" element={<SmartCapturePage />} />

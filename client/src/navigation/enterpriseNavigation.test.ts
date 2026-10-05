@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
 import {
   BUSINESS_ACTIVITY_IDS,
+  businessActivityDashboardActionPaths,
   businessActivityPrimaryEntry,
   businessActivityPresentationModules,
 } from "@shared/business-activities";
@@ -32,7 +33,9 @@ describe("enterprise navigation", () => {
   it("keeps each activity presentation deduplicated and its primary action reachable", () => {
     for (const activity of BUSINESS_ACTIVITY_IDS) {
       const modules = businessActivityPresentationModules(activity);
+      const dashboardActions = businessActivityDashboardActionPaths(activity);
       expect(new Set(modules).size).toBe(modules.length);
+      expect(new Set(dashboardActions).size).toBe(dashboardActions.length);
 
       const groups = buildEnterpriseNavigation({
         enabledModules: MODULE_CODES,

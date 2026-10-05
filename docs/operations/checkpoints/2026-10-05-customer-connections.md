@@ -4,6 +4,7 @@ Authorization: user requested repair, testing and production publication of visi
 
 ## Implemented
 
+- Explicit global route allow-list includes the catalog; owner access and tenant-admin rejection have regression coverage.
 - Platform-owner catalog at /admin/integrations and discoverable link under institutions/services; tenant center stays at /integrations behind tenant RBAC.
 - Salla, Zid, Telegram and social catalog entries; customer metadata persists to existing tenant-qualified integration_registry JSONB.
 - Encrypted customer-held credentials and bounded read-only official identity probes for Salla, Zid, Telegram and WhatsApp. Admission approval and tenant admin permissions precede external calls. No credential is returned by list/setup or audit.

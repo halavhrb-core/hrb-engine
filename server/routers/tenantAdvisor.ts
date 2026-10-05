@@ -16,6 +16,10 @@ import {
 import { assertExternalTextAllowed } from "../_core/privacyGate";
 import { getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { router, tenantProcedure } from "../_core/trpc";
+import {
+  businessActivityLabelAr,
+  isBusinessActivityId,
+} from "../../shared/business-activities";
 
 const historyMessage = z.object({
   role: z.enum(["user", "assistant"]),
@@ -183,19 +187,9 @@ async function tenantContext(tenantId: string) {
 }
 
 function activityLabel(templateId: string | null): string {
-  const labels: Record<string, string> = {
-    SUPERMARKET_GROCERY: "تجارة التجزئة والمواد الغذائية",
-    SPARE_PARTS: "قطع الغيار",
-    RESTAURANT_BUFFET: "المطاعم والضيافة",
-    WORKSHOP: "الورش والصيانة",
-    LOGISTICS: "النقل واللوجستيات",
-    GENERAL_TRADING: "التجارة العامة",
-    SERVICES_OFFICE: "الخدمات المكتبية",
-    FACTORY: "التصنيع",
-    FARM_AGRICULTURE: "الزراعة",
-    MULTI_BRANCH_COMPANY: "شركة متعددة الفروع",
-  };
-  return templateId ? labels[templateId] ?? "نشاط المؤسسة" : "غير محدد";
+  return isBusinessActivityId(templateId)
+    ? businessActivityLabelAr(templateId)
+    : "نشاط المؤسسة";
 }
 
 function operationEntry(templateId: string | null): { path: string; label: string } {

@@ -82,16 +82,19 @@ describe("sector template setup engine", () => {
     expect(findSeedDataStatements(migration)).toEqual([]);
   });
 
-  it("wires an RTL mobile-first progressive-disclosure route through settings RBAC", () => {
+  it("wires a simple RTL activity-selection route through settings RBAC without exposing technical setup internals", () => {
     expect(app).toContain('const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));');
     expect(app).toContain('<Route path="setup/template" element={<SectorTemplateSetupPage />} />');
     expect(rbac).toContain('"/setup/template": "settings"');
     expect(ui).toContain('dir="rtl"');
-    expect(ui).toContain("إظهار الخيارات المتقدمة");
-    expect(ui).toContain("حفظ خطة الإعداد");
-    expect(ui).toContain("مراجعة الاستثناءات");
-    expect(ui).toContain("اكتشاف المصادر");
-    expect(ui).toContain("لا تُفعَّل وحدات أو اتصال خارجي تلقائياً");
-    expect(ui).toContain("لا توجد أعداد افتراضية أو مؤشرات نجاح بدون لقطة وتسوية");
+    expect(ui).toContain("ما هو نشاط مؤسستك؟");
+    expect(ui).toContain("اعتماد النشاط وإظهار خدماتي");
+    expect(ui).toContain("configuredBusinessActivityId");
+    expect(ui).toContain("visibleTemplates");
+    expect(ui).toContain("saveDraft.mutateAsync");
+    expect(ui).toContain("applyDraft.mutateAsync");
+    expect(ui).toContain("لا تُظهر هذه الاختيارات خدمات إضافية");
+    expect(ui).not.toContain("إظهار الخيارات المتقدمة");
+    expect(ui).not.toContain("اكتشاف المصادر");
   });
 });

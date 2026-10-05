@@ -18,6 +18,8 @@ import { getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter"
 import { router, tenantProcedure } from "../_core/trpc";
 import {
   businessActivityLabelAr,
+  businessActivityPrimaryEntry,
+  businessActivityUsesSmartCapture,
   isBusinessActivityId,
 } from "../../shared/business-activities";
 
@@ -193,39 +195,15 @@ function activityLabel(templateId: string | null): string {
 }
 
 function operationEntry(templateId: string | null): { path: string; label: string } {
-  switch (templateId) {
-    case "SUPERMARKET_GROCERY":
-    case "RESTAURANT_BUFFET":
-      return { path: "/retail", label: "فتح تشغيل النشاط" };
-    case "SPARE_PARTS":
-      return { path: "/inventory/spare-parts", label: "فتح المخزون" };
-    case "WORKSHOP":
-      return { path: "/sectors/maintenance", label: "فتح الصيانة" };
-    case "LOGISTICS":
-      return { path: "/logistics/shipments", label: "فتح التشغيل اللوجستي" };
-    case "GENERAL_TRADING":
-    case "SERVICES_OFFICE":
-      return { path: "/crm", label: "فتح أعمال العملاء" };
-    case "FACTORY":
-      return { path: "/sectors/manufacturing", label: "فتح الإنتاج" };
-    case "FARM_AGRICULTURE":
-      return { path: "/sectors/agriculture", label: "فتح تشغيل الزراعة" };
-    case "MULTI_BRANCH_COMPANY":
-      return { path: "/locations", label: "فتح إدارة الفروع" };
-    default:
-      return { path: "/setup/template", label: "اختيار النشاط" };
-  }
+  return isBusinessActivityId(templateId)
+    ? businessActivityPrimaryEntry(templateId)
+    : { path: "/setup/template", label: "اختيار النشاط" };
 }
 
 function smartCaptureRelevant(templateId: string | null): boolean {
-  return new Set([
-    "SUPERMARKET_GROCERY",
-    "RESTAURANT_BUFFET",
-    "WORKSHOP",
-    "FACTORY",
-    "FARM_AGRICULTURE",
-    "MULTI_BRANCH_COMPANY",
-  ]).has(templateId ?? "");
+  return isBusinessActivityId(templateId)
+    ? businessActivityUsesSmartCapture(templateId)
+    : false;
 }
 
 function buildGuidance(input: {

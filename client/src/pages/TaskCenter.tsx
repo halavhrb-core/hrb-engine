@@ -1,7 +1,7 @@
 /**
  * TaskCenter — إدارة موحدة للمهام والعمليات
  *
- * يجمع الآن مهام القطاعات القائمة مع capability_tasks التي يولدها محرك HRB
+ * يجمع الآن مهام الخدمات القائمة مع capability_tasks التي يولدها محرك HRB
  * الديناميكي. لا توجد قائمة مهام موازية: كل حدث آلي يظهر هنا بنفس الفلاتر
  * والمسارات التي يستخدمها المستخدم يومياً.
  */
@@ -52,7 +52,7 @@ type AutomationTask = {
 
 const SECTOR_FILTERS: { value: TaskSector; label: string; icon: ElementType }[] = [
   { value: "all", label: "الكل", icon: Layers },
-  { value: "logistics", label: "اللوجستيات", icon: Truck },
+  { value: "logistics", label: "النقل والتوصيل", icon: Truck },
   { value: "hr", label: "الموارد البشرية", icon: Users },
   { value: "accounting", label: "المحاسبة", icon: BarChart3 },
   { value: "inventory", label: "المخزون", icon: Package },

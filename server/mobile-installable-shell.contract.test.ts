@@ -24,7 +24,8 @@ describe("installable mobile HRB shell", () => {
 
   it("gives tenant users a visible install action and a simple advisor-first journey", () => {
     expect(dashboard).toContain("<InstallAppButton />");
-    expect(dashboard).toContain("اسألي مساعد المؤسسة");
+    expect(dashboard).toContain('title: "وكيل HRB"');
+    expect(dashboard).toContain('path: "/advisor"');
     expect(install).toContain("beforeinstallprompt");
     expect(install).toContain("إضافة إلى الشاشة الرئيسية");
   });

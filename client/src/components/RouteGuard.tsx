@@ -111,9 +111,9 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
           ? "اختر المؤسسة صراحةً من بوابة مالك HRB لإدارة حزمها؛ لم يتم ربط جلسة المالك بأي عميل."
           : activateModule.isError
             ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
-            : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
+            : "هذه الخدمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
         action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode: effectiveModuleCode }) : undefined}
-        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
+        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الخدمة الآن"}
       />
     );
   }

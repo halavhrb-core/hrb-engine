@@ -4,12 +4,15 @@ import { beginCapture } from "./captureStartup";
 import { MODULE_CODES } from "../../../shared/enterprise-modules";
 
 describe("customer operation boundaries", () => {
-  it("keeps factory navigation scoped even when unrelated modules are enabled", () => {
-    const items = workspaceDestinations({ enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", activityTemplate: "FACTORY" });
-    expect(items.some(item => item.id === "manufacturing")).toBe(true);
-    expect(items.some(item => item.id === "hr")).toBe(true);
-    expect(items.some(item => item.id === "monitoring-center")).toBe(true);
-    expect(items.some(item => ["retail", "agriculture", "construction", "nationalities", "platform-tenants", "shipments", "fleet"].includes(item.id))).toBe(false);
+  it("uses explicit enabled services regardless of hidden business classification", () => {
+    const enabled = ["dashboard", "manufacturing", "retail", "monitoring", "inventory"] as const;
+    const classified = workspaceDestinations({ enabledModules: enabled, permissions: ["*"], role: "admin", activityTemplate: "FACTORY" });
+    const unclassified = workspaceDestinations({ enabledModules: enabled, permissions: ["*"], role: "admin" });
+    expect(classified.map(item => item.path)).toEqual(unclassified.map(item => item.path));
+    expect(classified.some(item => item.id === "manufacturing")).toBe(true);
+    expect(classified.some(item => item.id === "retail")).toBe(true);
+    expect(classified.some(item => item.id === "monitoring-center")).toBe(true);
+    expect(classified.some(item => item.platformOwnerOnly)).toBe(false);
   });
   it("does not expose global control links to a tenant administrator", () => {
     const items = workspaceDestinations({ enabledModules: MODULE_CODES, permissions: ["*"], role: "admin", isPlatformOwner: false });

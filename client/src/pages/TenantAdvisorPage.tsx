@@ -2,9 +2,8 @@ import { FormEvent, useMemo, useState } from "react";
 import {
   ArrowLeft,
   Bot,
-  Camera,
   CheckCircle2,
-  Factory,
+  Building2,
   Loader2,
   LockKeyhole,
   MessageSquareText,
@@ -58,30 +57,21 @@ export default function TenantAdvisorPage() {
     if (!status.data) return [];
     return [
       {
-        label: "هوية المؤسسة",
+        label: "المؤسسة",
         ready: status.data.tenant.active,
-        detail: status.data.tenant.active ? "الحساب نشط" : "الحساب غير نشط",
+        detail: status.data.tenant.active ? "الحساب جاهز للاستخدام" : "يحتاج إكمال التفعيل",
       },
       {
-        label: "بوابة البيانات",
+        label: "البيانات المطلوبة",
         ready: status.data.admission.allowed,
-        detail: status.data.admission.allowed ? "مفتوحة" : "تحتاج إكمال التفعيل",
+        detail: status.data.admission.allowed ? "يمكن متابعة خدمات المؤسسة" : "تحتاج إكمال بيانات التفعيل",
       },
       {
-        label: "التصوير الذكي",
-        ready: status.data.capture.startAllowed,
-        detail: status.data.capture.latest
-          ? `${Math.round(status.data.capture.latest.completionPercent)}% مكتمل`
-          : status.data.capture.storageConfigured
-            ? "جاهز للبدء"
-            : "ينتظر التخزين الآمن",
-      },
-      {
-        label: "المستشار التشغيلي",
+        label: "وكيل HRB",
         ready: true,
         detail: status.data.ai.canUseAdvisor
-          ? "ذكاء HRB الخارجي جاهز"
-          : "الوضع التشغيلي الداخلي جاهز — دون إرسال خارجي",
+          ? "جاهز لتنفيذ التوجيهات المدعومة"
+          : "جاهز داخل خدمات HRB المتاحة للحساب",
       },
     ];
   }, [status.data]);
@@ -184,9 +174,9 @@ export default function TenantAdvisorPage() {
         <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
           <div className="space-y-4">
             <div>
-              <h2 className="text-xl font-black text-slate-950">ما الذي يحتاجه العميل الآن؟</h2>
+              <h2 className="text-xl font-black text-slate-950">ما الذي تحتاجه مؤسستك الآن؟</h2>
               <p className="mt-1 text-sm text-slate-600">
-                تتغير هذه القائمة تلقائياً حسب حالة المؤسسة الفعلية.
+                يعرض وكيل HRB الخطوات القابلة للتنفيذ فعلياً حسب حالة مؤسستك.
               </p>
             </div>
 
@@ -199,7 +189,7 @@ export default function TenantAdvisorPage() {
                   {item.priority === "critical" ? (
                     <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                   ) : item.code.includes("CAPTURE") || item.code.includes("VISION") ? (
-                    <Camera className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+                    <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
                   ) : (
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
                   )}
@@ -221,27 +211,7 @@ export default function TenantAdvisorPage() {
               </article>
             ))}
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                onClick={() => navigate("/smart-capture")}
-                className="rounded-2xl border border-blue-200 bg-blue-50 p-4 text-right"
-              >
-                <Camera className="h-5 w-5 text-blue-700" />
-                <p className="mt-2 font-black text-blue-950">تصوير الموقع الذكي</p>
-                <p className="mt-1 text-xs leading-5 text-blue-800">جولة موجهة حتى اكتمال تغطية الموقع.</p>
-              </button>
-              <button
-                type="button"
-                onClick={() => navigate("/setup/template")}
-                className="rounded-2xl border border-slate-200 bg-white p-4 text-right"
-              >
-                <Factory className="h-5 w-5 text-slate-700" />
-                <p className="mt-2 font-black text-slate-950">تهيئة نشاط المصنع</p>
-                <p className="mt-1 text-xs leading-5 text-slate-600">الإنتاج والمخزون والمشتريات والمحاسبة.</p>
-              </button>
-            </div>
-          </div>
+       </div>
 
           <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
             <header className="border-b border-slate-200 p-5">
@@ -265,7 +235,7 @@ export default function TenantAdvisorPage() {
                     <MessageSquareText className="mx-auto h-10 w-10 text-slate-300" />
                     <p className="mt-4 font-black text-slate-800">ابدأ بسؤال عملي</p>
                     <p className="mt-2 text-sm leading-6 text-slate-500">
-                      مثال: ما أول بيانات أحتاجها لبدء تشغيل مصنع البخور؟ أو ما الذي بقي في جولة التصوير؟
+                      مثال: ما أول خطوة أحتاجها اليوم؟ أو ما الخدمة المناسبة لمؤسستي الآن؟
                     </p>
                   </div>
                 </div>
@@ -317,7 +287,7 @@ export default function TenantAdvisorPage() {
                   onTranscript={(text) => setDraft(text)}
                 />
                 <p className="mt-2 text-xs leading-5 text-slate-500">
-                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعيه ثم اضغطي إرسال.
+                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعه ثم اضغط إرسال.
                 </p>
               </div>
 

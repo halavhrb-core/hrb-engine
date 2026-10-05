@@ -19,7 +19,7 @@ const capabilities = [
   {
     icon: Boxes,
     title: "الأصناف والمخزون",
-    description: "إدارة أصناف التجزئة ومراجعة الرصيد الذي تعتمد عليه نقطة البيع عند تثبيت العملية.",
+    description: "إدارة الأصناف ومراجعة الرصيد الذي تعتمد عليه نقطة البيع عند تثبيت العملية.",
     href: "/retail/products",
     action: "عرض الأصناف",
   },
@@ -38,10 +38,10 @@ export default function RetailDashboard() {
       <section className="mx-auto max-w-6xl">
         <header className="overflow-hidden rounded-3xl bg-emerald-950 p-6 text-white md:flex md:items-center md:justify-between">
           <div>
-            <p className="text-xs font-bold text-emerald-200">HRB Retail</p>
+            <p className="text-xs font-bold text-emerald-200">HRB للمبيعات</p>
             <h1 className="mt-1 flex items-center gap-2 text-2xl font-black md:text-3xl">
               <ShoppingCart className="h-7 w-7" />
-              تشغيل التجزئة من أي جهاز
+              المبيعات ونقطة البيع من أي جهاز
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-7 text-emerald-100">
               البيع، الباركود، السلة، شاشة العميل وحركة المخزون تعمل ضمن نفس مسار HRB الموثق. لا يحتاج تعطل جهاز نقطة البيع إلى إيقاف تسجيل المبيعات.

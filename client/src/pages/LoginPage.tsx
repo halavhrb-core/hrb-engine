@@ -317,7 +317,7 @@ function Signup({ googleReady, microsoftReady, microsoftLoginUrl }: SignupProps)
       });
       const body = await res.json().catch(() => null);
       if (res.ok && body?.success) {
-        window.location.assign(body.redirectTo ?? "/subscriber");
+        window.location.assign(body.redirectTo ?? "/");
         return;
       }
       if (body?.error === "INVALID_OR_EXPIRED_CODE") {

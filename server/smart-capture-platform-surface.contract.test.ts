@@ -10,7 +10,7 @@ const root = process.cwd();
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const hub = readFileSync(resolve(root, "client/src/pages/SectorHub.tsx"), "utf8");
 const capture = readFileSync(resolve(root, "client/src/pages/SmartCapturePage.tsx"), "utf8");
-const templateSetup = readFileSync(resolve(root, "client/src/pages/SectorTemplateSetupPage.tsx"), "utf8");
+const customerOnboarding = readFileSync(resolve(root, "client/src/components/OnboardingWizardV56.tsx"), "utf8");
 const templateRouter = readFileSync(resolve(root, "server/routers/sectorTemplateSetup.ts"), "utf8");
 const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const owner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
@@ -21,12 +21,22 @@ const roles = readFileSync(resolve(root, "client/src/pages/admin/Roles.tsx"), "u
 const onboarding = readFileSync(resolve(root, "server/routers/businessOnboarding.ts"), "utf8");
 
 describe("smart capture platform surface and tenant service isolation", () => {
-  it("keeps sector catalogs off the public landing page", () => {
+  it("keeps sector catalogs and activity selection off the public landing page", () => {
     expect(landing).not.toContain("GuestAgentGuide");
     expect(landing).not.toContain("القطاعات المدعومة");
     expect(landing).not.toContain("/sectors/logistics");
     expect(landing).not.toContain("وكيل المزارع");
-    expect(landing).toContain("بعد الدخول تُبنى الواجهة من الحزمة المفعلة");
+    expect(landing).toContain("منصة HRB لإدارة الأعمال");
+    expect(landing).toContain("لماذا HRB؟");
+    expect(landing).toContain("الخدمات العامة");
+    expect(landing).toContain("الثقة والأمان");
+    expect(landing).toContain("كيف تعمل المنصة؟");
+    expect(landing).toContain('navigate("/login?mode=signup")');
+    expect(landing).not.toContain("اختر نشاط مؤسستك");
+    expect(landing).not.toContain("ماذا تريد أن تنجز؟");
+    for (const hidden of ["سوبرماركت", "مصنع", "لوجستيات", "مزرعة"]) {
+      expect(landing).not.toContain(hidden);
+    }
   });
 
   it("renders only tenant-enabled services instead of advertising unavailable ones", () => {
@@ -38,14 +48,10 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(hub).not.toContain('path: "/admin/platform"');
   });
 
-  it("keeps factory scope free of unrelated agriculture, logistics and retail modules", () => {
-    const factory = scopedActivityModules(MODULE_CODES, "FACTORY");
-    expect(factory).toContain("dashboard");
-    expect(factory).toContain("manufacturing");
-    expect(factory).toContain("monitoring");
-    expect(factory).not.toContain("agriculture");
-    expect(factory).not.toContain("logistics");
-    expect(factory).not.toContain("retail");
+  it("keeps explicit feature flags authoritative over hidden business classification", () => {
+    const enabled = ["dashboard", "manufacturing", "monitoring", "retail"] as const;
+    expect(scopedActivityModules(enabled, "FACTORY")).toEqual(enabled);
+    expect(scopedActivityModules(enabled, "SUPERMARKET_GROCERY")).toEqual(enabled);
   });
 
   it("scopes smart-capture site types to the tenant activity template", () => {
@@ -55,16 +61,17 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(capture).toContain("allowedTargetOptions.map");
   });
 
-  it("locks an established tenant to its registered activity and prevents silent service expansion", () => {
-    expect(templateSetup).toContain("visibleTemplates");
-    expect(templateSetup).toContain("configuredTemplateId");
-    expect(templateSetup).toContain("advancedOptions");
-    expect(templateSetup).toContain("visibleAutoSuggestions");
-    expect(templateSetup).toContain("visibleSteps");
-    expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
-    expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
-    expect(templateRouter).toContain("const enabledModules = normalizeEnabledModules(proposedModules)");
-    expect(templateRouter).not.toContain("normalizeEnabledModules([...existingModules, ...proposedModules])");
+  it("auto-configures unified services from the submitted business profile without sector selection", () => {
+    expect(customerOnboarding).toContain("businessDescription");
+    expect(customerOnboarding).toContain("productsOrServices");
+    expect(customerOnboarding).toContain("autoConfigureFromProfile");
+    expect(customerOnboarding).toContain("دون أن تختار قطاعاً أو قالباً");
+    expect(customerOnboarding).not.toContain('navigate("/setup/template")');
+    expect(app).toContain('<Route path="setup/template" element={<Navigate to="/onboarding" replace />} />');
+    expect(templateRouter).toContain("autoConfigureFromProfile:");
+    expect(templateRouter).toContain("AUTO_BUSINESS_PROFILE");
+    expect(templateRouter).toContain("customerSelectedSector: false");
+    expect(templateRouter).toContain("AUTO_OPERATIONAL_ADDONS");
   });
 
   it("filters shared tenant screens and roles by the services actually enabled for the tenant", () => {

@@ -64,12 +64,12 @@ jobs:
           path: dist/public
       - name: Xcode version
         run: xcodebuild -version
-      - name: Generate deterministic npm lock for review
-        working-directory: native/ios-shell
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Install iOS shell dependencies
+      - name: Install locked iOS shell dependencies
         working-directory: native/ios-shell
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify lockfile is reproducible
+        working-directory: native/ios-shell
+        run: git diff --exit-code -- package-lock.json
       - name: Generate iOS project
         working-directory: native/ios-shell
         run: npm run ios:generate

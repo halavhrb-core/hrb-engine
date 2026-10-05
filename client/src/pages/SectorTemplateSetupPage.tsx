@@ -6,7 +6,7 @@ import { trpc } from "@/lib/trpc";
 type TemplateId = "SUPERMARKET_GROCERY" | "SPARE_PARTS" | "RESTAURANT_BUFFET" | "WORKSHOP" | "LOGISTICS" | "GENERAL_TRADING" | "SERVICES_OFFICE" | "FACTORY" | "FARM_AGRICULTURE" | "MULTI_BRANCH_COMPANY";
 
 type Composition = {
-  templateId: TemplateId;
+  templateId: TemplateId | null;
   businessSize: "MICRO" | "SMALL" | "MEDIUM" | "ENTERPRISE";
   branchModel: "SINGLE" | "MULTI_BRANCH";
   warehouseModel: "NONE" | "SINGLE" | "CENTRAL_AND_BRANCH";
@@ -19,7 +19,7 @@ type Composition = {
 };
 
 const initial: Composition = {
-  templateId: "SUPERMARKET_GROCERY",
+  templateId: null,
   businessSize: "SMALL",
   branchModel: "SINGLE",
   warehouseModel: "SINGLE",
@@ -83,7 +83,9 @@ export default function SectorTemplateSetupPage() {
   );
 
   const selected = useMemo(
-    () => visibleTemplates.find(template => template.id === composition.templateId) ?? visibleTemplates[0],
+    () => composition.templateId
+      ? visibleTemplates.find(template => template.id === composition.templateId) ?? null
+      : null,
     [composition.templateId, visibleTemplates],
   );
 
@@ -95,8 +97,13 @@ export default function SectorTemplateSetupPage() {
 
   const saveAndContinue = async () => {
     setNotice(null);
+    const templateId = composition.templateId;
+    if (!templateId) {
+      setNotice("اختر نشاط مؤسستك أولاً.");
+      return;
+    }
     try {
-      await saveDraft.mutateAsync(composition);
+      await saveDraft.mutateAsync({ ...composition, templateId });
       await applyDraft.mutateAsync();
       await refresh();
       navigate("/", { replace: true });
@@ -219,7 +226,7 @@ export default function SectorTemplateSetupPage() {
               <button
                 type="button"
                 onClick={() => void saveAndContinue()}
-                disabled={saveDraft.isPending || applyDraft.isPending}
+                disabled={!composition.templateId || saveDraft.isPending || applyDraft.isPending}
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white disabled:opacity-60"
               >
                 {saveDraft.isPending || applyDraft.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

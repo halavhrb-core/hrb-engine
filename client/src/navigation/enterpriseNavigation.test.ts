@@ -7,8 +7,9 @@ function pathsFor(
   permissions: readonly string[],
   role = "user",
   isPlatformOwner = false,
+  activityTemplate?: string,
 ) {
-  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner })
+  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate })
     .flatMap(group => group.items)
     .map(item => item.path);
 }
@@ -63,6 +64,28 @@ describe("enterprise navigation", () => {
     expect(paths).toContain("/sectors/agriculture");
     expect(paths).toContain("/projects");
     expect(paths).toContain("/retail");
+  });
+
+  it("shows tenant services only from the selected activity", () => {
+    const all = MODULE_CODES;
+    const supermarket = pathsFor(all, ["*"], "admin", false, "SUPERMARKET_GROCERY");
+    const factory = pathsFor(all, ["*"], "admin", false, "FACTORY");
+    const logistics = pathsFor(all, ["*"], "admin", false, "LOGISTICS");
+
+    expect(supermarket).toContain("/retail");
+    expect(supermarket).toContain("/inventory");
+    expect(supermarket).not.toContain("/sectors/manufacturing");
+    expect(supermarket).not.toContain("/sectors/agriculture");
+    expect(supermarket).not.toContain("/logistics/shipments");
+
+    expect(factory).toContain("/sectors/manufacturing");
+    expect(factory).toContain("/monitoring");
+    expect(factory).not.toContain("/retail");
+    expect(factory).not.toContain("/sectors/agriculture");
+
+    expect(logistics).toContain("/logistics/shipments");
+    expect(logistics).not.toContain("/retail");
+    expect(logistics).not.toContain("/sectors/manufacturing");
   });
 
   it("reserves multi-tenant package management for the platform owner", () => {

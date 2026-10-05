@@ -10,7 +10,7 @@ const root = process.cwd();
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const hub = readFileSync(resolve(root, "client/src/pages/SectorHub.tsx"), "utf8");
 const capture = readFileSync(resolve(root, "client/src/pages/SmartCapturePage.tsx"), "utf8");
-const templateSetup = readFileSync(resolve(root, "client/src/pages/SectorTemplateSetupPage.tsx"), "utf8");
+const customerOnboarding = readFileSync(resolve(root, "client/src/components/OnboardingWizardV56.tsx"), "utf8");
 const templateRouter = readFileSync(resolve(root, "server/routers/sectorTemplateSetup.ts"), "utf8");
 const app = readFileSync(resolve(root, "client/src/App.tsx"), "utf8");
 const owner = readFileSync(resolve(root, "client/src/pages/admin/PlatformOwner.tsx"), "utf8");
@@ -65,15 +65,17 @@ describe("smart capture platform surface and tenant service isolation", () => {
     expect(capture).toContain("allowedTargetOptions.map");
   });
 
-  it("locks an established tenant to its registered activity and prevents silent service expansion", () => {
-    expect(templateSetup).toContain("visibleTemplates");
-    expect(templateSetup).toContain("configuredBusinessActivityId");
-    expect(templateSetup).toContain("disabled={Boolean(configuredBusinessActivityId)}");
-    expect(templateSetup).toContain("اعتماد النشاط وإظهار خدماتي");
-    expect(templateRouter).toContain("TEMPLATE_CHANGE_REQUIRES_PLATFORM_OWNER");
-    expect(templateRouter).toContain("SERVICE_EXPANSION_REQUIRES_PLATFORM_OWNER");
-    expect(templateRouter).toContain("const enabledModules = normalizeEnabledModules(proposedModules)");
-    expect(templateRouter).not.toContain("normalizeEnabledModules([...existingModules, ...proposedModules])");
+  it("auto-configures unified services from the submitted business profile without sector selection", () => {
+    expect(customerOnboarding).toContain("businessDescription");
+    expect(customerOnboarding).toContain("productsOrServices");
+    expect(customerOnboarding).toContain("autoConfigureFromProfile");
+    expect(customerOnboarding).toContain("دون أن تختار قطاعاً أو قالباً");
+    expect(customerOnboarding).not.toContain('navigate("/setup/template")');
+    expect(app).toContain('<Route path="setup/template" element={<Navigate to="/onboarding" replace />} />');
+    expect(templateRouter).toContain("autoConfigureFromProfile:");
+    expect(templateRouter).toContain("AUTO_BUSINESS_PROFILE");
+    expect(templateRouter).toContain("customerSelectedSector: false");
+    expect(templateRouter).toContain("AUTO_OPERATIONAL_ADDONS");
   });
 
   it("filters shared tenant screens and roles by the services actually enabled for the tenant", () => {

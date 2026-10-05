@@ -46,6 +46,12 @@ describe("one-tap role surfaces", () => {
     expect(tenantOwner).toContain("أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس");
   });
 
+  it("does not repeat tenant command destinations", () => {
+    const paths = Array.from(tenantOwner.matchAll(/\{\s*path:\s*"([^"]+)"/g)).map(match => match[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
   it("reuses existing guarded destinations instead of adding a parallel application", () => {
     for (const route of [
       "/retail/pos",

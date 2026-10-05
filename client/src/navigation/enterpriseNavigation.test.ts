@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
-import { buildEnterpriseNavigation } from "./enterpriseNavigation";
+import {
+  BUSINESS_ACTIVITY_IDS,
+  businessActivityPrimaryEntry,
+  businessActivityPresentationModules,
+} from "@shared/business-activities";
+import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 function pathsFor(
   enabledModules: readonly ModuleCode[],
@@ -15,6 +20,48 @@ function pathsFor(
 }
 
 describe("enterprise navigation", () => {
+  it("contains no duplicate navigation ids or destination paths", () => {
+    const items = ENTERPRISE_NAVIGATION.flatMap(group => group.items);
+    const ids = items.map(item => item.id);
+    const paths = items.map(item => item.path);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("keeps each activity presentation deduplicated and its primary action reachable", () => {
+    for (const activity of BUSINESS_ACTIVITY_IDS) {
+      const modules = businessActivityPresentationModules(activity);
+      expect(new Set(modules).size).toBe(modules.length);
+
+      const groups = buildEnterpriseNavigation({
+        enabledModules: MODULE_CODES,
+        permissions: ["*"],
+        role: "admin",
+        isPlatformOwner: false,
+        activityTemplate: activity,
+      });
+      const items = groups.flatMap(group => group.items);
+      const ids = items.map(item => item.id);
+      const paths = items.map(item => item.path);
+
+      expect(new Set(ids).size, `duplicate ids for ${activity}`).toBe(ids.length);
+      expect(new Set(paths).size, `duplicate paths for ${activity}`).toBe(paths.length);
+      expect(paths, `primary action missing for ${activity}`).toContain(
+        businessActivityPrimaryEntry(activity).path,
+      );
+    }
+  });
+
+  it("never re-advertises known non-operational destinations through an activity", () => {
+    for (const activity of BUSINESS_ACTIVITY_IDS) {
+      const paths = pathsFor(MODULE_CODES, ["*"], "admin", false, activity);
+      expect(paths).not.toContain("/logistics/tracking");
+      expect(paths).not.toContain("/insurance");
+      expect(paths).not.toContain("/live");
+    }
+  });
+
   it("keeps factories, farms and stores out of locations", () => {
     const groups = buildEnterpriseNavigation({
       enabledModules: [...CORE_MODULES, "manufacturing", "agriculture", "retail"],

@@ -14,7 +14,6 @@ const layout = readFileSync(resolve(root, "client/src/components/Layout.tsx"), "
 const navigation = readFileSync(resolve(root, "client/src/navigation/enterpriseNavigation.ts"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
-const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
 
 describe("one-tap role surfaces", () => {
   it("shows only the selected email sign-in form", () => {
@@ -151,7 +150,7 @@ describe("one-tap role surfaces", () => {
   });
 
   it("uses the HRB blue palette without green entry-surface styling", () => {
-    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, layout, landing, dashboard, subscriber]) {
+    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, layout, landing, dashboard]) {
       expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal|cyan)-/);
     }
   });

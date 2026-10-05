@@ -20,11 +20,6 @@ import {
   Users,
 } from "lucide-react";
 import type { ModuleCode } from "@shared/enterprise-modules";
-import {
-  businessActivityNavigationItemIds,
-  businessActivityPresentationModules,
-  isBusinessActivityId,
-} from "@shared/business-activities";
 
 export interface NavigationItem {
   id: string;
@@ -122,30 +117,30 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
   },
   {
     id: "sectors",
-    label: "القطاعات التشغيلية المفعلة",
+    label: "خدمات التشغيل",
     icon: Factory,
     items: [
-      { id: "manufacturing", path: "/sectors/manufacturing", label: "التصنيع والمصانع", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
+      { id: "manufacturing", path: "/sectors/manufacturing", label: "الإنتاج", requiredModule: "manufacturing", requiredPermissions: ["manufacturing"] },
       { id: "maintenance", path: "/sectors/maintenance", label: "الصيانة", requiredModule: "maintenance", requiredPermissions: ["maintenance"] },
-      { id: "agriculture", path: "/sectors/agriculture", label: "الزراعة والمزارع", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
-      { id: "construction", path: "/projects", label: "المقاولات والمشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
-      { id: "retail", path: "/retail", label: "المتاجر ونقاط البيع", requiredModule: "retail", requiredPermissions: ["retail"] },
+      { id: "agriculture", path: "/sectors/agriculture", label: "الإنتاج الميداني", requiredModule: "agriculture", requiredPermissions: ["agriculture"] },
+      { id: "construction", path: "/projects", label: "المشاريع", requiredModule: "construction", requiredPermissions: ["projects"] },
+      { id: "retail", path: "/retail", label: "المبيعات ونقاط البيع", requiredModule: "retail", requiredPermissions: ["retail"] },
     ],
   },
   {
     id: "logistics",
-    label: "الخدمات اللوجستية والأسطول",
+    label: "النقل والتوصيل",
     icon: Truck,
     items: [
       { id: "shipments", path: "/logistics/shipments", label: "الشحنات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "transport-requests", path: "/logistics/transport-requests", label: "طلبات النقل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
-      { id: "fleet", path: "/logistics/fleet", label: "الأسطول والمركبات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "fleet", path: "/logistics/fleet", label: "المركبات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "drivers", path: "/logistics/drivers", label: "السائقون", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "trips", path: "/logistics/trips", label: "الرحلات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "tracking", path: "/logistics/tracking", label: "التتبع", requiredModule: "logistics", requiredPermissions: ["tracking"] },
       { id: "incidents", path: "/logistics/incidents", label: "الحوادث", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "expenses", path: "/logistics/expenses", label: "مصروفات التشغيل", requiredModule: "logistics", requiredPermissions: ["fleet"] },
-      { id: "insurance", path: "/insurance", label: "التأمين الذكي 🛡️", requiredModule: "logistics", requiredPermissions: ["fleet"] },
+      { id: "insurance", path: "/insurance", label: "التأمين", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "live", path: "/live", label: "العمليات الحيّة", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "matching", path: "/sectors/matching", label: "محرك المطابقة والتعريفات", requiredModule: "logistics", requiredPermissions: ["fleet"] },
       { id: "linked-transactions", path: "/logistics/linked-transactions", label: "حركات قطع الغيار", requiredModule: "logistics", requiredPermissions: ["fleet"] },
@@ -175,12 +170,12 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "integrations", path: "/integrations", label: "التكاملات", requiredModule: "integrations", requiredPermissions: ["integrations"] },
 
       /* نطاق مالك المنصة فقط: أسماء وظيفية، بلا عرض للأدوات الداخلية. */
-      { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات والمصانع", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات والعملاء", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي والمفاتيح", requiredModule: "settings", platformOwnerOnly: true },
       { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "إعدادات دخول Microsoft", requiredModule: "settings", platformOwnerOnly: true },
       { id: "platform-owner", path: "/admin/platform", label: "إدارة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "smart-capture-readiness", path: "/admin/smart-capture-readiness", label: "فحص المسح الذكي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
-      { id: "modules", path: "/admin/modules", label: "القطاعات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+      { id: "modules", path: "/admin/modules", label: "الخدمات والحزم", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "subscription-control", path: "/admin/subscription-control", label: "الاشتراكات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "command-center", path: "/admin/command-center", label: "متابعة تشغيل المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "root-command", path: "/command", label: "مركز القيادة السيادي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
@@ -224,17 +219,8 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
       // Keep unfinished/connector-only screens in the codebase, but never advertise
       // them to tenant customers as completed HRB services.
       if (!isPlatformOwner && NON_OPERATIONAL_CUSTOMER_IDS.has(item.id)) return false;
-      // Customer presentation is activity-scoped down to the destination.
-      // Backend modules, connectors and routes remain intact; only unrelated
-      // tenant-facing entries are omitted from the shell.
-      const activityModules = isBusinessActivityId(context.activityTemplate)
-        ? new Set<ModuleCode>(businessActivityPresentationModules(context.activityTemplate))
-        : undefined;
-      const activityItems = isBusinessActivityId(context.activityTemplate)
-        ? new Set(businessActivityNavigationItemIds(context.activityTemplate))
-        : undefined;
-      if (!isPlatformOwner && activityModules && !activityModules.has(item.requiredModule)) return false;
-      if (!isPlatformOwner && activityItems && !activityItems.has(item.id)) return false;
+      // The customer shell is feature-flag driven: enabled modules and RBAC are
+      // authoritative. Internal business classification never appears in the UI.
 
       // Global owners and tenant users have separate shells. A platform owner
       // sees only control-plane destinations and never inherits a customer's

@@ -189,7 +189,7 @@ export default function TenantAdvisorPage() {
                   {item.priority === "critical" ? (
                     <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
                   ) : item.code.includes("CAPTURE") || item.code.includes("VISION") ? (
-                    <Camera className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+                    <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
                   ) : (
                     <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
                   )}

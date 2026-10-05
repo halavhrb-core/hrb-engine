@@ -858,3 +858,9 @@ Previous release de90812c8424a9e62cb8a26c73217fa90db2b66c is deployed and verifi
 Follow-up inspection: factory composition had all auxiliary flags enabled, including HR/POS/fleet/delivery. These legacy flags no longer expand saved activity boundaries. Original 1c2d candidate deployment was stopped before production cutover to include this correction; production remains de908 until corrected gates pass. Customer settings and product records were not edited.
 
 Final mobile copy distinguishes account activation from prerequisites for saving data. The full PostgreSQL gate passed 925 tests and failed one stale source contract that required the removed misleading sentence. That contract now checks storage/admission readiness, native camera input and absence of the incorrect activation label. No production cutover occurred on the failed gate. Fresh complete gate remains required for the corrected revision.
+
+
+## Owner unfinished-service staging — 2026-10-05
+33 owner-only development entries added in the existing platform owner screen. Server platformOwnerProcedure denies anonymous users, tenant admins and non-allowlisted identities. No publish/execute API exists; customer catalogs and active payroll are unchanged. Predictive maintenance is first priority. Salary register and dynamic action kernel are reused; preventive maintenance source is preserved in its original branch. This is the staging and access boundary, not delivery of 33 completed capabilities. Typecheck/tests and production receipt pending.
+
+Staging verification: TypeScript PASS; owner authorization 11/11 PASS; regression 865 PASS with 141 database-dependent skips; build PASS. Production deployment pending canonical receipt. Customer data and financial/government connections unchanged.

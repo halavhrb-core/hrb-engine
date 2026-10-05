@@ -1,7 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-10-05T03:05:45.089155Z",
+  "updated_at": "2026-10-05T15:24:31.426139Z",
   "tasks": [
+    {
+      "task_id": "HRB-OWNER-UNFINISHED-SERVICES-20261005",
+      "idempotency_key": "owner-unfinished-services-20261005",
+      "objective": "Owner-only unfinished service staging inventory; customer access denied until verified implementation release",
+      "status": "VERIFIED_SOURCE_PENDING_DEPLOYMENT",
+      "base_sha": "d114a1fadcd9fc4c23677c8a937a143628ab3755",
+      "assigned_executor": "Codex",
+      "approval_state": "OWNER_REQUESTED",
+      "completed_steps": [
+        "33 development entries reusing existing foundations; predictive maintenance prioritized",
+        "Server allow-list and admin owner guard; no execution or publication toggle",
+        "Owner-only lazy panel mounted in existing platform owner surface"
+      ],
+      "remaining_steps": [
+        "Canonical push and deployment receipt"
+      ],
+      "limits": [
+        "Service inventory is not completed service implementation",
+        "Recovered maintenance source remains in original branch; no merge or migration attempted"
+      ],
+      "gate_results": {
+        "typecheck": "PASS",
+        "owner_authorization_tests": "11 PASS",
+        "non_db_regression": "865 PASS; 141 DB skips",
+        "build": "PASS"
+      }
+    },
     {
       "task_id": "HRB-CONNECTIONS-20261005",
       "objective": "Repair and publish visible tenant connection setup, verified authentication and saved step templates",

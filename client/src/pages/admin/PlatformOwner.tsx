@@ -1,3 +1,4 @@
+import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -94,6 +95,7 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
       { to: "/command", title: "الإجراء التالي", description: "انتقل فقط إلى القرار الذي يحتاج موافقتك." },
     ],
   },
+  { id: "development", title: "الخدمات قيد التطوير", description: "الخدمات المحجوبة ومراحل اكتمالها؛ التنبؤ والصيانة والرواتب والتوليد.", icon: Layers, choices: [] },
 ];
 
 export default function PlatformOwner() {
@@ -148,6 +150,7 @@ export default function PlatformOwner() {
             إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة، مع إبقاء التفاصيل التقنية خلف الكواليس.
           </p>
         </header>
+        {!activeGoal && <button type="button" onClick={() => setSelectedGoal("development")} className="w-full rounded-xl border border-blue-200 bg-white p-4 text-right font-bold text-blue-800">الخدمات قيد التطوير — محجوبة عن المستخدمين</button>}
 
         {!activeGoal ? (
           <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="إدارة منصة HRB">
@@ -183,6 +186,7 @@ export default function PlatformOwner() {
             <h2 className="mt-5 text-xl font-black text-slate-950">{activeGoal.title}</h2>
             <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
+            {activeGoal.id === "development" && <OwnerDevelopmentServices />}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {activeGoal.choices.slice(0, 5).map(choice => (
                 <Link

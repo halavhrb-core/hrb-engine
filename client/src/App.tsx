@@ -15,7 +15,6 @@ const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
-const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
@@ -381,7 +380,7 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<SubscriberDashboard />} />
+            <Route path="subscriber" element={<Navigate to="/" replace />} />
             <Route path="advisor" element={<TenantAdvisorPage />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
             {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}

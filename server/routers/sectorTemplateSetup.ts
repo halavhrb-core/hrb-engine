@@ -252,6 +252,7 @@ export const sectorTemplateSetupRouter = router({
     }
 
     const composition = inferAutomaticComposition(profile);
+    const businessName = textField(profile, "legalNameAr") || textField(profile, "legalNameEn");
     const proposal = composeTemplate(composition);
     const enabledModules = normalizeEnabledModules([
       ...proposal.modules,
@@ -278,7 +279,7 @@ export const sectorTemplateSetupRouter = router({
     };
 
     await db.transaction(async (tx) => {
-      await tx.update(tenants).set({ settings: nextSettings }).where(eq(tenants.id, ctx.tenantId));
+      await tx.update(tenants).set({ settings: nextSettings, name: businessName }).where(eq(tenants.id, ctx.tenantId));
       await tx.execute(sql`
         INSERT INTO tenant_sector_template_configs
           (tenant_id, template_id, composition, proposed_modules, applied_modules, role_template_keys, state, created_by, updated_by, applied_by, applied_at)

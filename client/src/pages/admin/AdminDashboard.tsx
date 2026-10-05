@@ -4,23 +4,19 @@ import {
   Boxes,
   Building2,
   Calculator,
+  Camera,
   LayoutDashboard,
   MessageSquareText,
   PackageSearch,
+  Settings,
   ShoppingCart,
+  Sparkles,
   Users,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import InstallAppButton from "@/components/InstallAppButton";
 import type { ModuleCode } from "@shared/enterprise-modules";
-import {
-  businessActivityDashboardActionPaths,
-  businessActivityLabelAr,
-  businessActivityPresentationModules,
-  isBusinessActivityId,
-  type BusinessActivityId,
-} from "@shared/business-activities";
 
 type Choice = {
   path: string;
@@ -51,24 +47,24 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
   },
   {
     id: "operate",
-    title: "تشغيل النشاط",
-    description: "العمليات اليومية التي تخص نشاطك فقط.",
+    title: "تشغيل الأعمال",
+    description: "العمليات اليومية التي جهزتها HRB لمؤسستك.",
     icon: ShoppingCart,
     choices: [
       { path: "/retail/pos", title: "المبيعات ونقطة البيع", requiredModule: "retail", requiredPermission: "retail" },
-      { path: "/sectors/manufacturing", title: "الإنتاج والتصنيع", requiredModule: "manufacturing", requiredPermission: "manufacturing" },
-      { path: "/sectors/agriculture", title: "تشغيل الزراعة", requiredModule: "agriculture", requiredPermission: "agriculture" },
-      { path: "/logistics/shipments", title: "الشحنات والنقل", requiredModule: "logistics", requiredPermission: "fleet" },
+      { path: "/sectors/manufacturing", title: "الإنتاج", requiredModule: "manufacturing", requiredPermission: "manufacturing" },
+      { path: "/sectors/agriculture", title: "الإنتاج الميداني", requiredModule: "agriculture", requiredPermission: "agriculture" },
+      { path: "/logistics/shipments", title: "الشحن والتوصيل", requiredModule: "logistics", requiredPermission: "fleet" },
       { path: "/sectors/maintenance", title: "الصيانة والخدمة", requiredModule: "maintenance", requiredPermission: "maintenance" },
-      { path: "/inventory/spare-parts", title: "تشغيل قطع الغيار", requiredModule: "inventory", requiredPermission: "inventory" },
-      { path: "/locations", title: "إدارة الفروع والمواقع", requiredModule: "locations", requiredPermission: "locations" },
-      { path: "/crm", title: "العملاء والأعمال", requiredModule: "crm", requiredPermission: "crm" },
+      { path: "/inventory/spare-parts", title: "الأصناف المتخصصة", requiredModule: "inventory", requiredPermission: "inventory" },
+      { path: "/locations", title: "الفروع والمواقع", requiredModule: "locations", requiredPermission: "locations" },
+      { path: "/crm", title: "العملاء والمبيعات", requiredModule: "crm", requiredPermission: "crm" },
     ],
   },
   {
     id: "supply",
     title: "المخزون والموردون",
-    description: "ما تحتاجه لتوفير المواد والأصناف ومتابعتها.",
+    description: "المواد والأصناف والمشتريات والمواقع.",
     icon: PackageSearch,
     choices: [
       { path: "/inventory/items", title: "الأصناف والمواد", requiredModule: "inventory", requiredPermission: "inventory" },
@@ -80,7 +76,7 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
   {
     id: "finance",
     title: "المالية والمتابعة",
-    description: "الفواتير والمستحقات والتقارير المرتبطة بالنشاط.",
+    description: "الفواتير والمستحقات والتحصيل والتقارير.",
     icon: Calculator,
     choices: [
       { path: "/accounting/invoices", title: "الفواتير", requiredModule: "accounting", requiredPermission: "accounting" },
@@ -90,15 +86,34 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     ],
   },
   {
-    id: "people-setup",
-    title: "الفريق والربط",
-    description: "المستخدمون والخدمات المساندة اللازمة لنشاطك.",
+    id: "connections",
+    title: "الربط والمراقبة",
+    description: "اربط الخدمات الخارجية والموقع والكاميرات من مكان واحد.",
+    icon: Camera,
+    choices: [
+      { path: "/integrations", title: "ربط المتجر والخدمات والتواصل", requiredModule: "integrations", requiredPermission: "integrations" },
+      { path: "/monitoring", title: "الكاميرات والمراقبة", requiredModule: "monitoring", requiredPermission: "monitoring" },
+      { path: "/smart-capture", title: "المسح الذكي للموقع", requiredModule: "dashboard", requiredPermission: "dashboard" },
+    ],
+  },
+  {
+    id: "people",
+    title: "الفريق والإعدادات",
+    description: "الموظفون والمستخدمون وإعدادات المؤسسة.",
     icon: Users,
     choices: [
       { path: "/hr/employees", title: "الموظفون", requiredModule: "hr", requiredPermission: "hr" },
-      { path: "/integrations", title: "ربط الخدمات", requiredModule: "integrations", requiredPermission: "integrations" },
       { path: "/admin/users", title: "المستخدمون والصلاحيات", requiredModule: "admin", requiredPermission: "admin" },
-      { path: "/setup/template", title: "إعداد النشاط", requiredModule: "settings", requiredPermission: "settings" },
+      { path: "/settings", title: "إعدادات المؤسسة", requiredModule: "settings", requiredPermission: "settings" },
+    ],
+  },
+  {
+    id: "growth",
+    title: "النمو الذكي",
+    description: "خدمات مساندة للنمو والمحتوى والمتابعة.",
+    icon: Sparkles,
+    choices: [
+      { path: "/sectors/ai", title: "خدمات النمو الذكية", requiredModule: "ai_services", requiredPermission: "ai_services" },
     ],
   },
 ];
@@ -130,10 +145,6 @@ const PLATFORM_ACTIONS: readonly ActionGroup[] = [
   },
 ];
 
-function asTemplateId(value: unknown): BusinessActivityId | null {
-  return isBusinessActivityId(value) ? value : null;
-}
-
 function Loading() {
   return (
     <div className="flex min-h-64 items-center justify-center" aria-live="polite">
@@ -152,17 +163,9 @@ export default function AdminDashboard() {
 
   const isPlatformOwner = access.data?.access.shell === "PLATFORM_OWNER"
     && access.data?.access.isPlatformOwner === true;
-  const templateId = asTemplateId(access.data?.activityTemplate);
+  const isConfigured = isPlatformOwner || Boolean(access.data?.activityTemplate);
   const enabled = useMemo(() => new Set(access.data?.enabledModules ?? []), [access.data?.enabledModules]);
   const permissions = useMemo(() => new Set(access.data?.access.permissions ?? []), [access.data?.access.permissions]);
-  const visibleActivityModules = useMemo(
-    () => new Set<ModuleCode>(templateId ? businessActivityPresentationModules(templateId) : []),
-    [templateId],
-  );
-  const visibleActionPaths = useMemo(
-    () => new Set(templateId ? businessActivityDashboardActionPaths(templateId) : []),
-    [templateId],
-  );
 
   const groups = useMemo(() => {
     if (isPlatformOwner) return PLATFORM_ACTIONS;
@@ -171,14 +174,13 @@ export default function AdminDashboard() {
       .map(group => ({
         ...group,
         choices: group.choices.filter(choice =>
-          visibleActionPaths.has(choice.path)
-          && (!choice.requiredModule || (enabled.has(choice.requiredModule) && visibleActivityModules.has(choice.requiredModule)))
+          (!choice.requiredModule || enabled.has(choice.requiredModule))
           && (!choice.requiredPermission || permissions.has("*") || permissions.has(choice.requiredPermission)),
         ),
       }))
       .filter(group => group.choices.length > 0)
-      .slice(0, 5);
-  }, [enabled, isPlatformOwner, permissions, visibleActionPaths, visibleActivityModules]);
+      .slice(0, 6);
+  }, [enabled, isPlatformOwner, permissions]);
 
   if (access.isLoading) return <Loading />;
 
@@ -194,14 +196,14 @@ export default function AdminDashboard() {
     );
   }
 
-  if (!isPlatformOwner && !templateId) {
+  if (!isConfigured) {
     return (
       <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
         <section className="mx-auto max-w-2xl rounded-3xl border border-slate-200 bg-white p-7 text-center shadow-sm">
           <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-blue-50 text-blue-700"><Building2 className="h-7 w-7" /></span>
-          <p className="mt-5 text-sm font-bold text-blue-700">الخطوة 1 من 2</p>
+          <p className="mt-5 text-sm font-bold text-blue-700">تهيئة المؤسسة</p>
           <h1 className="mt-2 text-2xl font-black text-slate-950">أكمل بيانات مؤسستك</h1>
-          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">بعد تسجيل بيانات المنشأة الأساسية ستختار نشاطها، ثم تعرض HRB فقط الخدمات المناسبة لذلك النشاط والمسموح بها لحسابك.</p>
+          <p className="mx-auto mt-3 max-w-lg text-sm leading-7 text-slate-600">اكتب اسم المؤسسة ووصف عملها، وستجهز HRB الخدمات المناسبة تلقائياً دون اختيار قطاع أو قالب.</p>
           <button type="button" onClick={() => navigate("/onboarding")} className="mt-6 inline-flex min-h-12 items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
             تسجيل بيانات المؤسسة <ArrowLeft className="h-4 w-4" />
           </button>
@@ -221,25 +223,25 @@ export default function AdminDashboard() {
           <p className="mt-2 text-sm leading-7 text-slate-200">
             {isPlatformOwner
               ? "إدارة المنصة منفصلة عن واجهة العملاء."
-              : `نشاطك: ${businessActivityLabelAr(templateId)}. لا تظهر هنا إلا الخدمات المرتبطة به والمسموح بها لحسابك.`}
+              : "تظهر هنا فقط الخدمات المفعلة لمؤسستك والمسموح بها لحسابك."}
           </p>
           {!isPlatformOwner ? <div className="mt-5"><InstallAppButton /></div> : null}
         </header>
 
         {!active ? (
           <>
-            <p className="text-sm font-semibold text-slate-600">اضغط هدفًا واحدًا، ثم اختر الإجراء الذي تريد تنفيذه.</p>
+            <p className="text-sm font-semibold text-slate-600">اختر ما تريد إنجازه داخل مؤسستك.</p>
             <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="الخدمات الرئيسية">
-            {groups.map(group => {
-              const Icon = group.icon;
-              return (
-                <button key={group.id} type="button" onClick={() => setSelectedAction(group.id)} className="min-h-40 rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/30">
-                  <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-6 w-6" /></span>
-                  <h2 className="mt-4 text-lg font-black text-slate-950">{group.title}</h2>
-                  <p className="mt-2 text-sm leading-6 text-slate-600">{group.description}</p>
-                </button>
-              );
-            })}
+              {groups.map(group => {
+                const Icon = group.icon;
+                return (
+                  <button key={group.id} type="button" onClick={() => setSelectedAction(group.id)} className="min-h-40 rounded-2xl border border-slate-200 bg-white p-5 text-right shadow-sm transition hover:border-blue-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-500/30">
+                    <span className="grid h-12 w-12 place-items-center rounded-xl bg-blue-50 text-blue-700"><Icon className="h-6 w-6" /></span>
+                    <h2 className="mt-4 text-lg font-black text-slate-950">{group.title}</h2>
+                    <p className="mt-2 text-sm leading-6 text-slate-600">{group.description}</p>
+                  </button>
+                );
+              })}
             </section>
           </>
         ) : (
@@ -259,7 +261,7 @@ export default function AdminDashboard() {
         )}
 
         <p className="text-center text-xs leading-6 text-slate-500">
-          لا تعرض HRB خدمة لمجرد أنها موجودة في النظام؛ يجب أن تكون ضمن نشاط المؤسسة. أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس.
+          تعرض HRB الوظائف المفعلة فقط؛ الإضافات غير المطلوبة تبقى خارج واجهة مؤسستك حتى تصبح لازمة للعمل.
         </p>
       </div>
     </main>

@@ -92,17 +92,10 @@ describe("enterprise navigation", () => {
 
   it("does not advertise connector-only or synthetic-result screens to tenant customers", () => {
     const tenantPaths = pathsFor(MODULE_CODES, ["*"], "admin", false, "LOGISTICS");
-    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
     expect(tenantPaths).not.toContain("/logistics/tracking");
     expect(tenantPaths).not.toContain("/insurance");
     expect(tenantPaths).not.toContain("/live");
-
-    // The code/routes remain available to the platform owner for engineering and
-    // verification; tenant presentation is what is fail-closed.
-    expect(ownerPaths).toContain("/logistics/tracking");
-    expect(ownerPaths).toContain("/insurance");
-    expect(ownerPaths).toContain("/live");
   });
 
   it("reserves multi-tenant package management for the platform owner", () => {

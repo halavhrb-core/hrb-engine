@@ -88,9 +88,9 @@ describe("Role-aware entry routing", () => {
     expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });
 
-  it("gives subscribers their own workspace instead of the platform root", () => {
-    expect(appTsx).toContain('<Route path="subscriber" element={<SubscriberDashboard />} />');
-    expect(appTsx).not.toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+  it("keeps subscribers on the unified customer workspace instead of a parallel dashboard", () => {
+    expect(appTsx).toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+    expect(appTsx).not.toContain('const SubscriberDashboard = lazy(');
   });
 });
 

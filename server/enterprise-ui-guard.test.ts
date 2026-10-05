@@ -143,16 +143,13 @@ describe("enterprise production guards", () => {
     });
   });
 
-  it("does not let a direct URL bypass the selected business activity", () => {
+  it("uses enabled service flags rather than visible sector classification", () => {
     const guard = source("client/src/components/RouteGuard.tsx");
-    expect(guard).toContain("businessActivityPresentationModules");
-    expect(guard).toContain("isBusinessActivityId");
-    expect(guard).toContain("هذه الخدمة ليست ضمن نشاط مؤسستك");
-
-    const activityCheck = guard.indexOf("businessActivityPresentationModules(activityTemplate)");
-    const activationCheck = guard.indexOf("!modulesQuery.data?.enabledModules.includes(effectiveModuleCode)");
-    expect(activityCheck).toBeGreaterThan(-1);
-    expect(activationCheck).toBeGreaterThan(activityCheck);
+    expect(guard).not.toContain("businessActivityPresentationModules");
+    expect(guard).not.toContain("isBusinessActivityId");
+    expect(guard).not.toContain("هذه الخدمة ليست ضمن نشاط مؤسستك");
+    expect(guard).toContain("!modulesQuery.data?.enabledModules.includes(effectiveModuleCode)");
+    expect(guard).toContain("هذه الخدمة غير مفعلة للمؤسسة الحالية");
   });
 
   it("offers a self-service package activation without accepting another tenant id", () => {
@@ -167,7 +164,7 @@ describe("enterprise production guards", () => {
     expect(procedure).toContain("findTenantForUser(db, ctx.user.tenantId)");
     expect(procedure).not.toContain("tenantId: z.string");
     expect(guard).toContain("activateCurrentTenantModule.useMutation");
-    expect(guard).toContain("تفعيل الحزمة الآن");
+    expect(guard).toContain("تفعيل الخدمة الآن");
   });
 
   it("separates platform-owner operations from tenant administration", () => {

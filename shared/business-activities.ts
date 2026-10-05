@@ -24,6 +24,7 @@ export type BusinessActivityDefinition = {
   primaryActionLabelAr: string;
   smartCaptureRelevant: boolean;
   navigationItemIds: readonly string[];
+  dashboardActionPaths: readonly string[];
 };
 
 const COMMON_CUSTOMER_NAVIGATION_IDS = [
@@ -49,6 +50,21 @@ function customerNavigation(...activityItems: string[]): readonly string[] {
   ]));
 }
 
+const COMMON_CUSTOMER_ACTION_PATHS = [
+  "/advisor",
+  "/tasks",
+  "/automation-center",
+  "/admin/users",
+  "/setup/template",
+] as const;
+
+function customerActions(...activityPaths: string[]): readonly string[] {
+  return Array.from(new Set<string>([
+    ...COMMON_CUSTOMER_ACTION_PATHS,
+    ...activityPaths,
+  ]));
+}
+
 export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, BusinessActivityDefinition>> = {
   SUPERMARKET_GROCERY: {
     id: "SUPERMARKET_GROCERY",
@@ -59,6 +75,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح تشغيل النشاط",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "retail", "inventory", "purchasing", "accounting", "invoices", "locations", "branches", "warehouses"),
+    dashboardActionPaths: customerActions("/retail/pos", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports", "/integrations"),
   },
   SPARE_PARTS: {
     id: "SPARE_PARTS",
@@ -69,6 +86,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح المخزون",
     smartCaptureRelevant: false,
     navigationItemIds: customerNavigation("inventory", "spare-parts", "purchasing", "maintenance", "linked-transactions", "accounting", "invoices", "locations", "branches", "warehouses"),
+    dashboardActionPaths: customerActions("/sectors/maintenance", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports", "/integrations"),
   },
   RESTAURANT_BUFFET: {
     id: "RESTAURANT_BUFFET",
@@ -79,6 +97,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح تشغيل النشاط",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "retail", "inventory", "purchasing", "accounting", "invoices", "locations", "branches", "warehouses"),
+    dashboardActionPaths: customerActions("/retail/pos", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports"),
   },
   WORKSHOP: {
     id: "WORKSHOP",
@@ -89,6 +108,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح الصيانة",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "maintenance", "inventory", "spare-parts", "purchasing", "accounting", "invoices", "locations", "branches", "warehouses"),
+    dashboardActionPaths: customerActions("/sectors/maintenance", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports"),
   },
   LOGISTICS: {
     id: "LOGISTICS",
@@ -99,6 +119,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح التشغيل اللوجستي",
     smartCaptureRelevant: false,
     navigationItemIds: customerNavigation("shipments", "transport-requests", "fleet", "drivers", "trips", "incidents", "expenses", "matching", "driver-app", "client-app", "accounting", "invoices", "locations", "branches"),
+    dashboardActionPaths: customerActions("/logistics/shipments", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports", "/integrations"),
   },
   GENERAL_TRADING: {
     id: "GENERAL_TRADING",
@@ -109,6 +130,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح أعمال العملاء",
     smartCaptureRelevant: false,
     navigationItemIds: customerNavigation("crm", "quotations", "inventory", "purchasing", "accounting", "invoices"),
+    dashboardActionPaths: customerActions("/crm", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports"),
   },
   SERVICES_OFFICE: {
     id: "SERVICES_OFFICE",
@@ -119,6 +141,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح أعمال العملاء",
     smartCaptureRelevant: false,
     navigationItemIds: customerNavigation("crm", "quotations", "accounting", "invoices", "documents"),
+    dashboardActionPaths: customerActions("/crm", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports"),
   },
   FACTORY: {
     id: "FACTORY",
@@ -129,6 +152,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح الإنتاج",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras"),
+    dashboardActionPaths: customerActions("/sectors/manufacturing", "/crm", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports", "/hr/employees", "/integrations"),
   },
   FARM_AGRICULTURE: {
     id: "FARM_AGRICULTURE",
@@ -139,6 +163,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح تشغيل الزراعة",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "agriculture", "inventory", "purchasing", "accounting", "invoices", "locations", "branches", "warehouses"),
+    dashboardActionPaths: customerActions("/sectors/agriculture", "/inventory/items", "/inventory/count", "/warehouse/purchase-orders", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports"),
   },
   MULTI_BRANCH_COMPANY: {
     id: "MULTI_BRANCH_COMPANY",
@@ -149,6 +174,7 @@ export const BUSINESS_ACTIVITY_DEFINITIONS: Readonly<Record<BusinessActivityId, 
     primaryActionLabelAr: "فتح إدارة الفروع",
     smartCaptureRelevant: true,
     navigationItemIds: customerNavigation("smart-capture", "locations", "branches", "warehouses", "inventory", "accounting", "invoices", "hr", "employees", "attendance"),
+    dashboardActionPaths: customerActions("/inventory/items", "/inventory/count", "/locations/warehouses", "/accounting/invoices", "/accounting/payables", "/accounting/receivables", "/reports", "/hr/employees"),
   },
 };
 
@@ -175,6 +201,10 @@ export function businessActivityPresentationModules(id: BusinessActivityId): rea
 
 export function businessActivityNavigationItemIds(id: BusinessActivityId): readonly string[] {
   return BUSINESS_ACTIVITY_DEFINITIONS[id].navigationItemIds;
+}
+
+export function businessActivityDashboardActionPaths(id: BusinessActivityId): readonly string[] {
+  return BUSINESS_ACTIVITY_DEFINITIONS[id].dashboardActionPaths;
 }
 
 export function businessActivityPrimaryEntry(id: BusinessActivityId): { path: string; label: string } {

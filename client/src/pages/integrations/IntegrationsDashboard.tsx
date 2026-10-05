@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import { useEffect, useMemo, useState } from "react";
@@ -115,6 +116,7 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
       <div className="grid gap-3 lg:grid-cols-2">
         {(catalogOnly?globalCatalog.data!.catalog:centerQuery.data!.catalog).filter(entry=>(entry.nameAr+" "+entry.id+" "+entry.descriptionAr).toLowerCase().includes(search.trim().toLowerCase())).map(adapter => {
           const connection = connections.get(adapter.id);
+          const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
           const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
           // GPS and insurance may never inherit an old ACTIVE label while the
@@ -145,6 +147,7 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
               )}
               <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
                 <span className="text-[11px] font-medium text-slate-400">{adapter.connectionMode === "OAUTH" ? "تفويض مؤسسي" : adapter.connectionMode === "PROVIDER_PORTAL" ? "بوابة المزود" : "إعداد خادمي محمي"}</span>
+                {serviceUrl && <a href={serviceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"><ExternalLink className="h-4 w-4" />فتح {adapter.nameAr}</a>}
                 <button
                   type="button"
                   disabled={beginConnection.isPending}
@@ -152,7 +155,7 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {beginConnection.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
-                  {beginConnection.isPending ? "جارٍ البدء…" : catalogOnly?"عرض خطوات الربط":actionLabel}
+                  {beginConnection.isPending ? "جارٍ البدء…" : serviceUrl?"إعداد الربط مع HRB":catalogOnly?"عرض خطوات الربط":actionLabel}
                 </button>
               </div>
             </article>

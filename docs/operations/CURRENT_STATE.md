@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-05 direct social links
+
+See checkpoints/2026-10-05-direct-social-links.md. Eight direct external service links implemented separately from HRB setup. 12 targeted tests, typecheck and frontend build pass; publication pending.
+
 # Latest checkpoint: 2026-10-05 customer connection repair
 
 See checkpoints/2026-10-05-customer-connections.md. Tenant setup and templates persist; Salla/Zid/Telegram/WhatsApp identity probes are admission-gated and encrypted. 835 non-DB checks plus six isolated PostgreSQL checks pass. Canonical CI/deployment and customer-account/device end-to-end evidence remain pending; authenticated identity never claims synchronization readiness. Concurrent work is preserved.

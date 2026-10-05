@@ -3,6 +3,25 @@
   "updated_at": "2026-10-05T15:24:31.426139Z",
   "tasks": [
     {
+      "task_id": "HRB-DIRECT-SOCIAL-LINKS-20261005",
+      "idempotency_key": "hrb-direct-social-links-20261005",
+      "status": "VALIDATED_PUBLICATION_PENDING",
+      "objective": "Direct external service links independent of HRB connection setup",
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-05-direct-social-links.md"
+      ],
+      "completed_steps": [
+        "Eight social service destinations added",
+        "12 routing/control surface tests passed",
+        "Typecheck passed",
+        "Frontend production build passed"
+      ],
+      "remaining_steps": [
+        "Canonical publish",
+        "Deployed browser verification"
+      ]
+    },
+    {
       "task_id": "HRB-OWNER-UNFINISHED-SERVICES-20261005",
       "idempotency_key": "owner-unfinished-services-20261005",
       "objective": "Owner-only unfinished service staging inventory; customer access denied until verified implementation release",

@@ -1,9 +1,5 @@
 import { Outlet, useLocation } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
-import {
-  businessActivityPresentationModules,
-  isBusinessActivityId,
-} from "@shared/business-activities";
 import { trpc } from "@/lib/trpc";
 
 interface RouteGuardProps {
@@ -105,22 +101,6 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
-  const activityTemplate = modulesQuery.data?.activityTemplate;
-  const isPlatformOwner = modulesQuery.data?.access.isPlatformOwner === true;
-  if (
-    effectiveModuleCode
-    && !isPlatformOwner
-    && isBusinessActivityId(activityTemplate)
-    && !businessActivityPresentationModules(activityTemplate).includes(effectiveModuleCode)
-  ) {
-    return (
-      <StateCard
-        title="هذه الخدمة ليست ضمن نشاط مؤسستك"
-        message="تعرض HRB فقط الخدمات المرتبطة بالنشاط الذي اعتمدته المؤسسة. لم تُحذف الخدمة من المنصة، ولم تُفتح بيانات أو وحدة غير مرتبطة بنشاطك."
-      />
-    );
-  }
-
   if (effectiveModuleCode && !modulesQuery.data?.enabledModules.includes(effectiveModuleCode)) {
     const canActivate = modulesQuery.data?.access.shell === "TENANT_ADMIN";
     const ownerScope = modulesQuery.data?.access.isPlatformOwner === true;
@@ -131,9 +111,9 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
           ? "اختر المؤسسة صراحةً من بوابة مالك HRB لإدارة حزمها؛ لم يتم ربط جلسة المالك بأي عميل."
           : activateModule.isError
             ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
-            : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
+            : "هذه الخدمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
         action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode: effectiveModuleCode }) : undefined}
-        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
+        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الخدمة الآن"}
       />
     );
   }

@@ -120,4 +120,8 @@ assert_eq NATIVE_MOBILE_DEVICE_TABLE 1 "select count(*) from information_schema.
 assert_eq NATIVE_MOBILE_DEVICE_TOKEN_KEY 1 "select count(*) from pg_constraint where conname='native_mobile_devices_app_token_uq';"
 assert_eq NATIVE_MOBILE_DEVICE_TENANT_USER_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='native_mobile_devices_tenant_user_idx';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0066\n'
+# 0067: owner-only preventive maintenance; tenant-qualified storage and one open order per plan.
+assert_eq OWNER_MAINTENANCE_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('factory_maintenance_assets','factory_maintenance_plans','factory_maintenance_work_orders');"
+assert_eq OWNER_MAINTENANCE_DEDUP 1 "select count(*) from pg_indexes where schemaname='public' and indexname='factory_maintenance_one_open_plan_idx' and indexdef like 'CREATE UNIQUE INDEX%';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0067\n'

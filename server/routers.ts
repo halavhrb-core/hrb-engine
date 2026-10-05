@@ -1,3 +1,4 @@
+import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
 import { COOKIE_NAME } from "@shared/const";
@@ -178,6 +179,7 @@ export const appRouter = router({
   auditLogs: auditLogsRouter,
   ownerAdmission: ownerAdmissionRouter,
   ownerRenter: ownerRenterRouter,
+  ownerMaintenance: ownerMaintenanceRouter,
   serviceDevelopment: serviceDevelopmentRouter,
   ownerExecution: ownerExecutionBridgeRouter,
   subscriptionControl: subscriptionControlRouter,

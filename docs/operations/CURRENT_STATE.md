@@ -864,3 +864,10 @@ Final mobile copy distinguishes account activation from prerequisites for saving
 33 owner-only development entries added in the existing platform owner screen. Server platformOwnerProcedure denies anonymous users, tenant admins and non-allowlisted identities. No publish/execute API exists; customer catalogs and active payroll are unchanged. Predictive maintenance is first priority. Salary register and dynamic action kernel are reused; preventive maintenance source is preserved in its original branch. This is the staging and access boundary, not delivery of 33 completed capabilities. Typecheck/tests and production receipt pending.
 
 Staging verification: TypeScript PASS; owner authorization 11/11 PASS; regression 865 PASS with 141 database-dependent skips; build PASS. Production deployment pending canonical receipt. Customer data and financial/government connections unchanged.
+
+## Owner maintenance recovery — 2026-10-05
+The staging release 128dff6 was deployed with 1010 PostgreSQL tests passing and health/SHA receipts. New candidate recovers preventive maintenance from 1c4e21c4e into ownerMaintenance only, adds migration 0067, legal admission and tenant isolation, concurrent due-order deduplication and an owner workflow panel. Internal operations and unfinished services are separate sections; customers cannot read or execute either. Predictive maintenance, payroll-run completion, dynamic program generation and external AI connectivity remain unfinished. Automatic review denied secret-file credential probing and full-message transmission to an unverified n8n destination; neither change was applied. Current candidate typecheck, DB gate and deployment receipt pending.
+
+Candidate source verification: TypeScript PASS; focused owner access/inventory tests 10/10 PASS. PostgreSQL workflow proof and canonical deployment remain pending.
+
+Regression: 877 non-DB tests passed; two stale migration receipt assertions updated for 0067 and the affected contract suite passed 9/9. 146 DB skips are explicit pending the disposable PostgreSQL gate.

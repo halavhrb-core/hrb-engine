@@ -2418,6 +2418,30 @@
         "https://github.com/halavhrb-core/hrb-engine/pull/7"
       ],
       "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326"
+    },
+    {
+      "task_id": "HRB-OWNER-MAINTENANCE-20261005",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "0d135e95de623e970fe43d982eead39a57802880",
+      "status": "VERIFYING",
+      "objective": "Recover preventive maintenance into a separate platform-owner-only workflow and keep unfinished execution blocked",
+      "source_preserved": "1c4e21c4e",
+      "completed_steps": [
+        "Recovered assets/plans/work orders with tenant-qualified storage",
+        "Added concurrent due-order uniqueness",
+        "Separated internal maintenance from predictive maintenance/payroll/code-generation staging",
+        "TypeScript PASS; owner inventory/access tests 10/10 PASS",
+        "877 non-DB regression tests PASS; migration receipt contract corrected and 9/9 PASS"
+      ],
+      "remaining_steps": [
+        "Typecheck and isolated PostgreSQL full gate",
+        "Canonical deployment receipt"
+      ],
+      "blockers": [
+        "Live n8n connection unverified; automatic approval rejected credential probing and full-history transmission"
+      ],
+      "idempotency_key": "hrb-owner-maintenance-20261005"
     }
   ]
 }

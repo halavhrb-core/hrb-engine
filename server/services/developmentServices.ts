@@ -3,13 +3,13 @@
 export const DEVELOPMENT_SERVICES = [
   {
     "id": "preventive-maintenance",
-    "labelAr": "استرداد الصيانة الوقائية وأوامر العمل",
+    "labelAr": "الصيانة الوقائية وأوامر العمل",
     "priority": "P1",
-    "status": "RECOVERED_SOURCE",
+    "status": "READY_INTERNAL",
     "customerVisible": false,
     "customerExecutable": false,
     "reuse": "server/routers/maintenance.ts @ 1c4e21c4e",
-    "acceptance": "استرداد المصدر ثم مراجعة المخطط وعزل المستأجر والاختبارات؛ لا يثبت النشر أو التنبؤ"
+    "acceptance": "تخضع جاهزية التشغيل لاتصال المخطط؛ اختبارات دورة العمل وعزل المؤسسات ومنع التكرار مطلوبة قبل النشر"
   },
   {
     "id": "capability-01",
@@ -239,7 +239,7 @@ export const DEVELOPMENT_SERVICES = [
     "customerVisible": false,
     "customerExecutable": false,
     "reuse": "maintenance.ts @ 1c4e21c4e / source-bound-agents",
-    "acceptance": "الصيانة الوقائية محفوظة في فرع آخر؛ يلزم إثبات وكيل تنبؤ من بيانات حساسات وتاريخ أعطال وقياس الدقة"
+    "acceptance": "الصيانة الوقائية مستقلة ومتصلة للمالك؛ يلزم إثبات وكيل تنبؤ من بيانات حساسات وتاريخ أعطال وقياس الدقة"
   },
   {
     "id": "capability-24",

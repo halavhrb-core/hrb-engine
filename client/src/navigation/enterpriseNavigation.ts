@@ -20,6 +20,10 @@ import {
   Users,
 } from "lucide-react";
 import type { ModuleCode } from "@shared/enterprise-modules";
+import {
+  businessActivityPresentationModules,
+  isBusinessActivityId,
+} from "@shared/business-activities";
 
 export interface NavigationItem {
   id: string;
@@ -200,19 +204,6 @@ function canUsePermission(item: NavigationItem, permissions: ReadonlySet<string>
   return item.requiredPermissions.some(permission => permissions.has(permission));
 }
 
-const ACTIVITY_PRESENTATION_MODULES: Readonly<Record<string, ReadonlySet<ModuleCode>>> = {
-  SUPERMARKET_GROCERY: new Set(["dashboard", "retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts", "integrations", "settings", "admin"]),
-  SPARE_PARTS: new Set(["dashboard", "inventory", "purchasing", "maintenance", "logistics", "accounting", "locations", "reports", "alerts", "integrations", "settings", "admin"]),
-  RESTAURANT_BUFFET: new Set(["dashboard", "retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts", "settings", "admin"]),
-  WORKSHOP: new Set(["dashboard", "maintenance", "inventory", "purchasing", "accounting", "logistics", "locations", "reports", "settings", "admin"]),
-  LOGISTICS: new Set(["dashboard", "logistics", "locations", "accounting", "integrations", "reports", "alerts", "settings", "admin"]),
-  GENERAL_TRADING: new Set(["dashboard", "crm", "purchasing", "inventory", "accounting", "reports", "alerts", "settings", "admin"]),
-  SERVICES_OFFICE: new Set(["dashboard", "office_services", "crm", "accounting", "documents", "reports", "settings", "admin"]),
-  FACTORY: new Set(["dashboard", "manufacturing", "crm", "inventory", "purchasing", "accounting", "hr", "locations", "monitoring", "maintenance", "alerts", "integrations", "reports", "settings", "admin"]),
-  FARM_AGRICULTURE: new Set(["dashboard", "agriculture", "inventory", "purchasing", "accounting", "locations", "reports", "settings", "admin"]),
-  MULTI_BRANCH_COMPANY: new Set(["dashboard", "locations", "inventory", "accounting", "hr", "reports", "alerts", "settings", "admin"]),
-};
-
 const NON_OPERATIONAL_CUSTOMER_IDS = new Set([
   "tracking",   // GPS page is an EmptyState until a real provider + live data engine exists.
   "insurance",  // UI is intentionally non-operational until insurer integration is verified.
@@ -238,8 +229,8 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
 
       // Customer presentation is activity-scoped. This only hides unrelated UI;
       // backend modules, connectors and routes remain intact and authoritative.
-      const activityModules = context.activityTemplate
-        ? ACTIVITY_PRESENTATION_MODULES[context.activityTemplate]
+      const activityModules = isBusinessActivityId(context.activityTemplate)
+        ? new Set<ModuleCode>(businessActivityPresentationModules(context.activityTemplate))
         : undefined;
       if (!isPlatformOwner && activityModules && !activityModules.has(item.requiredModule)) return false;
 

@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Loader2, Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
-
-type TemplateId = "SUPERMARKET_GROCERY" | "SPARE_PARTS" | "RESTAURANT_BUFFET" | "WORKSHOP" | "LOGISTICS" | "GENERAL_TRADING" | "SERVICES_OFFICE" | "FACTORY" | "FARM_AGRICULTURE" | "MULTI_BRANCH_COMPANY";
+import type { BusinessActivityId } from "@shared/business-activities";
 
 type Composition = {
-  templateId: TemplateId | null;
+  templateId: BusinessActivityId | null;
   businessSize: "MICRO" | "SMALL" | "MEDIUM" | "ENTERPRISE";
   branchModel: "SINGLE" | "MULTI_BRANCH";
   warehouseModel: "NONE" | "SINGLE" | "CENTRAL_AND_BRANCH";
@@ -59,27 +58,27 @@ export default function SectorTemplateSetupPage() {
     composition?: unknown;
   } | null | undefined;
 
-  const configuredTemplateId = typeof savedConfig?.template_id === "string"
-    ? savedConfig.template_id as TemplateId
+  const configuredBusinessActivityId = typeof savedConfig?.template_id === "string"
+    ? savedConfig.template_id as BusinessActivityId
     : null;
   const savedComposition = savedConfig?.composition && typeof savedConfig.composition === "object"
     ? savedConfig.composition as Partial<Composition>
     : null;
 
   useEffect(() => {
-    if (!configuredTemplateId || !savedComposition) return;
+    if (!configuredBusinessActivityId || !savedComposition) return;
     setComposition(value => ({
       ...value,
       ...savedComposition,
-      templateId: configuredTemplateId,
+      templateId: configuredBusinessActivityId,
     }));
-  }, [configuredTemplateId, savedComposition]);
+  }, [configuredBusinessActivityId, savedComposition]);
 
   const visibleTemplates = useMemo(
-    () => configuredTemplateId
-      ? (catalog.data?.templates ?? []).filter(template => template.id === configuredTemplateId)
+    () => configuredBusinessActivityId
+      ? (catalog.data?.templates ?? []).filter(template => template.id === configuredBusinessActivityId)
       : (catalog.data?.templates ?? []),
-    [catalog.data, configuredTemplateId],
+    [catalog.data, configuredBusinessActivityId],
   );
 
   const selected = useMemo(
@@ -136,7 +135,7 @@ export default function SectorTemplateSetupPage() {
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-blue-600"><Building2 className="h-6 w-6" /></span>
             <div>
               <p className="text-xs font-bold text-blue-200">تجهيز مؤسستك</p>
-              <h1 className="mt-2 text-2xl font-black md:text-3xl">{configuredTemplateId ? "نشاط مؤسستك" : "ما هو نشاط مؤسستك؟"}</h1>
+              <h1 className="mt-2 text-2xl font-black md:text-3xl">{configuredBusinessActivityId ? "نشاط مؤسستك" : "ما هو نشاط مؤسستك؟"}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-200">
                 اختر نشاطك فقط. بعد الاعتماد ستعرض HRB الخدمات التي تخدم هذا النشاط دون إظهار بقية القطاعات أو التفاصيل التقنية.
               </p>
@@ -151,11 +150,11 @@ export default function SectorTemplateSetupPage() {
             <button
               key={template.id}
               type="button"
-              disabled={Boolean(configuredTemplateId)}
-              onClick={() => setComposition(value => ({ ...value, templateId: template.id as TemplateId }))}
+              disabled={Boolean(configuredBusinessActivityId)}
+              onClick={() => setComposition(value => ({ ...value, templateId: template.id as BusinessActivityId }))}
               className={`rounded-2xl border p-5 text-right transition ${composition.templateId === template.id ? "border-blue-500 bg-blue-50 shadow-sm" : "border-slate-200 bg-white hover:border-blue-200"} disabled:cursor-default disabled:opacity-100`}
             >
-              <p className="text-xs font-bold text-slate-500">{configuredTemplateId ? "النشاط المعتمد" : "اختر النشاط"}</p>
+              <p className="text-xs font-bold text-slate-500">{configuredBusinessActivityId ? "النشاط المعتمد" : "اختر النشاط"}</p>
               <h2 className="mt-2 text-lg font-black text-slate-950">{template.labelAr}</h2>
               <p className="mt-2 text-sm leading-6 text-slate-600">{template.descriptionAr}</p>
               {composition.templateId === template.id ? <p className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-blue-700"><CheckCircle2 className="h-4 w-4" /> محدد</p> : null}
@@ -172,7 +171,7 @@ export default function SectorTemplateSetupPage() {
               حجم المؤسسة
               <select
                 value={composition.businessSize}
-                disabled={Boolean(configuredTemplateId)}
+                disabled={Boolean(configuredBusinessActivityId)}
                 onChange={event => setComposition(value => ({ ...value, businessSize: event.target.value as Composition["businessSize"] }))}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 px-3"
               >
@@ -187,7 +186,7 @@ export default function SectorTemplateSetupPage() {
               الفروع
               <select
                 value={composition.branchModel}
-                disabled={Boolean(configuredTemplateId)}
+                disabled={Boolean(configuredBusinessActivityId)}
                 onChange={event => setComposition(value => ({ ...value, branchModel: event.target.value as Composition["branchModel"] }))}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 px-3"
               >
@@ -200,7 +199,7 @@ export default function SectorTemplateSetupPage() {
               المستودعات
               <select
                 value={composition.warehouseModel}
-                disabled={Boolean(configuredTemplateId)}
+                disabled={Boolean(configuredBusinessActivityId)}
                 onChange={event => setComposition(value => ({ ...value, warehouseModel: event.target.value as Composition["warehouseModel"] }))}
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-slate-200 px-3"
               >
@@ -218,7 +217,7 @@ export default function SectorTemplateSetupPage() {
           </div>
 
           <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-            {configuredTemplateId ? (
+            {configuredBusinessActivityId ? (
               <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-bold text-white">
                 العودة إلى خدماتي <ArrowLeft className="h-4 w-4" />
               </button>

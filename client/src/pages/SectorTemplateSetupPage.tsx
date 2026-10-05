@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, ArrowLeft, Building2, CheckCircle2, Loader2, Save } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
-import type { BusinessActivityId } from "@shared/business-activities";
+import {
+  isBusinessActivityId,
+  type BusinessActivityId,
+} from "@shared/business-activities";
 
 type Composition = {
   templateId: BusinessActivityId | null;
@@ -58,8 +61,8 @@ export default function SectorTemplateSetupPage() {
     composition?: unknown;
   } | null | undefined;
 
-  const configuredBusinessActivityId = typeof savedConfig?.template_id === "string"
-    ? savedConfig.template_id as BusinessActivityId
+  const configuredBusinessActivityId = isBusinessActivityId(savedConfig?.template_id)
+    ? savedConfig.template_id
     : null;
   const savedComposition = savedConfig?.composition && typeof savedConfig.composition === "object"
     ? savedConfig.composition as Partial<Composition>

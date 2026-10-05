@@ -14,18 +14,12 @@ import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import InstallAppButton from "@/components/InstallAppButton";
 import type { ModuleCode } from "@shared/enterprise-modules";
-
-type TemplateId =
-  | "SUPERMARKET_GROCERY"
-  | "SPARE_PARTS"
-  | "RESTAURANT_BUFFET"
-  | "WORKSHOP"
-  | "LOGISTICS"
-  | "GENERAL_TRADING"
-  | "SERVICES_OFFICE"
-  | "FACTORY"
-  | "FARM_AGRICULTURE"
-  | "MULTI_BRANCH_COMPANY";
+import {
+  businessActivityLabelAr,
+  businessActivityPresentationModules,
+  isBusinessActivityId,
+  type BusinessActivityId,
+} from "@shared/business-activities";
 
 type Choice = {
   path: string;
@@ -40,36 +34,6 @@ type ActionGroup = {
   description: string;
   icon: React.ElementType;
   choices: readonly Choice[];
-};
-
-const ACTIVITY_LABELS: Record<TemplateId, string> = {
-  SUPERMARKET_GROCERY: "تجارة تجزئة ومواد غذائية",
-  SPARE_PARTS: "قطع غيار",
-  RESTAURANT_BUFFET: "مطعم وضيافة",
-  WORKSHOP: "ورشة وصيانة",
-  LOGISTICS: "نقل ولوجستيات",
-  GENERAL_TRADING: "تجارة عامة",
-  SERVICES_OFFICE: "خدمات مكتبية",
-  FACTORY: "تصنيع",
-  FARM_AGRICULTURE: "زراعة",
-  MULTI_BRANCH_COMPANY: "شركة متعددة الفروع",
-};
-
-/**
- * Presentation allow-list only. It never disables backend services or removes
- * connectors; it limits what a tenant sees after choosing its activity.
- */
-const ACTIVITY_VISIBLE_MODULES: Record<TemplateId, readonly ModuleCode[]> = {
-  SUPERMARKET_GROCERY: ["dashboard", "retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts", "integrations", "settings", "admin"],
-  SPARE_PARTS: ["dashboard", "inventory", "purchasing", "maintenance", "logistics", "accounting", "locations", "reports", "alerts", "integrations", "settings", "admin"],
-  RESTAURANT_BUFFET: ["dashboard", "retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts", "settings", "admin"],
-  WORKSHOP: ["dashboard", "maintenance", "inventory", "purchasing", "accounting", "logistics", "locations", "reports", "settings", "admin"],
-  LOGISTICS: ["dashboard", "logistics", "locations", "accounting", "integrations", "reports", "alerts", "settings", "admin"],
-  GENERAL_TRADING: ["dashboard", "crm", "purchasing", "inventory", "accounting", "reports", "alerts", "settings", "admin"],
-  SERVICES_OFFICE: ["dashboard", "office_services", "crm", "accounting", "documents", "reports", "settings", "admin"],
-  FACTORY: ["dashboard", "manufacturing", "crm", "inventory", "purchasing", "accounting", "hr", "locations", "monitoring", "maintenance", "alerts", "integrations", "reports", "settings", "admin"],
-  FARM_AGRICULTURE: ["dashboard", "agriculture", "inventory", "purchasing", "accounting", "locations", "reports", "settings", "admin"],
-  MULTI_BRANCH_COMPANY: ["dashboard", "locations", "inventory", "accounting", "hr", "reports", "alerts", "settings", "admin"],
 };
 
 const TENANT_ACTIONS: readonly ActionGroup[] = [
@@ -164,8 +128,8 @@ const PLATFORM_ACTIONS: readonly ActionGroup[] = [
   },
 ];
 
-function asTemplateId(value: unknown): TemplateId | null {
-  return typeof value === "string" && value in ACTIVITY_LABELS ? value as TemplateId : null;
+function asTemplateId(value: unknown): BusinessActivityId | null {
+  return isBusinessActivityId(value) ? value : null;
 }
 
 function Loading() {
@@ -190,7 +154,7 @@ export default function AdminDashboard() {
   const enabled = useMemo(() => new Set(access.data?.enabledModules ?? []), [access.data?.enabledModules]);
   const permissions = useMemo(() => new Set(access.data?.access.permissions ?? []), [access.data?.access.permissions]);
   const visibleActivityModules = useMemo(
-    () => new Set<ModuleCode>(templateId ? ACTIVITY_VISIBLE_MODULES[templateId] : []),
+    () => new Set<ModuleCode>(templateId ? businessActivityPresentationModules(templateId) : []),
     [templateId],
   );
 
@@ -249,7 +213,7 @@ export default function AdminDashboard() {
           <p className="mt-2 text-sm leading-7 text-slate-200">
             {isPlatformOwner
               ? "إدارة المنصة منفصلة عن واجهة العملاء."
-              : `نشاطك: ${ACTIVITY_LABELS[templateId!]}. لا تظهر هنا إلا الخدمات المرتبطة به والمسموح بها لحسابك.`}
+              : `نشاطك: ${businessActivityLabelAr(templateId)}. لا تظهر هنا إلا الخدمات المرتبطة به والمسموح بها لحسابك.`}
           </p>
           {!isPlatformOwner ? <div className="mt-5"><InstallAppButton /></div> : null}
         </header>

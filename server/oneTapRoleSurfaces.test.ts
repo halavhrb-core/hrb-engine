@@ -14,9 +14,52 @@ const layout = readFileSync(resolve(root, "client/src/components/Layout.tsx"), "
 const navigation = readFileSync(resolve(root, "client/src/navigation/enterpriseNavigation.ts"), "utf8");
 const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), "utf8");
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
-const subscriber = readFileSync(resolve(root, "client/src/pages/SubscriberDashboard.tsx"), "utf8");
 
 describe("one-tap role surfaces", () => {
+  it("keeps sector names off the public landing and login surfaces", () => {
+    for (const source of [landing, login]) {
+      for (const hidden of ["سوبرماركت", "بقالة", "مصنع", "لوجستيات", "مطعم", "ورشة", "مزرعة", "قطع غيار", "تجزئة"]) {
+        expect(source).not.toContain(hidden);
+      }
+    }
+    for (const required of [
+      "نقدم لك",
+      "نفيدك في",
+      "نقوم عنك بـ",
+      "تعرف على HRB",
+      "لماذا HRB؟",
+      "الخدمات العامة",
+      "الثقة والأمان",
+      "كيف تعمل المنصة؟",
+      "إنشاء حساب",
+    ]) {
+      expect(landing).toContain(required);
+    }
+    for (const anchor of ["#about", "#why-hrb", "#services", "#trust", "#start"]) {
+      expect(landing).toContain(anchor);
+    }
+    for (const operationalPrompt of ["ماذا تريد أن تنجز؟", "اختر نشاط مؤسستك", "تشغيل النشاط"]) {
+      expect(landing).not.toContain(operationalPrompt);
+    }
+  });
+
+  it("sends public start actions to signup while keeping login separate", () => {
+    expect(landing).toContain('navigate("/login?mode=signup")');
+    expect(landing).toContain('navigate("/login")');
+    expect(landing).not.toContain("/login?trial=1");
+    expect(login).toContain('requested === "signup" ? "signup"');
+  });
+
+  it("keeps the public page commercial rather than operational", () => {
+    expect(landing).toContain('aria-label="التعريف بالمنصة"');
+    expect(landing).toContain("منصة تتشكل حول مؤسستك");
+    expect(landing).toContain("فصل التصفح عن التشغيل");
+    expect(landing).toContain("لا تحتاج لاختيار قطاع أو قالب");
+    expect(landing).not.toContain("requiredModule");
+    expect(landing).not.toContain("requiredPermission");
+    expect(landing).not.toContain("TENANT_ACTIONS");
+  });
+
   it("shows only the selected email sign-in form", () => {
     expect(login).toContain('useState<"password" | "otp" | null>(null)');
     expect(login).toContain('loginMethod === "password" ? <PasswordLogin');
@@ -38,13 +81,31 @@ describe("one-tap role surfaces", () => {
     expect(login).not.toMatch(/<li key=\{code\}>/);
   });
 
-  it("limits the tenant owner home to five goals and five choices and hides unauthorized destinations", () => {
-    expect(tenantOwner).toContain(".slice(0, 5)");
-    expect(tenantOwner).toContain("اضغط هدفًا واحدًا");
+  it("keeps the tenant owner home progressive and hides unauthorized destinations", () => {
+    expect(tenantOwner).toContain(".slice(0, 6)");
+    expect(tenantOwner).toContain("active.choices.slice(0, 5)");
+    expect(tenantOwner).toContain("اختر ما تريد إنجازه داخل مؤسستك");
     expect(tenantOwner).toContain("requiredModule");
     expect(tenantOwner).toContain("requiredPermission");
     expect(tenantOwner).toContain("permissions.has(choice.requiredPermission)");
-    expect(tenantOwner).toContain("أي خيار لا تسمح به الحزمة أو صلاحية المستخدم لا يظهر من الأساس");
+    expect(tenantOwner).toContain("تعرض HRB الوظائف المفعلة فقط");
+  });
+
+  it("does not repeat tenant command destinations", () => {
+    const paths = Array.from(tenantOwner.matchAll(/\{\s*path:\s*"([^"]+)"/g)).map(match => match[1]);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("keeps internal business classification out of the customer home and navigation", () => {
+    for (const source of [tenantOwner, navigation]) {
+      for (const hidden of ["مصنع", "مزرعة", "لوجست", "سوبرماركت", "تجزئة", "القطاعات التشغيلية"]) {
+        expect(source).not.toContain(hidden);
+      }
+    }
+    expect(tenantOwner).not.toContain("/setup/template");
+    expect(tenantOwner).not.toContain("businessActivity");
+    expect(navigation).not.toContain("businessActivity");
   });
 
   it("reuses existing guarded destinations instead of adding a parallel application", () => {
@@ -53,7 +114,9 @@ describe("one-tap role surfaces", () => {
       "/inventory/count",
       "/accounting/invoices",
       "/hr/employees",
-      "/setup/template",
+      "/integrations",
+      "/monitoring",
+      "/settings",
     ]) {
       expect(tenantOwner).toContain(route);
     }
@@ -67,8 +130,9 @@ describe("one-tap role surfaces", () => {
     }
     expect(platformOwner).toContain("OWNER_GOALS.slice(0, 5)");
     expect(platformOwner).toContain("activeGoal.choices.slice(0, 5)");
-    expect(platformOwner).toContain("اضغط هدفًا واحدًا");
-    expect(platformOwner).toContain("العمل التقني يبقى خلف الكواليس");
+    expect(platformOwner).toContain("إدارة منصة HRB");
+    expect(platformOwner).toContain("إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة");
+    expect(platformOwner).not.toContain("ماذا تريد أن تنجز؟");
     expect(platformOwner).toContain('to: "/admin/tenants"');
     expect(platformOwner).not.toContain('to: "/admin/platform"');
     expect(platformOwner).not.toContain("modules.listTenants.useQuery");
@@ -151,7 +215,7 @@ describe("one-tap role surfaces", () => {
   });
 
   it("uses the HRB blue palette without green entry-surface styling", () => {
-    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, layout, landing, dashboard, subscriber]) {
+    for (const source of [login, tenantOwner, platformOwner, subscriptionControl, platformMonitor, commandCenter, layout, landing, dashboard]) {
       expect(source).not.toMatch(/\b(?:bg|text|border|from|to)-(?:green|emerald|teal|cyan)-/);
     }
   });

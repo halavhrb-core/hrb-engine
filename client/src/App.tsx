@@ -16,13 +16,11 @@ const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
-const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
-const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
 const OwnerConnectorCatalogPage = lazy(() => import("./pages/OwnerConnectorCatalogPage"));
@@ -67,6 +65,7 @@ const Goods = lazy(() => import("./pages/monitoring/Goods"));
 const AnalyticsDashboard = lazy(() => import("./pages/analytics/AnalyticsDashboard"));
 const AlertsCenter = lazy(() => import("./pages/alerts/AlertsCenter"));
 const IntegrationsDashboard = lazy(() => import("./pages/integrations/IntegrationsDashboard"));
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 
 const AccountingDashboard = lazy(() => import("./pages/accounting/AccountingDashboard"));
 const ChartOfAccounts = lazy(() => import("./pages/accounting/ChartOfAccounts"));
@@ -182,26 +181,11 @@ const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
-  UI CONSOLIDATION — the sector hub and its eight sector landings.
-
-  SectorHub.tsx is 221 lines and appeared in nine branches, always identical,
-  and never once in a route table. It is the "sector cards" screen: twelve
-  gradient sector tiles plus a command-centre tile, the screen the owner
-  described from a recorded walkthrough and could not find afterwards. It was
-  never lost; it was never addressable.
-
-  Three faults were repaired on adoption, none of them cosmetic:
-    - it imported useLocation from wouter, which this project does not use;
-    - nine of its twelve destinations pointed at paths no route defines
-      (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
-      /sectors/crm, /sectors/monitoring, /sectors/integrations,
-      /sectors/maintenance) and would have landed on the catch-all;
-    - every tile rendered a hardcoded "نشط" badge regardless of whether the
-      tenant had the module, so the screen asserted an entitlement it had not
-      checked. Tiles are now gated on modules.current and report their true
-      state.
+  Capability landing pages are retained as guarded deep links for the services
+  they serve. The old SectorHub component is preserved in source for audit and
+  recovery, but it is no longer a customer entry surface: /hub redirects to the
+  unified HRB dashboard so there is only one post-login journey.
 */
-const SectorHub = lazy(() => import("./pages/SectorHub"));
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
 const HRSector = lazy(() => import("./pages/sectors/HRSector"));
@@ -405,7 +389,7 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<SubscriberDashboard />} />
+            <Route path="subscriber" element={<Navigate to="/" replace />} />
             <Route path="advisor" element={<TenantAdvisorPage />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
             {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}
@@ -419,7 +403,7 @@ function AppContent() {
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
-            <Route path="setup/template" element={<SectorTemplateSetupPage />} />
+            <Route path="setup/template" element={<Navigate to="/onboarding" replace />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
             <Route path="owner/connect-source" element={<OwnerSmartReadPage />} />
             <Route path="owner/operational-events" element={<OwnerOperationalEventsPage />} />
@@ -438,8 +422,8 @@ function AppContent() {
           {/* مالك منصة HRB فقط؛ الحارس الخادمي يرفض الرابط المباشر لمدير المستأجر. */}
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="pricing" element={<PricingEngine />} />
-            <Route path="templates" element={<Navigate to="/setup/template" replace />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/integrations" element={<IntegrationsDashboard catalogOnly />} />
             <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
             <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />
@@ -522,6 +506,7 @@ function AppContent() {
           </Route>
           <Route element={<RouteGuard moduleCode="integrations" />}>
             <Route path="integrations" element={<IntegrationsDashboard />} />
+            <Route path="templates" element={<TemplatesPage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>
@@ -586,14 +571,8 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="workspace" element={<UnifiedWorkspace />} />
             <Route path="tasks" element={<TaskCenter />} />
-            {/*
-              The sector hub. Gated on `dashboard` rather than a sector module
-              because it is the chooser, not a sector: it renders each tile
-              against modules.current and marks the ones this tenant does not
-              hold as unavailable, so it must be reachable by anyone who can see
-              a dashboard at all.
-            */}
-            <Route path="hub" element={<SectorHub />} />
+            {/* Legacy hub address: keep bookmarks valid without reintroducing a second customer catalogue. */}
+            <Route path="hub" element={<Navigate to="/" replace />} />
             <Route path="modules" element={<ModulesOverview />} />
             <Route path="smart-capture" element={<SmartCapturePage />} />
           </Route>

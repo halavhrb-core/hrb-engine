@@ -143,6 +143,15 @@ describe("enterprise production guards", () => {
     });
   });
 
+  it("uses enabled service flags rather than visible sector classification", () => {
+    const guard = source("client/src/components/RouteGuard.tsx");
+    expect(guard).not.toContain("businessActivityPresentationModules");
+    expect(guard).not.toContain("isBusinessActivityId");
+    expect(guard).not.toContain("هذه الخدمة ليست ضمن نشاط مؤسستك");
+    expect(guard).toContain("!modulesQuery.data?.enabledModules.includes(effectiveModuleCode)");
+    expect(guard).toContain("هذه الخدمة غير مفعلة للمؤسسة الحالية");
+  });
+
   it("offers a self-service package activation without accepting another tenant id", () => {
     const guard = source("client/src/components/RouteGuard.tsx");
     const modulesRouter = source("server/routers/modules.ts");
@@ -155,7 +164,7 @@ describe("enterprise production guards", () => {
     expect(procedure).toContain("findTenantForUser(db, ctx.user.tenantId)");
     expect(procedure).not.toContain("tenantId: z.string");
     expect(guard).toContain("activateCurrentTenantModule.useMutation");
-    expect(guard).toContain("تفعيل الحزمة الآن");
+    expect(guard).toContain("تفعيل الخدمة الآن");
   });
 
   it("separates platform-owner operations from tenant administration", () => {

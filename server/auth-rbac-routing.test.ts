@@ -88,9 +88,9 @@ describe("Role-aware entry routing", () => {
     expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });
 
-  it("gives subscribers their own workspace instead of the platform root", () => {
-    expect(appTsx).toContain('<Route path="subscriber" element={<SubscriberDashboard />} />');
-    expect(appTsx).not.toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+  it("keeps subscribers on the unified customer workspace instead of a parallel dashboard", () => {
+    expect(appTsx).toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+    expect(appTsx).not.toContain('const SubscriberDashboard = lazy(');
   });
 });
 
@@ -208,6 +208,12 @@ describe("App.tsx Route Protection", () => {
     expect(appTsx).toContain('publicPath === "/login"');
     expect(appTsx).toContain("PrivacyCenter");
     expect(appTsx).toContain("LandingPage");
+  });
+
+  it("does not register duplicate route addresses", () => {
+    const paths = Array.from(appTsx.matchAll(/<Route\s+path="([^"]+)"/g))
+      .map(match => match[1]);
+    expect(new Set(paths).size).toBe(paths.length);
   });
 
   it("guards every sensitive route group with a module code", () => {

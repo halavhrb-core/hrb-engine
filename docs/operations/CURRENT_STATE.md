@@ -1,3 +1,11 @@
+# Latest checkpoint: 2026-10-05 customer connection repair
+
+See checkpoints/2026-10-05-customer-connections.md. Tenant setup and templates persist; Salla/Zid/Telegram/WhatsApp identity probes are admission-gated and encrypted. 835 non-DB checks plus six isolated PostgreSQL checks pass. Canonical CI/deployment and customer-account/device end-to-end evidence remain pending; authenticated identity never claims synchronization readiness. Concurrent work is preserved.
+
+# Latest checkpoint: 2026-10-05 content production
+
+See checkpoints/2026-10-05-content-production.md. Text artifact production candidate and 7 behavioral checks pass; full CI/deploy/video/publishing/ad E2E pending. No live readiness claimed.
+
 # Latest checkpoint: 2026-10-01 customer controls candidate
 
 See checkpoints/2026-10-01-customer-controls.md. Fixes remove simulated role/usage/run state, connect permitted tasks and warehouse persistence, hide tenant-inappropriate owner links, and repair smart-capture route admission and first-photo startup. 802 non-DB tests plus 2 disposable PostgreSQL persistence tests pass; typecheck/build pass. Fresh CI/canonical merge/deployment and physical camera/storage/AI E2E remain pending. Concurrent live-source work is preserved.

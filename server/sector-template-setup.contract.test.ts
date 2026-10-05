@@ -8,7 +8,7 @@ const router = readFileSync(new URL("./routers/sectorTemplateSetup.ts", import.m
 const onboarding = readFileSync(new URL("./routers/businessOnboarding.ts", import.meta.url), "utf8");
 const migration = readFileSync(new URL("../drizzle/0040_sector_template_setup_engine.sql", import.meta.url), "utf8");
 const app = readFileSync(new URL("../client/src/App.tsx", import.meta.url), "utf8");
-const ui = readFileSync(new URL("../client/src/pages/SectorTemplateSetupPage.tsx", import.meta.url), "utf8");
+const customerOnboarding = readFileSync(new URL("../client/src/components/OnboardingWizardV56.tsx", import.meta.url), "utf8");
 const rbac = readFileSync(new URL("./auth/rbac.ts", import.meta.url), "utf8");
 
 describe("sector template setup engine", () => {
@@ -82,16 +82,16 @@ describe("sector template setup engine", () => {
     expect(findSeedDataStatements(migration)).toEqual([]);
   });
 
-  it("wires an RTL mobile-first progressive-disclosure route through settings RBAC", () => {
-    expect(app).toContain('const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));');
-    expect(app).toContain('<Route path="setup/template" element={<SectorTemplateSetupPage />} />');
+  it("keeps templates internal and routes customer setup through automatic business profiling", () => {
+    expect(app).not.toContain('const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));');
+    expect(app).toContain('<Route path="setup/template" element={<Navigate to="/onboarding" replace />} />');
     expect(rbac).toContain('"/setup/template": "settings"');
-    expect(ui).toContain('dir="rtl"');
-    expect(ui).toContain("إظهار الخيارات المتقدمة");
-    expect(ui).toContain("حفظ خطة الإعداد");
-    expect(ui).toContain("مراجعة الاستثناءات");
-    expect(ui).toContain("اكتشاف المصادر");
-    expect(ui).toContain("لا تُفعَّل وحدات أو اتصال خارجي تلقائياً");
-    expect(ui).toContain("لا توجد أعداد افتراضية أو مؤشرات نجاح بدون لقطة وتسوية");
+    expect(customerOnboarding).toContain('dir="rtl"');
+    expect(customerOnboarding).toContain("businessDescription");
+    expect(customerOnboarding).toContain("productsOrServices");
+    expect(customerOnboarding).toContain("autoConfigureFromProfile");
+    expect(customerOnboarding).toContain("دون أن تختار قطاعاً أو قالباً");
+    expect(router).toContain("AUTO_BUSINESS_PROFILE");
+    expect(router).toContain("customerSelectedSector: false");
   });
 });

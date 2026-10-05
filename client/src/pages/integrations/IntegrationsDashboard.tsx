@@ -1,11 +1,15 @@
+import { Link } from "react-router-dom";
+import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
+import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import { useEffect, useMemo, useState } from "react";
 import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Plug, RefreshCw, ShieldCheck, TimerReset } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
-type ConnectionStatus = "ACTIVE" | "AWAITING_AUTHORIZATION" | "DEGRADED" | "AUTH_FAILED" | "DISABLED" | "NOT_CONFIGURED" | "TESTING" | "RATE_LIMITED";
+type ConnectionStatus = "AUTH_VERIFIED" | "ACTIVE" | "AWAITING_AUTHORIZATION" | "DEGRADED" | "AUTH_FAILED" | "DISABLED" | "NOT_CONFIGURED" | "TESTING" | "RATE_LIMITED";
 
 const statusStyle: Record<ConnectionStatus, { label: string; className: string; icon: typeof CheckCircle2 }> = {
-  ACTIVE: { label: "متصل ومتحقق", className: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
+  AUTH_VERIFIED: {label:"تفويض متحقق — المزامنة غير مختبرة",className:"bg-blue-50 text-blue-700",icon:ShieldCheck},
+  ACTIVE: { label: "راجع آخر فحص للخدمة", className: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
   AWAITING_AUTHORIZATION: { label: "بانتظار إكمال التفويض", className: "bg-amber-50 text-amber-700", icon: TimerReset },
   TESTING: { label: "جارٍ الفحص", className: "bg-blue-50 text-blue-700", icon: RefreshCw },
   DEGRADED: { label: "يحتاج مراجعة", className: "bg-orange-50 text-orange-700", icon: CircleAlert },
@@ -15,9 +19,12 @@ const statusStyle: Record<ConnectionStatus, { label: string; className: string; 
   NOT_CONFIGURED: { label: "لم يبدأ الربط", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
 };
 
-export default function IntegrationsDashboard() {
-  const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1 });
-  const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1 });
+export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:boolean}) {
+  const [selected,setSelected]=useState<IntegrationCatalogEntry|null>(null);
+  const [search,setSearch]=useState("");
+  const globalCatalog=trpc.integrations.catalog.useQuery(undefined,{enabled:catalogOnly,retry:1});
+  const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
+  const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -39,12 +46,13 @@ export default function IntegrationsDashboard() {
 
   useEffect(() => {
     const refreshWhenReturning = () => {
-      centerQuery.refetch();
-      microsoftLoginQuery.refetch();
+      if(!catalogOnly){centerQuery.refetch();microsoftLoginQuery.refetch();}
     };
     window.addEventListener("focus", refreshWhenReturning);
     return () => window.removeEventListener("focus", refreshWhenReturning);
-  }, [centerQuery, microsoftLoginQuery]);
+  }, [centerQuery, microsoftLoginQuery,catalogOnly]);
+
+  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("connector");const catalog=catalogOnly?globalCatalog.data?.catalog:centerQuery.data?.catalog;if(id&&catalog)setSelected(catalog.find(entry=>entry.id===id)??null);},[catalogOnly,globalCatalog.data,centerQuery.data]);
 
   const begin = async (integrationId: string) => {
     setNotice(null);
@@ -59,22 +67,22 @@ export default function IntegrationsDashboard() {
       }
     }
     if (handoffUrl) {
-      window.open(handoffUrl, "_blank", "noopener,noreferrer");
+      window.location.assign(handoffUrl);
       setNotice("فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.");
       return;
     }
     setNotice(`${result.prerequisiteAr} تم تسجيل طلب الربط وستبقى الحالة بانتظار الفحص الحقيقي.`);
   };
 
-  if (centerQuery.isLoading) {
+  if (catalogOnly?globalCatalog.isLoading:centerQuery.isLoading) {
     return <div className="flex min-h-[40vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
   }
-  if (centerQuery.isError || !centerQuery.data) {
+  if (catalogOnly?(globalCatalog.isError||!globalCatalog.data):(centerQuery.isError || !centerQuery.data)) {
     return (
       <div className="p-6" dir="rtl">
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center text-red-800">
           تعذر قراءة حالة التكاملات بأمان. لم يتم فتح أي موصل.
-          <button type="button" onClick={() => centerQuery.refetch()} className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">إعادة الفحص</button>
+          <button type="button" onClick={() => catalogOnly?globalCatalog.refetch():centerQuery.refetch()} className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">إعادة الفحص</button>
         </div>
       </div>
     );
@@ -87,16 +95,25 @@ export default function IntegrationsDashboard() {
           <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plug className="h-5 w-5" /></div>
           <div>
             <h1 className="text-xl font-bold text-slate-950">مركز الربط والتكامل</h1>
-            <p className="mt-1 text-sm leading-6 text-slate-600">اضغط «ربط الآن». تفتح HRB التفويض أو بوابة المزود، وتسجل الحالة بوضوح ثم تعيد الفحص عند عودتك. لا تعتبر أي خدمة متصلة قبل تحقق فعلي، ولا يستقبل GPS أو التأمين بيانات تشغيلية قبل إيصال جاهزية موثق.</p>
+            <p className="mt-1 text-sm leading-6 text-slate-600">اختر خدمة لفتح إعدادها وخطواتها. HRB طبقة ذكية فوق خدمات المؤسسة الحالية. حفظ الإعداد وفحص التفويض واستقبال نتيجة فعلية حالات مستقلة؛ لا يتحول طلب الربط إلى خدمة مكتملة تلقائيًا.</p>
           </div>
         </div>
       </header>
 
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="ربط قدرات المؤسسة">
+        <Link to="/accounting" className="rounded-xl border bg-white p-4"><strong>الطبقة المحاسبية الذكية</strong><p className="mt-2 text-sm text-slate-600">تفتح المحاسبة الفعلية وبياناتها وتقاريرها.</p></Link>
+        <Link to="/sectors/ai" className="rounded-xl border bg-white p-4"><strong>ربط الذكاء الاصطناعي</strong><p className="mt-2 text-sm text-slate-600">تفتح خدمات الذكاء؛ إعداد المزودات يبقى محميًا لمالك المنصة.</p></Link>
+        <Link to="/hr/employees" className="rounded-xl border bg-white p-4"><strong>ربط الموظفين</strong><p className="mt-2 text-sm text-slate-600">تفتح الموظفين والورديات والمواقع المرتبطة بهم.</p></Link>
+        <Link to="/templates" className="rounded-xl border bg-white p-4"><strong>القوالب وإنشاء قالب</strong><p className="mt-2 text-sm text-slate-600">تفتح منشئ القوالب وتحفظ القالب على الخادم.</p></Link>
+        <Link to={catalogOnly?"/admin/agent-console":"/advisor"} className="rounded-xl border bg-white p-4"><strong>الوكلاء</strong><p className="mt-2 text-sm text-slate-600">تفتح الوكيل المناسب للحساب بدل صفحة وسيطة فارغة.</p></Link>
+      </section>
+      {selected&&<CustomerConnectionSetup key={selected.id} entry={selected} catalogOnly={catalogOnly} onClose={()=>setSelected(null)}/>}
       {notice && <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><ShieldCheck className="ml-2 inline h-4 w-4" />{notice}</div>}
       {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
 
+      <label className="block text-sm font-bold">البحث عن خدمة ربط<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="سلة، زد، واتساب، كاميرات، محاسبة…" className="mt-2 w-full rounded-xl border p-3"/></label>
       <div className="grid gap-3 lg:grid-cols-2">
-        {centerQuery.data.catalog.map(adapter => {
+        {(catalogOnly?globalCatalog.data!.catalog:centerQuery.data!.catalog).filter(entry=>(entry.nameAr+" "+entry.id+" "+entry.descriptionAr).toLowerCase().includes(search.trim().toLowerCase())).map(adapter => {
           const connection = connections.get(adapter.id);
           const readiness = operationalReadiness.get(adapter.id);
           const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
@@ -106,10 +123,10 @@ export default function IntegrationsDashboard() {
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
           const actionLabel = adapter.connectionMode === "OAUTH"
-            ? "تفويض الآن"
+            ? `تفويض ${adapter.nameAr}`
             : adapter.connectionMode === "PROVIDER_PORTAL"
-              ? "فتح بوابة المزود"
-              : "بدء الربط والفحص";
+              ? `فتح ${adapter.nameAr}`
+              : `ربط ${adapter.nameAr}`;
           return (
             <article key={adapter.id} className="rounded-2xl border border-slate-200 bg-white p-5">
               <div className="flex items-start justify-between gap-3">
@@ -131,11 +148,11 @@ export default function IntegrationsDashboard() {
                 <button
                   type="button"
                   disabled={beginConnection.isPending}
-                  onClick={() => begin(adapter.id)}
+                  onClick={() => {setSelected(adapter);if(!catalogOnly&&adapter.connectionMode!=="SERVER_CONFIGURATION") void begin(adapter.id).catch(()=>setNotice("تعذر بدء التفويض؛ راجع الإعداد."));}}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {beginConnection.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
-                  {beginConnection.isPending ? "جارٍ البدء…" : actionLabel}
+                  {beginConnection.isPending ? "جارٍ البدء…" : catalogOnly?"عرض خطوات الربط":actionLabel}
                 </button>
               </div>
             </article>

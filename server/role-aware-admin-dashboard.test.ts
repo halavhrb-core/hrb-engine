@@ -28,27 +28,29 @@ describe("role-aware administration shell", () => {
     expect(tenantActions).not.toContain('"/command"');
   });
 
-  it("gives a supermarket owner bounded access to the existing operating paths", () => {
+  it("builds the customer home from enabled services without a sector selector", () => {
     for (const path of [
+      "/advisor",
       "/retail/pos",
-      "/retail/operations",
       "/inventory/items",
       "/inventory/count",
       "/warehouse/purchase-orders",
-      "/accounting",
-      "/admin/users",
-      "/admin/roles",
-      "/setup/template",
+      "/accounting/invoices",
+      "/reports",
       "/integrations",
-    ]) {
-      expect(dashboard).toContain('path: "' + path + '"');
-    }
-    expect(dashboard).toContain("!choice.requiredModule || enabled.has(choice.requiredModule)");
-    expect(dashboard).toContain(".slice(0, 5)");
+      "/monitoring",
+      "/admin/users",
+      "/settings",
+    ]) expect(dashboard).toContain('path: "' + path + '"');
+
+    expect(dashboard).not.toContain('path: "/setup/template"');
+    expect(dashboard).not.toContain("businessActivityDashboardActionPaths");
+    expect(dashboard).toContain("enabled.has(choice.requiredModule)");
+    expect(dashboard).toContain("permissions.has(choice.requiredPermission)");
   });
 
   it("fails closed when the server cannot prove the account scope", () => {
     expect(dashboard).toContain("تعذر تجهيز الواجهة بأمان");
-    expect(dashboard).toContain("لم تُعرض أي بيانات أو صلاحيات بديلة");
+    expect(dashboard).toContain("لم تُعرض أي خدمة بديلة أو افتراضية");
   });
 });

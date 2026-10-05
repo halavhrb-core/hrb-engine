@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import {
+  businessActivityNavigationItemIds,
   businessActivityPresentationModules,
   isBusinessActivityId,
 } from "@shared/business-activities";
@@ -210,8 +211,6 @@ const NON_OPERATIONAL_CUSTOMER_IDS = new Set([
   "live",       // legacy page synthesizes a system-status event and must not be sold as live service.
 ]);
 
-const FACTORY_OPERATION_IDS = new Set(["dashboard", "workspace", "tenant-advisor", "smart-capture", "tasks", "automation-center", "alerts", "crm", "inventory", "purchasing", "accounting", "invoices", "hr", "employees", "attendance", "locations", "branches", "warehouses", "manufacturing", "maintenance", "monitoring-center", "cameras", "documents", "reports", "reports-center", "integrations", "settings", "users", "roles", "audit", "activity-log"]);
-
 export function buildEnterpriseNavigation(context: NavigationContext): NavigationGroup[] {
   const enabledModules = new Set<ModuleCode>(context.enabledModules);
   const permissions = new Set(context.permissions);
@@ -225,17 +224,17 @@ export function buildEnterpriseNavigation(context: NavigationContext): Navigatio
       // Keep unfinished/connector-only screens in the codebase, but never advertise
       // them to tenant customers as completed HRB services.
       if (!isPlatformOwner && NON_OPERATIONAL_CUSTOMER_IDS.has(item.id)) return false;
-      if (!isPlatformOwner && context.activityTemplate && ["spare-parts", "linked-transactions"].includes(item.id) && !["SPARE_PARTS", "WORKSHOP"].includes(context.activityTemplate)) return false;
-
-      // Customer presentation is activity-scoped. This only hides unrelated UI;
-      // backend modules, connectors and routes remain intact and authoritative.
+      // Customer presentation is activity-scoped down to the destination.
+      // Backend modules, connectors and routes remain intact; only unrelated
+      // tenant-facing entries are omitted from the shell.
       const activityModules = isBusinessActivityId(context.activityTemplate)
         ? new Set<ModuleCode>(businessActivityPresentationModules(context.activityTemplate))
         : undefined;
+      const activityItems = isBusinessActivityId(context.activityTemplate)
+        ? new Set(businessActivityNavigationItemIds(context.activityTemplate))
+        : undefined;
       if (!isPlatformOwner && activityModules && !activityModules.has(item.requiredModule)) return false;
-
-      // Factory remains additionally constrained to verified operational routes.
-      if (!isPlatformOwner && context.activityTemplate === "FACTORY" && !FACTORY_OPERATION_IDS.has(item.id)) return false;
+      if (!isPlatformOwner && activityItems && !activityItems.has(item.id)) return false;
 
       // Global owners and tenant users have separate shells. A platform owner
       // sees only control-plane destinations and never inherits a customer's

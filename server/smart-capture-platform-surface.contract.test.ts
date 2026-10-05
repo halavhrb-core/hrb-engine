@@ -21,13 +21,19 @@ const roles = readFileSync(resolve(root, "client/src/pages/admin/Roles.tsx"), "u
 const onboarding = readFileSync(resolve(root, "server/routers/businessOnboarding.ts"), "utf8");
 
 describe("smart capture platform surface and tenant service isolation", () => {
-  it("keeps sector catalogs off the public landing page", () => {
+  it("keeps sector catalogs and activity selection off the public landing page", () => {
     expect(landing).not.toContain("GuestAgentGuide");
     expect(landing).not.toContain("القطاعات المدعومة");
     expect(landing).not.toContain("/sectors/logistics");
     expect(landing).not.toContain("وكيل المزارع");
     expect(landing).toContain("منصة HRB لإدارة الأعمال");
-    expect(landing).toContain("سجّل بيانات مؤسستك أولاً، اختر نشاطك");
+    expect(landing).toContain("لماذا HRB؟");
+    expect(landing).toContain("الخدمات العامة");
+    expect(landing).toContain("الثقة والأمان");
+    expect(landing).toContain("كيف تعمل المنصة؟");
+    expect(landing).toContain('navigate("/login?mode=signup")');
+    expect(landing).not.toContain("اختر نشاط مؤسستك");
+    expect(landing).not.toContain("ماذا تريد أن تنجز؟");
     for (const hidden of ["سوبرماركت", "مصنع", "لوجستيات", "مزرعة"]) {
       expect(landing).not.toContain(hidden);
     }

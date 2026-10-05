@@ -53,7 +53,9 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).not.toContain("/logistics/tracking");
-    expect(pathsFor(enabled, ["fleet", "tracking"])).toContain("/logistics/tracking");
+    // Tracking is intentionally not advertised until it has a verified live
+    // provider and a result-producing implementation.
+    expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
   });
 
   it("uses independent sector routes", () => {
@@ -86,6 +88,21 @@ describe("enterprise navigation", () => {
     expect(logistics).toContain("/logistics/shipments");
     expect(logistics).not.toContain("/retail");
     expect(logistics).not.toContain("/sectors/manufacturing");
+  });
+
+  it("does not advertise connector-only or synthetic-result screens to tenant customers", () => {
+    const tenantPaths = pathsFor(MODULE_CODES, ["*"], "admin", false, "LOGISTICS");
+    const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
+
+    expect(tenantPaths).not.toContain("/logistics/tracking");
+    expect(tenantPaths).not.toContain("/insurance");
+    expect(tenantPaths).not.toContain("/live");
+
+    // The code/routes remain available to the platform owner for engineering and
+    // verification; tenant presentation is what is fail-closed.
+    expect(ownerPaths).toContain("/logistics/tracking");
+    expect(ownerPaths).toContain("/insurance");
+    expect(ownerPaths).toContain("/live");
   });
 
   it("reserves multi-tenant package management for the platform owner", () => {

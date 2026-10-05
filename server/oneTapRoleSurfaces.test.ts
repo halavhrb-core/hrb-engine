@@ -31,6 +31,13 @@ describe("one-tap role surfaces", () => {
     }
   });
 
+  it("sends public start actions to signup while keeping login separate", () => {
+    expect(landing).toContain('navigate("/login?mode=signup")');
+    expect(landing).toContain('navigate("/login")');
+    expect(landing).not.toContain("/login?trial=1");
+    expect(login).toContain('requested === "signup" ? "signup"');
+  });
+
   it("shows only the selected email sign-in form", () => {
     expect(login).toContain('useState<"password" | "otp" | null>(null)');
     expect(login).toContain('loginMethod === "password" ? <PasswordLogin');

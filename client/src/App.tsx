@@ -199,7 +199,6 @@ const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
       checked. Tiles are now gated on modules.current and report their true
       state.
 */
-const SectorHub = lazy(() => import("./pages/SectorHub"));
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
 const HRSector = lazy(() => import("./pages/sectors/HRSector"));
@@ -568,7 +567,7 @@ function AppContent() {
               hold as unavailable, so it must be reachable by anyone who can see
               a dashboard at all.
             */}
-            <Route path="hub" element={<SectorHub />} />
+            <Route path="hub" element={<Navigate to="/" replace />} />
             <Route path="modules" element={<ModulesOverview />} />
             <Route path="smart-capture" element={<SmartCapturePage />} />
           </Route>

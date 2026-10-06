@@ -879,3 +879,7 @@ The staging release 128dff6 was deployed with 1010 PostgreSQL tests passing and 
 Candidate source verification: TypeScript PASS; focused owner access/inventory tests 10/10 PASS. PostgreSQL workflow proof and canonical deployment remain pending.
 
 Regression: 877 non-DB tests passed; two stale migration receipt assertions updated for 0067 and the affected contract suite passed 9/9. 146 DB skips are explicit pending the disposable PostgreSQL gate.
+
+
+## Agent missions canonical release — 2026-10-06
+Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe deploy. Typecheck/build PASS; 178 test files and 1051 tests PASS without skips using disposable PostgreSQL. Exact public bundle and deployed SHA match; backend/frontend active, public root/login 200 and isolation 401. Backup and receipt: docs/operations/evidence/AGENT_RELEASE_20261006.json. All 15 source audits passed for 29 profiles; this does not prove live model execution. Local n8n health is 200 but inventory has zero workflows/executions, and configured AI webhook returns 404. Cloud connector -32603 continues to block Gemini identity, publication and handoff verification. Microsoft credential and Google server Maps probes remain degraded. Existing dirty /opt/hrb-engine changes were preserved and excluded.

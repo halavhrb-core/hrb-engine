@@ -2467,7 +2467,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "008ceb2c575bbf573f85f62d2307a4b08e1c1d44",
-      "status": "SOURCE_GATES_PASSED_EXTERNAL_EXECUTION_BLOCKED",
+      "status": "DEPLOYED_VERIFIED_EXTERNAL_EXECUTION_BLOCKED",
       "objective": "Preserve existing agents, assign 15 bounded owner missions, repair chat transport and readiness, verify actual source capabilities without claiming live model execution",
       "idempotency_key": "hrb-agent-missions-20261006",
       "approval_state": "OWNER_REQUESTED_AGENT_AUDIT_AND_EXECUTION",
@@ -2476,24 +2476,26 @@
         "Assigned 15 owner-only missions and executed source existence/digest audits",
         "Separated new role sources and prevented stale mission receipts",
         "Repaired ordered chat history/session transport, explicit router configuration and cold-provider readiness",
-        "905 non-DB tests PASS; TypeScript PASS; build PASS"
+        "905 non-DB tests PASS; TypeScript PASS; build PASS",
+        "1051/1051 isolated PostgreSQL tests PASS on 178 files with no skips",
+        "Canonical production deployment PASS; exact SHA, public bundle, service health and isolation confirmed"
       ],
       "blockers": [
-        "Both n8n connector links return internal error -32603; current Gemini/ChatGPT workflows and bindings cannot be inventoried",
-        "Historical POST hrb-ai-task-router webhook returns 404 not registered; does not establish status of new chat workflows",
-        "146 database-dependent tests skipped; no isolated DB gate or production parity receipt",
-        "No production deployment, model call, scheduler activation or business mutation performed",
-        "Automatic approval review rejected broad production environment/secret-file inspection; no credential content read"
+        "Cloud n8n connector fails with -32603; published Gemini identities and handoff remain unverified",
+        "Configured local AI webhook returns 404; local n8n database has zero workflows and executions",
+        "Microsoft credential validation and Google server Maps probe remain degraded; unrelated to source deployment"
       ],
       "evidence_links": [
         "docs/operations/evidence/AGENT_MISSIONS_20261006.json",
-        "docs/operations/checkpoints/2026-10-06-agent-missions.md"
+        "docs/operations/checkpoints/2026-10-06-agent-missions.md",
+        "docs/operations/evidence/AGENT_RELEASE_20261006.json"
       ],
       "remaining_steps": [
-        "Restore n8n connector, inventory active workflows and providers, then synthetic per-agent conversation and isolation probes",
-        "Bind verified provider/workflow IDs to role slots and start accepted tasks with execution receipts",
-        "Complete isolated database and deployment/parity gates before production rollout"
-      ]
+        "Access existing cloud agents, reconcile published versions and run synthetic handoff test",
+        "Publish and bind verified existing cloud gateway URL; test actual conversation before scheduling accepted agent missions"
+      ],
+      "deployed_sha": "e763ab30829a57367d31e529bf1520389a5a9ea1",
+      "heartbeat_at": "2026-10-06T10:55:16.625959+00:00"
     }
   ]
 }

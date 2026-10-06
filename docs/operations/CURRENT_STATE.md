@@ -1,3 +1,7 @@
+## 2026-10-06 — agent missions source gates, external execution blocked
+
+29 source profiles (20 preserved + 9 scoped), 15 owner-only mission source audits. 905 tests / TypeScript / build PASS; 146 DB tests skipped. Live Gemini/ChatGPT binding and schedules UNVERIFIED; n8n connectors -32603 and historical router POST404. No deployment or external agent activation. See checkpoints/2026-10-06-agent-missions.md and evidence/AGENT_MISSIONS_20261006.json.
+
 # Latest checkpoint: 2026-10-05 direct social links
 
 See checkpoints/2026-10-05-direct-social-links.md. Eight direct external service links implemented separately from HRB setup. 12 targeted tests, typecheck and frontend build pass; publication pending.

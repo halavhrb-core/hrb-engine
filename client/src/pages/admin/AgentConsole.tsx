@@ -67,6 +67,10 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
     refetchOnWindowFocus: false,
   });
   const askMut = trpc.sourceAgent.ask.useMutation();
+  const [selectedMissionId, setSelectedMissionId] = useState("homepage");
+  const missionsQ = trpc.sourceAgent.missions.useQuery(undefined, { enabled: Boolean(user?.role === "admin"), retry: false });
+  const auditMut = trpc.sourceAgent.runMissionAudit.useMutation();
+  const selectedMission = missionsQ.data?.missions.find(mission => mission.id === selectedMissionId);
 
   const agents = agentsQ.data?.agents ?? [];
   const selectedAgent = useMemo(
@@ -106,6 +110,46 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
           <h1 className="flex items-center gap-2 text-2xl font-bold"><Bot className="h-7 w-7 text-cyan-400" />وكيل مالك HRB</h1>
           <p className="mt-1 text-sm text-gray-400">اسأل عن حالة المنصة أو خدماتها، ثم حوّل نفس الطلب مباشرةً إلى مساحة التنفيذ الموثقة. الخادم يفرض هوية مالك المنصة؛ دور Admin العادي لا يكفي للوصول إلى واجهة الوكيل البرمجية.</p>
         </div>
+
+
+        <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
+          <CardHeader><CardTitle className="text-base">مهام الاختصاص</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-xs leading-6 text-gray-400">المهام موزعة على الاختصاصات. ارتباط محركات Gemini وChatGPT غير مختبر؛ فحص المصدر لا يشغّل نموذجاً ولا يثبت اكتمال الخدمة.</p>
+            <div className="grid gap-2 md:grid-cols-3">
+              {(missionsQ.data?.missions ?? []).map(mission => (
+                <button key={mission.id} type="button" onClick={() => {
+                  auditMut.reset();
+                  setSelectedMissionId(mission.id);
+                  setSelectedAgentId(mission.agentId);
+                  setQuestion(mission.task);
+                }} className={`rounded-xl border p-3 text-right ${selectedMissionId === mission.id ? "border-cyan-500 bg-cyan-500/10" : "border-gray-800"}`}>
+                  <p className="text-sm font-bold">{mission.title}</p>
+                  <p className="mt-1 text-xs leading-5 text-gray-400">{mission.scope}</p>
+                  <p className="mt-2 text-xs text-amber-300">المحرك: غير مختبر</p>
+                </button>
+              ))}
+            </div>
+            {selectedMission && (
+              <div className="rounded-xl border border-gray-800 p-3 text-xs leading-6">
+                <p><strong>المهمة:</strong> {selectedMission.task}</p>
+                <p><strong>معيار القبول:</strong> {selectedMission.acceptance}</p>
+                <Button className="mt-3" disabled={auditMut.isPending} onClick={() => auditMut.mutate({ missionId: selectedMission.id })}>فحص مصادر المهمة</Button>
+              </div>
+            )}
+            {missionsQ.error && <p className="text-sm text-red-400">{missionsQ.error.message}</p>}
+            {auditMut.error && <p className="text-sm text-red-400">{auditMut.error.message}</p>}
+            {auditMut.data && auditMut.data.missionId === selectedMissionId && (
+              <div className="rounded-xl bg-black/20 p-3 text-xs leading-6">
+                <p className="font-bold">{auditMut.data.status === "SOURCE_AUDITED" ? "اكتمل فحص المصدر فقط" : "نقص في ملفات المصدر"}</p>
+                <p>المهمة: {auditMut.data.missionId}</p>
+                <p>{auditMut.data.checkedAt} — إيصال {auditMut.data.runId}</p>
+                <p>{auditMut.data.nextStep}</p>
+                {auditMut.data.evidence.map(item => <p key={item.path}><code>{item.path}</code> — {item.status === "PRESENT" ? "موجود" : "مفقود"}</p>)}
+              </div>
+            )}
+          </CardContent>
+        </Card>
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
           <CardHeader><CardTitle className="text-base">اختيار الوكيل</CardTitle></CardHeader>

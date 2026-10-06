@@ -1,0 +1,692 @@
+{
+  "checkedAt": "2026-10-06T09:31:21.573Z",
+  "mode": "SOURCE_AUDIT_ONLY",
+  "liveModelsVerified": 0,
+  "externalCalls": 0,
+  "businessWrites": 0,
+  "registry": [
+    {
+      "agentId": "platform-maintenance",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "accounting",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "saudi-compliance",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "logistics",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "logistics-dispatch",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "fleet-readiness",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "spare-parts",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "spare-parts-stock-integrity",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "spare-parts-procurement",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "grocery-freshness",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "manufacturing",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "manufacturing-batch-integrity",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "manufacturing-distribution",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "agriculture",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "agriculture-cycle-readiness",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "agriculture-irrigation-readiness",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "integrations",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "market-research",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "evidenceCount": 0,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "customer-onboarding",
+      "status": "ANSWERABLE",
+      "evidenceCount": 5,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "tenant-context",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "evidenceCount": 0,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "homepage",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "cameras",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "smart-capture",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "inventory",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "preventive-maintenance",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "hr",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "ai-automation",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "quality-review",
+      "status": "ANSWERABLE",
+      "evidenceCount": 2,
+      "modelStatus": "UNVERIFIED"
+    },
+    {
+      "agentId": "coordinator",
+      "status": "ANSWERABLE",
+      "evidenceCount": 3,
+      "modelStatus": "UNVERIFIED"
+    }
+  ],
+  "missions": [
+    {
+      "runId": "02ced7fd-fd89-4627-84f1-8312332fc754",
+      "checkedAt": "2026-10-06T09:31:21.574Z",
+      "missionId": "homepage",
+      "agentId": "homepage",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "client/src/pages/Dashboard.tsx",
+          "status": "PRESENT",
+          "sha256": "63a8b0ae59fb2cd95ca972130e6de338aae93cb107ae7dbf697909d648302740",
+          "bytes": 896
+        },
+        {
+          "path": "client/src/pages/admin/AdminDashboard.tsx",
+          "status": "PRESENT",
+          "sha256": "1de60d61157e0fb4cc02dc1cf5cf9c9761d00d7b6e4a6484d2255498576febe8",
+          "bytes": 13425
+        },
+        {
+          "path": "client/src/index.css",
+          "status": "PRESENT",
+          "sha256": "349ab8bfa9d8b191ce7622b762804afecb221846096a2193230d37c71d176076",
+          "bytes": 9539
+        }
+      ],
+      "task": "احصر عناصر الرئيسية. لكل رقم مصدر وفترة وتوقيت؛ لكل زر وجهة وعملية نهائية. لا تغير أقسام الأعمال.",
+      "acceptance": "كل خدمة تصل إلى نتيجة محفوظة؛ كل مؤشر له تعريف ومصدر وتفصيل.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "5650f027-559b-4402-9573-206bb6dd9483",
+      "checkedAt": "2026-10-06T09:31:21.574Z",
+      "missionId": "onboarding",
+      "agentId": "customer-onboarding",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "client/src/pages/LoginPage.tsx",
+          "status": "PRESENT",
+          "sha256": "427d10de5b70753c3fc1bdfc60613a4cf2b19e5b13dfe7ee947cff38b38b0efd",
+          "bytes": 32785
+        },
+        {
+          "path": "server/routers/businessOnboarding.ts",
+          "status": "PRESENT",
+          "sha256": "b8ff8aeb59bf79a707f136847ff02af1b2cdf77a2cbf69581d84f522474d264b",
+          "bytes": 39519
+        },
+        {
+          "path": "server/routers/modules.ts",
+          "status": "PRESENT",
+          "sha256": "befcebc540a8a92020aef196393f40223dc4976bdd84504840e331365ef7f0a3",
+          "bytes": 12446
+        }
+      ],
+      "task": "افحص رحلة مؤسسة جديدة حتى أول عملية، وافصل المالك والعميل والموظف.",
+      "acceptance": "مؤسسة اختبار تصل لأول عملية بلا حلقة تحويل.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "5c36b891-dde5-4d11-b652-1e0cdd682c64",
+      "checkedAt": "2026-10-06T09:31:21.575Z",
+      "missionId": "accounting",
+      "agentId": "accounting",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/accounting.ts",
+          "status": "PRESENT",
+          "sha256": "1dc39600b488e4b5159296e6b9187d9a68a2fc01db66fc63ac704048e576c52b",
+          "bytes": 37060
+        },
+        {
+          "path": "server/routers/chartOfAccounts.ts",
+          "status": "PRESENT",
+          "sha256": "5666d6b94decdf017b587184cd190d0535a758e4969057c98533b6dab7cfa7f8",
+          "bytes": 13265
+        },
+        {
+          "path": "client/src/pages/accounting/AccountingDashboard.tsx",
+          "status": "PRESENT",
+          "sha256": "aa7c05f1e2794c0046e6a681ba4875c42b2fb64d7c531c45360fbb2e8f804eab",
+          "bytes": 387
+        }
+      ],
+      "task": "اربط العملية بمستند وقيد متوازن وتقرير؛ اقترح تصحيحًا دون ترحيل مالي تلقائي.",
+      "acceptance": "فاتورة اختبار مع قيد متوازن وتقرير مطابق.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "232d73ba-b999-46b2-b039-65c1dbd89ce7",
+      "checkedAt": "2026-10-06T09:31:21.575Z",
+      "missionId": "cameras",
+      "agentId": "cameras",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "client/src/pages/monitoring/Cameras.tsx",
+          "status": "PRESENT",
+          "sha256": "ee50b17520550d00660f9c87209322338b0434833a9dcbe96c08b256c19d7ec2",
+          "bytes": 6312
+        },
+        {
+          "path": "server/routers/siteOperations.ts",
+          "status": "PRESENT",
+          "sha256": "4dd9e83eee354026b6cfec6bc8384e12c782ab3d1931e4b52e097a18f230f74a",
+          "bytes": 9443
+        },
+        {
+          "path": "server/routers/retailVisualControl.ts",
+          "status": "PRESENT",
+          "sha256": "c8c2b294241c55d48f8e36deb5b26754a2ba36da2c09e104af45a39e30f49c16",
+          "bytes": 44541
+        }
+      ],
+      "task": "تحقق من قناة وصورة حديثة ومقطع مسجل وتنبيه؛ اسم الجهاز لا يثبت الاتصال.",
+      "acceptance": "بث مؤرخ ومقطع وتنبيه موثق داخل HRB.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "a27597b0-cb48-4814-bf52-187072789552",
+      "checkedAt": "2026-10-06T09:31:21.576Z",
+      "missionId": "smart-capture",
+      "agentId": "smart-capture",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "client/src/pages/SmartCapturePage.tsx",
+          "status": "PRESENT",
+          "sha256": "de62e7e31290f7d2bc83bf87ae8d351e0002c626fb8721739564b8a270280a63",
+          "bytes": 52638
+        },
+        {
+          "path": "server/routers/smartCapture.ts",
+          "status": "PRESENT",
+          "sha256": "3a5959164a26e7714ef94301c9ec2d40c857c9bfed4be58608d446d089ae77b3",
+          "bytes": 29769
+        },
+        {
+          "path": "server/routers/smartCaptureSpatial.ts",
+          "status": "PRESENT",
+          "sha256": "9078128955906cdcc37b820a3e820f666e7e2f7c93f82ebe937375496057d06d",
+          "bytes": 60661
+        }
+      ],
+      "task": "افحص فتح الكاميرا والتغطية والحفظ والتحليل؛ لا تستنتج قياسًا أو كمية بلا دليل.",
+      "acceptance": "جولة مناطق متعددة وتقرير بمصادر وثقة وحدود قياس.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "1ff02973-bf08-4c36-8aba-dbeb05687e33",
+      "checkedAt": "2026-10-06T09:31:21.576Z",
+      "missionId": "integrations",
+      "agentId": "integrations",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/integrations.ts",
+          "status": "PRESENT",
+          "sha256": "98d6deb37bbc4bb9f8f6d1fd743c57f72697e5f7716f72e79decbae0e42c6ca7",
+          "bytes": 18048
+        },
+        {
+          "path": "server/routers/msOAuth.ts",
+          "status": "PRESENT",
+          "sha256": "5d8580e88156d37a8d8a26ac157268cd208e3d8a2c5ecdd2b0ae7c1ab7bf75ba",
+          "bytes": 15551
+        },
+        {
+          "path": "server/routers/retailConnectorContracts.ts",
+          "status": "PRESENT",
+          "sha256": "dc911c208b185fa45c8cf910776985d20568c596dd9110c2e8c5e4cdf398da1f",
+          "bytes": 8967
+        }
+      ],
+      "task": "ميز تحقق الهوية عن المزامنة. اختبر رسالة وإيصالًا ومنع التكرار لكل موصل.",
+      "acceptance": "إيصال دخول وخروج وإعادة محاولة بلا تكرار.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "b31ab4d0-cb92-4fa9-b99c-5ee84e5f2173",
+      "checkedAt": "2026-10-06T09:31:21.576Z",
+      "missionId": "manufacturing",
+      "agentId": "manufacturing",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/manufacturing.ts",
+          "status": "PRESENT",
+          "sha256": "e76e656c5fb8b4403f86ebd3dce9d0717f20967f26b8429cb82a4c7b18456cc3",
+          "bytes": 8473
+        },
+        {
+          "path": "client/src/pages/locations/Factories.tsx",
+          "status": "PRESENT",
+          "sha256": "5056aec83d29d5b5398f4828c115e39fa202e0ab924b3937de662a56f6b45e34",
+          "bytes": 13150
+        }
+      ],
+      "task": "افحص وصفة ودفعة ومواد مستهلكة ومنتج وتكلفة؛ لا تعدل مخزونًا حقيقيًا أثناء الفحص.",
+      "acceptance": "دفعة اختبار توازن المواد والإنتاج والتكلفة.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "cecd7f4b-1269-4a3c-ba5c-bd70372e0392",
+      "checkedAt": "2026-10-06T09:31:21.577Z",
+      "missionId": "inventory",
+      "agentId": "inventory",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/inventory.ts",
+          "status": "PRESENT",
+          "sha256": "23501955adf9ed0a14263bbd25ab30cd7f1d3f859d04f09fef8c56128a1aaf9e",
+          "bytes": 18513
+        },
+        {
+          "path": "server/routers/retailPurchaseWorkflow.ts",
+          "status": "PRESENT",
+          "sha256": "f204254d4d119380d9aab5eece6afb9dcb4caa93fbe77207835d2cb44a145f78",
+          "bytes": 22200
+        },
+        {
+          "path": "client/src/pages/inventory/InventoryItems.tsx",
+          "status": "PRESENT",
+          "sha256": "5d9790e839d38817e3b569ff177324514469af2aa4486ecb62c40e8febd8d9f1",
+          "bytes": 158
+        }
+      ],
+      "task": "افحص حركة مخزون ومستندًا ومخزنًا ومنع السالب والتكرار.",
+      "acceptance": "استلام وحركة وجرد بعزل المؤسسة.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "21f987a5-57be-4d6b-987b-5e397ef55bf4",
+      "checkedAt": "2026-10-06T09:31:21.577Z",
+      "missionId": "maintenance",
+      "agentId": "preventive-maintenance",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/ownerMaintenance.ts",
+          "status": "PRESENT",
+          "sha256": "e26521b664da33350800c13712b947cf9ecf10e95f48613668ab5ec1fe3f481e",
+          "bytes": 12347
+        },
+        {
+          "path": "client/src/pages/sectors/MaintenanceSector.tsx",
+          "status": "PRESENT",
+          "sha256": "cdbcb0ba7a744e8759d0f4a65c7088e97eed6cec2261aeaf095fab724ba03a11",
+          "bytes": 2352
+        }
+      ],
+      "task": "افصل الوقائية عن التنبؤية؛ التنبؤ يحتاج حساسات وتاريخ أعطال وقياس خطأ.",
+      "acceptance": "دورة أمر عمل مثبتة وتنبؤ مقاس عند وجود البيانات.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "7d31cb4b-703f-4a1a-adbb-85d6f113588b",
+      "checkedAt": "2026-10-06T09:31:21.577Z",
+      "missionId": "hr",
+      "agentId": "hr",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/hr.ts",
+          "status": "PRESENT",
+          "sha256": "16c66080fe435c19edd3cef9abfa61434b92d960a1d9a398c93d6a9c2b170d38",
+          "bytes": 13490
+        },
+        {
+          "path": "client/src/pages/hr/Payroll.tsx",
+          "status": "PRESENT",
+          "sha256": "1670da827b98adcf4ea2f7604a367342960ae4313d388eaea8c3a08a409d08b2",
+          "bytes": 5580
+        }
+      ],
+      "task": "افحص الموظف والحضور واحتساب المستحقات وتسليم مسودة للمحاسبة.",
+      "acceptance": "مسير اختبار مفسر ومعتمد دون تكرار قيد.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "482677e3-983b-4b00-9b34-700cca665f2a",
+      "checkedAt": "2026-10-06T09:31:21.578Z",
+      "missionId": "ai-automation",
+      "agentId": "ai-automation",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/_core/aiProviderAdapter.ts",
+          "status": "PRESENT",
+          "sha256": "ca4ec278d28ba2622faae7effd96f2cf5e3697b2536d2b79baeada98e62f3b63",
+          "bytes": 19576
+        },
+        {
+          "path": "server/routers/tenantAdvisor.ts",
+          "status": "PRESENT",
+          "sha256": "0bc9f73078f3672eb286e294a451521ad1bf01a4e806567e4baaf8be7c18790b",
+          "bytes": 24819
+        },
+        {
+          "path": "server/routers/ownerExecutionBridge.ts",
+          "status": "PRESENT",
+          "sha256": "522a7b3d16074ec43a3cc57c161e5e36ed3e6f65d242f1e41273acaa56bb6259",
+          "bytes": 16351
+        }
+      ],
+      "task": "اختبر سياقًا متعدد الأدوار وردًا حقيقيًا؛ لا تدعي التنفيذ بلا إيصال. لا ترسل بيانات حقيقية في اختبار الاتصال.",
+      "acceptance": "طلب وسياق وجواب وحفظ وعرض؛ تنفيذ معتمد بإيصال.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "23e95ced-4863-44a6-9e2c-f9918b5f7050",
+      "checkedAt": "2026-10-06T09:31:21.578Z",
+      "missionId": "suggestions",
+      "agentId": "market-research",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/decisionPulse.ts",
+          "status": "PRESENT",
+          "sha256": "8f2a2c65a64d08c5d6b37d0c26e2fe99b6539357d1ac973ade0d62cf00d5cbf1",
+          "bytes": 20869
+        },
+        {
+          "path": "server/routers/aiBusinessServices.ts",
+          "status": "PRESENT",
+          "sha256": "51bb98e85e8d1381054c7de08b9063e8048f96440caf2870e7272ac3b7057e2c",
+          "bytes": 16178
+        },
+        {
+          "path": "server/services/developmentServices.ts",
+          "status": "PRESENT",
+          "sha256": "541a8a4ab6a730740d5deb71af8818dc153daed63e316c60818396334b2c2079",
+          "bytes": 13218
+        }
+      ],
+      "task": "اقترح من المصادر الموثقة؛ ميز المتوقع والمقاس؛ لا تشتر أو تنشر أو ترسل.",
+      "acceptance": "اقتراح مسند وخط أساس وقياس أثر لاحق.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "1b5ec485-8fd8-48a9-8259-93c2efb15867",
+      "checkedAt": "2026-10-06T09:31:21.578Z",
+      "missionId": "deployment",
+      "agentId": "platform-maintenance",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "scripts/build-smart-edge.mjs",
+          "status": "PRESENT",
+          "sha256": "cf7598e4256417a6986363f7199b06d457964711da54d04390d251d64b66e11b",
+          "bytes": 1233
+        },
+        {
+          "path": "docs/operations/HRB_OPERATING_SOURCE.md",
+          "status": "PRESENT",
+          "sha256": "d9c526f593ce678a78a7d15ce89cac46a6816af1279c14c248200b33fa5d614a",
+          "bytes": 2545
+        },
+        {
+          "path": "AGENTS.md",
+          "status": "PRESENT",
+          "sha256": "81dca6980819c2844ac35e0d1e5563838d33f3790445a331f563aae7623a1ad1",
+          "bytes": 800
+        }
+      ],
+      "task": "قارن مرجع Git ونسخة البناء والخادم؛ لا تعلن النشر من اسم المجلد أو HTTP 200.",
+      "acceptance": "هوية إصدار موثقة وبوابات وصحة وتراجع.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "de377bd4-95d7-4387-972f-4763543d33bb",
+      "checkedAt": "2026-10-06T09:31:21.578Z",
+      "missionId": "quality",
+      "agentId": "quality-review",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/auth/rbac.ts",
+          "status": "PRESENT",
+          "sha256": "295a2fd7b9f5780e6c4dc36159ebfbdfbd804521b3de7226169defb9da7705d2",
+          "bytes": 12918
+        },
+        {
+          "path": "server/_core/privacyGate.ts",
+          "status": "PRESENT",
+          "sha256": "aa83a3e583b551f46a0aae3a6ca5ade0cce17ebd20f35ed1eb0e90e44730efda",
+          "bytes": 3625
+        },
+        {
+          "path": "server/services/operationsSnapshot.ts",
+          "status": "PRESENT",
+          "sha256": "15f77f1a048a6c97c5a754231336157ea0661c1328d55baab909f24e09041394",
+          "bytes": 5446
+        }
+      ],
+      "task": "راجع أدلة الأقسام مستقلًا وارفض النجاح غير المسند. لا تنفذ إصلاح الكاتب نفسه.",
+      "acceptance": "قبول أو رفض بإثبات واختبار مستقل.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    },
+    {
+      "runId": "160dfd4b-bf55-477e-895d-a2e8fa07e9cc",
+      "checkedAt": "2026-10-06T09:31:21.579Z",
+      "missionId": "coordinator",
+      "agentId": "coordinator",
+      "status": "SOURCE_AUDITED",
+      "executionMode": "SOURCE_AUDIT_ONLY",
+      "modelBinding": "UNVERIFIED",
+      "scheduling": "NOT_STARTED",
+      "externalCalls": 0,
+      "businessWrites": 0,
+      "evidence": [
+        {
+          "path": "server/routers/aiOrchestrator.ts",
+          "status": "PRESENT",
+          "sha256": "53d4f68d74da7f3f37dbc10bcd5b091bd1f0de42b8da5b468bfdac2ef83401a9",
+          "bytes": 6667
+        },
+        {
+          "path": "docs/operations/TASK_LEDGER.json",
+          "status": "PRESENT",
+          "sha256": "932b8b39ed36ebd43dcbb18c489f84882206bdcef732c069c026b9ac40392696",
+          "bytes": 148429
+        },
+        {
+          "path": "config/source-bound-agents.json",
+          "status": "PRESENT",
+          "sha256": "1ed22505669c3175367a4c4ab649d7c2188c274e91bd2803caf7281e3c02ab04",
+          "bytes": 11673
+        }
+      ],
+      "task": "وزع حسب الاختصاص؛ لا تكرر العملية؛ لا تغلق قبل المراجعة؛ أبق ملف شموخ منفصلًا.",
+      "acceptance": "مهام محددة وإيصالات ومراجعة دون تضارب.",
+      "nextStep": "اختبار محرك فعلي عبر n8n ثم اختبار نتيجة المهمة حسب معيار القبول؛ فحص المصدر لا يثبت جاهزية الخدمة."
+    }
+  ]
+}

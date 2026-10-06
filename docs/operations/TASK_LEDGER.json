@@ -2461,6 +2461,39 @@
         "Live n8n connection unverified; automatic approval rejected credential probing and full-history transmission"
       ],
       "idempotency_key": "hrb-owner-maintenance-20261005"
+    },
+    {
+      "task_id": "HRB-AGENT-MISSIONS-20261006",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "008ceb2c575bbf573f85f62d2307a4b08e1c1d44",
+      "status": "SOURCE_GATES_PASSED_EXTERNAL_EXECUTION_BLOCKED",
+      "objective": "Preserve existing agents, assign 15 bounded owner missions, repair chat transport and readiness, verify actual source capabilities without claiming live model execution",
+      "idempotency_key": "hrb-agent-missions-20261006",
+      "approval_state": "OWNER_REQUESTED_AGENT_AUDIT_AND_EXECUTION",
+      "completed_steps": [
+        "Preserved original 20 profiles and added 9 dedicated source profiles",
+        "Assigned 15 owner-only missions and executed source existence/digest audits",
+        "Separated new role sources and prevented stale mission receipts",
+        "Repaired ordered chat history/session transport, explicit router configuration and cold-provider readiness",
+        "905 non-DB tests PASS; TypeScript PASS; build PASS"
+      ],
+      "blockers": [
+        "Both n8n connector links return internal error -32603; current Gemini/ChatGPT workflows and bindings cannot be inventoried",
+        "Historical POST hrb-ai-task-router webhook returns 404 not registered; does not establish status of new chat workflows",
+        "146 database-dependent tests skipped; no isolated DB gate or production parity receipt",
+        "No production deployment, model call, scheduler activation or business mutation performed",
+        "Automatic approval review rejected broad production environment/secret-file inspection; no credential content read"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/AGENT_MISSIONS_20261006.json",
+        "docs/operations/checkpoints/2026-10-06-agent-missions.md"
+      ],
+      "remaining_steps": [
+        "Restore n8n connector, inventory active workflows and providers, then synthetic per-agent conversation and isolation probes",
+        "Bind verified provider/workflow IDs to role slots and start accepted tasks with execution receipts",
+        "Complete isolated database and deployment/parity gates before production rollout"
+      ]
     }
   ]
 }

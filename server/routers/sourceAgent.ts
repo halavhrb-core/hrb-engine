@@ -10,6 +10,7 @@
  * returned separately from source evidence and never includes credential values.
  */
 import { z } from "zod";
+import { missionCatalog, runMissionSourceAudit } from "../_core/agentMissions";
 import { sql } from "drizzle-orm";
 import { platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
@@ -198,6 +199,12 @@ export const sourceAgentRouter = router({
     }),
 
   /** List all private owner agents for the platform owner only. */
+  missions: platformOwnerProcedure.query(() => ({ missions: missionCatalog() })),
+
+  runMissionAudit: platformOwnerProcedure
+    .input(z.object({ missionId: z.string().min(1).max(80) }))
+    .mutation(({ input }) => runMissionSourceAudit(input.missionId)),
+
   listAgents: platformOwnerProcedure.query(() => {
     const agents = listPrivateSourceBoundAgents();
     return {

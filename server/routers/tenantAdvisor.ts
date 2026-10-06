@@ -14,7 +14,7 @@ import {
   getConsentStatus,
 } from "../_core/legalDataAdmission";
 import { assertExternalTextAllowed } from "../_core/privacyGate";
-import { getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
+import { getN8nRouterUrl, getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { router, tenantProcedure } from "../_core/trpc";
 import {
   businessActivityUsesSmartCapture,
@@ -54,8 +54,9 @@ function storageConfigured(): boolean {
 }
 
 function managedTextAiConfigured(): boolean {
-  return configured("HRB_N8N_AI_ROUTER_URL")
-    || (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true" && configured("OPENAI_API_KEY"));
+  return Boolean(getN8nRouterUrl())
+    || (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true"
+      && (configured("OPENAI_API_KEY") || configured("DEEPSEEK_API_KEY")));
 }
 
 function businessScope(text: string): boolean {
@@ -111,6 +112,7 @@ async function tenantContext(tenantId: string) {
   let setupSteps: Array<Record<string, unknown>> = [];
   let latestCapture: Record<string, unknown> | null = null;
   let directVisionProvider = false;
+  let directTextProviderConfigured = false;
   let directTextProviderState = "NOT_CONFIGURED";
 
   try {
@@ -155,18 +157,19 @@ async function tenantContext(tenantId: string) {
 
   try {
     const result = await db.execute(sql`
-      SELECT connection_status
+      SELECT provider_type, connection_status
       FROM ai_providers
       WHERE tenant_id = ${tenantId}
-        AND provider_type = 'openai'
+        AND provider_type IN ('openai', 'deepseek')
         AND is_active = true
         AND api_key_encrypted IS NOT NULL
       ORDER BY is_default DESC, id ASC
-      LIMIT 1
     `);
-    const row = result.rows[0] as { connection_status?: unknown } | undefined;
-    directTextProviderState = String(row?.connection_status ?? "NOT_CONFIGURED");
-    directVisionProvider = directTextProviderState === "ACTIVE";
+    const rows = result.rows as Array<{ provider_type?: unknown; connection_status?: unknown }>;
+    directTextProviderConfigured = rows.length > 0;
+    const healthy = rows.find((row) => row.connection_status === "ACTIVE");
+    directTextProviderState = String(healthy?.connection_status ?? rows[0]?.connection_status ?? "NOT_CONFIGURED");
+    directVisionProvider = rows.some((row) => row.provider_type === "openai" && row.connection_status === "ACTIVE");
   } catch {
     directVisionProvider = false;
   }
@@ -182,6 +185,7 @@ async function tenantContext(tenantId: string) {
     setupSteps,
     latestCapture,
     directVisionProvider,
+    directTextProviderConfigured,
     directTextProviderState,
   };
 }
@@ -368,9 +372,12 @@ export const tenantAdvisorRouter = router({
       : String(context.template.state);
 
     const storageReady = storageConfigured();
-    const textAiConfigured = managedTextAiConfigured() || context.directTextProviderState !== "NOT_CONFIGURED";
+    const textAiConfigured = managedTextAiConfigured() || context.directTextProviderConfigured;
     const n8nRuntimeState = getProviderState("n8n");
-    const textAiReady = context.directTextProviderState === "ACTIVE" || n8nRuntimeState === "ACTIVE";
+    const externalEnabled = process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true";
+    const textAiReady = externalEnabled && (context.directTextProviderState === "ACTIVE"
+      || (Boolean(getN8nRouterUrl()) && n8nRuntimeState === "ACTIVE"));
+    const canAttemptTextAi = externalEnabled && textAiConfigured;
     const visionReady = context.directVisionProvider
       || (process.env.HRB_AI_LEGACY_ENV_FALLBACK === "true" && configured("OPENAI_API_KEY"));
 
@@ -394,7 +401,8 @@ export const tenantAdvisorRouter = router({
         managedTextGatewayState: n8nRuntimeState,
         directTextProviderState: context.directTextProviderState,
         directVisionConfigured: visionReady,
-        canUseAdvisor: admission.allowed && consent.ai_external_processing === true && textAiReady,
+        textGatewayHealthy: textAiReady,
+        canUseAdvisor: admission.allowed && consent.ai_external_processing === true && canAttemptTextAi,
       },
       capture: {
         storageConfigured: storageReady,
@@ -441,8 +449,10 @@ export const tenantAdvisorRouter = router({
         evaluateLegalDataAdmission(ctx.tenantId),
         getConsentStatus(ctx.tenantId, ctx.user.id),
       ]);
-      const providerReady = readinessContext.directTextProviderState === "ACTIVE"
-        || getProviderState("n8n") === "ACTIVE";
+      // A configured route can make its first approved request without a prior
+      // ACTIVE receipt. Availability is learned by the adapter, never invented.
+      const providerReady = process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED === "true"
+        && (managedTextAiConfigured() || readinessContext.directTextProviderConfigured);
 
       if (!businessScope(input.message)) {
         return {

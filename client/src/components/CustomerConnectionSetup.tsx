@@ -46,6 +46,7 @@ export default function CustomerConnectionSetup({
   const [authorizationToken, setAuthorizationToken] = useState("");
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [graphVersion, setGraphVersion] = useState("");
+  const isHikConnect = entry.id === "hik_connect";
   const tokenSupported = ["telegram", "salla", "zid", "whatsapp"].includes(
     entry.id
   );
@@ -58,7 +59,10 @@ export default function CustomerConnectionSetup({
     }
   }, [setup.data]);
   const followup = entry.workspacePath
-    ? { path: entry.workspacePath, label: entry.workspaceLabelAr ?? "فتح مساحة العمل المرتبطة" }
+    ? {
+        path: entry.workspacePath,
+        label: entry.workspaceLabelAr ?? "فتح مساحة العمل المرتبطة",
+      }
     : null;
   return (
     <section
@@ -76,15 +80,51 @@ export default function CustomerConnectionSetup({
         </button>
       </div>
       <p className="text-sm leading-7 text-slate-600">{entry.prerequisiteAr}</p>
-      <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
-        <li>حدد المصدر والغرض من الربط.</li>
-        <li>
-          {tokenSupported
-            ? "أكمل التفويض الآمن ثم افحص الهوية لدى المزود."
-            : "استكمل إعداد المزود والموصل المعتمد."}
-        </li>
-        <li>اختبر استقبال نتيجة فعلية قبل اعتبار المزامنة جاهزة.</li>
-      </ol>
+      {isHikConnect ? (
+        <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+          <h3 className="font-bold">الربط من الهاتف</h3>
+          <ol className="list-inside list-decimal space-y-2 text-sm leading-7">
+            <li>افتح Hik-Connect وتأكد من الجهاز الذي يعرض بث مؤسستك.</li>
+            <li>
+              أدخل اسم الجهاز كما يظهر في التطبيق، والموديل إن توفر، ثم احفظ طلب
+              الربط.
+            </li>
+            <li>
+              استكمل تفويض الجهاز عبر التكامل الرسمي أو إعداد الجسر الآمن
+              للمسجل.
+            </li>
+            <li>
+              بعد تجهيز الموصل، اختبر ظهور البث الحي داخل HRB قبل اعتماد
+              الاتصال.
+            </li>
+          </ol>
+          <p className="text-sm font-semibold">
+            البث داخل HRB غير متحقق؛ هذه الشاشة تحفظ طلب الربط، ولا تنقل بث
+            تطبيق الهاتف تلقائيًا.
+          </p>
+          <p className="text-xs leading-6">
+            لا تُدخل كلمة مرور Hik-Connect أو رمز التحقق أو QR في هذه الحقول.
+          </p>
+          <a
+            href="https://tpp.hikvision.com/products/HC-Integration"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-700"
+          >
+            متطلبات تكامل Hik-Connect الرسمية
+          </a>
+        </div>
+      ) : (
+        <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
+          <li>حدد المصدر والغرض من الربط.</li>
+          <li>
+            {tokenSupported
+              ? "أكمل التفويض الآمن ثم افحص الهوية لدى المزود."
+              : "استكمل إعداد المزود والموصل المعتمد."}
+          </li>
+          <li>اختبر استقبال نتيجة فعلية قبل اعتبار المزامنة جاهزة.</li>
+        </ol>
+      )}
       {catalogOnly ? (
         <div className="rounded-xl bg-blue-50 p-4 text-sm leading-7">
           هذا كتالوج مالك المنصة. يضبط العميل حساباته من مركز الربط داخل مؤسسته؛
@@ -116,7 +156,7 @@ export default function CustomerConnectionSetup({
             }}
           >
             <label className="text-sm font-semibold">
-              اسم تعريفي للمصدر
+              {isHikConnect ? "اسم الجهاز في Hik-Connect" : "اسم تعريفي للمصدر"}
               <input
                 required
                 minLength={2}
@@ -124,11 +164,17 @@ export default function CustomerConnectionSetup({
                 value={sourceAlias}
                 onChange={e => setSourceAlias(e.target.value)}
                 className="mt-1 block w-full rounded-xl border p-3"
-                placeholder="اسم المتجر أو البرنامج دون أسرار"
+                placeholder={
+                  isHikConnect
+                    ? "مثال: عمل"
+                    : "اسم المتجر أو البرنامج دون أسرار"
+                }
               />
             </label>
             <label className="text-sm font-semibold">
-              إصدار البرنامج — اختياري
+              {isHikConnect
+                ? "موديل المسجل — اختياري"
+                : "إصدار البرنامج — اختياري"}
               <input
                 maxLength={60}
                 value={productVersion}
@@ -144,21 +190,30 @@ export default function CustomerConnectionSetup({
                 className="mt-1 block w-full rounded-xl border p-3"
               >
                 <option value="READ_ONLY">قراءة ومراجعة البيانات</option>
-                <option value="NOTIFICATIONS">إشعارات المؤسسة</option>
-                <option value="CONTENT_REVIEW">مراجعة المحتوى</option>
+                {!isHikConnect && (
+                  <option value="NOTIFICATIONS">إشعارات المؤسسة</option>
+                )}
+                {!isHikConnect && (
+                  <option value="CONTENT_REVIEW">مراجعة المحتوى</option>
+                )}
               </select>
             </label>
             <button
               disabled={save.isPending || setup.isLoading || setup.isError}
               className="self-end rounded-xl bg-blue-700 p-3 font-bold text-white disabled:opacity-50"
             >
-              {save.isPending ? "جارٍ الحفظ…" : "حفظ إعداد المصدر"}
+              {save.isPending
+                ? "جارٍ الحفظ…"
+                : isHikConnect
+                  ? "حفظ طلب ربط الكاميرات"
+                  : "حفظ إعداد المصدر"}
             </button>
           </form>
           {save.isSuccess && (
             <p role="status" className="text-blue-700">
-              حُفظ الإعداد على الخادم. اتصال المزود ومزامنته يحتاجان تحققًا
-              مستقلًا.
+              {isHikConnect
+                ? "حُفظ طلب ربط الكاميرات للمؤسسة على الخادم. البث داخل HRB غير متحقق حتى تجهيز الموصل واختباره."
+                : "حُفظ الإعداد على الخادم. اتصال المزود ومزامنته يحتاجان تحققًا مستقلًا."}
             </p>
           )}
           {save.isError && (

@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 mobile camera connection entry
+
+The camera page now offers a mobile connection button opening the existing tenant integration setup for Hik-Connect. Setup persists only alias/model metadata. Live provider authorization, stream bridge and playback are still unverified. See checkpoints/2026-10-07-camera-mobile-link.md; tests and deployment pending.
+
 ## 2026-10-06 — agent missions source gates, external execution blocked
 
 29 source profiles (20 preserved + 9 scoped), 15 owner-only mission source audits. 905 tests / TypeScript / build PASS; 146 DB tests skipped. Live Gemini/ChatGPT binding and schedules UNVERIFIED; n8n connectors -32603 and historical router POST404. No deployment or external agent activation. See checkpoints/2026-10-06-agent-missions.md and evidence/AGENT_MISSIONS_20261006.json.

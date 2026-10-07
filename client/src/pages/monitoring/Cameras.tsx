@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { Camera, Smartphone } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 const kinds = [
   "DVR",
@@ -50,6 +52,37 @@ export default function Cameras() {
         تسجيل الجهاز لا يعني اتصاله. حالة الاتصال تُعرض بعد تحقق الموصل من
         الجهاز والشبكة.
       </p>
+      {canEdit && (
+        <section
+          aria-label="ربط الكاميرات من الهاتف"
+          className="space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-4"
+        >
+          <h2 className="flex items-center gap-2 font-bold">
+            <Smartphone aria-hidden="true" className="h-5 w-5" />
+            ربط تطبيق المراقبة بالمؤسسة
+          </h2>
+          <p className="text-sm leading-7">
+            إذا كان البث يعمل في Hik-Connect، ابدأ طلب الربط من هنا. مشاهدة
+            الهاتف وتسجيل الجهاز لا يعنيان أن البث متصل داخل HRB.
+          </p>
+          {access.data?.enabledModules.includes("integrations") ? (
+            <Link
+              to="/integrations?connector=hik_connect"
+              className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white sm:w-auto"
+            >
+              <Camera aria-hidden="true" className="h-5 w-5" />
+              ربط الكاميرات من الهاتف
+            </Link>
+          ) : (
+            <p role="status" className="text-sm">
+              يتطلب بدء طلب الربط إتاحة مركز التكاملات لمدير المؤسسة.
+            </p>
+          )}
+          <p className="text-xs leading-6">
+            حالة البث في HRB: غير متحقق. تبقى كذلك حتى يُختبر الموصل الفعلي.
+          </p>
+        </section>
+      )}
       {canEdit && (
         <form
           className="grid gap-3 rounded-xl border p-4 sm:grid-cols-2"

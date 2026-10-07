@@ -1,7 +1,41 @@
 {
   "version": 1,
-  "updated_at": "2026-10-05T15:24:31.426139Z",
+  "updated_at": "2026-10-07T07:42:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",
+      "idempotency_key": "hrb-camera-mobile-link-20261007",
+      "objective": "Add a mobile Hik-Connect request button in the existing camera page and persist tenant-bound non-secret setup using existing integration APIs.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "2a8bda561aa81076832d36f6c4e55c834b31a1a9",
+      "status": "VERIFYING",
+      "created_at": "2026-10-07T07:34:00Z",
+      "completed_steps": [
+        "Added mobile camera setup entry.",
+        "Reused tenant integration registry and audit instead of new tables or endpoints.",
+        "Separated saved request from authorization and verified live video."
+      ],
+      "remaining_steps": [
+        "Complete validation and production release.",
+        "Implement and authorize provider adapter or secure device bridge; verify actual playback separately."
+      ],
+      "blockers": [
+        "Hik-Connect provider API/SDK authorization and live stream adapter are not configured by this request-only change."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-mobile-link.md"
+      ],
+      "gate_results": {
+        "provider_live_stream": "UNVERIFIED",
+        "credential_collection": "NONE",
+        "media_transfer": "NONE",
+        "targeted_existing_tests": "PASS 23",
+        "typecheck": "VERIFYING",
+        "build": "VERIFYING",
+        "production": "PENDING"
+      }
+    },
     {
       "task_id": "HRB-DIRECT-SOCIAL-LINKS-20261005",
       "idempotency_key": "hrb-direct-social-links-20261005",

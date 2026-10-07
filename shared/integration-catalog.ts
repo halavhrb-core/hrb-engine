@@ -26,6 +26,22 @@ export interface IntegrationCatalogEntry {
  * its real server-held readiness after the user returns.
  */
 export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
+  {
+    id: "hik_connect",
+    nameAr: "Hik-Connect — كاميرات المؤسسة",
+    descriptionAr:
+      "بدء ربط كاميرات المؤسسة من الهاتف ومتابعة طلب الربط المحفوظ.",
+    sector: "CORE",
+    optionalForTenant: true,
+    requiresProviderContract: true,
+    connectionMode: "SERVER_CONFIGURATION",
+    startUrl: null,
+    workspacePath: "/monitoring/cameras",
+    workspaceLabelAr: "العودة إلى كاميرات المؤسسة",
+    prerequisiteAr:
+      "البث داخل تطبيق الهاتف مستقل عن HRB. يلزم اعتماد تكامل Hik-Connect الرسمي وتفويض الجهاز، أو تجهيز جسر آمن للمسجل، ثم اختبار البث داخل HRB.",
+  },
+
 {"id":"salla","nameAr":"سلة","descriptionAr":"ربط متجر سلة بالطبقة الذكية لقراءة الطلبات والمنتجات بعد التفويض.","sector":"RETAIL","prerequisiteAr":"يلزم تطبيق سلة معتمد وتفويض مالك المتجر. المزامنة تحتاج اختبارًا مستقلًا.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null,"workspacePath":"/retail","workspaceLabelAr":"فتح المبيعات والمتجر"},
 {"id":"zid","nameAr":"زد","descriptionAr":"ربط متجر زد بالطبقة الذكية فوق المتجر الحالي.","sector":"RETAIL","prerequisiteAr":"يلزم تفويض زد بصلاحية account.read والتحقق من رمزي التطبيق والمتجر.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null,"workspacePath":"/retail","workspaceLabelAr":"فتح المبيعات والمتجر"},
 {"id":"telegram","nameAr":"تليجرام","descriptionAr":"ربط بوت المؤسسة والتحقق من هويته دون إرسال رسائل.","sector":"CORE","prerequisiteAr":"أنشئ بوت المؤسسة لدى BotFather وأدخل رمزه في نموذج الربط الآمن.","optionalForTenant":true,"requiresProviderContract":true,"connectionMode":"SERVER_CONFIGURATION","startUrl":null},

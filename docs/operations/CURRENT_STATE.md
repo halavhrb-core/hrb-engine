@@ -1,6 +1,6 @@
 # Latest checkpoint: 2026-10-07 mobile camera connection entry
 
-The camera page now offers a mobile connection button opening the existing tenant integration setup for Hik-Connect. Setup persists only alias/model metadata. Live provider authorization, stream bridge and playback are still unverified. See checkpoints/2026-10-07-camera-mobile-link.md; tests and deployment pending.
+The camera page now offers a mobile connection button opening the existing tenant integration setup for Hik-Connect. Setup persists only alias/model metadata. Live provider authorization, stream bridge and playback are still unverified. See checkpoints/2026-10-07-camera-mobile-link.md. TypeScript/build/static PostgreSQL gates pass; full local tests 905 pass, 147 DB-dependent skips. Implementation a260ea562 is pushed. Production deployment was blocked by automatic approval review requesting explicit deployment authorization; the live button and camera streaming are not claimed.
 
 ## 2026-10-06 — agent missions source gates, external execution blocked
 

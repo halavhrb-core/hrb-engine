@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T07:42:00Z",
+  "updated_at": "2026-10-07T07:44:00Z",
   "tasks": [
     {
       "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",
@@ -9,7 +9,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "2a8bda561aa81076832d36f6c4e55c834b31a1a9",
-      "status": "VERIFYING",
+      "status": "SOURCE_READY_PRODUCTION_BLOCKED",
       "created_at": "2026-10-07T07:34:00Z",
       "completed_steps": [
         "Added mobile camera setup entry.",
@@ -21,7 +21,8 @@
         "Implement and authorize provider adapter or secure device bridge; verify actual playback separately."
       ],
       "blockers": [
-        "Hik-Connect provider API/SDK authorization and live stream adapter are not configured by this request-only change."
+        "Hik-Connect provider API/SDK authorization and live stream adapter are not configured by this request-only change.",
+        "Automatic approval review rejected production deployment and requires explicit owner approval. Live release e763ab308 remains unchanged."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-07-camera-mobile-link.md"
@@ -31,10 +32,15 @@
         "credential_collection": "NONE",
         "media_transfer": "NONE",
         "targeted_existing_tests": "PASS 23",
-        "typecheck": "VERIFYING",
-        "build": "VERIFYING",
-        "production": "PENDING"
-      }
+        "typecheck": "PASS",
+        "build": "PASS",
+        "production": "BLOCKED_AUTO_REVIEW",
+        "postgresql_static_contract": "PASS",
+        "full_local_tests": "905 PASS; 147 database-dependent SKIP; 0 FAIL",
+        "native_database_persistence": "PENDING_DISPOSABLE_DATABASE",
+        "mobile_rendered_verification": "UNVERIFIED"
+      },
+      "implementation_sha": "a260ea562"
     },
     {
       "task_id": "HRB-DIRECT-SOCIAL-LINKS-20261005",

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T16:11:10.673184+00:00",
+  "updated_at": "2026-10-07T17:18:02.822278+00:00",
   "tasks": [
     {
       "task_id": "HRB-SELFHOSTED-TOOLS-20261007",
       "idempotency_key": "hrb-selfhosted-tools-20261007",
-      "status": "LOCAL_SUPPORT_DEPLOYED_VERIFIED_EXTERNAL_INTEGRATIONS_PENDING",
+      "status": "CONTENT_INTEGRATION_IMPLEMENTED_PENDING_CANONICAL_GATES",
       "objective": "Install and verify self-hosted HRB supporting tools while preserving existing n8n/PostgreSQL and canonical application",
       "base_sha": "31d04b5cfcaabada2b95b405d5b2730539444ffd",
       "completed_steps": [
@@ -15,9 +15,14 @@
         "13 synthetic and health checks PASS; media dependency audit zero known findings",
         "Traccar disposable PostgreSQL boot/API/schema PASS; test resources removed",
         "Frigate package import and Shinobi syntax checks PASS without database startup",
-        "Existing PostgreSQL outbox/idempotency/audit tables confirmed read-only; application and engineer checkout preserved"
+        "Existing PostgreSQL outbox/idempotency/audit tables confirmed read-only; application and engineer checkout preserved",
+        "Added admitted enterprise proofread and media preparation routes inside existing content router",
+        "Added text/file workbench and artifact proofreading action to existing AI service page",
+        "12 focused adapter/service contract tests PASS; actual tool E2E and full database gate pending",
+        "TypeScript PASS with complete new route/tests; regression 912 PASS, 151 explicit DB skips pending canonical gate"
       ],
       "remaining_steps": [
+        "Run canonical PostgreSQL gate with real local-tool E2E and deploy verified application",
         "Implement adapters through existing HRB tenant-scoped job/outbox/audit contracts",
         "Verify official social authorization and live publication/message receipts",
         "Configure approved Traccar production PostgreSQL schema/access and GPS protocols",
@@ -31,7 +36,8 @@
       ],
       "evidence_links": [
         "docs/operations/evidence/SELFHOSTED_TOOLS_20261007.json",
-        "docs/operations/checkpoints/2026-10-07-selfhosted-tools.md"
+        "docs/operations/checkpoints/2026-10-07-selfhosted-tools.md",
+        "docs/operations/checkpoints/2026-10-07-local-content-integration.md"
       ],
       "production_application_changed": false,
       "local_support_services_deployed": true,

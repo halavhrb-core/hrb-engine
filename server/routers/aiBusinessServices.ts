@@ -19,6 +19,8 @@ import { getDb } from "../db";
 
 import { assertContentArtifacts, CONTENT_SERVICE_KINDS, requiresContentArtifact } from "../../shared/content-production";
 
+import { proofreadInput, mediaInput, proofreadLocal, prepareMediaLocal } from "../services/localContentTools";
+
 const factMapSchema = z.record(z.string().trim().min(1).max(80), z.string().trim().max(1200))
   .refine((value) => Object.keys(value).length <= 30, "الحد الأقصى 30 معلومة لكل طلب");
 
@@ -135,6 +137,10 @@ function buildMessages(input: {
 }
 
 export const aiBusinessServicesRouter = router({
+  proofread: admittedEnterpriseProcedure("ai_services", "ai_services_prepare").input(proofreadInput)
+    .mutation(({ctx,input}) => proofreadLocal(ctx,input)),
+  prepareMedia: admittedEnterpriseProcedure("ai_services", "ai_services_prepare").input(mediaInput)
+    .mutation(({ctx,input}) => prepareMediaLocal(ctx,input)),
   catalog: enterpriseProcedure("ai_services", "ai_services").query(() => ({
     experience: AI_CUSTOMER_EXPERIENCE_POLICY,
     actionModes: AI_SERVICE_ACTION_MODES,

@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import LocalContentTools from "@/components/LocalContentTools";
 import SectorLayout from "@/components/SectorLayout";
 import {
   BarChart3,
@@ -108,6 +109,7 @@ export default function AISector() {
   const [objective, setObjective] = useState("");
   const [facts, setFacts] = useState<FactRow[]>([]);
   const [result, setResult] = useState<ActionResult | null>(null);
+  const [proofreadDraft, setProofreadDraft] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
 
   const services = catalogQuery.data?.services ?? [];
@@ -384,6 +386,8 @@ export default function AISector() {
           )}
         </section>
 
+        <LocalContentTools canPrepare={canPrepare} draft={proofreadDraft} />
+
         {notice && <section className="rounded-2xl border border-border bg-muted/40 p-4 text-sm leading-6 text-foreground">{notice}</section>}
 
         {result && (
@@ -416,6 +420,7 @@ export default function AISector() {
                   link.href = url; link.download = `hrb-content-${index + 1}.txt`; link.click();
                   URL.revokeObjectURL(url);
                 }}>تحميل المادة</button>
+                <button type="button" disabled={!canPrepare} className="mr-2 rounded-xl border px-3 py-2 text-sm" onClick={() => setProofreadDraft(artifact.body)}>تدقيق المادة</button>
               </article>
             ))}
 

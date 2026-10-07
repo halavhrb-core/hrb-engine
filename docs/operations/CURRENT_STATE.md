@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 content integration candidate
+
+Existing content page/router now include local text proofreading and downloadable image/video preparation behind tenant/legal-admission/module/prepare permission. Worker runs loopback-only 18120 with size, concurrency, CPU/memory and protocol limits. 12 focused tests PASS; typecheck PASS before DB E2E addition. Canonical database/full/actual-tool E2E and production deployment pending. No social publication/camera authorization is claimed; both n8n connectors still -32603. PostgreSQL already owns scoped idempotency; absence of Redis linkage is not evidence of double financial posting. Ops commit 7dc2fe4 is separate from unchanged application release d9a60ddd.
+
 # Latest checkpoint: 2026-10-07 self-hosted supporting tools
 
 LanguageTool 6.8 (ar/en), go2rtc 1.9.14 and cache-only Redis 7.4.10 deployed loopback-only. FFmpeg 5.1.9/Sharp 0.35.5 source-built for host CPU; synthetic media PASS. 13 verification checks PASS, npm audit zero known dependency findings. Existing n8n/HRB/PostgreSQL healthy, application release unchanged. Traccar 6.16 PostgreSQL disposable test PASS, removed after receipt; not production. Frigate/Shinobi downloaded and static checks PASS but full startup blocked by PostgreSQL-only policy (SQLite/MariaDB). Live camera/GPS/social/store/accounting integrations remain unverified. See evidence/SELFHOSTED_TOOLS_20261007.json and checkpoints/2026-10-07-selfhosted-tools.md.

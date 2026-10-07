@@ -73,3 +73,20 @@ HRB نفسها: تعريف خدمة متاحة فعلًا ← إنتاج مقا�
 - Snapchat Public Profiles: https://developers.snap.com/marketing-api/Public-Profile-API/Introduction
 - TikTok posting: https://developers.tiktok.com/docs/en/content-posting-api-get-started
 - Google Ads: https://developers.google.com/google-ads/api/docs/get-started/make-first-call
+
+
+## تحديث حسابات HRB — 7 أكتوبر 2026، الساعة 18:05 بتوقيت الرياض
+| العنصر | البيانات | مصدر الإثبات والحالة |
+|---|---|---|
+| رقم الأعمال | +966558575580 | قدمه المالك؛ ملكية الرقم وقابلية API لم تختبرا |
+| البريد | Ferad@halavhrb.com | قدمه المالك؛ الإرسال والاستقبال غير مختبرين |
+| فيسبوك | https://www.facebook.com/share/1GHSpe7vHc/?mibextid=wwXIfr | قدمه المالك؛ تعذرت قراءة الرابط العامة؛ معرف الصفحة/الملف ونوعه غير متحقق |
+| تيك توك | @hrb705hala | ظاهر في صورة المالك؛ الصورة تطلب استكمال الاسم والسيرة؛ تفويض النشر غير متحقق |
+| واتساب | Strange World — Worlld1200 | ظاهر في صورتين؛ ربط الرقم بالملف مستند إلى تقديمهما معًا، ولم يتحقق من المزود |
+| تليجرام وسناب | غير متحقق | لم تصل معرفات أو إثباتات حسابات في هذا التحديث |
+
+روابط مشتقة من البيانات وليست إثبات تفويض أو اختبار:
+- واتساب: https://wa.me/966558575580
+- تيك توك: https://www.tiktok.com/@hrb705hala
+
+لا يُنشأ بديل للحساب القائم ولا يُغير اسم Strange World تلقائيًا. تُستكمل هوية HRB ثم التفويض الرسمي ثم اختبار حي. سجل بيانات الحسابات محفوظ في docs/operations/evidence/HRB_OWNED_CHANNELS_20261007.json. لا يحتوي رموز دخول أو أسرار.

@@ -1,0 +1,57 @@
+{
+  "schemaVersion": 1,
+  "recordedAt": "2026-10-07T18:05:19+03:00",
+  "organization": "HRB",
+  "source": "Owner supplied contact details and screenshots in this conversation",
+  "contact": {
+    "phoneOriginal": "00966558575580",
+    "phoneE164": "+966558575580",
+    "email": "Ferad@halavhrb.com",
+    "mailboxOwnership": "OWNER_PROVIDED_NOT_DELIVERY_VERIFIED"
+  },
+  "accounts": [
+    {
+      "platform": "facebook",
+      "providedUrl": "https://www.facebook.com/share/1GHSpe7vHc/?mibextid=wwXIfr",
+      "canonicalAccountId": null,
+      "status": "OWNER_PROVIDED",
+      "verification": "Public retrieval blocked; page/profile type and managed assets unverified",
+      "apiAuthorized": false
+    },
+    {
+      "platform": "tiktok",
+      "handle": "hrb705hala",
+      "derivedProfileUrl": "https://www.tiktok.com/@hrb705hala",
+      "source": "Provided screenshot",
+      "displayName": null,
+      "profileCompletion": "Screenshot prompts to add name and bio",
+      "apiAuthorized": false,
+      "livePublishingVerified": false
+    },
+    {
+      "platform": "whatsapp",
+      "phoneE164": "+966558575580",
+      "derivedChatUrl": "https://wa.me/966558575580",
+      "screenshotDisplayName": "Strange World",
+      "screenshotBusinessUsername": "Worlld1200",
+      "phoneToScreenshotAssociation": "OWNER_SUPPLIED_TOGETHER_NOT_PROVIDER_VERIFIED",
+      "apiAuthorized": false,
+      "liveMessagingVerified": false
+    }
+  ],
+  "unverifiedChannels": [
+    "telegram",
+    "snapchat",
+    "instagram",
+    "youtube",
+    "linkedin",
+    "x"
+  ],
+  "nextActions": [
+    "Resolve Facebook canonical asset ID and access rights",
+    "Complete HRB profile identity after owner review without renaming existing account automatically",
+    "Authorize existing accounts through official provider flow",
+    "Use HRB-controlled recipients for live delivery/publication verification"
+  ],
+  "externalChanges": 0
+}

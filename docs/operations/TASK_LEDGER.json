@@ -1,32 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T14:42:41.168048Z",
+  "updated_at": "2026-10-07T15:08:36.994835Z",
   "tasks": [
     {
       "task_id": "HRB-SELF-COMMUNICATIONS-20261007",
       "idempotency_key": "hrb-self-communications-20261007",
-      "status": "SOURCE_INVENTORY_IMPLEMENTED_LIVE_ONBOARDING_PENDING",
+      "status": "OWNER_CONTACTS_RECORDED_PROVIDER_AUTHORIZATION_PENDING",
       "objective": "Start with HRB-owned communication and marketing accounts, then reuse verified capabilities for tenants and delegated agency brands.",
       "completed_steps": [
         "Preserved dirty engineering checkout; isolated same-repository detached worktree",
         "Saved execution plan",
         "Implemented read-only source inventory for 11 channels",
-        "Syntax and inventory assertions PASS; no external requests or customer data"
+        "Syntax and inventory assertions PASS; no external requests or customer data",
+        "Owner phone/email/Facebook link and screenshot TikTok/WhatsApp metadata recorded; all API authorization remains unverified"
       ],
       "remaining_steps": [
-        "Resolve existing HRB-owned account inventory and corporate email/business phone",
+        "Verify provided HRB phone/email, resolve Facebook canonical ID and complete account identity before official provider authorization",
         "Repair existing Cloud n8n connection or use authorized supported access",
         "Resume existing text production and tenant connection tasks",
         "Official account authorization and live delivery/publication receipts",
         "Render workers, ad insights, budget controls and agency brand isolation"
       ],
       "blockers": [
-        "Both HRB n8n links return -32603 on workflow and credential reads",
-        "HRB-owned channel IDs and authorization are unverified"
+        "Cloud n8n connector returned -32603 during last inventory attempt",
+        "Official HRB provider authorization and live receipts remain unverified; Facebook share URL retrieval blocked"
       ],
       "evidence": [
         "docs/operations/HRB_COMMUNICATIONS_EXECUTION_20261007.md",
-        "docs/operations/evidence/COMMUNICATIONS_SOURCE_AUDIT_20261007.json"
+        "docs/operations/evidence/COMMUNICATIONS_SOURCE_AUDIT_20261007.json",
+        "docs/operations/evidence/HRB_OWNED_CHANNELS_20261007.json"
       ],
       "external_messages": 0,
       "account_creation": 0,

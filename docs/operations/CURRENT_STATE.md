@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 owner channel details received
+
+Owner supplied business phone, corporate email, Facebook share link and screenshots for TikTok/WhatsApp. Metadata preserved in evidence/HRB_OWNED_CHANNELS_20261007.json. TikTok handle hrb705hala; WhatsApp screenshot retains Strange World / Worlld1200. Facebook canonical asset unresolved because public retrieval was blocked. No account renamed, created, authorized or messaged; live delivery/publishing remains UNVERIFIED. This supersedes the missing-contact blocker, not the provider-authorization blocker.
+
 # Latest checkpoint: 2026-10-07 HRB self-service communications kickoff
 
 Owner requested HRB-owned accounts first, then the same verified capabilities for tenants and delegated agency brands. Execution plan and read-only source audit cover 11 channels. Syntax/inventory assertions PASS; source references are hashed, not live-readiness evidence. Dirty /opt/hrb-engine was preserved. Existing text-production and connection tasks must be resumed; no accounts/messages/ad spend or production deployment occurred. Both Cloud n8n links returned -32603 during workflow/credential reads. HRB-owned corporate email, business phone, channel IDs and official authorizations remain unverified. See HRB_COMMUNICATIONS_EXECUTION_20261007.md and evidence/COMMUNICATIONS_SOURCE_AUDIT_20261007.json.

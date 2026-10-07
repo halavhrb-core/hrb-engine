@@ -7,17 +7,17 @@
       "idempotency_key": "hrb-camera-warehouse-recordings-20261007",
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
-      "status": "SOURCE_VERIFIED_PUBLICATION_PENDING_STREAM_BLOCKED",
+      "status": "SUPPORT_ENTRY_DEPLOYED_STREAM_BLOCKED",
       "objective": "Actual tenant-controlled warehouse live video, recording, saving, historical playback and separately consented support.",
       "base_sha": "3623ea12c3e81c8e8e7b983ac32a11fc06ec2744",
       "approval_state": "EXPLICIT_OWNER_CAMERA_AND_RECORDING_REQUEST_WITH_STANDING_DEPLOYMENT_AUTHORIZATION",
       "completed_steps": [
         "Superseded the no-saving preference.",
         "Reused existing tenant support from warehouse/camera/integration screens without automatic case submission or support approval.",
-        "Verified current recorder connectivity blocker and prior local authorization state."
+        "Verified current recorder connectivity blocker and prior local authorization state.",
+        "Published and verified exact public warehouse/camera/support/integration assets; 1053 PostgreSQL-backed tests passed."
       ],
       "remaining_steps": [
-        "Validate and publish the support entry and requirement correction.",
         "Obtain supported provider authorization or reachable local recorder with secure local authentication.",
         "Implement and verify real live/record/playback/control inside warehouse with tenant isolation."
       ],
@@ -27,15 +27,23 @@
         "Broad production environment scan rejected by automatic approval review; not executed or bypassed."
       ],
       "evidence_links": [
-        "docs/operations/checkpoints/2026-10-07-camera-warehouse-recordings.md"
+        "docs/operations/checkpoints/2026-10-07-camera-warehouse-recordings.md",
+        "docs/operations/evidence/CAMERA_WAREHOUSE_RELEASE_20261007.json"
       ],
       "gate_results": {
         "targeted_tests": "12 PASS",
         "typecheck": "PASS",
         "stream": "BLOCKED_SOURCE_ACCESS",
         "recording_and_playback": "NOT_IMPLEMENTED",
-        "support_case_submission": "EXISTING_TENANT_API_USER_INITIATED"
-      }
+        "support_case_submission": "EXISTING_TENANT_API_USER_INITIATED",
+        "production": "PASS",
+        "full_tests": "1053 PASS; 0 SKIP; 0 FAIL",
+        "build": "PASS",
+        "public_assets": "PASS_EXACT_HASH",
+        "signed_in_mobile_submission": "UNVERIFIED"
+      },
+      "deployed_sha": "d9a60dddc6b9df24bbfc3851f3fab0fb830089bb",
+      "checked_at": "2026-10-07T08:47:29.708708+00:00"
     },
     {
       "task_id": "HRB-CAMERA-DIRECT-AUTH-20261007",

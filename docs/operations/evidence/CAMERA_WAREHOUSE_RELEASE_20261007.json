@@ -1,0 +1,38 @@
+{
+  "deployed_sha": "d9a60dddc6b9df24bbfc3851f3fab0fb830089bb",
+  "checked_at": "2026-10-07T08:47:29.708708+00:00",
+  "production": "PASS",
+  "stream": "BLOCKED_SOURCE_ACCESS",
+  "recording_playback": "NOT_IMPLEMENTED",
+  "support_submission": "USER_INITIATED_EXISTING_TENANT_API",
+  "routes": {
+    "/locations/warehouses": 200,
+    "/monitoring/cameras": 200,
+    "/support?topic=cameras&source=warehouse": 200
+  },
+  "public_assets": {
+    "Warehouses": {
+      "asset": "Warehouses-DkHm3tla.js",
+      "sha256": "034cba6fad6cafb04e97dc323cdee3ea4e028aaa481a31fd6eaab6f7428586d8",
+      "public_parity": "PASS"
+    },
+    "Cameras": {
+      "asset": "Cameras-BxDhsxIx.js",
+      "sha256": "684720ebb16d5a73d21b2bd50aae4a5365ce927a378e4f0ca968a0cbc0d52522",
+      "public_parity": "PASS"
+    },
+    "SupportBridge": {
+      "asset": "SupportBridge-Bz0ZOHO2.js",
+      "sha256": "12e4d1c7b8760f66c9f88b5dea1bf43aa0f7c02079e798d06444f906a4a8bdb9",
+      "public_parity": "PASS"
+    },
+    "IntegrationsDashboard": {
+      "asset": "IntegrationsDashboard-DuZ69YKF.js",
+      "sha256": "745de0aa5f51140f274bffcac5ea8c2f45691e0077b327e73e7c27d608aed355",
+      "public_parity": "PASS"
+    }
+  },
+  "hrb-platform": "active",
+  "hrb-frontend": "active",
+  "test_summary": "Tests  1053 passed (1053)"
+}

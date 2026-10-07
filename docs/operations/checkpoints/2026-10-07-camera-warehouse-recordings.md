@@ -26,3 +26,6 @@ Actual authorized video inside the warehouse, real per-tenant access rejection, 
 
 ## Source validation
 12 focused rendered/policy/security tests passed; TypeScript passed. Production release gates pending.
+
+## Verified publication
+Published d9a60dddc6b9df24bbfc3851f3fab0fb830089bb; 1053/1053 full isolated PostgreSQL tests, typecheck, build, schema/backup/service gates passed. Public warehouse, camera, support and integrations asset hashes exactly match the release. No live video or recording success is claimed; signed-in mobile ticket submission was not executed. See ../evidence/CAMERA_WAREHOUSE_RELEASE_20261007.json.

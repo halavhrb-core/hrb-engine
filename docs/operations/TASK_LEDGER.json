@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T08:01:00Z",
+  "updated_at": "2026-10-07T08:10:00Z",
   "tasks": [
     {
       "task_id": "HRB-CAMERA-DIRECT-AUTH-20261007",
       "idempotency_key": "hrb-camera-direct-auth-20261007",
       "objective": "Supersede camera setup saves with a direct-only authorization path without camera-media storage.",
-      "status": "VERIFYING",
+      "status": "NO_SAVE_CORRECTION_DEPLOYED_DIRECT_AUTH_BLOCKED",
       "base_sha": "51c7e9b37",
       "approval_state": "OWNER_REQUESTED_CORRECTION_AND_STANDING_PUBLICATION_AUTHORITY",
       "completed_steps": [
@@ -14,15 +14,30 @@
         "Server rejects camera setup writes."
       ],
       "remaining_steps": [
-        "Validate and publish correction.",
-        "Obtain official provider integration access, implement supported authorization and stream adapter, verify actual playback and control."
+        "Establish official provider integration access and supported authorization/stream adapter.",
+        "Verify actual live playback, permitted camera controls and separate factory operational E2E journey."
       ],
       "blockers": [
-        "Hikvision approval/API key and supported adapter absent."
+        "Official Hikvision partner integration access and supported adapter unavailable to this execution.",
+        "n8n connector inventory failed -32603; existing credentials elsewhere unverified."
       ],
       "evidence_links": [
-        "docs/operations/checkpoints/2026-10-07-camera-direct-authorization.md"
-      ]
+        "docs/operations/checkpoints/2026-10-07-camera-direct-authorization.md",
+        "docs/operations/evidence/CAMERA_DIRECT_RELEASE_20261007.json"
+      ],
+      "deployed_sha": "debb7dc215221fe83a7f406fba62c6fbccf272e7",
+      "finished_at": "2026-10-07T08:09:36+00:00",
+      "gate_results": {
+        "full_tests": "1053 PASS; 0 SKIP; 0 FAIL",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "camera_setup_no_writes": "PASS_NATIVE_DB",
+        "camera_screen_no_form": "PASS_RENDER",
+        "production": "PASS",
+        "public_authorization_chunk": "PASS_HTTP200_HASH",
+        "live_stream": "UNVERIFIED",
+        "n8n_inventory": "BLOCKED_INTERNAL_ERROR"
+      }
     },
     {
       "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",

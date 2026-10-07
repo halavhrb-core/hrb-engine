@@ -1,6 +1,6 @@
-# Latest checkpoint: 2026-10-07 direct camera authorization requested
+# Latest checkpoint: 2026-10-07 saved camera requests disabled in production
 
-Owner superseded saved camera setup with direct authorization/live video and no video storage in HRB. Source removes the saved-request form and denies hik_connect beginConnection/saveSetup writes. Actual direct authorization is unavailable pending official Hikvision integration approval and adapter. See checkpoints/2026-10-07-camera-direct-authorization.md. Publication pending.
+Published debb7dc215221fe83a7f406fba62c6fbccf272e7. Camera setup form removed; hik_connect saveSetup and beginConnection reject before writes. All 1053 tests passed with disposable PostgreSQL; source/build/schema/backup/services/public authorization component parity passed. Direct cloud authorization/live video remain unavailable pending supported Hikvision integration. n8n inventory blocked by connector internal error; no existing credential absence is asserted. See checkpoints/2026-10-07-camera-direct-authorization.md and evidence/CAMERA_DIRECT_RELEASE_20261007.json.
 
 # Latest checkpoint: 2026-10-07 subscriber business camera setup published
 

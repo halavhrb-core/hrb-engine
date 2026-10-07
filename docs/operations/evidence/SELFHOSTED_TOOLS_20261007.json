@@ -1,0 +1,270 @@
+{
+  "checkedAt": "2026-10-07T16:05:34.808359+00:00",
+  "scope": "SYNTHETIC_AND_HEALTH_ONLY",
+  "customerDataReads": 0,
+  "customerDataWrites": 0,
+  "checks": {
+    "media": {
+      "status": "PASS",
+      "result": {
+        "status": "PASS",
+        "scope": "SYNTHETIC_ONLY",
+        "sharpVersion": "0.35.5",
+        "ffmpegVersion": "ffmpeg version 5.1.9-0+deb12u1 Copyright (c) 2000-2026 the FFmpeg developers",
+        "image": {
+          "format": "webp",
+          "width": 600,
+          "height": 400
+        },
+        "video": {
+          "codec": "h264",
+          "duration": "1.000000"
+        },
+        "customerData": 0
+      }
+    },
+    "languagetoolEnglish": {
+      "status": "PASS",
+      "result": {
+        "language": "en-US",
+        "matches": 2
+      }
+    },
+    "languagetoolArabic": {
+      "status": "PASS",
+      "result": {
+        "language": "ar",
+        "matches": 1
+      }
+    },
+    "go2rtc": {
+      "status": "PASS",
+      "result": {
+        "streams": {}
+      }
+    },
+    "redis": {
+      "status": "PASS",
+      "result": "PONG"
+    },
+    "redisVersion": {
+      "status": "PASS",
+      "result": "Redis server v=7.4.10 sha=00000000:0 malloc=jemalloc-5.3.0 bits=64 build=d70b7db78d693e15"
+    },
+    "n8n": {
+      "status": "PASS",
+      "result": {
+        "httpStatus": 200
+      }
+    },
+    "HRBLogin": {
+      "status": "PASS",
+      "result": {
+        "httpStatus": 200
+      }
+    },
+    "HRBRoot": {
+      "status": "PASS",
+      "result": {
+        "httpStatus": 200
+      }
+    },
+    "HRBServices": {
+      "status": "PASS",
+      "result": "active\nactive"
+    },
+    "productionRelease": {
+      "status": "PASS",
+      "result": "/opt/hrb-engine-releases/d9a60dddc6b9df24bbfc3851f3fab0fb830089bb"
+    },
+    "postgresReuse": {
+      "status": "PASS",
+      "result": "operations_outbox|operations_idempotency|operations_audit_events"
+    },
+    "runtimeContainers": {
+      "status": "PASS",
+      "result": [
+        {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 2973353,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-07T16:00:55.520410462Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 2970770,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-07T15:58:33.377760374Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        {
+          "Status": "running",
+          "Running": true,
+          "Paused": false,
+          "Restarting": false,
+          "OOMKilled": false,
+          "Dead": false,
+          "Pid": 2983715,
+          "ExitCode": 0,
+          "Error": "",
+          "StartedAt": "2026-10-07T16:03:26.447756424Z",
+          "FinishedAt": "0001-01-01T00:00:00Z"
+        }
+      ]
+    }
+  },
+  "status": "PASS",
+  "traccar": {
+    "status": "SYNTHETIC_POSTGRES_PASS_NOT_DEPLOYED",
+    "server": {
+      "id": 1,
+      "attributes": {},
+      "registration": false,
+      "readonly": false,
+      "deviceReadonly": false,
+      "map": null,
+      "bingKey": null,
+      "mapUrl": null,
+      "overlayUrl": null,
+      "latitude": 0.0,
+      "longitude": 0.0,
+      "zoom": 0,
+      "forceSettings": false,
+      "coordinateFormat": null,
+      "limitCommands": false,
+      "disableReports": false,
+      "fixedEmail": false,
+      "poiLayer": null,
+      "announcement": null,
+      "emailEnabled": false,
+      "geocoderEnabled": true,
+      "textEnabled": false,
+      "storageSpace": null,
+      "newServer": true,
+      "openIdEnabled": false,
+      "openIdForce": false,
+      "version": "6.16.0"
+    },
+    "schemaTableCount": 51,
+    "testResourcesRemoved": true
+  },
+  "stagedNvr": {
+    "frigate": {
+      "version": "0.18.0",
+      "test": "PACKAGE_IMPORT_PASS",
+      "blockedBy": "SQLite violates PostgreSQL-only requirement"
+    },
+    "shinobi": {
+      "tag": "dev",
+      "test": "NODE_SYNTAX_PASS",
+      "blockedBy": "MariaDB violates PostgreSQL-only requirement"
+    }
+  },
+  "npmAudit": {
+    "vulnerabilities": {
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "total": 0
+    },
+    "dependencies": {
+      "prod": 5,
+      "dev": 0,
+      "optional": 28,
+      "peer": 0,
+      "peerOptional": 0,
+      "total": 32
+    }
+  },
+  "images": [
+    {
+      "name": "hrb/media-tools:20261007",
+      "id": "sha256:8aa8b3ee1e434d939f80774b63dc2f15e5488852e0503e91b6bb5220354e5de6",
+      "repoDigests": [
+        "hrb/media-tools@sha256:8aa8b3ee1e434d939f80774b63dc2f15e5488852e0503e91b6bb5220354e5de6"
+      ],
+      "bytes": 438519178
+    },
+    {
+      "name": "hrb/languagetool:6.8",
+      "id": "sha256:ee1e7d30aece9f120677f390fa3755070fa04ae0d42c06533c233ed2d5bde5fe",
+      "repoDigests": [
+        "hrb/languagetool@sha256:ee1e7d30aece9f120677f390fa3755070fa04ae0d42c06533c233ed2d5bde5fe"
+      ],
+      "bytes": 373863888
+    },
+    {
+      "name": "ghcr.io/alexxit/go2rtc:1.9.14",
+      "id": "sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae",
+      "repoDigests": [
+        "ghcr.io/alexxit/go2rtc@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae"
+      ],
+      "bytes": 94620941
+    },
+    {
+      "name": "redis:7-alpine",
+      "id": "sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2",
+      "repoDigests": [
+        "redis@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2"
+      ],
+      "bytes": 16274952
+    },
+    {
+      "name": "traccar/traccar:6.16.0-alpine",
+      "id": "sha256:03ebb7ed2b219d4f25c326873bd022f5062f80bcae622a9d9422846b51951eda",
+      "repoDigests": [
+        "traccar/traccar@sha256:03ebb7ed2b219d4f25c326873bd022f5062f80bcae622a9d9422846b51951eda"
+      ],
+      "bytes": 212187296
+    },
+    {
+      "name": "ghcr.io/blakeblackshear/frigate:0.18.0",
+      "id": "sha256:9678a83a76e4730ac7d9ea7428370e32ae656d6b312aaad30d6c69f3fef14d35",
+      "repoDigests": [
+        "ghcr.io/blakeblackshear/frigate@sha256:9678a83a76e4730ac7d9ea7428370e32ae656d6b312aaad30d6c69f3fef14d35"
+      ],
+      "bytes": 2155683120
+    },
+    {
+      "name": "registry.gitlab.com/shinobi-systems/shinobi:dev",
+      "id": "sha256:aa5cd83224a7d01df9b1b56d2eb637d005a3659fd97ddeeb5603f9076f08014a",
+      "repoDigests": [
+        "registry.gitlab.com/shinobi-systems/shinobi@sha256:aa5cd83224a7d01df9b1b56d2eb637d005a3659fd97ddeeb5603f9076f08014a"
+      ],
+      "bytes": 814159781
+    }
+  ],
+  "runtime": "server1.hrb.it.com",
+  "hostPorts": {
+    "languagetool": "127.0.0.1:18010",
+    "go2rtc": "127.0.0.1:11984",
+    "redis": "127.0.0.1:16379"
+  },
+  "applicationChanged": false,
+  "paidSubscriptionsActivated": false,
+  "liveExternalIntegrationsVerified": false,
+  "sources": [
+    "https://docs.n8n.io/n8n-community-license/community-license/license-faq/",
+    "https://dev.languagetool.org/http-server.html",
+    "https://sharp.pixelplumbing.com/install/",
+    "https://docs.frigate.video/frigate/installation/",
+    "https://docs.shinobi.video/installation/docker",
+    "https://www.traccar.org/postgresql/",
+    "https://github.com/AlexxIT/go2rtc"
+  ]
+}

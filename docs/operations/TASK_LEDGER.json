@@ -1,7 +1,43 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T15:28:04.729954Z",
+  "updated_at": "2026-10-07T16:11:10.673184+00:00",
   "tasks": [
+    {
+      "task_id": "HRB-SELFHOSTED-TOOLS-20261007",
+      "idempotency_key": "hrb-selfhosted-tools-20261007",
+      "status": "LOCAL_SUPPORT_DEPLOYED_VERIFIED_EXTERNAL_INTEGRATIONS_PENDING",
+      "objective": "Install and verify self-hosted HRB supporting tools while preserving existing n8n/PostgreSQL and canonical application",
+      "base_sha": "31d04b5cfcaabada2b95b405d5b2730539444ffd",
+      "completed_steps": [
+        "Downloaded all requested self-hosted packages/images",
+        "Deployed loopback-only LanguageTool, go2rtc and cache Redis",
+        "Source-built current Sharp/libvips for host CPU and installed FFmpeg",
+        "13 synthetic and health checks PASS; media dependency audit zero known findings",
+        "Traccar disposable PostgreSQL boot/API/schema PASS; test resources removed",
+        "Frigate package import and Shinobi syntax checks PASS without database startup",
+        "Existing PostgreSQL outbox/idempotency/audit tables confirmed read-only; application and engineer checkout preserved"
+      ],
+      "remaining_steps": [
+        "Implement adapters through existing HRB tenant-scoped job/outbox/audit contracts",
+        "Verify official social authorization and live publication/message receipts",
+        "Configure approved Traccar production PostgreSQL schema/access and GPS protocols",
+        "Resolve NVR database-policy incompatibility before full startup",
+        "Verify live camera/store/accounting sources and customer isolation"
+      ],
+      "blockers": [
+        "Frigate SQLite and Shinobi MariaDB conflict with PostgreSQL-only requirement",
+        "Live provider authorization/source access remains unverified",
+        "n8n customer workflow editing/embedding license rights not yet verified"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/SELFHOSTED_TOOLS_20261007.json",
+        "docs/operations/checkpoints/2026-10-07-selfhosted-tools.md"
+      ],
+      "production_application_changed": false,
+      "local_support_services_deployed": true,
+      "heartbeat_at": "2026-10-07T16:11:10.673184+00:00",
+      "rollback_reference": "docker compose -f /opt/hrb-stack/selfhosted-tools/compose.yaml down (new support services only)"
+    },
     {
       "task_id": "HRB-SELF-COMMUNICATIONS-20261007",
       "idempotency_key": "hrb-self-communications-20261007",

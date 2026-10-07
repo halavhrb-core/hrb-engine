@@ -1,0 +1,56 @@
+name: hrb-selfhosted-tools
+services:
+  languagetool:
+    image: hrb/languagetool:6.8
+    container_name: hrb-tools-languagetool
+    ports: ["127.0.0.1:18010:8010"]
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    pids_limit: 256
+    read_only: true
+    tmpfs: ["/tmp:size=128m,exec"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    networks: [tools]
+  go2rtc:
+    image: ghcr.io/alexxit/go2rtc@sha256:675c318b23c06fd862a61d262240c9a63436b4050d177ffc68a32710d9e05bae
+    container_name: hrb-tools-go2rtc
+    ports: ["127.0.0.1:11984:1984"]
+    volumes: ["./go2rtc.yaml:/config/go2rtc.yaml:ro,Z"]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+    pids_limit: 64
+    read_only: true
+    tmpfs: ["/tmp:size=64m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    networks: [tools]
+  redis:
+    image: redis@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
+    container_name: hrb-tools-redis
+    user: "999:999"
+    command: ["redis-server","--bind","127.0.0.1","--port","16379","--save","","--appendonly","no","--maxmemory","128mb","--maxmemory-policy","allkeys-lru"]
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.25
+    pids_limit: 64
+    read_only: true
+    tmpfs: ["/data:size=32m,uid=999,gid=999"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    network_mode: host
+  media:
+    image: hrb/media-tools:20261007
+    profiles: ["cli"]
+    mem_limit: 512m
+    cpus: 1.0
+    read_only: true
+    tmpfs: ["/tmp:size=128m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: ["ALL"]
+    network_mode: none
+networks:
+  tools:
+    driver: bridge

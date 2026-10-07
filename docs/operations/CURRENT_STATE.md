@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 self-hosted supporting tools
+
+LanguageTool 6.8 (ar/en), go2rtc 1.9.14 and cache-only Redis 7.4.10 deployed loopback-only. FFmpeg 5.1.9/Sharp 0.35.5 source-built for host CPU; synthetic media PASS. 13 verification checks PASS, npm audit zero known dependency findings. Existing n8n/HRB/PostgreSQL healthy, application release unchanged. Traccar 6.16 PostgreSQL disposable test PASS, removed after receipt; not production. Frigate/Shinobi downloaded and static checks PASS but full startup blocked by PostgreSQL-only policy (SQLite/MariaDB). Live camera/GPS/social/store/accounting integrations remain unverified. See evidence/SELFHOSTED_TOOLS_20261007.json and checkpoints/2026-10-07-selfhosted-tools.md.
+
 # Latest checkpoint: 2026-10-07 channel identity package and access blocker
 
 Owner explicitly approved contact metadata push, identity updates, official authorization and messaging/publication tests. Push 1f2e49111 succeeded. Unified profile copy and account-type/test plan prepared. Facebook, TikTok and WhatsApp browser entry all returned ERR_BLOCKED_BY_CLIENT; Opera is not connected. External identity edits, API authorization, messages/publication and paid upgrades remain NOT_EXECUTED. No renewed blanket permission is needed; controllable authorized account access is missing. See HRB_COMMUNICATIONS_EXECUTION_20261007.md.

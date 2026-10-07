@@ -35,3 +35,6 @@ Do not expose support ports publicly. To integrate, use existing HRB job/outbox/
 
 ## Cost/license boundaries
 Self-hosted tools still cost CPU/storage/backup/maintenance. No 80% savings claim was validated. n8n community backend use and customer-accessible workflow editing have different license conditions; SaaS/agency embedding must be checked against official FAQ. No paid API/subscription was activated.
+
+## Published content adapter (2026-10-07)
+The existing /sectors/ai page uses admitted chat.proofread / chat.prepareMedia. Local media_worker listens only on 127.0.0.1:18120, image hrb/media-tools:20261007-integrated. Run up -d media_worker together with the prior tools. Inputs <=5MiB; actual download bytes and tenant audit were verified using the canonical disposable PostgreSQL gate. No actual social/camera/GPS execution was enabled. The earlier statement that adapters are pending is superseded for content only. See LOCAL_CONTENT_RELEASE_20261007.json.

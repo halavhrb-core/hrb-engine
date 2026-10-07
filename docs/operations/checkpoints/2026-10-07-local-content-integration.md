@@ -1,11 +1,34 @@
-# Local content integration — candidate
+# HRB — ربط أدوات المحتوى ونشرها، 7 أكتوبر 2026
 
-Existing /sectors/ai page has a text/file workbench and artifact-to-proofread action. Existing chat/aiBusinessServices router now includes admitted enterprise proofread/prepareMedia. Server-derived tenant, legal admission and ai_services_prepare permission run before calls. No input can choose a tenant/host/URL. Existing audit append path records only digest, size and correlation. No new tables or external AI consent are used for these local operations.
+نُشر الإصدار 3d030a167c95b00482046a295c7627dcc3d2155e على hrb.it.com، بعد 1063 اختبارًا ناجحًا على PostgreSQL في 181 ملفًا، دون اختبارات متخطاة. نجح فحص النوع والبناء والصحة وتطابق الحزمة العامة مع الإصدار.
 
-LanguageTool fixed loopback 18010 checks ar/en-US; image/video worker loopback 18120 returns downloadable WebP/MP4 from actual uploaded bytes. Images JPEG/PNG/WebP only, 20M pixel guard, maximum 1080x1080 fit by UI; video MP4 only, 30-second maximum, bounded scaling and file/pipe protocols. Inputs <=5MiB; output bounded, CPU/memory/concurrency/timeouts enforced. Transient worker files are removed after each video request.
+## الوظائف التي أصبحت مرتبطة بالتطبيق
+داخل صفحة /sectors/ai القائمة:
+- تدقيق نص يقدمه المستخدم بالعربية أو الإنجليزية، مع عرض الملاحظات والبدائل.
+- نقل مادة المقال أو المنشور الناتجة من الصفحة إلى محرر التدقيق.
+- رفع صورة JPEG/PNG/WebP حتى 5 ميجابايت، وتجهيز WebP قابلة للتحميل بأبعاد قصوى 1080×1080.
+- رفع MP4 حتى 5 ميجابايت، وتجهيز MP4 قابلة للتحميل بمدة قصوى 30 ثانية، مع صوت AAC عند وجوده.
 
-TypeScript PASS; focused 12/12 PASS; source regression 912 PASS with 151 DB skips, explicitly pending complete canonical PostgreSQL gate. New DB tests cover anonymous/RBAC denial, legal admission, exact tenant audit, spoofed tenant rejection and real byte-signature image/video output when HRB_LOCAL_TOOLS_E2E=true. Canonical deployment will set this flag during tests. No production customer data is used in tests.
+تعمل هذه العمليات دون الاعتماد على استدعاء نموذج ذكاء خارجي. تتطلب المؤسسة تفعيل خدمات النمو، واعتماد استقبال البيانات، وصلاحية ai_services_prepare؛ لم تُوسع صلاحيات المشتركين أو أنشطتهم تلقائيًا.
 
-Both n8n account connectors again returned -32603 Internal error. No publication or camera link is claimed. go2rtc remains empty; do not map global stream names to tenants or leak RTSP URLs to the browser. PostgreSQL already has tenant-scoped unique idempotency and FK coverage; Redis PONG alone neither proves nor disproves transactional correctness. Ops-only commit 7dc2fe4 and unchanged application release d9a60ddd were separately identified; actual new application deployment requires SHA/bundle receipt.
+## الاختبار الفعلي
+نجحت أربعة اختبارات تمر عبر راوتر HRB وإجراءات الصلاحيات وPostgreSQL، ومنها استدعاء LanguageTool وSharp وFFmpeg الفعلية على السيرفر. عادت ملفات بصيغتي WEBP وMP4 الصحيحتين، مع سجل تدقيق مفصول بحسب المؤسسة. استُخدمت بيانات اصطناعية؛ لم يُختبر الضغط من جلسة عميل حقيقية في المتصفح.
 
-Rollback uses canonical last healthy application release. To stop only the new media worker: docker compose -f /opt/hrb-stack/selfhosted-tools/compose.yaml stop media_worker. Installed prior tools are preserved.
+بعد النشر، أعادت الصفحة العامة والدخول ومسار المحتوى الرمز 200. رُفض الطلب المجهول لكل من proofread وprepareMedia بالرمز 401. خدمات التطبيق فعالة، وخدمة الوسائط سليمة.
+
+## الحماية والحوكمة
+الخدمة تستدعي عناوين محلية ثابتة؛ لا تقبل عنوان مزود أو هوية مؤسسة من الطلب. حدود الحجم والتوازي والوقت والمعالج والذاكرة مفروضة. معالجة الفيديو تمنع بروتوكولات الشبكة وتزيل ملفاتها المؤقتة بعد الطلب. يسجل المسار القائم للتدقيق بصمة المدخل وحجمه والمرجع، دون تخزين النص أو الملف في سجل التدقيق. لم تُضف جداول أو قواعد بيانات.
+
+وجود جداول ومفاتيح منع تكرار مقيدة بالمؤسسة في PostgreSQL مؤكد وتغطيه اختبارات القاعدة. عدم ربط Redis ليس بمفرده دليلًا على تكرار المعاملات المالية، ولا يُعد فحص PONG إثباتًا لحمايتها.
+
+## ما لم يكتمل
+- نشر اجتماعي أو إرسال رسالة من حساب فعلي: تفويض المزود ودليل الإرسال غير متحققين. كلا موصلي n8n أعادا -32603.
+- كاميرا حقيقية أو تسجيلات: قائمة go2rtc فارغة؛ لم يُربط مصدر بث أو تُنفذ مشاهدة.
+- GPS إنتاجي: Traccar لا يزال تجهيزًا مختبرًا؛ لا توجد أجهزة مربوطة.
+- تشغيل Frigate أو Shinobi: تعارض قاعدة البيانات السابق مستمر.
+- توليد مقالات جديدة عبر الذكاء أو النشر الآلي: هذا الربط المحلي لا يثبت سلامة مزود الذكاء أو قناة النشر الخارجية.
+
+## دليل المصدر والنشر
+المصدر المنشور والتطبيق والحزمة العامة تطابق الإصدار 3d030a167 وقت التحقق. الأدلة والتحديثات التوثيقية اللاحقة تُحفظ في المستودع، ولا تعني نشر إصدار تطبيق آخر.
+الدليل: docs/operations/evidence/LOCAL_CONTENT_RELEASE_20261007.json.
+التراجع: آلية النشر الكنسية تحفظ الإصدار الصحي السابق d9a60ddd، وتدعم الرجوع إليه.

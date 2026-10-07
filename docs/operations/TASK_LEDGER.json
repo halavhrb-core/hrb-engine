@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T17:18:02.822278+00:00",
+  "updated_at": "2026-10-07T17:27:04.677341+00:00",
   "tasks": [
     {
       "task_id": "HRB-SELFHOSTED-TOOLS-20261007",
       "idempotency_key": "hrb-selfhosted-tools-20261007",
-      "status": "CONTENT_INTEGRATION_IMPLEMENTED_PENDING_CANONICAL_GATES",
+      "status": "CONTENT_DEPLOYED_VERIFIED_EXTERNAL_INTEGRATIONS_PENDING",
       "objective": "Install and verify self-hosted HRB supporting tools while preserving existing n8n/PostgreSQL and canonical application",
       "base_sha": "31d04b5cfcaabada2b95b405d5b2730539444ffd",
       "completed_steps": [
@@ -19,11 +19,13 @@
         "Added admitted enterprise proofread and media preparation routes inside existing content router",
         "Added text/file workbench and artifact proofreading action to existing AI service page",
         "12 focused adapter/service contract tests PASS; actual tool E2E and full database gate pending",
-        "TypeScript PASS with complete new route/tests; regression 912 PASS, 151 explicit DB skips pending canonical gate"
+        "TypeScript PASS with complete new route/tests; regression 912 PASS, 151 explicit DB skips pending canonical gate",
+        "Canonical PostgreSQL full gate 1063/1063 on 181 files PASS without skips",
+        "4 actual local-tool E2E/auth/tenant-audit tests PASS; WebP/MP4 bytes verified",
+        "Production deployment PASS with exact source/deployed/public-bundle identity; services and routes healthy; both new anonymous methods denied 401"
       ],
       "remaining_steps": [
-        "Run canonical PostgreSQL gate with real local-tool E2E and deploy verified application",
-        "Implement adapters through existing HRB tenant-scoped job/outbox/audit contracts",
+        "Continue camera and official publishing adapters through existing HRB tenant-scoped contracts",
         "Verify official social authorization and live publication/message receipts",
         "Configure approved Traccar production PostgreSQL schema/access and GPS protocols",
         "Resolve NVR database-policy incompatibility before full startup",
@@ -37,12 +39,14 @@
       "evidence_links": [
         "docs/operations/evidence/SELFHOSTED_TOOLS_20261007.json",
         "docs/operations/checkpoints/2026-10-07-selfhosted-tools.md",
-        "docs/operations/checkpoints/2026-10-07-local-content-integration.md"
+        "docs/operations/checkpoints/2026-10-07-local-content-integration.md",
+        "docs/operations/evidence/LOCAL_CONTENT_RELEASE_20261007.json"
       ],
-      "production_application_changed": false,
+      "production_application_changed": true,
       "local_support_services_deployed": true,
-      "heartbeat_at": "2026-10-07T16:11:10.673184+00:00",
-      "rollback_reference": "docker compose -f /opt/hrb-stack/selfhosted-tools/compose.yaml down (new support services only)"
+      "heartbeat_at": "2026-10-07T17:27:04.677341+00:00",
+      "rollback_reference": "docker compose -f /opt/hrb-stack/selfhosted-tools/compose.yaml down (new support services only)",
+      "deployed_sha": "3d030a167c95b00482046a295c7627dcc3d2155e"
     },
     {
       "task_id": "HRB-SELF-COMMUNICATIONS-20261007",

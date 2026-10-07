@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const loginPage = readFileSync(resolve(process.cwd(), "client/src/pages/LoginPage.tsx"), "utf8");
+const authEntry = readFileSync(resolve(process.cwd(), "client/src/lib/authEntry.ts"), "utf8");
 const serverIndex = readFileSync(resolve(process.cwd(), "server/_core/index.ts"), "utf8");
 const signupRoutes = readFileSync(resolve(process.cwd(), "server/_core/subscriptionSignupRoutes.ts"), "utf8");
 const provisioning = readFileSync(resolve(process.cwd(), "server/_core/subscriberProvisioning.ts"), "utf8");
@@ -23,9 +24,8 @@ describe("verified account creation entry", () => {
   it("keeps new registration visibly separate from existing-account login", () => {
     expect(loginPage).toContain("تسجيل دخول");
     expect(loginPage).toContain("حساب جديد");
-    expect(loginPage).toContain("التسجيل الجديد منفصل عن الدخول");
+    expect(loginPage).toContain("أنشئ حسابًا لإدارة منشأتك.");
     expect(loginPage).toContain('type EntryMode = "login" | "signup" | "forgot"');
-    expect(loginPage).toContain("التسجيل الجديد لا يتحول إلى تسجيل دخول تلقائي لحساب قديم");
   });
 
   it("offers Google, Microsoft and verified email as new-account choices", () => {
@@ -113,9 +113,9 @@ describe("verified account creation entry", () => {
   it("retains three real login paths for an existing account", () => {
     expect(loginPage).toContain("الدخول عبر حساب Google");
     expect(loginPage).toContain("الدخول عبر حساب Microsoft");
-    expect(loginPage).toContain("أرسل رمز دخول حقيقي");
+    expect(loginPage).toContain("الدخول برمز البريد");
     expect(loginPage).toContain('href="/api/auth/oauth/google"');
-    expect(loginPage).toContain("login.data.url");
+    expect(loginPage).toContain("microsoft.data.url");
   });
 
   it("cryptographically verifies Google identity before accepting email or subject", () => {
@@ -129,6 +129,6 @@ describe("verified account creation entry", () => {
   it("wires password recovery to the real reset endpoints", () => {
     expect(loginPage).toContain('"/api/auth/forgot-password"');
     expect(loginPage).toContain('"/api/auth/reset-password"');
-    expect(loginPage).toContain("كلمة المرور يجب أن تكون 12 حرفاً على الأقل");
+    expect(authEntry).toContain("استخدم 12 حرفًا على الأقل");
   });
 });

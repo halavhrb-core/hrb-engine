@@ -113,38 +113,36 @@ describe("Stable Login Route", () => {
     expect(appTsx).toContain('import LoginPage from "./pages/LoginPage"');
   });
 
-  it("checks Microsoft readiness before redirecting", () => {
+  it("shows Microsoft only after the server reports it ready and never auto-redirects", () => {
     expect(loginPageTsx).toContain("trpc.msOAuth.getLoginUrl.useQuery");
-    expect(loginPageTsx).toContain("login.data?.enabled");
-    expect(loginPageTsx).toContain("window.location.replace(login.data.url)");
+    expect(loginPageTsx).toContain("microsoft.data?.enabled === true");
+    expect(loginPageTsx).toContain('typeof microsoft.data?.url === "string"');
+    expect(loginPageTsx).not.toContain("window.location.replace(login.data.url)");
   });
 
-  it("keeps a visible, recoverable fallback when Microsoft is unavailable", () => {
-    // The page must always render an explanation plus a way forward. Wording is
-    // now chosen per cause, so assert the recovery affordances themselves
-    // rather than one hardcoded sentence.
-    expect(loginPageTsx).toContain("إعادة التحقق");
+  it("keeps a visible, recoverable fallback when no login method is ready", () => {
+    expect(loginPageTsx).toContain("إعادة المحاولة");
     expect(loginPageTsx).toContain("العودة إلى الصفحة الرئيسية");
   });
 
-  it("distinguishes each unavailability cause instead of one generic message", () => {
+  it("does not expose provider configuration causes to customers", () => {
     for (const reason of [
       "provider_store_unavailable",
       "configuration_incomplete",
       "provider_disabled",
     ]) {
-      expect(loginPageTsx).toContain(reason);
+      expect(loginPageTsx).not.toContain(reason);
     }
   });
 
-  it("surfaces a failed OAuth callback instead of silently retrying it", () => {
-    expect(loginPageTsx).toContain("useCallbackError");
-    expect(loginPageTsx).toContain("!callbackError");
+  it("maps OAuth callback failures to a customer-safe public error", () => {
+    expect(loginPageTsx).toContain("callbackError");
+    expect(loginPageTsx).toContain("publicAuthError(callbackError)");
   });
 
-  it("explains policy blocker codes rather than showing raw identifiers alone", () => {
-    expect(loginPageTsx).toContain("BLOCKER_EXPLANATIONS");
-    expect(loginPageTsx).toContain("MISSING_MICROSOFT_CLIENT_SECRET");
+  it("keeps policy blocker codes out of the customer login UI", () => {
+    expect(loginPageTsx).not.toContain("BLOCKER_EXPLANATIONS");
+    expect(loginPageTsx).not.toContain("MISSING_MICROSOFT_CLIENT_SECRET");
   });
 });
 

@@ -16,22 +16,18 @@ const landing = readFileSync(resolve(root, "client/src/pages/LandingPage.tsx"), 
 const dashboard = readFileSync(resolve(root, "client/src/pages/Dashboard.tsx"), "utf8");
 
 describe("one-tap role surfaces", () => {
-  it("keeps sector names off the public landing and login surfaces", () => {
-    for (const source of [landing, login]) {
-      for (const hidden of ["سوبرماركت", "بقالة", "مصنع", "لوجستيات", "مطعم", "ورشة", "مزرعة", "قطع غيار", "تجزئة"]) {
-        expect(source).not.toContain(hidden);
-      }
+  it("keeps business classification out of login while marketing supported activities publicly", () => {
+    for (const hidden of ["سوبرماركت", "بقالة", "مصنع", "لوجستيات", "مطعم", "ورشة", "مزرعة", "قطع غيار", "تجزئة"]) {
+      expect(login).not.toContain(hidden);
     }
     for (const required of [
-      "نقدم لك",
-      "نفيدك في",
-      "نقوم عنك بـ",
+      "المصانع والتصنيع",
+      "المؤسسات والتجزئة",
+      "المزارع",
+      "الأتمتة والتكامل",
       "تعرف على HRB",
-      "لماذا HRB؟",
-      "الخدمات العامة",
       "الثقة والأمان",
       "كيف تعمل المنصة؟",
-      "إنشاء حساب",
     ]) {
       expect(landing).toContain(required);
     }
@@ -52,9 +48,8 @@ describe("one-tap role surfaces", () => {
 
   it("keeps the public page commercial rather than operational", () => {
     expect(landing).toContain('aria-label="التعريف بالمنصة"');
-    expect(landing).toContain("منصة تتشكل حول مؤسستك");
-    expect(landing).toContain("فصل التصفح عن التشغيل");
-    expect(landing).toContain("لا تحتاج لاختيار قطاع أو قالب");
+    expect(landing).toContain("قدرات مختلفة لكل قطاع، ونواة تشغيل واحدة");
+    expect(landing).toContain("من التشغيل اليومي إلى الأتمتة والذكاء");
     expect(landing).not.toContain("requiredModule");
     expect(landing).not.toContain("requiredPermission");
     expect(landing).not.toContain("TENANT_ACTIONS");
@@ -62,8 +57,10 @@ describe("one-tap role surfaces", () => {
 
   it("shows only the selected email sign-in form", () => {
     expect(login).toContain('useState<"password" | "otp" | null>(null)');
-    expect(login).toContain('loginMethod === "password" ? <PasswordLogin');
-    expect(login).toContain(': <OtpLogin />');
+    expect(login).toContain('loginMethod === "password"');
+    expect(login).toContain("<PasswordLogin");
+    expect(login).toContain('loginMethod === "otp"');
+    expect(login).toContain("<EmailOtpLogin");
     expect(login).toContain("اختيار طريقة أخرى");
     expect(login).not.toContain("يظهر Google تلقائياً");
   });

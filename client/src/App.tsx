@@ -16,6 +16,7 @@ const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
+const PlatformContent = lazy(() => import("./pages/admin/PlatformContent"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
 const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
@@ -423,6 +424,7 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="pricing" element={<PricingEngine />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/platform/content" element={<PlatformContent />} />
             <Route path="admin/integrations" element={<IntegrationsDashboard catalogOnly />} />
             <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
             <Route path="admin/modules" element={<ModuleManagement />} />

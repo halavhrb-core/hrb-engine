@@ -30,7 +30,7 @@ suite("local content route permission, tenant audit and actual tool E2E",()=>{
    return new Response(JSON.stringify(language?{language:{code:language},matches:[{message:"Synthetic agreement",offset:0,length:4,replacements:[]}]}:{mime:JSON.parse(body).kind==="image"?"image/webp":"video/mp4",data:"YWJjZA==",width:800,height:800}));
   }));
  },60000);
- afterAll(()=>vi.unstubAllGlobals()); // disposable DB owns cleanup; append-only audits are never deleted here
+ afterAll(()=>{vi.unstubAllGlobals();vi.unstubAllEnvs();}); // disposable DB owns cleanup; append-only audits are never deleted here
  it("rejects anonymous and unpermitted callers before processing",async()=>{
   await expect(router.createCaller({user:null} as never).proofread({text:"This are",language:"en-US"})).rejects.toMatchObject({code:"UNAUTHORIZED"});
   await expect(router.createCaller(context(A,"user")).prepareMedia({kind:"image",data:"YWJjZA==",width:1080,height:1080})).rejects.toMatchObject({code:"FORBIDDEN"});
@@ -60,4 +60,30 @@ suite("local content route permission, tenant audit and actual tool E2E",()=>{
   if(live){expect(Buffer.from(image.data,"base64").toString("ascii",8,12)).toBe("WEBP");expect(Buffer.from(video.data,"base64").toString("ascii",4,8)).toBe("ftyp");}
   expect(image.correlationId).not.toBe(video.correlationId);
  },60000);
+ it("executes HRB owner tools with platform audit scope and denies tenant admins",async()=>{
+  vi.stubEnv("PLATFORM_OWNER_USER_IDS",String(ids.get(A)));
+  const ownerRouter=(await import("./routers/platformContent")).platformContentRouter;
+  await expect(ownerRouter.createCaller(context(B)).proofread({text:"Test",language:"en-US"})).rejects.toMatchObject({code:"FORBIDDEN"});
+
+  const modules=(await import("./routers/modules")).modulesRouter.createCaller(context(A));
+  const current=await modules.current();
+  expect(current.access.isPlatformOwner).toBe(true);expect(current.access.shell).toBe("PLATFORM_OWNER");
+  for(const route of ["/admin/platform","/admin/tenants","/settings/ai-providers","/command","/admin/platform-monitor","/admin/platform/content"])
+    expect((await modules.canAccessRoute({route})).allowed,route).toBe(true);
+  const wrong=await modules.canAccessRoute({route:"/sectors/ai"});
+  expect(wrong.allowed).toBe(false);expect(wrong.redirectTo).toBe("/admin/platform/content");
+  const tenantAccess=await (await import("./routers/modules")).modulesRouter.createCaller(context(B)).canAccessRoute({route:"/sectors/ai"});
+  expect(tenantAccess.allowed).toBe(true);expect(tenantAccess.redirectTo).toBeUndefined();
+  const caller=ownerRouter.createCaller(context(A));
+  const text=await caller.proofread({text:"This are a test.",language:"en-US"});
+  const fixtures=live?JSON.parse(readFileSync("/opt/hrb-stack/selfhosted-tools/fixtures.json","utf8")):{image:"YWJjZA==",video:"YWJjZA=="};
+  const image=await caller.prepareMedia({kind:"image",data:fixtures.image,width:1080,height:1080});
+  const video=await caller.prepareMedia({kind:"video",data:fixtures.video,width:1080,height:1080});
+  expect(text.matches.length).toBeGreaterThan(0);
+  if(live){expect(Buffer.from(image.data,"base64").toString("ascii",8,12)).toBe("WEBP");expect(Buffer.from(video.data,"base64").toString("ascii",4,8)).toBe("ftyp");}
+  const audit=await db.execute(sql`SELECT tenant_id FROM audit_trail WHERE entity_id IN (${text.correlationId},${image.correlationId},${video.correlationId})`);
+  expect(audit.rows).toHaveLength(3);expect(audit.rows.every(r=>r.tenant_id==="platform")).toBe(true);
+  vi.unstubAllEnvs();
+ },60000);
+
 });

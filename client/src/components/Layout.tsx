@@ -202,7 +202,7 @@ function OperationalWorkspaceShell() {
 
   const bottomTabs = useMemo(() => {
     const preferredIds = isPlatformOwner
-      ? ["platform-owner", "platform-tenants", "ai-providers", "root-command", "platform-monitor"]
+      ? ["platform-owner", "platform-tenants", "platform-content", "root-command", "platform-monitor"]
       : ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 

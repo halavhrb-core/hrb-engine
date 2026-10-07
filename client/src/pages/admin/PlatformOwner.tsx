@@ -150,6 +150,7 @@ export default function PlatformOwner() {
             إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة، مع إبقاء التفاصيل التقنية خلف الكواليس.
           </p>
         </header>
+        <Link to="/admin/platform/content" className="block rounded-xl border border-blue-200 bg-white p-4 font-bold text-blue-800">تجهيز محتوى HRB — تدقيق النصوص والصور والفيديوهات</Link>
         {!activeGoal && <button type="button" onClick={() => setSelectedGoal("development")} className="w-full rounded-xl border border-blue-200 bg-white p-4 text-right font-bold text-blue-800">الخدمات قيد التطوير — محجوبة عن المستخدمين</button>}
 
         {!activeGoal ? (

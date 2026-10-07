@@ -1,3 +1,4 @@
+import { platformOwnerContentDestination } from "../../shared/platform-owner-routes";
 import { TRPCError } from "@trpc/server";
 import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -267,7 +268,8 @@ export const modulesRouter = router({
         ctx.user.id,
       );
 
-      return { allowed, module };
+      return { allowed, module, redirectTo: isPlatformOwnerIdentity(ctx.user)
+        ? platformOwnerContentDestination(input.route) : undefined };
     }),
 
   /**

@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import { trpc } from "@/lib/trpc";
 
-export default function LocalContentTools({canPrepare,draft}:{canPrepare:boolean;draft?:string}) {
+export default function LocalContentTools({canPrepare,draft,scope="tenant"}:{canPrepare:boolean;draft?:string;scope?:"tenant"|"platform"}) {
  const [text,setText]=useState("");
  const [language,setLanguage]=useState<"ar"|"en-US">("ar");
  const [kind,setKind]=useState<"image"|"video">("image");
  const [file,setFile]=useState<File|null>(null);
  const [notice,setNotice]=useState("");
- const proofread=trpc.chat.proofread.useMutation();
- const media=trpc.chat.prepareMedia.useMutation();
+ const tenantProofread=trpc.chat.proofread.useMutation();
+ const tenantMedia=trpc.chat.prepareMedia.useMutation();
+ const ownerProofread=trpc.platformContent.proofread.useMutation();
+ const ownerMedia=trpc.platformContent.prepareMedia.useMutation();
+ const proofread=scope==="platform"?ownerProofread:tenantProofread;
+ const media=scope==="platform"?ownerMedia:tenantMedia;
  useEffect(()=>{if(draft){setText(draft);proofread.reset();}},[draft]);
  const busy=proofread.isPending||media.isPending;
  async function check(){

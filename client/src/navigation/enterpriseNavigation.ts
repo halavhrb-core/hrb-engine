@@ -172,7 +172,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       /* نطاق مالك المنصة فقط: أسماء وظيفية، بلا عرض للأدوات الداخلية. */
       { id: "platform-integrations", path: "/admin/integrations", label: "خدمات الربط والقوالب", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "platform-tenants", path: "/admin/tenants", label: "المؤسسات", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
-      { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي", requiredModule: "settings", platformOwnerOnly: true },
+      { id: "platform-content", label: "تجهيز المحتوى", path: "/admin/platform/content", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
+    { id: "ai-providers", path: "/settings/ai-providers", label: "الذكاء الاصطناعي", requiredModule: "settings", platformOwnerOnly: true },
       { id: "microsoft-oauth", path: "/settings/microsoft-oauth", label: "إعدادات دخول Microsoft", requiredModule: "settings", platformOwnerOnly: true },
       { id: "platform-owner", path: "/admin/platform", label: "إدارة المنصة", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },
       { id: "smart-capture-readiness", path: "/admin/smart-capture-readiness", label: "فحص المسح الذكي", requiredModule: "admin", requiredPermissions: ["admin"], platformOwnerOnly: true },

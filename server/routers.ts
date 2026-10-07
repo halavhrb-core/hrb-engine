@@ -1,3 +1,4 @@
+import { platformContentRouter } from "./routers/platformContent";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
 import { z } from "zod";
@@ -128,6 +129,7 @@ import { siteOperationsRouter } from "./routers/siteOperations";
 import { operationalAlertsRouter } from "./routers/operationalAlerts";
 
 export const appRouter = router({
+  platformContent: platformContentRouter,
   siteOperations: siteOperationsRouter,
   operationalAlerts: operationalAlertsRouter,
   auditReadiness: auditReadinessRouter,

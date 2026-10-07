@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
 
@@ -40,6 +40,7 @@ function StateCard({ title, message, action, actionLabel = "إعادة المح�
  */
 export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
+  const navigate = useNavigate();
   const aiServiceRoute = location.pathname === "/sectors/ai";
   const effectiveModuleCode: ModuleCode | undefined = aiServiceRoute ? "ai_services" : moduleCode;
   const effectivePlatformOwnerOnly = aiServiceRoute ? false : platformOwnerOnly;
@@ -92,6 +93,12 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
+  // Only the authenticated server can replace the mistaken tenant AI link.
+  // The tenant component never mounts during this scope correction.
+  if (modulesQuery.data?.access.isPlatformOwner === true && accessQuery.data?.redirectTo) {
+    return <Navigate to={accessQuery.data.redirectTo} replace />;
+  }
+
   if (effectivePlatformOwnerOnly && modulesQuery.data?.access.isPlatformOwner !== true) {
     return (
       <StateCard
@@ -122,7 +129,11 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     return (
       <StateCard
         title="غير مصرح بالدخول"
-        message="لا يملك حسابك الصلاحية المطلوبة لهذا القسم. لم يتم عرض أي بيانات من الوحدة."
+        message={modulesQuery.data?.access.isPlatformOwner
+          ? "هذا القسم مخصص لعمل مؤسسة. يمكنك العودة لإدارة HRB واستخدام خدمات المنصة المتاحة لحسابك."
+          : "لا يملك حسابك الصلاحية المطلوبة لهذا القسم. لم يتم عرض أي بيانات من الوحدة."}
+        action={() => navigate(modulesQuery.data?.access.isPlatformOwner ? "/admin/platform" : "/")}
+        actionLabel="العودة للرئيسية"
       />
     );
   }

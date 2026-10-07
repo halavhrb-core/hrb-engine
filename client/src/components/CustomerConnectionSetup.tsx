@@ -1,9 +1,79 @@
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 
-export default function CustomerConnectionSetup({
+type SetupProps = {
+  entry: IntegrationCatalogEntry;
+  catalogOnly?: boolean;
+  onClose: () => void;
+};
+
+export default function CustomerConnectionSetup(props: SetupProps) {
+  if (props.entry.id === "hik_connect") {
+    return (
+      <section
+        dir="rtl"
+        aria-label="تفويض الكاميرات والبث الحي"
+        className="space-y-4 rounded-2xl border border-blue-200 bg-white p-5"
+      >
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-xl font-bold">تفويض الكاميرات والبث الحي</h2>
+          <button
+            type="button"
+            onClick={props.onClose}
+            className="rounded-lg border px-3 py-2"
+          >
+            إغلاق
+          </button>
+        </div>
+        <p className="text-sm leading-7">
+          المطلوب اتصال مفوض بكاميرات مواقع المؤسسة من الهاتف، دون رفع أو حفظ
+          الفيديو داخل HRB.
+        </p>
+        <p
+          role="status"
+          id="hik-authorization-status"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-7"
+        >
+          التفويض المباشر غير متاح بعد: يلزم اعتماد تطبيق HRB ومفتاح تكامل
+          Hikvision، ثم ربط الجهاز واختبار البث. حساب Hik-Connect المرتبط
+          بالجوال يبقى لدى صاحبه.
+        </p>
+        <button
+          type="button"
+          disabled
+          aria-describedby="hik-authorization-status"
+          className="min-h-11 w-full rounded-xl bg-slate-200 p-3 font-bold text-slate-600"
+        >
+          تفويض مباشر — بانتظار تفعيل التكامل
+        </button>
+        <p className="text-sm leading-7">
+          عند تجهيز التكامل، تُطلب الصلاحيات المدعومة بالجهاز: البث الحي،
+          التنبيهات، والتحكم المتاح. لا تُحفظ طلبات إعداد الكاميرات هنا، ولا يُطلب إدخال
+          كلمة المرور أو رمز SMS.
+        </p>
+        <a
+          href="https://tpp.hikvision.com/products/HC-Integration"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center rounded-lg border px-3 py-2 text-sm font-bold text-blue-700"
+        >
+          متطلبات تفعيل التكامل الرسمية
+        </a>
+        <Link
+          to="/monitoring/cameras"
+          className="block font-bold text-blue-700"
+        >
+          العودة إلى كاميرات وأجهزة المؤسسة
+        </Link>
+      </section>
+    );
+  }
+  return <StandardConnectionSetup {...props} />;
+}
+
+function StandardConnectionSetup({
   entry,
   catalogOnly = false,
   onClose,
@@ -46,7 +116,6 @@ export default function CustomerConnectionSetup({
   const [authorizationToken, setAuthorizationToken] = useState("");
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [graphVersion, setGraphVersion] = useState("");
-  const isHikConnect = entry.id === "hik_connect";
   const tokenSupported = ["telegram", "salla", "zid", "whatsapp"].includes(
     entry.id
   );
@@ -80,51 +149,15 @@ export default function CustomerConnectionSetup({
         </button>
       </div>
       <p className="text-sm leading-7 text-slate-600">{entry.prerequisiteAr}</p>
-      {isHikConnect ? (
-        <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
-          <h3 className="font-bold">الربط من الهاتف</h3>
-          <ol className="list-inside list-decimal space-y-2 text-sm leading-7">
-            <li>افتح Hik-Connect وتأكد من الجهاز الذي يعرض بث مؤسستك.</li>
-            <li>
-              أدخل اسم الجهاز كما يظهر في التطبيق، والموديل إن توفر، ثم احفظ طلب
-              الربط.
-            </li>
-            <li>
-              استكمل تفويض الجهاز عبر التكامل الرسمي أو إعداد الجسر الآمن
-              للمسجل.
-            </li>
-            <li>
-              بعد تجهيز الموصل، اختبر ظهور البث الحي داخل HRB قبل اعتماد
-              الاتصال.
-            </li>
-          </ol>
-          <p className="text-sm font-semibold">
-            البث داخل HRB غير متحقق؛ هذه الشاشة تحفظ طلب الربط، ولا تنقل بث
-            تطبيق الهاتف تلقائيًا.
-          </p>
-          <p className="text-xs leading-6">
-            لا تُدخل كلمة مرور Hik-Connect أو رمز التحقق أو QR في هذه الحقول.
-          </p>
-          <a
-            href="https://tpp.hikvision.com/products/HC-Integration"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex min-h-11 items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-sm font-bold text-blue-700"
-          >
-            متطلبات تكامل Hik-Connect الرسمية
-          </a>
-        </div>
-      ) : (
-        <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
-          <li>حدد المصدر والغرض من الربط.</li>
-          <li>
-            {tokenSupported
-              ? "أكمل التفويض الآمن ثم افحص الهوية لدى المزود."
-              : "استكمل إعداد المزود والموصل المعتمد."}
-          </li>
-          <li>اختبر استقبال نتيجة فعلية قبل اعتبار المزامنة جاهزة.</li>
-        </ol>
-      )}
+      <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
+        <li>حدد المصدر والغرض من الربط.</li>
+        <li>
+          {tokenSupported
+            ? "أكمل التفويض الآمن ثم افحص الهوية لدى المزود."
+            : "استكمل إعداد المزود والموصل المعتمد."}
+        </li>
+        <li>اختبر استقبال نتيجة فعلية قبل اعتبار المزامنة جاهزة.</li>
+      </ol>
       {catalogOnly ? (
         <div className="rounded-xl bg-blue-50 p-4 text-sm leading-7">
           هذا كتالوج مالك المنصة. يضبط العميل حساباته من مركز الربط داخل مؤسسته؛
@@ -156,7 +189,7 @@ export default function CustomerConnectionSetup({
             }}
           >
             <label className="text-sm font-semibold">
-              {isHikConnect ? "اسم الجهاز في Hik-Connect" : "اسم تعريفي للمصدر"}
+              اسم تعريفي للمصدر
               <input
                 required
                 minLength={2}
@@ -164,17 +197,11 @@ export default function CustomerConnectionSetup({
                 value={sourceAlias}
                 onChange={e => setSourceAlias(e.target.value)}
                 className="mt-1 block w-full rounded-xl border p-3"
-                placeholder={
-                  isHikConnect
-                    ? "مثال: عمل"
-                    : "اسم المتجر أو البرنامج دون أسرار"
-                }
+                placeholder="اسم المتجر أو البرنامج دون أسرار"
               />
             </label>
             <label className="text-sm font-semibold">
-              {isHikConnect
-                ? "موديل المسجل — اختياري"
-                : "إصدار البرنامج — اختياري"}
+              إصدار البرنامج — اختياري
               <input
                 maxLength={60}
                 value={productVersion}
@@ -190,30 +217,21 @@ export default function CustomerConnectionSetup({
                 className="mt-1 block w-full rounded-xl border p-3"
               >
                 <option value="READ_ONLY">قراءة ومراجعة البيانات</option>
-                {!isHikConnect && (
-                  <option value="NOTIFICATIONS">إشعارات المؤسسة</option>
-                )}
-                {!isHikConnect && (
-                  <option value="CONTENT_REVIEW">مراجعة المحتوى</option>
-                )}
+                {<option value="NOTIFICATIONS">إشعارات المؤسسة</option>}
+                {<option value="CONTENT_REVIEW">مراجعة المحتوى</option>}
               </select>
             </label>
             <button
               disabled={save.isPending || setup.isLoading || setup.isError}
               className="self-end rounded-xl bg-blue-700 p-3 font-bold text-white disabled:opacity-50"
             >
-              {save.isPending
-                ? "جارٍ الحفظ…"
-                : isHikConnect
-                  ? "حفظ طلب ربط الكاميرات"
-                  : "حفظ إعداد المصدر"}
+              {save.isPending ? "جارٍ الحفظ…" : "حفظ إعداد المصدر"}
             </button>
           </form>
           {save.isSuccess && (
             <p role="status" className="text-blue-700">
-              {isHikConnect
-                ? "حُفظ طلب ربط الكاميرات للمؤسسة على الخادم. البث داخل HRB غير متحقق حتى تجهيز الموصل واختباره."
-                : "حُفظ الإعداد على الخادم. اتصال المزود ومزامنته يحتاجان تحققًا مستقلًا."}
+              حُفظ الإعداد على الخادم. اتصال المزود ومزامنته يحتاجان تحققًا
+              مستقلًا.
             </p>
           )}
           {save.isError && (

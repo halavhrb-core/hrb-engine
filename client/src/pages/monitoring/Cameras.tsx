@@ -54,7 +54,7 @@ export default function Cameras() {
       </p>
       {canEdit && (
         <section
-          aria-label="ربط الكاميرات من الهاتف"
+          aria-label="تفويض الكاميرات والبث الحي"
           className="space-y-3 rounded-xl border border-blue-200 bg-blue-50 p-4"
         >
           <h2 className="flex items-center gap-2 font-bold">
@@ -62,9 +62,9 @@ export default function Cameras() {
             ربط مراقبة مواقع وأعمال المؤسسة
           </h2>
           <p className="text-sm leading-7">
-            إدارة كاميرات المصنع والمحل والمستودع والفروع من حساب المؤسسة. إذا
-            كان البث يعمل في Hik-Connect، ابدأ طلب الربط من هنا. مشاهدة الهاتف
-            وتسجيل الجهاز لا يعنيان أن البث متصل داخل HRB.
+            إدارة كاميرات المصنع والمحل والمستودع والفروع من حساب المؤسسة.
+            المطلوب تفويض مباشر وبث حي دون حفظ الفيديو داخل HRB. التكامل المباشر
+            غير جاهز بعد.
           </p>
           {access.data?.enabledModules.includes("integrations") ? (
             <Link
@@ -72,7 +72,7 @@ export default function Cameras() {
               className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-blue-700 px-4 py-3 font-bold text-white sm:w-auto"
             >
               <Camera aria-hidden="true" className="h-5 w-5" />
-              ربط الكاميرات من الهاتف
+              تفويض الكاميرات والبث الحي
             </Link>
           ) : (
             <p role="status" className="text-sm">

@@ -1,7 +1,29 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T07:53:00Z",
+  "updated_at": "2026-10-07T08:01:00Z",
   "tasks": [
+    {
+      "task_id": "HRB-CAMERA-DIRECT-AUTH-20261007",
+      "idempotency_key": "hrb-camera-direct-auth-20261007",
+      "objective": "Supersede camera setup saves with a direct-only authorization path without camera-media storage.",
+      "status": "VERIFYING",
+      "base_sha": "51c7e9b37",
+      "approval_state": "OWNER_REQUESTED_CORRECTION_AND_STANDING_PUBLICATION_AUTHORITY",
+      "completed_steps": [
+        "Removed Hik-Connect saved request form.",
+        "Server rejects camera setup writes."
+      ],
+      "remaining_steps": [
+        "Validate and publish correction.",
+        "Obtain official provider integration access, implement supported authorization and stream adapter, verify actual playback and control."
+      ],
+      "blockers": [
+        "Hikvision approval/API key and supported adapter absent."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-direct-authorization.md"
+      ]
+    },
     {
       "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",
       "idempotency_key": "hrb-camera-mobile-link-20261007",

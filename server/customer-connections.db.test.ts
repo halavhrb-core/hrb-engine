@@ -63,7 +63,7 @@ d("customer connections persist and enforce tenant boundaries", () => {
       (await caller(b).integrations.getSetup({ integrationId: "salla" })).setup
     ).toBeNull();
   });
-  it("persists mobile Hik-Connect requests without external calls or live status, isolates tenants and rejects members", async () => {
+  it("rejects camera setup saving and metadata handoff without writes or external calls", async () => {
     const request = vi.fn();
     vi.stubGlobal("fetch", request);
     try {
@@ -72,31 +72,22 @@ d("customer connections persist and enforce tenant boundaries", () => {
         sourceAlias: "Test Recorder",
         productVersion: "DS-7208HQHI-K1",
       };
-      expect(await caller(a).integrations.saveSetup(input)).toEqual({
-        saved: true,
-        providerConnected: false,
-      });
-      await caller(a).integrations.saveSetup(input);
-      const saved = await caller(a).integrations.getSetup({
-        integrationId: "hik_connect",
-      });
-      expect(saved.setup?.sourceAlias).toBe("Test Recorder");
-      expect(saved.status).toBe("AWAITING_AUTHORIZATION");
-      expect(saved.verification).toBe("UNVERIFIED");
-      expect(
-        (
-          await caller(b).integrations.getSetup({
-            integrationId: "hik_connect",
-          })
-        ).setup
-      ).toBeNull();
+      await expect(
+        caller(a).integrations.saveSetup(input)
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      await expect(
+        caller(a).integrations.beginConnection({ integrationId: "hik_connect" })
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
+      await expect(
+        caller(b).integrations.saveSetup(input)
+      ).rejects.toMatchObject({ code: "PRECONDITION_FAILED" });
       await expect(
         caller(a, "user").integrations.saveSetup(input)
       ).rejects.toThrow();
       const rows = await db.execute(
-        sql`SELECT count(*)::int AS n FROM integration_registry WHERE tenant_id=${a} AND integration_type='hik_connect'`
+        sql`SELECT count(*)::int AS n FROM integration_registry WHERE tenant_id IN (${a},${b}) AND integration_type='hik_connect'`
       );
-      expect(rows.rows[0].n).toBe(1);
+      expect(rows.rows[0].n).toBe(0);
       expect(request).not.toHaveBeenCalled();
     } finally {
       vi.unstubAllGlobals();

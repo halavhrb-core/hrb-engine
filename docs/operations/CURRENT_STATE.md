@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 direct camera authorization requested
+
+Owner superseded saved camera setup with direct authorization/live video and no video storage in HRB. Source removes the saved-request form and denies hik_connect beginConnection/saveSetup writes. Actual direct authorization is unavailable pending official Hikvision integration approval and adapter. See checkpoints/2026-10-07-camera-direct-authorization.md. Publication pending.
+
 # Latest checkpoint: 2026-10-07 subscriber business camera setup published
 
 Mobile camera setup entry is published at f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a after explicit owner approval. Scope includes factory, shop, warehouse and branches. All 1052 tests passed with disposable PostgreSQL; source/build/schema/backup/services/public camera chunk parity passed. The button saves a tenant-bound request through existing integration APIs. Provider authorization, live HRB playback and signed-in mobile interaction remain unverified. See checkpoints/2026-10-07-camera-mobile-link.md and evidence/CAMERA_MOBILE_RELEASE_20261007.json.

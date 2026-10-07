@@ -58,6 +58,14 @@ async function audit(tenantId: string, actorId: string, action: string, entityId
 // ACTIVE manually.  ACTIVE must be produced by the server-held verification path.
 const ownerRequestedConnectionStatus = z.enum(["DISABLED", "NOT_CONFIGURED"]);
 
+function rejectCameraSetupSave(integrationId: string) {
+  if (integrationId === "hik_connect") throw new TRPCError({
+    code: "PRECONDITION_FAILED",
+    message: "الكاميرات تتطلب تفويضًا مباشرًا عبر التكامل الرسمي. حفظ طلب أو إعداد كاميرات داخل HRB غير مسموح.",
+  });
+}
+
+
 function requireIntegrationManager(user: { id: number; role: string }) {
   const isTenantAdmin = user.role === "admin";
   const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
@@ -89,6 +97,7 @@ export const integrationsRouter = router({
    */
   beginConnection: enterpriseProcedure("integrations", "integrations").input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
+    rejectCameraSetupSave(input.integrationId);
     const entry = getIntegrationCatalogEntry(input.integrationId);
     if (!entry) throw new Error("نوع التكامل غير معروف");
     const tenantId = resolveTenantId(ctx.user);
@@ -129,6 +138,7 @@ export const integrationsRouter = router({
   saveSetup: enterpriseProcedure("integrations", "integrations").input(setupSchema)
     .mutation(async({ctx,input})=>{
       requireIntegrationManager(ctx.user);
+      rejectCameraSetupSave(input.integrationId);
       const entry=getIntegrationCatalogEntry(input.integrationId);
       if(!entry) throw new TRPCError({code:"BAD_REQUEST",message:"نوع الربط غير معروف"});
       const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE"});

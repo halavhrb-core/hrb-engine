@@ -30,7 +30,7 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     id: "hik_connect",
     nameAr: "Hik-Connect — كاميرات المؤسسة",
     descriptionAr:
-      "بدء ربط كاميرات المؤسسة من الهاتف ومتابعة طلب الربط المحفوظ.",
+      "تفويض مباشر لكاميرات مواقع المؤسسة وبث حي دون حفظ الفيديو داخل HRB؛ التكامل غير جاهز بعد.",
     sector: "CORE",
     optionalForTenant: true,
     requiresProviderContract: true,

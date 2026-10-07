@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 local n8n security upgrade verified
+
+Local hrb-n8n upgraded from 2.29.10 to pinned 2.42.4 after private PostgreSQL/data backups, isolated restore, candidate migration/synthetic execution and paired database/data/image rollback tests passed. Live n8n health/readiness/UI 200; HRB services/root/login PASS; owner rows preserved; Compose image-only and loopback port preserved. First cutover auto-rolled back after a relocated Compose comparison omitted its environment/project context; corrected anchored comparison and second cutover PASS at 12:20:36Z. Local workflows/credentials remain 0. Cloud connectors still unverified (-32603). PostgreSQL16 compatibility-support warning recorded for separate maintenance. Evidence: evidence/N8N_SECURITY_UPGRADE_20261007.json. Historical candidate follows.
+
 # Latest checkpoint: 2026-10-07 n8n security candidate
 
 Local n8n 2.29.10 confirmed; latest tag is stale. 0 local workflows/executions; persisted MCP defaults disabled. Image-only 2.42.4 override prepared; 4 tests and runtime Compose preservation PASS. Cloud inventory blocked (-32603); migration/restore and live upgrade remain pending. No production mutation. See checkpoints/2026-10-07-n8n-security.md.

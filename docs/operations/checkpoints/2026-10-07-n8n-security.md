@@ -1,3 +1,7 @@
+# Execution supersedes candidate — 2026-10-07 12:20:36Z
+
+Owner explicitly selected application after restore test. Upgrade completed locally: 2.42.4, paired restore/rollback PASS, synthetic isolated execution PASS, live readiness/health/UI and HRB PASS. No production workflows imported or executed. Runtime compose.yml pinned only the image. First cutover comparison failed due to relocated environment/project resolution and safely rolled back; second attempt anchored both comparisons to the existing runtime .env/project, prechecked equality before stopping, then passed. PostgreSQL16 warned compatibility support only; engine was preserved. Backups and sensitive test material remain private on host; stopped isolated test resources preserved. Cloud inventory and true AI gateway/model handoff remain UNKNOWN. See ../evidence/N8N_SECURITY_UPGRADE_20261007.json.
+
 # n8n security audit — 2026-10-07
 
 Base: f27c9ca4f9e4ae2ae7f08b613c961097dbaef552; canonical branch hrb-phase3-orchestration.

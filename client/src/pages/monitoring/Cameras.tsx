@@ -47,7 +47,7 @@ export default function Cameras() {
   const canEdit = access.data?.access.role === "admin";
   return (
     <main dir="rtl" className="mx-auto max-w-5xl space-y-5 p-6">
-      <h1 className="text-2xl font-bold">أجهزة الموقع والكاميرات</h1>
+      <h1 className="text-2xl font-bold">كاميرات وأجهزة أعمال المؤسسة</h1>
       <p>
         تسجيل الجهاز لا يعني اتصاله. حالة الاتصال تُعرض بعد تحقق الموصل من
         الجهاز والشبكة.
@@ -59,11 +59,12 @@ export default function Cameras() {
         >
           <h2 className="flex items-center gap-2 font-bold">
             <Smartphone aria-hidden="true" className="h-5 w-5" />
-            ربط تطبيق المراقبة بالمؤسسة
+            ربط مراقبة مواقع وأعمال المؤسسة
           </h2>
           <p className="text-sm leading-7">
-            إذا كان البث يعمل في Hik-Connect، ابدأ طلب الربط من هنا. مشاهدة
-            الهاتف وتسجيل الجهاز لا يعنيان أن البث متصل داخل HRB.
+            إدارة كاميرات المصنع والمحل والمستودع والفروع من حساب المؤسسة. إذا
+            كان البث يعمل في Hik-Connect، ابدأ طلب الربط من هنا. مشاهدة الهاتف
+            وتسجيل الجهاز لا يعنيان أن البث متصل داخل HRB.
           </p>
           {access.data?.enabledModules.includes("integrations") ? (
             <Link

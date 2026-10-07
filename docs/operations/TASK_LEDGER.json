@@ -1,7 +1,24 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T18:16:08.373879+00:00",
+  "updated_at": "2026-10-07T23:04:18.615441+00:00",
   "tasks": [
+    {
+      "task_id": "HRB-AUTH-UI-DIRECT-CONNECTIONS-20261007",
+      "idempotency_key": "hrb-auth-ui-direct-connections-20261007",
+      "status": "CANDIDATE_FRESH_GATES_PENDING",
+      "pr": 61,
+      "heartbeat_at": "2026-10-07T23:04:18.615441+00:00",
+      "remaining_steps": [
+        "Fresh canonical quality gates and safe deployment",
+        "Official Meta app configuration and authorization",
+        "Scoped NATS/MinIO worker credential provisioning and E2E"
+      ],
+      "blockers": [
+        "Meta start route not deployed; Meta runtime app settings absent",
+        "Cloud n8n internal errors; Opera browser not connected"
+      ],
+      "secret_values_exposed": false
+    },
     {
       "task_id": "HRB-OWNER-ACCESS-CONTENT-20261007",
       "idempotency_key": "hrb-owner-access-content-20261007",

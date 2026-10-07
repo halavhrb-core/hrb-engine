@@ -24,7 +24,7 @@ describe("verified account creation entry", () => {
   it("keeps new registration visibly separate from existing-account login", () => {
     expect(loginPage).toContain("تسجيل دخول");
     expect(loginPage).toContain("حساب جديد");
-    expect(loginPage).toContain("التسجيل الجديد منفصل عن الدخول");
+    expect(loginPage).toContain("أنشئ حسابًا لإدارة منشأتك.");
     expect(loginPage).toContain('type EntryMode = "login" | "signup" | "forgot"');
   });
 
@@ -113,7 +113,7 @@ describe("verified account creation entry", () => {
   it("retains three real login paths for an existing account", () => {
     expect(loginPage).toContain("الدخول عبر حساب Google");
     expect(loginPage).toContain("الدخول عبر حساب Microsoft");
-    expect(loginPage).toContain("أرسل رمز دخول حقيقي");
+    expect(loginPage).toContain("الدخول برمز البريد");
     expect(loginPage).toContain('href="/api/auth/oauth/google"');
     expect(loginPage).toContain("microsoft.data.url");
   });

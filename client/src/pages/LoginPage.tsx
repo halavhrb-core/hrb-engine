@@ -350,17 +350,10 @@ function Signup({
   const inFlight = useRef(false);
 
   function validateBusinessName() {
-    const parsed = signupStartSchema.pick({ businessName: true, ownerName: true, email: true }).safeParse({
-      businessName,
-      ownerName: ownerName || "مؤقت",
-      email: email || "owner@example.com",
-    });
+    const parsed = signupStartSchema.shape.businessName.safeParse(businessName);
     if (!parsed.success) {
-      const next = zodFieldErrors(parsed);
-      if (next.businessName) {
-        setErrors(current => ({ ...current, businessName: next.businessName }));
-        return false;
-      }
+      setErrors(current => ({ ...current, businessName: parsed.error.issues[0].message }));
+      return false;
     }
     return true;
   }
@@ -752,7 +745,7 @@ export default function LoginPage() {
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {mode === "signup"
-              ? "التسجيل الجديد منفصل عن الدخول ويبدأ بإنشاء هوية موثقة للمنشأة."
+              ? "أنشئ حسابًا لإدارة منشأتك."
               : mode === "forgot"
                 ? "تحقق من بريدك ثم عيّن كلمة مرور جديدة."
                 : "اختر طريقة الدخول المتاحة لحسابك."}
@@ -839,7 +832,7 @@ export default function LoginPage() {
                     {emailOtpReady && (
                       <button type="button" onClick={() => setLoginMethod("otp")} className={secondaryButton}>
                         <Mail className="h-4 w-4 text-primary" />
-                        أرسل رمز دخول حقيقي
+                        الدخول برمز البريد
                       </button>
                     )}
 

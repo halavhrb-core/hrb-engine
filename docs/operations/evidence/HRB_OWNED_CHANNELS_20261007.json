@@ -53,5 +53,18 @@
     "Authorize existing accounts through official provider flow",
     "Use HRB-controlled recipients for live delivery/publication verification"
   ],
-  "externalChanges": 0
+  "externalChanges": 0,
+  "ownerAuthorization": {
+    "receivedAt": "2026-10-07T18:24:23+03:00",
+    "repositoryContactMetadata": true,
+    "existingAccountIdentityUpdate": true,
+    "officialAuthorizationAndTestsRequested": true,
+    "paidUpgradeBudget": null
+  },
+  "accessEvidence": {
+    "facebook": "ERR_BLOCKED_BY_CLIENT",
+    "tiktok": "ERR_BLOCKED_BY_CLIENT",
+    "whatsapp": "ERR_BLOCKED_BY_CLIENT",
+    "opera": "Browser not connected"
+  }
 }

@@ -1,29 +1,32 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T15:08:36.994835Z",
+  "updated_at": "2026-10-07T15:28:04.729954Z",
   "tasks": [
     {
       "task_id": "HRB-SELF-COMMUNICATIONS-20261007",
       "idempotency_key": "hrb-self-communications-20261007",
-      "status": "OWNER_CONTACTS_RECORDED_PROVIDER_AUTHORIZATION_PENDING",
+      "status": "IDENTITY_PACKAGE_PREPARED_BLOCKED_BROWSER_ACCESS",
       "objective": "Start with HRB-owned communication and marketing accounts, then reuse verified capabilities for tenants and delegated agency brands.",
       "completed_steps": [
         "Preserved dirty engineering checkout; isolated same-repository detached worktree",
         "Saved execution plan",
         "Implemented read-only source inventory for 11 channels",
         "Syntax and inventory assertions PASS; no external requests or customer data",
-        "Owner phone/email/Facebook link and screenshot TikTok/WhatsApp metadata recorded; all API authorization remains unverified"
+        "Owner phone/email/Facebook link and screenshot TikTok/WhatsApp metadata recorded; all API authorization remains unverified",
+        "Owner explicitly approved repository contact metadata; push 1f2e49111 succeeded",
+        "Prepared unified HRB profile copy, account-type recommendations and live verification plan"
       ],
       "remaining_steps": [
-        "Verify provided HRB phone/email, resolve Facebook canonical ID and complete account identity before official provider authorization",
-        "Repair existing Cloud n8n connection or use authorized supported access",
-        "Resume existing text production and tenant connection tasks",
-        "Official account authorization and live delivery/publication receipts",
-        "Render workers, ad insights, budget controls and agency brand isolation"
+        "Connect an authorized controllable signed-in browser surface",
+        "Apply identity to verified existing accounts",
+        "Review actual account types and complete official provider authorization",
+        "Execute HRB-controlled message and publication tests and persist receipts",
+        "Price any paid upgrades before committing a subscription"
       ],
       "blockers": [
-        "Cloud n8n connector returned -32603 during last inventory attempt",
-        "Official HRB provider authorization and live receipts remain unverified; Facebook share URL retrieval blocked"
+        "Browser navigation to Facebook, TikTok and WhatsApp blocked with ERR_BLOCKED_BY_CLIENT",
+        "Opera connector reports Browser not connected",
+        "Official channel authorization and message/publication receipts remain unverified"
       ],
       "evidence": [
         "docs/operations/HRB_COMMUNICATIONS_EXECUTION_20261007.md",

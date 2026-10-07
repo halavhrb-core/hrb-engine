@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 warehouse recordings and tenant support continuation
+
+Latest owner instruction now permits factory-managed recording, saving and historical playback, superseding the earlier no-saving preference. Camera/warehouse links reuse the tenant support workflow; prefill does not submit a ticket or authorize a support session. Live video is blocked by unverified provider authorization and an unreachable saved recorder address; no stream or recording success is claimed. See checkpoints/2026-10-07-camera-warehouse-recordings.md. Source validation and publication pending.
+
 # Latest checkpoint: 2026-10-07 saved camera requests disabled in production
 
 Published debb7dc215221fe83a7f406fba62c6fbccf272e7. Camera setup form removed; hik_connect saveSetup and beginConnection reject before writes. All 1053 tests passed with disposable PostgreSQL; source/build/schema/backup/services/public authorization component parity passed. Direct cloud authorization/live video remain unavailable pending supported Hikvision integration. n8n inventory blocked by connector internal error; no existing credential absence is asserted. See checkpoints/2026-10-07-camera-direct-authorization.md and evidence/CAMERA_DIRECT_RELEASE_20261007.json.

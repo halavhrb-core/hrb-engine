@@ -3,6 +3,41 @@
   "updated_at": "2026-10-07T08:10:00Z",
   "tasks": [
     {
+      "task_id": "HRB-CAMERA-WAREHOUSE-RECORDINGS-20261007",
+      "idempotency_key": "hrb-camera-warehouse-recordings-20261007",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "status": "SOURCE_VERIFIED_PUBLICATION_PENDING_STREAM_BLOCKED",
+      "objective": "Actual tenant-controlled warehouse live video, recording, saving, historical playback and separately consented support.",
+      "base_sha": "3623ea12c3e81c8e8e7b983ac32a11fc06ec2744",
+      "approval_state": "EXPLICIT_OWNER_CAMERA_AND_RECORDING_REQUEST_WITH_STANDING_DEPLOYMENT_AUTHORIZATION",
+      "completed_steps": [
+        "Superseded the no-saving preference.",
+        "Reused existing tenant support from warehouse/camera/integration screens without automatic case submission or support approval.",
+        "Verified current recorder connectivity blocker and prior local authorization state."
+      ],
+      "remaining_steps": [
+        "Validate and publish the support entry and requirement correction.",
+        "Obtain supported provider authorization or reachable local recorder with secure local authentication.",
+        "Implement and verify real live/record/playback/control inside warehouse with tenant isolation."
+      ],
+      "blockers": [
+        "Saved recorder address times out on HTTP, RTSP and device SDK ports.",
+        "Official provider authorization and stream adapter remain unverified.",
+        "Broad production environment scan rejected by automatic approval review; not executed or bypassed."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-warehouse-recordings.md"
+      ],
+      "gate_results": {
+        "targeted_tests": "12 PASS",
+        "typecheck": "PASS",
+        "stream": "BLOCKED_SOURCE_ACCESS",
+        "recording_and_playback": "NOT_IMPLEMENTED",
+        "support_case_submission": "EXISTING_TENANT_API_USER_INITIATED"
+      }
+    },
+    {
       "task_id": "HRB-CAMERA-DIRECT-AUTH-20261007",
       "idempotency_key": "hrb-camera-direct-auth-20261007",
       "objective": "Supersede camera setup saves with a direct-only authorization path without camera-media storage.",
@@ -37,7 +72,8 @@
         "public_authorization_chunk": "PASS_HTTP200_HASH",
         "live_stream": "UNVERIFIED",
         "n8n_inventory": "BLOCKED_INTERNAL_ERROR"
-      }
+      },
+      "superseded_preference_by": "HRB-CAMERA-WAREHOUSE-RECORDINGS-20261007"
     },
     {
       "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",

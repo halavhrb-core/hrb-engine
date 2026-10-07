@@ -162,6 +162,13 @@ export default function Warehouses() {
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
+              onClick={() => navigate("/support?topic=cameras&source=warehouse")}
+              className="min-h-11 rounded-xl border px-4"
+            >
+              طلب دعم كاميرات المستودع والتسجيلات
+            </button>
+            <button
+              type="button"
               onClick={() => navigate("/inventory")}
               className="min-h-11 rounded-xl border px-4"
             >

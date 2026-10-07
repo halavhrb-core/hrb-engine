@@ -63,8 +63,8 @@ export default function Cameras() {
           </h2>
           <p className="text-sm leading-7">
             إدارة كاميرات المصنع والمحل والمستودع والفروع من حساب المؤسسة.
-            المطلوب تفويض مباشر وبث حي دون حفظ الفيديو داخل HRB. التكامل المباشر
-            غير جاهز بعد.
+            المطلوب بث حي داخل HRB، مع التسجيل والحفظ والرجوع للتسجيلات
+            بإدارة المؤسسة. هذه القدرات غير مفعلة حتى اكتمال الربط الفعلي.
           </p>
           {access.data?.enabledModules.includes("integrations") ? (
             <Link
@@ -79,6 +79,12 @@ export default function Cameras() {
               يتطلب بدء طلب الربط إتاحة مركز التكاملات لمدير المؤسسة.
             </p>
           )}
+          <Link
+            to="/support?topic=cameras"
+            className="inline-flex min-h-11 items-center rounded-xl border px-4 py-3 font-bold"
+          >
+            طلب دعم الكاميرات والتسجيلات
+          </Link>
           <p className="text-xs leading-6">
             حالة البث في HRB: غير متحقق. تبقى كذلك حتى يُختبر الموصل الفعلي.
           </p>

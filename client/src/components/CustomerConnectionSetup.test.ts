@@ -21,5 +21,8 @@ describe("direct camera authorization screen", () => {
     expect(html).not.toContain("<input");
     expect(html).not.toContain("حفظ طلب ربط الكاميرات");
     expect(html).toContain('href="/monitoring/cameras"');
+    expect(html).toContain('href="/support?topic=cameras"');
+    expect(html).toContain("الحفظ والرجوع للتسجيلات");
+    expect(html).not.toContain("دون رفع أو حفظ");
   });
 });

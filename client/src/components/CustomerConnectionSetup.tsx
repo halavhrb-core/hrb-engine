@@ -28,8 +28,8 @@ export default function CustomerConnectionSetup(props: SetupProps) {
           </button>
         </div>
         <p className="text-sm leading-7">
-          المطلوب اتصال مفوض بكاميرات مواقع المؤسسة من الهاتف، دون رفع أو حفظ
-          الفيديو داخل HRB.
+          المطلوب عرض البث الحي داخل HRB من الهاتف، مع صلاحيات المؤسسة للتسجيل
+          والحفظ والرجوع للتسجيلات القديمة بعد تفعيل التكامل.
         </p>
         <p
           role="status"
@@ -50,7 +50,8 @@ export default function CustomerConnectionSetup(props: SetupProps) {
         </button>
         <p className="text-sm leading-7">
           عند تجهيز التكامل، تُطلب الصلاحيات المدعومة بالجهاز: البث الحي،
-          التنبيهات، والتحكم المتاح. لا تُحفظ طلبات إعداد الكاميرات هنا، ولا يُطلب إدخال
+          التسجيل والحفظ واسترجاع التسجيلات، والتنبيهات والتحكم المتاح. هذه القدرات
+          غير مفعلة حتى نجاح ربط المزود والمسجل. لا يُطلب إدخال
           كلمة المرور أو رمز SMS.
         </p>
         <a
@@ -61,6 +62,9 @@ export default function CustomerConnectionSetup(props: SetupProps) {
         >
           متطلبات تفعيل التكامل الرسمية
         </a>
+        <Link to="/support?topic=cameras" className="block font-bold text-blue-700">
+          طلب دعم ربط الكاميرات والتسجيلات
+        </Link>
         <Link
           to="/monitoring/cameras"
           className="block font-bold text-blue-700"

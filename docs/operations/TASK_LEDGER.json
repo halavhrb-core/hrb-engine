@@ -2623,6 +2623,23 @@
       ],
       "deployed_sha": "e763ab30829a57367d31e529bf1520389a5a9ea1",
       "heartbeat_at": "2026-10-06T10:55:16.625959+00:00"
+    },
+    {
+      "task_id": "HRB-N8N-SECURITY-20261007",
+      "idempotency_key": "hrb-n8n-security-20261007",
+      "status": "PATCH_PREPARED_RUNTIME_UPGRADE_AND_CLOUD_INVENTORY_PENDING",
+      "base_sha": "f27c9ca4f9e4ae2ae7f08b613c961097dbaef552",
+      "observed_local_n8n_version": "2.29.10",
+      "candidate_version": "2.42.4",
+      "tests": "4/4 PASS; runtime Compose merge image-only PASS",
+      "production_changed": false,
+      "blockers": [
+        "Cloud connector internal error -32603",
+        "Migration/restore and live post-upgrade verification pending"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-n8n-security.md"
+      ]
     }
   ]
 }

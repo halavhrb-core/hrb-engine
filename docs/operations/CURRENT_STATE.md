@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-07 n8n security candidate
+
+Local n8n 2.29.10 confirmed; latest tag is stale. 0 local workflows/executions; persisted MCP defaults disabled. Image-only 2.42.4 override prepared; 4 tests and runtime Compose preservation PASS. Cloud inventory blocked (-32603); migration/restore and live upgrade remain pending. No production mutation. See checkpoints/2026-10-07-n8n-security.md.
+
 # Latest checkpoint: 2026-10-07 warehouse recordings and tenant support continuation
 
 Latest owner instruction now permits factory-managed recording, saving and historical playback, superseding the earlier no-saving preference. Camera/warehouse links reuse the tenant support workflow; prefill does not submit a ticket or authorize a support session. Live video is blocked by unverified provider authorization and an unreachable saved recorder address; no stream or recording success is claimed. See checkpoints/2026-10-07-camera-warehouse-recordings.md. Published d9a60dddc6b9df24bbfc3851f3fab0fb830089bb after 1053/1053 isolated PostgreSQL-backed tests, typecheck, build, schema/backup/service gates and exact public asset checks passed. Evidence: evidence/CAMERA_WAREHOUSE_RELEASE_20261007.json. Signed-in mobile support submission remains unverified.

@@ -19,3 +19,6 @@ TypeScript PASS; 53 focused tests PASS. Added disposable PostgreSQL actual-tool 
 
 ## Boundaries
 No privilege/database/credentials change. No external content generation, social posting, messaging, paid upgrades or customer records are accessed by the new surface.
+
+## Verified deployment
+Application release 2570c16ff466332df66afa5bd6a518b33f70c244: canonical deploy PASS, TypeScript/build PASS, 1069 PostgreSQL tests across 182 files PASS without skips. Actual owner local-tool and all original footer RPC checks PASS. Public /admin/platform/content 200, public content asset matches release SHA-256, anonymous owner text/media RPCs deny 403, hrb-platform/hrb-frontend active. See ../evidence/OWNER_CONTENT_RELEASE_20261007.json. Real mobile session still unverified; do not claim every screenshot failure resolved. This final checkpoint is a documentation-only commit, not a second application release.

@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T18:06:51.777548+00:00",
+  "updated_at": "2026-10-07T18:16:08.373879+00:00",
   "tasks": [
     {
       "task_id": "HRB-OWNER-ACCESS-CONTENT-20261007",
       "idempotency_key": "hrb-owner-access-content-20261007",
-      "status": "CANDIDATE_VERIFIED_DEPLOY_GATE_PENDING",
+      "status": "DEPLOYED_VERIFIED_USER_SESSION_PENDING",
       "objective": "Repair the mistaken tenant content link for the global HRB owner without tenant access escalation",
       "completed_steps": [
         "Narrow owner configuration and owner stored role verified; no credentials read",
@@ -13,22 +13,26 @@
         "Added owner-only HRB content surface using existing loopback tools with fixed platform audit scope",
         "Server-authoritative old AI link scope correction and owner navigation entry",
         "Denied routes now offer an explicit home recovery action",
-        "TypeScript PASS; 53 focused tests PASS"
+        "TypeScript PASS; 53 focused tests PASS",
+        "Canonical PostgreSQL suite 1069/1069 on 182 files PASS without skips",
+        "Actual owner text/WebP/MP4 processing, platform audit, all footer paths and unchanged tenant AI access PASS",
+        "Canonical deployment PASS; exact live source/bundle identity verified",
+        "Public content page and exact content asset hash PASS; anonymous new methods deny 403; core services active"
       ],
       "remaining_steps": [
-        "Canonical PostgreSQL full-suite/actual local tools gates",
-        "Deploy exact source SHA and verify public assets/health",
-        "Real user mobile session retest"
+        "Retest the actual owner mobile session; identify the failing pathname if denial persists elsewhere"
       ],
       "blockers": [
         "Cloud browser HRB navigation ERR_BLOCKED_BY_CLIENT; mobile UI state not independently reproduced"
       ],
       "evidence_links": [
-        "docs/operations/checkpoints/2026-10-07-owner-content-access.md"
+        "docs/operations/checkpoints/2026-10-07-owner-content-access.md",
+        "docs/operations/evidence/OWNER_CONTENT_RELEASE_20261007.json"
       ],
-      "heartbeat_at": "2026-10-07T18:06:51.777548+00:00",
+      "heartbeat_at": "2026-10-07T18:16:08.373879+00:00",
       "tenant_privilege_changes": false,
-      "production_application_changed": false
+      "production_application_changed": true,
+      "deployed_sha": "2570c16ff466332df66afa5bd6a518b33f70c244"
     },
     {
       "task_id": "HRB-SELFHOSTED-TOOLS-20261007",

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T07:46:00Z",
+  "updated_at": "2026-10-07T07:53:00Z",
   "tasks": [
     {
       "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",
@@ -9,7 +9,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "2a8bda561aa81076832d36f6c4e55c834b31a1a9",
-      "status": "DEPLOYMENT_AUTHORIZED_VERIFYING",
+      "status": "SETUP_ENTRY_DEPLOYED_STREAMING_PENDING",
       "created_at": "2026-10-07T07:34:00Z",
       "completed_steps": [
         "Added mobile camera setup entry.",
@@ -17,14 +17,15 @@
         "Separated saved request from authorization and verified live video."
       ],
       "remaining_steps": [
-        "Complete validation and production release.",
-        "Implement and authorize provider adapter or secure device bridge; verify actual playback separately."
+        "Authorize and implement a provider adapter or safe device bridge; verify actual live playback.",
+        "Verify signed-in mobile interaction with the subscriber account."
       ],
       "blockers": [
         "Hik-Connect provider API/SDK authorization and live stream adapter are not configured by this request-only change."
       ],
       "evidence_links": [
-        "docs/operations/checkpoints/2026-10-07-camera-mobile-link.md"
+        "docs/operations/checkpoints/2026-10-07-camera-mobile-link.md",
+        "docs/operations/evidence/CAMERA_MOBILE_RELEASE_20261007.json"
       ],
       "gate_results": {
         "provider_live_stream": "UNVERIFIED",
@@ -33,14 +34,19 @@
         "targeted_existing_tests": "PASS 23",
         "typecheck": "PASS",
         "build": "PASS",
-        "production": "AUTHORIZED_VERIFYING",
+        "production": "PASS",
         "postgresql_static_contract": "PASS",
         "full_local_tests": "905 PASS; 147 database-dependent SKIP; 0 FAIL",
-        "native_database_persistence": "PENDING_DISPOSABLE_DATABASE",
-        "mobile_rendered_verification": "UNVERIFIED"
+        "native_database_persistence": "PASS",
+        "mobile_rendered_verification": "UNVERIFIED",
+        "full_tests": "1052 PASS; 0 SKIP; 0 FAIL",
+        "public_camera_chunk": "PASS HTTP200 EXACT_HASH",
+        "public_camera_and_setup_routes": "PASS HTTP200"
       },
       "implementation_sha": "a260ea562",
-      "approval_state": "EXPLICIT_OWNER_PRODUCTION_APPROVAL_20261007_1045_RIYADH"
+      "approval_state": "EXPLICIT_OWNER_PRODUCTION_APPROVAL_20261007_1045_RIYADH",
+      "deployed_sha": "f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a",
+      "finished_at": "2026-10-07T07:52:18+00:00"
     },
     {
       "task_id": "HRB-DIRECT-SOCIAL-LINKS-20261005",

@@ -1,10 +1,6 @@
-# Latest checkpoint: 2026-10-07 mobile camera connection entry
+# Latest checkpoint: 2026-10-07 subscriber business camera setup published
 
-The camera page now offers a mobile connection button opening the existing tenant integration setup for Hik-Connect. Setup persists only alias/model metadata. Live provider authorization, stream bridge and playback are still unverified. See checkpoints/2026-10-07-camera-mobile-link.md. TypeScript/build/static PostgreSQL gates pass; full local tests 905 pass, 147 DB-dependent skips. Implementation a260ea562 is pushed. Production deployment was blocked by automatic approval review requesting explicit deployment authorization; the live button and camera streaming are not claimed.
-
-## 2026-10-06 — agent missions source gates, external execution blocked
-
-29 source profiles (20 preserved + 9 scoped), 15 owner-only mission source audits. 905 tests / TypeScript / build PASS; 146 DB tests skipped. Live Gemini/ChatGPT binding and schedules UNVERIFIED; n8n connectors -32603 and historical router POST404. No deployment or external agent activation. See checkpoints/2026-10-06-agent-missions.md and evidence/AGENT_MISSIONS_20261006.json.
+Mobile camera setup entry is published at f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a after explicit owner approval. Scope includes factory, shop, warehouse and branches. All 1052 tests passed with disposable PostgreSQL; source/build/schema/backup/services/public camera chunk parity passed. The button saves a tenant-bound request through existing integration APIs. Provider authorization, live HRB playback and signed-in mobile interaction remain unverified. See checkpoints/2026-10-07-camera-mobile-link.md and evidence/CAMERA_MOBILE_RELEASE_20261007.json.
 
 # Latest checkpoint: 2026-10-05 direct social links
 

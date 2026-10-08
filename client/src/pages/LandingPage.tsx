@@ -182,7 +182,7 @@ export default function LandingPage({ onEnter }: Props) {
         <section id="about" className="relative overflow-hidden border-b border-white/10 bg-[#081A32] text-white scroll-mt-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-semibold text-cyan-200">
+              <div className="inline-flex items-center gap-2 rounded-full border border-blue-300/20 bg-blue-300/10 px-3 py-1.5 text-xs font-semibold text-blue-200">
                 <Sparkles className="size-3.5" />
                 منصة HRB لإدارة الأعمال
               </div>
@@ -237,7 +237,7 @@ export default function LandingPage({ onEnter }: Props) {
                 </div>
                 <p className="mt-3 text-[10px] leading-5 text-slate-500">تصوّر بصري للوحة الإدارة، وليس بيانات تشغيلية أو إحصاءات فعلية.</p>
               </div>
-              <p className="text-xs font-bold text-cyan-200">تعرف على HRB</p>
+              <p className="text-xs font-bold text-blue-200">تعرف على HRB</p>
               <h2 className="mt-2 text-2xl font-black text-white">من التشغيل اليومي إلى الأتمتة والذكاء</h2>
               <p className="mt-4 text-sm leading-7 text-slate-300">
                 صُممت HRB لتربط البيانات التشغيلية بالموارد والتكاملات والأحداث الفعلية، مع فصل كامل بين بيانات المؤسسات وصلاحيات مستخدميها.
@@ -250,7 +250,7 @@ export default function LandingPage({ onEnter }: Props) {
                   "قابلية ربط الكاميرات وGPS والخدمات الخارجية من مركز التكاملات",
                 ].map(item => (
                   <div key={item} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-cyan-300" />
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-blue-300" />
                     <span className="text-sm leading-6 text-slate-100">{item}</span>
                   </div>
                 ))}

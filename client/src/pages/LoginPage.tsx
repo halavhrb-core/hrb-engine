@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { isNativeShell } from "@/lib/nativeRuntime";
+import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
   passwordLoginSchema,
   otpStartSchema,
@@ -10,7 +11,6 @@ import {
   resetVerifySchema,
   zodFieldErrors,
   publicAuthError,
-  safeEntryRedirect,
   type FieldErrors,
 } from "@/lib/authEntry";
 import { Building2, KeyRound, Loader2, LogIn, Mail, ShieldCheck, UserPlus } from "lucide-react";
@@ -130,8 +130,9 @@ async function postJson(url: string, payload: unknown) {
 }
 
 function finishLogin(redirectTo: unknown) {
+  const requested = new URLSearchParams(window.location.search).get("next");
   window.location.assign(
-    safeEntryRedirect(redirectTo, window.location.origin, "/dashboard"),
+    resolveMarketingReturnTarget(redirectTo, requested, window.location.origin),
   );
 }
 

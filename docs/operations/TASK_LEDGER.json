@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-08",
+  "updated_at": "2026-10-08T19:02:19Z",
   "tasks": [
     {
       "task_id": "HRB-AUTH-UI-DIRECT-CONNECTIONS-20261007",
@@ -2840,6 +2840,43 @@
       "remaining_steps": [
         "Restore cloud inventory",
         "Plan PostgreSQL17+ maintenance separately"
+      ]
+    },
+    {
+      "task_id": "HRB-TWO-ROUND-CORRECTIONS-20261008",
+      "idempotency_key": "hrb-two-round-corrections-20261008",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "work/hrb-round1-20261008",
+      "base_sha": "c524c8400b58ef64b9700501c1aaacae92b1e19a",
+      "status": "ENGINEERING_RECORDED_IMPLEMENTATION_BLOCKED",
+      "approval_state": "OWNER_APPROVED_IMPLEMENTATION_TEST_AND_FINAL_DEPLOYMENT_AFTER_GATES",
+      "round1_accepted_sha": null,
+      "round2_started": false,
+      "production_changed": false,
+      "completed_steps": [
+        "Verified canonical SHA and source of four placeholder pages",
+        "Verified canonical CI run 37737369650 and job steps on base SHA",
+        "Verified pnpm lock versions without dependency changes",
+        "Probed public health/routes and version mismatch",
+        "Recorded ten mandatory corrections, dependent implementation plan and 36 acceptance test specifications"
+      ],
+      "remaining_steps": [
+        "Restore original two command scopes and required attachments",
+        "Restore authorized HRB705 access and take complete private recovery snapshot",
+        "Implement scoped first round and execute DB/E2E acceptance tests",
+        "Review and accept first-round SHA before second-round branch",
+        "Complete second round, review and fresh canonical gates",
+        "Approved production deployment with backups, migrations, rollback and parity receipt"
+      ],
+      "blockers": [
+        "Both HRB n8n links return -32603 for workflow search/details",
+        "No full local checkout/DB test environment in this session",
+        "Original two scopes and referenced attachments not fully resolved",
+        "Public /api/version reports canonicalAligned=false; live source/process unverified"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-08-two-round-corrections.md",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/37737369650"
       ]
     }
   ]

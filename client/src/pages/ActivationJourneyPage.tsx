@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
+import { marketingServiceTarget } from "@shared/marketingReturn";
 
 const labels: Record<string, string> = {
   BUSINESS_IDENTITY: "هوية المنشأة",
@@ -38,6 +39,7 @@ export default function ActivationJourneyPage() {
   const navigate = useNavigate();
   const utils = trpc.useUtils();
   const bootstrapToken = new URLSearchParams(window.location.search).get("retailClosure")?.trim() ?? "";
+  const requestedNext = marketingServiceTarget(new URLSearchParams(window.location.search).get("next"));
   const returnPath = `${window.location.pathname}${window.location.search}`;
   const session = trpc.auth.me.useQuery(undefined, { retry: false, refetchOnWindowFocus: false });
   const signedIn = Boolean(session.data);
@@ -58,6 +60,13 @@ export default function ActivationJourneyPage() {
   const [sourceLabel, setSourceLabel] = useState("");
   const [sourceMethod, setSourceMethod] = useState<"API" | "READ_ONLY_DB" | "CSV" | "EXCEL" | "SFTP" | "WEBHOOK" | "LOCAL_AGENT" | "POS" | "ACCOUNTING" | "BACKUP" | "PASSPORT" | "MANUAL" | "DOCUMENT" | "GPS_IOT" | "CAMERA_NVR">("CSV");
   const [notice, setNotice] = useState<string | null>(null);
+
+  // A verified tenant resumes its selected service via the guarded subscriber gate.
+  // No automatic navigation is allowed while legal data admission is locked.
+  useEffect(() => {
+    if (!requestedNext || !journey.data?.realDataAllowed || journey.data.identity?.verification_status !== "VERIFIED") return;
+    navigate("/subscriber?next=" + encodeURIComponent(requestedNext), { replace: true });
+  }, [requestedNext, journey.data, navigate]);
 
   useEffect(() => {
     if (businessLegalName.trim()) return;
@@ -235,12 +244,29 @@ export default function ActivationJourneyPage() {
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10"><Building2 className="h-6 w-6" /></div>
             <div className="flex-1">
               <p className="text-xs font-semibold text-blue-200">ZERO-FRICTION ONBOARDING</p>
-              <h1 className="mt-1 text-2xl font-bold">ابدأ بمنشأتك خطوة بخطوة</h1>
+              <h1 className="mt-1 text-2xl font-bold">ابدأ بمنشأتك خطوة بخطوة</h1>{requestedNext && <p className="mt-2 text-sm text-blue-100">وجهة الخدمة محفوظة حتى اكتمال التحقق من المؤسسة والصلاحيات.</p>}
               <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-200">سجّل الدخول أولاً، استكشف HRB دون طلب بيانات المنشأة، ثم فعّل المستأجر نفسه عند الاستعداد. لا توجد قاعدة تجربة أو بيانات موازية.</p>
             </div>
             <div className="flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/setup/template")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white px-4 py-2 text-sm font-bold text-slate-900 hover:bg-slate-100">اختيار قالب تشغيلي <ArrowLeft className="h-4 w-4" /></button><button type="button" onClick={() => navigate("/settings")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold hover:bg-white/10">الإعدادات <ArrowLeft className="h-4 w-4" /></button></div>
           </div>
         </header>
+
+        <section className="rounded-2xl border border-blue-200 bg-blue-50 p-5" aria-label="المسح الذكي للموقع">
+          <h2 className="text-lg font-bold text-blue-950">ابدأ بتأسيس موقع مؤسستك بالمسح الذكي</h2>
+          <p className="mt-2 text-sm leading-7 text-blue-900">
+            بعد اعتماد الهوية والقبول النظامي: عرّف المصنع أو المتجر أو المستودع، صوّر المناطق والمداخل والمخارج،
+            أكمل القياسات الموثّقة، ثم استخرج خطة تجهيز كاميرات وحساسات وموازين مقترحة.
+            اكتمال صور الموقع منفصل عن اكتمال ربط أجهزته.
+          </p>
+          <button type="button" onClick={() => navigate("/smart-capture")}
+            disabled={journey.data?.identity?.verification_status !== "VERIFIED" || journey.data?.realDataAllowed !== true}
+            className="mt-3 min-h-11 rounded-xl bg-blue-900 px-5 py-3 font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50">
+            تشغيل المسح الذكي للموقع
+          </button>
+          {(journey.data?.identity?.verification_status !== "VERIFIED" || journey.data?.realDataAllowed !== true) && (
+            <p className="mt-2 text-xs text-blue-900">بانتظار تحقق هوية المؤسسة وقبول بياناتها. لا يمكن بدء رفع صور حقيقية قبل إتمام المتطلبات.</p>
+          )}
+        </section>
 
         <section className="grid gap-3 md:grid-cols-3">
           {[

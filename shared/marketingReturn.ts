@@ -45,12 +45,9 @@ export function postAuthMarketingPath(serverTarget: string, requestedNext: unkno
 
   // New tenants must finish the server-verified onboarding/admission journey.
   // /subscriber is an authenticated gate; it never grants module access.
-  if (serverTarget === "/subscriber") {
+  if (serverTarget === "/subscriber" || serverTarget === "/dashboard" || serverTarget === "/admin") {
     return `/subscriber?next=${encodeURIComponent(next)}`;
   }
 
-  // /admin is the ordinary tenant-admin shell, not the platform-owner shell.
-  // RouteGuard and tenant admission remain authoritative for the deep link.
-  if (serverTarget === "/dashboard" || serverTarget === "/admin") return next;
   return serverTarget;
 }

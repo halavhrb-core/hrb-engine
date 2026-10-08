@@ -1,6 +1,7 @@
 import { trpc } from "@/lib/trpc";
 import { isNativeShell } from "@/lib/nativeRuntime";
 import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
+import { marketingServiceTarget } from "@shared/marketingReturn";
 import {
   passwordLoginSchema,
   otpStartSchema,
@@ -134,6 +135,14 @@ function finishLogin(redirectTo: unknown) {
   window.location.assign(
     resolveMarketingReturnTarget(redirectTo, requested, window.location.origin),
   );
+}
+
+function oauthLoginHref(base: string): string {
+  const url = new URL(base, window.location.origin);
+  if (url.origin !== window.location.origin || !url.pathname.startsWith("/api/auth/oauth/")) return "/login";
+  const next = marketingServiceTarget(new URLSearchParams(window.location.search).get("next"));
+  if (next) url.searchParams.set("next", next);
+  return url.pathname + url.search;
 }
 
 const inputClass =
@@ -367,6 +376,8 @@ function Signup({
     if (url.origin !== window.location.origin) return;
     url.searchParams.set("intent", "signup");
     url.searchParams.set("businessName", businessName.trim());
+    const next = marketingServiceTarget(new URLSearchParams(window.location.search).get("next"));
+    if (next) url.searchParams.set("next", next);
     window.location.assign(`${url.pathname}${url.search}`);
   }
 
@@ -814,12 +825,12 @@ export default function LoginPage() {
                 {!loginMethod ? (
                   <div className="grid gap-3">
                     {googleReady && (
-                      <a href="/api/auth/oauth/google" className={secondaryButton}>
+                      <a href={oauthLoginHref("/api/auth/oauth/google")} className={secondaryButton}>
                         الدخول عبر حساب Google
                       </a>
                     )}
                     {microsoftReady && microsoft.data?.url && (
-                      <a href={microsoft.data.url} className={secondaryButton}>
+                      <a href={oauthLoginHref(microsoft.data.url)} className={secondaryButton}>
                         <ShieldCheck className="h-4 w-4 text-primary" />
                         الدخول عبر حساب Microsoft
                       </a>

@@ -80,7 +80,7 @@ describe("Role-aware entry routing", () => {
     }
     expect(passwordLoginRoutesTs).toContain("redirectTo: activationReturn ?? postLoginPathForIdentity(identity)");
     expect(authRouterTs).toContain("const redirectTo = postLoginPathForIdentity(identity)");
-    expect(microsoftOAuthTs).toContain("res.redirect(302, postLoginPathForIdentity(identity))");
+    expect(microsoftOAuthTs).toContain("postAuthMarketingPath(postLoginPathForIdentity(identity), transaction.next)");
     expect(platformOwnerTs).toContain("export function postLoginPathForIdentity");
     expect(platformOwnerTs).toContain('if (isPlatformOwnerIdentity(identity, configuredIds)) return "/admin/platform"');
     expect(platformOwnerTs).toContain('return identity.role === "admin" ? "/admin" : "/dashboard"');
@@ -89,7 +89,7 @@ describe("Role-aware entry routing", () => {
   });
 
   it("keeps subscribers on the unified customer workspace instead of a parallel dashboard", () => {
-    expect(appTsx).toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+    expect(appTsx).toContain('<Route path="subscriber" element={<SubscriberJourneyGate />} />');
     expect(appTsx).not.toContain('const SubscriberDashboard = lazy(');
   });
 });

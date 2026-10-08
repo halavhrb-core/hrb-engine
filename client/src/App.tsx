@@ -6,6 +6,7 @@ import { BrowserRouter, Navigate, Route, Routes, useNavigate } from "react-route
 import { lazy, Suspense, useEffect } from "react";
 import Layout from "./components/Layout";
 import LoginPage from "./pages/LoginPage";
+import SubscriberJourneyGate from "./pages/SubscriberJourneyGate";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
@@ -390,7 +391,7 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<Navigate to="/" replace />} />
+            <Route path="subscriber" element={<SubscriberJourneyGate />} />
             <Route path="advisor" element={<TenantAdvisorPage />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
             {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}

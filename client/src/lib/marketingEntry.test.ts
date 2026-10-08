@@ -1,34 +1,36 @@
 import { describe, expect, it } from "vitest";
 import { resolveMarketingReturnTarget } from "./marketingEntry";
+import { MARKETING_SERVICE_PATHS } from "@shared/marketingReturn";
 
 const origin = "https://hrb.it.com";
+const gate = (path: string) => "/subscriber?next=" + encodeURIComponent(path);
 
 describe("HRB marketing destination after authentication", () => {
-  it("takes a visitor to the real intended workspace after a generic login", () => {
-    expect(resolveMarketingReturnTarget("/dashboard", "/accounting", origin)).toBe("/accounting");
-    expect(resolveMarketingReturnTarget("/dashboard", "/retail?view=products", origin)).toBe("/retail?view=products");
-    expect(resolveMarketingReturnTarget("/dashboard", "/automation-center", origin)).toBe("/automation-center");
+  it("preserves every real guarded marketing card after both generic login and new-account signup", () => {
+    for (const target of MARKETING_SERVICE_PATHS) {
+      expect(resolveMarketingReturnTarget("/dashboard", target, origin)).toBe(gate(target));
+      expect(resolveMarketingReturnTarget("/subscriber", target, origin)).toBe(gate(target));
+      expect(resolveMarketingReturnTarget("/admin", target, origin)).toBe(gate(target));
+    }
+    expect(resolveMarketingReturnTarget("/subscriber", "/retail?view=products", origin))
+      .toBe(gate("/retail?view=products"));
   });
 
-  it("preserves the backend's specific onboarding or tenant redirect", () => {
-    expect(resolveMarketingReturnTarget("/activation", "/accounting", origin)).toBe("/activation");
+  it("keeps the backend's privileged or explicit destination unchanged", () => {
+    expect(resolveMarketingReturnTarget("/activation", "/retail", origin)).toBe("/activation");
     expect(resolveMarketingReturnTarget("/admin/platform", "/retail", origin)).toBe("/admin/platform");
   });
 
-  it("rejects external, protocol-relative, malformed and missing return targets", () => {
-    expect(resolveMarketingReturnTarget("/dashboard", "https://evil.test", origin)).toBe("/dashboard");
-    expect(resolveMarketingReturnTarget("/dashboard", "//evil.test", origin)).toBe("/dashboard");
+  it("fails closed for invalid and unapproved destinations", () => {
+    for (const value of ["https://evil.test", "//evil.test", "/api/auth/me", "/login",
+      "/admin/platform", "/sectors/ai", "/privacy", "/%2f%2fevil.test", "/retail\\\\evil.test"]) {
+      expect(resolveMarketingReturnTarget("/dashboard", value, origin)).toBe("/dashboard");
+    }
     expect(resolveMarketingReturnTarget("/dashboard", undefined, origin)).toBe("/dashboard");
     expect(resolveMarketingReturnTarget("/dashboard", {}, origin)).toBe("/dashboard");
   });
 
-  it("never redirects a signed-in person back into auth or backend APIs", () => {
-    expect(resolveMarketingReturnTarget("/dashboard", "/login", origin)).toBe("/dashboard");
-    expect(resolveMarketingReturnTarget("/dashboard", "/login?mode=signup", origin)).toBe("/dashboard");
-    expect(resolveMarketingReturnTarget("/dashboard", "/api/auth/me", origin)).toBe("/dashboard");
-  });
-
-  it("leaves harmless public paths unchanged under same-origin checks", () => {
-    expect(resolveMarketingReturnTarget("/dashboard", "/privacy", origin)).toBe("/privacy");
+  it("does not convert a missing destination into an onboarding bypass", () => {
+    expect(resolveMarketingReturnTarget("/subscriber", undefined, origin)).toBe("/subscriber");
   });
 });

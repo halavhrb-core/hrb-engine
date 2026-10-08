@@ -2,6 +2,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { marketingServiceTarget, postAuthMarketingPath } from "@shared/marketingReturn";
 import { googleOAuth } from "../auth/oauth-adapters";
 import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
@@ -20,6 +21,7 @@ type GoogleSignupTransaction = {
   state: string;
   codeVerifier: string;
   businessName: string;
+  next?: string | null;
 };
 
 const cookieName = () =>
@@ -108,7 +110,7 @@ export function registerGoogleSignupRoutes(app: Express) {
 
       const state = randomBytes(32).toString("base64url");
       const codeVerifier = randomBytes(64).toString("base64url");
-      const transaction = await signTransaction({ state, codeVerifier, businessName });
+      const transaction = await signTransaction({ state, codeVerifier, businessName, next: marketingServiceTarget(req.query.next) });
       res.cookie(cookieName(), transaction, {
         httpOnly: true,
         secure: ENV.isProduction,
@@ -163,7 +165,7 @@ export function registerGoogleSignupRoutes(app: Express) {
           ...getSessionCookieOptions(req),
           maxAge: ONE_YEAR_MS,
         });
-        res.redirect(302, subscriber.redirectTo);
+        res.redirect(302, postAuthMarketingPath(subscriber.redirectTo, transaction.next));
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {
           if ((req.headers.accept ?? "").includes("application/json")) {

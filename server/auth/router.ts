@@ -20,6 +20,7 @@ import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
 import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { marketingServiceTarget, postAuthMarketingPath } from "@shared/marketingReturn";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
 
@@ -338,7 +339,7 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
 
-  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
+  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider, next: marketingServiceTarget(req.query.next) }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
@@ -396,7 +397,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
     const cookieData = req.cookies?.oauth_state;
     if (!cookieData) return res.redirect("/?auth_error=invalid_state");
 
-    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
+    const { state: savedState, codeVerifier, next: requestedNext } = JSON.parse(cookieData);
     if (state !== savedState)
       return res.redirect("/?auth_error=state_mismatch");
     res.clearCookie("oauth_state");
@@ -484,10 +485,10 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
 
     setRefreshCookie(req, res, session.refreshToken);
     await setCanonicalSessionCookie(req, res, user);
-    const postLoginPath = postLoginPathForIdentity({
+    const postLoginPath = postAuthMarketingPath(postLoginPathForIdentity({
       id: user.id,
       role: user.role,
-    });
+    }), requestedNext);
     return res.redirect(postLoginPath);
   } catch {
     console.error("[OAuth] Callback failed; details redacted");

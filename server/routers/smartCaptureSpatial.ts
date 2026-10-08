@@ -13,6 +13,7 @@ import {
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import { buildSiteEquipmentPlan } from "@shared/siteEquipmentPlan";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -1461,11 +1462,18 @@ export const smartCaptureSpatialRouter = router({
           });
           const report = parseJsonObject(result.text);
           const withZone = {
+            ...report,
+            // Database evidence wins over untrusted model keys bearing the same names.
             zoneId: zone.zone_id,
             zoneNameAr: zone.name_ar,
+            zoneType: zone.zone_type,
+            indoor: Boolean(zone.indoor),
             floorNo: Number(zone.floor_no),
+            lengthM: zone.length_m == null ? null : Number(zone.length_m),
+            widthM: zone.width_m == null ? null : Number(zone.width_m),
+            heightM: zone.height_m == null ? null : Number(zone.height_m),
+            measurementSource: zone.measurement_source ?? "UNVERIFIED",
             areaM2: zone.area_m2 == null ? null : Number(zone.area_m2),
-            ...report,
             _hrb: {
               model: result.model,
               correlationId: result.correlationId,
@@ -1596,6 +1604,10 @@ export const smartCaptureSpatialRouter = router({
           safety_findings: safety,
           management_actions: actions,
           zone_reports: zoneReports,
+          // Persisted alongside the final report, with no new table or migration.
+          // Every device starts UNVERIFIED; a photograph never verifies a live connection.
+          equipment_plan: buildSiteEquipmentPlan(zoneReports),
+          device_connection_percent: 0,
         };
 
         let executive: Record<string, any> = deterministic;

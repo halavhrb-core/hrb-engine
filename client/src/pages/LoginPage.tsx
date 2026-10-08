@@ -1,5 +1,6 @@
 import { trpc } from "@/lib/trpc";
 import { isNativeShell } from "@/lib/nativeRuntime";
+import { resolveMarketingReturnTarget } from "@/lib/marketingEntry";
 import {
   passwordLoginSchema,
   otpStartSchema,
@@ -10,7 +11,6 @@ import {
   resetVerifySchema,
   zodFieldErrors,
   publicAuthError,
-  safeEntryRedirect,
   type FieldErrors,
 } from "@/lib/authEntry";
 import { Building2, KeyRound, Loader2, LogIn, Mail, ShieldCheck, UserPlus } from "lucide-react";
@@ -130,17 +130,9 @@ async function postJson(url: string, payload: unknown) {
 }
 
 function finishLogin(redirectTo: unknown) {
-  // Respect the server's onboarding/role redirect. Only a generic dashboard
-  // response may resume the deep link that brought this visitor to sign-in.
-  // safeEntryRedirect refuses cross-origin, protocol-relative or malformed URLs.
-  const serverTarget = safeEntryRedirect(redirectTo, window.location.origin, "/dashboard");
   const requested = new URLSearchParams(window.location.search).get("next");
-  const safeRequested = safeEntryRedirect(requested, window.location.origin, "/dashboard");
-  const reservedPath = /^\/(?:login|api)(?:\/|\?|#|$)/.test(safeRequested);
   window.location.assign(
-    serverTarget === "/dashboard" && requested && !reservedPath
-      ? safeRequested
-      : serverTarget,
+    resolveMarketingReturnTarget(redirectTo, requested, window.location.origin),
   );
 }
 

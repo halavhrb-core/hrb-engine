@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
   BarChart3,
@@ -59,12 +59,12 @@ const WHY_HRB = [
 ] as const;
 
 const SERVICE_AREAS = [
-  { title: "المصانع والتصنيع", description: "إدارة المنتجات والدفعات والمواد الخام والمخزون ومتابعة التنفيذ.", icon: Factory },
-  { title: "المؤسسات والتجزئة", description: "مبيعات ونقاط بيع ومشتريات وفروع ومخزون وصلاحيات تشغيل.", icon: Store },
-  { title: "المزارع", description: "تنظيم المواقع والموارد والعمليات الميدانية من لوحة موحدة.", icon: Sprout },
-  { title: "الكاميرات والمراقبة", description: "مسارات ربط للبث والأحداث والتحليلات والتنبيهات عند تفعيل موصل المنشأة.", icon: Camera },
-  { title: "الأسطول والتتبع", description: "رحلات ومركبات ومهام ومواقع وتكاملات GPS بحسب مزود المؤسسة.", icon: Truck },
-  { title: "الأتمتة والتكامل", description: "تدفقات n8n وواجهات APIs وأحداث تشغيلية تربط الخدمات دون تكرار العمل اليدوي.", icon: Workflow },
+  { title: "المصانع والتصنيع", description: "إدارة المنتجات والدفعات والمواد الخام والمخزون ومتابعة التنفيذ.", icon: Factory, workspacePath: "/sectors/manufacturing" },
+  { title: "المؤسسات والتجزئة", description: "مبيعات ونقاط بيع ومشتريات وفروع ومخزون وصلاحيات تشغيل.", icon: Store, workspacePath: "/retail" },
+  { title: "المزارع", description: "تنظيم المواقع والموارد والعمليات الميدانية من لوحة موحدة.", icon: Sprout, workspacePath: "/sectors/agriculture" },
+  { title: "الكاميرات والمراقبة", description: "مسارات ربط للبث والأحداث والتحليلات والتنبيهات عند تفعيل موصل المنشأة.", icon: Camera, workspacePath: "/monitoring/cameras" },
+  { title: "الأسطول والتتبع", description: "رحلات ومركبات ومهام ومواقع وتكاملات GPS بحسب مزود المؤسسة.", icon: Truck, workspacePath: "/logistics/tracking" },
+  { title: "الأتمتة والتكامل", description: "تدفقات n8n وواجهات APIs وأحداث تشغيلية تربط الخدمات دون تكرار العمل اليدوي.", icon: Workflow, workspacePath: "/automation-center" },
 ] as const;
 
 const START_STEPS = [
@@ -179,21 +179,23 @@ export default function LandingPage({ onEnter }: Props) {
           </section>
         ) : null}
 
-        <section id="about" className="relative overflow-hidden border-b border-border scroll-mt-24">
+        <section id="about" className="relative overflow-hidden border-b border-white/10 bg-[#081A32] text-white scroll-mt-24">
           <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1.15fr_0.85fr] lg:items-center">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs font-semibold text-primary">
+              <div className="inline-flex items-center gap-2 rounded-full border border-cyan-300/20 bg-cyan-300/10 px-3 py-1.5 text-xs font-semibold text-cyan-200">
                 <Sparkles className="size-3.5" />
                 منصة HRB لإدارة الأعمال
               </div>
 
-              <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight sm:text-6xl">
-                شغّل منشأتك
+              <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">
+                من إدارة المهام
                 <br />
-                من لوحة واحدة.
+                إلى قيادة أعمالك
+                <br />
+                في منصة واحدة.
               </h1>
 
-              <p className="mt-5 max-w-2xl text-base leading-8 text-muted-foreground sm:text-lg">
+              <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
                 نظام ERP / SaaS متعدد المؤسسات للمصانع والمؤسسات والمزارع؛ يجمع التشغيل والمخزون والمبيعات والأتمتة والتكاملات الميدانية في تجربة واحدة.
               </p>
 
@@ -201,7 +203,7 @@ export default function LandingPage({ onEnter }: Props) {
                 <button
                   type="button"
                   onClick={() => navigate("/login?mode=signup")}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground shadow-sm"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl bg-[#0052FF] px-6 py-3 text-sm font-bold text-white shadow-lg shadow-blue-950/20 transition hover:bg-blue-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   ابدأ مع HRB
                   <ArrowLeft className="size-4" />
@@ -209,22 +211,35 @@ export default function LandingPage({ onEnter }: Props) {
                 <button
                   type="button"
                   onClick={() => navigate("/login")}
-                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-border bg-background px-6 py-3 text-sm font-bold"
+                  className="inline-flex min-h-12 items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-6 py-3 text-sm font-bold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   لدي حساب
                   <LogIn className="size-4" />
                 </button>
               </div>
 
-              <p className="mt-4 text-xs leading-6 text-muted-foreground">
+              <p className="mt-4 text-xs leading-6 text-slate-300">
                 تبدأ بما تحتاجه منشأتك الآن، ثم تُفعّل التكاملات المتقدمة مثل الكاميرات والتتبع والخدمات الخارجية عندما تصبح جاهزة للربط.
               </p>
             </div>
 
-            <div className="rounded-[2rem] border border-border bg-card p-6 shadow-sm sm:p-8">
-              <p className="text-xs font-bold text-primary">تعرف على HRB</p>
-              <h2 className="mt-2 text-2xl font-black">من التشغيل اليومي إلى الأتمتة والذكاء</h2>
-              <p className="mt-4 text-sm leading-7 text-muted-foreground">
+            <div className="rounded-[2rem] border border-white/10 bg-[#122C4E] p-6 text-white shadow-2xl shadow-black/20 sm:p-8">
+              <div className="mb-6 rounded-2xl bg-white p-5 text-slate-900 shadow-lg" aria-label="تصوّر توضيحي لمركز أعمال HRB">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="rounded-full bg-blue-50 px-3 py-1 text-[11px] font-bold text-blue-700">نموذج للواجهة</span>
+                  <span className="text-xs font-black">مركز الأعمال الموحّد</span>
+                </div>
+                <p className="mt-4 text-base font-black">من البيانات إلى القرار</p>
+                <div className="mt-4 flex h-16 items-end gap-2" aria-hidden="true">
+                  {[34, 52, 44, 72, 60, 90, 75].map((height, index) => (
+                    <span key={index} className={index === 5 ? "flex-1 rounded-t-md bg-[#0052FF]" : "flex-1 rounded-t-md bg-blue-200"} style={{ height: height + "%" }} />
+                  ))}
+                </div>
+                <p className="mt-3 text-[10px] leading-5 text-slate-500">تصوّر بصري للوحة الإدارة، وليس بيانات تشغيلية أو إحصاءات فعلية.</p>
+              </div>
+              <p className="text-xs font-bold text-cyan-200">تعرف على HRB</p>
+              <h2 className="mt-2 text-2xl font-black text-white">من التشغيل اليومي إلى الأتمتة والذكاء</h2>
+              <p className="mt-4 text-sm leading-7 text-slate-300">
                 صُممت HRB لتربط البيانات التشغيلية بالموارد والتكاملات والأحداث الفعلية، مع فصل كامل بين بيانات المؤسسات وصلاحيات مستخدميها.
               </p>
 
@@ -234,9 +249,9 @@ export default function LandingPage({ onEnter }: Props) {
                   "أتمتة وتنبيهات ووكلاء ذكاء اصطناعي ضمن صلاحيات المؤسسة",
                   "قابلية ربط الكاميرات وGPS والخدمات الخارجية من مركز التكاملات",
                 ].map(item => (
-                  <div key={item} className="flex items-start gap-3 rounded-xl bg-muted/50 p-3">
-                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-primary" />
-                    <span className="text-sm leading-6">{item}</span>
+                  <div key={item} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
+                    <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-cyan-300" />
+                    <span className="text-sm leading-6 text-slate-100">{item}</span>
                   </div>
                 ))}
               </div>
@@ -310,11 +325,20 @@ export default function LandingPage({ onEnter }: Props) {
             {SERVICE_AREAS.map(item => {
               const Icon = item.icon;
               return (
-                <article key={item.title} className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+                <Link
+                  key={item.title}
+                  to={"/login?mode=signup&next=" + encodeURIComponent(item.workspacePath)}
+                  aria-label={"استكشف خدمة " + item.title + " بعد إنشاء حسابك"}
+                  className="group block rounded-2xl border border-border bg-card p-5 shadow-sm transition hover:-translate-y-1 hover:border-blue-200 hover:shadow-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
                   <Icon className="size-6 text-primary" />
                   <h3 className="mt-4 font-black">{item.title}</h3>
                   <p className="mt-2 text-sm leading-6 text-muted-foreground">{item.description}</p>
-                </article>
+                  <span className="mt-5 inline-flex items-center gap-2 text-xs font-bold text-primary">
+                    استكشف الخدمة بعد التسجيل
+                    <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" />
+                  </span>
+                </Link>
               );
             })}
           </div>

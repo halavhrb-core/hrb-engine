@@ -37,6 +37,9 @@ import { inventoryRouter } from "./routers/inventory";
 import { manufacturingRouter } from "./routers/manufacturing";
 import { hrRouter } from "./routers/hr";
 import { projectsRouter } from "./routers/projects";
+import { documentsRouter } from "./routers/documents";
+import { monitoringRouter } from "./routers/monitoring";
+import { agricultureRouter } from "./routers/agriculture";
 import { appModulesRouter } from "./routers/appModules";
 import { integrationsRouter } from "./routers/integrations";
 import { aiProvidersRouter } from "./routers/aiProviders";
@@ -741,6 +744,9 @@ export const appRouter = router({
   manufacturing: manufacturingRouter,
   hr: hrRouter,
   projects: projectsRouter,
+  documents: documentsRouter,
+  agriculture: agricultureRouter,
+  monitoring: monitoringRouter,
   appModules: appModulesRouter,
   integrations: integrationsRouter,
   aiProviders: aiProvidersRouter,

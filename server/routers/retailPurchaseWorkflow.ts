@@ -233,6 +233,26 @@ export const retailPurchaseWorkflowRouter = router({
       return { paymentRequestId, authorizationId, state: "PENDING_OWNER" as const, externalPayment: false as const };
     }),
 
+  listPaymentRequests: admittedTenantProcedure.query(async ({ ctx }) => {
+    const db = await dbOrThrow();
+    return (await db.execute(sql`
+      SELECT
+        p.payment_request_id, p.supplier_invoice_ref, p.amount::text AS amount,
+        p.status, p.created_at, r.receipt_number, q.request_number,
+        s.name AS supplier_name
+      FROM retail_payment_requests p
+      JOIN retail_goods_receipts r
+        ON r.tenant_id=p.tenant_id AND r.receipt_id=p.receipt_id
+      JOIN retail_purchase_requests q
+        ON q.tenant_id=r.tenant_id AND q.request_id=r.request_id
+      LEFT JOIN suppliers s
+        ON s.tenant_id=q.tenant_id AND s.id=q.supplier_id
+      WHERE p.tenant_id=${ctx.tenantId}
+      ORDER BY p.created_at DESC
+      LIMIT 200
+    `)).rows;
+  }),
+
   declareShiftClose: admittedTenantProcedure
     .input(z.object({ branchId: z.number().int().positive(), cashDrawerRef: z.string().trim().min(2).max(96), shiftRef: z.string().trim().min(2).max(96), declaredCash: z.number().nonnegative().max(10_000_000), declaredCard: z.number().nonnegative().max(10_000_000) }))
     .mutation(async ({ ctx, input }) => {

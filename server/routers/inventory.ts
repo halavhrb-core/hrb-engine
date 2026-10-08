@@ -130,6 +130,26 @@ export const inventoryRouter = router({
     return result;
   }),
 
+  listDeadStock: inventoryProcedure.input(z.object({
+    inactiveDays: z.number().int().min(30).max(730).default(90),
+    limit: z.number().int().min(1).max(200).default(100),
+  })).query(({ ctx, input }) => query(sql`
+    SELECT
+      i.id, i.sku, i.name, i.quantity::text AS quantity, i.unit_cost::text AS unit_cost,
+      i.sell_price::text AS sell_price, w.name AS warehouse_name,
+      COALESCE(MAX(m.created_at), i.created_at) AS last_movement_at,
+      EXTRACT(DAY FROM (now() - COALESCE(MAX(m.created_at), i.created_at)))::int AS inactive_days,
+      (i.quantity * i.unit_cost)::text AS inventory_value
+    FROM inventory_items i
+    LEFT JOIN inventory_movements m ON m.tenant_id=i.tenant_id AND m.item_id=i.id
+    LEFT JOIN warehouses w ON w.tenant_id=i.tenant_id AND w.id=i.warehouse_id
+    WHERE i.tenant_id=${ctx.tenantId} AND i.is_active=true AND i.quantity>0
+    GROUP BY i.id,i.sku,i.name,i.quantity,i.unit_cost,i.sell_price,w.name,i.created_at
+    HAVING COALESCE(MAX(m.created_at), i.created_at) <= now() - (${input.inactiveDays}::int * interval '1 day')
+    ORDER BY inactive_days DESC, inventory_value::numeric DESC
+    LIMIT ${input.limit}
+  `)),
+
   listSpareParts: inventoryProcedure.input(z.object({ search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100), offset: z.number().int().min(0).max(1000000).default(0) })).query(({ ctx, input }) => query(sql`
     SELECT * FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR sku ILIKE ${`%${input.search}%`} OR coalesce(original_part_number,'') ILIKE ${`%${input.search}%`})

@@ -142,7 +142,11 @@ function inspectGraph(entryFile, maxDepth = 4) {
 
 function classify(info, graph) {
   if (!info.exists) return "MISSING_COMPONENT_FILE";
-  if (info.marker) return "PLACEHOLDER";
+  // A warning label such as "قيد التطوير" is not, by itself, proof that the
+  // whole route is a placeholder. Owner/readiness surfaces may deliberately
+  // describe incomplete child capabilities while still reading live server data.
+  // Only marker-only routes with no reachable data binding are blockers.
+  if (info.marker && !graph.dataBound) return "PLACEHOLDER";
   if (info.staticEmpty && !graph.dataBound) return "STATIC_EMPTY_STATE";
   if (info.reexport && graph.dataBound) return "DATA_BOUND_CANONICAL_REUSE";
   if (info.reexport) return "REEXPORT_CANONICAL";

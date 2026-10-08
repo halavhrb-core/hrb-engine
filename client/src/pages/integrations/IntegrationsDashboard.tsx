@@ -5,6 +5,7 @@ import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUpRight,
   CheckCircle2,
   CircleAlert,
   ExternalLink,
@@ -283,6 +284,23 @@ export default function IntegrationsDashboard({
             catalogOnly={catalogOnly}
             onClose={() => selectConnector(null)}
           />
+          {!catalogOnly && selected.connectionMode !== "SERVER_CONFIGURATION" && (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 p-4">
+              <p className="max-w-xl text-xs leading-6 text-blue-950">
+                راجع إعدادات الخدمة أولًا. الضغط التالي يسجل طلب الربط ثم ينقلك
+                إلى بوابة التفويض المعتمدة إن كانت مهيأة؛ لا يُعتبر ذلك تحققًا من المزامنة.
+              </p>
+              <button
+                type="button"
+                onClick={() => void begin(selected.id).catch(() => setNotice("تعذر بدء التفويض؛ راجع الإعداد."))}
+                disabled={beginConnection.isPending}
+                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2 text-sm font-bold text-white disabled:opacity-50"
+              >
+                {beginConnection.isPending ? <Loader2 className="size-4 animate-spin" /> : <ExternalLink className="size-4" />}
+                {beginConnection.isPending ? "جارٍ بدء التفويض…" : "متابعة التفويض الخارجي"}
+              </button>
+            </div>
+          )}
         </div>
       )}
       {notice && (
@@ -376,6 +394,15 @@ export default function IntegrationsDashboard({
                       ? "بوابة المزود"
                       : "إعداد خادمي محمي"}
                 </span>
+                {adapter.workspacePath && !catalogOnly && (
+                  <Link
+                    to={adapter.workspacePath}
+                    className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-bold text-blue-700 hover:bg-blue-100"
+                  >
+                    <ArrowUpRight className="h-4 w-4" />
+                    {adapter.workspaceLabelAr ?? "فتح مساحة العمل"}
+                  </Link>
+                )}
                 {serviceUrl && (
                   <a
                     href={serviceUrl}
@@ -390,16 +417,7 @@ export default function IntegrationsDashboard({
                 <button
                   type="button"
                   disabled={beginConnection.isPending}
-                  onClick={() => {
-                    selectConnector(adapter);
-                    if (
-                      !catalogOnly &&
-                      adapter.connectionMode !== "SERVER_CONFIGURATION"
-                    )
-                      void begin(adapter.id).catch(() =>
-                        setNotice("تعذر بدء التفويض؛ راجع الإعداد."),
-                      );
-                  }}
+                  onClick={() => selectConnector(adapter)}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {beginConnection.isPending ? (

@@ -362,9 +362,16 @@ function StandardConnectionSetup({
                   {credential.error?.message ?? verify.error?.message}
                 </p>
               )}
-              {(credential.isSuccess || verify.data?.verified) && (
+              {credential.isSuccess && !verify.data?.verified && (
                 <p role="status" className="text-blue-700">
-                  نجح فحص التفويض. المزامنة والإرسال لم يُختبرا بعد.
+                  اكتملت عملية حفظ طلب التفويض. اضغط «إعادة فحص التفويض المحفوظ» للتحقق
+                  من الهوية لدى المزود؛ لا يعني حفظ الطلب نجاح الاتصال أو المزامنة.
+                </p>
+              )}
+              {verify.data?.verified && (
+                <p role="status" className="text-emerald-700">
+                  أظهر فحص التفويض نتيجة متحققة. المزامنة والإرسال لا يُعتبران
+                  جاهزين حتى إجراء اختبار مستقل موثق.
                 </p>
               )}
               {verify.data && !verify.data.verified && (

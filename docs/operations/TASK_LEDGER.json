@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-07T23:04:18.615441+00:00",
+  "updated_at": "2026-10-08",
   "tasks": [
     {
       "task_id": "HRB-AUTH-UI-DIRECT-CONNECTIONS-20261007",
@@ -2667,7 +2667,7 @@
       "expected_sha": null,
       "assigned_executor": "Codex+GitHub+n8n/HRB705",
       "connector": "GitHub+n8n/SSH",
-      "status": "VERIFYING",
+      "status": "SOURCE_VERIFIED_CI_AND_DEPLOY_PENDING",
       "approval_state": "OWNER_REQUESTED_INTEGRATION_WIRING",
       "attempt": 1,
       "max_attempts": 3,
@@ -2694,7 +2694,31 @@
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/pull/7"
       ],
-      "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326"
+      "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326",
+      "continuations": [
+        {
+          "date": "2026-10-08",
+          "base_sha": "047060a58ef4d4bc13eef86af34a3c4937a04232",
+          "completed_steps": [
+            "Reproduced owner catalog shortcut scope denial in live browser",
+            "Corrected owner and tenant integration shortcuts without changing RBAC",
+            "Corrected owner camera guidance and URL-based connector selection",
+            "Added unknown-link/search recovery and wrapped mobile actions",
+            "35 focused tests PASS; changed-file TypeScript syntax PASS"
+          ],
+          "remaining_steps": [
+            "Fresh canonical full CI/typecheck/build/PostgreSQL gates",
+            "Existing HRB705 safe deployment and exact SHA receipt",
+            "Signed-in browser re-verification of changed owner and tenant surfaces"
+          ],
+          "blockers": [
+            "Both HRB n8n account connectors return -32603 Internal error"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-08-integration-interface.md"
+          ]
+        }
+      ]
     },
     {
       "task_id": "HRB-OWNER-MAINTENANCE-20261005",

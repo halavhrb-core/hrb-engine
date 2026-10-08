@@ -50,9 +50,9 @@ export default function CustomerConnectionSetup(props: SetupProps) {
         </button>
         <p className="text-sm leading-7">
           عند تجهيز التكامل، تُطلب الصلاحيات المدعومة بالجهاز: البث الحي،
-          التسجيل والحفظ واسترجاع التسجيلات، والتنبيهات والتحكم المتاح. هذه القدرات
-          غير مفعلة حتى نجاح ربط المزود والمسجل. لا يُطلب إدخال
-          كلمة المرور أو رمز SMS.
+          التسجيل والحفظ واسترجاع التسجيلات، والتنبيهات والتحكم المتاح. هذه
+          القدرات غير مفعلة حتى نجاح ربط المزود والمسجل. لا يُطلب إدخال كلمة
+          المرور أو رمز SMS.
         </p>
         <a
           href="https://tpp.hikvision.com/products/HC-Integration"
@@ -62,15 +62,26 @@ export default function CustomerConnectionSetup(props: SetupProps) {
         >
           متطلبات تفعيل التكامل الرسمية
         </a>
-        <Link to="/support?topic=cameras" className="block font-bold text-blue-700">
-          طلب دعم ربط الكاميرات والتسجيلات
-        </Link>
-        <Link
-          to="/monitoring/cameras"
-          className="block font-bold text-blue-700"
-        >
-          العودة إلى كاميرات وأجهزة المؤسسة
-        </Link>
+        {props.catalogOnly ? (
+          <Link to="/admin/tenants" className="block font-bold text-blue-700">
+            مراجعة إعداد المؤسسات
+          </Link>
+        ) : (
+          <>
+            <Link
+              to="/support?topic=cameras"
+              className="block font-bold text-blue-700"
+            >
+              طلب دعم ربط الكاميرات والتسجيلات
+            </Link>
+            <Link
+              to="/monitoring/cameras"
+              className="block font-bold text-blue-700"
+            >
+              العودة إلى كاميرات وأجهزة المؤسسة
+            </Link>
+          </>
+        )}
       </section>
     );
   }
@@ -89,7 +100,7 @@ function StandardConnectionSetup({
   const utils = trpc.useUtils();
   const setup = trpc.integrations.getSetup.useQuery(
     { integrationId: entry.id },
-    { enabled: !catalogOnly, retry: 1 }
+    { enabled: !catalogOnly, retry: 1 },
   );
   const save = trpc.integrations.saveSetup.useMutation({
     onSuccess: () => {
@@ -121,7 +132,7 @@ function StandardConnectionSetup({
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [graphVersion, setGraphVersion] = useState("");
   const tokenSupported = ["telegram", "salla", "zid", "whatsapp"].includes(
-    entry.id
+    entry.id,
   );
   const credentialId = entry.id as "telegram" | "salla" | "zid" | "whatsapp";
   useEffect(() => {
@@ -182,7 +193,7 @@ function StandardConnectionSetup({
           )}
           <form
             className="grid gap-3 sm:grid-cols-2"
-            onSubmit={e => {
+            onSubmit={(e) => {
               e.preventDefault();
               save.mutate({
                 integrationId: entry.id,
@@ -199,7 +210,7 @@ function StandardConnectionSetup({
                 minLength={2}
                 maxLength={100}
                 value={sourceAlias}
-                onChange={e => setSourceAlias(e.target.value)}
+                onChange={(e) => setSourceAlias(e.target.value)}
                 className="mt-1 block w-full rounded-xl border p-3"
                 placeholder="اسم المتجر أو البرنامج دون أسرار"
               />
@@ -209,7 +220,7 @@ function StandardConnectionSetup({
               <input
                 maxLength={60}
                 value={productVersion}
-                onChange={e => setVersion(e.target.value)}
+                onChange={(e) => setVersion(e.target.value)}
                 className="mt-1 block w-full rounded-xl border p-3"
               />
             </label>
@@ -217,7 +228,7 @@ function StandardConnectionSetup({
               الغرض
               <select
                 value={purpose}
-                onChange={e => setPurpose(e.target.value as typeof purpose)}
+                onChange={(e) => setPurpose(e.target.value as typeof purpose)}
                 className="mt-1 block w-full rounded-xl border p-3"
               >
                 <option value="READ_ONLY">قراءة ومراجعة البيانات</option>
@@ -246,7 +257,7 @@ function StandardConnectionSetup({
           {tokenSupported ? (
             <form
               className="space-y-3 rounded-xl bg-slate-50 p-4"
-              onSubmit={e => {
+              onSubmit={(e) => {
                 e.preventDefault();
                 credential.mutate({
                   integrationId: credentialId,
@@ -279,7 +290,7 @@ function StandardConnectionSetup({
                   minLength={16}
                   maxLength={2048}
                   value={accessToken}
-                  onChange={e => setAccessToken(e.target.value)}
+                  onChange={(e) => setAccessToken(e.target.value)}
                   className="mt-1 block w-full rounded-xl border p-3"
                   dir="ltr"
                 />
@@ -291,7 +302,7 @@ function StandardConnectionSetup({
                     <input
                       required
                       value={phoneNumberId}
-                      onChange={e => setPhoneNumberId(e.target.value)}
+                      onChange={(e) => setPhoneNumberId(e.target.value)}
                       pattern="[0-9]{5,30}"
                       className="mt-1 block w-full rounded-xl border p-3"
                       dir="ltr"
@@ -302,7 +313,7 @@ function StandardConnectionSetup({
                     <input
                       required
                       value={graphVersion}
-                      onChange={e => setGraphVersion(e.target.value)}
+                      onChange={(e) => setGraphVersion(e.target.value)}
                       placeholder="vXX.X"
                       className="mt-1 block w-full rounded-xl border p-3"
                       dir="ltr"
@@ -320,7 +331,7 @@ function StandardConnectionSetup({
                     minLength={16}
                     maxLength={2048}
                     value={authorizationToken}
-                    onChange={e => setAuthorizationToken(e.target.value)}
+                    onChange={(e) => setAuthorizationToken(e.target.value)}
                     className="mt-1 block w-full rounded-xl border p-3"
                     dir="ltr"
                   />

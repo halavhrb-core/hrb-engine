@@ -1,44 +1,132 @@
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { integrationShortcuts } from "@shared/integration-shortcuts";
 import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
 import CustomerConnectionSetup from "@/components/CustomerConnectionSetup";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
-import { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, CircleAlert, ExternalLink, Loader2, Plug, RefreshCw, ShieldCheck, TimerReset } from "lucide-react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  CheckCircle2,
+  CircleAlert,
+  ExternalLink,
+  Loader2,
+  Plug,
+  RefreshCw,
+  ShieldCheck,
+  TimerReset,
+} from "lucide-react";
 import { trpc } from "@/lib/trpc";
 
-type ConnectionStatus = "AUTH_VERIFIED" | "ACTIVE" | "AWAITING_AUTHORIZATION" | "DEGRADED" | "AUTH_FAILED" | "DISABLED" | "NOT_CONFIGURED" | "TESTING" | "RATE_LIMITED";
+type ConnectionStatus =
+  | "AUTH_VERIFIED"
+  | "ACTIVE"
+  | "AWAITING_AUTHORIZATION"
+  | "DEGRADED"
+  | "AUTH_FAILED"
+  | "DISABLED"
+  | "NOT_CONFIGURED"
+  | "TESTING"
+  | "RATE_LIMITED";
 
-const statusStyle: Record<ConnectionStatus, { label: string; className: string; icon: typeof CheckCircle2 }> = {
-  AUTH_VERIFIED: {label:"تفويض متحقق — المزامنة غير مختبرة",className:"bg-blue-50 text-blue-700",icon:ShieldCheck},
-  ACTIVE: { label: "راجع آخر فحص للخدمة", className: "bg-emerald-50 text-emerald-700", icon: CheckCircle2 },
-  AWAITING_AUTHORIZATION: { label: "بانتظار إكمال التفويض", className: "bg-amber-50 text-amber-700", icon: TimerReset },
-  TESTING: { label: "جارٍ الفحص", className: "bg-blue-50 text-blue-700", icon: RefreshCw },
-  DEGRADED: { label: "يحتاج مراجعة", className: "bg-orange-50 text-orange-700", icon: CircleAlert },
-  AUTH_FAILED: { label: "تعذر التحقق", className: "bg-red-50 text-red-700", icon: CircleAlert },
-  RATE_LIMITED: { label: "تجاوز الحد", className: "bg-orange-50 text-orange-700", icon: CircleAlert },
-  DISABLED: { label: "غير مفعل", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
-  NOT_CONFIGURED: { label: "لم يبدأ الربط", className: "bg-slate-100 text-slate-600", icon: CircleAlert },
+const statusStyle: Record<
+  ConnectionStatus,
+  { label: string; className: string; icon: typeof CheckCircle2 }
+> = {
+  AUTH_VERIFIED: {
+    label: "تفويض متحقق — المزامنة غير مختبرة",
+    className: "bg-blue-50 text-blue-700",
+    icon: ShieldCheck,
+  },
+  ACTIVE: {
+    label: "راجع آخر فحص للخدمة",
+    className: "bg-emerald-50 text-emerald-700",
+    icon: CheckCircle2,
+  },
+  AWAITING_AUTHORIZATION: {
+    label: "بانتظار إكمال التفويض",
+    className: "bg-amber-50 text-amber-700",
+    icon: TimerReset,
+  },
+  TESTING: {
+    label: "جارٍ الفحص",
+    className: "bg-blue-50 text-blue-700",
+    icon: RefreshCw,
+  },
+  DEGRADED: {
+    label: "يحتاج مراجعة",
+    className: "bg-orange-50 text-orange-700",
+    icon: CircleAlert,
+  },
+  AUTH_FAILED: {
+    label: "تعذر التحقق",
+    className: "bg-red-50 text-red-700",
+    icon: CircleAlert,
+  },
+  RATE_LIMITED: {
+    label: "تجاوز الحد",
+    className: "bg-orange-50 text-orange-700",
+    icon: CircleAlert,
+  },
+  DISABLED: {
+    label: "غير مفعل",
+    className: "bg-slate-100 text-slate-600",
+    icon: CircleAlert,
+  },
+  NOT_CONFIGURED: {
+    label: "لم يبدأ الربط",
+    className: "bg-slate-100 text-slate-600",
+    icon: CircleAlert,
+  },
 };
 
-export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:boolean}) {
-  const [selected,setSelected]=useState<IntegrationCatalogEntry|null>(null);
-  const [search,setSearch]=useState("");
-  const globalCatalog=trpc.integrations.catalog.useQuery(undefined,{enabled:catalogOnly,retry:1});
-  const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
-  const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, { staleTime: 15_000, retry: 1, enabled: !catalogOnly });
+export default function IntegrationsDashboard({
+  catalogOnly = false,
+}: {
+  catalogOnly?: boolean;
+}) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const setupRef = useRef<HTMLDivElement>(null);
+  const [search, setSearch] = useState("");
+  const globalCatalog = trpc.integrations.catalog.useQuery(undefined, {
+    enabled: catalogOnly,
+    retry: 1,
+  });
+  const centerQuery = trpc.integrations.connectionCenter.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+    enabled: !catalogOnly,
+  });
+  const microsoftLoginQuery = trpc.msOAuth.getLoginUrl.useQuery(undefined, {
+    staleTime: 15_000,
+    retry: 1,
+    enabled: !catalogOnly,
+  });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
 
   const connections = useMemo(() => {
-    const byType = new Map<string, { status: string; updated_at: string | Date }>();
+    const byType = new Map<
+      string,
+      { status: string; updated_at: string | Date }
+    >();
     for (const item of centerQuery.data?.connections ?? []) {
-      byType.set(item.integration_type, { status: item.status, updated_at: item.updated_at });
+      byType.set(item.integration_type, {
+        status: item.status,
+        updated_at: item.updated_at,
+      });
     }
     return byType;
   }, [centerQuery.data]);
 
   const operationalReadiness = useMemo(() => {
-    const byConnector = new Map<string, { admissionState: "BLOCKED" | "PREPARED" | "VERIFIED"; canAcceptOperationalData: boolean; canClaimLiveService: boolean; nextRequirementAr: string }>();
+    const byConnector = new Map<
+      string,
+      {
+        admissionState: "BLOCKED" | "PREPARED" | "VERIFIED";
+        canAcceptOperationalData: boolean;
+        canClaimLiveService: boolean;
+        nextRequirementAr: string;
+      }
+    >();
     for (const item of centerQuery.data?.operationalReadiness ?? []) {
       byConnector.set(item.connector, item);
     }
@@ -47,13 +135,36 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
 
   useEffect(() => {
     const refreshWhenReturning = () => {
-      if(!catalogOnly){centerQuery.refetch();microsoftLoginQuery.refetch();}
+      if (!catalogOnly) {
+        centerQuery.refetch();
+        microsoftLoginQuery.refetch();
+      }
     };
     window.addEventListener("focus", refreshWhenReturning);
     return () => window.removeEventListener("focus", refreshWhenReturning);
-  }, [centerQuery, microsoftLoginQuery,catalogOnly]);
+  }, [centerQuery, microsoftLoginQuery, catalogOnly]);
 
-  useEffect(()=>{const id=new URLSearchParams(window.location.search).get("connector");const catalog=catalogOnly?globalCatalog.data?.catalog:centerQuery.data?.catalog;if(id&&catalog)setSelected(catalog.find(entry=>entry.id===id)??null);},[catalogOnly,globalCatalog.data,centerQuery.data]);
+  const catalog =
+    (catalogOnly ? globalCatalog.data?.catalog : centerQuery.data?.catalog) ??
+    [];
+  const connectorId = searchParams.get("connector");
+  const selected = catalog.find((entry) => entry.id === connectorId) ?? null;
+  const visibleCatalog = catalog.filter((entry) =>
+    `${entry.nameAr} ${entry.id} ${entry.descriptionAr}`
+      .toLowerCase()
+      .includes(search.trim().toLowerCase()),
+  );
+  const selectConnector = (entry: IntegrationCatalogEntry | null) => {
+    const next = new URLSearchParams(searchParams);
+    if (entry) next.set("connector", entry.id);
+    else next.delete("connector");
+    setSearchParams(next, { replace: entry === null });
+  };
+
+  useEffect(() => {
+    if (selected)
+      setupRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [selected?.id]);
 
   const begin = async (integrationId: string) => {
     setNotice(null);
@@ -63,27 +174,50 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
       const login = await microsoftLoginQuery.refetch();
       handoffUrl = login.data?.enabled ? login.data.url : null;
       if (!handoffUrl) {
-        setNotice(login.data?.message ?? "إعداد Microsoft غير مكتمل بعد؛ تم حفظ طلب الربط دون ادعاء نجاح.");
+        setNotice(
+          login.data?.message ??
+            "إعداد Microsoft غير مكتمل بعد؛ تم حفظ طلب الربط دون ادعاء نجاح.",
+        );
         return;
       }
     }
     if (handoffUrl) {
       window.location.assign(handoffUrl);
-      setNotice("فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.");
+      setNotice(
+        "فُتحت بوابة التفويض. بعد إكمالها والعودة لهذه الصفحة سيُعاد فحص الحالة تلقائيًا.",
+      );
       return;
     }
-    setNotice(`${result.prerequisiteAr} تم تسجيل طلب الربط وستبقى الحالة بانتظار الفحص الحقيقي.`);
+    setNotice(
+      `${result.prerequisiteAr} تم تسجيل طلب الربط وستبقى الحالة بانتظار الفحص الحقيقي.`,
+    );
   };
 
-  if (catalogOnly?globalCatalog.isLoading:centerQuery.isLoading) {
-    return <div className="flex min-h-[40vh] items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-blue-600" /></div>;
+  if (catalogOnly ? globalCatalog.isLoading : centerQuery.isLoading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </div>
+    );
   }
-  if (catalogOnly?(globalCatalog.isError||!globalCatalog.data):(centerQuery.isError || !centerQuery.data)) {
+  if (
+    catalogOnly
+      ? globalCatalog.isError || !globalCatalog.data
+      : centerQuery.isError || !centerQuery.data
+  ) {
     return (
       <div className="p-6" dir="rtl">
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center text-red-800">
           تعذر قراءة حالة التكاملات بأمان. لم يتم فتح أي موصل.
-          <button type="button" onClick={() => catalogOnly?globalCatalog.refetch():centerQuery.refetch()} className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white">إعادة الفحص</button>
+          <button
+            type="button"
+            onClick={() =>
+              catalogOnly ? globalCatalog.refetch() : centerQuery.refetch()
+            }
+            className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"
+          >
+            إعادة الفحص
+          </button>
         </div>
       </div>
     );
@@ -93,75 +227,214 @@ export default function IntegrationsDashboard({catalogOnly=false}:{catalogOnly?:
     <div className="space-y-5 p-4 md:p-6" dir="rtl">
       <header className="rounded-2xl border border-blue-100 bg-gradient-to-l from-blue-50 to-white p-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white"><Plug className="h-5 w-5" /></div>
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
+            <Plug className="h-5 w-5" />
+          </div>
           <div>
-            <h1 className="text-xl font-bold text-slate-950">مركز الربط والتكامل</h1>
-            <p className="mt-1 text-sm leading-6 text-slate-600">اختر خدمة لفتح إعدادها وخطواتها. HRB طبقة ذكية فوق خدمات المؤسسة الحالية. حفظ الإعداد وفحص التفويض واستقبال نتيجة فعلية حالات مستقلة؛ لا يتحول طلب الربط إلى خدمة مكتملة تلقائيًا.</p>
+            <h1 className="text-xl font-bold text-slate-950">
+              مركز الربط والتكامل
+            </h1>
+            <p className="mt-1 text-sm leading-6 text-slate-600">
+              {catalogOnly
+                ? "راجع متطلبات الخدمات وقوالبها. تضبط كل مؤسسة حساباتها من مركز الربط الخاص بها."
+                : "اختر خدمة لإعداد الربط. تظهر حالة التفويض والمزامنة بعد فحصها."}
+            </p>
           </div>
         </div>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5" aria-label="ربط قدرات المؤسسة">
-        <Link to="/accounting" className="rounded-xl border bg-white p-4"><strong>الطبقة المحاسبية الذكية</strong><p className="mt-2 text-sm text-slate-600">تفتح المحاسبة الفعلية وبياناتها وتقاريرها.</p></Link>
-        <Link to="/sectors/ai" className="rounded-xl border bg-white p-4"><strong>ربط الذكاء الاصطناعي</strong><p className="mt-2 text-sm text-slate-600">تفتح خدمات الذكاء؛ إعداد المزودات يبقى محميًا لمالك المنصة.</p></Link>
-        <Link to="/hr/employees" className="rounded-xl border bg-white p-4"><strong>ربط الموظفين</strong><p className="mt-2 text-sm text-slate-600">تفتح الموظفين والورديات والمواقع المرتبطة بهم.</p></Link>
-        <Link to="/templates" className="rounded-xl border bg-white p-4"><strong>القوالب وإنشاء قالب</strong><p className="mt-2 text-sm text-slate-600">تفتح منشئ القوالب وتحفظ القالب على الخادم.</p></Link>
-        <Link to={catalogOnly?"/admin/agent-console":"/advisor"} className="rounded-xl border bg-white p-4"><strong>الوكلاء</strong><p className="mt-2 text-sm text-slate-600">تفتح الوكيل المناسب للحساب بدل صفحة وسيطة فارغة.</p></Link>
+      <section
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+        aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
+      >
+        {integrationShortcuts(catalogOnly).map((shortcut) => (
+          <Link
+            key={shortcut.path}
+            to={shortcut.path}
+            className="rounded-xl border bg-white p-4"
+          >
+            <strong>{shortcut.title}</strong>
+            <p className="mt-2 text-sm text-slate-600">
+              {shortcut.description}
+            </p>
+          </Link>
+        ))}
       </section>
-      {selected&&<CustomerConnectionSetup key={selected.id} entry={selected} catalogOnly={catalogOnly} onClose={()=>setSelected(null)}/>}
-      {notice && <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900"><ShieldCheck className="ml-2 inline h-4 w-4" />{notice}</div>}
-      {beginConnection.isError && <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.</div>}
+      {connectorId && !selected && (
+        <p
+          role="alert"
+          className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm"
+        >
+          خدمة الربط المطلوبة غير موجودة. اختر خدمة من القائمة.
+          <button
+            type="button"
+            onClick={() => selectConnector(null)}
+            className="mr-3 font-bold text-blue-700"
+          >
+            إغلاق الطلب
+          </button>
+        </p>
+      )}
+      {selected && (
+        <div ref={setupRef} className="scroll-mt-4">
+          <CustomerConnectionSetup
+            key={selected.id}
+            entry={selected}
+            catalogOnly={catalogOnly}
+            onClose={() => selectConnector(null)}
+          />
+        </div>
+      )}
+      {notice && (
+        <div className="rounded-xl border border-blue-100 bg-blue-50 p-4 text-sm leading-6 text-blue-900">
+          <ShieldCheck className="ml-2 inline h-4 w-4" />
+          {notice}
+        </div>
+      )}
+      {beginConnection.isError && (
+        <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-800">
+          تعذر بدء الربط. لم يتم حفظ أي سر أو تفعيل خدمة بصورة وهمية.
+        </div>
+      )}
 
-      <label className="block text-sm font-bold">البحث عن خدمة ربط<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="سلة، زد، واتساب، كاميرات، محاسبة…" className="mt-2 w-full rounded-xl border p-3"/></label>
+      <label className="block text-sm font-bold">
+        البحث عن خدمة ربط
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="سلة، زد، واتساب، كاميرات، محاسبة…"
+          className="mt-2 w-full rounded-xl border p-3"
+        />
+      </label>
       <div className="grid gap-3 lg:grid-cols-2">
-        {(catalogOnly?globalCatalog.data!.catalog:centerQuery.data!.catalog).filter(entry=>(entry.nameAr+" "+entry.id+" "+entry.descriptionAr).toLowerCase().includes(search.trim().toLowerCase())).map(adapter => {
+        {visibleCatalog.map((adapter) => {
           const connection = connections.get(adapter.id);
           const serviceUrl = SOCIAL_SERVICE_URLS[adapter.id];
           const readiness = operationalReadiness.get(adapter.id);
-          const persistedStatus = (connection?.status as ConnectionStatus | undefined) ?? "NOT_CONFIGURED";
+          const persistedStatus =
+            (connection?.status as ConnectionStatus | undefined) ??
+            "NOT_CONFIGURED";
           // GPS and insurance may never inherit an old ACTIVE label while the
           // server gate still rejects operational data or live-service claims.
-          const status: ConnectionStatus = readiness && !readiness.canClaimLiveService ? "NOT_CONFIGURED" : persistedStatus;
+          const status: ConnectionStatus =
+            readiness && !readiness.canClaimLiveService
+              ? "NOT_CONFIGURED"
+              : persistedStatus;
           const view = statusStyle[status] ?? statusStyle.NOT_CONFIGURED;
           const Icon = view.icon;
-          const actionLabel = adapter.connectionMode === "OAUTH"
-            ? `تفويض ${adapter.nameAr}`
-            : adapter.connectionMode === "PROVIDER_PORTAL"
-              ? `فتح ${adapter.nameAr}`
-              : `ربط ${adapter.nameAr}`;
+          const actionLabel =
+            adapter.connectionMode === "OAUTH"
+              ? `تفويض ${adapter.nameAr}`
+              : adapter.connectionMode === "PROVIDER_PORTAL"
+                ? `فتح ${adapter.nameAr}`
+                : `ربط ${adapter.nameAr}`;
           return (
-            <article key={adapter.id} className="rounded-2xl border border-slate-200 bg-white p-5">
+            <article
+              key={adapter.id}
+              className="rounded-2xl border border-slate-200 bg-white p-5"
+            >
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <h2 className="font-bold text-slate-950">{adapter.nameAr}</h2>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">{adapter.descriptionAr}</p>
+                  <p className="mt-1 text-sm leading-6 text-slate-600">
+                    {adapter.descriptionAr}
+                  </p>
                 </div>
-                <span className={`inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${view.className}`}><Icon className="h-3.5 w-3.5" />{view.label}</span>
+                <span
+                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${view.className}`}
+                >
+                  <Icon className="h-3.5 w-3.5" />
+                  {catalogOnly ? "دليل الإعداد" : view.label}
+                </span>
               </div>
-              <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">{adapter.prerequisiteAr}</p>
+              <p className="mt-4 min-h-10 text-xs leading-5 text-slate-500">
+                {adapter.prerequisiteAr}
+              </p>
               {readiness && (
-                <div className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}>
-                  <p className="font-bold">{readiness.canAcceptOperationalData ? "جاهز لاستقبال بيانات تشغيلية" : readiness.admissionState === "PREPARED" ? "الإعداد موجود، لكن البيانات التشغيلية ما زالت محجوبة" : "البيانات التشغيلية محجوبة"}</p>
-                  {!readiness.canAcceptOperationalData && <p className="mt-1">الخطوة التالية: {readiness.nextRequirementAr}</p>}
+                <div
+                  className={`mt-3 rounded-xl border p-3 text-xs leading-5 ${readiness.canAcceptOperationalData ? "border-emerald-100 bg-emerald-50 text-emerald-800" : "border-amber-100 bg-amber-50 text-amber-900"}`}
+                >
+                  <p className="font-bold">
+                    {readiness.canAcceptOperationalData
+                      ? "جاهز لاستقبال بيانات تشغيلية"
+                      : readiness.admissionState === "PREPARED"
+                        ? "الإعداد موجود، لكن البيانات التشغيلية ما زالت محجوبة"
+                        : "البيانات التشغيلية محجوبة"}
+                  </p>
+                  {!readiness.canAcceptOperationalData && (
+                    <p className="mt-1">
+                      الخطوة التالية: {readiness.nextRequirementAr}
+                    </p>
+                  )}
                 </div>
               )}
-              <div className="mt-4 flex items-center justify-between gap-3 border-t border-slate-100 pt-4">
-                <span className="text-[11px] font-medium text-slate-400">{adapter.connectionMode === "OAUTH" ? "تفويض مؤسسي" : adapter.connectionMode === "PROVIDER_PORTAL" ? "بوابة المزود" : "إعداد خادمي محمي"}</span>
-                {serviceUrl && <a href={serviceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"><ExternalLink className="h-4 w-4" />فتح {adapter.nameAr}</a>}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <span className="text-[11px] font-medium text-slate-400">
+                  {adapter.connectionMode === "OAUTH"
+                    ? "تفويض مؤسسي"
+                    : adapter.connectionMode === "PROVIDER_PORTAL"
+                      ? "بوابة المزود"
+                      : "إعداد خادمي محمي"}
+                </span>
+                {serviceUrl && (
+                  <a
+                    href={serviceUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    فتح {adapter.nameAr}
+                  </a>
+                )}
                 <button
                   type="button"
                   disabled={beginConnection.isPending}
-                  onClick={() => {setSelected(adapter);if(!catalogOnly&&adapter.connectionMode!=="SERVER_CONFIGURATION") void begin(adapter.id).catch(()=>setNotice("تعذر بدء التفويض؛ راجع الإعداد."));}}
+                  onClick={() => {
+                    selectConnector(adapter);
+                    if (
+                      !catalogOnly &&
+                      adapter.connectionMode !== "SERVER_CONFIGURATION"
+                    )
+                      void begin(adapter.id).catch(() =>
+                        setNotice("تعذر بدء التفويض؛ راجع الإعداد."),
+                      );
+                  }}
                   className="inline-flex items-center gap-2 rounded-xl bg-[#0052FF] px-4 py-2.5 text-sm font-bold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {beginConnection.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ExternalLink className="h-4 w-4" />}
-                  {beginConnection.isPending ? "جارٍ البدء…" : serviceUrl?"إعداد الربط مع HRB":catalogOnly?"عرض خطوات الربط":actionLabel}
+                  {beginConnection.isPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <ExternalLink className="h-4 w-4" />
+                  )}
+                  {beginConnection.isPending
+                    ? "جارٍ البدء…"
+                    : serviceUrl
+                      ? "إعداد الربط مع HRB"
+                      : catalogOnly
+                        ? "عرض خطوات الربط"
+                        : actionLabel}
                 </button>
               </div>
             </article>
           );
         })}
       </div>
+      {visibleCatalog.length === 0 && (
+        <div
+          role="status"
+          className="rounded-xl border p-5 text-center text-slate-600"
+        >
+          لا توجد خدمات تطابق البحث.
+          <button
+            type="button"
+            onClick={() => setSearch("")}
+            className="mr-3 font-bold text-blue-700"
+          >
+            عرض جميع الخدمات
+          </button>
+        </div>
+      )}
     </div>
   );
 }

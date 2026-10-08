@@ -21,7 +21,7 @@ describe("documented site vs verified device connectivity", () => {
     expect(plan.approvalStatus).toBe("DRAFT_REQUIRES_REVIEW");
     expect(plan.documentationStatus).toBe("RECORDED");
     expect(plan.connectionsVerified).toBe(0);
-    expect(plan.deviceConnectionPercent).toBe(0);
+    expect(plan.deviceConnectionPercent).toBeNull();
     expect(plan.items.some(item => item.category === "CAMERA" && item.evidenceSource === "AI_BLIND_SPOT")).toBe(true);
     expect(plan.items.some(item => item.category === "SCALE" && item.zoneId === "zone-production")).toBe(true);
     expect(plan.items.some(item => item.category === "SENSOR" && item.zoneId === "zone-warehouse")).toBe(true);
@@ -33,7 +33,7 @@ describe("documented site vs verified device connectivity", () => {
   it("never fabricates measurements, verified installation, geometry, or device counts from an empty scan", () => {
     const plan = buildSiteEquipmentPlan([]);
     expect(plan.items).toHaveLength(0);
-    expect(plan.deviceConnectionPercent).toBe(0);
+    expect(plan.deviceConnectionPercent).toBeNull();
     expect(JSON.stringify(plan)).not.toMatch(/CONNECTED|TESTED|INSTALLED|coordinates/i);
   });
 

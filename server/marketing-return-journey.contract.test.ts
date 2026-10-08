@@ -60,6 +60,6 @@ describe("marketing service -> identity -> verified tenant -> guarded module", (
     expect(smartCapture).toContain("حفظ ملف الموقع وخطة التجهيز (JSON)");
     expect(spatial).toContain("equipment_plan: buildSiteEquipmentPlan(zoneReports)");
     expect(spatial).toContain("measurementSource: zone.measurement_source");
-    expect(spatial).toContain("device_connection_percent: 0");
+    expect(spatial).toContain("device_connection_percent: null");
   });
 });

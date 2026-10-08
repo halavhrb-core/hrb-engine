@@ -1607,7 +1607,7 @@ export const smartCaptureSpatialRouter = router({
           // Persisted alongside the final report, with no new table or migration.
           // Every device starts UNVERIFIED; a photograph never verifies a live connection.
           equipment_plan: buildSiteEquipmentPlan(zoneReports),
-          device_connection_percent: 0,
+          device_connection_percent: null,
         };
 
         let executive: Record<string, any> = deterministic;

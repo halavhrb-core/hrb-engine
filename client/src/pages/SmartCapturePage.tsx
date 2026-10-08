@@ -1210,7 +1210,7 @@ export default function SmartCapturePage() {
                     <p className="text-xs">اكتمال توثيق الموقع</p>
                   </div>
                   <div className="rounded-xl bg-muted p-4">
-                    <div className="text-2xl font-bold">{report.equipment_plan?.deviceConnectionPercent ?? 0}%</div>
+                    <div className="text-2xl font-bold">{typeof report.equipment_plan?.deviceConnectionPercent === "number" ? report.equipment_plan.deviceConnectionPercent + "%" : "غير متحقق"}</div>
                     <p className="text-xs">اتصال الأجهزة المتحقق منه</p>
                   </div>
                 </div>

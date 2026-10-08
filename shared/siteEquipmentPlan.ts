@@ -25,7 +25,7 @@ export type SiteEquipmentPlan = {
   approvalStatus: "DRAFT_REQUIRES_REVIEW";
   documentationStatus: "RECORDED";
   connectionsVerified: 0;
-  deviceConnectionPercent: 0;
+  deviceConnectionPercent: null;
   items: SiteEquipmentItem[];
   noteAr: string;
 };
@@ -110,7 +110,7 @@ export function buildSiteEquipmentPlan(zones: readonly ZoneReportInput[]): SiteE
     approvalStatus: "DRAFT_REQUIRES_REVIEW",
     documentationStatus: "RECORDED",
     connectionsVerified: 0,
-    deviceConnectionPercent: 0,
+    deviceConnectionPercent: null,
     items,
     noteAr: "هذه قائمة تجهيز تقديرية مستخرجة من توثيق الموقع. لم يُثبت تركيب أو اتصال أو اختبار أي جهاز؛ يتطلب ذلك معاينة واعتمادًا وتحققًا فعليًا من مزود الجهاز. اكتمال التصوير لا يساوي اكتمال الاتصال.",
   };

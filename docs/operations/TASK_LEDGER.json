@@ -2787,7 +2787,30 @@
         "Publish and bind verified existing cloud gateway URL; test actual conversation before scheduling accepted agent missions"
       ],
       "deployed_sha": "e763ab30829a57367d31e529bf1520389a5a9ea1",
-      "heartbeat_at": "2026-10-06T10:55:16.625959+00:00"
+      "heartbeat_at": "2026-10-06T10:55:16.625959+00:00",
+      "continuations": [
+        {
+          "date": "2026-10-08",
+          "scope": "owner n8n chat library recovery",
+          "status": "SOURCE_VERIFIED_CLOUD_BINDING_PENDING",
+          "completed_steps": [
+            "Inspected real HRB705 development and active release",
+            "Preserved existing dirty source; recovered @n8n/chat 1.40.3 into canonical candidate",
+            "18 HTTP tests and typecheck/build passed",
+            "940 regression tests passed; 152 DB-dependent tests skipped"
+          ],
+          "remaining_steps": [
+            "Verify existing cloud Chat Trigger URL and Header Auth contract",
+            "Bind owner-chat server settings privately",
+            "Actual Gemini conversation/history/stream test",
+            "Canonical CI/database and production release gates"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-08-owner-n8n-chat.md",
+            "docs/operations/evidence/OWNER_N8N_CHAT_20261008.json"
+          ]
+        }
+      ]
     },
     {
       "task_id": "HRB-N8N-SECURITY-20261007",

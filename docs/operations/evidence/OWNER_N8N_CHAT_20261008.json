@@ -1,0 +1,18 @@
+{
+  "date": "2026-10-08",
+  "base_sha": "1baf232caa3dfc58ec90d9d6b3f28acb3000739e",
+  "active_release": "047060a58ef4d4bc13eef86af34a3c4937a04232",
+  "library": "@n8n/chat@1.40.3",
+  "production_changed": false,
+  "focused_tests": 18,
+  "regression_passed": 940,
+  "regression_skipped": 152,
+  "typecheck": "PASS",
+  "build": "PASS",
+  "cloud_connector": "INTERNAL_ERROR_-32603",
+  "real_model_execution": "NOT_VERIFIED",
+  "preserved_sources": {
+    "/opt/hrb-engine/client/src/components/OwnerN8nChat.tsx": "244b5b4cfcf42891db16336c453540e587d58c883075115b2bbba24bd1a9d80c",
+    "/opt/hrb-engine/server/_core/ownerN8nChatProxy.ts": "61428036e97a4074691331af20b6cd55bd9312c2bbaa1172a620a1e6f8d8fd1e"
+  }
+}

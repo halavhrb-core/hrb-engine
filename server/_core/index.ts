@@ -4,6 +4,7 @@ import { createServer } from "http";
 import net from "net";
 import cookieParser from "cookie-parser";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { registerOwnerN8nChatProxyRoutes } from "./ownerN8nChatProxy";
 import { registerOAuthRoutes } from "./oauth";
 import { authRouter } from "../auth/router";
 import { integrationsRouter } from "../integrations/router";
@@ -51,6 +52,7 @@ async function startServer() {
   // rejected before materialization and can never borrow the upload allowance.
   registerRetailPartnerRoutes(app);
   registerWhatsAppWebhook(app);
+  registerOwnerN8nChatProxyRoutes(app);
 
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));

@@ -1,3 +1,4 @@
+import OwnerN8nChat from "@/components/OwnerN8nChat";
 import { useMemo, useState } from "react";
 import { Bot, Boxes, Calculator, CheckCircle2, Database, Loader2, Plug, Search, Send, Settings, Shield, Truck, Users, XCircle } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -111,6 +112,8 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
           <p className="mt-1 text-sm text-gray-400">اسأل عن حالة المنصة أو خدماتها، ثم حوّل نفس الطلب مباشرةً إلى مساحة التنفيذ الموثقة. الخادم يفرض هوية مالك المنصة؛ دور Admin العادي لا يكفي للوصول إلى واجهة الوكيل البرمجية.</p>
         </div>
 
+
+        <OwnerN8nChat />
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">
           <CardHeader><CardTitle className="text-base">مهام الاختصاص</CardTitle></CardHeader>

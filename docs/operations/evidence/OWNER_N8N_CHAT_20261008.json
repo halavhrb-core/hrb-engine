@@ -14,5 +14,19 @@
   "preserved_sources": {
     "/opt/hrb-engine/client/src/components/OwnerN8nChat.tsx": "244b5b4cfcf42891db16336c453540e587d58c883075115b2bbba24bd1a9d80c",
     "/opt/hrb-engine/server/_core/ownerN8nChatProxy.ts": "61428036e97a4074691331af20b6cd55bd9312c2bbaa1172a620a1e6f8d8fd1e"
-  }
+  },
+  "code_sha": "86e5d141e96590e102e5f27fe0fdf186982b68c6",
+  "canonical_ci_run": 37719413556,
+  "canonical_ci": "PASS",
+  "canonical_quality_steps": [
+    "Frozen dependency install",
+    "Disposable PostgreSQL migrations UP VERIFY DOWN",
+    "Full schema provision",
+    "Typecheck",
+    "Owner admission and owner-renter PostgreSQL checks",
+    "Unit and integration tests",
+    "PostgreSQL backup and disposable restore",
+    "Production build"
+  ],
+  "original_sources_preserved": true
 }

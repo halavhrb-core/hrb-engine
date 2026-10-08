@@ -25,7 +25,7 @@ Authentication contract: configure the existing n8n Chat Trigger with Header Aut
 - TypeScript check PASS; production build PASS. Chat chunk is lazy-loaded but large (about 489 KB gzip); existing build size warnings remain.
 - Regression: 940 tests PASS, 152 database-dependent tests skipped without a disposable database. This is not a full database gate.
 - Frozen pnpm lockfile validation and git diff whitespace check PASS.
-- Canonical GitHub CI pending after push. No real Gemini response, history persistence, signed-in browser acceptance, or production deployment is claimed.
+- Canonical GitHub CI 37719413556 PASS on code SHA 86e5d141e96590e102e5f27fe0fdf186982b68c6, including full PostgreSQL-backed quality, migration, backup/restore and build steps. Security/tenant/identity workflows also PASS. No real Gemini response, history persistence, signed-in browser acceptance, or production deployment is claimed.
 
 ## Remaining execution
 

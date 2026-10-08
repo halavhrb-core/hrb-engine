@@ -2797,18 +2797,21 @@
             "Inspected real HRB705 development and active release",
             "Preserved existing dirty source; recovered @n8n/chat 1.40.3 into canonical candidate",
             "18 HTTP tests and typecheck/build passed",
-            "940 regression tests passed; 152 DB-dependent tests skipped"
+            "940 regression tests passed; 152 DB-dependent tests skipped",
+            "Canonical PostgreSQL-backed quality/migration/backup/restore/build and security/tenant/identity CI PASS"
           ],
           "remaining_steps": [
             "Verify existing cloud Chat Trigger URL and Header Auth contract",
             "Bind owner-chat server settings privately",
             "Actual Gemini conversation/history/stream test",
-            "Canonical CI/database and production release gates"
+            "Production release/rollback/parity gates after verified cloud binding"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-08-owner-n8n-chat.md",
             "docs/operations/evidence/OWNER_N8N_CHAT_20261008.json"
-          ]
+          ],
+          "code_sha": "86e5d141e96590e102e5f27fe0fdf186982b68c6",
+          "canonical_ci_run": 37719413556
         }
       ]
     },

@@ -130,8 +130,17 @@ async function postJson(url: string, payload: unknown) {
 }
 
 function finishLogin(redirectTo: unknown) {
+  // Respect the server's onboarding/role redirect. Only a generic dashboard
+  // response may resume the deep link that brought this visitor to sign-in.
+  // safeEntryRedirect refuses cross-origin, protocol-relative or malformed URLs.
+  const serverTarget = safeEntryRedirect(redirectTo, window.location.origin, "/dashboard");
+  const requested = new URLSearchParams(window.location.search).get("next");
+  const safeRequested = safeEntryRedirect(requested, window.location.origin, "/dashboard");
+  const reservedPath = /^\/(?:login|api)(?:\/|\?|#|$)/.test(safeRequested);
   window.location.assign(
-    safeEntryRedirect(redirectTo, window.location.origin, "/dashboard"),
+    serverTarget === "/dashboard" && requested && !reservedPath
+      ? safeRequested
+      : serverTarget,
   );
 }
 

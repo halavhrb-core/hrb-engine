@@ -21,3 +21,8 @@ Both HRB n8n account links returned -32603 Internal error during read-only workf
 
 ## Remaining
 Require fresh canonical CI, resume the established HRB705 safe deployment path with backup/rollback, verify exact deployed SHA and re-test owner/tenant navigation in the browser. Preserve customer isolation and existing services.
+
+## Verification closure
+Canonical CI 37715562905 PASS for application commit 449acb5c72fa7191b68122f9e40bf42a6e9eb040, including full quality, PostgreSQL backup/disposable restore and production build. Security/tenant/identity workflows also PASS. A clean detached release worktree was prepared on HRB705 without modifying the dirty development checkout. Active runtime is 047060a58ef4d4bc13eef86af34a3c4937a04232; hrb-platform/frontend are active.
+
+Automatic approval review rejected running deploy-canonical-safe.sh because it stops production services, backs up/applies migrations and changes the live release without trusted explicit user approval for this specific mutation. The script did not run. Do not bypass rejection through an alternative launcher. Source work is verified; production and installed-browser validation remain pending explicit owner approval. No service, database, credential, DNS or provider operation was changed.

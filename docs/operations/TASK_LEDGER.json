@@ -2667,7 +2667,7 @@
       "expected_sha": null,
       "assigned_executor": "Codex+GitHub+n8n/HRB705",
       "connector": "GitHub+n8n/SSH",
-      "status": "SOURCE_VERIFIED_CI_AND_DEPLOY_PENDING",
+      "status": "SOURCE_AND_CANONICAL_CI_VERIFIED_DEPLOY_APPROVAL_BLOCKED",
       "approval_state": "OWNER_REQUESTED_INTEGRATION_WIRING",
       "attempt": 1,
       "max_attempts": 3,
@@ -2686,10 +2686,14 @@
         "Added a contract test preventing route, navigation and backend wiring regressions"
       ],
       "remaining_steps": [
-        "Capture the canonical post-push typecheck, focused contract, full test, build and deployment receipt",
-        "Keep every named provider fail-closed until its own authorization and health receipt exist"
+        "Explicit owner approval for the concrete production release; automatic approval review rejected the requested deployment",
+        "Established HRB705 safe deployment and exact SHA/backup/rollback receipt",
+        "Signed-in browser re-verification of changed owner and tenant surfaces"
       ],
-      "blockers": [],
+      "blockers": [
+        "Both HRB n8n account connectors return -32603 Internal error",
+        "Automatic approval review rejected production deploy-canonical-safe.sh: no trusted end-user authorization for this exact service stop, migration and live release switch."
+      ],
       "result": "Source wiring is prepared on the canonical branch; no provider or real-data gate is claimed open before the canonical receipt.",
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/pull/7"
@@ -2704,19 +2708,25 @@
             "Corrected owner and tenant integration shortcuts without changing RBAC",
             "Corrected owner camera guidance and URL-based connector selection",
             "Added unknown-link/search recovery and wrapped mobile actions",
-            "35 focused tests PASS; changed-file TypeScript syntax PASS"
+            "35 focused tests PASS; changed-file TypeScript syntax PASS",
+            "Canonical CI 37715562905 PASS including full quality/typecheck/test/PostgreSQL backup/restore/build gates; security/tenant/identity workflows PASS",
+            "Prepared clean detached candidate worktree on HRB705; existing dirty development checkout preserved",
+            "Verified existing active release 047060a58ef4d4bc13eef86af34a3c4937a04232 and active hrb-platform/frontend services"
           ],
           "remaining_steps": [
-            "Fresh canonical full CI/typecheck/build/PostgreSQL gates",
-            "Existing HRB705 safe deployment and exact SHA receipt",
+            "Explicit owner approval for the concrete production release; automatic approval review rejected the requested deployment",
+            "Established HRB705 safe deployment and exact SHA/backup/rollback receipt",
             "Signed-in browser re-verification of changed owner and tenant surfaces"
           ],
           "blockers": [
-            "Both HRB n8n account connectors return -32603 Internal error"
+            "Both HRB n8n account connectors return -32603 Internal error",
+            "Automatic approval review rejected production deploy-canonical-safe.sh: no trusted end-user authorization for this exact service stop, migration and live release switch."
           ],
           "evidence_links": [
-            "docs/operations/checkpoints/2026-10-08-integration-interface.md"
-          ]
+            "docs/operations/checkpoints/2026-10-08-integration-interface.md",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/37715562905"
+          ],
+          "code_sha": "449acb5c72fa7191b68122f9e40bf42a6e9eb040"
         }
       ]
     },

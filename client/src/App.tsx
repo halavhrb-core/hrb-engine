@@ -188,8 +188,6 @@ const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
 const HRSector = lazy(() => import("./pages/sectors/HRSector"));
-const CRMSector = lazy(() => import("./pages/sectors/CRMSector"));
-const ProjectsSector = lazy(() => import("./pages/sectors/ProjectsSector"));
 const MonitoringSector = lazy(() => import("./pages/sectors/MonitoringSector"));
 const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
 
@@ -592,10 +590,10 @@ function AppContent() {
             <Route path="sectors/hr" element={<HRSector />} />
           </Route>
           <Route element={<RouteGuard moduleCode="crm" />}>
-            <Route path="sectors/crm" element={<CRMSector />} />
+            <Route path="sectors/crm" element={<Navigate to="/crm" replace />} />
           </Route>
           <Route element={<RouteGuard moduleCode="construction" />}>
-            <Route path="sectors/projects" element={<ProjectsSector />} />
+            <Route path="sectors/projects" element={<Navigate to="/projects" replace />} />
           </Route>
           <Route element={<RouteGuard moduleCode="monitoring" />}>
             <Route path="sectors/monitoring" element={<MonitoringSector />} />

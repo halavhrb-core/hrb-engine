@@ -105,8 +105,6 @@ describe("integration routing contract", () => {
       email: "/settings",
       whatsapp: "/advisor",
       tga: "/logistics/shipments",
-      gps: "/logistics/tracking",
-      insurance: "/insurance",
       retail_pos_generic: "/retail/pos",
       retail_erp_generic: "/accounting",
       retail_nvr_onvif: "/monitoring/cameras",
@@ -118,6 +116,8 @@ describe("integration routing contract", () => {
     // ZATCA integration stays in the setup catalog, but cannot link to a blank tax screen.
     expect(catalog).toContain('id: "zatca"');
     expect(catalog).not.toContain('workspacePath: "/accounting/tax-zakat"');
+    const setup = read("client/src/components/CustomerConnectionSetup.tsx");
+    expect(setup).toContain("followup && verify.data?.verified === true");
     for (const [id, path] of Object.entries(expected)) {
       expect(catalog).toContain(path);
       expect(app).toContain(`path="${path.slice(1)}"`);

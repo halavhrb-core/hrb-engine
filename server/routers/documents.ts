@@ -1,11 +1,11 @@
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { enterpriseProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { resolveTenantId } from "./_helpers";
 
-const documentsProcedure = enterpriseProcedure("documents", "documents");
+const documentsProcedure = admittedEnterpriseProcedure("documents", "documents");
 
 async function rows(statement: ReturnType<typeof sql>) {
   const db = await getDb();

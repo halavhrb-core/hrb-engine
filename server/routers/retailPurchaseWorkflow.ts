@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { admittedTenantProcedure, router } from "../_core/trpc";
+import { admittedEnterpriseProcedure, admittedTenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { recordAuditEvent } from "../auth/auditRecorder";
 
@@ -233,7 +233,7 @@ export const retailPurchaseWorkflowRouter = router({
       return { paymentRequestId, authorizationId, state: "PENDING_OWNER" as const, externalPayment: false as const };
     }),
 
-  listPaymentRequests: admittedTenantProcedure.query(async ({ ctx }) => {
+  listPaymentRequests: admittedEnterpriseProcedure("accounting", "accounting").query(async ({ ctx }) => {
     const db = await dbOrThrow();
     return (await db.execute(sql`
       SELECT

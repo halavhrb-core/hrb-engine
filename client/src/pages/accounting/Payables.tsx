@@ -7,9 +7,9 @@ export default function Payables() {
   return (
     <main className="space-y-5 p-4 md:p-6" dir="rtl">
       <header>
-        <h1 className="text-2xl font-bold">الموردون والدائنون</h1>
+        <h1 className="text-2xl font-bold">طلبات دفع الموردين</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          يعرض طلبات دفع الموردين الناتجة عن استلام ومطابقة مشتريات حقيقية داخل المؤسسة.
+          يعرض طلبات الدفع المرتبطة بالمشتريات المطابقة فقط؛ ولا يمثل كشفًا شاملًا لأرصدة الدائنين والالتزامات المستحقة.
         </p>
       </header>
 

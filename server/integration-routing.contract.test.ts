@@ -51,6 +51,17 @@ describe("integration routing contract", () => {
       'path="admin/agent-console" element={<AgentConsole />}',
     );
     expect(ownerQuick).not.toContain('href: "/admin/agents"');
+    expect(ownerQuick).toContain('access.shell !== "PLATFORM_OWNER"');
+    expect(ownerQuick).toContain("access.isPlatformOwner !== true");
+    expect(ownerQuick).not.toContain('from "wouter"');
+    expect(ownerQuick).toContain('to={item.href}');
+    for (const path of ["/admin/source-manager", "/admin/readiness-overview", "/admin/subscription-control"]) {
+      expect(ownerQuick).toContain(`href: "${path}"`);
+      expectRoute(path.slice(1));
+    }
+    for (const missingPath of ["/admin/sources", "/admin/capabilities", "/subscription"]) {
+      expect(ownerQuick).not.toContain(`href: "${missingPath}"`);
+    }
   });
 
   it("gives each social connector an explicit provider handoff instead of a blank setup", () => {

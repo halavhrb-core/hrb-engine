@@ -36,31 +36,6 @@ export function integrationShortcuts(
         description: "مراجعة مهام الوكلاء وحالة تنفيذها.",
       },
     ];
-  return [
-    {
-      path: "/accounting",
-      title: "الطبقة المحاسبية الذكية",
-      description: "فتح الحسابات والفواتير والتقارير.",
-    },
-    {
-      path: "/sectors/ai",
-      title: "خدمات الذكاء الاصطناعي",
-      description: "فتح خدمات المحتوى والنمو للمؤسسة.",
-    },
-    {
-      path: "/hr/employees",
-      title: "ربط الموظفين",
-      description: "فتح الموظفين والورديات والمواقع.",
-    },
-    {
-      path: "/templates",
-      title: "القوالب وإنشاء قالب",
-      description: "إنشاء قوالب خطوات العمل وحفظها.",
-    },
-    {
-      path: "/advisor",
-      title: "مستشار المؤسسة",
-      description: "فتح مستشار المؤسسة وخدماته المتاحة.",
-    },
-  ];
-}
+  // Tenant service operation belongs to the workspace, not to external connector setup.
+  // Provider-specific destinations remain in the verified integration catalog.
+  return [];}

@@ -136,8 +136,7 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     descriptionAr: "حالة الربط الضريبي وتهيئة الفواتير",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
-    workspacePath: "/accounting/tax-zakat",
-    workspaceLabelAr: "فتح الضرائب والفوترة الإلكترونية",
+    // No workspace is offered until a real compliant invoice and tax UI passes E2E.
     prerequisiteAr: "يتطلب بيانات منشأة وشهادات معتمدة؛ لا تُخزن الشهادات في الواجهة.",
   },
   {

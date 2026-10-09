@@ -131,7 +131,6 @@ describe("integration routing contract", () => {
         `workspace missing for ${id}`,
       ).toContain(path);
     }
-    const setup = read("client/src/components/CustomerConnectionSetup.tsx");
     expect(setup).toContain("entry.workspacePath");
     expect(setup).toContain("workspaceLabelAr");
   });

@@ -1,7 +1,36 @@
 {
   "version": 1,
-  "updated_at": "2026-10-08",
+  "updated_at": "2026-10-09",
   "tasks": [
+    {
+      "task_id": "HRB-BUSINESS-ROOM-20261009",
+      "idempotency_key": "hrb-business-room-20261009",
+      "status": "SOURCE_TESTED_FULL_RELEASE_GATES_PENDING",
+      "objective": "Implement merchant business room incrementally and reconcile page counts without claiming complete ERP delivery",
+      "completed_steps": [
+        "Read attachments and canonical governance",
+        "Preserved dirty engineering checkout",
+        "Implemented existing advisor read-only five-axis report with module-scoped facts",
+        "19 focused tests and TypeScript PASS",
+        "969 non-DB tests PASS; 152 DB skips explicit"
+      ],
+      "remaining_steps": [
+        "Full PostgreSQL and build gates",
+        "Canonical publication and installed verification",
+        "Authoritative accounting selection, day-close and three reconciled KPIs",
+        "Five independent decision gates, durable knowledge and forecasts",
+        "Review and integrate existing easy-pages candidate",
+        "Authorized live provider and Shumoukh E2E"
+      ],
+      "blockers": [
+        "Both n8n connectors -32603",
+        "No confirmed sealed financial close or live five-gate workflow"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-business-room.md"
+      ],
+      "production_changed": false
+    },
     {
       "task_id": "HRB-AUTH-UI-DIRECT-CONNECTIONS-20261007",
       "idempotency_key": "hrb-auth-ui-direct-connections-20261007",

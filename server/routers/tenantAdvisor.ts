@@ -1,3 +1,5 @@
+import { businessRoomReport } from "../services/businessRoomReport";
+import { accountingBaselineRouter } from "./accountingBaseline";
 import { sql } from "drizzle-orm";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -15,7 +17,7 @@ import {
 } from "../_core/legalDataAdmission";
 import { assertExternalTextAllowed } from "../_core/privacyGate";
 import { getN8nRouterUrl, getProviderState, hrbChatCompletion } from "../_core/aiProviderAdapter";
-import { router, tenantProcedure } from "../_core/trpc";
+import { router, tenantProcedure, admittedEnterpriseProcedure } from "../_core/trpc";
 import {
   businessActivityUsesSmartCapture,
   isBusinessActivityId,
@@ -351,6 +353,9 @@ function buildGuidance(input: {
 }
 
 export const tenantAdvisorRouter = router({
+  dailyReport: admittedEnterpriseProcedure("dashboard", "dashboard").query(({ ctx }) =>
+    businessRoomReport(ctx.enterpriseAccess, date => accountingBaselineRouter.createCaller(ctx).incomeStatement({ dateFrom: date, dateTo: date }))),
+
   status: tenantProcedure.query(async ({ ctx }) => {
     const context = await tenantContext(ctx.tenantId);
     const [admission, consent] = await Promise.all([

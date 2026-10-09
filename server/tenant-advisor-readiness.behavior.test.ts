@@ -7,11 +7,12 @@ const mocks = vi.hoisted(() => ({
   legalAssert: vi.fn(),
   consentAssert: vi.fn(),
 }));
+vi.mock("./routers/accountingBaseline", () => ({ accountingBaselineRouter: { createCaller: vi.fn() } }));
 vi.mock("./db", () => ({ getDb: async () => ({ execute: mocks.execute }) }));
 vi.mock("./_core/trpc", async () => {
   const { initTRPC } = await import("@trpc/server");
   const t = initTRPC.context<any>().create();
-  return { router: t.router, tenantProcedure: t.procedure };
+  return { router: t.router, tenantProcedure: t.procedure, admittedEnterpriseProcedure: () => t.procedure };
 });
 vi.mock("./_core/legalDataAdmission", () => ({
   evaluateLegalDataAdmission: mocks.admission,

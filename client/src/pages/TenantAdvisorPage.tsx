@@ -1,3 +1,4 @@
+import BusinessRoomReport from "@/components/BusinessRoomReport";
 import { FormEvent, useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -132,7 +133,7 @@ export default function TenantAdvisorPage() {
             <div className="max-w-3xl">
               <div className="flex items-center gap-2 text-sm font-bold text-blue-300">
                 <Sparkles className="h-4 w-4" />
-                مساعد HRB التشغيلي
+                HRB — غرفة قيادة الأعمال الذكية
               </div>
               <h1 className="mt-2 text-2xl font-black md:text-3xl">{tenantName}</h1>
               <p className="mt-3 text-sm leading-7 text-slate-200">
@@ -152,6 +153,8 @@ export default function TenantAdvisorPage() {
             </button>
           </div>
         </header>
+
+        <BusinessRoomReport enabled={status.data.admission.allowed} />
 
         <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {readiness.map((item) => (

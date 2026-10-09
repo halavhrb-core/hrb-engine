@@ -84,7 +84,16 @@ describe("route integrity", () => {
   });
 
   it("opens the advanced accounting workspace and preserves the finance legacy alias", () => {
-    expect(appSource).toContain('<Route path="sectors/accounting" element={<AccountingSector />} />');
+    for (const [alias, target] of [
+      ["sectors/accounting", "/accounting"],
+      ["sectors/inventory", "/inventory"],
+      ["sectors/warehouse", "/inventory"],
+      ["sectors/integrations", "/integrations"],
+      ["sectors/crm", "/crm"],
+      ["sectors/projects", "/projects"],
+    ]) {
+      expect(appSource).toContain(`<Route path="${alias}" element={<Navigate to="${target}" replace />} />`);
+    }
     expect(appSource).toContain('<Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />');
   });
 

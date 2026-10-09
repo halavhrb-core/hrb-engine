@@ -52,6 +52,15 @@ describe("HRB customer entry-point consolidation", () => {
     expect(inventory).not.toContain("Number(s?.total_value??0)");
   });
 
+  it("sends public marketing visitors through real signup and usable fleet routes", () => {
+    const landing = read("client/src/pages/LandingPage.tsx");
+    const app = read("client/src/App.tsx");
+    expect(landing).toContain('navigate("/login?mode=signup")');
+    expect(landing).toContain('workspacePath: "/logistics/fleet"');
+    expect(landing).not.toContain('workspacePath: "/logistics/tracking"');
+    expect(app).toContain('<Route path="logistics/fleet" element={<Fleet />} />');
+  });
+
   it("recognizes the platform owner by the server scope, not admin role text", () => {
     const owner = read("client/src/components/OwnerQuickAccess.tsx");
     expect(owner).toContain('access.shell !== "PLATFORM_OWNER"');

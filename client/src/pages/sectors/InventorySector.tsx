@@ -194,12 +194,15 @@ export default function InventorySector({ initialTab = "items" }: InventorySecto
         </div>
       }
     >
+      {stats.isLoading && <HRBLoadingState message="جارٍ قراءة مؤشرات المخزون…" />}
+      {stats.isError && <HRBErrorState onRetry={() => void stats.refetch()} />}
+
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4">
-        <HRBKpiCard label="إجمالي الأصناف" value={s?.total_items??0} />
-        <HRBKpiCard label="قيمة المخزون" value={`${Number(s?.total_value??0).toLocaleString()} ر.س`} accent />
-        <HRBKpiCard label="المستودعات" value={s?.warehouses??0} />
-        <HRBKpiCard label="أصناف تحت الحد" value={s?.low_stock??0} />
+        <HRBKpiCard label="إجمالي الأصناف" value={stats.data ? (s?.total_items ?? "غير متاح") : "غير متاح"} />
+        <HRBKpiCard label="قيمة المخزون" value={stats.data && s?.total_value != null && Number.isFinite(Number(s.total_value)) ? `${Number(s.total_value).toLocaleString()} ر.س` : "غير متاح"} accent />
+        <HRBKpiCard label="المستودعات" value={stats.data ? (s?.warehouses ?? "غير متاح") : "غير متاح"} />
+        <HRBKpiCard label="أصناف تحت الحد" value={stats.data ? (s?.low_stock ?? "غير متاح") : "غير متاح"} />
       </div>
 
       {/* Low stock alert */}

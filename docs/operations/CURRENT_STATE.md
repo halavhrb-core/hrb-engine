@@ -1,6 +1,6 @@
 # Latest checkpoint: 2026-10-09 Shumoukh live service continuation
 
-Live canonical identity 3f3665ed6 verified, owner factory admission locked, no go2rtc sources and saved recorder unreachable from bridge. Added official Salla dashboard entry separately from HRB setup and explained authorization requirement. 16 focused tests and repository TypeScript PASS; canonical safe release gates pending. CCTV, Daftra, operational spatial E2E and outbound procurement remain unverified. See checkpoints/2026-10-09-shumoukh-live.md.
+Live canonical identity 3f3665ed6 verified, owner factory admission locked, no go2rtc sources and saved recorder unreachable from bridge. Added official Salla dashboard entry separately from HRB setup and explained authorization requirement. 16 focused tests and repository TypeScript PASS; inactive-release precheck and canonical CI 37919934265 PASS. Production switch rejected by automatic approval review; current runtime unchanged. CCTV, Daftra, operational spatial E2E and outbound procurement remain unverified. See checkpoints/2026-10-09-shumoukh-live.md.
 
 # Latest checkpoint: 2026-10-09 merchant business room candidate
 

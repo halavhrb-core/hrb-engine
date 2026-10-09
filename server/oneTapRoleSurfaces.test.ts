@@ -27,7 +27,7 @@ describe("one-tap role surfaces", () => {
       "الأتمتة والتكامل",
       "تعرف على HRB",
       "الثقة والأمان",
-      "كيف تعمل المنصة؟",
+      "أعمالك تبدأ بخطوة",
     ]) {
       expect(landing).toContain(required);
     }
@@ -48,8 +48,8 @@ describe("one-tap role surfaces", () => {
 
   it("keeps the public page commercial rather than operational", () => {
     expect(landing).toContain('aria-label="التعريف بالمنصة"');
-    expect(landing).toContain("قدرات مختلفة لكل قطاع، ونواة تشغيل واحدة");
-    expect(landing).toContain("من التشغيل اليومي إلى الأتمتة والذكاء");
+    expect(landing).toContain("إدارة تناسب طبيعة أعمالك");
+    expect(landing).toContain("خدمات تخدم يومك وتدعم نموك");
     expect(landing).not.toContain("requiredModule");
     expect(landing).not.toContain("requiredPermission");
     expect(landing).not.toContain("TENANT_ACTIONS");

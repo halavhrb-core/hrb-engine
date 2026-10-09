@@ -18,3 +18,7 @@ Review repairs:
 Added actual PostgreSQL regressions for stale counts, executable dead-stock query/isolation, concurrent duplicate cost-center creation, and historical payment cutoff. Fresh full DB CI and release remain pending for this review head.
 
 The 14 placeholder routes in the full specification remain placeholders; these 14 reviewer findings are a different count. No five-gate strategy engine, knowledge ledger, financial close or real factory acceptance is claimed.
+
+## Team reconciliation and owner identity — 16:20 UTC continuation
+
+PR65 review head 221768fda passed canonical CI 37907730827. Canonical advanced independently to 49ef06410 with Salla portal, public copy and session-derived email label. Preserved and merged all team changes; resolved only checkpoint ordering conflict retaining both histories. Its three failed tests asserted superseded public copy, not authorization behavior; updated copy assertions without removing isolation checks. Live authenticated owner allow-list contains user id 1; database identity 1 is ferad@halavhrb.com with admin role. Therefore this specific corporate account is PLATFORM_OWNER, not an ordinary tenant administrator. No owner grant, secret, tenant admission, or server/GitHub account changed. Fresh combined CI and safe publication pending.

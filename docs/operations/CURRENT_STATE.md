@@ -1,6 +1,13 @@
 # Latest checkpoint: 2026-10-09 merchant report deployed; page review candidate
 
 Report release 3f3665ed6 verified in production after 1121 PostgreSQL-backed tests. Existing PR65 page package now includes review repairs; fresh CI and publication pending. Fourteen placeholders remain, not verified ten. See checkpoints/2026-10-09-merchant-page-review.md. Historical entries follow.
+# Latest checkpoint: 2026-10-09 public value copy and account label
+
+Public landing now describes business outcomes without n8n/API/ERP/provider architecture copy. Hero: «نخفّف عبء الإدارة. ونضاعف قيمة العمل.» Account identity in the existing shell derives from auth.me email, including ferad@halavhrb.com when that account is signed in; no hardcoded owner grant or database rename. TypeScript TSX transpilation and server-render smoke checks PASS via scripts/check-public-copy.cjs (public copy, signup destination, separate owner/customer emails). Full typecheck/CI and production release pending. Both HRB n8n connections returned -32603 on read-only workflow discovery. No production change or live identity claim.
+
+# Latest checkpoint: 2026-10-09 Shumoukh live service continuation
+
+Live canonical identity 3f3665ed6 verified, owner factory admission locked, no go2rtc sources and saved recorder unreachable from bridge. Added official Salla dashboard entry separately from HRB setup and explained authorization requirement. 16 focused tests and repository TypeScript PASS; inactive-release precheck and canonical CI 37919934265 PASS. Production switch rejected by automatic approval review; current runtime unchanged. CCTV, Daftra, operational spatial E2E and outbound procurement remain unverified. See checkpoints/2026-10-09-shumoukh-live.md.
 
 # Latest checkpoint: 2026-10-09 merchant business room candidate
 

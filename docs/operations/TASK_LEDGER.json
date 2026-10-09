@@ -3,6 +3,52 @@
   "updated_at": "2026-10-09",
   "tasks": [
     {
+      "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",
+      "idempotency_key": "hrb-public-value-copy-20261009",
+      "objective": "Outcome-led public copy and session email instead of generic account identity",
+      "status": "FOCUSED_RENDER_PASS_FULL_CI_DEPLOY_PENDING",
+      "completed_steps": [
+        "Removed public provider/architecture explanations; concise Arabic business copy",
+        "Account label derives from authenticated email; no role or account database mutation",
+        "TSX syntax and server-rendered public/owner/customer smoke checks PASS"
+      ],
+      "remaining_steps": [
+        "Full canonical CI and safe release",
+        "Live ferad account and mobile verification"
+      ],
+      "blockers": [
+        "Both HRB n8n connectors return -32603"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "HRB-SHUMOUKH-LIVE-20261009",
+      "idempotency_key": "hrb-shumoukh-live-20261009",
+      "status": "SOURCE_AND_PRECHECK_PASS_DEPLOY_APPROVAL_BLOCKED_CAMERA_SOURCE_BLOCKED",
+      "completed_steps": [
+        "Verified live canonical identity and successful CI",
+        "Verified owner Salla setup navigation",
+        "Inspected provided photos and representative video frames",
+        "Verified zero camera stream sources and recorder TCP failures",
+        "Added official Salla dashboard entry separately from setup",
+        "16 focused tests and TypeScript PASS",
+        "Inactive-release precheck and fresh canonical/security/tenant/identity CI PASS"
+      ],
+      "remaining_steps": [
+        "Explicit production deployment approval after automatic review rejection",
+        "Reachable authorized recorder or official Hikvision integration",
+        "Authorized Salla app/store and Daftra source",
+        "Factory admission requirements and measured spatial capture E2E",
+        "Controlled outbound communication receipts"
+      ],
+      "production_changed": false,
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-shumoukh-live.md"
+      ],
+      "application_sha": "30125995f7c78313850df55e136a6b08fe9270b4",
+      "canonical_ci_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/37919934265"
+    },
+    {
       "task_id": "HRB-BUSINESS-ROOM-20261009",
       "idempotency_key": "hrb-business-room-20261009",
       "status": "SOURCE_TESTED_FULL_RELEASE_GATES_PENDING",

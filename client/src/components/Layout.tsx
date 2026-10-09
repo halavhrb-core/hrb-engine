@@ -144,7 +144,8 @@ function OperationalWorkspaceShell() {
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>("command");
   const location = useLocation();
-  const { logout } = useAuth();
+  const { user, logout } = useAuth();
+  const accountLabel = user?.email?.trim() || "حسابي";
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
     staleTime: 60_000,
@@ -283,8 +284,8 @@ function OperationalWorkspaceShell() {
           </button>
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
-            title={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
-            aria-label={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
+            title={accountLabel}
+            aria-label={accountLabel}
           >
             {isPlatformOwner ? "HRB" : (modulesQuery.data.tenant.code || "HRB").slice(0, 3).toUpperCase()}
           </div>
@@ -310,7 +311,7 @@ function OperationalWorkspaceShell() {
           <div className="p-2 border-b border-white/10">
             {isPlatformOwner ? (
               <div className="rounded-xl border border-blue-400/20 bg-blue-400/10 px-3 py-2 text-xs text-blue-100">
-                نطاق مالك HRB — لا توجد مؤسسة عميل محددة
+                <span dir="ltr" className="block break-all">{accountLabel}</span>
               </div>
             ) : (
               <WorkspaceSwitcher
@@ -394,7 +395,7 @@ function OperationalWorkspaceShell() {
                   <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>منصة HRB</p>
                   <p className="text-[10px]" style={{ color: "var(--color-text-secondary)" }}>
                     {isPlatformOwner
-                      ? "تحكم مالك منصة HRB"
+                      ? accountLabel
                       : modulesQuery.data.tenant.name || "مساحة عمل المؤسسة"}
                   </p>
                 </div>

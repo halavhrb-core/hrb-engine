@@ -31,10 +31,8 @@ describe("integration routing contract", () => {
     const tenantPaths = integrationShortcuts(false).map(
       (shortcut) => shortcut.path,
     );
-    expect(tenantPaths).toContain("/accounting");
-    expect(tenantPaths).toContain("/sectors/ai");
-    expect(tenantPaths).toContain("/hr/employees");
-    expect(tenantPaths).toContain("/advisor");
+    // Customer navigation owns internal service routes; integrations own external providers.
+    expect(tenantPaths).toEqual([]);
     expect(dashboard).toContain("integrationShortcuts(catalogOnly)");
   });
 
@@ -95,7 +93,6 @@ describe("integration routing contract", () => {
       n8n: "/automation-center",
       email: "/settings",
       whatsapp: "/advisor",
-      zatca: "/accounting/tax-zakat",
       tga: "/logistics/shipments",
       gps: "/logistics/tracking",
       insurance: "/insurance",
@@ -107,6 +104,9 @@ describe("integration routing contract", () => {
       retail_signed_export: "/owner/connect-source",
       retail_custom_readonly: "/owner/connect-source",
     };
+    // ZATCA integration stays in the setup catalog, but cannot link to a blank tax screen.
+    expect(catalog).toContain('id: "zatca"');
+    expect(catalog).not.toContain('workspacePath: "/accounting/tax-zakat"');
     for (const [id, path] of Object.entries(expected)) {
       expect(catalog).toContain(path);
       expect(app).toContain(`path="${path.slice(1)}"`);

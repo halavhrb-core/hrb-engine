@@ -170,11 +170,9 @@ const MicrosoftOAuthPage = lazy(() => import("./pages/settings/MicrosoftOAuthPag
 const AgentConsole = lazy(() => import("./pages/admin/AgentConsole"));
 const SubscriptionControlCenter = lazy(() => import("./pages/admin/SubscriptionControlCenter"));
 const SourceManager = lazy(() => import("./pages/admin/SourceManager"));
-const AccountingSector = lazy(() => import("./pages/sectors/AccountingSector"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 const AuditReadiness = lazy(() => import("./pages/sectors/AuditReadiness"));
 const MatchingSector = lazy(() => import("./pages/sectors/MatchingSector"));
-const InventorySector = lazy(() => import("./pages/sectors/InventorySector"));
 const AISector = lazy(() => import("./pages/sectors/AISector"));
 const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
 const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
@@ -194,7 +192,6 @@ const CRMSector = lazy(() => import("./pages/sectors/CRMSector"));
 const ProjectsSector = lazy(() => import("./pages/sectors/ProjectsSector"));
 const MonitoringSector = lazy(() => import("./pages/sectors/MonitoringSector"));
 const MaintenanceSector = lazy(() => import("./pages/sectors/MaintenanceSector"));
-const IntegrationsSector = lazy(() => import("./pages/sectors/IntegrationsSector"));
 
 function Loading() {
   return (
@@ -607,7 +604,7 @@ function AppContent() {
             <Route path="sectors/maintenance" element={<MaintenanceSector />} />
           </Route>
           <Route element={<RouteGuard moduleCode="integrations" />}>
-            <Route path="sectors/integrations" element={<IntegrationsSector />} />
+            <Route path="sectors/integrations" element={<Navigate to="/integrations" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="logistics" />}>
@@ -621,14 +618,14 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="inventory" />}>
-            <Route path="sectors/inventory" element={<InventorySector />} />
-            <Route path="sectors/warehouse" element={<Navigate to="/sectors/inventory" replace />} />
+            <Route path="sectors/inventory" element={<Navigate to="/inventory" replace />} />
+            <Route path="sectors/warehouse" element={<Navigate to="/inventory" replace />} />
             <Route path="inventory/spare-parts-dispatch" element={<Navigate to="/inventory/spare-parts" replace />} />
             <Route path="inventory/spare-parts-list" element={<Navigate to="/inventory/spare-parts" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>
-            <Route path="sectors/accounting" element={<AccountingSector />} />
+            <Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />
             <Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />
             <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
             <Route path="accounting/invoices-list" element={<Navigate to="/accounting/invoices" replace />} />

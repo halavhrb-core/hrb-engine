@@ -243,6 +243,7 @@ export default function IntegrationsDashboard({
         </div>
       </header>
 
+      {catalogOnly && (
       <section
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
@@ -260,6 +261,7 @@ export default function IntegrationsDashboard({
           </Link>
         ))}
       </section>
+      )}
       {connectorId && !selected && (
         <p
           role="alert"

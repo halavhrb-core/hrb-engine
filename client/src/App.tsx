@@ -439,9 +439,9 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="retail" />}>
             <Route path="retail" element={<RetailDashboard />} />
             <Route path="retail/pos" element={<POSCashier />} />
-            <Route path="retail/products" element={<RetailProducts />} />
-            <Route path="retail/customers" element={<RetailCustomers />} />
-            <Route path="retail/reports" element={<RetailReports />} />
+            <Route path="retail/products" element={<RouteGuard moduleCode="inventory" accessRoute="/inventory/items"><RetailProducts /></RouteGuard>} />
+            <Route path="retail/customers" element={<RouteGuard moduleCode="logistics" accessRoute="/logistics/customers"><RetailCustomers /></RouteGuard>} />
+            <Route path="retail/reports" element={<RouteGuard moduleCode="reports" accessRoute="/reports"><RetailReports /></RouteGuard>} />
             <Route path="retail/operations" element={<RetailOperationsPage />} />
           </Route>
 
@@ -454,7 +454,7 @@ function AppContent() {
             <Route path="logistics/fleet" element={<Fleet />} />
             <Route path="logistics/drivers" element={<Drivers />} />
             <Route path="logistics/incidents" element={<Incidents />} />
-            <Route path="logistics/expenses" element={<Expenses />} />
+            <Route path="logistics/expenses" element={<RouteGuard moduleCode="accounting" accessRoute="/accounting"><Expenses /></RouteGuard>} />
             <Route path="m/driver" element={<DriverView />} />
           </Route>
 
@@ -500,11 +500,11 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="analytics" />}>
-            <Route path="analytics" element={<AnalyticsDashboard />} />
+            <Route path="analytics" element={<RouteGuard moduleCode="reports" accessRoute="/reports"><AnalyticsDashboard /></RouteGuard>} />
           </Route>
           <Route element={<RouteGuard moduleCode="alerts" />}>
             <Route path="alerts" element={<AlertsCenter />} />
-            <Route path="notifications" element={<Notifications />} />
+            <Route path="notifications" element={<RouteGuard moduleCode="alerts" accessRoute="/alerts"><Notifications /></RouteGuard>} />
           </Route>
           <Route element={<RouteGuard moduleCode="integrations" />}>
             <Route path="integrations" element={<IntegrationsDashboard />} />

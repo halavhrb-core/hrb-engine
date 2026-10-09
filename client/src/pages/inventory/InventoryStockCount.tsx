@@ -35,7 +35,7 @@ export default function InventoryStockCount() {
     const counted = Number(raw);
     const current = Number(item.quantity ?? 0);
 
-    if (!Number.isFinite(counted) || counted < 0) {
+    if (!Number.isSafeInteger(counted) || counted < 0) {
       setMessage("أدخل كمية فعلية صحيحة.");
       return;
     }
@@ -52,12 +52,14 @@ export default function InventoryStockCount() {
         itemId: Number(item.id),
         type: difference > 0 ? "adjustment_in" : "adjustment_out",
         quantity: Math.abs(difference),
+        expectedQuantity: current,
         notes: "تسوية ناتجة عن جرد فعلي",
       });
       setCounts((currentCounts) => ({ ...currentCounts, [item.id]: "" }));
       setMessage("تمت تسوية " + String(item.name) + " بفرق " + String(Math.abs(difference)) + ".");
     } catch {
-      setMessage("تعذر اعتماد التسوية. راجع الكمية والصلاحيات.");
+      await utils.inventory.listItems.invalidate();
+      setMessage("لم تُعتمد التسوية. ربما تغير الرصيد؛ راجع الكمية المحدثة وأعد الجرد قبل المحاولة.");
     }
   };
 

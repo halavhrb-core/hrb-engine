@@ -1,8 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { trpc } from "@/lib/trpc";
 
 export default function OrgChart() {
-  const query = trpc.hr.listEmployees.useQuery({}, { retry: 1 });
+  const [page, setPage] = useState(0);
+  const query = trpc.hr.listEmployees.useQuery({limit:100, offset:page*100}, { retry: 1 });
 
   const groups = useMemo(() => {
     const map = new Map<string, any[]>();
@@ -20,7 +21,7 @@ export default function OrgChart() {
       <header>
         <h1 className="text-2xl font-bold">الهيكل التنظيمي</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          مبني مباشرة من الأقسام والمسميات الوظيفية المسجلة للموظفين.
+          عرض الموظفين حسب الأقسام، بحد 100 موظف في الصفحة. الأعداد أدناه تخص الصفحة الحالية.
         </p>
       </header>
 
@@ -34,10 +35,11 @@ export default function OrgChart() {
 
       {!query.isLoading && !query.isError && groups.length === 0 ? (
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-          لم تُسجل أقسام أو موظفون بعد. أضف الموظفين وستتكون الخريطة تلقائيًا.
+          لا توجد سجلات في هذه الصفحة.
         </p>
       ) : null}
 
+      <nav className="flex gap-4" aria-label="صفحات السجلات"><button disabled={page===0 || query.isFetching} onClick={() => setPage(page-1)}>السابق</button><span>الصفحة {page+1}</span><button disabled={query.isFetching || (query.data?.length ?? 0)<100} onClick={() => setPage(page+1)}>التالي</button></nav>
       <section className="grid gap-4 lg:grid-cols-2">
         {groups.map(([department, employees]) => (
           <article key={department} className="rounded-2xl border bg-card p-4">

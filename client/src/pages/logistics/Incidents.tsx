@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { trpc } from "@/lib/trpc";
 
 const typeLabels: Record<string, string> = {
@@ -19,7 +20,8 @@ const severityLabels: Record<string, string> = {
 };
 
 export default function Incidents() {
-  const query = trpc.dashboard.activeIncidents.useQuery(undefined, { retry: 1 });
+  const [page, setPage] = useState(0);
+  const query = trpc.dashboard.activeIncidents.useQuery({limit:100, offset:page*100}, { retry: 1 });
 
   return (
     <main className="space-y-5 p-4 md:p-6" dir="rtl">
@@ -40,10 +42,11 @@ export default function Incidents() {
 
       {!query.isLoading && !query.isError && (query.data ?? []).length === 0 ? (
         <p className="rounded-xl border p-6 text-center text-sm text-muted-foreground">
-          لا توجد حوادث مفتوحة مسجلة حاليًا.
+          لا توجد حوادث مفتوحة في هذه الصفحة.
         </p>
       ) : null}
 
+      <nav className="flex gap-4" aria-label="صفحات السجلات"><button disabled={page===0 || query.isFetching} onClick={() => setPage(page-1)}>السابق</button><span>الصفحة {page+1}</span><button disabled={query.isFetching || (query.data?.length ?? 0)<100} onClick={() => setPage(page+1)}>التالي</button></nav>
       <section className="space-y-3">
         {(query.data ?? []).map((incident: any) => (
           <article key={incident.id} className="rounded-xl border bg-card p-4">

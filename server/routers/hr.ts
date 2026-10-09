@@ -35,6 +35,8 @@ export const hrRouter = router({
   listEmployees: hrProcedure
     .input(z.object({
       search: z.string().trim().max(120).optional(),
+      limit: z.number().int().min(1).max(100).default(100),
+      offset: z.number().int().min(0).max(1000000).default(0),
       department: z.string().trim().max(120).optional(),
       status: z.enum(["active", "leave", "terminated"]).optional(),
     }))
@@ -63,8 +65,8 @@ export const hrRouter = router({
           )
           AND (${department}::text IS NULL OR department = ${department})
           AND (${status}::text IS NULL OR status = ${status})
-        ORDER BY name
-        LIMIT 100
+        ORDER BY name, id
+        LIMIT ${input.limit} OFFSET ${input.offset}
       `);
       return result.rows;
     }),

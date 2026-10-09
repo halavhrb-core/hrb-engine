@@ -41,4 +41,25 @@ d("inventory transactional E2E and isolation — disposable PostgreSQL",()=>{
     const q=await db!.execute(sql`SELECT quantity FROM inventory_items WHERE id=${item!.id}`);expect(Number((q.rows[0] as any).quantity)).toBe(2);
     const m=await db!.execute(sql`SELECT count(*)::int AS c FROM inventory_movements WHERE item_id=${item!.id}`);expect(Number((m.rows[0] as any).c)).toBe(0);
   });
+  it("rejects stale stock-count adjustments without another movement",async()=>{
+    const {inventoryRouter}=await import("./inventory");
+    const a=inventoryRouter.createCaller(ctx(A,9401) as never);
+    const item=await a.createItem({sku:"ACC-STALE",name:"Stale Count Item",quantity:10});
+    await a.moveStock({sector:"inventory",itemId:item!.id,type:"sale",quantity:2});
+    await expect(a.moveStock({sector:"inventory",itemId:item!.id,type:"adjustment_out",quantity:2,expectedQuantity:10})).rejects.toThrow("STOCK_CHANGED_REFRESH_COUNT");
+    const q=await db!.execute(sql`SELECT quantity FROM inventory_items WHERE id=${item!.id} AND tenant_id=${A}`);
+    expect(Number((q.rows[0] as any).quantity)).toBe(8);
+    const m=await db!.execute(sql`SELECT count(*)::int AS c FROM inventory_movements WHERE item_id=${item!.id} AND tenant_id=${A}`);
+    expect(Number((m.rows[0] as any).c)).toBe(1);
+    await expect(a.moveStock({sector:"inventory",itemId:item!.id,type:"adjustment_out",quantity:1,expectedQuantity:8})).resolves.toMatchObject({quantityBefore:8,quantityAfter:7});
+  });
+  it("executes dead-stock ordering and excludes another tenant",async()=>{
+    const {inventoryRouter}=await import("./inventory");
+    const a=inventoryRouter.createCaller(ctx(A,9401) as never);
+    const b=inventoryRouter.createCaller(ctx(B,9402) as never);
+    const item=await a.createItem({sku:"ACC-DEAD",name:"Dead Stock Item",quantity:10,unitCost:4});
+    await db!.execute(sql`UPDATE inventory_items SET created_at=now()-interval '100 days' WHERE id=${item!.id} AND tenant_id=${A}`);
+    expect((await a.listDeadStock({inactiveDays:90})).some((row:any)=>row.id===item!.id)).toBe(true);
+    expect((await b.listDeadStock({inactiveDays:90})).some((row:any)=>row.id===item!.id)).toBe(false);
+  });
 });

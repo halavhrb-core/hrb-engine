@@ -27,7 +27,7 @@ export const agricultureRouter = router({
   createField: agricultureProcedure.input(z.object({
     code:z.string().trim().min(1).max(128), name:z.string().trim().min(2).max(256),
     region:z.string().trim().max(128).optional(), areaHectares:z.number().nonnegative().optional(),
-    irrigationType:z.string().trim().max(32).optional(),
+    irrigationType:z.enum(["PIVOT","DRIP","FLOOD","OTHER"]).optional(),
   })).mutation(async ({ ctx,input }) => {
     const created=await rows(sql`
       INSERT INTO farm_fields(tenant_id,field_code,name,region,area_hectares,irrigation_type)
@@ -50,7 +50,7 @@ export const agricultureRouter = router({
 
   createCycle: agricultureProcedure.input(z.object({
     code:z.string().trim().min(1).max(128), fieldId:z.number().int().positive(),
-    cropType:z.string().trim().min(2).max(128), cultivationMode:z.string().trim().min(2).max(32),
+    cropType:z.string().trim().min(2).max(128), cultivationMode:z.enum(["CONTINUOUS","SEASONAL"]),
     plantedAt:z.string().date().optional(), expectedHarvestAt:z.string().date().optional(),
   })).mutation(async ({ctx,input}) => {
     const created=await rows(sql`

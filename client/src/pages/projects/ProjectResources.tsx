@@ -17,13 +17,14 @@ export default function ProjectResources() {
   );
 
   const resources = useMemo(() => {
-    const map = new Map<string, { name: string; tasks: number; open: number }>();
+    const map = new Map<string, { id: string; name: string; tasks: number; open: number }>();
     for (const task of tasks.data ?? []) {
       const name = String((task as any).assignee_name || "غير مسند");
-      const current = map.get(name) ?? { name, tasks: 0, open: 0 };
+      const id = (task as any).assigned_to == null ? "unassigned" : "employee:" + String((task as any).assigned_to);
+      const current = map.get(id) ?? { id, name, tasks: 0, open: 0 };
       current.tasks += 1;
       if (!["done", "completed"].includes(String((task as any).status))) current.open += 1;
-      map.set(name, current);
+      map.set(id, current);
     }
     return Array.from(map.values()).sort((a, b) => b.tasks - a.tasks);
   }, [tasks.data]);
@@ -68,7 +69,7 @@ export default function ProjectResources() {
 
       <section className="grid gap-3 md:grid-cols-2">
         {resources.map((resource) => (
-          <article key={resource.name} className="rounded-xl border bg-card p-4">
+          <article key={resource.id} className="rounded-xl border bg-card p-4">
             <h2 className="font-bold">{resource.name}</h2>
             <div className="mt-3 flex gap-4 text-sm text-muted-foreground">
               <span>إجمالي المهام: {resource.tasks}</span>

@@ -2870,6 +2870,22 @@
         "Restore cloud inventory",
         "Plan PostgreSQL17+ maintenance separately"
       ]
+    },
+    {
+      "task_id": "HRB-MERCHANT-PAGE-REVIEW-20261009",
+      "status": "SOURCE_REVIEW_REPAIRS_CI_PENDING",
+      "branch": "fix/merchant-page-integration-20261009",
+      "base_sha": "df73b708d217a0a6c9f319f25e1ff4efa15d8d19",
+      "deployed_report_sha": "3f3665ed686ee67d0fd8bdaa9248a60cda737c9d",
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-merchant-page-review.md"
+      ],
+      "remaining_steps": [
+        "Fresh PostgreSQL CI",
+        "Review and canonical merge",
+        "Safe release and signed-in factory acceptance",
+        "14 placeholder pages and business-room roadmap"
+      ]
     }
   ]
 }

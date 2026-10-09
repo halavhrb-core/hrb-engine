@@ -35,6 +35,7 @@ export const accountingBaselineRouter = router({
         SELECT p.invoice_id, COALESCE(SUM(p.amount::numeric),0) AS paid_amount
         FROM payments p
         WHERE p.tenant_id=${tenantId} AND p.payment_status='PAID' AND p.invoice_id IS NOT NULL
+          AND (to_timestamp(COALESCE(p.paid_at,p.created_at)/1000.0) AT TIME ZONE 'Asia/Riyadh')::date <= ${asOf}::date
         GROUP BY p.invoice_id
       ), base AS (
         SELECT i.id AS invoice_id, i.invoicenumber AS invoice_number, i.customerid AS customer_id,

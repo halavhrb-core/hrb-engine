@@ -10,12 +10,12 @@ export default function Farms() {
   const [fieldName, setFieldName] = useState("");
   const [region, setRegion] = useState("");
   const [area, setArea] = useState("");
-  const [irrigation, setIrrigation] = useState("");
+  const [irrigation, setIrrigation] = useState<"" | "PIVOT" | "DRIP" | "FLOOD" | "OTHER">("");
 
   const [cycleCode, setCycleCode] = useState("");
   const [fieldId, setFieldId] = useState("");
   const [cropType, setCropType] = useState("");
-  const [cultivationMode, setCultivationMode] = useState("");
+  const [cultivationMode, setCultivationMode] = useState<"CONTINUOUS" | "SEASONAL">("SEASONAL");
   const [plantedAt, setPlantedAt] = useState("");
   const [expectedHarvestAt, setExpectedHarvestAt] = useState("");
 
@@ -34,7 +34,7 @@ export default function Farms() {
     async onSuccess() {
       setCycleCode("");
       setCropType("");
-      setCultivationMode("");
+      setCultivationMode("SEASONAL");
       setPlantedAt("");
       setExpectedHarvestAt("");
       await Promise.all([
@@ -65,8 +65,7 @@ export default function Farms() {
               className="min-h-11 rounded-lg border bg-background px-3" />
             <input type="number" min="0" step="0.001" value={area} onChange={(e) => setArea(e.target.value)}
               placeholder="المساحة بالهكتار" className="min-h-11 rounded-lg border bg-background px-3" />
-            <input value={irrigation} onChange={(e) => setIrrigation(e.target.value)} placeholder="نوع الري"
-              className="min-h-11 rounded-lg border bg-background px-3 sm:col-span-2" />
+            <select aria-label="نوع الري" value={irrigation} onChange={(e) => setIrrigation(e.target.value as typeof irrigation)} className="min-h-11 rounded-lg border bg-background px-3 sm:col-span-2"><option value="">اختر نوع الري</option><option value="PIVOT">محوري</option><option value="DRIP">تنقيط</option><option value="FLOOD">غمر</option><option value="OTHER">أخرى</option></select>
           </div>
           <button
             type="button"
@@ -76,7 +75,7 @@ export default function Farms() {
               name: fieldName.trim(),
               region: region.trim() || undefined,
               areaHectares: area ? Number(area) : undefined,
-              irrigationType: irrigation.trim() || undefined,
+              irrigationType: irrigation || undefined,
             })}
             className="min-h-11 rounded-lg bg-primary px-4 font-bold text-primary-foreground disabled:opacity-50"
           >
@@ -99,8 +98,7 @@ export default function Farms() {
             </select>
             <input value={cropType} onChange={(e) => setCropType(e.target.value)} placeholder="نوع المحصول"
               className="min-h-11 rounded-lg border bg-background px-3" />
-            <input value={cultivationMode} onChange={(e) => setCultivationMode(e.target.value)} placeholder="طريقة الزراعة"
-              className="min-h-11 rounded-lg border bg-background px-3" />
+            <select aria-label="طريقة الزراعة" value={cultivationMode} onChange={(e) => setCultivationMode(e.target.value as typeof cultivationMode)} className="min-h-11 rounded-lg border bg-background px-3"><option value="SEASONAL">موسمية</option><option value="CONTINUOUS">مستمرة</option></select>
             <input type="date" value={plantedAt} onChange={(e) => setPlantedAt(e.target.value)}
               className="min-h-11 rounded-lg border bg-background px-3" />
             <input type="date" value={expectedHarvestAt} onChange={(e) => setExpectedHarvestAt(e.target.value)}
@@ -113,7 +111,7 @@ export default function Farms() {
               code: cycleCode.trim(),
               fieldId: Number(fieldId),
               cropType: cropType.trim(),
-              cultivationMode: cultivationMode.trim(),
+              cultivationMode,
               plantedAt: plantedAt || undefined,
               expectedHarvestAt: expectedHarvestAt || undefined,
             })}

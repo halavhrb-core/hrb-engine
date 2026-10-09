@@ -146,7 +146,7 @@ export const inventoryRouter = router({
     WHERE i.tenant_id=${ctx.tenantId} AND i.is_active=true AND i.quantity>0
     GROUP BY i.id,i.sku,i.name,i.quantity,i.unit_cost,i.sell_price,w.name,i.created_at
     HAVING COALESCE(MAX(m.created_at), i.created_at) <= now() - (${input.inactiveDays}::int * interval '1 day')
-    ORDER BY inactive_days DESC, inventory_value::numeric DESC
+    ORDER BY inactive_days DESC, (i.quantity * i.unit_cost) DESC
     LIMIT ${input.limit}
   `)),
 
@@ -227,15 +227,15 @@ export const inventoryRouter = router({
 
   grocerySummary: inventoryProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count,count(*) FILTER(WHERE expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)::int AS expiring_count FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
 
-  moveStock: inventoryProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
+  moveStock: inventoryProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), expectedQuantity:z.number().nonnegative().optional(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
     const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"DATABASE_UNAVAILABLE"});
     return db.transaction(async tx=>{
       const movementDelta=delta(input.type,input.quantity);
       const updated = input.sector === "inventory"
-        ? await tx.execute(sql`UPDATE inventory_items SET quantity=quantity+${movementDelta}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
+        ? await tx.execute(sql`UPDATE inventory_items SET quantity=quantity+${movementDelta}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
         : input.sector === "spare_parts"
-          ? await tx.execute(sql`UPDATE spare_parts SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
-          : await tx.execute(sql`UPDATE grocery_items SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`);
+          ? await tx.execute(sql`UPDATE spare_parts SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
+          : await tx.execute(sql`UPDATE grocery_items SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`);
       if(updated.rows.length!==1){
         const existing = input.sector === "inventory"
           ? await tx.execute(sql`SELECT 1 FROM inventory_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
@@ -243,6 +243,7 @@ export const inventoryRouter = router({
             ? await tx.execute(sql`SELECT 1 FROM spare_parts WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
             : await tx.execute(sql`SELECT 1 FROM grocery_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
         if(existing.rows.length!==1) throw new TRPCError({code:"NOT_FOUND",message:"ITEM_NOT_FOUND"});
+        if(input.expectedQuantity !== undefined) throw new TRPCError({code:"CONFLICT",message:"STOCK_CHANGED_REFRESH_COUNT"});
         throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
       }
       const before=Number(updated.rows[0].quantity_before??0); const after=Number(updated.rows[0].quantity_after??0);

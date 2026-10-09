@@ -12,8 +12,8 @@ export default function Tracking() {
   }, [tripId, trips.data]);
 
   const tracking = trpc.trips.getTracking.useQuery(
-    { tripId: Number(tripId || 0) },
-    { enabled: Number(tripId) > 0, retry: 1 },
+    { tripId: Number(tripId || 0), limit: 200 },
+    { enabled: Number(tripId) > 0, retry: 1, refetchInterval: 15000, refetchIntervalInBackground: false },
   );
 
   const points = tracking.data ?? [];
@@ -28,7 +28,7 @@ export default function Tracking() {
       <header>
         <h1 className="text-2xl font-bold">التتبع المباشر</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          يعرض نقاط الموقع المسجلة فعليًا للرحلة. الخريطة المرئية تظهر بعد تفعيل خدمة الخرائط، أما سجل المواقع نفسه فهو متصل بالخادم الآن.
+          يعرض أحدث 200 نقطة مسجلة للرحلة، ويحدّثها كل 15 ثانية أثناء فتح الصفحة. الخريطة المرئية تظهر بعد تفعيل خدمة الخرائط، أما سجل المواقع نفسه فهو متصل بالخادم الآن.
         </p>
       </header>
 

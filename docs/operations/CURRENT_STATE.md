@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-09 merchant report deployed; page review candidate
+
+Report release 3f3665ed6 verified in production after 1121 PostgreSQL-backed tests. Existing PR65 page package now includes review repairs; fresh CI and publication pending. Fourteen placeholders remain, not verified ten. See checkpoints/2026-10-09-merchant-page-review.md. Historical entries follow.
+
 # Latest checkpoint: 2026-10-09 merchant business room candidate
 
 Existing tenant advisor now has a dated, permission-scoped five-axis read-only report. Posted-ledger result is provisional, not operating profit/cash. 19 focused tests and TypeScript PASS; 969 non-DB tests PASS with 152 explicit DB skips. Full release gates pending. Five independent gates, financial close, knowledge and forecasts remain unimplemented. Existing easy-pages candidate is unmerged and retains 14 placeholders, not verified ten. See checkpoints/2026-10-09-business-room.md. Historical records follow.

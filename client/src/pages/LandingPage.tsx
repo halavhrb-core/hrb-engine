@@ -24,17 +24,17 @@ type Props = { onEnter?: () => void };
 const VALUE_CARDS = [
   {
     title: "أتمتة الأعمال",
-    description: "حوّل المهام المتكررة والتنبيهات والمتابعات إلى تدفقات عمل مترابطة مع صلاحيات وسجل تدقيق.",
+    description: "نُنظّم المتابعة ونؤتمت المهام المتكررة، لتمنح وقتك لما يستحق.",
     icon: Workflow,
   },
   {
     title: "تشغيل وقرارات",
-    description: "تابع المبيعات والمخزون والتصنيع والموارد من بيانات تشغيلية موحدة تساعد الإدارة على اتخاذ القرار.",
+    description: "رؤية أوضح للمبيعات والمخزون والموارد، وقرارات تستند إلى أعمالك.",
     icon: BarChart3,
   },
   {
-    title: "ربط العالم الميداني",
-    description: "جهّز الكاميرات والأجهزة والتتبع والخدمات الخارجية للعمل من داخل HRB بحسب موصلات المنشأة المفعلة.",
+    title: "أعمالك في مكان واحد",
+    description: "اجمع متابعة أعمالك وخدماتك في مساحة واحدة تناسب احتياج منشأتك.",
     icon: Link2,
   },
 ] as const;
@@ -42,7 +42,7 @@ const VALUE_CARDS = [
 const WHY_HRB = [
   {
     title: "للمصانع",
-    description: "إنتاج ودفعات ومخزون ومواد خام وعمالة، مع مسارات لربط المراقبة والأحداث التشغيلية.",
+    description: "تنظيم الإنتاج والمواد والمخزون، ومتابعة العمل من الطلب إلى التسليم.",
   },
   {
     title: "للمؤسسات والتجزئة",
@@ -50,11 +50,11 @@ const WHY_HRB = [
   },
   {
     title: "للمزارع",
-    description: "تشغيل المواقع والموارد والمخزون والمهمات الميدانية مع قابلية إضافة أجهزة الاستشعار والتتبع.",
+    description: "تنظيم الموارد والمخزون والمهام الميدانية لتبقى أعمال المزرعة تحت المتابعة.",
   },
   {
     title: "للعمليات المتحركة",
-    description: "أسطول ورحلات ومهام ومواقع وتكاملات لوجستية قابلة للتفعيل حسب احتياج المنشأة.",
+    description: "تنظيم الرحلات والمهام ومتابعة حركة العمل بحسب احتياج المنشأة.",
   },
 ] as const;
 
@@ -62,9 +62,9 @@ const SERVICE_AREAS = [
   { title: "المصانع والتصنيع", description: "إدارة المنتجات والدفعات والمواد الخام والمخزون ومتابعة التنفيذ.", icon: Factory, workspacePath: "/sectors/manufacturing" },
   { title: "المؤسسات والتجزئة", description: "مبيعات ونقاط بيع ومشتريات وفروع ومخزون وصلاحيات تشغيل.", icon: Store, workspacePath: "/retail" },
   { title: "المزارع", description: "تنظيم المواقع والموارد والعمليات الميدانية من لوحة موحدة.", icon: Sprout, workspacePath: "/sectors/agriculture" },
-  { title: "الكاميرات والمراقبة", description: "مسارات ربط للبث والأحداث والتحليلات والتنبيهات عند تفعيل موصل المنشأة.", icon: Camera, workspacePath: "/monitoring/cameras" },
-  { title: "الأسطول والتتبع", description: "رحلات ومركبات ومهام ومواقع وتكاملات GPS بحسب مزود المؤسسة.", icon: Truck, workspacePath: "/logistics/tracking" },
-  { title: "الأتمتة والتكامل", description: "تدفقات n8n وواجهات APIs وأحداث تشغيلية تربط الخدمات دون تكرار العمل اليدوي.", icon: Workflow, workspacePath: "/automation-center" },
+  { title: "الكاميرات والمراقبة", description: "متابعة مواقع العمل والتنبيهات عبر خدمات المراقبة المتاحة لمنشأتك.", icon: Camera, workspacePath: "/monitoring/cameras" },
+  { title: "الأسطول والتتبع", description: "تنظيم الرحلات والمركبات ومتابعة المهام عبر خدمات منشأتك المتاحة.", icon: Truck, workspacePath: "/logistics/tracking" },
+  { title: "الأتمتة والتكامل", description: "نربط خطوات العمل ونؤتمت المتابعة لتقل المهام المتكررة.", icon: Workflow, workspacePath: "/automation-center" },
 ] as const;
 
 const START_STEPS = [
@@ -188,15 +188,13 @@ export default function LandingPage({ onEnter }: Props) {
               </div>
 
               <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">
-                من إدارة المهام
+                نخفّف عبء الإدارة.
                 <br />
-                إلى قيادة أعمالك
-                <br />
-                في منصة واحدة.
+                <span className="text-blue-200">ونضاعف قيمة العمل.</span>
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                نظام ERP / SaaS متعدد المؤسسات للمصانع والمؤسسات والمزارع؛ يجمع التشغيل والمخزون والمبيعات والأتمتة والتكاملات الميدانية في تجربة واحدة.
+                نُنظّم أعمالك، ونؤتمت مهامك، ونجمع متابعتك في مكان واحد. إدارة أبسط، رؤية أوضح، ومساحة أكبر للنمو.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -219,7 +217,7 @@ export default function LandingPage({ onEnter }: Props) {
               </div>
 
               <p className="mt-4 text-xs leading-6 text-slate-300">
-                تبدأ بما تحتاجه منشأتك الآن، ثم تُفعّل التكاملات المتقدمة مثل الكاميرات والتتبع والخدمات الخارجية عندما تصبح جاهزة للربط.
+                أقل انشغالًا بالتفاصيل. أكثر تركيزًا على أعمالك.
               </p>
             </div>
 
@@ -238,16 +236,16 @@ export default function LandingPage({ onEnter }: Props) {
                 <p className="mt-3 text-[10px] leading-5 text-slate-500">تصوّر بصري للوحة الإدارة، وليس بيانات تشغيلية أو إحصاءات فعلية.</p>
               </div>
               <p className="text-xs font-bold text-blue-200">تعرف على HRB</p>
-              <h2 className="mt-2 text-2xl font-black text-white">من التشغيل اليومي إلى الأتمتة والذكاء</h2>
+              <h2 className="mt-2 text-2xl font-black text-white">إدارة أخف. أثر أكبر.</h2>
               <p className="mt-4 text-sm leading-7 text-slate-300">
-                صُممت HRB لتربط البيانات التشغيلية بالموارد والتكاملات والأحداث الفعلية، مع فصل كامل بين بيانات المؤسسات وصلاحيات مستخدميها.
+                كل ما يهم أعمالك في رؤية واضحة؛ ترتّب الأولويات وتتابع الإنجاز وتعرف خطوتك التالية.
               </p>
 
               <div className="mt-6 space-y-3">
                 {[
-                  "المخزون والمبيعات والتصنيع والموارد في سياق تشغيلي واحد",
-                  "أتمتة وتنبيهات ووكلاء ذكاء اصطناعي ضمن صلاحيات المؤسسة",
-                  "قابلية ربط الكاميرات وGPS والخدمات الخارجية من مركز التكاملات",
+                  "متابعة المبيعات والمخزون والموارد من مكان واحد",
+                  "تنظيم المهام والمتابعة اليومية لفريقك",
+                  "خدمات تختارها حسب احتياج أعمالك",
                 ].map(item => (
                   <div key={item} className="flex items-start gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
                     <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-blue-300" />
@@ -261,10 +259,10 @@ export default function LandingPage({ onEnter }: Props) {
 
         <section className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold text-primary">منصة تشغيل وليست مجرد واجهات</p>
-            <h2 className="mt-2 text-3xl font-black">بياناتك وعملياتك وتكاملاتك تعمل في مسار واحد</h2>
+            <p className="text-xs font-bold text-primary">وقتك للأعمال التي تصنع الفرق</p>
+            <h2 className="mt-2 text-3xl font-black">نُنظّم. نؤتمت. ونقرّب لك النتائج.</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              الهدف أن تتحول البيانات إلى تنفيذ: تنبيه، مهمة، قرار شراء، متابعة إنتاج أو إجراء تشغيلي قابل للتدقيق.
+              من متابعة الطلبات إلى تنظيم المهام، اجعل يوم عملك أوضح وأسهل.
             </p>
           </div>
 
@@ -288,7 +286,7 @@ export default function LandingPage({ onEnter }: Props) {
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
             <div className="max-w-2xl">
               <p className="text-xs font-bold text-primary">مصممة لطبيعة عملك</p>
-              <h2 className="mt-2 text-3xl font-black">قدرات مختلفة لكل قطاع، ونواة تشغيل واحدة</h2>
+              <h2 className="mt-2 text-3xl font-black">إدارة تناسب طبيعة أعمالك</h2>
               <p className="mt-3 text-sm leading-7 text-muted-foreground">
                 يختلف ما يحتاجه المصنع عن المتجر أو المزرعة أو الأسطول، لذلك تُرتب الوظائف بحسب نشاط المؤسسة وصلاحياتها.
               </p>
@@ -315,9 +313,9 @@ export default function LandingPage({ onEnter }: Props) {
         <section id="services" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6">
           <div className="max-w-2xl">
             <p className="text-xs font-bold text-primary">قدرات HRB</p>
-            <h2 className="mt-2 text-3xl font-black">تشغيل داخلي وتكامل ميداني في منصة واحدة</h2>
+            <h2 className="mt-2 text-3xl font-black">خدمات تخدم يومك وتدعم نموك</h2>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">
-              تُفعّل كل قدرة بحسب نشاط المؤسسة وجاهزية موصلها، مع بقاء البيانات والصلاحيات معزولة لكل مستأجر.
+              ابدأ بالخدمات المتاحة التي تحتاجها منشأتك، وتابع أعمالك من مكان واحد.
             </p>
           </div>
 
@@ -352,9 +350,9 @@ export default function LandingPage({ onEnter }: Props) {
                   <ShieldCheck className="size-4" />
                   الثقة والأمان
                 </div>
-                <h2 className="mt-4 text-3xl font-black">التجربة العامة منفصلة عن بيانات وتشغيل المؤسسة</h2>
+                <h2 className="mt-4 text-3xl font-black">بياناتك بخصوصية. وفريقك بصلاحيات واضحة.</h2>
                 <p className="mt-4 text-sm leading-7 text-slate-300">
-                  HRB لا تعتمد على إخفاء الروابط فقط؛ واجهة العميل نفسها تُبنى وفق حالة الحساب والصلاحيات والنشاط، وتفشل مغلقة عند تعذر التحقق.
+                  تحكّم بمن يطّلع ومن يراجع ومن يعتمد، واحتفظ بمتابعة واضحة لأعمال مؤسستك.
                 </p>
               </div>
 
@@ -373,10 +371,10 @@ export default function LandingPage({ onEnter }: Props) {
 
         <section id="start" className="mx-auto max-w-6xl scroll-mt-24 px-5 py-20 sm:px-6">
           <div className="text-center">
-            <p className="text-xs font-bold text-primary">كيف تعمل المنصة؟</p>
-            <h2 className="mt-2 text-3xl font-black">من التعرف على HRB إلى مساحة عمل مؤسستك</h2>
+            <p className="text-xs font-bold text-primary">بداية بسيطة</p>
+            <h2 className="mt-2 text-3xl font-black">أعمالك تبدأ بخطوة</h2>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-              الزائر لا يحتاج أن يفهم البنية الداخلية. يبدأ بحساب، ثم تتدرج التجربة معه خطوة بخطوة.
+              أنشئ حسابك، عرّفنا بأعمالك، وابدأ بالخدمات المناسبة لك.
             </p>
           </div>
 
@@ -394,9 +392,9 @@ export default function LandingPage({ onEnter }: Props) {
         <section className="px-5 pb-20 sm:px-6">
           <div className="mx-auto max-w-6xl rounded-[2rem] bg-primary px-6 py-10 text-center text-primary-foreground sm:px-10 sm:py-14">
             <p className="text-sm font-bold opacity-80">ابدأ مع HRB</p>
-            <h2 className="mt-2 text-3xl font-black">تعرّفت على المنصة. الآن ابدأ بتسجيل مؤسستك.</h2>
+            <h2 className="mt-2 text-3xl font-black">امنح أعمالك مساحة أكبر للنمو.</h2>
             <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 opacity-80">
-              لا تحتاج لاختيار قطاع أو قالب. إنشاء الحساب ووصف عمل المؤسسة هما بداية تجهيز تجربتها داخل HRB.
+              ابدأ مع HRB لتجربة إدارة أبسط، ومتابعة أوضح، ووقت أكثر لأعمالك.
             </p>
             <div className="mt-6 flex flex-wrap justify-center gap-3">
               <button

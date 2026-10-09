@@ -1,18 +1,20 @@
 import { Bot, Brain, CreditCard, Database, Shield, ShieldCheck } from "lucide-react";
-import { Link } from "wouter";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { Link } from "react-router-dom";
+import { trpc } from "@/lib/trpc";
 
 export default function OwnerQuickAccess() {
-  const { user, loading } = useAuth();
-  const role = String((user as { role?: string } | null)?.role ?? "");
-  if (loading || !user || !["admin", "owner"].includes(role)) return null;
+  // A tenant administrator may have role "admin", but is never a platform owner.
+  // The server-issued ownership capability, not a local role string, controls visibility.
+  const scope = trpc.modules.current.useQuery(undefined, { retry: 1 });
+  if (scope.data?.access.shell !== "PLATFORM_OWNER"
+    || scope.data?.access.isPlatformOwner !== true) return null;
 
   const links = [
     { href: "/admin/platform", label: "بوابة المالك", icon: Shield },
     { href: "/admin/agent-console", label: "الوكلاء", icon: Brain },
-    { href: "/admin/sources", label: "المصادر", icon: Database },
-    { href: "/admin/capabilities", label: "القدرات", icon: Bot },
-    { href: "/subscription", label: "الاشتراك", icon: CreditCard },
+    { href: "/admin/source-manager", label: "المصادر", icon: Database },
+    { href: "/admin/readiness-overview", label: "الجاهزية", icon: Bot },
+    { href: "/admin/subscription-control", label: "الاشتراكات", icon: CreditCard },
     { href: "/privacy", label: "الخصوصية", icon: ShieldCheck },
   ];
 
@@ -23,7 +25,7 @@ export default function OwnerQuickAccess() {
       aria-label="وصول مالك HRB"
     >
       {links.map(item => (
-        <Link key={item.href} href={item.href}>
+        <Link key={item.href} to={item.href}>
           <span className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
             <item.icon className="h-4 w-4" />{item.label}
           </span>

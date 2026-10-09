@@ -60,8 +60,6 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     descriptionAr: "دخول مؤسسي وتفويض Microsoft Entra",
     connectionMode: "OAUTH",
     startUrl: "/api/auth/oauth/microsoft",
-    workspacePath: "/settings/microsoft-oauth",
-    workspaceLabelAr: "فتح إعداد Microsoft",
     prerequisiteAr: "يلزم اكتمال إعداد تطبيق Microsoft لدى HRB قبل التفويض.",
   },
   {
@@ -73,8 +71,6 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     descriptionAr: "خرائط وتوجيه ومسافات للمركبات والطلبات",
     connectionMode: "PROVIDER_PORTAL",
     startUrl: "https://console.cloud.google.com/google/maps-apis/credentials",
-    workspacePath: "/logistics/tracking",
-    workspaceLabelAr: "فتح التتبع والخرائط",
     prerequisiteAr: "يلزم مفتاح خادم مقيّد ومشروع Google مفوتر؛ لا يُنشأ المفتاح داخل المتصفح.",
   },
   {
@@ -161,8 +157,6 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     descriptionAr: "تتبّع مباشر للمركبات بعد اعتماد مزود أجهزة وتحقق حي لكل مستأجر",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
-    workspacePath: "/logistics/tracking",
-    workspaceLabelAr: "فتح التتبع",
     prerequisiteAr: "يتطلب مزود GPS متعاقدًا، بيانات خادمية محمية، وإيصال فحص موقّع؛ لا تظهر مواقع المركبات قبل ذلك.",
   },
   {
@@ -174,8 +168,6 @@ export const INTEGRATION_CATALOG: readonly IntegrationCatalogEntry[] = [
     descriptionAr: "إدارة حالة وثيقة مسؤولية الناقل وربط الحملات بعد اعتماد المزود",
     connectionMode: "SERVER_CONFIGURATION",
     startUrl: null,
-    workspacePath: "/insurance",
-    workspaceLabelAr: "فتح التأمين",
     prerequisiteAr: "يتطلب مزود تأمين متعاقدًا وبيانات وثيقة؛ لا تُفعّل تغطية تأمينية بالواجهة وحدها.",
   },
   {

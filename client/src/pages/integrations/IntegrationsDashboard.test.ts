@@ -64,6 +64,17 @@ describe("integration page scope and deep links", () => {
     expect(html).not.toContain("لم يبدأ الربط");
   });
 
+  it("opens the official Salla portal in both scopes without claiming a store connection", () => {
+    for (const catalogOnly of [true, false]) {
+      const html = render(catalogOnly, catalogOnly ? "/admin/integrations" : "/integrations");
+      expect(html).toContain('href="https://s.salla.sa/"');
+      expect(html).toContain("فتح سلة");
+      expect(html).toContain("إعداد الربط مع HRB");
+      expect(html).toContain(catalogOnly ? "دليل الإعداد" : "لم يبدأ الربط");
+      expect(html).not.toContain("تفويض متحقق");
+    }
+  });
+
   it("preserves tenant business destinations and server connection states", () => {
     const html = render(false, "/integrations");
     for (const path of [

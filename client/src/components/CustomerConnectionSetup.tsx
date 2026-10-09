@@ -164,6 +164,31 @@ function StandardConnectionSetup({
         </button>
       </div>
       <p className="text-sm leading-7 text-slate-600">{entry.prerequisiteAr}</p>
+      {entry.id === "salla" && (
+        <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
+          <a
+            href="https://s.salla.sa/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-xl bg-blue-700 px-4 py-3 font-bold text-white"
+          >
+            فتح لوحة متجر سلة
+          </a>
+          <p className="text-sm leading-7">
+            تفتح لوحة سلة الرسمية لإدارة متجرك الحالي. ربط الطلبات والمنتجات
+            مع HRB يحتاج تثبيت تطبيق HRB المعتمد وتفويض المتجر؛ فتح اللوحة
+            أو حفظ اسم المصدر لا يعني اكتمال الربط.
+          </p>
+          <a
+            href="https://docs.salla.dev/421118m0"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="block text-sm font-bold text-blue-700"
+          >
+            متطلبات تفويض متجر سلة
+          </a>
+        </div>
+      )}
       <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
         <li>حدد المصدر والغرض من الربط.</li>
         <li>

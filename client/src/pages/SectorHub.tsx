@@ -39,14 +39,14 @@ type SectorCard = {
 const SECTORS: readonly SectorCard[] = [
   { id: "logistics", label: "اللوجستيات", desc: "إدارة الأسطول والشحنات والسائقين والرحلات", icon: Truck, path: "/sectors/logistics", moduleCode: "logistics", permission: "fleet" },
   { id: "hr", label: "الموارد البشرية", desc: "الموظفون والرواتب والحضور والتوظيف", icon: Users, path: "/sectors/hr", moduleCode: "hr", permission: "hr" },
-  { id: "accounting", label: "المحاسبة والمالية", desc: "الدفاتر والقيود والفواتير والتقارير", icon: BarChart3, path: "/sectors/accounting", moduleCode: "accounting", permission: "accounting" },
+  { id: "accounting", label: "المحاسبة والمالية", desc: "الدفاتر والقيود والفواتير والتقارير", icon: BarChart3, path: "/accounting", moduleCode: "accounting", permission: "accounting" },
   { id: "retail", label: "التجزئة ونقاط البيع", desc: "المبيعات والمنتجات والفواتير والعملاء", icon: ShoppingCart, path: "/sectors/retail", moduleCode: "retail", permission: "retail" },
-  { id: "inventory", label: "المستودعات والمخزون", desc: "الأصناف والحركات والجرد والمشتريات", icon: Package, path: "/sectors/inventory", moduleCode: "inventory", permission: "inventory" },
-  { id: "projects", label: "المشاريع والمقاولات", desc: "الكميات والجداول والمطالبات والجودة", icon: Building2, path: "/sectors/projects", moduleCode: "construction", permission: "projects" },
-  { id: "crm", label: "إدارة العلاقات", desc: "العملاء والعروض والعقود والشكاوى", icon: FileText, path: "/sectors/crm", moduleCode: "crm", permission: "crm" },
+  { id: "inventory", label: "المستودعات والمخزون", desc: "الأصناف والحركات والجرد والمشتريات", icon: Package, path: "/inventory", moduleCode: "inventory", permission: "inventory" },
+  { id: "projects", label: "المشاريع والمقاولات", desc: "المشاريع والمهام والجدول الزمني", icon: Building2, path: "/projects", moduleCode: "construction", permission: "projects" },
+  { id: "crm", label: "إدارة العلاقات", desc: "العملاء والبيانات التشغيلية المتاحة", icon: FileText, path: "/crm", moduleCode: "crm", permission: "crm" },
   { id: "monitoring", label: "المراقبة والأمن", desc: "الكاميرات والحساسات والمراقبة التشغيلية", icon: Camera, path: "/sectors/monitoring", moduleCode: "monitoring", permission: "monitoring" },
   { id: "ai", label: "خدمات النمو الذكية", desc: "خدمات ذكاء اصطناعي مفعلة للمؤسسة وفق الحزمة", icon: Brain, path: "/sectors/ai", moduleCode: "ai_services", permission: "ai_services" },
-  { id: "integrations", label: "التكاملات", desc: "التكاملات التي فُعّلت لهذه المؤسسة فقط", icon: Zap, path: "/sectors/integrations", moduleCode: "integrations", permission: "integrations" },
+  { id: "integrations", label: "التكاملات", desc: "التكاملات التي فُعّلت لهذه المؤسسة فقط", icon: Zap, path: "/integrations", moduleCode: "integrations", permission: "integrations" },
   { id: "maintenance", label: "الصيانة والأصول", desc: "الصيانة والأصول وقطع الغيار المرتبطة بالنشاط", icon: Wrench, path: "/sectors/maintenance", moduleCode: "maintenance", permission: "inventory" },
 ];
 

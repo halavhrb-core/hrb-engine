@@ -1,0 +1,17 @@
+import sharp from 'sharp';
+import {execFileSync} from 'node:child_process';
+import {mkdtempSync,statSync,readFileSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import assert from 'node:assert/strict';
+const dir=mkdtempSync(join(tmpdir(),'hrb-media-synthetic-'));
+const image=join(dir,'image.webp');
+await sharp({create:{width:1200,height:800,channels:3,background:'#2463eb'}}).resize(600,400).webp().toFile(image);
+const meta=await sharp(image).metadata();
+assert.equal(meta.width,600);assert.equal(meta.height,400);assert.equal(meta.format,'webp');
+const video=join(dir,'video.mp4');
+execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-f','lavfi','-i','testsrc2=size=320x240:rate=10','-t','1','-c:v','libx264','-threads','1','-pix_fmt','yuv420p',video],{timeout:30000});
+assert.ok(statSync(video).size>1000);
+const probe=JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',video],{encoding:'utf8'}));
+assert.equal(probe.streams[0].width,320);assert.equal(probe.streams[0].height,240);
+console.log(JSON.stringify({status:'PASS',scope:'SYNTHETIC_ONLY',sharpVersion:sharp.versions.sharp,ffmpegVersion:execFileSync('ffmpeg',['-version'],{encoding:'utf8'}).split('\n')[0],image:{format:meta.format,width:meta.width,height:meta.height},video:{codec:probe.streams[0].codec_name,duration:probe.format.duration},customerData:0}));

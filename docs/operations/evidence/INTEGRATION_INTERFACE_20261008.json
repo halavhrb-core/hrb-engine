@@ -1,0 +1,23 @@
+{
+  "date": "2026-10-08",
+  "application_source_sha": "449acb5c72fa7191b68122f9e40bf42a6e9eb040",
+  "focused_tests": {
+    "suites": 5,
+    "passed": 35
+  },
+  "typescript_syntax": "PASS",
+  "canonical_ci": {
+    "id": 37715562905,
+    "result": "PASS",
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/37715562905"
+  },
+  "security_ci": "PASS",
+  "security_tenant_ci": "PASS",
+  "observed_active_release": "047060a58ef4d4bc13eef86af34a3c4937a04232",
+  "candidate_source_clean": true,
+  "production_changed": false,
+  "deployment": "AUTO_REVIEW_REJECTED",
+  "deployment_blocker": "Reviewer requires trusted explicit user approval for this concrete production mutation.",
+  "live_candidate_ui": "NOT_VERIFIED",
+  "external_integrations": "NOT_ACTIVATED"
+}

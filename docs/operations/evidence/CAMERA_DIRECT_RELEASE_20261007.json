@@ -1,0 +1,26 @@
+{
+  "TYPECHECK": "PASS",
+  "BUILD": "PASS",
+  "POSTGRES": "READY",
+  "DISPOSABLE_DATABASE_TESTS": "PASS",
+  "HRB_PLATFORM": "ACTIVE",
+  "HRB_FRONTEND": "ACTIVE",
+  "DEPLOY_RESULT": "PASS",
+  "VERIFIED_SHA": "debb7dc215221fe83a7f406fba62c6fbccf272e7",
+  "PUBLIC_HTTP": "200",
+  "PUBLIC_LOGIN_HTTP": "200",
+  "PUBLIC_BUNDLE_MATCH": "YES",
+  "ISOLATION_HTTP": "401",
+  "BACKUP": "predeploy-cutover-20261007T080452Z-debb7dc215221fe83a7f406fba62c6fbccf272e7.dump",
+  "VERIFIED_AT": "2026-10-07T08:09:36+00:00",
+  "full_tests": {
+    "passed": 1053,
+    "failed": 0,
+    "skipped": 0
+  },
+  "public_authorization_chunk": "HTTP200_EXACT_HASH",
+  "camera_setup_saves": "REJECTED_BEFORE_WRITE",
+  "actual_hik_connect_authorization": "NOT_IMPLEMENTED",
+  "live_video_inside_hrb": "UNVERIFIED",
+  "n8n_provider_inventory": "BLOCKED_CONNECTOR_INTERNAL_ERROR"
+}

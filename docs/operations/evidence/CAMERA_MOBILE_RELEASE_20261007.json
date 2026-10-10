@@ -1,0 +1,30 @@
+{
+  "TYPECHECK": "PASS",
+  "BUILD": "PASS",
+  "POSTGRES": "READY",
+  "DISPOSABLE_DATABASE_TESTS": "PASS",
+  "FULL_TEST_DURATION_MS": "246007",
+  "HRB_PLATFORM": "ACTIVE",
+  "HRB_FRONTEND": "ACTIVE",
+  "ROUTE_SMOKE_COUNT": "24",
+  "DEPLOY_RESULT": "PASS",
+  "VERIFIED_SHA": "f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a",
+  "PUBLIC_HTTP": "200",
+  "PUBLIC_LOGIN_HTTP": "200",
+  "PUBLIC_BUNDLE_MATCH": "YES",
+  "ISOLATION_HTTP": "401",
+  "ROLLBACK_GUARD": "APP_ONLY",
+  "BACKUP": "predeploy-cutover-20261007T074736Z-f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a.dump",
+  "VERIFIED_AT": "2026-10-07T07:52:18+00:00",
+  "full_tests": {
+    "passed": 1052,
+    "skipped": 0,
+    "failed": 0
+  },
+  "camera_chunk_public_http": 200,
+  "camera_chunk_public_match": "PASS",
+  "public_camera_route_http": 200,
+  "public_setup_route_http": 200,
+  "provider_live_stream": "UNVERIFIED",
+  "signed_in_mobile_interaction": "UNVERIFIED"
+}

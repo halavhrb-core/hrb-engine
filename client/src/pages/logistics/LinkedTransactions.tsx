@@ -1,6 +1,6 @@
 /**
- * LinkedTransactions — واجهة الحركات المرتبطة بين اللوجستيات والمحاسبة
- * ميزة جديدة: تعرض كل عملية صرف قطع غيار مع القيد المحاسبي المرتبط بها
+ * LinkedTransactions — سجل حركات قطع الغيار المعزول للمؤسسة
+ * يعرض حركات المخزون المثبتة فقط؛ لا يدّعي وجود قيد محاسبي تلقائي
  */
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
@@ -9,20 +9,20 @@ import { HRBSectorShell, HRBLoadingState, HRBEmptyState } from "@/components/HRB
 
 export default function LinkedTransactions() {
   const [dateFilter, setDateFilter] = useState("");
-  const { data, isLoading, isError, refetch, isFetching } = trpc.logisticsAccounting.getLinkedTransactions.useQuery(
+  const { data, isLoading, isError, refetch, isFetching } = trpc.inventory.listSparePartMovements.useQuery(
     { limit: 50, offset: 0 },
     { refetchInterval: 30000 }
   );
 
   const movements = (data?.movements ?? []) as any[];
   const filtered = dateFilter
-    ? movements.filter((m: any) => m.createdAt?.startsWith(dateFilter))
+    ? movements.filter((m: any) => { const value = Number(m.createdAt); return Number.isFinite(value) && new Date(value).toISOString().slice(0, 10) === dateFilter; })
     : movements;
 
   return (
     <HRBSectorShell
-      title="الحركات المرتبطة"
-      subtitle="اللوجستيات ↔ المحاسبة"
+      title="حركات قطع الغيار"
+      subtitle="سجل المخزون التشغيلي"
       backHref="/sectors/logistics"
       backLabel="اللوجستيات"
       headerActions={
@@ -82,7 +82,7 @@ export default function LinkedTransactions() {
           <HRBEmptyState
             icon="🔗"
             title="لا توجد حركات مرتبطة"
-            description="ستظهر الحركات هنا عند صرف قطع غيار من المخزون — يتم إنشاء القيد المحاسبي تلقائياً"
+            description="ستظهر هنا حركات قطع الغيار المثبتة في مخزون المؤسسة الحالية"
           />
         )}
         {filtered.map((m: any) => (

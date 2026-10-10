@@ -43,63 +43,322 @@
       "id": "owner-platform-state",
       "path": "docs/operations/OWNER_PLATFORM_STATE.md",
       "type": "CANONICAL_RUNTIME_EVIDENCE",
-      "tags": ["operations", "runtime", "deployment", "privacy", "maps", "ai", "integration", "credentials", "onboarding", "security"],
+      "tags": [
+        "operations",
+        "runtime",
+        "deployment",
+        "privacy",
+        "maps",
+        "ai",
+        "integration",
+        "credentials",
+        "onboarding",
+        "security"
+      ],
       "owner": "HRB"
     },
     {
       "id": "agents-rules",
       "path": "AGENTS.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["operations", "repository", "governance"],
+      "tags": [
+        "operations",
+        "repository",
+        "governance"
+      ],
       "owner": "HRB"
     },
     {
       "id": "current-state-history",
       "path": "docs/operations/CURRENT_STATE.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["history"],
+      "tags": [
+        "history"
+      ],
       "owner": "HRB"
     },
     {
       "id": "operating-source",
       "path": "docs/operations/HRB_OPERATING_SOURCE.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["operations", "repository", "deployment"],
+      "tags": [
+        "operations",
+        "repository",
+        "deployment"
+      ],
       "owner": "HRB"
     },
     {
       "id": "task-ledger-history",
       "path": "docs/operations/TASK_LEDGER.json",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["history", "evidence"],
+      "tags": [
+        "history",
+        "evidence",
+        "mission-coordinator"
+      ],
       "owner": "HRB"
     },
     {
       "id": "domains",
       "path": "config/domains.yaml",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["operations", "repository", "domain"],
+      "tags": [
+        "operations",
+        "repository",
+        "domain"
+      ],
       "owner": "HRB"
     },
     {
       "id": "saudi-real-data-gate",
       "path": "docs/compliance/SAUDI_REAL_DATA_GO_LIVE_GATE.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["compliance", "privacy", "security", "real-data-gate"],
+      "tags": [
+        "compliance",
+        "privacy",
+        "security",
+        "real-data-gate"
+      ],
       "owner": "HRB"
     },
     {
       "id": "accounting-integration",
       "path": "docs/integrations/ACCOUNTING_INTEGRATION_CONTRACT.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["accounting", "integration", "canonical-data"],
+      "tags": [
+        "accounting",
+        "integration",
+        "canonical-data"
+      ],
       "owner": "HRB"
     },
     {
       "id": "intelligence-layer",
       "path": "docs/architecture/HRB_INTELLIGENCE_LAYER.md",
       "type": "CANONICAL_REPOSITORY_SOURCE",
-      "tags": ["canonical-data", "integration", "ai", "operations"],
+      "tags": [
+        "canonical-data",
+        "integration",
+        "ai",
+        "operations"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-9",
+      "path": "client/src/pages/Dashboard.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-homepage"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-10",
+      "path": "client/src/pages/admin/AdminDashboard.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-homepage"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-11",
+      "path": "client/src/index.css",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-homepage"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-12",
+      "path": "client/src/pages/monitoring/Cameras.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-cameras"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-13",
+      "path": "server/routers/siteOperations.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-cameras"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-14",
+      "path": "server/routers/retailVisualControl.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-cameras"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-15",
+      "path": "client/src/pages/SmartCapturePage.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-16",
+      "path": "server/routers/smartCapture.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-17",
+      "path": "server/routers/smartCaptureSpatial.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-smart-capture"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-18",
+      "path": "server/routers/inventory.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-inventory"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-19",
+      "path": "server/routers/retailPurchaseWorkflow.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-inventory"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-20",
+      "path": "client/src/pages/inventory/InventoryItems.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-inventory"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-21",
+      "path": "server/routers/ownerMaintenance.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-preventive-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-22",
+      "path": "client/src/pages/sectors/MaintenanceSector.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-preventive-maintenance"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-23",
+      "path": "server/routers/hr.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-hr"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-24",
+      "path": "client/src/pages/hr/Payroll.tsx",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-hr"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-25",
+      "path": "server/_core/aiProviderAdapter.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-ai-automation"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-26",
+      "path": "server/routers/tenantAdvisor.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-ai-automation"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-27",
+      "path": "server/routers/ownerExecutionBridge.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-ai-automation"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-28",
+      "path": "server/auth/rbac.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-quality-review"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-29",
+      "path": "server/_core/privacyGate.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-quality-review"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-30",
+      "path": "server/services/operationsSnapshot.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-quality-review"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-31",
+      "path": "server/routers/aiOrchestrator.ts",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-coordinator"
+      ],
+      "owner": "HRB"
+    },
+    {
+      "id": "mission-source-32",
+      "path": "config/source-bound-agents.json",
+      "type": "CANONICAL_REPOSITORY_SOURCE",
+      "tags": [
+        "mission-coordinator"
+      ],
       "owner": "HRB"
     }
   ]

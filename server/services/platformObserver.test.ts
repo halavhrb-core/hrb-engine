@@ -18,3 +18,35 @@ describe("platform observer", () => {
     expect(report.integration).toMatchObject({ ui: true, api: true, database: true, tests: true, postgresql_clean: false });
   });
 });
+
+
+describe("platform observer signal precision", () => {
+  it("ignores UI placeholder attributes and prose-only MySQL history", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "hrb-observer-")); created.push(root);
+    for (const d of ["client/src", "server", "drizzle", "docs/operations", "config"]) fs.mkdirSync(path.join(root, d), { recursive: true });
+    fs.writeFileSync(path.join(root, "client/src/Form.tsx"), '<input placeholder="اسم العميل" />');
+    fs.writeFileSync(path.join(root, "server/service.ts"), "// migrated from MySQL; PostgreSQL is authoritative");
+    fs.writeFileSync(path.join(root, "drizzle/schema.ts"), "export const schema = 'postgresql';");
+    const report = inspectPlatform("all", root);
+    expect(report.counts.placeholders).toBe(0);
+    expect(report.integration.postgresql_clean).toBe(true);
+  });
+
+  it("keeps real operational placeholders visible", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "hrb-observer-")); created.push(root);
+    for (const d of ["client/src", "server", "drizzle"]) fs.mkdirSync(path.join(root, d), { recursive: true });
+    fs.writeFileSync(path.join(root, "client/src/FutureModule.tsx"), "export const FutureModule = () => <InDevelopment />;");
+    fs.writeFileSync(path.join(root, "server/api.ts"), "export const api = true;");
+    fs.writeFileSync(path.join(root, "drizzle/schema.ts"), "export const schema = true;");
+    const report = inspectPlatform("all", root);
+    expect(report.placeholder_files).toContain("client/src/FutureModule.tsx");
+  });
+
+  it("does not call an honest failed connection check misleading success", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "hrb-observer-")); created.push(root);
+    for (const d of ["client/src", "server", "drizzle"]) fs.mkdirSync(path.join(root, d), { recursive: true });
+    fs.writeFileSync(path.join(root, "server/provider.ts"), 'export const provider = { testConnection: procedure.mutation(async () => { const message = "لم يُنفذ طلب خارجي"; return { success: false, status: "DEGRADED", message }; }), usage: true };');
+    const report = inspectPlatform("all", root);
+    expect(report.misleading_success_files).toEqual([]);
+  });
+});

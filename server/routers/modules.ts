@@ -1,5 +1,6 @@
+import { platformOwnerContentDestination } from "../../shared/platform-owner-routes";
 import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
 import {
   ENTERPRISE_MODULE_CATALOG,
@@ -12,6 +13,8 @@ import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 import { checkRouteAccess, getModuleForRoute, getUserPermissions } from "../auth/rbac";
 import { platformOwnerProcedure, protectedProcedure, router } from "../_core/trpc";
+import { tenantActivity } from "../auth/tenantActivity";
+import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
@@ -158,12 +161,13 @@ export const modulesRouter = router({
     }
 
     if (isPlatformOwnerIdentity({ id: ctx.user.id, role: ctx.user.role })) {
-      return platformOwnerConfiguration(ctx.user.role, ctx.user.id);
+      return { ...await platformOwnerConfiguration(ctx.user.role, ctx.user.id), activityTemplate: null, activityLabel: null };
     }
 
     const tenant = await findTenantForUser(db, ctx.user.tenantId);
     const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-    return publicTenantConfiguration(tenant, access);
+    const scope = await tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id));
+    return { ...publicTenantConfiguration(tenant, access), ...scope };
   }),
 
   /** Platform-owner view of tenant package status. No settings or secrets are exposed. */
@@ -174,9 +178,11 @@ export const modulesRouter = router({
     }
 
     const rows = await db.select().from(tenants);
-    return rows
-      .map(tenantSummary)
-      .sort((left, right) => left.name.localeCompare(right.name, "ar"));
+    const summaries = await Promise.all(rows.map(async tenant => {
+      const [scope, admission] = await Promise.all([tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id)), evaluateLegalDataAdmission(tenant.id)]);
+      return { ...tenantSummary(tenant), ...scope, dataAdmission: { allowed: admission.allowed, reasonCodes: admission.reasonCodes } };
+    }));
+    return summaries.sort((left, right) => left.name.localeCompare(right.name, "ar"));
   }),
 
   /**
@@ -239,7 +245,8 @@ export const modulesRouter = router({
 
       const tenant = await findTenantById(db, input.tenantId);
       const access = await accessForUser(ctx.user.role, ctx.user.tenantId, ctx.user.id, ctx.user.tenantRole);
-      return publicTenantConfiguration(tenant, access);
+      const scope = await tenantActivity(db, tenant.id, resolveEnabledModules(tenant.settings, tenant.id));
+    return { ...publicTenantConfiguration(tenant, access), ...scope };
     }),
 
   /** Server-authoritative permission check used by route guards. */
@@ -261,7 +268,8 @@ export const modulesRouter = router({
         ctx.user.id,
       );
 
-      return { allowed, module };
+      return { allowed, module, redirectTo: isPlatformOwnerIdentity(ctx.user)
+        ? platformOwnerContentDestination(input.route) : undefined };
     }),
 
   /**

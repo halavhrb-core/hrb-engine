@@ -1,4 +1,3 @@
-import HRBLayout from "@/components/HRBLayout";
 import { trpc } from "@/lib/trpc";
 import { AlertTriangle, CheckCircle2, Clock3, ExternalLink, FileCheck2, Loader2, ShieldAlert } from "lucide-react";
 
@@ -38,20 +37,20 @@ export default function ReadinessPage() {
 
   if (overview.isLoading) {
     return (
-      <HRBLayout>
+      
         <main className="min-h-[55vh] flex items-center justify-center" dir="rtl">
           <div className="flex items-center gap-3 text-muted-foreground" role="status">
             <Loader2 className="h-5 w-5 animate-spin" />
             جاري قراءة سجل التنفيذ والأدلة...
           </div>
         </main>
-      </HRBLayout>
+      
     );
   }
 
   if (overview.error || !overview.data) {
     return (
-      <HRBLayout>
+      
         <div className="hrb-card p-6" dir="rtl">
           <div className="flex items-center gap-3 text-red-400">
             <ShieldAlert className="h-5 w-5" />
@@ -61,7 +60,7 @@ export default function ReadinessPage() {
             لم تُعرض أي نسبة تقديرية. أعد المحاولة بعد استعادة مصدر TASK_LEDGER الموثق.
           </p>
         </div>
-      </HRBLayout>
+      
     );
   }
 
@@ -72,7 +71,7 @@ export default function ReadinessPage() {
   const withEvidence = tasks.filter(task => (task.evidence_links?.length ?? 0) > 0).length;
 
   return (
-    <HRBLayout>
+    
       <div className="space-y-6" dir="rtl">
         <header>
           <div className="flex items-center gap-2">
@@ -179,6 +178,6 @@ export default function ReadinessPage() {
           ))}
         </section>
       </div>
-    </HRBLayout>
+    
   );
 }

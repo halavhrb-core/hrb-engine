@@ -38,8 +38,8 @@ export default function LiveOperations() {
   const [events, setEvents] = useState<LiveEvent[]>([]);
 
   const { data: dashData, refetch } = trpc.dashboard.stats.useQuery(undefined, { refetchInterval: 15000 });
-  const { data: invValue } = trpc.logisticsAccounting.getInventoryValue.useQuery(undefined, { refetchInterval: 30000 });
-  const { data: movements } = trpc.logisticsAccounting.getLinkedTransactions.useQuery({ limit: 10, offset: 0 }, { refetchInterval: 15000 });
+  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, { refetchInterval: 30000 });
+  const { data: movements } = trpc.inventory.listSparePartMovements.useQuery({ limit: 10, offset: 0 }, { refetchInterval: 15000 });
 
   // Build live events from real data
   useEffect(() => {
@@ -117,7 +117,7 @@ export default function LiveOperations() {
             <DollarSign size={12} style={{ color: "oklch(0.65 0.15 75)" }} />
             <span className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>المخزون اللحظي</span>
           </div>
-          <p className="text-lg font-bold text-white">{invVal ? `${Number(invVal.totalValue || 0).toLocaleString()}` : "—"}</p>
+          <p className="text-lg font-bold text-white">{invVal ? `${Number(invVal.inventory_value || 0).toLocaleString()}` : "—"}</p>
         </div>
         <div className="rounded-2xl border p-3" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
           <div className="flex items-center gap-2 mb-1">

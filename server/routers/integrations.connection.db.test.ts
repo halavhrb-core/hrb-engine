@@ -41,7 +41,7 @@ d("integration connection requests — real PostgreSQL", () => {
   it("rejects a non-admin before it can start a provider hand-off", async () => {
     const { integrationsRouter } = await import("./integrations");
     const caller = integrationsRouter.createCaller(ctx("user", 9841) as never);
-    await expect(caller.beginConnection({ integrationId: "google_maps" })).rejects.toThrow(/مدير المؤسسة/);
+    await expect(caller.beginConnection({ integrationId: "google_maps" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("reports GPS and insurance as blocked before any provider verification", async () => {

@@ -1,3 +1,4 @@
+import { CONNECTION_METADATA_PATHS } from "../../shared/connection-setup";
 import { NOT_ADMIN_ERR_MSG, UNAUTHED_ERR_MSG } from "@shared/const";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { initTRPC, TRPCError } from "@trpc/server";
@@ -61,8 +62,6 @@ const OWNER_ONLY_LEGACY_RETAIL_CLOSURE_PATHS = new Set([
 const REAL_DATA_PATH_PREFIXES = [
   "employees.",
   "spareParts.",
-  "invoices.",
-  "projects.",
   "appModules.",
   "integrations.",
   "aiOrchestrator.",
@@ -107,6 +106,8 @@ export const TENANT_PROVEN_PATH_PREFIXES = [
   "apiKeys.",
   "hr.",
   "ilm.",
+  "invoices.",
+  "projects.",
   "dlq.",
   "sensitiveData.",
   "contracts.",
@@ -119,6 +120,8 @@ function assertLegacyBusinessRouteClosed(
   path: string,
   user: NonNullable<TrpcContext["user"]>,
 ): void {
+  // Only tenant-scoped setup/verification procedures are reopened; legacy keys/data routes stay closed.
+  if ((CONNECTION_METADATA_PATHS as readonly string[]).includes(path)) return;
   if (!REAL_DATA_PATH_PREFIXES.some((prefix) => path.startsWith(prefix))) return;
   resolveTenantId(user);
   throw new TRPCError({

@@ -1,0 +1,30 @@
+{
+  "name": "@hrb/ios-shell",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Native iOS shell for HRB. Contains no production secrets.",
+  "scripts": {
+    "verify:static": "node scripts/verify.mjs static",
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "ios:generate": "node scripts/generate-ios.mjs",
+    "verify:prepared": "node scripts/verify.mjs prepared"
+  },
+  "dependencies": {
+    "@capacitor/app": "8.1.2",
+    "@capacitor/camera": "8.2.5",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/ios": "8.5.2",
+    "@capacitor/network": "8.0.1",
+    "@capacitor/push-notifications": "8.1.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "8.5.2",
+    "esbuild": "0.25.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "npm@10.9.2"
+}

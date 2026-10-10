@@ -51,14 +51,14 @@ export const ENTERPRISE_MODULE_CATALOG: readonly EnterpriseModuleDefinition[] = 
   { id: "reports", labelAr: "التقارير", labelEn: "Reports", descriptionAr: "التقارير الموحدة والقابلة للتصدير", kind: "core" },
   { id: "settings", labelAr: "الإعدادات", labelEn: "Settings", descriptionAr: "إعدادات المؤسسة والمنصة", kind: "core" },
   { id: "admin", labelAr: "الحوكمة والإدارة", labelEn: "Administration", descriptionAr: "المستخدمون والأدوار وسجل التدقيق", kind: "core" },
-  { id: "logistics", labelAr: "الخدمات اللوجستية والأسطول", labelEn: "Logistics & Fleet", descriptionAr: "الشحنات والرحلات والأسطول والتتبع", kind: "service" },
+  { id: "logistics", labelAr: "النقل والتوصيل", labelEn: "Transport & Delivery", descriptionAr: "الشحنات والرحلات والمركبات والتتبع", kind: "service" },
   { id: "monitoring", labelAr: "المراقبة وإنترنت الأشياء", labelEn: "Monitoring & IoT", descriptionAr: "الحساسات والكاميرات والمراقبة", kind: "service" },
-  { id: "manufacturing", labelAr: "التصنيع والمصانع", labelEn: "Manufacturing", descriptionAr: "تشغيل المصانع والإنتاج والجودة", kind: "sector" },
-  { id: "agriculture", labelAr: "الزراعة والمزارع", labelEn: "Agriculture", descriptionAr: "المزارع والمحاصيل والتخزين البارد", kind: "sector" },
-  { id: "construction", labelAr: "المقاولات والمشاريع", labelEn: "Construction", descriptionAr: "العقود والمشاريع والمستخلصات", kind: "sector" },
-  { id: "retail", labelAr: "المتاجر ونقاط البيع", labelEn: "Retail & POS", descriptionAr: "المتاجر والمنتجات ونقاط البيع", kind: "sector" },
-  { id: "maintenance", labelAr: "الصيانة والخدمات", labelEn: "Maintenance", descriptionAr: "أوامر الصيانة والخدمات الميدانية", kind: "sector" },
-  { id: "office_services", labelAr: "الخدمات المكتبية", labelEn: "Office Services", descriptionAr: "إدارة معاملات وخدمات المؤسسات والأفراد", kind: "sector" },
+  { id: "manufacturing", labelAr: "الإنتاج", labelEn: "Production", descriptionAr: "عمليات الإنتاج والجودة والمواد", kind: "sector" },
+  { id: "agriculture", labelAr: "الإنتاج الميداني", labelEn: "Field Production", descriptionAr: "الإنتاج والمخزون وسلسلة التبريد الميدانية", kind: "sector" },
+  { id: "construction", labelAr: "المشاريع", labelEn: "Projects", descriptionAr: "العقود والمشاريع والمستخلصات والموارد", kind: "sector" },
+  { id: "retail", labelAr: "المبيعات ونقاط البيع", labelEn: "Sales & POS", descriptionAr: "المبيعات والمنتجات ونقاط البيع", kind: "sector" },
+  { id: "maintenance", labelAr: "الصيانة والخدمة", labelEn: "Maintenance", descriptionAr: "أوامر الصيانة والخدمة الميدانية", kind: "sector" },
+  { id: "office_services", labelAr: "الخدمات والمعاملات", labelEn: "Services & Transactions", descriptionAr: "إدارة المعاملات والخدمات والمستندات", kind: "sector" },
 ] as const;
 
 export const CORE_MODULES: readonly ModuleCode[] = MODULE_CODES.filter(code =>

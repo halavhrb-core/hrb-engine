@@ -1,0 +1,94 @@
+name: HRB iOS Shell CI
+
+on:
+  pull_request:
+    paths:
+      - "native/ios-shell/**"
+      - "client/src/lib/nativeRuntime.ts"
+      - "client/src/App.tsx"
+      - "client/src/pages/Settings.tsx"
+      - "client/src/pages/SmartCapturePage.tsx"
+      - "server/routers/nativeMobile.ts"
+      - "server/routers.ts"
+      - "drizzle/0066_native_mobile_devices.sql"
+      - "package.json"
+      - ".github/workflows/ios-shell-ci.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    name: Web gates and native source
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Enable pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.4.1 --activate
+      - name: Install root dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm check
+      - name: Tests
+        run: pnpm test
+      - name: Build canonical web assets
+        run: pnpm build
+      - name: Verify iOS shell source
+        run: node native/ios-shell/scripts/verify.mjs static
+      - name: Upload web assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrb-web-dist
+          path: dist/public
+          if-no-files-found: error
+          retention-days: 1
+
+  ios:
+    name: Generate and compile iOS shell
+    needs: web
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: hrb-web-dist
+          path: dist/public
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Install locked iOS shell dependencies
+        working-directory: native/ios-shell
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify lockfile is reproducible
+        working-directory: native/ios-shell
+        run: git diff --exit-code -- package-lock.json
+      - name: Generate iOS project
+        working-directory: native/ios-shell
+        run: npm run ios:generate
+      - name: Verify prepared shell
+        working-directory: native/ios-shell
+        run: npm run verify:prepared
+      - name: Compile without signing
+        working-directory: native/ios-shell
+        run: |
+          set -euo pipefail
+          if [ -d ios/App/App.xcworkspace ]; then
+            xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          else
+            xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          fi
+      - name: Upload generated lockfile
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-shell-package-lock
+          path: native/ios-shell/package-lock.json
+          if-no-files-found: error
+          retention-days: 7

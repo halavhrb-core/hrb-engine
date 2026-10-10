@@ -2,9 +2,11 @@ import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
+import { recordAuditEvent } from "../auth/auditRecorder";
 import { RBAC_MODULES } from "../auth/rbac";
 import {
   admittedEnterpriseProcedure,
+  platformOwnerProcedure,
   router,
   tenantProcedure,
 } from "../_core/trpc";
@@ -31,6 +33,7 @@ const DEFAULT_ROLE_TEMPLATES = [
   ["finance_manager", "Finance Manager", ["accounting", "reports", "analytics"]],
   ["cashier", "Cashier", ["retail", "dashboard"]],
   ["inventory_manager", "Inventory Manager", ["inventory", "warehouse", "reports"]],
+  ["camera_monitor", "Camera Monitor", ["dashboard", "monitoring", "alerts"]],
   ["warehouse_manager", "Warehouse Manager", ["inventory", "warehouse", "purchasing", "reports"]],
   ["warehouse_worker", "Warehouse Worker", ["inventory", "warehouse"]],
   ["purchasing_manager", "Purchasing Manager", ["purchasing", "inventory", "reports"]],
@@ -136,6 +139,15 @@ export const businessOnboardingRouter = router({
       SELECT entry_level, activation_status, trial_started_at, trial_ends_at, business_verified_at
       FROM business_activation_journeys WHERE tenant_id = ${ctx.tenantId} LIMIT 1
     `);
+    const identity = await db.execute(sql`
+      SELECT t.name AS tenant_name, r.legal_name, r.verification_status,
+             (r.commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file,
+             r.updated_at
+      FROM tenants t
+      LEFT JOIN tenant_registrations r ON r.tenant_id = t.id
+      WHERE t.id = ${ctx.tenantId}
+      LIMIT 1
+    `);
     const sourceMirrors = await db.execute(sql`
       SELECT connection_state, count(*)::int AS count
       FROM source_mirror_connections WHERE tenant_id = ${ctx.tenantId} AND disabled_at IS NULL
@@ -149,6 +161,7 @@ export const businessOnboardingRouter = router({
     const admission = await evaluateLegalDataAdmission(ctx.tenantId);
     return {
       journey: journey.rows[0] ?? null,
+      identity: identity.rows[0] ?? null,
       steps: activationSteps.map((step, order) => {
         const item = progressByStep.get(step);
         return { step, order: order + 1, state: String(item?.state ?? "NOT_STARTED"), summary: item?.summary ?? {}, evidenceRef: item?.evidence_ref ?? null, updatedAt: item?.updated_at ?? null };
@@ -191,6 +204,96 @@ export const businessOnboardingRouter = router({
     return { status: "TRIAL_ACTIVE" as const, durationDays: TRIAL_DAYS, realDataAllowed: false };
   }),
 
+  /**
+   * Records the organisation identity for verification without opening the real-data gate.
+   * The commercial registration is hashed before persistence and is never returned or audited raw.
+   */
+  submitBusinessIdentity: tenantProcedure
+    .input(z.object({
+      legalName: z.string().trim().min(2).max(255),
+      commercialRegistration: z.string().trim().min(2).max(128).optional(),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireTenantAdmin(ctx);
+      const db = await dbOrThrow();
+      const registrationHash = input.commercialRegistration ? hash(input.commercialRegistration) : null;
+      const evidence = {
+        source: input.commercialRegistration ? "COMMERCIAL_REGISTRATION" : "MANUAL",
+        commercialRegistrationOnFile: Boolean(input.commercialRegistration),
+        submittedAt: new Date().toISOString(),
+      };
+
+      const registration = await db.transaction(async (tx) => {
+        const current = await tx.execute(sql`
+          SELECT verification_status
+          FROM tenant_registrations
+          WHERE tenant_id = ${ctx.tenantId}
+          FOR UPDATE
+        `);
+        const currentStatus = String(current.rows[0]?.verification_status ?? "");
+        if (["VERIFYING", "VERIFIED", "SUSPENDED"].includes(currentStatus)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "BUSINESS_IDENTITY_LOCKED_AFTER_SUBMISSION" });
+        }
+
+        const saved = await tx.execute(sql`
+          INSERT INTO tenant_registrations
+            (tenant_id, legal_name, commercial_registration_hash, verification_status, evidence)
+          VALUES
+            (${ctx.tenantId}, ${input.legalName}, ${registrationHash}, 'PENDING', ${JSON.stringify(evidence)}::jsonb)
+          ON CONFLICT (tenant_id) DO UPDATE SET
+            legal_name = EXCLUDED.legal_name,
+            commercial_registration_hash = COALESCE(EXCLUDED.commercial_registration_hash, tenant_registrations.commercial_registration_hash),
+            verification_status = 'PENDING',
+            verified_at = NULL,
+            verified_by = NULL,
+            evidence = tenant_registrations.evidence || EXCLUDED.evidence,
+            updated_at = now()
+          RETURNING legal_name, verification_status,
+                    (commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file
+        `);
+
+        await tx.execute(sql`
+          INSERT INTO legal_data_admissions (tenant_id, status, evidence)
+          VALUES (${ctx.tenantId}, 'LOCKED', '{"identitySubmission":"PENDING"}'::jsonb)
+          ON CONFLICT (tenant_id) DO NOTHING
+        `);
+
+        await tx.execute(sql`
+          INSERT INTO tenant_setup_progress
+            (tenant_id, step_code, state, summary, updated_by)
+          VALUES
+            (${ctx.tenantId}, 'BUSINESS_IDENTITY', 'DISCOVERED',
+             ${JSON.stringify({ legalNameOnFile: true, commercialRegistrationOnFile: Boolean(input.commercialRegistration), verificationStatus: "PENDING" })}::jsonb,
+             ${actor.id})
+          ON CONFLICT (tenant_id, step_code) DO UPDATE SET
+            state = CASE
+              WHEN tenant_setup_progress.state IN ('NOT_STARTED', 'NEEDS_ATTENTION') THEN 'DISCOVERED'
+              ELSE tenant_setup_progress.state
+            END,
+            summary = EXCLUDED.summary,
+            updated_by = EXCLUDED.updated_by,
+            updated_at = now()
+        `);
+
+        return saved.rows[0] as {
+          legal_name: string;
+          verification_status: string;
+          commercial_registration_on_file: boolean;
+        };
+      });
+
+      await audit(ctx.tenantId, actor.id, "BUSINESS_IDENTITY_SUBMITTED", "TENANT", ctx.tenantId, {
+        commercialRegistrationOnFile: registration.commercial_registration_on_file,
+        verificationStatus: registration.verification_status,
+      });
+      return {
+        legalName: registration.legal_name,
+        verificationStatus: registration.verification_status,
+        commercialRegistrationOnFile: registration.commercial_registration_on_file,
+        realDataAllowed: false,
+      };
+    }),
+
   /** The raw identifier is deliberately never persisted in this prefill request. */
   requestBusinessPrefill: tenantProcedure
     .input(z.object({ identifierType: z.enum(prefillMethods), identifier: z.string().trim().min(2).max(256) }))
@@ -212,13 +315,29 @@ export const businessOnboardingRouter = router({
 
   listRoleTemplates: tenantProcedure.query(async ({ ctx }) => {
     const db = await dbOrThrow();
-    const result = await db.execute(sql`
-      SELECT template_id, role_key, display_name, permissions, scope_rules, is_system_template, is_enabled, disabled_at
-      FROM business_role_templates
-      WHERE tenant_id = ${ctx.tenantId}
-      ORDER BY is_system_template DESC, display_name ASC
-    `);
-    return result.rows;
+    const [result, activityConfig] = await Promise.all([
+      db.execute(sql`
+        SELECT template_id, role_key, display_name, permissions, scope_rules, is_system_template, is_enabled, disabled_at
+        FROM business_role_templates
+        WHERE tenant_id = ${ctx.tenantId}
+        ORDER BY is_system_template DESC, display_name ASC
+      `),
+      db.execute(sql`
+        SELECT role_template_keys
+        FROM tenant_sector_template_configs
+        WHERE tenant_id = ${ctx.tenantId} AND archived_at IS NULL
+        LIMIT 1
+      `),
+    ]);
+    const rawKeys = (activityConfig.rows[0] as { role_template_keys?: unknown } | undefined)?.role_template_keys;
+    const configuredKeys = new Set(
+      Array.isArray(rawKeys) ? rawKeys.filter((value): value is string => typeof value === "string") : [],
+    );
+    if (configuredKeys.size === 0) return result.rows;
+    return result.rows.filter((row) => {
+      const role = row as { role_key?: unknown; is_system_template?: unknown };
+      return role.is_system_template !== true || configuredKeys.has(String(role.role_key ?? ""));
+    });
   }),
 
   seedRoleTemplates: tenantProcedure.mutation(async ({ ctx }) => {
@@ -431,4 +550,283 @@ export const businessOnboardingRouter = router({
     `);
     return result.rows;
   }),
+
+  platformReviewQueue: platformOwnerProcedure.query(async () => {
+    const db = await dbOrThrow();
+    const result = await db.execute(sql`
+      SELECT
+        t.id AS tenant_id,
+        t.name AS tenant_name,
+        t.plan,
+        t.is_active,
+        r.legal_name,
+        COALESCE(r.verification_status, 'NOT_SUBMITTED') AS verification_status,
+        (r.commercial_registration_hash IS NOT NULL) AS commercial_registration_on_file,
+        r.updated_at AS identity_updated_at,
+        COALESCE(a.status, 'MISSING') AS admission_status,
+        a.isolation_revision,
+        a.privacy_notice_version,
+        a.dpa_version,
+        a.retention_policy_version,
+        a.incident_response_version,
+        a.data_residency_reviewed,
+        a.cross_border_processing,
+        a.approved_at,
+        s.status AS subscription_status,
+        s.trial_end
+      FROM tenants t
+      LEFT JOIN tenant_registrations r ON r.tenant_id = t.id
+      LEFT JOIN legal_data_admissions a ON a.tenant_id = t.id
+      LEFT JOIN tenant_subscriptions s ON s.tenant_id = t.id
+      WHERE r.tenant_id IS NOT NULL OR a.tenant_id IS NOT NULL
+      ORDER BY
+        CASE COALESCE(r.verification_status, 'NOT_SUBMITTED')
+          WHEN 'PENDING' THEN 0
+          WHEN 'VERIFYING' THEN 1
+          WHEN 'REJECTED' THEN 2
+          WHEN 'VERIFIED' THEN 3
+          ELSE 4
+        END,
+        r.updated_at DESC NULLS LAST,
+        t.name ASC
+      LIMIT 250
+    `);
+    return result.rows;
+  }),
+
+  reviewBusinessIdentity: platformOwnerProcedure
+    .input(z.object({
+      tenantId: z.string().trim().min(1).max(64),
+      decision: z.enum(["VERIFY", "REJECT"]),
+      reason: z.string().trim().min(3).max(500).optional(),
+      evidenceReference: z.string().trim().min(1).max(255).optional(),
+    }).superRefine((value, ctx) => {
+      if (value.decision === "REJECT" && !value.reason) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["reason"], message: "سبب الرفض مطلوب" });
+      }
+      if (value.decision === "VERIFY" && !value.evidenceReference) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["evidenceReference"], message: "مرجع إثبات التحقق مطلوب" });
+      }
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const actorId = Number(ctx.user.id);
+      const reviewDetail = {
+        decision: input.decision,
+        reason: input.reason ?? null,
+        evidenceReference: input.evidenceReference ?? null,
+        reviewedBy: actorId,
+        reviewedAt: new Date().toISOString(),
+      };
+
+      const outcome = await db.transaction(async (tx) => {
+        const current = await tx.execute(sql`
+          SELECT r.legal_name, r.verification_status
+          FROM tenant_registrations r
+          JOIN tenants t ON t.id = r.tenant_id
+          WHERE r.tenant_id = ${input.tenantId}
+          FOR UPDATE
+        `);
+        const row = current.rows[0] as { legal_name?: unknown; verification_status?: unknown } | undefined;
+        if (!row?.legal_name) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "BUSINESS_IDENTITY_SUBMISSION_REQUIRED" });
+        }
+
+        const currentStatus = String(row.verification_status ?? "");
+        if (input.decision === "VERIFY" && currentStatus === "VERIFIED") {
+          return { legalName: String(row.legal_name), verificationStatus: "VERIFIED", idempotent: true };
+        }
+        if (input.decision === "REJECT" && currentStatus === "REJECTED") {
+          return { legalName: String(row.legal_name), verificationStatus: "REJECTED", idempotent: true };
+        }
+        if (!["PENDING", "VERIFYING", "REJECTED"].includes(currentStatus)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "BUSINESS_IDENTITY_NOT_REVIEWABLE" });
+        }
+
+        const nextStatus = input.decision === "VERIFY" ? "VERIFIED" : "REJECTED";
+        await tx.execute(sql`
+          UPDATE tenant_registrations
+          SET verification_status = ${nextStatus},
+              verified_at = CASE WHEN ${nextStatus} = 'VERIFIED' THEN now() ELSE NULL END,
+              verified_by = CASE WHEN ${nextStatus} = 'VERIFIED' THEN ${String(actorId)} ELSE NULL END,
+              evidence = evidence || ${JSON.stringify({ platformReview: reviewDetail })}::jsonb,
+              updated_at = now()
+          WHERE tenant_id = ${input.tenantId}
+        `);
+
+        await tx.execute(sql`
+          UPDATE business_activation_journeys
+          SET business_verified_at = CASE WHEN ${nextStatus} = 'VERIFIED' THEN now() ELSE NULL END,
+              updated_at = now()
+          WHERE tenant_id = ${input.tenantId}
+        `);
+
+        const progressState = input.decision === "VERIFY" ? "VALIDATED" : "NEEDS_ATTENTION";
+        const progressSummary = {
+          verificationStatus: nextStatus,
+          platformReviewEvidenceReference: input.evidenceReference ?? null,
+          reviewReason: input.reason ?? null,
+        };
+        await tx.execute(sql`
+          UPDATE tenant_setup_progress
+          SET state = ${progressState},
+              summary = summary || ${JSON.stringify(progressSummary)}::jsonb,
+              updated_at = now()
+          WHERE tenant_id = ${input.tenantId}
+            AND step_code = 'BUSINESS_IDENTITY'
+        `);
+
+        return { legalName: String(row.legal_name), verificationStatus: nextStatus, idempotent: false };
+      });
+
+      if (!outcome.idempotent) {
+        await recordAuditEvent({
+          userId: actorId,
+          tenantId: input.tenantId,
+          action: "business_identity_" + outcome.verificationStatus.toLowerCase(),
+          entityType: "tenant",
+          entityId: input.tenantId,
+          metadata: {
+            evidenceReference: input.evidenceReference ?? null,
+            reasonPresent: Boolean(input.reason),
+          },
+          auditStatus: "success",
+        });
+      }
+      return outcome;
+    }),
+
+  approveLegalDataAdmission: platformOwnerProcedure
+    .input(z.object({
+      tenantId: z.string().trim().min(1).max(64),
+      isolationRevision: z.string().trim().min(2).max(64),
+      privacyNoticeVersion: z.string().trim().min(2).max(64),
+      dpaVersion: z.string().trim().min(2).max(64),
+      retentionPolicyVersion: z.string().trim().min(2).max(64),
+      incidentResponseVersion: z.string().trim().min(2).max(64),
+      dataResidencyReviewed: z.literal(true),
+      crossBorderProcessing: z.boolean(),
+      evidenceReference: z.string().trim().min(1).max(255),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const actorId = Number(ctx.user.id);
+      const reviewDetail = {
+        evidenceReference: input.evidenceReference ?? null,
+        approvedBy: actorId,
+        approvedAt: new Date().toISOString(),
+      };
+
+      await db.transaction(async (tx) => {
+        const readiness = await tx.execute(sql`
+          SELECT
+            r.verification_status,
+            s.status AS subscription_status,
+            s.trial_end,
+            (
+              s.status = 'ACTIVE'
+              OR (s.status = 'TRIAL' AND s.trial_end IS NOT NULL AND s.trial_end > now())
+            ) AS entitlement_active
+          FROM tenants t
+          LEFT JOIN tenant_registrations r ON r.tenant_id = t.id
+          LEFT JOIN tenant_subscriptions s ON s.tenant_id = t.id
+          WHERE t.id = ${input.tenantId}
+          LIMIT 1
+        `);
+        const row = readiness.rows[0] as {
+          verification_status?: unknown;
+          entitlement_active?: unknown;
+        } | undefined;
+        if (!row) throw new TRPCError({ code: "NOT_FOUND", message: "TENANT_NOT_FOUND" });
+        if (String(row.verification_status ?? "") !== "VERIFIED") {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "ORGANIZATION_VERIFICATION_REQUIRED" });
+        }
+        if (row.entitlement_active !== true) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "ACTIVE_ENTITLEMENT_REQUIRED" });
+        }
+
+        await tx.execute(sql`
+          INSERT INTO legal_data_admissions
+            (tenant_id, status, isolation_revision, privacy_notice_version, dpa_version,
+             retention_policy_version, incident_response_version, data_residency_reviewed,
+             cross_border_processing, approved_by, approved_at, evidence)
+          VALUES
+            (${input.tenantId}, 'APPROVED', ${input.isolationRevision}, ${input.privacyNoticeVersion},
+             ${input.dpaVersion}, ${input.retentionPolicyVersion}, ${input.incidentResponseVersion},
+             true, ${input.crossBorderProcessing}, ${String(actorId)}, now(),
+             ${JSON.stringify({ platformReview: reviewDetail })}::jsonb)
+          ON CONFLICT (tenant_id) DO UPDATE SET
+            status = 'APPROVED',
+            isolation_revision = EXCLUDED.isolation_revision,
+            privacy_notice_version = EXCLUDED.privacy_notice_version,
+            dpa_version = EXCLUDED.dpa_version,
+            retention_policy_version = EXCLUDED.retention_policy_version,
+            incident_response_version = EXCLUDED.incident_response_version,
+            data_residency_reviewed = true,
+            cross_border_processing = EXCLUDED.cross_border_processing,
+            approved_by = EXCLUDED.approved_by,
+            approved_at = now(),
+            evidence = legal_data_admissions.evidence || EXCLUDED.evidence,
+            updated_at = now()
+        `);
+      });
+
+      await recordAuditEvent({
+        userId: actorId,
+        tenantId: input.tenantId,
+        action: "legal_data_admission_approved",
+        entityType: "tenant",
+        entityId: input.tenantId,
+        metadata: {
+          isolationRevision: input.isolationRevision,
+          privacyNoticeVersion: input.privacyNoticeVersion,
+          dpaVersion: input.dpaVersion,
+          retentionPolicyVersion: input.retentionPolicyVersion,
+          incidentResponseVersion: input.incidentResponseVersion,
+          dataResidencyReviewed: true,
+          crossBorderProcessing: input.crossBorderProcessing,
+          evidenceReference: input.evidenceReference ?? null,
+        },
+        auditStatus: "success",
+      });
+      return evaluateLegalDataAdmission(input.tenantId);
+    }),
+
+  lockLegalDataAdmission: platformOwnerProcedure
+    .input(z.object({
+      tenantId: z.string().trim().min(1).max(64),
+      reason: z.string().trim().min(3).max(500),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const actorId = Number(ctx.user.id);
+      const detail = {
+        reason: input.reason,
+        lockedBy: actorId,
+        lockedAt: new Date().toISOString(),
+      };
+      const updated = await db.execute(sql`
+        UPDATE legal_data_admissions
+        SET status = 'LOCKED',
+            approved_by = NULL,
+            approved_at = NULL,
+            evidence = evidence || ${JSON.stringify({ platformLock: detail })}::jsonb,
+            updated_at = now()
+        WHERE tenant_id = ${input.tenantId}
+        RETURNING tenant_id
+      `);
+      if (updated.rows.length !== 1) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "LEGAL_DATA_ADMISSION_NOT_FOUND" });
+      }
+      await recordAuditEvent({
+        userId: actorId,
+        tenantId: input.tenantId,
+        action: "legal_data_admission_locked",
+        entityType: "tenant",
+        entityId: input.tenantId,
+        metadata: { reasonPresent: true },
+        auditStatus: "success",
+      });
+      return evaluateLegalDataAdmission(input.tenantId);
+    }),
 });

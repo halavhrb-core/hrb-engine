@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE properties SYSTEM "http://java.sun.com/dtd/properties.dtd"><properties>
+<entry key="database.driver">org.postgresql.Driver</entry>
+<entry key="database.url">jdbc:postgresql://hrb-tools-traccar-test-db:5432/hrb_tools_test</entry>
+<entry key="database.user">hrb_tools_test</entry>
+<entry key="database.password">synthetic-test-only</entry>
+<entry key="web.address">0.0.0.0</entry>
+<entry key="web.port">8082</entry>
+<entry key="web.path">/opt/traccar/web</entry>
+<entry key="web.disableRegistration">true</entry>
+<entry key="logger.console">true</entry>
+<entry key="logger.file">/opt/traccar/logs/tracker-server.log</entry>
+</properties>

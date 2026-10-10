@@ -11,6 +11,12 @@ async function query<T>(statement: ReturnType<typeof sql>): Promise<T[]> {
   return result.rows as T[];
 }
 
+async function assertSite(tenantId:string,siteId:number|undefined) {
+ if(siteId == null)return;
+ const result=await query(sql`SELECT id FROM branches WHERE tenant_id=${tenantId} AND id=${siteId} AND is_active=true`);
+ if(!result.length)throw new TRPCError({code:"NOT_FOUND",message:"SITE_NOT_FOUND_IN_TENANT"});
+}
+
 const inventoryProcedure = admittedEnterpriseProcedure("inventory", "inventory");
 
 const stockMovement = z.enum(["purchase", "sale", "return", "waste", "damage", "adjustment_in", "adjustment_out", "transfer_in", "transfer_out"]);
@@ -59,7 +65,7 @@ export const inventoryRouter = router({
     limit: z.number().int().min(1).max(200).default(50),
   })).query(({ ctx, input }) => query(sql`
     SELECT m.id, m.item_id, m.movement_type, m.quantity::text AS quantity,
-           m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
+           m.tenant_id, m.tenant_id AS organization_id, m.branch_id AS site_id, m.user_id, m.source_sector AS source, m.reference AS reference_id, m.reference, m.notes, m.created_by, m.created_at, i.name AS item_name, i.sku AS item_sku
     FROM inventory_movements m
     JOIN inventory_items i ON i.id=m.item_id AND i.tenant_id=m.tenant_id
     WHERE m.tenant_id=${ctx.tenantId}
@@ -71,6 +77,7 @@ export const inventoryRouter = router({
     name: z.string().min(2).max(128), code: z.string().min(1).max(64),
     address: z.string().max(1000).optional(), capacity: z.number().nonnegative().optional(), branchId: z.number().int().positive().optional(),
   })).mutation(async ({ ctx, input }) => {
+    await assertSite(ctx.tenantId,input.branchId);
     const result = await query<{ id: number }>(sql`
       INSERT INTO warehouses (tenant_id,name,code,address,capacity,branch_id)
       VALUES (${ctx.tenantId},${input.name},${input.code},${input.address ?? null},${input.capacity ?? null},${input.branchId ?? null}) RETURNING id
@@ -96,6 +103,7 @@ export const inventoryRouter = router({
     quantity: z.number().nonnegative().default(0), minQuantity: z.number().nonnegative().default(0), reorderPoint: z.number().nonnegative().default(0),
     unitCost: z.number().nonnegative().default(0), sellPrice: z.number().nonnegative().default(0), vatRate: z.number().min(0).max(100).default(15),
   })).mutation(async ({ ctx, input }) => {
+    await assertSite(ctx.tenantId,input.branchId);
     const result = await query<{ id: number }>(sql`
       INSERT INTO inventory_items (tenant_id,warehouse_id,branch_id,sku,barcode,name,category,unit,quantity,min_quantity,reorder_point,unit_cost,sell_price,vat_rate)
       SELECT ${ctx.tenantId},${input.warehouseId ?? null},${input.branchId ?? null},${input.sku},${input.barcode ?? null},${input.name},${input.category ?? null},${input.unit},${input.quantity},${input.minQuantity},${input.reorderPoint},${input.unitCost},${input.sellPrice},${input.vatRate}
@@ -122,6 +130,26 @@ export const inventoryRouter = router({
     return result;
   }),
 
+  listDeadStock: inventoryProcedure.input(z.object({
+    inactiveDays: z.number().int().min(30).max(730).default(90),
+    limit: z.number().int().min(1).max(200).default(100),
+  })).query(({ ctx, input }) => query(sql`
+    SELECT
+      i.id, i.sku, i.name, i.quantity::text AS quantity, i.unit_cost::text AS unit_cost,
+      i.sell_price::text AS sell_price, w.name AS warehouse_name,
+      COALESCE(MAX(m.created_at), i.created_at) AS last_movement_at,
+      EXTRACT(DAY FROM (now() - COALESCE(MAX(m.created_at), i.created_at)))::int AS inactive_days,
+      (i.quantity * i.unit_cost)::text AS inventory_value
+    FROM inventory_items i
+    LEFT JOIN inventory_movements m ON m.tenant_id=i.tenant_id AND m.item_id=i.id
+    LEFT JOIN warehouses w ON w.tenant_id=i.tenant_id AND w.id=i.warehouse_id
+    WHERE i.tenant_id=${ctx.tenantId} AND i.is_active=true AND i.quantity>0
+    GROUP BY i.id,i.sku,i.name,i.quantity,i.unit_cost,i.sell_price,w.name,i.created_at
+    HAVING COALESCE(MAX(m.created_at), i.created_at) <= now() - (${input.inactiveDays}::int * interval '1 day')
+    ORDER BY inactive_days DESC, (i.quantity * i.unit_cost) DESC
+    LIMIT ${input.limit}
+  `)),
+
   listSpareParts: inventoryProcedure.input(z.object({ search: z.string().max(120).default(""), lowStock: z.boolean().default(false), limit: z.number().int().min(1).max(200).default(100), offset: z.number().int().min(0).max(1000000).default(0) })).query(({ ctx, input }) => query(sql`
     SELECT * FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR sku ILIKE ${`%${input.search}%`} OR coalesce(original_part_number,'') ILIKE ${`%${input.search}%`})
@@ -142,6 +170,45 @@ export const inventoryRouter = router({
 
   sparePartsSummary: inventoryProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count FROM spare_parts WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
 
+  listSparePartMovements: inventoryProcedure.input(z.object({
+    partId: z.number().int().positive().optional(),
+    limit: z.number().int().min(1).max(200).default(50),
+    offset: z.number().int().min(0).max(1_000_000).default(0),
+  })).query(async ({ ctx, input }) => {
+    const movements = await query(sql`
+      SELECT
+        m.id,
+        m.part_id AS "partId",
+        m.movement_type AS "movementType",
+        m.quantity,
+        m.unit_cost AS "unitCost",
+        m.unit_price AS "unitPrice",
+        m.reference_number AS "referenceNumber",
+        m.notes,
+        m.created_at AS "createdAt",
+        p.name AS "partName",
+        p.sku AS "partNumber"
+      FROM spare_part_movements m
+      JOIN spare_parts p
+        ON p.id = m.part_id
+       AND p.tenant_id = m.tenant_id
+      WHERE m.tenant_id = ${ctx.tenantId}
+        AND (${input.partId ?? null}::int IS NULL OR m.part_id = ${input.partId ?? null})
+      ORDER BY m.created_at DESC, m.id DESC
+      LIMIT ${input.limit} OFFSET ${input.offset}
+    `);
+    const [count] = await query<{ total: number }>(sql`
+      SELECT count(*)::int AS total
+      FROM spare_part_movements m
+      JOIN spare_parts p
+        ON p.id = m.part_id
+       AND p.tenant_id = m.tenant_id
+      WHERE m.tenant_id = ${ctx.tenantId}
+        AND (${input.partId ?? null}::int IS NULL OR m.part_id = ${input.partId ?? null})
+    `);
+    return { movements, total: Number(count?.total ?? 0) };
+  }),
+
   listGroceryItems: inventoryProcedure.input(z.object({ search:z.string().max(120).default(""), lowStock:z.boolean().default(false), expiring:z.boolean().default(false), limit:z.number().int().min(1).max(200).default(100) })).query(({ctx,input}) => query(sql`
     SELECT * FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true
       AND (${input.search}='' OR name ILIKE ${`%${input.search}%`} OR barcode ILIKE ${`%${input.search}%`} OR coalesce(plu,'') ILIKE ${`%${input.search}%`})
@@ -160,15 +227,15 @@ export const inventoryRouter = router({
 
   grocerySummary: inventoryProcedure.query(async ({ctx}) => (await query(sql`SELECT count(*)::int AS sku_count,coalesce(sum(quantity),0)::int AS total_quantity,coalesce(sum(quantity*cost_price),0)::text AS inventory_value,count(*) FILTER(WHERE quantity<=greatest(min_quantity,reorder_point))::int AS low_stock_count,count(*) FILTER(WHERE expiry_date IS NOT NULL AND expiry_date<=current_date+expiry_alert_days)::int AS expiring_count FROM grocery_items WHERE tenant_id=${ctx.tenantId} AND is_active=true`))[0]),
 
-  moveStock: inventoryProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
+  moveStock: inventoryProcedure.input(z.object({ sector:z.enum(["inventory","spare_parts","grocery"]), itemId:z.number().int().positive(), type:stockMovement, quantity:z.number().int().positive(), expectedQuantity:z.number().nonnegative().optional(), unitCost:z.number().nonnegative().optional(), unitPrice:z.number().nonnegative().optional(), reference:z.string().max(50).optional(), notes:z.string().max(1000).optional() })).mutation(async ({ctx,input}) => {
     const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"DATABASE_UNAVAILABLE"});
     return db.transaction(async tx=>{
       const movementDelta=delta(input.type,input.quantity);
       const updated = input.sector === "inventory"
-        ? await tx.execute(sql`UPDATE inventory_items SET quantity=quantity+${movementDelta}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
+        ? await tx.execute(sql`UPDATE inventory_items SET quantity=quantity+${movementDelta}, updated_at=now() WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
         : input.sector === "spare_parts"
-          ? await tx.execute(sql`UPDATE spare_parts SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
-          : await tx.execute(sql`UPDATE grocery_items SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`);
+          ? await tx.execute(sql`UPDATE spare_parts SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`)
+          : await tx.execute(sql`UPDATE grocery_items SET quantity=quantity+${movementDelta}, updated_at=${Date.now()} WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId} AND quantity+${movementDelta}>=0 AND (${input.expectedQuantity ?? null}::numeric IS NULL OR quantity=${input.expectedQuantity ?? null}) RETURNING (quantity-${movementDelta})::numeric AS quantity_before, quantity::numeric AS quantity_after`);
       if(updated.rows.length!==1){
         const existing = input.sector === "inventory"
           ? await tx.execute(sql`SELECT 1 FROM inventory_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
@@ -176,10 +243,11 @@ export const inventoryRouter = router({
             ? await tx.execute(sql`SELECT 1 FROM spare_parts WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`)
             : await tx.execute(sql`SELECT 1 FROM grocery_items WHERE id=${input.itemId} AND tenant_id=${ctx.tenantId}`);
         if(existing.rows.length!==1) throw new TRPCError({code:"NOT_FOUND",message:"ITEM_NOT_FOUND"});
+        if(input.expectedQuantity !== undefined) throw new TRPCError({code:"CONFLICT",message:"STOCK_CHANGED_REFRESH_COUNT"});
         throw new TRPCError({code:"BAD_REQUEST",message:"INSUFFICIENT_STOCK"});
       }
       const before=Number(updated.rows[0].quantity_before??0); const after=Number(updated.rows[0].quantity_after??0);
-      if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory')`);
+      if(input.sector==="inventory") await tx.execute(sql`INSERT INTO inventory_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference,notes,created_by,source_sector,branch_id,user_id) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null},${ctx.user.openId},'inventory',(SELECT COALESCE(i.branch_id,w.branch_id) FROM inventory_items i LEFT JOIN warehouses w ON w.id=i.warehouse_id AND w.tenant_id=i.tenant_id WHERE i.id=${input.itemId} AND i.tenant_id=${ctx.tenantId}),${ctx.user.id})`);
       if(input.sector==="spare_parts") await tx.execute(sql`INSERT INTO spare_part_movements (tenant_id,part_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
       if(input.sector==="grocery") await tx.execute(sql`INSERT INTO grocery_movements (tenant_id,item_id,movement_type,quantity,quantity_before,quantity_after,unit_cost,unit_price,reference_number,notes) VALUES (${ctx.tenantId},${input.itemId},${input.type},${input.quantity},${before},${after},${input.unitCost??null},${input.unitPrice??null},${input.reference??null},${input.notes??null})`);
       return {sector:input.sector,itemId:input.itemId,quantityBefore:before,quantityAfter:after};

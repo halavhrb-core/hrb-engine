@@ -31,6 +31,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import { useTheme, type Theme } from "@/contexts/ThemeContext";
+import { captureNativePhotoFile, nativeRuntime } from "@/lib/nativeRuntime";
 
 function Switch({ checked, onChange, disabled = false }: { checked: boolean; onChange: (checked: boolean) => void; disabled?: boolean }) {
   return (
@@ -70,6 +71,8 @@ function Row({ icon: Icon, title, description, action, onClick }: { icon: any; t
 export default function Settings() {
   const navigate = useNavigate();
   const { theme, setTheme } = useTheme();
+  const modules = trpc.modules.current.useQuery(undefined, { retry: 1 });
+  const platformOwner = modules.data?.access.isPlatformOwner === true;
   const admission = trpc.system.admissionStatus.useQuery(undefined, { retry: 1 });
   const journey = trpc.businessOnboarding.journey.useQuery(undefined, { retry: 1 });
   const account = trpc.system.accountExperience.useQuery(undefined, { retry: 1 });
@@ -81,6 +84,31 @@ export default function Settings() {
   const createSignature = trpc.system.createSignatureDraft.useMutation({ onSuccess: () => void signatureRequests.refetch() });
 
   const [online, setOnline] = useState(() => typeof navigator === "undefined" ? true : navigator.onLine);
+  const [nativeConnection, setNativeConnection] = useState<string | null>(null);
+  const [nativePushStatus, setNativePushStatus] = useState<string | null>(null);
+  const pushReadiness = trpc.nativeMobile.pushReadiness.useQuery(undefined, { enabled: Boolean(nativeRuntime()), retry: 1 });
+  const registerNativePush = trpc.nativeMobile.registerPushDevice.useMutation({
+    onSuccess: () => {
+      setNativePushStatus("تم ربط هذا iPhone بخادم HRB؛ جارٍ فحص قناة Apple…");
+      void pushReadiness.refetch().then(({ data }) => {
+        setNativePushStatus(data?.deliveryReady
+          ? "تم ربط هذا iPhone وقناة Apple APNs جاهزة."
+          : "تم ربط هذا iPhone، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد.");
+      });
+    },
+    onError: () => setNativePushStatus("تم منح الإذن، لكن تعذر ربط رمز الجهاز بخادم HRB."),
+  });
+  const sendTestPush = trpc.nativeMobile.sendTestPush.useMutation({
+    onSuccess: result => {
+      setNativePushStatus(result.sent > 0
+        ? `وصل طلب الاختبار إلى Apple بنجاح (${result.sent}/${result.attempted}).`
+        : "لم ينجح إرسال إشعار الاختبار؛ أعد المحاولة بعد التحقق من إعداد Apple.");
+      void pushReadiness.refetch();
+    },
+    onError: error => setNativePushStatus(error.message === "PUSH_TEST_RATE_LIMITED"
+      ? "تم إرسال اختبار قبل قليل؛ انتظر 30 ثانية ثم أعد المحاولة."
+      : "تعذر إرسال إشعار الاختبار من الخادم."),
+  });
   const [localFiles, setLocalFiles] = useState<string[]>([]);
   const [supportSubject, setSupportSubject] = useState("");
   const [supportMessage, setSupportMessage] = useState("");
@@ -103,12 +131,51 @@ export default function Settings() {
   }, []);
 
   useEffect(() => {
+    const runtime = nativeRuntime();
+    if (!runtime) return;
+
+    void runtime.getNetworkStatus().then((status) => {
+      setOnline(status.connected);
+      setNativeConnection(status.connectionType);
+    }).catch(() => setNativeConnection("unknown"));
+
+    const onNativeNetwork = (event: Event) => {
+      const detail = (event as CustomEvent<{ connected?: boolean; connectionType?: string }>).detail;
+      if (typeof detail?.connected === "boolean") setOnline(detail.connected);
+      if (detail?.connectionType) setNativeConnection(detail.connectionType);
+    };
+    window.addEventListener("hrb:native:network", onNativeNetwork);
+    return () => window.removeEventListener("hrb:native:network", onNativeNetwork);
+  }, []);
+
+  useEffect(() => {
+    const runtime = nativeRuntime();
+    if (!runtime) return;
+    const onPushToken = (event: Event) => {
+      const token = (event as CustomEvent<{ value?: string }>).detail?.value?.trim();
+      if (!token) return;
+      setNativePushStatus("تم استلام رمز APNs؛ جارٍ ربط الجهاز بخادم HRB…");
+      void runtime.getAppInfo().then((info) => registerNativePush.mutate({
+        platform: "ios",
+        appId: "com.halavhrb.hrb",
+        token,
+        appVersion: typeof info.version === "string" ? info.version : undefined,
+        buildNumber: typeof info.build === "string" ? info.build : undefined,
+      })).catch(() => registerNativePush.mutate({
+        platform: "ios", appId: "com.halavhrb.hrb", token,
+      }));
+    };
+    window.addEventListener("hrb:native:push-token", onPushToken);
+    return () => window.removeEventListener("hrb:native:push-token", onPushToken);
+  }, [registerNativePush.mutate]);
+
+  useEffect(() => {
     const stored = prefs?.theme;
     if ((stored === "system" || stored === "light" || stored === "dark") && stored !== theme) setTheme(stored);
   }, [prefs?.theme]);
 
   const save = (patch: Parameters<typeof updateExperience.mutate>[0]) => updateExperience.mutate(patch);
-  const workspaces = (account.data?.workspaces ?? []) as any[];
+  const workspaces = ((account.data?.workspaces ?? []) as any[]).filter(item => item.tenant_id === modules.data?.tenant.id);
   const devices = (account.data?.devices ?? []) as any[];
   const guestWorkspaces = workspaces.filter(item => String(item.tenant_role ?? "").toLowerCase().includes("guest"));
   const ownWorkspaces = workspaces.filter(item => !guestWorkspaces.includes(item));
@@ -129,7 +196,7 @@ export default function Settings() {
     <main className="mx-auto max-w-5xl space-y-7 p-4 pb-24 md:p-6" dir="rtl">
       <header className="flex items-start justify-between gap-4">
         <div><p className="text-xs font-semibold text-blue-600">الحساب ومركز الإعدادات</p><h1 className="mt-1 text-3xl font-black text-foreground">حساب HRB</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">حساب واحد، مساحات العمل، الأجهزة، الخصوصية، الموصلات وأدوات المالك من مكان واحد. لا تعرض هذه الصفحة اسم منشأة أو ادعاء امتثال ثابتاً؛ الحالات النظامية تُقرأ من سجل التفعيل الموثق.</p></div>
-        <button type="button" onClick={() => navigate("/command")} className="rounded-xl border border-border px-3 py-2 text-sm font-bold">مركز القيادة</button>
+        <button type="button" onClick={() => navigate(platformOwner ? "/command" : "/workspace")} className="rounded-xl border border-border px-3 py-2 text-sm font-bold">مركز القيادة</button>
       </header>
 
       {loading ? <section className="flex min-h-48 items-center justify-center rounded-2xl border border-border bg-card"><Loader2 className="h-7 w-7 animate-spin text-primary" /></section> : blocked ? <section className="rounded-2xl border border-red-200 bg-red-50 p-5 text-sm text-red-800">تعذر قراءة إعدادات الحساب من الخادم. لم يتم استبدالها بقيم وهمية.</section> : <>
@@ -140,31 +207,106 @@ export default function Settings() {
 
         <Section title="مساحات العمل">
           <Row icon={Building2} title={`مساحاتك (${ownWorkspaces.length})`} description={ownWorkspaces.length ? ownWorkspaces.map(item => `${item.tenant_name} · ${item.tenant_role}`).join("، ") : "لا توجد عضوية مساحة عمل مثبتة"} onClick={() => navigate("/workspace")} />
-          <Row icon={UserRound} title={`مساحات ضيف (${guestWorkspaces.length})`} description={guestWorkspaces.length ? guestWorkspaces.map(item => item.tenant_name).join("، ") : "لا توجد عضويات ضيف"} />
         </Section>
 
         <Section title="المظهر واللغة والإشعارات">
           <div className="p-4"><p className="mb-3 flex items-center gap-2 font-bold"><Sun className="h-4 w-4"/>المظهر</p><div className="grid grid-cols-3 gap-2">{(["system", "light", "dark"] as Theme[]).map(value => <button key={value} type="button" onClick={() => selectTheme(value)} className={`rounded-xl border px-3 py-3 text-sm font-bold ${theme === value ? "border-primary bg-primary/10 text-primary" : "border-border"}`}>{value === "system" ? "تلقائي" : value === "light" ? "فاتح" : "داكن"}</button>)}</div></div>
           <Row icon={Languages} title="اللغة" description={`التفضيل الحالي: ${prefs?.language === "en" ? "English" : "العربية"}`} action={<select value={prefs?.language || "ar"} onChange={event => save({ language: event.target.value as "ar" | "en" })} className="rounded-lg border border-border bg-background px-2 py-1 text-sm"><option value="ar">العربية</option><option value="en">English</option></select>} />
-          <Row icon={Bell} title="إشعارات الدفع" description="يحفظ HRB التفضيل؛ إرسال Web Push يتطلب قناة دفع موثقة على الخادم." action={<Switch checked={Boolean(prefs?.pushNotifications)} onChange={value => save({ pushNotifications: value })} />} />
+          <Row
+            icon={Bell}
+            title="إشعارات الدفع"
+            description={nativeRuntime()
+              ? nativePushStatus ?? (pushReadiness.isLoading
+                ? "جارٍ فحص جاهزية إشعارات iPhone…"
+                : pushReadiness.isError
+                  ? "تعذر فحص جاهزية إشعارات iPhone من الخادم."
+                  : pushReadiness.data?.deliveryReady
+                  ? `جاهز للإرسال عبر Apple APNs · ${pushReadiness.data.enabledDevices} جهاز مرتبط.`
+                  : (pushReadiness.data?.enabledDevices ?? 0) > 0
+                    ? "الجهاز مرتبط بـ HRB، لكن بيانات اعتماد Apple APNs لم تُجهز على الخادم بعد."
+                    : "فعّل الإشعارات على iPhone لربط هذا الجهاز بحسابك في HRB.")
+              : "يحفظ HRB التفضيل؛ إرسال Web Push يتطلب قناة دفع موثقة على الخادم."}
+            action={nativeRuntime() ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNativePushStatus("جارٍ طلب إذن الإشعارات من iPhone…");
+                    void nativeRuntime()!.registerForPush().then(({ granted }) => {
+                      setNativePushStatus(granted
+                        ? "تم منح إذن الإشعارات؛ جارٍ انتظار رمز APNs وربطه بخادم HRB…"
+                        : "لم يمنح iPhone إذن الإشعارات.");
+                      if (granted) save({ pushNotifications: true });
+                    }).catch(() => setNativePushStatus("تعذر تسجيل الإشعارات على هذا الجهاز."));
+                  }}
+                  className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
+                >
+                  تفعيل على iPhone
+                </button>
+                {pushReadiness.data?.deliveryReady ? (
+                  <button
+                    type="button"
+                    disabled={sendTestPush.isPending}
+                    onClick={() => {
+                      setNativePushStatus("جارٍ إرسال إشعار اختبار عبر Apple…");
+                      sendTestPush.mutate();
+                    }}
+                    className="rounded-lg border border-border px-3 py-2 text-xs font-bold disabled:opacity-50"
+                  >
+                    {sendTestPush.isPending ? "جارٍ الإرسال…" : "إرسال اختبار"}
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <Switch checked={Boolean(prefs?.pushNotifications)} onChange={value => save({ pushNotifications: value })} />
+            )}
+          />
           <Row icon={Sparkles} title="قناة الميزات التجريبية" description="تفضيل للمستخدم فقط؛ لا يفتح بيانات حقيقية ولا يتجاوز بوابات القبول." action={<Switch checked={Boolean(prefs?.betaChannel)} onChange={value => save({ betaChannel: value })} />} />
         </Section>
 
         <Section title="الأجهزة والملفات والمزامنة">
           <Row icon={devices.some(item => String(item.device_info || "").toLowerCase().includes("iphone")) ? Smartphone : Laptop} title={`الأجهزة والجلسات (${devices.length})`} description={devices.length ? devices.slice(0, 3).map(item => String(item.device_info || `جلسة ${item.id}`)).join("، ") : "لا توجد جلسات جهاز معروضة"} />
-          <Row icon={online ? Wifi : WifiOff} title="حالة المزامنة" description={online ? "الاتصال متاح. عمليات API لا تُخزن في Service Worker." : "الواجهة الأساسية يمكن أن تعمل دون اتصال بعد تثبيت PWA؛ الكتابات تنتظر عودة الاتصال ولا تُرسل تلقائياً من مخزن خفي."} />
+          <Row
+            icon={online ? Wifi : WifiOff}
+            title="حالة المزامنة"
+            description={online
+              ? `الاتصال متاح${nativeConnection ? ` عبر ${nativeConnection}` : ""}. عمليات API لا تُخزن في Service Worker.`
+              : "الواجهة الأساسية يمكن أن تعمل دون اتصال بعد تثبيت PWA؛ الكتابات تنتظر عودة الاتصال ولا تُرسل تلقائياً من مخزن خفي."}
+          />
           <Row icon={FolderOpen} title="الوصول إلى ملفات الجهاز" description={localFiles.length ? localFiles.join("، ") : "اختيار محلي فقط؛ لا يتم رفع الملف إلى HRB دون إجراء رفع صريح."} action={<><input ref={fileRef} type="file" multiple className="hidden" onChange={event => pickLocal(event.target.files)} /><button type="button" onClick={() => fileRef.current?.click()} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">اختيار</button></>} />
-          <Row icon={Camera} title="التقاط صورة مستند" description="التقاط محلي من الكاميرا؛ لا نسخ تلقائي لألبوم الصور ولا رفع خلفي." action={<><input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => pickLocal(event.target.files)} /><button type="button" onClick={() => cameraRef.current?.click()} className="rounded-lg border border-border px-3 py-2 text-xs font-bold">فتح الكاميرا</button></>} />
+          <Row
+            icon={Camera}
+            title="التقاط صورة مستند"
+            description="التقاط محلي من الكاميرا؛ لا نسخ تلقائي لألبوم الصور ولا رفع خلفي."
+            action={<>
+              <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={event => pickLocal(event.target.files)} />
+              <button
+                type="button"
+                onClick={() => {
+                  if (!nativeRuntime()) {
+                    cameraRef.current?.click();
+                    return;
+                  }
+                  void captureNativePhotoFile("hrb-document").then((file) => {
+                    if (file) setLocalFiles([`${file.name} · ${(file.size / 1024).toFixed(1)} KB`]);
+                  }).catch(() => cameraRef.current?.click());
+                }}
+                className="rounded-lg border border-border px-3 py-2 text-xs font-bold"
+              >
+                فتح الكاميرا
+              </button>
+            </>}
+          />
           <Row icon={Power} title="الواجهة دون اتصال" description="Service Worker يخزن غلاف التطبيق والملفات الثابتة فقط، وليس API أو بيانات الأعمال." action={<Switch checked={Boolean(prefs?.offlineShellEnabled)} onChange={value => save({ offlineShellEnabled: value })} />} />
         </Section>
 
         <Section title="أدوات HRB">
-          <Row icon={Network} title="ربط بيانات المالك" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
-          <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />
+          <Row icon={Network} title="ربط بيانات المؤسسة" description="قراءة مقيدة من مصدر المالك دون كتابة رجعية على المصدر" onClick={() => navigate("/owner/connect-source")} />
+          {platformOwner && <Row icon={Bot} title="مزودو الذكاء الاصطناعي" description="النماذج، الميزانيات، الحالة والمفاتيح المشفرة" onClick={() => navigate("/settings/ai-providers")} />}
           <Row icon={PlugZap} title="مركز الربط والتكامل" description="حالة الاتصال والتفويض والفحص الحقيقي لكل خدمة" onClick={() => navigate("/integrations")} />
           <Row icon={Network} title="كتالوج الموصلات" description="ERP وPOS والكاميرات والحساسات والمصادر الاختيارية" onClick={() => navigate("/owner/connector-catalog")} />
-          <Row icon={Network} title="Agent Console" description="الوكلاء المسجلون وعزل مصادرهم" onClick={() => navigate("/admin/agent-console")} />
-          <Row icon={Code2} title="أدوات المطور والمالك" description="المصادر، المراقبة، سجل النشاط ومركز الأوامر" onClick={() => navigate("/admin/source-manager")} />
+          {platformOwner && <Row icon={Network} title="Agent Console" description="الوكلاء المسجلون وعزل مصادرهم" onClick={() => navigate("/admin/agent-console")} />}
+          {platformOwner && <Row icon={Code2} title="أدوات المطور والمالك" description="المصادر، المراقبة، سجل النشاط ومركز الأوامر" onClick={() => navigate("/admin/source-manager")} />}
           <Row icon={FileText} title="المستندات" description="الأرشيف، البحث، الموافقات والتوقيعات" onClick={() => navigate("/documents")} />
         </Section>
 
@@ -182,7 +324,7 @@ export default function Settings() {
         <section className="grid gap-5 lg:grid-cols-2">
           <article className="rounded-2xl border border-border bg-card p-5 shadow-sm"><div className="flex items-start gap-3"><Building2 className="mt-0.5 h-6 w-6 text-blue-600"/><div><h2 className="font-bold">رحلة تفعيل المنشأة</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">التجربة وقوالب الأدوار وربط المصادر تبقى مقيدة بالمؤسسة الحالية.</p></div></div><div className="mt-4 rounded-xl bg-muted/40 p-3 text-sm">الحالة: <b>{String(journey.data?.journey?.activation_status ?? "EXPLORATION")}</b></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/activation")} className="rounded-xl bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">فتح التفعيل</button><button type="button" onClick={() => navigate("/onboarding/data")} className="rounded-xl border border-border px-4 py-2 text-sm font-bold">إدخال أو نقل البيانات</button><button type="button" onClick={() => navigate("/owner/connect-source")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">ربط مصدر</button></div></article>
           <article className={`rounded-2xl border p-5 shadow-sm ${allowed ? "border-emerald-200 bg-emerald-50" : "border-amber-200 bg-amber-50"}`}><div className="flex items-start gap-3"><ShieldCheck className={`mt-0.5 h-6 w-6 ${allowed ? "text-emerald-700" : "text-amber-700"}`}/><div><h2 className="font-bold">بوابة القبول النظامي للبيانات</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">{allowed ? "مفتوحة للمسارات التي اجتازت شروطها." : "مقفلة حتى تكتمل متطلبات التحقق والخصوصية والعزل والإقامة والاشتراك."}</p></div></div>{!allowed && admission.data?.reasonCodes.length ? <div className="mt-4 flex flex-wrap gap-2">{admission.data.reasonCodes.map(reason => <span key={reason} className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-xs text-amber-900">{reason}</span>)}</div> : null}</article>
-          <article className="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-6 w-6 text-slate-600"/><div><h2 className="font-bold">التكاملات والمصادر</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">كل مصدر يبدأ بالقراءة فقط ثم لقطة خام وخريطة وتجربة جافة ومراجعة وتسوية. لا اعتماد مخزن في المتصفح.</p></div></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/owner/operational-events")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">الكاشير والكاميرات والحساسات</button><button type="button" onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold">كتالوج خدمات المالك</button></div></article>
+          <article className="rounded-2xl border border-border bg-card p-5 shadow-sm lg:col-span-2"><div className="flex items-start gap-3"><LockKeyhole className="mt-0.5 h-6 w-6 text-slate-600"/><div><h2 className="font-bold">التكاملات والمصادر</h2><p className="mt-1 text-sm leading-6 text-muted-foreground">كل مصدر يبدأ بالقراءة فقط ثم لقطة خام وخريطة وتجربة جافة ومراجعة وتسوية. لا اعتماد مخزن في المتصفح.</p></div></div><div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={() => navigate("/owner/operational-events")} className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-bold text-blue-800">الكاشير والكاميرات والحساسات</button><button type="button" onClick={() => navigate("/owner/connector-catalog")} className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-bold">كتالوج مصادر المؤسسة</button></div></article>
         </section>
       </>}
     </main>

@@ -1,4 +1,9 @@
 import { MODULE_CODES, normalizeEnabledModules, type ModuleCode } from "../../shared/enterprise-modules";
+import {
+  BUSINESS_ACTIVITY_DEFINITIONS,
+  BUSINESS_ACTIVITY_IDS,
+  type BusinessActivityId,
+} from "../../shared/business-activities";
 
 export const SETUP_STEP_CODES = [
   "BUSINESS_IDENTITY",
@@ -27,19 +32,8 @@ export const SETUP_STEP_STATES = [
 ] as const;
 export type SetupStepState = (typeof SETUP_STEP_STATES)[number];
 
-export const SECTOR_TEMPLATE_IDS = [
-  "SUPERMARKET_GROCERY",
-  "SPARE_PARTS",
-  "RESTAURANT_BUFFET",
-  "WORKSHOP",
-  "LOGISTICS",
-  "GENERAL_TRADING",
-  "SERVICES_OFFICE",
-  "FACTORY",
-  "FARM_AGRICULTURE",
-  "MULTI_BRANCH_COMPANY",
-] as const;
-export type SectorTemplateId = (typeof SECTOR_TEMPLATE_IDS)[number];
+export const SECTOR_TEMPLATE_IDS = BUSINESS_ACTIVITY_IDS;
+export type SectorTemplateId = BusinessActivityId;
 
 export const CAPABILITY_ACTIONS = [
   "VIEW", "CREATE", "EDIT", "APPROVE", "POST", "CANCEL", "EXPORT", "REPORT",
@@ -68,10 +62,19 @@ export type SectorTemplateDefinition = {
 
 const baseRoles = ["business_owner", "general_manager", "accountant", "auditor", "read_only"] as const;
 
+function activityBase(id: SectorTemplateId) {
+  const activity = BUSINESS_ACTIVITY_DEFINITIONS[id];
+  return {
+    id: activity.id,
+    labelAr: activity.labelAr,
+    descriptionAr: activity.descriptionAr,
+    modules: activity.modules,
+  };
+}
+
 export const SECTOR_TEMPLATE_REGISTRY: readonly SectorTemplateDefinition[] = [
   {
-    id: "SUPERMARKET_GROCERY", labelAr: "سوبرماركت وبقالة", descriptionAr: "فروع ونقاط بيع ومخزون وصلاحية وموردون وتسوية مبيعات.",
-    modules: ["retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts", "integrations"],
+    ...activityBase("SUPERMARKET_GROCERY"),
     defaultRoleKeys: [...baseRoles, "cashier", "inventory_manager", "warehouse_manager", "purchasing_manager"],
     suggestedSourceMethods: ["POS", "ACCOUNTING", "CSV", "EXCEL", "READ_ONLY_DB"],
     workflows: ["PRODUCT_TO_BARCODE", "PURCHASING_TO_RECEIVING", "POS_SHIFT_TO_CASH_RECONCILIATION", "EXPIRY_AND_WASTE"],
@@ -81,8 +84,7 @@ export const SECTOR_TEMPLATE_REGISTRY: readonly SectorTemplateDefinition[] = [
     terminology: { item: "صنف", warehouse: "مستودع", register: "صندوق", branch: "فرع" },
   },
   {
-    id: "SPARE_PARTS", labelAr: "قطع غيار", descriptionAr: "أرقام OEM وبدائل وتوافق مركبات ومخزون وموردون وضمان.",
-    modules: ["inventory", "purchasing", "maintenance", "logistics", "accounting", "locations", "reports", "alerts", "integrations"],
+    ...activityBase("SPARE_PARTS"),
     defaultRoleKeys: [...baseRoles, "inventory_manager", "warehouse_manager", "purchasing_manager"],
     suggestedSourceMethods: ["CSV", "EXCEL", "READ_ONLY_DB", "API", "ACCOUNTING"],
     workflows: ["PART_LOOKUP", "OEM_AND_ALTERNATIVE_MAPPING", "PURCHASING_TO_STOCK", "WARRANTY_REFERENCE"],
@@ -92,42 +94,34 @@ export const SECTOR_TEMPLATE_REGISTRY: readonly SectorTemplateDefinition[] = [
     terminology: { item: "قطعة", warehouse: "مستودع", bin: "رف", customer: "عميل مركبة" },
   },
   {
-    id: "RESTAURANT_BUFFET", labelAr: "مطعم وبوفيه", descriptionAr: "نقاط بيع ووصفات ومخزون ومشتريات وفروع.",
-    modules: ["retail", "inventory", "purchasing", "accounting", "locations", "reports", "alerts"],
+    ...activityBase("RESTAURANT_BUFFET"),
     defaultRoleKeys: [...baseRoles, "cashier", "inventory_manager", "purchasing_manager"], suggestedSourceMethods: ["POS", "CSV", "EXCEL"],
     workflows: ["POS_SHIFT", "RECIPE_TO_CONSUMPTION", "PURCHASE_TO_RECEIVING"], reports: ["SALES", "MARGIN", "WASTE"], alerts: ["LOW_STOCK", "CASH_SHORTAGE"], reconciliationRules: ["POS_VS_CASH", "PURCHASE_VS_STOCK"], terminology: { item: "مادة", branch: "فرع" },
   },
   {
-    id: "WORKSHOP", labelAr: "ورشة", descriptionAr: "أوامر صيانة وقطع ومهام وفنيون ومركبات.",
-    modules: ["maintenance", "inventory", "purchasing", "accounting", "logistics", "locations", "reports"],
+    ...activityBase("WORKSHOP"),
     defaultRoleKeys: [...baseRoles, "inventory_manager", "warehouse_worker"], suggestedSourceMethods: ["CSV", "EXCEL", "API"],
     workflows: ["WORK_ORDER", "PARTS_ISSUE", "TECHNICIAN_ASSIGNMENT"], reports: ["WORK_ORDER", "PART_USAGE"], alerts: ["LOW_STOCK"], reconciliationRules: ["PARTS_TO_WORK_ORDER"], terminology: { item: "قطعة", employee: "فني" },
   },
   {
-    id: "LOGISTICS", labelAr: "لوجستيات", descriptionAr: "شحنات ورحلات وأساطيل وسائقون وتتبع وإثبات تسليم.",
-    modules: ["logistics", "locations", "accounting", "integrations", "reports", "alerts"],
+    ...activityBase("LOGISTICS"),
     defaultRoleKeys: [...baseRoles, "driver"], suggestedSourceMethods: ["GPS_IOT", "API", "CSV", "ACCOUNTING"],
     workflows: ["ORDER_TO_SHIPMENT", "TRIP_TO_DELIVERY_EVIDENCE", "VEHICLE_TO_GPS"], reports: ["SHIPMENT", "TRIP", "FLEET"], alerts: ["DELIVERY_EXCEPTION", "GPS_EXCEPTION"], reconciliationRules: ["SHIPMENT_VS_INVOICE"], terminology: { item: "شحنة", vehicle: "مركبة" },
   },
   {
-    id: "GENERAL_TRADING", labelAr: "تجارة عامة", descriptionAr: "عملاء وموردون ومخزون ومشتريات ومحاسبة.",
-    modules: ["crm", "purchasing", "inventory", "accounting", "reports", "alerts"], defaultRoleKeys: [...baseRoles, "purchasing_manager", "inventory_manager"], suggestedSourceMethods: ["ACCOUNTING", "CSV", "EXCEL"], workflows: ["QUOTE_TO_INVOICE", "PURCHASE_TO_RECEIVING"], reports: ["SALES", "PAYABLES", "RECEIVABLES"], alerts: ["LOW_STOCK"], reconciliationRules: ["INVOICE_VS_PAYMENT"], terminology: { item: "صنف" },
+    ...activityBase("GENERAL_TRADING"), defaultRoleKeys: [...baseRoles, "purchasing_manager", "inventory_manager"], suggestedSourceMethods: ["ACCOUNTING", "CSV", "EXCEL"], workflows: ["QUOTE_TO_INVOICE", "PURCHASE_TO_RECEIVING"], reports: ["SALES", "PAYABLES", "RECEIVABLES"], alerts: ["LOW_STOCK"], reconciliationRules: ["INVOICE_VS_PAYMENT"], terminology: { item: "صنف" },
   },
   {
-    id: "SERVICES_OFFICE", labelAr: "مكتب خدمات", descriptionAr: "عملاء وملفات ووثائق وفواتير ومهام.",
-    modules: ["office_services", "crm", "accounting", "documents", "reports"], defaultRoleKeys: [...baseRoles], suggestedSourceMethods: ["DOCUMENT", "CSV", "ACCOUNTING"], workflows: ["CASE_TO_DOCUMENT", "SERVICE_TO_INVOICE"], reports: ["SERVICE", "REVENUE"], alerts: ["DOCUMENT_EXPIRY"], reconciliationRules: ["INVOICE_VS_PAYMENT"], terminology: { customer: "عميل", document: "مستند" },
+    ...activityBase("SERVICES_OFFICE"), defaultRoleKeys: [...baseRoles], suggestedSourceMethods: ["DOCUMENT", "CSV", "ACCOUNTING"], workflows: ["CASE_TO_DOCUMENT", "SERVICE_TO_INVOICE"], reports: ["SERVICE", "REVENUE"], alerts: ["DOCUMENT_EXPIRY"], reconciliationRules: ["INVOICE_VS_PAYMENT"], terminology: { customer: "عميل", document: "مستند" },
   },
   {
-    id: "FACTORY", labelAr: "مصنع", descriptionAr: "إنتاج وجودة ومواد خام وصيانة ومخزون.",
-    modules: ["manufacturing", "inventory", "purchasing", "accounting", "locations", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
+    ...activityBase("FACTORY"), defaultRoleKeys: [...baseRoles, "inventory_manager", "camera_monitor"], suggestedSourceMethods: ["CSV", "READ_ONLY_DB", "ACCOUNTING", "CAMERA_NVR"], workflows: ["PRODUCTION_BATCH", "MATERIAL_CONSUMPTION"], reports: ["PRODUCTION", "QUALITY"], alerts: ["MATERIAL_SHORTAGE", "CAMERA_OFFLINE", "DEVICE_OFFLINE"], reconciliationRules: ["PRODUCTION_VS_INVENTORY"], terminology: { item: "مادة", warehouse: "مستودع" },
   },
   {
-    id: "FARM_AGRICULTURE", labelAr: "مزرعة وزراعة", descriptionAr: "حقول ومحاصيل وإنتاج ومخزون وتخزين بارد.",
-    modules: ["agriculture", "inventory", "purchasing", "accounting", "locations", "reports"], defaultRoleKeys: [...baseRoles, "inventory_manager"], suggestedSourceMethods: ["CSV", "GPS_IOT", "EXCEL"], workflows: ["FIELD_TO_CROP_CYCLE", "HARVEST_TO_INVENTORY"], reports: ["CROP", "YIELD"], alerts: ["COLD_CHAIN_EXCEPTION"], reconciliationRules: ["HARVEST_VS_INVENTORY"], terminology: { item: "محصول", warehouse: "مخزن" },
+    ...activityBase("FARM_AGRICULTURE"), defaultRoleKeys: [...baseRoles, "inventory_manager"], suggestedSourceMethods: ["CSV", "GPS_IOT", "EXCEL"], workflows: ["FIELD_TO_CROP_CYCLE", "HARVEST_TO_INVENTORY"], reports: ["CROP", "YIELD"], alerts: ["COLD_CHAIN_EXCEPTION"], reconciliationRules: ["HARVEST_VS_INVENTORY"], terminology: { item: "محصول", warehouse: "مخزن" },
   },
   {
-    id: "MULTI_BRANCH_COMPANY", labelAr: "شركة متعددة الفروع", descriptionAr: "فروع ومستودعات وصلاحيات ونقل مخزون ومقارنة أداء.",
-    modules: ["locations", "inventory", "accounting", "hr", "reports", "alerts"], defaultRoleKeys: [...baseRoles, "branch_manager", "warehouse_manager", "hr_manager"], suggestedSourceMethods: ["CSV", "EXCEL", "ACCOUNTING", "POS"], workflows: ["BRANCH_CONFIGURATION", "INTERBRANCH_TRANSFER"], reports: ["BRANCH_COMPARISON", "INVENTORY_VALUE"], alerts: ["BRANCH_VARIANCE"], reconciliationRules: ["BRANCH_TO_HQ"], terminology: { branch: "فرع", warehouse: "مستودع" },
+    ...activityBase("MULTI_BRANCH_COMPANY"), defaultRoleKeys: [...baseRoles, "branch_manager", "warehouse_manager", "hr_manager"], suggestedSourceMethods: ["CSV", "EXCEL", "ACCOUNTING", "POS"], workflows: ["BRANCH_CONFIGURATION", "INTERBRANCH_TRANSFER"], reports: ["BRANCH_COMPARISON", "INVENTORY_VALUE"], alerts: ["BRANCH_VARIANCE"], reconciliationRules: ["BRANCH_TO_HQ"], terminology: { branch: "فرع", warehouse: "مستودع" },
   },
 ] as const;
 

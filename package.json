@@ -13,6 +13,11 @@
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",
+    "ios:verify": "npm --prefix native/ios-shell run verify:static",
+    "ios:deps": "npm --prefix native/ios-shell ci --ignore-scripts --no-audit --no-fund",
+    "ios:prepare-web": "npm --prefix native/ios-shell run prepare:web",
+    "ios:generate": "npm run ios:deps && npm --prefix native/ios-shell run ios:generate",
+    "ios:verify-prepared": "npm --prefix native/ios-shell run verify:prepared",
     "db:push": "drizzle-kit generate && drizzle-kit migrate"
   },
   "dependencies": {
@@ -85,7 +90,8 @@
     "tailwindcss-animate": "^1.0.7",
     "vaul": "^1.1.2",
     "wouter": "^3.3.5",
-    "zod": "^4.1.12"
+    "zod": "^4.1.12",
+    "@n8n/chat": "1.40.3"
   },
   "devDependencies": {
     "@tailwindcss/typography": "^0.5.15",

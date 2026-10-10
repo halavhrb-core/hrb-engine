@@ -1,7 +1,11 @@
-import { createHash, randomBytes } from "node:crypto";
+import { TRPCError } from "@trpc/server";
+import { encryptSecret, decryptSecret } from "../_core/secretCrypto";
+import { credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
+import { probeCustomerCredential } from "../integrations/customerCredentialProbe";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { sql, type SQL } from "drizzle-orm";
-import { protectedProcedure, router } from "../_core/trpc";
+import { protectedProcedure, enterpriseProcedure, admittedEnterpriseProcedure, platformOwnerProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
@@ -54,6 +58,14 @@ async function audit(tenantId: string, actorId: string, action: string, entityId
 // ACTIVE manually.  ACTIVE must be produced by the server-held verification path.
 const ownerRequestedConnectionStatus = z.enum(["DISABLED", "NOT_CONFIGURED"]);
 
+function rejectCameraSetupSave(integrationId: string) {
+  if (integrationId === "hik_connect") throw new TRPCError({
+    code: "PRECONDITION_FAILED",
+    message: "الكاميرات تتطلب تفويضًا مباشرًا عبر التكامل الرسمي. حفظ طلب أو إعداد كاميرات داخل HRB غير مسموح.",
+  });
+}
+
+
 function requireIntegrationManager(user: { id: number; role: string }) {
   const isTenantAdmin = user.role === "admin";
   const isPlatformOwner = isPlatformOwnerIdentity({ id: user.id, role: user.role });
@@ -62,7 +74,9 @@ function requireIntegrationManager(user: { id: number; role: string }) {
 
 export const integrationsRouter = router({
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
-  connectionCenter: protectedProcedure.query(async ({ ctx }) => {
+  catalog: platformOwnerProcedure.query(() => ({ catalog: INTEGRATION_CATALOG })),
+
+  connectionCenter: enterpriseProcedure("integrations", "integrations").query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);
     // Never return config: even an encrypted or future server-only setting must
     // not become a hidden client-side secret by way of the connection center.
@@ -81,29 +95,25 @@ export const integrationsRouter = router({
    * Starts a tracked provider hand-off for this tenant. It never accepts a secret
    * or marks a provider ACTIVE: the return journey must pass a real health check.
    */
-  beginConnection: protectedProcedure.input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
+  beginConnection: enterpriseProcedure("integrations", "integrations").input(z.object({ integrationId: z.string().trim().min(2).max(64) })).mutation(async ({ ctx, input }) => {
     requireIntegrationManager(ctx.user);
+    rejectCameraSetupSave(input.integrationId);
     const entry = getIntegrationCatalogEntry(input.integrationId);
     if (!entry) throw new Error("نوع التكامل غير معروف");
     const tenantId = resolveTenantId(ctx.user);
-    const requestConfig = JSON.stringify({
-      connectionMode: entry.connectionMode,
-      providerUrl: entry.startUrl,
-      requestedAt: new Date().toISOString(),
-      requestedBy: ctx.user.id,
+    const db = await getDb();
+    if (!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"تعذر حفظ طلب الربط"});
+    await db.transaction(async tx => {
+      await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
+      const found = await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+      const existing = found.rows[0] as {id:number;status:string}|undefined;
+      // Reopening setup must never disable or overwrite an existing connection.
+      if (!existing) await tx.execute(sql`INSERT INTO integration_registry
+        (tenant_id,name,integration_type,status,config,last_checked_at,last_check_result,is_enabled)
+        VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION','{}'::jsonb,NOW(),'AWAITING_AUTH',false)`);
+      await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value)
+        VALUES(${tenantId},${ctx.user.openId},'INTEGRATION_CONNECTION_REQUESTED','integration',${entry.id},${JSON.stringify({mode:entry.connectionMode})}::jsonb)`);
     });
-    const existing = await q<{ id: number }>(sql`SELECT id FROM integration_registry
-      WHERE tenant_id = ${tenantId} AND integration_type = ${entry.id} ORDER BY id DESC LIMIT 1`);
-    if (existing[0]?.id) {
-      await exec(sql`UPDATE integration_registry SET status = 'AWAITING_AUTHORIZATION', is_enabled = false,
-        config = ${requestConfig}::jsonb, last_checked_at = NOW(), last_check_result = 'AWAITING_AUTH', updated_at = NOW()
-        WHERE id = ${existing[0].id} AND tenant_id = ${tenantId}`);
-    } else {
-      await exec(sql`INSERT INTO integration_registry
-        (tenant_id, name, integration_type, status, config, last_checked_at, last_check_result, is_enabled)
-        VALUES (${tenantId}, ${entry.nameAr}, ${entry.id}, 'AWAITING_AUTHORIZATION', ${requestConfig}::jsonb, NOW(), 'AWAITING_AUTH', false)`);
-    }
-    await audit(tenantId, ctx.user.openId, "INTEGRATION_CONNECTION_REQUESTED", entry.id, { mode: entry.connectionMode });
     return {
       started: true as const,
       integrationId: entry.id,
@@ -113,6 +123,106 @@ export const integrationsRouter = router({
       state: "AWAITING_AUTHORIZATION" as const,
     };
   }),
+
+
+  getSetup: enterpriseProcedure("integrations", "integrations")
+    .input(z.object({integrationId:z.string().min(2).max(64)}).strict())
+    .query(async({ctx,input}) => {
+      const tenantId = resolveTenantId(ctx.user);
+      const rows = await q<{setup:unknown;status:string;last_checked_at:string|null;last_check_result:string|null}>(sql`SELECT config->'setup' AS setup,status,last_checked_at,last_check_result FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
+      const row=rows[0];
+      const parsed=setupSchema.safeParse(row?.setup);
+      return {setup:parsed.success?parsed.data:null,status:row?.status??"NOT_CONFIGURED",checkedAt:row?.last_checked_at??null,verification:row?.last_check_result==="AUTH_OK_NO_SYNC"?"AUTH_VERIFIED_SYNC_UNTESTED":"UNVERIFIED"};
+    }),
+
+  saveSetup: enterpriseProcedure("integrations", "integrations").input(setupSchema)
+    .mutation(async({ctx,input})=>{
+      requireIntegrationManager(ctx.user);
+      rejectCameraSetupSave(input.integrationId);
+      const entry=getIntegrationCatalogEntry(input.integrationId);
+      if(!entry) throw new TRPCError({code:"BAD_REQUEST",message:"نوع الربط غير معروف"});
+      const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE"});
+      const tenantId=resolveTenantId(ctx.user);
+      return db.transaction(async tx=>{
+        await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
+        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number}|undefined;
+        if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),updated_at=NOW() WHERE id=${existing.id} AND tenant_id=${tenantId}`);
+        else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled) VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION',jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),false)`);
+        await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_SETUP_SAVED','integration',${entry.id},'{"metadataOnly":true}'::jsonb)`);
+        return {saved:true,providerConnected:false};
+      });
+    }),
+
+  saveCredential: admittedEnterpriseProcedure("integrations","integrations").input(credentialSchema)
+    .mutation(async({ctx,input})=>{
+      requireIntegrationManager(ctx.user);
+      const encrypted=encryptSecret(JSON.stringify(input));
+      const proof=await probeCustomerCredential(input);
+      if(!proof.verified) throw new TRPCError({code:"PRECONDITION_FAILED",message:proof.code});
+      const entry=getIntegrationCatalogEntry(input.integrationId)!;
+      const db=await getDb(); if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE"});
+      const tenantId=resolveTenantId(ctx.user);
+      await db.transaction(async tx=>{
+        await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
+        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number}|undefined;
+        const cfg=JSON.stringify({encryptedCredential:encrypted,credentialProvider:entry.id});
+        if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||${cfg}::jsonb,status='AUTH_VERIFIED',is_enabled=false,last_checked_at=NOW(),last_check_result='AUTH_OK_NO_SYNC',updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${existing.id}`);
+        else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled,last_checked_at,last_check_result) VALUES(${tenantId},${entry.nameAr},${entry.id},'AUTH_VERIFIED',${cfg}::jsonb,false,NOW(),'AUTH_OK_NO_SYNC')`);
+        await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_AUTH_VERIFIED','integration',${entry.id},'{"syncVerified":false}'::jsonb)`);
+      });
+      return {verified:true,code:proof.code,syncVerified:false};
+    }),
+
+  verifyConnection: admittedEnterpriseProcedure("integrations","integrations")
+    .input(z.object({integrationId:z.enum(["telegram","salla","zid","whatsapp"])}).strict())
+    .mutation(async({ctx,input})=>{
+      requireIntegrationManager(ctx.user);
+      const tenantId=resolveTenantId(ctx.user);
+      const rows=await q<{id:number;encrypted:string|null}>(sql`SELECT id,config->>'encryptedCredential' AS encrypted FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId} ORDER BY id DESC LIMIT 1`);
+      const row=rows[0];
+      if(!row?.encrypted) throw new TRPCError({code:"PRECONDITION_FAILED",message:"أكمل التفويض أولاً"});
+      let credential;
+      try { credential=credentialSchema.parse(JSON.parse(decryptSecret(row.encrypted))); }
+      catch {throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر قراءة التفويض المحمي"});}
+      if(credential.integrationId!==input.integrationId) throw new TRPCError({code:"PRECONDITION_FAILED",message:"تفويض غير مطابق"});
+      const proof=await probeCustomerCredential(credential);
+      await exec(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted}`);
+      return {...proof,syncVerified:false};
+    }),
+
+  listTemplates: enterpriseProcedure("integrations","integrations").query(async({ctx})=>{
+    const tenantId=resolveTenantId(ctx.user);
+    const rows=await q<{items:unknown}>(sql`SELECT settings->'customerStepTemplates' AS items FROM tenants WHERE id=${tenantId}`);
+    const items=Array.isArray(rows[0]?.items)?rows[0].items:[];
+    return items.flatMap(item=>{
+      const parsed=templateSchema.safeParse({name:item?.name,steps:item?.steps});
+      return parsed.success&&typeof item?.id==="string"&&typeof item?.createdAt==="string"
+        ?[{...parsed.data,id:item.id,state:"DRAFT" as const,createdAt:item.createdAt}]:[];
+    });
+  }),
+
+  saveTemplate: enterpriseProcedure("integrations","integrations").input(templateSchema)
+    .mutation(async({ctx,input})=>{
+      requireIntegrationManager(ctx.user);
+      const permitted=new Set(ctx.enterpriseAccess.enabledModules);
+      if(input.steps.some(id=>!permitted.has(TEMPLATE_STEPS.find(step=>step.id===id)!.module)))
+        throw new TRPCError({code:"FORBIDDEN",message:"اختر خطوات ضمن حزمة المؤسسة"});
+      const db=await getDb();if(!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE"});
+      const tenantId=resolveTenantId(ctx.user);
+      const template:CustomerTemplate={...input,id:randomUUID(),state:"DRAFT",createdAt:new Date().toISOString()};
+      return db.transaction(async tx=>{
+        const rows=await tx.execute(sql`SELECT settings->'customerStepTemplates' AS items FROM tenants WHERE id=${tenantId} FOR UPDATE`);
+        const raw=rows.rows[0] as {items:unknown}|undefined;
+        const items=Array.isArray(raw?.items)?raw.items:[];
+        if(items.length>=50) throw new TRPCError({code:"PRECONDITION_FAILED",message:"وصلت إلى حد القوالب"});
+        if(items.some(item=>item?.name===input.name)) throw new TRPCError({code:"CONFLICT",message:"اسم القالب مسجل مسبقًا"});
+        await tx.execute(sql`UPDATE tenants SET settings=jsonb_set(COALESCE(settings,'{}'::jsonb),'{customerStepTemplates}',${JSON.stringify([...items,template])}::jsonb,true) WHERE id=${tenantId}`);
+        await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CUSTOMER_STEP_TEMPLATE_SAVED','step_template',${template.id},'{"state":"DRAFT"}'::jsonb)`);
+        return template;
+      });
+    }),
 
   list: protectedProcedure.query(async ({ ctx }) => {
     const tenantId = resolveTenantId(ctx.user);

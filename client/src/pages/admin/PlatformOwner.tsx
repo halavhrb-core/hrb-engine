@@ -1,3 +1,4 @@
+import OwnerDevelopmentServices from "@/components/OwnerDevelopmentServices";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -57,6 +58,7 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
     description: "اختر إدارة المؤسسة أو حزمها فقط.",
     icon: Building2,
     choices: [
+      { to: "/admin/integrations", title: "خدمات الربط والقوالب", description: "سلة وزد والتواصل والأجهزة والطبقة الذكية." },
       { to: "/admin/tenants", title: "المؤسسات", description: "إدارة حسابات المؤسسات دون فتح بياناتها التشغيلية." },
       { to: "/admin/modules", title: "الخدمات والحزم", description: "تفعيل الخدمات وفق صلاحيات المنصة." },
       { to: "/admin/subscription-control", title: "الاشتراكات وربط الحزم", description: "ربط الخطة بالخدمات المطلوبة." },
@@ -89,9 +91,11 @@ const OWNER_GOALS: readonly OwnerGoal[] = [
     icon: Shield,
     choices: [
       { to: "/admin/readiness-overview", title: "فحص الجاهزية", description: "اعرض النتيجة المختصرة والبوابات المطلوبة." },
+      { to: "/admin/smart-capture-readiness", title: "فحص المسح الذكي", description: "تحقق من التخزين والتحليل ودليل التشغيل الحقيقي عبر المؤسسات." },
       { to: "/command", title: "الإجراء التالي", description: "انتقل فقط إلى القرار الذي يحتاج موافقتك." },
     ],
   },
+  { id: "development", title: "الخدمات قيد التطوير", description: "الخدمات المحجوبة ومراحل اكتمالها؛ التنبؤ والصيانة والرواتب والتوليد.", icon: Layers, choices: [] },
 ];
 
 export default function PlatformOwner() {
@@ -139,16 +143,18 @@ export default function PlatformOwner() {
             </span>
             <div>
               <p className="text-xs font-bold text-blue-200">مالك منصة HRB</p>
-              <h1 className="mt-1 text-2xl font-black">ماذا تريد أن تنجز؟</h1>
+              <h1 className="mt-1 text-2xl font-black">إدارة منصة HRB</h1>
             </div>
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-300">
-            اضغط هدفًا واحدًا؛ تظهر لك فقط الخيارات اللازمة له. العمل التقني يبقى خلف الكواليس.
+            إدارة المؤسسات والخدمات والتكاملات من واجهة واحدة، مع إبقاء التفاصيل التقنية خلف الكواليس.
           </p>
         </header>
+        <Link to="/admin/platform/content" className="block rounded-xl border border-blue-200 bg-white p-4 font-bold text-blue-800">تجهيز محتوى HRB — تدقيق النصوص والصور والفيديوهات</Link>
+        {!activeGoal && <button type="button" onClick={() => setSelectedGoal("development")} className="w-full rounded-xl border border-blue-200 bg-white p-4 text-right font-bold text-blue-800">الخدمات قيد التطوير — محجوبة عن المستخدمين</button>}
 
         {!activeGoal ? (
-          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="أهداف مالك المنصة">
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="إدارة منصة HRB">
             {OWNER_GOALS.slice(0, 5).map(goal => {
               const Icon = goal.icon;
               return (
@@ -175,12 +181,13 @@ export default function PlatformOwner() {
               className="inline-flex items-center gap-2 text-sm font-bold text-blue-700"
             >
               <ArrowLeft className="h-4 w-4 rotate-180" />
-              العودة للأهداف
+              العودة لإدارة المنصة
             </button>
 
             <h2 className="mt-5 text-xl font-black text-slate-950">{activeGoal.title}</h2>
             <p className="mt-2 text-sm text-slate-600">{activeGoal.description}</p>
 
+            {activeGoal.id === "development" && <OwnerDevelopmentServices />}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               {activeGoal.choices.slice(0, 5).map(choice => (
                 <Link

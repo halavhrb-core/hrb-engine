@@ -1,7 +1,650 @@
 {
   "version": 1,
-  "updated_at": "2026-09-07T16:10:00.000Z",
+  "updated_at": "2026-10-10",
   "tasks": [
+    {
+      "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",
+      "idempotency_key": "hrb-public-value-copy-20261009",
+      "objective": "Outcome-led public copy and session email instead of generic account identity",
+      "status": "FOCUSED_RENDER_PASS_FULL_CI_DEPLOY_PENDING",
+      "completed_steps": [
+        "Removed public provider/architecture explanations; concise Arabic business copy",
+        "Account label derives from authenticated email; no role or account database mutation",
+        "TSX syntax and server-rendered public/owner/customer smoke checks PASS"
+      ],
+      "remaining_steps": [
+        "Full canonical CI and safe release",
+        "Live ferad account and mobile verification"
+      ],
+      "blockers": [
+        "Both HRB n8n connectors return -32603"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "HRB-SHUMOUKH-LIVE-20261009",
+      "idempotency_key": "hrb-shumoukh-live-20261009",
+      "status": "SOURCE_AND_PRECHECK_PASS_DEPLOY_APPROVAL_BLOCKED_CAMERA_SOURCE_BLOCKED",
+      "completed_steps": [
+        "Verified live canonical identity and successful CI",
+        "Verified owner Salla setup navigation",
+        "Inspected provided photos and representative video frames",
+        "Verified zero camera stream sources and recorder TCP failures",
+        "Added official Salla dashboard entry separately from setup",
+        "16 focused tests and TypeScript PASS",
+        "Inactive-release precheck and fresh canonical/security/tenant/identity CI PASS"
+      ],
+      "remaining_steps": [
+        "Explicit production deployment approval after automatic review rejection",
+        "Reachable authorized recorder or official Hikvision integration",
+        "Authorized Salla app/store and Daftra source",
+        "Factory admission requirements and measured spatial capture E2E",
+        "Controlled outbound communication receipts"
+      ],
+      "production_changed": false,
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-shumoukh-live.md"
+      ],
+      "application_sha": "30125995f7c78313850df55e136a6b08fe9270b4",
+      "canonical_ci_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/37919934265"
+    },
+    {
+      "task_id": "HRB-BUSINESS-ROOM-20261009",
+      "idempotency_key": "hrb-business-room-20261009",
+      "status": "SOURCE_TESTED_FULL_RELEASE_GATES_PENDING",
+      "objective": "Implement merchant business room incrementally and reconcile page counts without claiming complete ERP delivery",
+      "completed_steps": [
+        "Read attachments and canonical governance",
+        "Preserved dirty engineering checkout",
+        "Implemented existing advisor read-only five-axis report with module-scoped facts",
+        "19 focused tests and TypeScript PASS",
+        "969 non-DB tests PASS; 152 DB skips explicit"
+      ],
+      "remaining_steps": [
+        "Full PostgreSQL and build gates",
+        "Canonical publication and installed verification",
+        "Authoritative accounting selection, day-close and three reconciled KPIs",
+        "Five independent decision gates, durable knowledge and forecasts",
+        "Review and integrate existing easy-pages candidate",
+        "Authorized live provider and Shumoukh E2E"
+      ],
+      "blockers": [
+        "Both n8n connectors -32603",
+        "No confirmed sealed financial close or live five-gate workflow"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-business-room.md"
+      ],
+      "production_changed": false
+    },
+    {
+      "task_id": "HRB-AUTH-UI-DIRECT-CONNECTIONS-20261007",
+      "idempotency_key": "hrb-auth-ui-direct-connections-20261007",
+      "status": "CANDIDATE_FRESH_GATES_PENDING",
+      "pr": 61,
+      "heartbeat_at": "2026-10-07T23:04:18.615441+00:00",
+      "remaining_steps": [
+        "Fresh canonical quality gates and safe deployment",
+        "Official Meta app configuration and authorization",
+        "Scoped NATS/MinIO worker credential provisioning and E2E"
+      ],
+      "blockers": [
+        "Meta start route not deployed; Meta runtime app settings absent",
+        "Cloud n8n internal errors; Opera browser not connected"
+      ],
+      "secret_values_exposed": false
+    },
+    {
+      "task_id": "HRB-OWNER-ACCESS-CONTENT-20261007",
+      "idempotency_key": "hrb-owner-access-content-20261007",
+      "status": "DEPLOYED_VERIFIED_USER_SESSION_PENDING",
+      "objective": "Repair the mistaken tenant content link for the global HRB owner without tenant access escalation",
+      "completed_steps": [
+        "Narrow owner configuration and owner stored role verified; no credentials read",
+        "Owner navigation RBAC destinations all admitted; exact /sectors/ai reproduced as tenant-only rejection",
+        "Added owner-only HRB content surface using existing loopback tools with fixed platform audit scope",
+        "Server-authoritative old AI link scope correction and owner navigation entry",
+        "Denied routes now offer an explicit home recovery action",
+        "TypeScript PASS; 53 focused tests PASS",
+        "Canonical PostgreSQL suite 1069/1069 on 182 files PASS without skips",
+        "Actual owner text/WebP/MP4 processing, platform audit, all footer paths and unchanged tenant AI access PASS",
+        "Canonical deployment PASS; exact live source/bundle identity verified",
+        "Public content page and exact content asset hash PASS; anonymous new methods deny 403; core services active"
+      ],
+      "remaining_steps": [
+        "Retest the actual owner mobile session; identify the failing pathname if denial persists elsewhere"
+      ],
+      "blockers": [
+        "Cloud browser HRB navigation ERR_BLOCKED_BY_CLIENT; mobile UI state not independently reproduced"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-owner-content-access.md",
+        "docs/operations/evidence/OWNER_CONTENT_RELEASE_20261007.json"
+      ],
+      "heartbeat_at": "2026-10-07T18:16:08.373879+00:00",
+      "tenant_privilege_changes": false,
+      "production_application_changed": true,
+      "deployed_sha": "2570c16ff466332df66afa5bd6a518b33f70c244"
+    },
+    {
+      "task_id": "HRB-SELFHOSTED-TOOLS-20261007",
+      "idempotency_key": "hrb-selfhosted-tools-20261007",
+      "status": "CONTENT_DEPLOYED_VERIFIED_EXTERNAL_INTEGRATIONS_PENDING",
+      "objective": "Install and verify self-hosted HRB supporting tools while preserving existing n8n/PostgreSQL and canonical application",
+      "base_sha": "31d04b5cfcaabada2b95b405d5b2730539444ffd",
+      "completed_steps": [
+        "Downloaded all requested self-hosted packages/images",
+        "Deployed loopback-only LanguageTool, go2rtc and cache Redis",
+        "Source-built current Sharp/libvips for host CPU and installed FFmpeg",
+        "13 synthetic and health checks PASS; media dependency audit zero known findings",
+        "Traccar disposable PostgreSQL boot/API/schema PASS; test resources removed",
+        "Frigate package import and Shinobi syntax checks PASS without database startup",
+        "Existing PostgreSQL outbox/idempotency/audit tables confirmed read-only; application and engineer checkout preserved",
+        "Added admitted enterprise proofread and media preparation routes inside existing content router",
+        "Added text/file workbench and artifact proofreading action to existing AI service page",
+        "12 focused adapter/service contract tests PASS; actual tool E2E and full database gate pending",
+        "TypeScript PASS with complete new route/tests; regression 912 PASS, 151 explicit DB skips pending canonical gate",
+        "Canonical PostgreSQL full gate 1063/1063 on 181 files PASS without skips",
+        "4 actual local-tool E2E/auth/tenant-audit tests PASS; WebP/MP4 bytes verified",
+        "Production deployment PASS with exact source/deployed/public-bundle identity; services and routes healthy; both new anonymous methods denied 401"
+      ],
+      "remaining_steps": [
+        "Continue camera and official publishing adapters through existing HRB tenant-scoped contracts",
+        "Verify official social authorization and live publication/message receipts",
+        "Configure approved Traccar production PostgreSQL schema/access and GPS protocols",
+        "Resolve NVR database-policy incompatibility before full startup",
+        "Verify live camera/store/accounting sources and customer isolation"
+      ],
+      "blockers": [
+        "Frigate SQLite and Shinobi MariaDB conflict with PostgreSQL-only requirement",
+        "Live provider authorization/source access remains unverified",
+        "n8n customer workflow editing/embedding license rights not yet verified"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/SELFHOSTED_TOOLS_20261007.json",
+        "docs/operations/checkpoints/2026-10-07-selfhosted-tools.md",
+        "docs/operations/checkpoints/2026-10-07-local-content-integration.md",
+        "docs/operations/evidence/LOCAL_CONTENT_RELEASE_20261007.json"
+      ],
+      "production_application_changed": true,
+      "local_support_services_deployed": true,
+      "heartbeat_at": "2026-10-07T17:27:04.677341+00:00",
+      "rollback_reference": "docker compose -f /opt/hrb-stack/selfhosted-tools/compose.yaml down (new support services only)",
+      "deployed_sha": "3d030a167c95b00482046a295c7627dcc3d2155e"
+    },
+    {
+      "task_id": "HRB-SELF-COMMUNICATIONS-20261007",
+      "idempotency_key": "hrb-self-communications-20261007",
+      "status": "IDENTITY_PACKAGE_PREPARED_BLOCKED_BROWSER_ACCESS",
+      "objective": "Start with HRB-owned communication and marketing accounts, then reuse verified capabilities for tenants and delegated agency brands.",
+      "completed_steps": [
+        "Preserved dirty engineering checkout; isolated same-repository detached worktree",
+        "Saved execution plan",
+        "Implemented read-only source inventory for 11 channels",
+        "Syntax and inventory assertions PASS; no external requests or customer data",
+        "Owner phone/email/Facebook link and screenshot TikTok/WhatsApp metadata recorded; all API authorization remains unverified",
+        "Owner explicitly approved repository contact metadata; push 1f2e49111 succeeded",
+        "Prepared unified HRB profile copy, account-type recommendations and live verification plan"
+      ],
+      "remaining_steps": [
+        "Connect an authorized controllable signed-in browser surface",
+        "Apply identity to verified existing accounts",
+        "Review actual account types and complete official provider authorization",
+        "Execute HRB-controlled message and publication tests and persist receipts",
+        "Price any paid upgrades before committing a subscription"
+      ],
+      "blockers": [
+        "Browser navigation to Facebook, TikTok and WhatsApp blocked with ERR_BLOCKED_BY_CLIENT",
+        "Opera connector reports Browser not connected",
+        "Official channel authorization and message/publication receipts remain unverified"
+      ],
+      "evidence": [
+        "docs/operations/HRB_COMMUNICATIONS_EXECUTION_20261007.md",
+        "docs/operations/evidence/COMMUNICATIONS_SOURCE_AUDIT_20261007.json",
+        "docs/operations/evidence/HRB_OWNED_CHANNELS_20261007.json"
+      ],
+      "external_messages": 0,
+      "account_creation": 0,
+      "ad_spend": 0,
+      "production_deployment": 0
+    },
+    {
+      "task_id": "HRB-CAMERA-WAREHOUSE-RECORDINGS-20261007",
+      "idempotency_key": "hrb-camera-warehouse-recordings-20261007",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "status": "SUPPORT_ENTRY_DEPLOYED_STREAM_BLOCKED",
+      "objective": "Actual tenant-controlled warehouse live video, recording, saving, historical playback and separately consented support.",
+      "base_sha": "3623ea12c3e81c8e8e7b983ac32a11fc06ec2744",
+      "approval_state": "EXPLICIT_OWNER_CAMERA_AND_RECORDING_REQUEST_WITH_STANDING_DEPLOYMENT_AUTHORIZATION",
+      "completed_steps": [
+        "Superseded the no-saving preference.",
+        "Reused existing tenant support from warehouse/camera/integration screens without automatic case submission or support approval.",
+        "Verified current recorder connectivity blocker and prior local authorization state.",
+        "Published and verified exact public warehouse/camera/support/integration assets; 1053 PostgreSQL-backed tests passed."
+      ],
+      "remaining_steps": [
+        "Obtain supported provider authorization or reachable local recorder with secure local authentication.",
+        "Implement and verify real live/record/playback/control inside warehouse with tenant isolation."
+      ],
+      "blockers": [
+        "Saved recorder address times out on HTTP, RTSP and device SDK ports.",
+        "Official provider authorization and stream adapter remain unverified.",
+        "Broad production environment scan rejected by automatic approval review; not executed or bypassed."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-warehouse-recordings.md",
+        "docs/operations/evidence/CAMERA_WAREHOUSE_RELEASE_20261007.json"
+      ],
+      "gate_results": {
+        "targeted_tests": "12 PASS",
+        "typecheck": "PASS",
+        "stream": "BLOCKED_SOURCE_ACCESS",
+        "recording_and_playback": "NOT_IMPLEMENTED",
+        "support_case_submission": "EXISTING_TENANT_API_USER_INITIATED",
+        "production": "PASS",
+        "full_tests": "1053 PASS; 0 SKIP; 0 FAIL",
+        "build": "PASS",
+        "public_assets": "PASS_EXACT_HASH",
+        "signed_in_mobile_submission": "UNVERIFIED"
+      },
+      "deployed_sha": "d9a60dddc6b9df24bbfc3851f3fab0fb830089bb",
+      "checked_at": "2026-10-07T08:47:29.708708+00:00"
+    },
+    {
+      "task_id": "HRB-CAMERA-DIRECT-AUTH-20261007",
+      "idempotency_key": "hrb-camera-direct-auth-20261007",
+      "objective": "Supersede camera setup saves with a direct-only authorization path without camera-media storage.",
+      "status": "NO_SAVE_CORRECTION_DEPLOYED_DIRECT_AUTH_BLOCKED",
+      "base_sha": "51c7e9b37",
+      "approval_state": "OWNER_REQUESTED_CORRECTION_AND_STANDING_PUBLICATION_AUTHORITY",
+      "completed_steps": [
+        "Removed Hik-Connect saved request form.",
+        "Server rejects camera setup writes."
+      ],
+      "remaining_steps": [
+        "Establish official provider integration access and supported authorization/stream adapter.",
+        "Verify actual live playback, permitted camera controls and separate factory operational E2E journey."
+      ],
+      "blockers": [
+        "Official Hikvision partner integration access and supported adapter unavailable to this execution.",
+        "n8n connector inventory failed -32603; existing credentials elsewhere unverified."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-direct-authorization.md",
+        "docs/operations/evidence/CAMERA_DIRECT_RELEASE_20261007.json"
+      ],
+      "deployed_sha": "debb7dc215221fe83a7f406fba62c6fbccf272e7",
+      "finished_at": "2026-10-07T08:09:36+00:00",
+      "gate_results": {
+        "full_tests": "1053 PASS; 0 SKIP; 0 FAIL",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "camera_setup_no_writes": "PASS_NATIVE_DB",
+        "camera_screen_no_form": "PASS_RENDER",
+        "production": "PASS",
+        "public_authorization_chunk": "PASS_HTTP200_HASH",
+        "live_stream": "UNVERIFIED",
+        "n8n_inventory": "BLOCKED_INTERNAL_ERROR"
+      },
+      "superseded_preference_by": "HRB-CAMERA-WAREHOUSE-RECORDINGS-20261007"
+    },
+    {
+      "task_id": "HRB-CAMERA-MOBILE-LINK-20261007",
+      "idempotency_key": "hrb-camera-mobile-link-20261007",
+      "objective": "Add mobile camera setup for subscriber business sites (factory, shop, warehouse, branches) using existing tenant integration APIs.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "2a8bda561aa81076832d36f6c4e55c834b31a1a9",
+      "status": "SETUP_ENTRY_DEPLOYED_STREAMING_PENDING",
+      "created_at": "2026-10-07T07:34:00Z",
+      "completed_steps": [
+        "Added mobile camera setup entry.",
+        "Reused tenant integration registry and audit instead of new tables or endpoints.",
+        "Separated saved request from authorization and verified live video."
+      ],
+      "remaining_steps": [
+        "Authorize and implement a provider adapter or safe device bridge; verify actual live playback.",
+        "Verify signed-in mobile interaction with the subscriber account."
+      ],
+      "blockers": [
+        "Hik-Connect provider API/SDK authorization and live stream adapter are not configured by this request-only change."
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-camera-mobile-link.md",
+        "docs/operations/evidence/CAMERA_MOBILE_RELEASE_20261007.json"
+      ],
+      "gate_results": {
+        "provider_live_stream": "UNVERIFIED",
+        "credential_collection": "NONE",
+        "media_transfer": "NONE",
+        "targeted_existing_tests": "PASS 23",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "production": "PASS",
+        "postgresql_static_contract": "PASS",
+        "full_local_tests": "905 PASS; 147 database-dependent SKIP; 0 FAIL",
+        "native_database_persistence": "PASS",
+        "mobile_rendered_verification": "UNVERIFIED",
+        "full_tests": "1052 PASS; 0 SKIP; 0 FAIL",
+        "public_camera_chunk": "PASS HTTP200 EXACT_HASH",
+        "public_camera_and_setup_routes": "PASS HTTP200"
+      },
+      "implementation_sha": "a260ea562",
+      "approval_state": "EXPLICIT_OWNER_PRODUCTION_APPROVAL_20261007_1045_RIYADH",
+      "deployed_sha": "f4ca3e4db09efacc2fc45d9c40b2d1d2e54db85a",
+      "finished_at": "2026-10-07T07:52:18+00:00"
+    },
+    {
+      "task_id": "HRB-DIRECT-SOCIAL-LINKS-20261005",
+      "idempotency_key": "hrb-direct-social-links-20261005",
+      "status": "VALIDATED_PUBLICATION_PENDING",
+      "objective": "Direct external service links independent of HRB connection setup",
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-05-direct-social-links.md"
+      ],
+      "completed_steps": [
+        "Eight social service destinations added",
+        "12 routing/control surface tests passed",
+        "Typecheck passed",
+        "Frontend production build passed"
+      ],
+      "remaining_steps": [
+        "Canonical publish",
+        "Deployed browser verification"
+      ]
+    },
+    {
+      "task_id": "HRB-OWNER-UNFINISHED-SERVICES-20261005",
+      "idempotency_key": "owner-unfinished-services-20261005",
+      "objective": "Owner-only unfinished service staging inventory; customer access denied until verified implementation release",
+      "status": "VERIFIED_SOURCE_PENDING_DEPLOYMENT",
+      "base_sha": "d114a1fadcd9fc4c23677c8a937a143628ab3755",
+      "assigned_executor": "Codex",
+      "approval_state": "OWNER_REQUESTED",
+      "completed_steps": [
+        "33 development entries reusing existing foundations; predictive maintenance prioritized",
+        "Server allow-list and admin owner guard; no execution or publication toggle",
+        "Owner-only lazy panel mounted in existing platform owner surface"
+      ],
+      "remaining_steps": [
+        "Canonical push and deployment receipt"
+      ],
+      "limits": [
+        "Service inventory is not completed service implementation",
+        "Recovered maintenance source remains in original branch; no merge or migration attempted"
+      ],
+      "gate_results": {
+        "typecheck": "PASS",
+        "owner_authorization_tests": "11 PASS",
+        "non_db_regression": "865 PASS; 141 DB skips",
+        "build": "PASS"
+      }
+    },
+    {
+      "task_id": "HRB-CONNECTIONS-20261005",
+      "objective": "Repair and publish visible tenant connection setup, verified authentication and saved step templates",
+      "status": "SOURCE_VERIFIED_PENDING_CANONICAL_CI_DEPLOY",
+      "base_sha": "d787805fad6f9deef4cb60a9ea51a55edbb05d78",
+      "branch": "hrb-phase3-orchestration",
+      "updated_at": "2026-10-05T03:05:45.089155Z",
+      "completed_steps": [
+        "Typecheck and production build PASS",
+        "835 non-DB tests PASS",
+        "21 targeted tests PASS",
+        "6 disposable PostgreSQL tests PASS",
+        "Workflow/PostgreSQL contract gates PASS"
+      ],
+      "remaining_steps": [
+        "Fresh canonical CI",
+        "Canonical safe deploy and exact SHA health/browser verification",
+        "Customer-account provider E2E",
+        "Physical camera/ERP ingestion/social publication/message delivery E2E"
+      ],
+      "blockers": [
+        "Third-party customer account authorization and physical devices unavailable for live E2E"
+      ],
+      "checkpoint": "docs/operations/checkpoints/2026-10-05-customer-connections.md",
+      "production_deployment": 0,
+      "external_messages": 0,
+      "external_publication": 0
+    },
+    {
+      "task_id": "HRB-CONTENT-20261005",
+      "objective": "Implement high-quality content, video, publishing and advertising operations",
+      "status": "PARTIAL_SOURCE_IMPLEMENTED_PENDING_FULL_VALIDATION",
+      "base_sha": "e22a977de4bc549f6259aa010e00b827c1c124d6",
+      "completed_steps": [
+        "Complete text artifacts and article service",
+        "Draft validation and review state",
+        "Tenant-scoped persisted result retrieval",
+        "Plain-text artifact display and download",
+        "7 behavioral tests PASS"
+      ],
+      "remaining_steps": [
+        "Typecheck build and full CI",
+        "Rendered video and storage E2E",
+        "Publishing channel adapters and worker",
+        "Ad metrics ingestion and budgets",
+        "Live production verification"
+      ],
+      "blockers": [
+        "HRB n8n connector Internal error"
+      ],
+      "production_deployment": 0,
+      "external_publication": 0,
+      "ad_expenditure": 0
+    },
+    {
+      "task_id": "HRB-ACTIVITY-SCOPE-20261001",
+      "objective": "Use saved activity boundaries for modules and API authorization, truthful account status and useful customer entry points",
+      "status": "SOURCE_VERIFIED_PENDING_CANONICAL_CI_DEPLOY",
+      "base_sha": "de90812c8424a9e62cb8a26c73217fa90db2b66c",
+      "branch": "hrb-phase3-orchestration",
+      "updated_at": "2026-10-01T17:01:06.283913Z",
+      "completed_steps": [
+        "TypeScript PASS",
+        "811 non-DB tests PASS before final navigation regression",
+        "HTTP and www redirect to HTTPS canonical verified",
+        "No OCI account configuration available; storage cannot be provisioned anonymously"
+      ],
+      "remaining_steps": [
+        "Fresh full PostgreSQL CI",
+        "Canonical deployment and public SHA/health receipt",
+        "Saudi storage and vision external account prerequisites"
+      ],
+      "production_data_writes": 0,
+      "delivery": "Fast-forward canonical branch; previous PR branch was removed after merge",
+      "gate_results": {
+        "typecheck": "PASS",
+        "activity_regressions": "4_PASS",
+        "non_db_suite_before_final_navigation": "811_PASS_114_SKIPPED"
+      }
+    },
+    {
+      "task_id": "HRB-CUSTOMER-CONTROLS-20261001",
+      "idempotency_key": "hrb-customer-controls-20261001",
+      "objective": "Replace simulated customer operations with permitted persisted tasks, warehouse entry, and first-photo capture startup.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "candidate_branch": "ops/live-saas-20261001-1419",
+      "pull_request": 51,
+      "base_sha": "bc306b42b80253380c36b34d25883662f1719449",
+      "status": "DEPLOYED_CORE_EXTERNAL_CAPTURE_PENDING",
+      "updated_at": "2026-10-01T15:38:08.191065Z",
+      "gate_results": {
+        "locked_install": "PASS",
+        "targeted_tests": "27_PASS",
+        "warehouse_disposable_postgresql": "2_PASS",
+        "full_nondb_suite": "802_PASS_114_SKIPPED",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "full_postgresql_suite": "922_PASS",
+        "physical_camera": "UNVERIFIED",
+        "production_deployment": "PASS",
+        "fresh_ci": "36889788994_PASS"
+      },
+      "completed_steps": [
+        "Removed fake usage and local-only success",
+        "Bound customer choices to server modules/permissions",
+        "Enforced target authorization in task API",
+        "Wired admitted warehouse create/list and validated cross-tenant isolation",
+        "Added smart-capture permission route and first-photo startup",
+        "Preserved concurrent live-source changes"
+      ],
+      "remaining_steps": [
+        "Saudi object storage account and validated configuration",
+        "Vision provider key and admission prerequisites",
+        "Physical iPhone camera/upload/analysis E2E"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-01-customer-controls.md",
+        "https://github.com/halavhrb-core/hrb-engine/pull/51"
+      ],
+      "deployed_sha": "de90812c8424a9e62cb8a26c73217fa90db2b66c"
+    },
+    {
+      "task_id": "HRB-LIVE-SAAS-OPERATIONS-20261001",
+      "idempotency_key": "hrb-live-saas-operations-20261001",
+      "objective": "Close canonical route reuse and guarded operations persistence for live SaaS readiness without a parallel backend.",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "candidate_branch": "ops/live-saas-20261001-1419",
+      "pull_request": 51,
+      "base_sha": "c7e1a6c27bff9a46478c0dfc540ce909d45d84d6",
+      "status": "REVIEW_FIXES_LOCAL_GATES_PASSED",
+      "created_at": "2026-10-01T12:06:12.733986+00:00",
+      "updated_at": "2026-10-01T12:10:16.591667+00:00",
+      "progress_percent": 90,
+      "completed_steps": [
+        "Preserved pre-existing unpublished work before aligning the canonical source.",
+        "Reused canonical accounting, inventory, warehouse and projects surfaces instead of building parallel pages.",
+        "Converted parallel FastAPI PR #39 to Draft; it is not part of this delivery.",
+        "Added migration 0062 and Drizzle schema for transactions, tenant idempotency, immutable audit and outbox persistence.",
+        "Initial PR CI run 36858101183 passed migrations, PostgreSQL gates, tests, backup/restore and build.",
+        "Applied Codex review fixes for tenant-qualified transaction foreign keys, route discovery and unavailable project statistics."
+      ],
+      "remaining_steps": [
+        "Run targeted and full validation on the review-fix head.",
+        "Push the review-fix head and require fresh GitHub CI and review.",
+        "Merge PR #51 to hrb-phase3-orchestration only after green gates.",
+        "Run the canonical production precheck/deploy path and require exact deployed SHA parity.",
+        "Classify remaining route-depth blockers before first-customer admission."
+      ],
+      "blockers": [
+        "Production currently runs e84fdf0ab61f85e7965d3cac1f9779861be603ae, not the candidate.",
+        "Migration 0062 is not yet applied in production.",
+        "The route-depth audit still reports broad platform blockers requiring classification."
+      ],
+      "gate_results": {
+        "initial_pr_ci_run": "PASS_36858101183_SUPERSEDED_BY_REVIEW_FIX",
+        "initial_security_review": "PASS",
+        "review_findings": "2_P1_2_P2_ADDRESSED_LOCAL_VALIDATION_PENDING",
+        "production_deployment": "NOT_PERFORMED",
+        "production_sha_parity": "OPEN",
+        "review_fix_targeted_tests": "PASS_13_WITH_3_DB_TESTS_SKIPPED_LOCALLY",
+        "review_fix_full_tests": "PASS_787_ZERO_FAILED_114_DB_SKIPPED_LOCALLY",
+        "review_fix_typecheck": "PASS",
+        "review_fix_build": "PASS",
+        "review_fix_route_discovery": "PASS_SECTORS_AI_DISCOVERABLE",
+        "fresh_pr_ci": "PENDING_PUSH"
+      },
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-live-saas-operations.md",
+        "PR #51"
+      ]
+    },
+    {
+      "task_id": "HRB-SECURITY-READINESS-20261001",
+      "idempotency_key": "hrb-security-readiness-20261001",
+      "status": "IMPLEMENTED_LOCAL_GATES_PASSED",
+      "objective": "Repair Python security CI and record explicitly authorized presence-only provider readiness",
+      "completed_steps": [
+        "Protected backup of uncommitted and unpublished source",
+        "Presence-only settings check with no secret values exposed",
+        "PyJWT 2.15.1 isolated dependency audit PASS",
+        "23 auth tests PASS; 128 canonical tests collected",
+        "Ruff and Bandit PASS; canonical pytest collection fixed"
+      ],
+      "remaining_steps": [
+        "Apply preserved workflow patch with authorized workflow scope",
+        "Canonical push and full CI",
+        "Preserve and reconcile concurrent route commits",
+        "Provider setup and E2E before customer admission",
+        "Guarded deployment with actual source identity"
+      ],
+      "blockers": [
+        "SMTP/Google/S3 configuration missing",
+        "Concurrent route work in /opt/hrb-engine must not be overwritten",
+        "GitHub OAuth connection lacks workflow scope; pipefail workflow patch preserved but unapplied"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-security-readiness.md"
+      ]
+    },
+    {
+      "task_id": "HRB-RELEASE-IDENTITY-20261001",
+      "idempotency_key": "hrb-release-identity-20261001",
+      "objective": "Prevent false deployment parity from release directory names and reject rebuilding active release",
+      "status": "PUSHED_PRODUCTION_BLOCKED",
+      "base_sha": "f8d0957ebac80575877ccdb7db8dc361470e5212",
+      "completed_steps": [
+        "Read canonical state and PR history",
+        "Verified live release drift without modifying running release",
+        "Added source and bundle identity gates and active-release rebuild protection",
+        "Eight native Node tests passed locally and on server; Bash syntax passed",
+        "Fast-forward pushed code and verified file through GitHub"
+      ],
+      "remaining_steps": [
+        "Resolve CI security dependency and Python collection findings",
+        "Reconcile preserved unpublished source",
+        "Clean release and guarded deployment with new runtime receipt"
+      ],
+      "blockers": [
+        "Running release Git HEAD differs from directory label and source is dirty",
+        "Both n8n connectors return internal errors",
+        "Automatic approval review rejected live process-environment inspection",
+        "Security CI 36839385242 failed PyJWT audit; Python collection errors also observed"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-10-01-release-identity.md"
+      ],
+      "gate_results": {
+        "targeted_tests": "PASS_8_OF_8",
+        "bash_syntax": "PASS",
+        "live_identity": "RELEASE_GIT_SHA_MISMATCH",
+        "production_cutover": "NOT_PERFORMED",
+        "security_ci": "FAILED_RUN_36839385242"
+      },
+      "pushed_sha": "b4fd7b163e7560d06ca4cc40e9701a9f94419868"
+    },
+    {
+      "task_id": "HRB-NAVIGATION-LOGIN-20260927",
+      "idempotency_key": "hrb-navigation-login-20260927",
+      "objective": "Restore owner discovery of institutions and AI keys; expose login provider readiness without changing tenant boundaries",
+      "status": "IMPLEMENTED_LOCAL_VALIDATION_PASSED",
+      "progress_percent": 50,
+      "base_sha": "b78acd3ab7f17906869223f38896e983d1f4e079",
+      "completed_steps": [
+        "Additive owner navigation and mobile shortcuts",
+        "Tenant registry search",
+        "SMTP configuration status and Google unavailable explanation",
+        "Typecheck, build and 39 targeted tests passed"
+      ],
+      "remaining_steps": [
+        "Canonical push and CI",
+        "Guarded deployment and runtime receipt",
+        "Factory scoped entry implementation",
+        "Conversational AI implementation"
+      ],
+      "blockers": [
+        "SMTP and Google credentials absent",
+        "Existing chat namespace exposes business services only"
+      ],
+      "evidence": [
+        "docs/operations/checkpoints/2026-09-27-navigation-login-repair.md"
+      ]
+    },
     {
       "task_id": "HRB-ONE-TAP-ROLE-SURFACES-20260907",
       "objective": "Simplify platform-owner and tenant-owner entry into bounded one-tap goals while preserving every existing guarded capability and deploy exactly once through the canonical HRB705 path.",
@@ -2099,7 +2742,7 @@
       "expected_sha": null,
       "assigned_executor": "Codex+GitHub+n8n/HRB705",
       "connector": "GitHub+n8n/SSH",
-      "status": "VERIFYING",
+      "status": "SOURCE_AND_CANONICAL_CI_VERIFIED_DEPLOY_APPROVAL_BLOCKED",
       "approval_state": "OWNER_REQUESTED_INTEGRATION_WIRING",
       "attempt": 1,
       "max_attempts": 3,
@@ -2118,15 +2761,232 @@
         "Added a contract test preventing route, navigation and backend wiring regressions"
       ],
       "remaining_steps": [
-        "Capture the canonical post-push typecheck, focused contract, full test, build and deployment receipt",
-        "Keep every named provider fail-closed until its own authorization and health receipt exist"
+        "Explicit owner approval for the concrete production release; automatic approval review rejected the requested deployment",
+        "Established HRB705 safe deployment and exact SHA/backup/rollback receipt",
+        "Signed-in browser re-verification of changed owner and tenant surfaces"
       ],
-      "blockers": [],
+      "blockers": [
+        "Both HRB n8n account connectors return -32603 Internal error",
+        "Automatic approval review rejected production deploy-canonical-safe.sh: no trusted end-user authorization for this exact service stop, migration and live release switch."
+      ],
       "result": "Source wiring is prepared on the canonical branch; no provider or real-data gate is claimed open before the canonical receipt.",
       "evidence_links": [
         "https://github.com/halavhrb-core/hrb-engine/pull/7"
       ],
-      "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326"
+      "rollback_reference": "Revert the integration control-surface wiring commit based on 670c76f329343c5e531eababa1d124ba2e9de326",
+      "continuations": [
+        {
+          "date": "2026-10-08",
+          "base_sha": "047060a58ef4d4bc13eef86af34a3c4937a04232",
+          "completed_steps": [
+            "Reproduced owner catalog shortcut scope denial in live browser",
+            "Corrected owner and tenant integration shortcuts without changing RBAC",
+            "Corrected owner camera guidance and URL-based connector selection",
+            "Added unknown-link/search recovery and wrapped mobile actions",
+            "35 focused tests PASS; changed-file TypeScript syntax PASS",
+            "Canonical CI 37715562905 PASS including full quality/typecheck/test/PostgreSQL backup/restore/build gates; security/tenant/identity workflows PASS",
+            "Prepared clean detached candidate worktree on HRB705; existing dirty development checkout preserved",
+            "Verified existing active release 047060a58ef4d4bc13eef86af34a3c4937a04232 and active hrb-platform/frontend services"
+          ],
+          "remaining_steps": [
+            "Explicit owner approval for the concrete production release; automatic approval review rejected the requested deployment",
+            "Established HRB705 safe deployment and exact SHA/backup/rollback receipt",
+            "Signed-in browser re-verification of changed owner and tenant surfaces"
+          ],
+          "blockers": [
+            "Both HRB n8n account connectors return -32603 Internal error",
+            "Automatic approval review rejected production deploy-canonical-safe.sh: no trusted end-user authorization for this exact service stop, migration and live release switch."
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-08-integration-interface.md",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/37715562905"
+          ],
+          "code_sha": "449acb5c72fa7191b68122f9e40bf42a6e9eb040"
+        }
+      ]
+    },
+    {
+      "task_id": "HRB-OWNER-MAINTENANCE-20261005",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "0d135e95de623e970fe43d982eead39a57802880",
+      "status": "VERIFYING",
+      "objective": "Recover preventive maintenance into a separate platform-owner-only workflow and keep unfinished execution blocked",
+      "source_preserved": "1c4e21c4e",
+      "completed_steps": [
+        "Recovered assets/plans/work orders with tenant-qualified storage",
+        "Added concurrent due-order uniqueness",
+        "Separated internal maintenance from predictive maintenance/payroll/code-generation staging",
+        "TypeScript PASS; owner inventory/access tests 10/10 PASS",
+        "877 non-DB regression tests PASS; migration receipt contract corrected and 9/9 PASS"
+      ],
+      "remaining_steps": [
+        "Typecheck and isolated PostgreSQL full gate",
+        "Canonical deployment receipt"
+      ],
+      "blockers": [
+        "Live n8n connection unverified; automatic approval rejected credential probing and full-history transmission"
+      ],
+      "idempotency_key": "hrb-owner-maintenance-20261005"
+    },
+    {
+      "task_id": "HRB-AGENT-MISSIONS-20261006",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "008ceb2c575bbf573f85f62d2307a4b08e1c1d44",
+      "status": "DEPLOYED_VERIFIED_EXTERNAL_EXECUTION_BLOCKED",
+      "objective": "Preserve existing agents, assign 15 bounded owner missions, repair chat transport and readiness, verify actual source capabilities without claiming live model execution",
+      "idempotency_key": "hrb-agent-missions-20261006",
+      "approval_state": "OWNER_REQUESTED_AGENT_AUDIT_AND_EXECUTION",
+      "completed_steps": [
+        "Preserved original 20 profiles and added 9 dedicated source profiles",
+        "Assigned 15 owner-only missions and executed source existence/digest audits",
+        "Separated new role sources and prevented stale mission receipts",
+        "Repaired ordered chat history/session transport, explicit router configuration and cold-provider readiness",
+        "905 non-DB tests PASS; TypeScript PASS; build PASS",
+        "1051/1051 isolated PostgreSQL tests PASS on 178 files with no skips",
+        "Canonical production deployment PASS; exact SHA, public bundle, service health and isolation confirmed"
+      ],
+      "blockers": [
+        "Cloud n8n connector fails with -32603; published Gemini identities and handoff remain unverified",
+        "Configured local AI webhook returns 404; local n8n database has zero workflows and executions",
+        "Microsoft credential validation and Google server Maps probe remain degraded; unrelated to source deployment"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/AGENT_MISSIONS_20261006.json",
+        "docs/operations/checkpoints/2026-10-06-agent-missions.md",
+        "docs/operations/evidence/AGENT_RELEASE_20261006.json"
+      ],
+      "remaining_steps": [
+        "Access existing cloud agents, reconcile published versions and run synthetic handoff test",
+        "Publish and bind verified existing cloud gateway URL; test actual conversation before scheduling accepted agent missions"
+      ],
+      "deployed_sha": "e763ab30829a57367d31e529bf1520389a5a9ea1",
+      "heartbeat_at": "2026-10-06T10:55:16.625959+00:00",
+      "continuations": [
+        {
+          "date": "2026-10-08",
+          "scope": "owner n8n chat library recovery",
+          "status": "SOURCE_VERIFIED_CLOUD_BINDING_PENDING",
+          "completed_steps": [
+            "Inspected real HRB705 development and active release",
+            "Preserved existing dirty source; recovered @n8n/chat 1.40.3 into canonical candidate",
+            "18 HTTP tests and typecheck/build passed",
+            "940 regression tests passed; 152 DB-dependent tests skipped",
+            "Canonical PostgreSQL-backed quality/migration/backup/restore/build and security/tenant/identity CI PASS"
+          ],
+          "remaining_steps": [
+            "Verify existing cloud Chat Trigger URL and Header Auth contract",
+            "Bind owner-chat server settings privately",
+            "Actual Gemini conversation/history/stream test",
+            "Production release/rollback/parity gates after verified cloud binding"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-08-owner-n8n-chat.md",
+            "docs/operations/evidence/OWNER_N8N_CHAT_20261008.json"
+          ],
+          "code_sha": "86e5d141e96590e102e5f27fe0fdf186982b68c6",
+          "canonical_ci_run": 37719413556
+        }
+      ]
+    },
+    {
+      "task_id": "HRB-N8N-SECURITY-20261007",
+      "idempotency_key": "hrb-n8n-security-20261007",
+      "status": "LOCAL_N8N_UPGRADE_VERIFIED_CLOUD_INVENTORY_BLOCKED",
+      "base_sha": "f27c9ca4f9e4ae2ae7f08b613c961097dbaef552",
+      "observed_local_n8n_version": "2.29.10",
+      "candidate_version": "2.42.4",
+      "tests": "4/4 PASS; runtime Compose merge image-only PASS",
+      "production_changed": true,
+      "blockers": [
+        "Cloud connector internal error -32603; cloud version/workflows UNKNOWN"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-07-n8n-security.md",
+        "docs/operations/evidence/N8N_SECURITY_UPGRADE_20261007.json"
+      ],
+      "verified_local_n8n_version": "2.42.4",
+      "verified_at": "2026-10-07T12:20:36Z",
+      "restore_test": "PASS",
+      "paired_rollback_test": "PASS",
+      "synthetic_isolated_execution": "PASS",
+      "live_health": "PASS",
+      "remaining_steps": [
+        "Restore cloud inventory",
+        "Plan PostgreSQL17+ maintenance separately"
+      ]
+    },
+    {
+      "task_id": "HRB-MERCHANT-PAGE-REVIEW-20261009",
+      "status": "SOURCE_REVIEW_REPAIRS_CI_PENDING",
+      "branch": "fix/merchant-page-integration-20261009",
+      "base_sha": "df73b708d217a0a6c9f319f25e1ff4efa15d8d19",
+      "deployed_report_sha": "3f3665ed686ee67d0fd8bdaa9248a60cda737c9d",
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-09-merchant-page-review.md"
+      ],
+      "remaining_steps": [
+        "Fresh PostgreSQL CI",
+        "Review and canonical merge",
+        "Safe release and signed-in factory acceptance",
+        "14 placeholder pages and business-room roadmap"
+      ]
+    },
+    {
+      "task_id": "HRB-EVIDENCE-SELFHOSTED-20261010",
+      "idempotency_key": "hrb-evidence-selfhosted-20261010",
+      "repository": "halavhrb-core/hrb-engine",
+      "branch": "hrb-phase3-orchestration",
+      "base_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
+      "status": "SOURCE_CANONICAL_CI_VERIFIED_HRB705_ACCESS_BLOCKED",
+      "approval_state": "OWNER_REQUESTED_CODE_CORRECTION_RUNTIME_PROOF_ALL_ADDED_LIBRARIES",
+      "objective": "Extend the existing trust ledger and task kernel with tenant-bound sensor evidence, freshness and durable task effects; begin all self-hosted integrations without claiming installation",
+      "completed_steps": [
+        "Read governing state, task ledger, domain identity and relevant source/CI",
+        "Confirmed GitHub read/write access; both n8n connections and canonical workflow detail returned -32603",
+        "Implemented additive migration 0068 extending existing trust/task storage",
+        "Implemented authenticated user sensor observation, idempotency conflict detection, temporal breach coverage and recovery proof",
+        "Wired all six existing task recipes to durable transactionally completed jobs with retry backoff and admission checks",
+        "Registered scoped API and opt-in worker; added evidence/freshness to existing sensor page",
+        "7 policy tests PASS and changed-file syntax PASS; isolated PostgreSQL integration suite prepared for canonical CI",
+        "3 numerical simulation tests PASS with evidence expiry, sample-size and physical-range validation",
+        "Captured all proposed packages in twelve integration bundles, each pending runtime evidence",
+        "Canonical CI 38028809757 PASS: 1143 tests without skips; seven real PostgreSQL evidence-worker tests, TypeScript, full build, disposable migrations and backup/restore passed"
+      ],
+      "remaining_steps": [
+        "HRB705 read-only inventory and protected release receipt",
+        "Enable worker only after migration and synthetic runtime evidence",
+        "Authenticate real sensor devices and add durable MQTT consumer",
+        "Install and prove the catalogued components after resource/license/compatibility gates; catalog entries do not claim installation",
+        "Bind actual historical prices/calibration and document expiry/notifications; complete real field acceptance"
+      ],
+      "blockers": [
+        "Both HRB n8n connector links return -32603 Internal error; no authenticated HRB705 execution channel available in this turn",
+        "Git HTTPS checkout needs authentication, so connector reads/API commit are used"
+      ],
+      "production_changed": false,
+      "runtime_verified": false,
+      "live_device_verified": false,
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-10-evidence-selfhosted.md",
+        "config/selfhosted-capabilities.json",
+        "docs/operations/evidence/EVIDENCE_SELFHOSTED_20261010.json",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38028809757"
+      ],
+      "code_sha": "3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877",
+      "canonical_ci_run": 38028809757,
+      "verified_sha": "3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877",
+      "gate_results": {
+        "full_regression": "1143 PASS / 191 files / zero skips",
+        "postgresql_evidence_worker": "7 PASS",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "disposable_migrations": "PASS",
+        "disposable_backup_restore": "PASS",
+        "security_tenant": "PASS",
+        "production": "NOT_EXECUTED_ACCESS_BLOCKED"
+      }
     }
   ]
 }

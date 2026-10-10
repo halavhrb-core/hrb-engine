@@ -91,4 +91,44 @@ assert_eq AI_BUSINESS_SERVICE_ACTION_TABLE 1 "select count(*) from information_s
 assert_eq AI_BUSINESS_SERVICE_ACTION_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_business_service_actions' and column_name in ('tenant_id','service_id','action_mode','execution_policy','status','approval_required','idempotency_key');"
 assert_eq AI_BUSINESS_SERVICE_ACTION_UNIQUE 1 "select count(*) from pg_constraint where conrelid='ai_business_service_actions'::regclass and contype='u' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0060\n'
+# 0061 + 0063: tenant-scoped adaptive spatial capture, measurements, quality and gap-audit gates.
+assert_eq SMART_CAPTURE_TABLES 5 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('smart_capture_sessions','smart_capture_items','smart_capture_zones','smart_capture_spatial_tasks','smart_capture_camera_findings');"
+assert_eq SMART_CAPTURE_SESSION_COLUMNS 8 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_sessions' and column_name in ('discovery_status','structure_confirmed','spatial_coverage_percent','measurement_percent','gap_audit_percent','readiness_percent','discovery_report','final_report');"
+assert_eq SMART_CAPTURE_ZONE_AUDIT_COLUMNS 7 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_zones' and column_name in ('audit_status','audit_round','audit_report','length_m','width_m','height_m','area_m2');"
+assert_eq SMART_CAPTURE_TASK_QUALITY_COLUMNS 4 "select count(*) from information_schema.columns where table_schema='public' and table_name='smart_capture_spatial_tasks' and column_name in ('content_sha256','quality_status','quality_score','quality_reason');"
+assert_eq SMART_CAPTURE_AUDIT_CONSTRAINTS 4 "select count(*) from pg_constraint where conname in ('smart_capture_zones_audit_status_ck','smart_capture_zones_audit_round_ck','smart_capture_spatial_tasks_quality_status_ck','smart_capture_spatial_tasks_quality_score_ck');"
+
+# 0062: tenant-safe operations orchestration persistence and immutable audit.
+assert_eq OPERATIONS_ORCHESTRATOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('operations_transactions','operations_idempotency','operations_audit_events','operations_outbox');"
+assert_eq OPERATIONS_IDEMPOTENCY_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_idempotency'::regclass and contype='p' and pg_get_constraintdef(oid) like '%(tenant_id, idempotency_key)%';"
+assert_eq OPERATIONS_TRANSACTION_TENANT_KEY 1 "select count(*) from pg_constraint where conrelid='operations_transactions'::regclass and conname='operations_transactions_tenant_transaction_uq' and contype='u';"
+assert_eq OPERATIONS_TENANT_FOREIGN_KEYS 3 "select count(*) from pg_constraint where conname in ('operations_idempotency_transaction_fk','operations_audit_events_transaction_fk','operations_outbox_transaction_fk') and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, transaction_id)%REFERENCES operations_transactions(tenant_id, transaction_id)%';"
+assert_eq OPERATIONS_STATE_CHECK 1 "select count(*) from pg_constraint where conrelid='operations_transactions'::regclass and conname='operations_transactions_state_check' and convalidated=true;"
+assert_eq OPERATIONS_AUDIT_APPEND_ONLY 1 "select count(*) from pg_trigger where not tgisinternal and tgname='operations_audit_events_immutable';"
+assert_eq OPERATIONS_OUTBOX_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='operations_outbox_unprocessed_idx';"
+
+assert_eq SITE_DEVICE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='tenant_devices';"
+assert_eq CAPTURE_SITE_FK 1 "select count(*) from pg_constraint where conname='smart_capture_branch_tenant_fk';"
+
+# 0065: tenant-scoped operational alerts derived from real source records.
+assert_eq OPERATIONAL_ALERT_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='tenant_operational_alerts';"
+assert_eq OPERATIONAL_ALERT_TENANT_KEY 1 "select count(*) from pg_constraint where conname='tenant_operational_alerts_tenant_key_uq';"
+assert_eq OPERATIONAL_ALERT_SITE_FK 1 "select count(*) from pg_constraint where conname='tenant_operational_alerts_branch_fk';"
+
+# 0066: tenant/user-bound native mobile push registrations.
+assert_eq NATIVE_MOBILE_DEVICE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='native_mobile_devices';"
+assert_eq NATIVE_MOBILE_DEVICE_TOKEN_KEY 1 "select count(*) from pg_constraint where conname='native_mobile_devices_app_token_uq';"
+assert_eq NATIVE_MOBILE_DEVICE_TENANT_USER_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='native_mobile_devices_tenant_user_idx';"
+
+# 0067: owner-only preventive maintenance; tenant-qualified storage and one open order per plan.
+assert_eq OWNER_MAINTENANCE_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('factory_maintenance_assets','factory_maintenance_plans','factory_maintenance_work_orders');"
+assert_eq OWNER_MAINTENANCE_DEDUP 1 "select count(*) from pg_indexes where schemaname='public' and indexname='factory_maintenance_one_open_plan_idx' and indexdef like 'CREATE UNIQUE INDEX%';"
+
+# 0068: evidence-bound sensor observations and durable capability task effects.
+assert_eq EVIDENCE_SENSOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('hrb_sensor_policies','hrb_sensor_readings','hrb_evidence_jobs','hrb_sensor_breach_episodes');"
+assert_eq EVIDENCE_IMMUTABILITY_TRIGGERS 3 "select count(*) from pg_trigger where not tgisinternal and tgname in ('hrb_sensor_readings_immutable','hrb_sensor_readings_no_truncate','trust_ledger_no_truncate') and tgrelid in ('public.hrb_sensor_readings'::regclass,'public.trust_ledger_entries'::regclass);"
+assert_eq EVIDENCE_TENANT_PROOF_FKS 3 "select count(*) from pg_constraint where contype='f' and conrelid in ('public.hrb_sensor_readings'::regclass,'public.hrb_evidence_jobs'::regclass,'public.hrb_sensor_breach_episodes'::regclass) and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, proof_entry_id)%REFERENCES trust_ledger_entries(tenant_id, entry_id)%';"
+assert_eq EVIDENCE_JOB_RETRY_COLUMNS 3 "select count(*) from information_schema.columns where table_schema='public' and table_name='hrb_evidence_jobs' and column_name in ('attempt_count','next_attempt_at','last_failure_code');"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0068\n'
+

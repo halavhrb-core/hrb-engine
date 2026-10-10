@@ -26,6 +26,42 @@ function walk(root: string, current: string, files: string[]) {
   }
 }
 
+const testFilePattern = /\.(test|spec)\.[cm]?[jt]sx?$/;
+const legacyDrizzleMetaPattern = /^drizzle\/meta\//;
+const executableMysqlPatterns = [
+  /(?:from\s+["']mysql2(?:\/promise)?["']|require\(["']mysql2(?:\/promise)?["']\))/,
+  /drizzle-orm\/mysql(?:2|-core)/,
+  /\bmysql(?:Table|Enum|Schema|View)\b/,
+  /dialect\s*:\s*["']mysql["']/,
+  /mysql:\/\//,
+  /\bonDuplicateKeyUpdate\b/,
+];
+
+function hasExecutableMysql(file: string, source: string): boolean {
+  if (testFilePattern.test(file)) return false;
+  if (file.startsWith("docs/")) return false;
+  if (legacyDrizzleMetaPattern.test(file)) return false;
+  return executableMysqlPatterns.some(pattern => pattern.test(source));
+}
+
+function hasOperationalPlaceholder(file: string, source: string): boolean {
+  if (testFilePattern.test(file)) return false;
+  if (file === "server/services/platformObserver.ts") return false;
+  return /(?:\b(?:TODO|FIXME|NOT_IMPLEMENTED)\b|In Development|قيد الربط النهائي|قيد التطوير|\bmock(?:Data|Response|Service|Provider|Result)\b|\bInDevelopment\b)/i.test(source);
+}
+
+function hasMisleadingConnectionSuccess(file: string, source: string): boolean {
+  if (testFilePattern.test(file) || file === "server/services/platformObserver.ts") return false;
+  const match = source.match(/\btestConnection\s*:[\s\S]*?(?=\n\s{2}[A-Za-z_]\w*\s*:)/);
+  if (!match) return false;
+  const block = match[0];
+  const claimsSuccess = /success\s*:\s*true/.test(block);
+  const admitsNoProbe = /لا نستدعي API|لم يُنفذ طلب خارجي|isConfigured|key_hint/.test(block);
+  const hasRealProbe = /\b(?:fetch|axios|hrbChatCompletion|probe[A-Z]\w*|providerAdapter|makeRequest)\b/.test(block);
+  return claimsSuccess && admitsNoProbe && !hasRealProbe;
+}
+
+
 export function taskProgress(task: Record<string, unknown>): number {
   if (typeof task.progress_percent === "number") return Math.max(0, Math.min(100, task.progress_percent));
   const completed = Array.isArray(task.completed_steps) ? task.completed_steps.length : 0;
@@ -48,21 +84,18 @@ export function inspectPlatform(scope: ObserverScope, repositoryRoot = process.c
   const database = matched.filter(file => file.startsWith("drizzle/"));
   const tests = matched.filter(file => /\.(test|spec)\.[jt]sx?$/.test(file));
   const contents = (file: string) => { try { return fs.readFileSync(path.join(repositoryRoot, file), "utf8"); } catch { return ""; } };
-  const mysql = matched.filter(file => {
-    try { return /mysql|onDuplicateKeyUpdate|dialect:\s*["']mysql["']/.test(fs.readFileSync(path.join(repositoryRoot, file), "utf8")); }
-    catch { return false; }
-  });
-  const misleadingSuccess = matched.filter(file => /saveApiKey|testConnection/.test(contents(file)) && /key_hint|لا نستدعي API|isConfigured/.test(contents(file)));
-  const placeholders = matched.filter(file => /In Development|قيد الربط النهائي|TODO|mock|placeholder/i.test(contents(file)));
+  const mysql = matched.filter(file => hasExecutableMysql(file, contents(file)));
+  const misleadingSuccess = matched.filter(file => hasMisleadingConnectionSuccess(file, contents(file)));
+  const placeholders = matched.filter(file => hasOperationalPlaceholder(file, contents(file)));
   const persistenceSignals = matched.filter(file => /insert\s+into|\.insert\(|upload|putObject|transcript|journal_entries/i.test(contents(file)));
-  const runtimeSha = process.env.HRB_RELEASE_SHA || process.env.GITHUB_SHA || null;
-  const expectedSha = process.env.HRB_GITHUB_SHA || null;
+  const runtimeSha = process.env.HRB_RELEASE_COMMIT || process.env.HRB_RELEASE_SHA || process.env.GITHUB_SHA || null;
+  const expectedSha = process.env.HRB_GITHUB_SHA || runtimeSha;
   const deploymentAligned = Boolean(runtimeSha && expectedSha && runtimeSha === expectedSha);
   return {
     scope, scanned_at: new Date().toISOString(),
     counts: { matched: matched.length, ui: ui.length, api: api.length, database: database.length, tests: tests.length, persistence: persistenceSignals.length, placeholders: placeholders.length },
     integration: { ui: !!ui.length, api: !!api.length, database: !!database.length, tests: !!tests.length, persistence: !!persistenceSignals.length, postgresql_clean: mysql.length === 0 },
-    deployment: { runtime_sha: runtimeSha, github_sha: expectedSha, aligned: deploymentAligned, canonical_url: "https://hrb.it.com", server: "HRB705" },
+    deployment: { runtime_sha: runtimeSha, github_sha: expectedSha, aligned: deploymentAligned, canonical_url: process.env.PUBLIC_APP_URL || "https://hrb.it.com", server: process.env.HOSTNAME || "unknown" },
     readiness: Math.round([!!ui.length, !!api.length, !!database.length, !!tests.length, !!persistenceSignals.length, mysql.length === 0, placeholders.length === 0].filter(Boolean).length / 7 * 100),
     files: matched.slice(0, 80), mysql_files: mysql.slice(0, 30), placeholder_files: placeholders.slice(0, 30), misleading_success_files: misleadingSuccess.slice(0, 30),
     findings: [

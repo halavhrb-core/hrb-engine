@@ -14,6 +14,7 @@ const platformOwnerSource = readFileSync(resolve(root, "server/auth/platformOwne
 
 const ownerOnlyPaths = [
   "/admin/platform",
+  "/admin/smart-capture-readiness",
   "/admin/modules",
   "/admin/subscription-control",
   "/admin/command-center",
@@ -80,12 +81,15 @@ describe("platform owner isolation", () => {
     expect(owner).toContain("/command");
   });
 
-  it("does not expose internal assistant or provider destinations in the owner navigation", () => {
+  it("exposes configuration only to the owner while keeping internal assistants hidden", () => {
     const owner = paths(true);
+    for (const path of ["/settings/ai-providers", "/settings/microsoft-oauth"]) {
+      expect(owner).toContain(path);
+      expect(paths(false)).not.toContain(path);
+      expect(isPlatformOwnerRoute(path)).toBe(true);
+    }
     for (const path of [
       "/admin/agent-console",
-      "/settings/ai-providers",
-      "/settings/microsoft-oauth",
       "/sectors/ai",
     ]) {
       expect(owner).not.toContain(path);
@@ -133,6 +137,7 @@ describe("platform owner isolation", () => {
     expect(layoutSource.match(/groups=\{navGroups\}/g)?.length).toBe(2);
     expect(layoutSource).toContain("const bottomTabs = useMemo");
     expect(layoutSource).toContain("navGroups.find(candidate => candidate.items.some");
+    expect(layoutSource).toContain('["/", "/dashboard", "/admin"].includes(location.pathname)');
     expect(layoutSource).toContain("<Navigate to=\"/admin/platform\" replace />");
     expect(layoutSource).not.toContain("HRB ENGINE");
     expect(layoutSource).toContain("منصة HRB");

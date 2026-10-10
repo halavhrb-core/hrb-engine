@@ -4,11 +4,14 @@ import {
   Bell,
   Building2,
   ChevronDown,
+  Home,
+  LogOut,
   Menu,
   X,
 } from "lucide-react";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 import {
   buildEnterpriseNavigation,
   findNavigationTitle,
@@ -138,9 +141,12 @@ function ScopeVerificationState({
 
 function OperationalWorkspaceShell() {
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<string[]>(["command", "business"]);
+  const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
   const [mobileExpandedGroup, setMobileExpandedGroup] = useState<string | null>("command");
   const location = useLocation();
+  const { user, logout } = useAuth();
+  const accountLabel = user?.email?.trim() || "حسابي";
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
   const modulesQuery = trpc.modules.current.useQuery(undefined, {
     staleTime: 60_000,
     retry: 1,
@@ -158,8 +164,8 @@ function OperationalWorkspaceShell() {
     && serverAccess?.shell === "PLATFORM_OWNER";
 
   const navGroups = useMemo(
-    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner }),
-    [enabledModules, permissions, role, isPlatformOwner],
+    () => buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate: modulesQuery.data?.activityTemplate }),
+    [enabledModules, permissions, role, isPlatformOwner, modulesQuery.data?.activityTemplate],
   );
 
   useEffect(() => {
@@ -168,9 +174,7 @@ function OperationalWorkspaceShell() {
     );
     if (!activeGroup) return;
 
-    setExpandedGroups(current =>
-      current.includes(activeGroup.id) ? current : [...current, activeGroup.id],
-    );
+    setExpandedGroups([activeGroup.id]);
   }, [location.pathname, navGroups]);
 
   const toggleGroup = (id: string) => {
@@ -184,9 +188,23 @@ function OperationalWorkspaceShell() {
   };
 
   const currentTitle = findNavigationTitle(navGroups, location.pathname);
+  const homePath = isPlatformOwner ? "/admin/platform" : "/";
+
+  const handleLogout = async () => {
+    if (isLoggingOut) return;
+    setIsLoggingOut(true);
+    try {
+      await logout();
+      window.location.assign("/login");
+    } catch {
+      setIsLoggingOut(false);
+    }
+  };
 
   const bottomTabs = useMemo(() => {
-    const preferredIds = ["dashboard", "shipments", "inventory", "alerts", "settings"];
+    const preferredIds = isPlatformOwner
+      ? ["platform-owner", "platform-tenants", "platform-content", "root-command", "platform-monitor"]
+      : ["dashboard", "shipments", "inventory", "alerts", "settings"];
     const tabs: Array<{ id: string; path: string; label: string; icon: NavigationGroup["icon"] }> = [];
 
     preferredIds.forEach(id => {
@@ -205,7 +223,7 @@ function OperationalWorkspaceShell() {
     }
 
     return tabs.slice(0, 5);
-  }, [navGroups]);
+  }, [navGroups, isPlatformOwner]);
 
   if (modulesQuery.isLoading) {
     return <ScopeVerificationState failed={false} onRetry={() => void modulesQuery.refetch()} />;
@@ -218,7 +236,7 @@ function OperationalWorkspaceShell() {
   // A global owner session is never a customer workspace. Refreshing the bare
   // domain or /dashboard always returns the owner to the platform control plane
   // before any tenant dashboard outlet can mount or issue tenant-scoped queries.
-  if (isPlatformOwner && (location.pathname === "/" || location.pathname === "/dashboard")) {
+  if (isPlatformOwner && ["/", "/dashboard", "/admin"].includes(location.pathname)) {
     return <Navigate to="/admin/platform" replace />;
   }
 
@@ -239,6 +257,14 @@ function OperationalWorkspaceShell() {
         </button>
         <h1 className="text-sm font-bold mr-3 lg:mr-0 text-white">{currentTitle}</h1>
         <div className="mr-auto flex items-center gap-1">
+          <NavLink
+            to={homePath}
+            className="p-2 rounded-xl active:bg-white/10"
+            aria-label="الرئيسية"
+            title="الرئيسية"
+          >
+            <Home className="w-5 h-5 text-white/70" />
+          </NavLink>
           <VoiceCommand />
           <LanguageSwitcher />
           {!isPlatformOwner && (
@@ -246,10 +272,20 @@ function OperationalWorkspaceShell() {
               <Bell className="w-5 h-5 text-white/70" />
             </NavLink>
           )}
+          <button
+            type="button"
+            onClick={() => void handleLogout()}
+            disabled={isLoggingOut}
+            className="p-2 rounded-xl active:bg-white/10 disabled:opacity-50"
+            aria-label="تسجيل الخروج"
+            title="تسجيل الخروج"
+          >
+            <LogOut className="w-5 h-5 text-white/70" />
+          </button>
           <div
             className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[10px] font-bold bg-[#0052FF]"
-            title={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
-            aria-label={isPlatformOwner ? "مالك منصة HRB" : modulesQuery.data.tenant.name || "منصة HRB"}
+            title={accountLabel}
+            aria-label={accountLabel}
           >
             {isPlatformOwner ? "HRB" : (modulesQuery.data.tenant.code || "HRB").slice(0, 3).toUpperCase()}
           </div>
@@ -275,7 +311,7 @@ function OperationalWorkspaceShell() {
           <div className="p-2 border-b border-white/10">
             {isPlatformOwner ? (
               <div className="rounded-xl border border-blue-400/20 bg-blue-400/10 px-3 py-2 text-xs text-blue-100">
-                نطاق مالك HRB — لا توجد مؤسسة عميل محددة
+                <span dir="ltr" className="block break-all">{accountLabel}</span>
               </div>
             ) : (
               <WorkspaceSwitcher
@@ -295,10 +331,30 @@ function OperationalWorkspaceShell() {
             />
           </nav>
 
-          <div className="p-3 border-t border-white/10 text-[11px] text-white/45">
-            {isPlatformOwner
-              ? "نطاق مالك HRB — لا يوجد مستأجر ضمن الجلسة"
-              : `${enabledModules.length} خدمة مفعلة للمؤسسة الحالية`}
+          <div className="p-3 border-t border-white/10">
+            <div className="mb-2 text-[11px] text-white/45">
+              {isPlatformOwner
+                ? "نطاق مالك HRB — لا يوجد مستأجر ضمن الجلسة"
+                : `${enabledModules.length} خدمة مفعلة للمؤسسة الحالية`}
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <NavLink
+                to={homePath}
+                className="flex items-center justify-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-xs text-white/70 hover:bg-white/5"
+              >
+                <Home className="h-4 w-4" />
+                الرئيسية
+              </NavLink>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                disabled={isLoggingOut}
+                className="flex items-center justify-center gap-2 rounded-xl border border-red-400/20 px-3 py-2 text-xs text-red-200 hover:bg-red-400/10 disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4" />
+                {isLoggingOut ? "جارٍ الخروج…" : "خروج"}
+              </button>
+            </div>
           </div>
         </aside>
 
@@ -339,7 +395,7 @@ function OperationalWorkspaceShell() {
                   <p className="text-sm font-bold" style={{ color: "var(--color-text)" }}>منصة HRB</p>
                   <p className="text-[10px]" style={{ color: "var(--color-text-secondary)" }}>
                     {isPlatformOwner
-                      ? "تحكم مالك منصة HRB"
+                      ? accountLabel
                       : modulesQuery.data.tenant.name || "مساحة عمل المؤسسة"}
                   </p>
                 </div>
@@ -364,6 +420,26 @@ function OperationalWorkspaceShell() {
                 mobile
               />
             </nav>
+
+            <div className="mt-3 grid grid-cols-2 gap-2 border-t pt-3">
+              <NavLink
+                to={homePath}
+                onClick={() => setDrawerOpen(false)}
+                className="flex items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm"
+              >
+                <Home className="h-4 w-4" />
+                الرئيسية
+              </NavLink>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                disabled={isLoggingOut}
+                className="flex items-center justify-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm text-red-600 disabled:opacity-50"
+              >
+                <LogOut className="h-4 w-4" />
+                {isLoggingOut ? "جارٍ الخروج…" : "خروج"}
+              </button>
+            </div>
           </div>
         </>
       )}

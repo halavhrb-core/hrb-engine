@@ -93,9 +93,11 @@ HEAD_SHA="$(git rev-parse HEAD)"
 [ "$HEAD_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=RELEASE_SHA_MISMATCH:$HEAD_SHA:$REMOTE_SHA"; exit 65; }
 case "$RELEASE" in "$RELEASES"/*) ;; *) echo 'FAIL=RELEASE_PATH_OUTSIDE_RELEASES'; exit 65;; esac
 OLD_TARGET="$(readlink -f "$CURRENT" 2>/dev/null || true)"
-DEPLOYED_SHA="$(basename "${OLD_TARGET:-none}")"
+[ "$RELEASE" != "$OLD_TARGET" ] || { echo 'FAIL=ACTIVE_RELEASE_REBUILD_FORBIDDEN'; exit 65; }
+DEPLOYED_SHA="$(git -C "${OLD_TARGET:-/nonexistent}" rev-parse HEAD 2>/dev/null || printf UNKNOWN)"
 echo "CANDIDATE_SHA=$REMOTE_SHA"
 echo "PREVIOUS_DEPLOYED_SHA=$DEPLOYED_SHA"
+node scripts/verify-release-identity.mjs "$RELEASE" "$REMOTE_SHA"
 
 PNPM_BIN="$(command -v pnpm || true)"
 [ -n "$PNPM_BIN" ] || PNPM_BIN=/root/.local/share/pnpm/pnpm
@@ -107,6 +109,7 @@ CI=1 NODE_ENV=development "$PNPM_BIN" install --frozen-lockfile --prod=false
 "$PNPM_BIN" check
 echo 'TYPECHECK=PASS'
 node --test scripts/verify-workflow-startup.test.mjs
+node --test scripts/verify-release-identity.test.mjs
 node scripts/verify-workflow-startup.mjs
 node --test scripts/verify-postgresql-contract.test.mjs
 node scripts/verify-postgresql-contract.mjs
@@ -234,6 +237,14 @@ MIGRATIONS=(
   drizzle/0058_emergency_pos_retro_inventory.sql
   drizzle/0059_retail_emergency_keyboard_wedge.sql
   drizzle/0060_ai_business_service_actions.sql
+  drizzle/0061_smart_capture.sql
+  drizzle/0062_operations_orchestrator_persistence.sql
+  drizzle/0063_smart_capture_spatial_engine.sql
+  drizzle/0064_site_device_operations.sql
+  drizzle/0065_operational_alert_engine.sql
+  drizzle/0066_native_mobile_devices.sql
+  drizzle/0067_owner_maintenance.sql
+  drizzle/0068_evidence_sensor_automation.sql
 )
 for f in "${MIGRATIONS[@]}"; do [ -f "$f" ] || { echo "FAIL=MIGRATION_FILE_MISSING:$f"; exit 65; }; done
 
@@ -248,7 +259,7 @@ apply_migrations_sequentially() {
 assert_schema() {
   local target_db="$1" tables gates ai_provider_required_columns api_key_required_columns shipment_required_columns owner_admission_required_tables intake_tables sector_intake_tables manufacturing_agriculture_tables smart_edge_tables smart_edge_constraints external_customer_access_table hr_columns owner_execution_table owner_execution_columns audit_append_only_trigger decision_pulse_tables trust_ledger_append_only_trigger
   tables="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.tables where table_schema='public';")"
-  [ "$tables" -ge 114 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
+  [ "$tables" -ge 118 ] || { echo "FAIL=SCHEMA_TABLE_COUNT:$target_db:$tables"; return 1; }
   gates="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select concat((select count(*) from information_schema.columns where table_schema='public' and table_name='tenants' and column_name='settings'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='audit_trail' and column_name='hash_chain'),':',(select count(*) from information_schema.columns where table_schema='public' and table_name='journal_entries' and column_name='approved_by'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='match_requests'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='reconciliation_items'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='documents'),':',(select count(*) from information_schema.tables where table_schema='public' and table_name='pending_events'));" )"
   [ "$gates" = '1:1:1:1:1:1:1' ] || { echo "FAIL=SCHEMA_GATES:$target_db:$gates"; return 1; }
   ai_provider_required_columns="$(docker exec hrb-postgres psql -X -U "$DB_USER" -d "$target_db" -Atqc "select count(*) from information_schema.columns where table_schema='public' and table_name='ai_providers' and column_name in ('display_name','monthly_budget_sar');")"
@@ -288,7 +299,7 @@ assert_schema() {
 
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 VERIFY_BACKUP="$BACKUP_DIR/predeploy-verify-${TS}-${REMOTE_SHA}.dump"
-docker exec hrb-postgres pg_dump -U "$DB_USER" -d "$DB_NAME" -Fc > "$VERIFY_BACKUP"
+docker exec hrb-postgres pg_dump -U "$DB_USER" -d "$DB_NAME" --schema-only -Fc > "$VERIFY_BACKUP"
 test -s "$VERIFY_BACKUP"
 TEST_DB="hrb_verify_$(date -u +%Y%m%d%H%M%S)_$$"
 TEST_DB_CREATED=0
@@ -365,8 +376,10 @@ else
   echo 'GOOGLE_MAPS_SERVER_PROBE=NOT_CONFIGURED'
 fi
 
+node scripts/verify-release-identity.mjs "$RELEASE" "$REMOTE_SHA" "$SERVER_BUNDLE_SHA256"
+
 if [ "${HRB_DEPLOY_PRECHECK_ONLY:-false}" = 'true' ]; then
-  printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0060\n' "$REMOTE_SHA"
+  printf 'PRECHECK_RESULT=PASS\nCANDIDATE_SHA=%s\nTYPECHECK=PASS\nBUILD=PASS\nDISPOSABLE_DATABASE_TESTS=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0068\n' "$REMOTE_SHA"
   exit 0
 fi
 
@@ -433,7 +446,7 @@ SQL
 fi
 echo "MICROSOFT_PROVIDER=$MICROSOFT_PROVIDER_STATE"
 
-if [ "$REMOTE_SHA" != "$DEPLOYED_SHA" ]; then
+if [ "$RELEASE" != "$OLD_TARGET" ]; then
   ln -sfn "$RELEASE" "$CURRENT.new"
   mv -Tf "$CURRENT.new" "$CURRENT"
   [ -z "$OLD_TARGET" ] || ln -sfn "$OLD_TARGET" "$PREVIOUS"
@@ -485,6 +498,37 @@ esac
 systemctl is-active --quiet hrb-platform.service
 systemctl is-active --quiet hrb-frontend.service
 
+S3_RUNTIME_STATE=PENDING_EXTERNAL_INPUT
+S3_RUNTIME_ENV=NOT_CONFIGURED
+S3_MINIO_HEALTH_HTTP=NOT_CONFIGURED
+if [ "$S3_READY" -eq 1 ]; then
+  S3_RUNTIME_ENV=MISSING
+  platform_pid="$(systemctl show hrb-platform.service -p MainPID --value 2>/dev/null || true)"
+  if [ -n "$platform_pid" ] && [ "$platform_pid" != 0 ] && [ -r "/proc/$platform_pid/environ" ]; then
+    runtime_env="$(tr '\0' '\n' < "/proc/$platform_pid/environ")"
+    runtime_ok=1
+    for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB_S3_SECRET_ACCESS_KEY; do
+      printf '%s\n' "$runtime_env" | grep -q "^${name}=" || runtime_ok=0
+    done
+    [ "$runtime_ok" -eq 1 ] && S3_RUNTIME_ENV=PASS
+  fi
+
+  S3_MINIO_HEALTH_HTTP=000
+  for _ in $(seq 1 20); do
+    S3_MINIO_HEALTH_HTTP="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 1 --max-time 3 'http://127.0.0.1:9000/minio/health/live' 2>/dev/null || true)"
+    [ "$S3_MINIO_HEALTH_HTTP" = 200 ] && break
+    sleep 1
+  done
+  if [ "$S3_RUNTIME_ENV" = PASS ] && [ "$S3_MINIO_HEALTH_HTTP" = 200 ]; then
+    S3_RUNTIME_STATE=READY
+  else
+    echo "FAIL=S3_RUNTIME_NOT_READY:env=$S3_RUNTIME_ENV:health=$S3_MINIO_HEALTH_HTTP"
+    false
+  fi
+fi
+echo "S3_RUNTIME_ENV=$S3_RUNTIME_ENV"
+echo "S3_MINIO_HEALTH_HTTP=$S3_MINIO_HEALTH_HTTP"
+
 EXPECTED_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' "$CURRENT/dist/public/index.html" | head -n1 || true)"
 [ -n "$EXPECTED_JS" ] || { echo 'FAIL=EXPECTED_FRONTEND_BUNDLE_MISSING'; false; }
 PUBLIC_PROBE_RESULT=""
@@ -530,7 +574,7 @@ LOGIN_SECONDS="${LOGIN_PROBE#*:}"
 PUBLIC_JS="$(grep -oE '/assets/index-[A-Za-z0-9_-]+\.js' /tmp/hrb-public-root | head -n1 || true)"
 [ "$PUBLIC_JS" = "$EXPECTED_JS" ] || { echo 'FAIL=FRONTEND_PUBLIC_BUNDLE_MISMATCH'; false; }
 ROUTE_COUNT=0
-for path in /dashboard /workspace /command /tasks /live /reports /admin/platform /admin/platform-monitor /settings/activity-log /logistics/tracking /sectors/logistics /sectors/hr /sectors/retail /sectors/projects /sectors/crm /sectors/monitoring /sectors/maintenance /sectors/integrations /retail/operations /activation /support /m/driver /m/client; do
+for path in /dashboard /workspace /command /tasks /live /reports /admin/platform /admin/platform-monitor /settings/activity-log /logistics/tracking /sectors/logistics /sectors/hr /sectors/retail /sectors/projects /sectors/crm /sectors/monitoring /sectors/maintenance /sectors/integrations /retail/operations /activation /support /smart-capture /m/driver /m/client; do
   code="$(curl -sS -o /tmp/hrb-route-body -w '%{http_code}' --connect-timeout 2 --max-time 12 "https://hrb.it.com$path" 2>/dev/null || true)"
   [ "$code" = 200 ] || { echo "FAIL=ROUTE:$path:$code"; false; }
   ROUTE_COUNT="$((ROUTE_COUNT + 1))"
@@ -546,10 +590,12 @@ if [ "$MICROSOFT_PROVIDER_STATE" = CONFIGURED ]; then
   [ "$MS_HTTP" = 302 ] || { echo "FAIL=MICROSOFT_START_HTTP:$MS_HTTP"; false; }
 fi
 LIVE_TARGET="$(readlink -f "$CURRENT")"
-LIVE_SHA="$(basename "$LIVE_TARGET")"
+node scripts/verify-release-identity.mjs "$LIVE_TARGET" "$REMOTE_SHA" "$SERVER_BUNDLE_SHA256"
+LIVE_SHA="$(git -C "$LIVE_TARGET" rev-parse HEAD)"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR
-printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nLATEST_SCHEMA_THROUGH=0060\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$([ "$S3_READY" -eq 1 ] && printf PRESENT || printf PENDING_EXTERNAL_INPUT)" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+printf 'DEPLOY_RESULT=PASS\nVERIFIED_SHA=%s\nJWT_SECRET=READY\nPOSTGRES=READY\nPRODUCTION_TABLES=%s\nSCHEMA_GATES=PASS\nLATEST_CANONICAL_MIGRATIONS=PASS\nLATEST_SCHEMA_THROUGH=0068\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nINGESTION_SCHEMA=PASS\nSMART_EDGE_SCHEMA=PASS\nEXTERNAL_CUSTOMER_ACCESS_SCHEMA=PASS\nSMART_EDGE_ROUTE_HTTP=%s\nSMART_EDGE_BUNDLE_SHA256=%s\nHR_OPERATIONAL_SCHEMA=PASS\nAUDIT_APPEND_ONLY=PASS\nTRUST_LEDGER_SCHEMA=PASS\nTRUST_LEDGER_APPEND_ONLY=PASS\nDECISION_PULSE_SCHEMA=PASS\nOWNER_EXECUTION_TABLE=PASS\nN8N_OWNER_EXECUTION_CHANNEL=%s\nDISPOSABLE_DATABASE_TESTS=PASS\nBUILD_DURATION_MS=%s\nFULL_TEST_DURATION_MS=%s\nDEPLOY_DURATION_MS=%s\nSERVER_BUNDLE_BYTES=%s\nSERVER_BUNDLE_SHA256=%s\nPUBLIC_ROOT_SECONDS=%s\nPUBLIC_LOGIN_SECONDS=%s\nROUTE_SMOKE_COUNT=%s\nMICROSOFT_CREDENTIAL_PROBE=%s\nMICROSOFT_PROVIDER=%s\nMICROSOFT_START_HTTP=%s\nGOOGLE_MAPS_SERVER_PROBE=%s\nMAP_BROWSER_BUILD_BINDING=%s\nS3_CONFIGURATION=%s\nHRB_PLATFORM=ACTIVE\nHRB_FRONTEND=ACTIVE\nPUBLIC_HTTP=%s\nPUBLIC_LOGIN_HTTP=%s\nPUBLIC_BUNDLE_MATCH=YES\nMOBILE_ROUTES=PASS\nISOLATION_HTTP=%s\nROLLBACK_GUARD=APP_ONLY\nBACKUP=%s\nVERIFIED_AT=%s\n' "$REMOTE_SHA" "$PROD_TABLES" "$SMART_EDGE_ROUTE_HTTP" "$SMART_EDGE_BUNDLE_SHA256" "$OWNER_EXECUTION_CHANNEL" "$BUILD_DURATION_MS" "$TEST_DURATION_MS" "$DEPLOY_DURATION_MS" "$SERVER_BUNDLE_BYTES" "$SERVER_BUNDLE_SHA256" "$PUBLIC_ROOT_SECONDS" "$LOGIN_SECONDS" "$ROUTE_COUNT" "$MS_CREDENTIAL_STATE" "$MICROSOFT_PROVIDER_STATE" "$MS_HTTP" "$MAP_SERVER_STATE" "$([ "$MAP_BROWSER_READY" -eq 1 ] && printf PASS || printf PENDING_EXTERNAL_INPUT)" "$S3_RUNTIME_STATE" "$PUBLIC_ROOT_CODE" "$LOGIN_CODE" "$ISOLATION_HTTP" "$(basename "$CUTOVER_BACKUP")" "$(date -Is)"
+

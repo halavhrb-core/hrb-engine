@@ -9,6 +9,8 @@ export const PLATFORM_OWNER_ROUTE_PREFIXES = [
   "/pricing",
   "/templates",
   "/admin/platform",
+  "/admin/integrations",
+  "/admin/smart-capture-readiness",
   "/admin/modules",
   "/admin/tenants",
   "/admin/subscription-control",
@@ -41,4 +43,9 @@ export function isPlatformOwnerRoute(route: string): boolean {
   return PLATFORM_OWNER_ROUTE_PREFIXES.some(prefix =>
     normalized === prefix || normalized.startsWith(`${prefix}/`),
   );
+}
+
+/** Scope-correct replacement for the tenant AI link previously sent to owners. */
+export function platformOwnerContentDestination(route: string): string | undefined {
+  return normalizedRoute(route) === "/sectors/ai" ? "/admin/platform/content" : undefined;
 }

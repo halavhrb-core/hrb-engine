@@ -2939,7 +2939,7 @@
       "repository": "halavhrb-core/hrb-engine",
       "branch": "hrb-phase3-orchestration",
       "base_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
-      "status": "SOURCE_CANDIDATE_LOCAL_POLICY_TESTS_PASS_CANONICAL_CI_PENDING",
+      "status": "SOURCE_CANONICAL_CI_VERIFIED_HRB705_ACCESS_BLOCKED",
       "approval_state": "OWNER_REQUESTED_CODE_CORRECTION_RUNTIME_PROOF_ALL_ADDED_LIBRARIES",
       "objective": "Extend the existing trust ledger and task kernel with tenant-bound sensor evidence, freshness and durable task effects; begin all self-hosted integrations without claiming installation",
       "completed_steps": [
@@ -2951,10 +2951,10 @@
         "Registered scoped API and opt-in worker; added evidence/freshness to existing sensor page",
         "7 policy tests PASS and changed-file syntax PASS; isolated PostgreSQL integration suite prepared for canonical CI",
         "3 numerical simulation tests PASS with evidence expiry, sample-size and physical-range validation",
-        "Captured all proposed packages in twelve integration bundles, each pending runtime evidence"
+        "Captured all proposed packages in twelve integration bundles, each pending runtime evidence",
+        "Canonical CI 38028809757 PASS: 1143 tests without skips; seven real PostgreSQL evidence-worker tests, TypeScript, full build, disposable migrations and backup/restore passed"
       ],
       "remaining_steps": [
-        "Fresh canonical full typecheck/PostgreSQL/backup/restore/build gates",
         "HRB705 read-only inventory and protected release receipt",
         "Enable worker only after migration and synthetic runtime evidence",
         "Authenticate real sensor devices and add durable MQTT consumer",
@@ -2963,16 +2963,30 @@
       ],
       "blockers": [
         "Both HRB n8n connector links return -32603 Internal error; no authenticated HRB705 execution channel available in this turn",
-        "Git HTTPS checkout needs authentication, so connector reads/API commit are used",
-        "Local PostgreSQL binary cannot start with the available root-only process privileges; real PostgreSQL suite awaits canonical CI"
+        "Git HTTPS checkout needs authentication, so connector reads/API commit are used"
       ],
       "production_changed": false,
       "runtime_verified": false,
       "live_device_verified": false,
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-10-evidence-selfhosted.md",
-        "config/selfhosted-capabilities.json"
-      ]
+        "config/selfhosted-capabilities.json",
+        "docs/operations/evidence/EVIDENCE_SELFHOSTED_20261010.json",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38028809757"
+      ],
+      "code_sha": "3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877",
+      "canonical_ci_run": 38028809757,
+      "verified_sha": "3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877",
+      "gate_results": {
+        "full_regression": "1143 PASS / 191 files / zero skips",
+        "postgresql_evidence_worker": "7 PASS",
+        "typecheck": "PASS",
+        "build": "PASS",
+        "disposable_migrations": "PASS",
+        "disposable_backup_restore": "PASS",
+        "security_tenant": "PASS",
+        "production": "NOT_EXECUTED_ACCESS_BLOCKED"
+      }
     }
   ]
 }

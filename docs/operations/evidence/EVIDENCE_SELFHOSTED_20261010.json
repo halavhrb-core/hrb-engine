@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-10",
+  "source_sha": "3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877",
+  "base_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
+  "canonical_ci_run": 38028809757,
+  "canonical_ci_status": "PASS",
+  "local_policy_tests": {
+    "passed": 7,
+    "failed": 0
+  },
+  "local_simulation_tests": {
+    "passed": 3,
+    "failed": 0
+  },
+  "local_postgresql_tests": {
+    "executed": false,
+    "skipped": 7
+  },
+  "live_public_probe": {
+    "version_http": 200,
+    "health_http": 200,
+    "observed_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
+    "new_source_deployed": false
+  },
+  "hrb705_authenticated_access": "BLOCKED_N8N_CONNECTOR_INTERNAL_ERROR",
+  "physical_sensor_authentication": "NOT_IMPLEMENTED",
+  "worker_runtime": "VERIFIED_IN_ISOLATED_POSTGRESQL_NOT_HRB705",
+  "catalog_bundles": 12,
+  "catalog_installation_claim": false,
+  "production_changed_by_this_executor": false,
+  "canonical_ci_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38028809757",
+  "postgresql_integration_tests": {
+    "passed": 7,
+    "failed": 0,
+    "real_postgresql": true,
+    "scope": "Disposable isolated test schema; admission adapter mocked while transaction/foreign-key/worker effects are real"
+  },
+  "full_regression": {
+    "files_passed": 191,
+    "tests_passed": 1143,
+    "tests_skipped": 0
+  },
+  "typecheck": "PASS",
+  "build": "PASS",
+  "migrations_up_verify_down": "PASS_DISPOSABLE_DATABASE",
+  "backup_restore": "PASS_DISPOSABLE_DATABASE",
+  "security_tenant_checks": "PASS"
+}

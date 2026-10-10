@@ -38,3 +38,9 @@ Added value is evidence-to-action: a covered temperature deviation produces a te
 Both connector accounts returned -32603 on HRB n8n workflow discovery; direct canonical workflow cbTlesFIBQVsClM5 detail also failed. GitHub connector can read/write canonical source. HTTPS Git checkout has no available credential. No credentials were fetched or printed. Restore an authenticated HRB705 channel, inspect the active source/resources and dirty files read-only, then run the existing protected candidate/deploy process after CI. Do not call the old SSH fallback blindly: the inspected workflow hard-resets /opt/hrb-engine and could erase preserved development changes.
 
 No production switch, paid installation, real-customer admission, secret change or outbound message occurred in this continuation.
+
+## Superseding canonical validation receipt
+
+Application commit 3ab53e5aaaa8bf679e66ca6176725fdcc0ac3877 passed canonical CI 38028809757. Full regression: 191 files, 1143 tests, zero skips. The seven real PostgreSQL sensor/worker tests passed, including rollback/retry and concurrency. Typecheck, production build, disposable migrations UP/VERIFY/DOWN and database backup/restore all passed. All source security/tenant/identity checks passed. Admission itself is mocked in the new disposable-schema worker suite; the canonical full suite separately tests the real admission gates. These results supersede the prior CI-pending paragraphs above, not the live runtime blockers.
+
+Public inspection returns old application SHA 15db7961a and health HTTP 200. This executor made no production switch. Missing authenticated HRB705 access prevents enabling the worker and proving the twelve integration bundles. Evidence receipt: ../evidence/EVIDENCE_SELFHOSTED_20261010.json.

@@ -301,7 +301,8 @@ TS="$(date -u +%Y%m%dT%H%M%SZ)"
 VERIFY_BACKUP="$BACKUP_DIR/predeploy-verify-${TS}-${REMOTE_SHA}.dump"
 docker exec hrb-postgres pg_dump -U "$DB_USER" -d "$DB_NAME" --schema-only -Fc > "$VERIFY_BACKUP"
 test -s "$VERIFY_BACKUP"
-TEST_DB="hrb_verify_$(date -u +%Y%m%d%H%M%S)_$$"
+# Keep the disposable test database distinguishable from production for all fail-closed integration suites.
+TEST_DB="hrb_test_verify_$(date -u +%Y%m%d%H%M%S)_$$"
 TEST_DB_CREATED=0
 cleanup_test_db() {
   if [ "$TEST_DB_CREATED" -eq 1 ]; then

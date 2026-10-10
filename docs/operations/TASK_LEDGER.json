@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-10",
+  "updated_at": "2026-10-10T12:04:58.594337+00:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",
@@ -2991,23 +2991,30 @@
     {
       "task_id": "HRB-PLATFORM-MAINTENANCE-INDEPENDENT-20261010",
       "idempotency_key": "hrb-platform-maintenance-independent-20261010",
-      "status": "TESTED_RUNTIME_INSTALL_PENDING",
+      "status": "DEPLOYED_READ_ONLY_PHASE_ONE",
       "agent_id": "platform-maintenance",
       "completed_steps": [
         "Live 29 registry and two published n8n workflows verified",
         "29 source engines ran in isolated network with empty environment; all secret guards passed",
         "Eight maintenance failure/isolation tests passed on HRB705",
-        "Three official release feeds fetched successfully"
+        "Three official release feeds fetched successfully",
+        "Installed and started independent least-privilege systemd worker",
+        "Five-minute timer enabled and active",
+        "Real production receipt persisted with 3/3 official feeds successful",
+        "Installed worker ran as nobody in isolated network and empty environment: local checks PASS"
       ],
       "remaining_steps": [
-        "Install independent service and timer; capture receipt",
-        "Owner console binding",
-        "Open web search and model-based analysis"
+        "Owner console receipt binding",
+        "Open web search",
+        "Model-based analysis",
+        "Repair runbooks and approved bounded execution"
       ],
       "evidence_links": [
         "docs/operations/evidence/AGENT_INDEPENDENCE_20261010.json",
-        "docs/operations/agents/platform-maintenance.md"
-      ]
+        "docs/operations/agents/platform-maintenance.md",
+        "docs/operations/evidence/PLATFORM_MAINTENANCE_20261010.json"
+      ],
+      "worker_code_sha": "c7dde65aaa2129067be146309cad2b07a00cc888"
     }
   ]
 }

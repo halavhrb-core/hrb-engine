@@ -1,0 +1,273 @@
+{
+  "observed_at": "2026-10-10T12:04:58.594337+00:00",
+  "agent_id": "platform-maintenance",
+  "status": "DEPLOYED_READ_ONLY_PHASE_ONE",
+  "worker_code_sha": "c7dde65aaa2129067be146309cad2b07a00cc888",
+  "application_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
+  "application_release_changed": false,
+  "timer_enabled": "enabled",
+  "timer_state": "active",
+  "service_user": "nobody",
+  "tests": "8 PASS on HRB705",
+  "offline_network_namespace_empty_env": "PASS",
+  "source_engine_29_network_namespace_test": "PASS_WITH_SCOPE_LIMITS",
+  "local_receipt": {
+    "agent_id": "platform-maintenance",
+    "observed_at": "2026-10-10T12:03:42.790661+00:00",
+    "profile_sha256": "fb0db728830ac34e3c70afa881e9e3b5d8d7658f3c69a88f27bbd855021f8176",
+    "worker_sha256": "d849d3dd298b509ffa3e511c16f60118cd2e949a850f249a6d5dca25d1606223",
+    "valid_for_seconds": 900,
+    "mode": "DETERMINISTIC_READ_ONLY",
+    "dependencies": {
+      "n8n": false,
+      "coordinator": false,
+      "external_ai": false
+    },
+    "checks": {
+      "hrb-platform": {
+        "status": "OBSERVED",
+        "value": "active"
+      },
+      "hrb-frontend": {
+        "status": "OBSERVED",
+        "value": "active"
+      },
+      "deployed_sha": {
+        "status": "OBSERVED",
+        "value": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a"
+      },
+      "disk_free_bytes": {
+        "status": "OBSERVED",
+        "value": 92383313920
+      },
+      "registry": {
+        "status": "OBSERVED",
+        "value": {
+          "count": 29,
+          "enabled": 29,
+          "first_agent": "platform-maintenance",
+          "external_web": "DENY",
+          "isolation_declared": true,
+          "business_execution_verified": false
+        }
+      }
+    },
+    "knowledge": [
+      {
+        "path": "AGENTS.md",
+        "status": "READ",
+        "sha256": "81dca6980819c2844ac35e0d1e5563838d33f3790445a331f563aae7623a1ad1"
+      },
+      {
+        "path": "config/domains.yaml",
+        "status": "READ",
+        "sha256": "d1118e2d0ee80934ccd073f735ed44784eb3f32e1bd828d3746888bc0caaf37b"
+      },
+      {
+        "path": "config/source-bound-agents.json",
+        "status": "READ",
+        "sha256": "1ed22505669c3175367a4c4ab649d7c2188c274e91bd2803caf7281e3c02ab04"
+      },
+      {
+        "path": "docs/operations/HRB_OPERATING_SOURCE.md",
+        "status": "READ",
+        "sha256": "d9c526f593ce678a78a7d15ce89cac46a6816af1279c14c248200b33fa5d614a"
+      },
+      {
+        "path": "docs/operations/CURRENT_STATE.md",
+        "status": "READ",
+        "sha256": "8d2cadbf92a0b6dcd23e562ace6bba9933d1670cf00aa22ba6d51307e19e9c5e"
+      },
+      {
+        "path": "docs/operations/TASK_LEDGER.json",
+        "status": "READ",
+        "sha256": "639225de9878055a9b74a59e5a51e5cbd296cda6bed16217734233ac4e83ea5a"
+      }
+    ],
+    "alerts": [],
+    "research": {
+      "n8n": {
+        "status": "FETCHED_UNTRUSTED_NEWS",
+        "url": "https://github.com/n8n-io/n8n/releases.atom",
+        "checked_at": "2026-10-10T12:03:39.674830+00:00",
+        "sha256": "7a7e947624d8e297832b955abfb0746a5a88475d21b37a9dd31f978893ac7b52",
+        "entries": [
+          {
+            "title": "stable",
+            "source_date": "2026-10-09T07:26:23Z"
+          },
+          {
+            "title": "n8n@2.43.3",
+            "source_date": "2026-10-09T07:29:45Z"
+          },
+          {
+            "title": "n8n@2.42.6",
+            "source_date": "2026-10-09T07:28:58Z"
+          },
+          {
+            "title": "beta",
+            "source_date": "2026-10-09T07:27:49Z"
+          },
+          {
+            "title": "v1: :rocket: Release 1.123.84 (#40630)",
+            "source_date": "2026-10-08T07:33:05Z"
+          }
+        ],
+        "execution_authority": false
+      },
+      "node": {
+        "status": "FETCHED_UNTRUSTED_NEWS",
+        "url": "https://github.com/nodejs/node/releases.atom",
+        "checked_at": "2026-10-10T12:03:41.683286+00:00",
+        "sha256": "42d990f2187ba248f581fbc5ef8905b4a4152564e1825a1ee2479448f24cb5a7",
+        "entries": [
+          {
+            "title": "2026-10-07, Version 26.11.1 (Current), @aduh95",
+            "source_date": "2026-10-07T23:55:23Z"
+          },
+          {
+            "title": "2026-10-07, Version 26.11.0 (Current), @aduh95",
+            "source_date": "2026-10-07T14:43:59Z"
+          },
+          {
+            "title": "2026-09-23, Version 22.23.3 'Jod' (LTS), @aduh95 prepared by @juanarbol",
+            "source_date": "2026-09-23T18:21:37Z"
+          },
+          {
+            "title": "2026-09-22, Version 26.10.0 (Current), @aduh95",
+            "source_date": "2026-09-22T09:02:46Z"
+          },
+          {
+            "title": "2026-09-16, Version 26.9.0 (Current), @aduh95",
+            "source_date": "2026-09-16T18:16:39Z"
+          }
+        ],
+        "execution_authority": false
+      },
+      "postgresql": {
+        "status": "FETCHED_UNTRUSTED_NEWS",
+        "url": "https://www.postgresql.org/news.rss",
+        "checked_at": "2026-10-10T12:03:42.436752+00:00",
+        "sha256": "c7633f55611044bab65cf919712b1f3733a06984aad61da4ded700282bcd3e22",
+        "entries": [
+          {
+            "title": "2026-10-07: PostgreSQL JDBC 42.7.14 Security update for multiple CVE&#x27;s\n",
+            "source_date": "Fri, 09 Oct 2026 00:00:00 +0000"
+          },
+          {
+            "title": "pgx-bm25 1.0: BM25 ranked full-text search as a native PostgreSQL index\n",
+            "source_date": "Wed, 07 Oct 2026 00:00:00 +0000"
+          },
+          {
+            "title": "pg_plan_filter 1.0.0 released\n",
+            "source_date": "Wed, 07 Oct 2026 00:00:00 +0000"
+          },
+          {
+            "title": "pg_ivm 1.16 released\n",
+            "source_date": "Mon, 05 Oct 2026 00:00:00 +0000"
+          },
+          {
+            "title": "pg_vault_tde v1.7.2 : Critical crash fixes, new on-disk format, and stability improvements\n",
+            "source_date": "Mon, 05 Oct 2026 00:00:00 +0000"
+          }
+        ],
+        "execution_authority": false
+      }
+    },
+    "research_at": "2026-10-10T12:03:38.940330+00:00",
+    "research_this_run": "CACHED",
+    "arbitrary_web_search": "NOT_IMPLEMENTED",
+    "automatic_repairs": false,
+    "owner_console_binding": "PENDING",
+    "notification_delivery": "LOCAL_RECEIPTS_ONLY"
+  },
+  "offline_receipt": {
+    "agent_id": "platform-maintenance",
+    "observed_at": "2026-10-10T12:04:18.439725+00:00",
+    "profile_sha256": "fb0db728830ac34e3c70afa881e9e3b5d8d7658f3c69a88f27bbd855021f8176",
+    "worker_sha256": "d849d3dd298b509ffa3e511c16f60118cd2e949a850f249a6d5dca25d1606223",
+    "valid_for_seconds": 900,
+    "mode": "DETERMINISTIC_READ_ONLY",
+    "dependencies": {
+      "n8n": false,
+      "coordinator": false,
+      "external_ai": false
+    },
+    "checks": {
+      "hrb-platform": {
+        "status": "OBSERVED",
+        "value": "active"
+      },
+      "hrb-frontend": {
+        "status": "OBSERVED",
+        "value": "active"
+      },
+      "deployed_sha": {
+        "status": "OBSERVED",
+        "value": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a"
+      },
+      "disk_free_bytes": {
+        "status": "OBSERVED",
+        "value": 92383232000
+      },
+      "registry": {
+        "status": "OBSERVED",
+        "value": {
+          "count": 29,
+          "enabled": 29,
+          "first_agent": "platform-maintenance",
+          "external_web": "DENY",
+          "isolation_declared": true,
+          "business_execution_verified": false
+        }
+      }
+    },
+    "knowledge": [
+      {
+        "path": "AGENTS.md",
+        "status": "READ",
+        "sha256": "81dca6980819c2844ac35e0d1e5563838d33f3790445a331f563aae7623a1ad1"
+      },
+      {
+        "path": "config/domains.yaml",
+        "status": "READ",
+        "sha256": "d1118e2d0ee80934ccd073f735ed44784eb3f32e1bd828d3746888bc0caaf37b"
+      },
+      {
+        "path": "config/source-bound-agents.json",
+        "status": "READ",
+        "sha256": "1ed22505669c3175367a4c4ab649d7c2188c274e91bd2803caf7281e3c02ab04"
+      },
+      {
+        "path": "docs/operations/HRB_OPERATING_SOURCE.md",
+        "status": "READ",
+        "sha256": "d9c526f593ce678a78a7d15ce89cac46a6816af1279c14c248200b33fa5d614a"
+      },
+      {
+        "path": "docs/operations/CURRENT_STATE.md",
+        "status": "READ",
+        "sha256": "8d2cadbf92a0b6dcd23e562ace6bba9933d1670cf00aa22ba6d51307e19e9c5e"
+      },
+      {
+        "path": "docs/operations/TASK_LEDGER.json",
+        "status": "READ",
+        "sha256": "639225de9878055a9b74a59e5a51e5cbd296cda6bed16217734233ac4e83ea5a"
+      }
+    ],
+    "alerts": [],
+    "research": {},
+    "research_at": null,
+    "research_this_run": "OFFLINE_SKIPPED",
+    "arbitrary_web_search": "NOT_IMPLEMENTED",
+    "automatic_repairs": false,
+    "owner_console_binding": "PENDING",
+    "notification_delivery": "LOCAL_RECEIPTS_ONLY"
+  },
+  "remaining": [
+    "Owner console receipt binding",
+    "Open web search",
+    "Model-based analysis",
+    "Repair runbooks and approved bounded execution"
+  ],
+  "rollback": "Disable hrb-platform-maintenance.timer and stop its service; preserve evidence and files"
+}

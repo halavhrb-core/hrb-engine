@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-10 independent first-agent maintenance deployed
+
+Worker c7dde65aaa2129067be146309cad2b07a00cc888 installed separately on HRB705, running as nobody with read-only system protection and five-minute systemd timer enabled/active. Eight host tests PASS. Three official release feeds fetched. Installed worker ran in isolated network with empty environment and preserved local checks. Existing 29-source engine independently tested: 16 excerpts, 13 evidence refusals for the sample query, all 29 secret guards PASS. This is not 29 autonomous business agents. Owner console receipt binding, open web search, model analysis and repair execution remain pending. Application release unchanged at 15db7961a20c3f3543eff5b1290c8b6c3ed5016a. Evidence: docs/operations/evidence/PLATFORM_MAINTENANCE_20261010.json. Historical entries follow.
+
 # Latest checkpoint: 2026-10-10 first-agent independent maintenance candidate
 
 Live HRB705: 29 enabled source profiles; two n8n workflows active with saved/published versions equal; zero n8n credentials. Source engines tested with network namespace isolation and empty environment, including 29 secret guards. Eight maintenance worker tests PASS on host; three official feeds fetched. Independent systemd worker candidate prepared; production installation receipt pending. Business-agent intelligence, unrestricted web search and owner-console receipt binding remain unverified. Application runtime remains 15db7961a. See docs/operations/agents/platform-maintenance.md.

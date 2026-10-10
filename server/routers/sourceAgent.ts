@@ -1,3 +1,4 @@
+import { readCoordinatorStatus } from "../_core/coordinatorStatus";
 /**
  * TASK 10: Source-Grounded Agent Runtime E2E
  *
@@ -90,6 +91,7 @@ async function readSafeOwnerRuntimeStatus() {
 }
 
 export const sourceAgentRouter = router({
+  coordinatorStatus: platformOwnerProcedure.query(() => readCoordinatorStatus(listPrivateSourceBoundAgents())),
   /** Ask a source-grounded platform-owner agent a question. */
   ask: platformOwnerProcedure
     .input(z.object({

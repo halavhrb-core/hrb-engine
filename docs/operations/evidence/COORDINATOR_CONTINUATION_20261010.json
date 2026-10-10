@@ -1,0 +1,61 @@
+{
+  "observed_at": "2026-10-10T15:50:48.266243+00:00",
+  "upstream_commit": "781dbc5ac98921dbdb5e5b2ec5b7a50960e937d4",
+  "build_compatibility": "GCC8 explicit numeric template parameters; CMAKE_CXX_STANDARD_LIBRARIES=-lstdc++fs",
+  "cpu_flags": "SSE2/SSE3; AVX disabled",
+  "model": {
+    "repository": "ggml-org/Qwen3-1.7B-GGUF",
+    "file": "Qwen3-1.7B-Q4_K_M.gguf",
+    "sha256": "d2387ca2dbfee2ffabce7120d3770dadca0b293052bc2f0e138fdc940d9bc7b5",
+    "size": 1282439264
+  },
+  "binary_sha256": "c8d4644d98e8420caf6a66c86b77d5ffaf0da673c4ffe0ffe43051ea04e2ffd3",
+  "worker_tests": "11 PASS",
+  "typescript": "PASS",
+  "focused_tests": "9 PASS including per-specialist freshness",
+  "live_model_reply": "RESPONSE_OBSERVED_BUT_DUPLICATE_KNOWLEDGE_REJECTED_BY_NEW_QUALITY_GUARD",
+  "ui_receipt_binding": "BLOCKED_AUTO_REVIEW_PERMISSIONS_CHANGE_NOT_APPLIED",
+  "application_release_changed": false,
+  "regression": "984 PASS; 163 explicit PostgreSQL-dependent skips",
+  "frontend_build": "PASS",
+  "server_build": "PASS",
+  "specialist_audit": {
+    "count": 28,
+    "files_available": 26,
+    "market_research": "NO_REGISTERED_SOURCES",
+    "tenant_context": "TENANT_CONTEXT_REQUIRED"
+  },
+  "persistent_install": "BLOCKED_AUTO_REVIEW_NOT_EXECUTED",
+  "local_model_proof": {
+    "plan": {
+      "agent_id": "platform-maintenance",
+      "reason": "توفير الموارد المطلوبة",
+      "instruction": "توفير الموارد المطلوبة",
+      "knowledge": [
+        "إدارة الموارد",
+        "توفير الموارد",
+        "إدارة الموارد"
+      ],
+      "interval_hours": 12
+    },
+    "proof": {
+      "model": "hrb-local-coordinator",
+      "usage": {
+        "completion_tokens": 76,
+        "prompt_tokens": 97,
+        "total_tokens": 173,
+        "prompt_tokens_details": {
+          "cached_tokens": 3
+        }
+      },
+      "endpoint": "LOOPBACK_ONLY",
+      "observed_at": "2026-10-10T15:56:27.443536+00:00",
+      "request_sha256": "f0e65d5972bde987760e42ae14416e7cc9b172fa0eb83a24a7a3ed0e61e8bfb9"
+    },
+    "version": 1,
+    "planned_epoch": 1791647665.6364975,
+    "status": "MODEL_PROPOSAL_NOT_BUSINESS_EXECUTION"
+  },
+  "model_quality": "Repeated generic advice; not approved as specialist planning quality",
+  "smart_edge_build": "PASS"
+}

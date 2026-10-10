@@ -1,0 +1,18 @@
+[Unit]
+Description=HRB local coordinator planning and bounded source dispatch
+After=hrb-local-inference.service
+
+[Service]
+Type=oneshot
+User=nobody
+Group=nobody
+StateDirectory=hrb-coordinator
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /opt/hrb-coordinator/current/scripts/hrb-coordinator.py
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+TimeoutStartSec=300
+UMask=0077

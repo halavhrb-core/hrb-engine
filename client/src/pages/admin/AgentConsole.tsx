@@ -1,3 +1,4 @@
+import OwnerCoordinatorStatus from "@/components/OwnerCoordinatorStatus";
 import OwnerN8nChat from "@/components/OwnerN8nChat";
 import { useMemo, useState } from "react";
 import { Bot, Boxes, Calculator, CheckCircle2, Database, Loader2, Plug, Search, Send, Settings, Shield, Truck, Users, XCircle } from "lucide-react";
@@ -113,6 +114,7 @@ export default function AgentConsole({ embedded = false }: { embedded?: boolean 
         </div>
 
 
+        <OwnerCoordinatorStatus />
         <OwnerN8nChat />
 
         <Card className="border-cyan-900/60 bg-[oklch(0.12_0.02_255)]">

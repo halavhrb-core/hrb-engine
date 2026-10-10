@@ -1,0 +1,11 @@
+[Unit]
+Description=HRB independent coordinator dispatch and plan review
+
+[Timer]
+OnBootSec=180
+OnUnitInactiveSec=300
+AccuracySec=15
+Unit=hrb-coordinator.service
+
+[Install]
+WantedBy=timers.target

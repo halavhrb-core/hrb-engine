@@ -1,0 +1,15 @@
+{
+  "agent_id": "coordinator",
+  "name_ar": "الوكيل المنظم والمنسق والمفكر",
+  "priority": 1,
+  "specialists": "Existing enabled registry excluding coordinator; no duplicated agents",
+  "mission_ar": "تنسيق المختصين، اكتشاف نقص المصادر، اقتراح التعليمات وملفات المعرفة، إنشاء جداول فحص مستقلة، وتسجيل أدلة التنفيذ. تصبح وحدة صيانة المنصة إحدى أدوات المتابعة وليست المنسق.",
+  "model": "local Qwen3-1.7B Q4_K_M, replaceable after evaluation",
+  "execution_tool": "audit_registered_sources",
+  "schedule": "Controller every five minutes after completion; per-agent interval proposed by model within 1-24 hours",
+  "development_policy": "Versioned improvement proposals; no automatic permission escalation or software upgrade",
+  "knowledge_policy": "Registered source tags only; tenant-context requires tenant sources and is not given platform files",
+  "web_policy": "Existing maintenance worker gathers official release feeds; unrestricted search is not implemented",
+  "external_provider_dependency": false,
+  "business_task_execution": "Not implemented by this bounded source-audit adapter"
+}

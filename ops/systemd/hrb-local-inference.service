@@ -1,0 +1,20 @@
+[Unit]
+Description=HRB local Qwen planning model (loopback only)
+After=local-fs.target
+
+[Service]
+User=nobody
+Group=nobody
+ExecStart=/opt/hrb-local-inference/bin/llama-server -m /opt/hrb-local-inference/models/Qwen3-1.7B-Q4_K_M.gguf --host 127.0.0.1 --port 18121 -c 2048 -t 2 -tb 2 -np 1 --alias hrb-local-coordinator --jinja
+Restart=on-failure
+RestartSec=30
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+MemoryMax=3G
+CPUQuota=200%
+
+[Install]
+WantedBy=multi-user.target

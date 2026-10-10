@@ -178,6 +178,7 @@ describe("canonical deployment migration coverage", () => {
   it("enforces a genuinely disposable, test-named PostgreSQL database for sensor evidence suites", () => {
     // Evidence-worker integration tests intentionally refuse production-shaped DB names.
     expect(deploy).toContain('TEST_DB="hrb_test_verify_');
+    expect(deploy).toContain('"hrb_test_verify_$(date -u +%Y%m%d%H%M%S)_$$"');
     expect(deploy).toContain('docker exec hrb-postgres createdb -U "$DB_USER" "$TEST_DB"');
     expect(deploy).toContain("u.pathname = '/' + process.env.TEST_DB;");
     expect(deploy).toContain("DISPOSABLE_DATABASE_TESTS=PASS");

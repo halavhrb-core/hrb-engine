@@ -1,0 +1,20 @@
+[Unit]
+Description=HRB platform-maintenance independent read-only worker
+After=local-fs.target
+
+[Service]
+Type=oneshot
+User=nobody
+Group=nobody
+StateDirectory=hrb-platform-maintenance
+StateDirectoryMode=0700
+ExecStart=/usr/bin/python3 /opt/hrb-platform-maintenance/current/scripts/platform-maintenance.py --profile /opt/hrb-platform-maintenance/current/config/platform-maintenance-profile.json
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=100
+UMask=0077
+

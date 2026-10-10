@@ -1,0 +1,184 @@
+{
+  "observed_at": "2026-10-10T12:02:55.407Z",
+  "deployed_sha": "15db7961a20c3f3543eff5b1290c8b6c3ed5016a",
+  "network": "UNSHARE_NETWORK_NAMESPACE",
+  "credentials": "EMPTY_ENV",
+  "count": 29,
+  "scope": "SOURCE_EXCERPT_ENGINE_ONLY_NOT_BUSINESS_EXECUTION",
+  "results": [
+    {
+      "id": "platform-maintenance",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "accounting",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "saudi-compliance",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "logistics",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "logistics-dispatch",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "fleet-readiness",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "spare-parts",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "spare-parts-stock-integrity",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "spare-parts-procurement",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "grocery-freshness",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "manufacturing",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "manufacturing-batch-integrity",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "manufacturing-distribution",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "agriculture",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "agriculture-cycle-readiness",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "agriculture-irrigation-readiness",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "integrations",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "market-research",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "customer-onboarding",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "tenant-context",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "homepage",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "cameras",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "smart-capture",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "inventory",
+      "status": "REFUSED_NO_VERIFIED_SOURCE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "preventive-maintenance",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "hr",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "ai-automation",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "quality-review",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    },
+    {
+      "id": "coordinator",
+      "status": "ANSWERABLE",
+      "model": "NOT_USED",
+      "secret_guard": "PASS"
+    }
+  ]
+}

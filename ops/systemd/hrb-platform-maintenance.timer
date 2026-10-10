@@ -1,0 +1,11 @@
+[Unit]
+Description=HRB first agent independent five-minute maintenance schedule
+
+[Timer]
+OnBootSec=120
+OnUnitActiveSec=300
+AccuracySec=15
+Unit=hrb-platform-maintenance.service
+
+[Install]
+WantedBy=timers.target

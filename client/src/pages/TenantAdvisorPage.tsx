@@ -1,0 +1,322 @@
+import BusinessRoomReport from "@/components/BusinessRoomReport";
+import { FormEvent, useMemo, useState } from "react";
+import {
+  ArrowLeft,
+  Bot,
+  CheckCircle2,
+  Building2,
+  Loader2,
+  LockKeyhole,
+  MessageSquareText,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
+import { useNavigate } from "react-router-dom";
+
+import { trpc } from "@/lib/trpc";
+import VoiceRecorder from "@/components/VoiceRecorder";
+
+type Message = {
+  role: "user" | "assistant";
+  content: string;
+};
+
+const priorityClasses: Record<string, string> = {
+  critical: "border-red-200 bg-red-50",
+  high: "border-amber-200 bg-amber-50",
+  normal: "border-slate-200 bg-white",
+};
+
+function messageFromError(error: unknown) {
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message?: unknown }).message ?? "تعذر إكمال الطلب");
+  }
+  return "تعذر إكمال الطلب";
+}
+
+export default function TenantAdvisorPage() {
+  const navigate = useNavigate();
+  const status = trpc.tenantAdvisor.status.useQuery(undefined, {
+    retry: 1,
+    refetchInterval: 20_000,
+    refetchOnWindowFocus: true,
+  });
+  const ask = trpc.tenantAdvisor.ask.useMutation();
+  const [draft, setDraft] = useState("");
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const canUseExternalAi = status.data?.ai.canUseAdvisor === true;
+  const canChat = true;
+  const tenantName = status.data?.tenant.name ?? "مؤسستك";
+  const topGuidance = status.data?.guidance ?? [];
+
+  const readiness = useMemo(() => {
+    if (!status.data) return [];
+    return [
+      {
+        label: "المؤسسة",
+        ready: status.data.tenant.active,
+        detail: status.data.tenant.active ? "الحساب جاهز للاستخدام" : "يحتاج إكمال التفعيل",
+      },
+      {
+        label: "البيانات المطلوبة",
+        ready: status.data.admission.allowed,
+        detail: status.data.admission.allowed ? "يمكن متابعة خدمات المؤسسة" : "تحتاج إكمال بيانات التفعيل",
+      },
+      {
+        label: "وكيل HRB",
+        ready: true,
+        detail: status.data.ai.canUseAdvisor
+          ? "جاهز لتنفيذ التوجيهات المدعومة"
+          : "جاهز داخل خدمات HRB المتاحة للحساب",
+      },
+    ];
+  }, [status.data]);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    const message = draft.trim();
+    if (!message || ask.isPending) return;
+
+    setNotice(null);
+    const history = messages.slice(-8);
+    setMessages((current) => [...current, { role: "user", content: message }]);
+    setDraft("");
+
+    try {
+      const result = await ask.mutateAsync({ message, history });
+      setMessages((current) => [
+        ...current,
+        { role: "assistant", content: result.response },
+      ]);
+      void status.refetch();
+    } catch (error) {
+      setNotice(messageFromError(error));
+    }
+  }
+
+  if (status.isLoading) {
+    return (
+      <main className="flex min-h-[420px] items-center justify-center" dir="rtl">
+        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+      </main>
+    );
+  }
+
+  if (status.isError || !status.data) {
+    return (
+      <main className="p-4 md:p-8" dir="rtl">
+        <section className="mx-auto max-w-2xl rounded-2xl border border-red-200 bg-red-50 p-6 text-center">
+          <TriangleAlert className="mx-auto h-8 w-8 text-red-600" />
+          <h1 className="mt-3 font-black text-red-950">تعذر تحميل حالة المؤسسة</h1>
+          <button
+            type="button"
+            onClick={() => void status.refetch()}
+            className="mt-4 rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"
+          >
+            إعادة المحاولة
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  return (
+    <main className="min-h-screen bg-slate-50 p-4 md:p-8" dir="rtl">
+      <div className="mx-auto max-w-7xl space-y-6">
+        <header className="overflow-hidden rounded-3xl bg-slate-950 p-6 text-white shadow-sm md:p-8">
+          <div className="flex flex-wrap items-start justify-between gap-5">
+            <div className="max-w-3xl">
+              <div className="flex items-center gap-2 text-sm font-bold text-blue-300">
+                <Sparkles className="h-4 w-4" />
+                HRB — غرفة قيادة الأعمال الذكية
+              </div>
+              <h1 className="mt-2 text-2xl font-black md:text-3xl">{tenantName}</h1>
+              <p className="mt-3 text-sm leading-7 text-slate-200">
+                هذه مساحة عمل خاصة بالمؤسسة وليست دردشة عامة. HRB يراقب حالة التفعيل
+                والتصوير والإعداد ويعرض الخطوة المطلوبة تلقائياً، ثم يستخدم الذكاء
+                الاصطناعي فقط داخل نطاق تشغيل المؤسسة.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void status.refetch()}
+              disabled={status.isFetching}
+              className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-bold hover:bg-white/10 disabled:opacity-60"
+            >
+              <RefreshCw className={`h-4 w-4 ${status.isFetching ? "animate-spin" : ""}`} />
+              تحديث الحالة
+            </button>
+          </div>
+        </header>
+
+        <BusinessRoomReport enabled={status.data.admission.allowed} />
+
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {readiness.map((item) => (
+            <article key={item.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="flex items-start gap-3">
+                {item.ready ? (
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                ) : (
+                  <LockKeyhole className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+                )}
+                <div>
+                  <p className="font-black text-slate-950">{item.label}</p>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">{item.detail}</p>
+                </div>
+              </div>
+            </article>
+          ))}
+        </section>
+
+        <section className="grid gap-5 xl:grid-cols-[0.9fr_1.1fr]">
+          <div className="space-y-4">
+            <div>
+              <h2 className="text-xl font-black text-slate-950">ما الذي تحتاجه مؤسستك الآن؟</h2>
+              <p className="mt-1 text-sm text-slate-600">
+                يعرض وكيل HRB الخطوات القابلة للتنفيذ فعلياً حسب حالة مؤسستك.
+              </p>
+            </div>
+
+            {topGuidance.map((item) => (
+              <article
+                key={item.code}
+                className={`rounded-2xl border p-5 shadow-sm ${priorityClasses[item.priority] ?? priorityClasses.normal}`}
+              >
+                <div className="flex items-start gap-3">
+                  {item.priority === "critical" ? (
+                    <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0 text-red-600" />
+                  ) : item.code.includes("CAPTURE") || item.code.includes("VISION") ? (
+                    <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+                  ) : (
+                    <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-slate-600" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-black text-slate-950">{item.title}</h3>
+                    <p className="mt-2 text-sm leading-6 text-slate-700">{item.detail}</p>
+                    {item.actionPath && item.actionLabel ? (
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.actionPath!)}
+                        className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl bg-slate-950 px-4 py-2 text-xs font-bold text-white"
+                      >
+                        {item.actionLabel}
+                        <ArrowLeft className="h-3.5 w-3.5" />
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
+              </article>
+            ))}
+
+       </div>
+
+          <section className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+            <header className="border-b border-slate-200 p-5">
+              <div className="flex items-start gap-3">
+                <div className="grid size-11 shrink-0 place-items-center rounded-2xl bg-blue-50">
+                  <Bot className="h-6 w-6 text-blue-700" />
+                </div>
+                <div>
+                  <h2 className="font-black text-slate-950">مستشار {tenantName}</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-600">
+                    أسئلة تشغيلية فقط. لا يطلب كلمات مرور أو رموز تحقق أو مفاتيح سرية.
+                  </p>
+                </div>
+              </div>
+            </header>
+
+            <div className="flex-1 space-y-3 overflow-y-auto p-4 md:p-5">
+              {messages.length === 0 ? (
+                <div className="grid min-h-[360px] place-items-center text-center">
+                  <div className="max-w-sm">
+                    <MessageSquareText className="mx-auto h-10 w-10 text-slate-300" />
+                    <p className="mt-4 font-black text-slate-800">ابدأ بسؤال عملي</p>
+                    <p className="mt-2 text-sm leading-6 text-slate-500">
+                      مثال: ما أول خطوة أحتاجها اليوم؟ أو ما الخدمة المناسبة لمؤسستي الآن؟
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                messages.map((message, index) => (
+                  <div
+                    key={`${message.role}-${index}`}
+                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-7 ${
+                      message.role === "user"
+                        ? "mr-auto bg-blue-600 text-white"
+                        : "ml-auto border border-slate-200 bg-slate-50 text-slate-800"
+                    }`}
+                  >
+                    {message.content}
+                  </div>
+                ))
+              )}
+              {ask.isPending ? (
+                <div className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  يجري إعداد توجيه تشغيلي…
+                </div>
+              ) : null}
+            </div>
+
+            <div className="border-t border-slate-200 p-4">
+              {!canUseExternalAi ? (
+                <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+                  المستشار يعمل الآن بالوضع الداخلي من بيانات HRB. التحليل الخارجي المتقدم يبقى مقفلاً حتى اكتمال بوابة البيانات والموافقة.
+                  <button
+                    type="button"
+                    onClick={() => navigate(status.data?.admission.allowed ? "/privacy" : "/activation#data-admission")}
+                    className="mr-2 font-black underline"
+                  >
+                    عرض حالة التفعيل
+                  </button>
+                </div>
+              ) : null}
+
+              {notice ? (
+                <div className="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-800">
+                  {notice}
+                </div>
+              ) : null}
+
+              <div className="mb-3">
+                <VoiceRecorder
+                  sessionId="tenant-advisor"
+                  onTranscript={(text) => setDraft(text)}
+                />
+                <p className="mt-2 text-xs leading-5 text-slate-500">
+                  يمكنك التحدث بدلاً من الكتابة؛ بعد تحويل الصوت إلى نص راجعه ثم اضغط إرسال.
+                </p>
+              </div>
+
+              <form onSubmit={submit} className="flex gap-2">
+                <textarea
+                  value={draft}
+                  onChange={(event) => setDraft(event.target.value)}
+                  rows={2}
+                  maxLength={1800}
+                  disabled={ask.isPending}
+                  placeholder="اكتب سؤالك التشغيلي…"
+                  className="min-h-12 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
+                />
+                <button
+                  type="submit"
+                  disabled={!draft.trim() || ask.isPending}
+                  className="grid min-w-12 place-items-center rounded-xl bg-blue-600 text-white disabled:cursor-not-allowed disabled:opacity-40"
+                  aria-label="إرسال"
+                >
+                  <Send className="h-5 w-5" />
+                </button>
+              </form>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+  );
+}

@@ -236,7 +236,7 @@ export const tripsRouter = router({
     }),
 
   getTracking: trackingProcedure
-    .input(z.object({ tripId: z.number().int().positive() }))
+    .input(z.object({ tripId: z.number().int().positive(), limit: z.number().int().min(1).max(500).default(200) }))
     .query(async ({ ctx, input }) => {
       const db = requireDb(await getDb());
       const tenantId = resolveTenantId(ctx.user);
@@ -244,14 +244,16 @@ export const tripsRouter = router({
       // Scoped by tenant as well as trip: assertTripInTenant already proved the
       // trip belongs to this tenant, and the redundant predicate keeps the query
       // itself safe if that guard is ever moved.
-      return db
+      const points = await db
         .select()
         .from(tripTracking)
         .where(and(
           eq(tripTracking.tripId, input.tripId),
           eq(tripTracking.tenantId, tenantId),
         ))
-        .orderBy(asc(tripTracking.recordedAt));
+        .orderBy(desc(tripTracking.recordedAt), desc(tripTracking.id))
+        .limit(input.limit);
+      return points.reverse();
     }),
 
   stats: fleetProcedure.query(async ({ ctx }) => {

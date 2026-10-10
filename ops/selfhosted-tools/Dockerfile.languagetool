@@ -1,0 +1,12 @@
+FROM maven@sha256:99e61abcff91a9b1333463bd8451fb18495d6eba9250ac66a338b518f8278320 AS deps
+WORKDIR /build
+COPY pom.xml .
+RUN mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.8.1:copy-dependencies -DincludeScope=runtime -DoutputDirectory=/jars
+FROM eclipse-temurin@sha256:cff19e6215689161eb6162c11b86b0c60ddf802164f2eaf48d570f8fb79a36c5
+RUN useradd --system --uid 10001 lt
+WORKDIR /app
+COPY --from=deps /jars /app/lib
+COPY server.properties /app/server.properties
+USER lt
+EXPOSE 8010
+ENTRYPOINT ["java","-Xms128m","-Xmx768m","-cp","/app/lib/*","org.languagetool.server.HTTPServer","--config","/app/server.properties","--port","8010","--public"]

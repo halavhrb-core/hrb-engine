@@ -1,0 +1,208 @@
+import express from "express";
+import type { Server } from "node:http";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const context = vi.hoisted(() => ({ user: null as any, headers: {} as any }));
+vi.mock("./context", () => ({
+  createContext: vi.fn(async ({ req }: any) => {
+    context.headers = req.headers;
+    return { user: context.user };
+  }),
+}));
+import { registerOwnerN8nChatProxyRoutes } from "./ownerN8nChatProxy";
+
+const httpFetch = globalThis.fetch;
+let server: Server;
+let base: string;
+let upstream: ReturnType<typeof vi.fn>;
+const payload = {
+  action: "sendMessage",
+  sessionId: "synthetic-session",
+  chatInput: "Explain task planning",
+  metadata: { externalProcessingApproved: true },
+};
+
+beforeEach(async () => {
+  vi.stubEnv("PLATFORM_OWNER_USER_IDS", "42,43");
+  vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "https://n8n.example.test/webhook/chat");
+  vi.stubEnv("HRB_OWNER_CHAT_PROXY_SECRET", "synthetic-test-secret");
+  vi.stubEnv("HRB_OWNER_CHAT_STREAMING_ENABLED", "false");
+  vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "true");
+  context.user = { id: 42, role: "admin" };
+  upstream = vi.fn(
+    async () =>
+      new Response('{"output":"Synthetic reply"}', {
+        headers: { "content-type": "application/json" },
+      })
+  );
+  vi.stubGlobal("fetch", upstream);
+  const app = express();
+  registerOwnerN8nChatProxyRoutes(app);
+  app.use(express.json({ limit: "50mb" }));
+  server = await new Promise<Server>(resolve => {
+    const listening = app.listen(0, "127.0.0.1", () => resolve(listening));
+  });
+  const address = server.address() as { port: number };
+  base = `http://127.0.0.1:${address.port}/api/owner/chat`;
+});
+
+afterEach(async () => {
+  await new Promise<void>((resolve, reject) =>
+    server.close(error => (error ? reject(error) : resolve()))
+  );
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+function send(body: unknown = payload, origin = "https://hrb.it.com") {
+  return httpFetch(base, {
+    method: "POST",
+    headers: { "content-type": "application/json", origin },
+    body: JSON.stringify(body),
+  });
+}
+function forwarded() {
+  return JSON.parse(upstream.mock.calls[0][1].body);
+}
+
+describe("owner n8n chat HTTP boundary", () => {
+  it.each([null, { id: 9, role: "admin" }, { id: 42, role: "user" }])(
+    "denies non-owner identity %j",
+    async user => {
+      context.user = user;
+      expect((await send()).status).toBe(403);
+      expect(upstream).not.toHaveBeenCalled();
+      expect((await httpFetch(base + "/status")).status).toBe(403);
+    }
+  );
+
+  it("does not accept bearer authentication or expose configuration secrets", async () => {
+    const result = await httpFetch(base + "/status", {
+      headers: { authorization: "Bearer synthetic" },
+    });
+    expect(await result.json()).toEqual({ configured: true, streaming: false });
+    expect(context.headers.authorization).toBeUndefined();
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("reports missing configuration without contacting n8n", async () => {
+    vi.stubEnv("HRB_OWNER_CHAT_N8N_URL", "");
+    expect(await (await httpFetch(base + "/status")).json()).toEqual({
+      configured: false,
+      streaming: false,
+    });
+    expect((await send()).status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("relays a reply and only sends approved fields", async () => {
+    const result = await send({
+      ...payload,
+      workflowId: "attacker",
+      messages: ["private"],
+      metadata: {
+        ...payload.metadata,
+        hrbUserId: "9",
+        hrbProxySecret: "forged",
+      },
+    });
+    expect(await result.json()).toEqual({ output: "Synthetic reply" });
+    const body = forwarded();
+    expect(body).toEqual({
+      action: "sendMessage",
+      sessionId: expect.stringMatching(/^[a-f0-9]{64}$/),
+      chatInput: payload.chatInput,
+      metadata: { hrbSurface: "PLATFORM_OWNER" },
+    });
+    expect(JSON.stringify(body)).not.toContain("synthetic-test-secret");
+    expect(upstream.mock.calls[0][1].headers["x-hrb-chat-secret"]).toBe(
+      "synthetic-test-secret"
+    );
+    expect(upstream.mock.calls[0][1].redirect).toBe("error");
+  });
+
+  it("restores history using the library's body action without chatInput", async () => {
+    await send({
+      action: "loadPreviousSession",
+      sessionId: payload.sessionId,
+      metadata: payload.metadata,
+    });
+    expect(forwarded().action).toBe("loadPreviousSession");
+    expect(forwarded()).not.toHaveProperty("chatInput");
+  });
+
+  it("keeps a stable session per owner and isolates different owners", async () => {
+    await send();
+    const first = forwarded().sessionId;
+    upstream.mockClear();
+    await send({
+      action: "loadPreviousSession",
+      sessionId: payload.sessionId,
+      metadata: payload.metadata,
+    });
+    expect(forwarded().sessionId).toBe(first);
+    upstream.mockClear();
+    context.user = { id: 43, role: "admin" };
+    await send();
+    expect(forwarded().sessionId).not.toBe(first);
+  });
+
+  it("rejects cross-origin requests", async () => {
+    expect((await send(payload, "https://foreign.example")).status).toBe(403);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { ...payload, action: "deleteSession" },
+    { ...payload, sessionId: "" },
+    { ...payload, chatInput: "" },
+    { ...payload, chatInput: "x".repeat(8001) },
+    { ...payload, chatInput: "person@example.test" },
+  ])("rejects invalid or sensitive input", async body => {
+    expect((await send(body)).status).toBe(400);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit processing consent and keeps the existing external gate", async () => {
+    expect((await send({ ...payload, metadata: {} })).status).toBe(403);
+    vi.stubEnv("HRB_AI_EXTERNAL_PROCESSING_ENABLED", "false");
+    expect((await send()).status).toBe(503);
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("rejects oversized bodies before the general upload parser", async () => {
+    expect((await send({ ...payload, extra: "x".repeat(40000) })).status).toBe(
+      413
+    );
+    expect(upstream).not.toHaveBeenCalled();
+  });
+
+  it("does not relay upstream errors or HTML login pages", async () => {
+    upstream.mockResolvedValueOnce(
+      new Response("secret diagnostic", { status: 500 })
+    );
+    expect(await (await send()).json()).toEqual({
+      error: "OWNER_CHAT_UPSTREAM_UNAVAILABLE",
+    });
+    upstream.mockResolvedValueOnce(
+      new Response("<html>login</html>", {
+        headers: { "content-type": "text/html" },
+      })
+    );
+    expect((await send()).status).toBe(502);
+  });
+
+  it("passes verified streaming bytes without buffering them as JSON", async () => {
+    vi.stubEnv("HRB_OWNER_CHAT_STREAMING_ENABLED", "true");
+    const events = '{"type":"item","content":"hello"}\n{"type":"end"}\n';
+    upstream.mockResolvedValueOnce(
+      new Response(events, {
+        headers: { "content-type": "text/plain; charset=utf-8" },
+      })
+    );
+    const result = await send();
+    expect(await result.text()).toBe(events);
+    expect(result.headers.get("cache-control")).toBe("no-store");
+    expect(upstream.mock.calls[0][1].headers.accept).toBe("text/plain");
+  });
+});

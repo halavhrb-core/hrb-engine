@@ -26,7 +26,7 @@ type SectionKey =
 type FieldDefinition = {
   name: string;
   label: string;
-  type?: "text" | "email" | "tel" | "date";
+  type?: "text" | "email" | "tel" | "date" | "textarea";
   placeholder?: string;
   dir?: "rtl" | "ltr";
 };
@@ -48,6 +48,8 @@ const SECTIONS: SectionDefinition[] = [
     fields: [
       { name: "legalNameAr", label: "الاسم القانوني بالعربية", placeholder: "اسم المنشأة" },
       { name: "legalNameEn", label: "الاسم القانوني بالإنجليزية", dir: "ltr" },
+      { name: "businessDescription", label: "صف لنا عمل المؤسسة", type: "textarea", placeholder: "ماذا تبيع أو تنتج أو تقدم؟ وكيف تعمل المؤسسة؟" },
+      { name: "productsOrServices", label: "أهم المنتجات أو الخدمات", type: "textarea", placeholder: "اكتب أهم المنتجات أو الخدمات التي تقدمها المؤسسة" },
       { name: "commercialRegistrationNumber", label: "رقم السجل التجاري", dir: "ltr" },
       { name: "nationalUnifiedNumber", label: "الرقم الموحد للمنشأة", dir: "ltr" },
     ],
@@ -149,6 +151,7 @@ export default function OnboardingWizardV56() {
   );
   const saveMutation = trpc.ownerAdmission.saveDraft.useMutation();
   const submitMutation = trpc.ownerAdmission.submitDraft.useMutation();
+  const autoConfigureMutation = trpc.sectorTemplateSetup.autoConfigureFromProfile.useMutation();
 
   useEffect(() => {
     if (!hasAdmission || !draftQuery.isSuccess) return;
@@ -240,6 +243,14 @@ export default function OnboardingWizardV56() {
       setSubmittedAt(submitted.submittedAt);
       setDirty(false);
       await utils.ownerAdmission.loadDraft.invalidate({ sectionKey });
+      if (sectionKey === "business_profile") {
+        await autoConfigureMutation.mutateAsync();
+        await Promise.all([
+          utils.modules.current.invalidate(),
+          utils.sectorTemplateSetup.current.invalidate(),
+        ]);
+        navigate("/", { replace: true });
+      }
     } catch (error) {
       setSaveError(errorMessage(error));
     }
@@ -297,8 +308,8 @@ export default function OnboardingWizardV56() {
               <p className="mt-3 text-sm text-red-200">{errorMessage(grantMutation.error)}</p>
             )}
           </section>
-          <button type="button" onClick={() => navigate("/hub")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold">
-            العودة إلى مركز القطاعات <ArrowLeft size={17} />
+          <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-slate-800 px-4 py-2.5 text-sm font-bold">
+            العودة إلى HRB <ArrowLeft size={17} />
           </button>
         </section>
       </main>
@@ -314,9 +325,9 @@ export default function OnboardingWizardV56() {
               <ShieldCheck className="h-6 w-6" />
             </div>
             <div className="flex-1">
-              <p className="text-xs font-semibold text-emerald-700">قبول البيانات نشط</p>
-              <h1 className="text-2xl font-bold text-slate-950">تسجيل بيانات المالك والمنشأة</h1>
-              <p className="mt-1 text-sm leading-6 text-slate-500">الحفظ يتم على الخادم ومقيد بالمؤسسة والمستخدم. لا يعتمد هذا المسار على localStorage أو tenantId قادم من النموذج.</p>
+              <p className="text-xs font-semibold text-emerald-700">تهيئة مؤسستك</p>
+              <h1 className="text-2xl font-bold text-slate-950">بيانات المؤسسة والعمل</h1>
+              <p className="mt-1 text-sm leading-6 text-slate-500">أدخل اسم المؤسسة ووصف عملها. بعد الاعتماد تجهز HRB خدماتك تلقائياً دون أن تختار قطاعاً أو قالباً.</p>
             </div>
             <div className="rounded-xl bg-slate-50 px-4 py-3 text-xs text-slate-500">
               ينتهي القبول: {admissionQuery.data?.expiresAt ? new Date(admissionQuery.data.expiresAt).toLocaleString("ar-SA") : "—"}
@@ -369,16 +380,29 @@ export default function OnboardingWizardV56() {
                 {currentSection.fields.map(field => (
                   <label key={field.name} className="block">
                     <span className="mb-1.5 block text-sm font-semibold text-slate-700">{field.label}</span>
-                    <input
-                      type={field.type ?? "text"}
-                      dir={field.dir ?? "rtl"}
-                      value={String(payload[field.name] ?? "")}
-                      placeholder={field.placeholder}
-                      disabled={Boolean(submittedAt) || draftQuery.isLoading}
-                      onChange={event => updateField(field.name, event.target.value)}
-                      onBlur={() => { if (dirty) void saveNow(payloadRef.current); }}
-                      className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
-                    />
+                    {field.type === "textarea" ? (
+                      <textarea
+                        dir={field.dir ?? "rtl"}
+                        value={String(payload[field.name] ?? "")}
+                        placeholder={field.placeholder}
+                        disabled={Boolean(submittedAt) || draftQuery.isLoading}
+                        onChange={event => updateField(field.name, event.target.value)}
+                        onBlur={() => { if (dirty) void saveNow(payloadRef.current); }}
+                        rows={4}
+                        className="w-full resize-y rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+                      />
+                    ) : (
+                      <input
+                        type={field.type ?? "text"}
+                        dir={field.dir ?? "rtl"}
+                        value={String(payload[field.name] ?? "")}
+                        placeholder={field.placeholder}
+                        disabled={Boolean(submittedAt) || draftQuery.isLoading}
+                        onChange={event => updateField(field.name, event.target.value)}
+                        onBlur={() => { if (dirty) void saveNow(payloadRef.current); }}
+                        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-blue-500 focus:ring-2 focus:ring-blue-100 disabled:bg-slate-100"
+                      />
+                    )}
                   </label>
                 ))}
               </div>
@@ -387,6 +411,7 @@ export default function OnboardingWizardV56() {
             {saveError && (
               <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{saveError}</div>
             )}
+
 
             <div className="mt-6 flex flex-col gap-3 border-t border-slate-100 pt-5 sm:flex-row">
               <button
@@ -400,15 +425,15 @@ export default function OnboardingWizardV56() {
               </button>
               <button
                 type="button"
-                disabled={Boolean(submittedAt) || submitMutation.isPending || saveMutation.isPending || draftQuery.isLoading}
+                disabled={Boolean(submittedAt) || submitMutation.isPending || autoConfigureMutation.isPending || saveMutation.isPending || draftQuery.isLoading}
                 onClick={() => void submitCurrent()}
                 className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white disabled:opacity-50"
               >
-                {submitMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
-                اعتماد وإرسال القسم
+                {submitMutation.isPending || autoConfigureMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileCheck2 className="h-4 w-4" />}
+                {sectionKey === "business_profile" ? "اعتماد وتجهيز خدمات المؤسسة" : "اعتماد وإرسال القسم"}
               </button>
-              <button type="button" onClick={() => navigate("/hub")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">
-                العودة <ArrowLeft className="h-4 w-4" />
+              <button type="button" onClick={() => navigate("/")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700">
+                العودة إلى HRB <ArrowLeft className="h-4 w-4" />
               </button>
             </div>
           </section>

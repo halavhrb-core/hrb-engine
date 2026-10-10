@@ -1,0 +1,4 @@
+# Append after the existing runtime Compose files; preserves all other settings.
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:2.42.4

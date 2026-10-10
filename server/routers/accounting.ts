@@ -864,6 +864,41 @@ export const accountingRouter = router({
       `);
     }),
 
+  listCostCenters: accountingProcedure.query(async ({ ctx }) => {
+    const tenantId = resolveTenantId(ctx.user);
+    return rows(sql`
+      SELECT id, code, name, parent_id, is_active, created_at
+      FROM cost_centers
+      WHERE tenant_id=${tenantId} AND is_active=true
+      ORDER BY code, name
+    `);
+  }),
+
+  createCostCenter: accountingProcedure
+    .input(z.object({ code:z.string().trim().min(1).max(32), name:z.string().trim().min(2).max(128) }))
+    .mutation(async ({ ctx, input }) => {
+      const tenantId=resolveTenantId(ctx.user);
+
+      const db = await getDb();
+      if (!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"DATABASE_UNAVAILABLE"});
+      return db.transaction(async tx => {
+        // Serialize all cost-center creation for this tenant before checking either
+        // identity. Hash collisions only serialize unrelated tenants; no data is shared.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${"hrb:cost-centers:"+tenantId}))`);
+        const existing=await tx.execute(sql`
+          SELECT id FROM cost_centers
+          WHERE tenant_id=${tenantId} AND (lower(code)=lower(${input.code}) OR lower(name)=lower(${input.name}))
+          LIMIT 1
+        `);
+        if(existing.rows[0]) throw new TRPCError({code:'CONFLICT',message:'مركز التكلفة موجود مسبقًا'});
+        const created=await tx.execute(sql`
+          INSERT INTO cost_centers(tenant_id,code,name,is_active,created_at)
+          VALUES(${tenantId},${input.code},${input.name},true,NOW()) RETURNING id
+        `);
+        return {id:Number(created.rows[0]?.id ?? 0)};
+      });
+    }),
+
   analyzeTextForEntries: accountingProcedure
     .input(z.object({ text: z.string().trim().min(1).max(20_000) }))
     .mutation(async ({ ctx, input }) => {

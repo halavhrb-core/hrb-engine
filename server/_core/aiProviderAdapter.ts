@@ -3,6 +3,7 @@ import { getDb } from "../db";
 import { generateCorrelationId } from "./errorHandler";
 import { calculateAiCost } from "./aiPricing";
 import { decryptSecret } from "./secretCrypto";
+import { assertExternalTextAllowed } from "./privacyGate";
 
 export type ProviderState =
   | "NOT_CONFIGURED"
@@ -73,9 +74,10 @@ interface ResolvedProviderCredential {
 
 const CIRCUIT_BREAKER_THRESHOLD = 3;
 const CIRCUIT_BREAKER_TIMEOUT_MS = 60_000;
-const N8N_ROUTER_URL =
-  process.env.HRB_N8N_AI_ROUTER_URL?.trim() ||
-  "https://hrb-smart-business-house.app.n8n.cloud/webhook/hrb-ai-task-router";
+/** Configuration is not a successful health check. No implicit external destination. */
+export function getN8nRouterUrl(): string | undefined {
+  return process.env.HRB_N8N_AI_ROUTER_URL?.trim() || undefined;
+}
 const circuitBreakers = new Map<string, CircuitBreakerState>();
 const providerStates = new Map<
   string,
@@ -314,6 +316,8 @@ async function callN8nRouter(
   correlationId: string,
 ): Promise<ChatCompletionResponse> {
   const provider = "n8n";
+  const routerUrl = getN8nRouterUrl();
+  if (!routerUrl) throw new Error("NOT_CONFIGURED:n8n");
   if (isCircuitOpen(provider)) throw new Error("CIRCUIT_OPEN:n8n");
   const task = latestUserMessage(request);
   if (!task) throw new Error("EMPTY_N8N_TASK");
@@ -321,12 +325,18 @@ async function callN8nRouter(
   const timeout = setTimeout(() => controller.abort(), 90_000);
   try {
     setProviderState(provider, "TESTING");
-    const response = await fetch(N8N_ROUTER_URL, {
+    const response = await fetch(routerUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         request_id: correlationId,
         task,
+        messages: request.messages,
+        session_id: request.session_id,
+        request_kind: request.request_kind,
+        model: request.model,
+        temperature: request.temperature ?? 0.3,
+        max_tokens: request.max_tokens ?? 1024,
         tenant_id: request.tenant_id,
         agent_id: request.agent_id,
         workflow_id: request.workflow_id,
@@ -350,12 +360,20 @@ async function callN8nRouter(
       recordFailure(provider);
       throw new Error(`HTTP_${response.status}:n8n`);
     }
-    const data = (await response.json()) as Record<string, any>;
+    const rawData: unknown = await response.json();
+    // n8n may return a single-item array; only documented text fields are accepted.
+    const item = Array.isArray(rawData) && rawData.length === 1 ? rawData[0] : rawData;
+    const data = item && typeof item === "object" && !Array.isArray(item)
+      ? item as Record<string, any>
+      : {};
     const answerCandidates = [
       data.answer,
       data.claude_result,
       data.openai_result,
       data.deepseek_result,
+      data.gemini_result,
+      data.output,
+      data.text,
     ];
     const answer = answerCandidates.find(
       (value) => typeof value === "string" && value.trim().length > 0,
@@ -477,6 +495,10 @@ export async function hrbChatCompletion(
   ) {
     throw new Error(`AI_EXTERNAL_PROCESSING_BLOCKED:${correlationId}`);
   }
+
+  // Screen the full transport, including server-generated system context, before
+  // either n8n or direct-provider failover. Approval never bypasses privacy.
+  assertExternalTextAllowed(request.messages.map((message) => message.content).join("\n"), true);
 
   let attempts = 0;
   try {

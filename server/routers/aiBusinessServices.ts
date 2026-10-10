@@ -17,6 +17,10 @@ import { admittedEnterpriseProcedure, enterpriseProcedure, router } from "../_co
 import { recordAuditEvent } from "../auth/auditRecorder";
 import { getDb } from "../db";
 
+import { assertContentArtifacts, CONTENT_SERVICE_KINDS, requiresContentArtifact } from "../../shared/content-production";
+
+import { proofreadInput, mediaInput, proofreadLocal, prepareMediaLocal } from "../services/localContentTools";
+
 const factMapSchema = z.record(z.string().trim().min(1).max(80), z.string().trim().max(1200))
   .refine((value) => Object.keys(value).length <= 30, "الحد الأقصى 30 معلومة لكل طلب");
 
@@ -28,6 +32,13 @@ const structuredResultSchema = z.object({
   evidence_gaps: z.array(z.string().max(500)).max(12),
   required_inputs: z.array(z.string().max(500)).max(12),
   metrics: z.array(z.object({ label: z.string().max(120), value: z.string().max(300) })).max(12),
+  artifacts: z.array(z.object({
+    kind: z.enum(["ARTICLE", "AD_COPY", "SOCIAL_POST", "VIDEO_SCRIPT"]),
+    title: z.string().trim().min(1).max(240),
+    body: z.string().trim().min(1).max(24000),
+    channel: z.string().max(80),
+    reviewStatus: z.literal("DRAFT_REQUIRES_REVIEW"),
+  }).strict()).max(10).default([]),
   proposed_actions: z.array(z.object({
     action: z.string().max(800),
     external_effect: z.boolean(),
@@ -93,6 +104,7 @@ function buildMessages(input: {
     evidence_gaps: ["string"],
     required_inputs: ["string"],
     metrics: [{ label: "string", value: "string" }],
+    artifacts: [{ kind: "ARTICLE | AD_COPY | SOCIAL_POST | VIDEO_SCRIPT", title: "string", body: "المادة الكاملة", channel: "string", reviewStatus: "DRAFT_REQUIRES_REVIEW" }],
     proposed_actions: [{ action: "string", external_effect: false }],
   };
 
@@ -104,6 +116,9 @@ function buildMessages(input: {
         "نفذ مهمة الخدمة فقط من الحقائق والمصادر التي قدمتها HRB. لا تخترع أسعاراً أو عملاء أو منافسين أو نتائج بحث لم تُقدّم لك.",
         "إذا كانت المعلومات غير كافية فاجعل status=NEEDS_INPUT واذكر المطلوب في required_inputs بدلاً من التخمين.",
         "لا تعرض اسم مزود الذكاء أو النموذج، ولا تطلب أسراراً أو بيانات شخصية، ولا تنفذ إرسالاً أو نشراً أو إنفاقاً أو تغيير صلاحيات.",
+        requiresContentArtifact(input.serviceId, input.mode)
+          ? `أنتج المادة الكاملة في artifacts بالنوع ${CONTENT_SERVICE_KINDS[input.serviceId]}، وليس توصية بكتابتها. المقال لا يقل عن 400 حرف؛ غيره لا يقل عن 80 حرف. فيديو يعني سيناريو ومشاهد وتوقيت، وليس ملف فيديو منجزاً. ضع كل مادة كمسودة تتطلب مراجعة. لا تخترع مزايا أو أسعاراً أو وعوداً. عند نقص حقيقة لازمة أعد NEEDS_INPUT. لا تستخدم HTML أو سكربتات.`
+          : "أعد artifacts=[] إن لم تكن المهمة إنتاج مادة تحريرية.",
         "أعد JSON واحداً صالحاً فقط بلا Markdown وبالمفاتيح المحددة حرفياً.",
         `المخطط المطلوب: ${JSON.stringify(schema)}`,
       ].join("\n"),
@@ -122,6 +137,10 @@ function buildMessages(input: {
 }
 
 export const aiBusinessServicesRouter = router({
+  proofread: admittedEnterpriseProcedure("ai_services", "ai_services_prepare").input(proofreadInput)
+    .mutation(({ctx,input}) => proofreadLocal(ctx,input)),
+  prepareMedia: admittedEnterpriseProcedure("ai_services", "ai_services_prepare").input(mediaInput)
+    .mutation(({ctx,input}) => prepareMediaLocal(ctx,input)),
   catalog: enterpriseProcedure("ai_services", "ai_services").query(() => ({
     experience: AI_CUSTOMER_EXPERIENCE_POLICY,
     actionModes: AI_SERVICE_ACTION_MODES,
@@ -155,6 +174,20 @@ export const aiBusinessServicesRouter = router({
           updatedAt: new Date(row.updated_at).toISOString(),
         })),
       };
+    }),
+
+  detail: enterpriseProcedure("ai_services", "ai_services")
+    .input(z.object({ actionId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const db = await requireDb();
+      const rows = await db.execute(sql`
+        SELECT action_id, service_id, action_mode, status, result_snapshot, correlation_id
+        FROM ai_business_service_actions
+        WHERE action_id = ${input.actionId}::uuid AND tenant_id = ${ctx.tenantId}
+        LIMIT 1
+      `);
+      if (!rows.rows[0]) throw new TRPCError({ code: "NOT_FOUND", message: "المادة غير موجودة" });
+      return rows.rows[0];
     }),
 
   run: admittedEnterpriseProcedure("ai_services", "ai_services")
@@ -248,10 +281,12 @@ export const aiBusinessServicesRouter = router({
           session_id: correlationId,
           agent_id: `ai-business:${service.id}:${input.mode.toLowerCase()}`,
           workflow_id: `ai-business:${service.id}`,
+          max_tokens: 8000,
           external_processing_approved: true,
         });
         const raw = completion.choices[0]?.message?.content ?? "";
         const result = safeJsonParse(raw);
+        assertContentArtifacts(service.id, input.mode, result.status, result.artifacts);
 
         const approvalRequired =
           input.mode === "EXECUTE" && service.executionPolicy === "APPROVAL_GATED_EXTERNAL_EFFECT";

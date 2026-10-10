@@ -10,6 +10,9 @@ import {
 import { createContext } from "../_core/context";
 import { resolveTenantId } from "../_core/tenant";
 import { getDb } from "../db";
+import { getModuleForRoute, getUserPermissions, hasPermission } from "../auth/rbac";
+import { isPlatformOwnerIdentity } from "../auth/platformOwner";
+import { isPlatformOwnerRoute } from "../../shared/platform-owner-routes";
 
 const createTaskSchema = z.object({
   event: z.enum(AUTOMATION_EVENTS),
@@ -60,6 +63,10 @@ export function registerAutomationTaskRoutes(app: Express) {
       noStore(res);
       const scope = await authenticatedScope(req, res);
       if (!scope) return res.status(401).json({ ok: false, error: "UNAUTHORIZED" });
+      if (isPlatformOwnerIdentity(scope.user)) return res.status(403).json({ ok: false, error: "TENANT_TASK_SCOPE_REQUIRED" });
+      const role = scope.user.role === "admin" ? "admin" : scope.user.tenantRole || scope.user.role;
+      const permissions = await getUserPermissions(role, scope.tenantId);
+      if (!hasPermission(permissions, "dashboard")) return res.status(403).json({ ok: false, error: "TASK_PERMISSION_REQUIRED" });
       const input = listTaskSchema.safeParse(req.query);
       if (!input.success) return res.status(400).json({ ok: false, error: "INVALID_TASK_FILTER" });
       const db = await requireDb();
@@ -76,7 +83,13 @@ export function registerAutomationTaskRoutes(app: Express) {
           created_at DESC
         LIMIT ${input.data.limit}
       `);
-      return res.status(200).json({ ok: true, tasks: result.rows });
+      const tasks = result.rows.filter(row => {
+        const target = (row as { actionTarget?: unknown }).actionTarget;
+        return typeof target === "string" && /^\/[A-Za-z0-9/_-]+$/.test(target)
+          && !isPlatformOwnerRoute(target)
+          && hasPermission(permissions, getModuleForRoute(target));
+      });
+      return res.status(200).json({ ok: true, tasks });
     } catch {
       return res.status(503).json({ ok: false, error: "TASK_LIST_UNAVAILABLE" });
     }

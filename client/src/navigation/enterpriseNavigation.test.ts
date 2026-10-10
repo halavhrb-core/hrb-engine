@@ -1,19 +1,47 @@
 import { describe, expect, it } from "vitest";
 import { CORE_MODULES, MODULE_CODES, type ModuleCode } from "@shared/enterprise-modules";
-import { buildEnterpriseNavigation } from "./enterpriseNavigation";
+import { ENTERPRISE_NAVIGATION, buildEnterpriseNavigation } from "./enterpriseNavigation";
 
 function pathsFor(
   enabledModules: readonly ModuleCode[],
   permissions: readonly string[],
   role = "user",
   isPlatformOwner = false,
+  activityTemplate?: string,
 ) {
-  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner })
+  return buildEnterpriseNavigation({ enabledModules, permissions, role, isPlatformOwner, activityTemplate })
     .flatMap(group => group.items)
     .map(item => item.path);
 }
 
 describe("enterprise navigation", () => {
+  it("contains no duplicate navigation ids or destination paths", () => {
+    const items = ENTERPRISE_NAVIGATION.flatMap(group => group.items);
+    const ids = items.map(item => item.id);
+    const paths = items.map(item => item.path);
+
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(new Set(paths).size).toBe(paths.length);
+  });
+
+  it("uses enabled services as the customer presentation authority", () => {
+    const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
+    const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");
+    const storeClassified = pathsFor(enabled, ["*"], "admin", false, "SUPERMARKET_GROCERY");
+
+    expect(factoryClassified).toEqual(storeClassified);
+    expect(factoryClassified).toContain("/sectors/manufacturing");
+    expect(factoryClassified).toContain("/retail");
+    expect(factoryClassified).toContain("/monitoring");
+  });
+
+  it("never advertises known non-operational destinations", () => {
+    const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
+    expect(paths).not.toContain("/logistics/tracking");
+    expect(paths).not.toContain("/insurance");
+    expect(paths).not.toContain("/live");
+  });
+
   it("keeps factories, farms and stores out of locations", () => {
     const groups = buildEnterpriseNavigation({
       enabledModules: [...CORE_MODULES, "manufacturing", "agriculture", "retail"],
@@ -30,7 +58,7 @@ describe("enterprise navigation", () => {
     expect(paths).not.toContain("/locations/stores");
   });
 
-  it("does not show sector or logistics groups when packages are disabled", () => {
+  it("does not show optional service groups when packages are disabled", () => {
     const groups = buildEnterpriseNavigation({
       enabledModules: CORE_MODULES,
       permissions: ["*"],
@@ -52,10 +80,12 @@ describe("enterprise navigation", () => {
     expect(pathsFor(enabled, [])).not.toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).toContain("/logistics/shipments");
     expect(pathsFor(enabled, ["fleet"])).not.toContain("/logistics/tracking");
-    expect(pathsFor(enabled, ["fleet", "tracking"])).toContain("/logistics/tracking");
+    // Tracking is intentionally not advertised until it has a verified live
+    // provider and a result-producing implementation.
+    expect(pathsFor(enabled, ["fleet", "tracking"])).not.toContain("/logistics/tracking");
   });
 
-  it("uses independent sector routes", () => {
+  it("uses independent optional service routes", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "agriculture", "construction", "retail"];
     const paths = pathsFor(enabled, ["*"], "admin");
 
@@ -95,12 +125,12 @@ describe("enterprise navigation", () => {
     }
   });
 
-  it("does not expose internal assistant or provider destinations in the owner menu", () => {
+  it("restores owner configuration entries while excluding tenant AI services", () => {
     const ownerPaths = pathsFor(MODULE_CODES, ["*"], "admin", true);
 
     expect(ownerPaths).not.toContain("/admin/agent-console");
-    expect(ownerPaths).not.toContain("/settings/ai-providers");
-    expect(ownerPaths).not.toContain("/settings/microsoft-oauth");
+    expect(ownerPaths).toContain("/settings/ai-providers");
+    expect(ownerPaths).toContain("/settings/microsoft-oauth");
     expect(ownerPaths).not.toContain("/sectors/ai");
   });
 

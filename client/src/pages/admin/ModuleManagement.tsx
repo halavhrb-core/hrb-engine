@@ -1,22 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
 import { Building2, Check, Loader2, LockKeyhole, PackageCheck, Save } from "lucide-react";
 import type { ModuleCode, ModuleKind } from "@shared/enterprise-modules";
+import { useSearchParams } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 
 const KIND_LABELS: Record<ModuleKind, string> = {
   core: "النواة المشتركة",
-  sector: "الحزم القطاعية",
+  sector: "إضافات العمل",
   service: "الخدمات المساندة",
 };
 
 export default function ModuleManagement() {
   const utils = trpc.useUtils();
+  const [searchParams] = useSearchParams();
+  const requestedTenant = searchParams.get("tenantId");
   const currentQuery = trpc.modules.current.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   const tenantListQuery = trpc.modules.listTenants.useQuery(undefined, { staleTime: 30_000, retry: 1 });
   // The tenant key is varchar(64) in the deployed database — values such as
 // 'burq-ghaith'. Holding it as a number here is the client half of the defect that
 // made modules.ts reject every request with FORBIDDEN.
-  const [tenantId, setTenantId] = useState<string | null>(null);
+  const [tenantId, setTenantId] = useState<string | null>(requestedTenant);
   const tenantConfigQuery = trpc.modules.tenantConfig.useQuery(
     { tenantId: tenantId ?? "" },
     { enabled: tenantId !== null, staleTime: 30_000, retry: 1 },
@@ -29,8 +32,8 @@ export default function ModuleManagement() {
     if (tenantId !== null || !tenantListQuery.data?.length) return;
     const currentTenantId = currentQuery.data?.tenant.id;
     const initialTenant = tenantListQuery.data.find(tenant => tenant.id === currentTenantId)
-      ?? tenantListQuery.data[0];
-    setTenantId(initialTenant.id);
+      ;
+    if (initialTenant) setTenantId(initialTenant.id);
   }, [currentQuery.data, tenantId, tenantListQuery.data]);
 
   useEffect(() => {
@@ -93,7 +96,7 @@ export default function ModuleManagement() {
     return (
       <div className="p-6" dir="rtl">
         <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
-          <h1 className="font-bold text-red-800">تعذر تحميل إعدادات الحزم</h1>
+          <h1 className="font-bold text-red-800">تعذر تحميل إعدادات الخدمات</h1>
           <p className="mt-2 text-sm text-red-600">لم يتم إجراء أي تغيير على أي مؤسسة.</p>
           <button
             type="button"
@@ -117,15 +120,16 @@ export default function ModuleManagement() {
         <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center shadow-sm">
           <Building2 className="mx-auto h-8 w-8 text-gray-400" />
           <h1 className="mt-3 font-bold text-gray-900">لا توجد مؤسسات مسجلة</h1>
-          <p className="mt-1 text-sm text-gray-500">أضف مؤسسة أولًا قبل تخصيص الحزم القطاعية.</p>
+          <p className="mt-1 text-sm text-gray-500">أضف مؤسسة أولًا قبل تخصيص خدماتها.</p>
         </div>
       </div>
     );
   }
 
-  if (!config || tenantId === null) {
-    return null;
+  if (tenantId === null) {
+    return <div dir="rtl" className="space-y-3 p-6"><h1 className="text-xl font-bold">اختر المؤسسة التي تريد إعدادها</h1>{tenantListQuery.data.map(tenant => <button key={tenant.id} type="button" onClick={() => setTenantId(tenant.id)} className="block min-h-11 w-full rounded-xl border p-3 text-right">{tenant.name}</button>)}</div>;
   }
+  if (!config) return <p dir="rtl" className="p-6">تعذر قراءة المؤسسة المختارة.</p>;
 
   return (
     <div className="space-y-6 p-4 md:p-6" dir="rtl">
@@ -135,7 +139,7 @@ export default function ModuleManagement() {
             <PackageCheck className="h-6 w-6" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-xs text-gray-500">إدارة القطاعات والحزم</p>
+            <p className="text-xs text-gray-500">إدارة الخدمات والحزم</p>
             <h1 className="truncate text-xl font-bold text-gray-900">{config.tenant.name}</h1>
             <p className="mt-1 text-sm text-gray-500">
               تُبنى قائمة كل مؤسسة ومساراتها من هذه الإعدادات، ثم تُطبق صلاحيات مستخدميها بصورة مستقلة.
@@ -183,7 +187,7 @@ export default function ModuleManagement() {
               <p className="mt-1 text-xs text-gray-500">
                 {group.kind === "core"
                   ? "مكونات ERP المشتركة ثابتة ولا تُعطل على مستوى المؤسسة."
-                  : "يمكن تفعيل هذه الحزم أو تعطيلها دون حذف بياناتها."}
+                  : "يمكن تفعيل هذه الخدمات أو تعطيلها دون حذف بياناتها."}
               </p>
             </div>
             {group.kind === "core" && <LockKeyhole className="h-5 w-5 text-gray-400" />}
@@ -224,12 +228,12 @@ export default function ModuleManagement() {
 
       {updateMutation.isError && (
         <div className="rounded-xl border border-red-100 bg-red-50 p-4 text-sm text-red-700">
-          فشل حفظ إعدادات الحزم. لم تُحذف أي بيانات، ويمكن إعادة المحاولة.
+          فشل حفظ إعدادات الخدمات. لم تُحذف أي بيانات، ويمكن إعادة المحاولة.
         </div>
       )}
       {saved && !updateMutation.isError && (
         <div className="rounded-xl border border-emerald-100 bg-emerald-50 p-4 text-sm text-emerald-700">
-          تم حفظ الحزم وتحديث إعدادات {config.tenant.name}.
+          تم حفظ الخدمات وتحديث إعدادات {config.tenant.name}.
         </div>
       )}
 

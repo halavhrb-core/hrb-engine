@@ -114,6 +114,8 @@ d("integration control center — real PostgreSQL tenant isolation", () => {
     expect(gps?.canClaimLiveService).toBe(false);
     expect(insurance?.canAcceptOperationalData).toBe(false);
     expect(insurance?.canClaimLiveService).toBe(false);
+    expect(center.catalog.filter(item => item.sector === "RETAIL").map(item => item.id)).toEqual(expect.arrayContaining(["retail_pos_generic", "retail_erp_generic", "retail_nvr_onvif", "retail_iot_sensor", "retail_signed_export", "retail_custom_readonly"]));
+    expect(center.catalog.filter(item => item.sector === "RETAIL").every(item => item.optionalForTenant)).toBe(true);
     expect(JSON.stringify(center.operationalReadiness)).not.toMatch(/GPS_PROVIDER_URL|GPS_API_KEY|INSURANCE_API_KEY|INSURANCE_POLICY_ID/);
   });
 

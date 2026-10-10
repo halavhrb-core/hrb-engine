@@ -9,23 +9,23 @@ import LoginPage from "./pages/LoginPage";
 import LandingPage from "./pages/LandingPage";
 import RouteGuard from "./components/RouteGuard";
 import { trpc } from "@/lib/trpc";
+import { safeNativeDeepLinkPath } from "@/lib/nativeRuntime";
 
 const DriverView = lazy(() => import("./pages/mobile/DriverView"));
 const ClientView = lazy(() => import("./pages/mobile/ClientView"));
 
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const PrivacyCenter = lazy(() => import("./pages/PrivacyCenter"));
-const SubscriberDashboard = lazy(() => import("./pages/SubscriberDashboard"));
+const PlatformContent = lazy(() => import("./pages/admin/PlatformContent"));
 const PlatformOwner = lazy(() => import("./pages/admin/PlatformOwner"));
+const SmartCaptureReadinessPage = lazy(() => import("./pages/admin/SmartCaptureReadinessPage"));
 const OnboardingWizardV56 = lazy(() => import("./components/OnboardingWizardV56"));
 const ActivationJourneyPage = lazy(() => import("./pages/ActivationJourneyPage"));
 const ComplianceCredentialsPage = lazy(() => import("./pages/ComplianceCredentialsPage"));
-const SectorTemplateSetupPage = lazy(() => import("./pages/SectorTemplateSetupPage"));
 const FlexibleDataOnboardingPage = lazy(() => import("./pages/FlexibleDataOnboardingPage"));
 const OwnerSmartReadPage = lazy(() => import("./pages/OwnerSmartReadPage"));
 const OwnerConnectorCatalogPage = lazy(() => import("./pages/OwnerConnectorCatalogPage"));
 const PricingEngine = lazy(() => import("./pages/PricingEngine"));
-const IndustryTemplates = lazy(() => import("./pages/IndustryTemplates"));
 const ModulesOverview = lazy(() => import("./pages/ModulesOverview"));
 
 const RetailDashboard = lazy(() => import("./pages/retail/RetailDashboard"));
@@ -66,6 +66,7 @@ const Goods = lazy(() => import("./pages/monitoring/Goods"));
 const AnalyticsDashboard = lazy(() => import("./pages/analytics/AnalyticsDashboard"));
 const AlertsCenter = lazy(() => import("./pages/alerts/AlertsCenter"));
 const IntegrationsDashboard = lazy(() => import("./pages/integrations/IntegrationsDashboard"));
+const TemplatesPage = lazy(() => import("./pages/TemplatesPage"));
 
 const AccountingDashboard = lazy(() => import("./pages/accounting/AccountingDashboard"));
 const ChartOfAccounts = lazy(() => import("./pages/accounting/ChartOfAccounts"));
@@ -130,6 +131,8 @@ const AutomationSubscriptionCenter = lazy(() => import("./pages/AutomationSubscr
 const Reports = lazy(() => import("./pages/Reports"));
 const Settings = lazy(() => import("./pages/Settings"));
 const OwnerOperationalEventsPage = lazy(() => import("./pages/OwnerOperationalEventsPage"));
+const SmartCapturePage = lazy(() => import("./pages/SmartCapturePage"));
+const TenantAdvisorPage = lazy(() => import("./pages/TenantAdvisorPage"));
 
 /*
   Pages that were built, wired to registered tRPC procedures, and unreachable.
@@ -176,33 +179,14 @@ const AISector = lazy(() => import("./pages/sectors/AISector"));
 const LinkedTransactions = lazy(() => import("./pages/logistics/LinkedTransactions"));
 const PlatformReadiness = lazy(() => import("./pages/ReadinessPage"));
 const ActivityLogPage = lazy(() => import("./pages/ActivityLogPage"));
-const ShipmentsPage = lazy(() => import("./pages/ShipmentsPage"));
-const TripsPage = lazy(() => import("./pages/TripsPage"));
-const VehiclesPage = lazy(() => import("./pages/VehiclesPage"));
-const CustomersPage = lazy(() => import("./pages/CustomersPage"));
 const SupportBridge = lazy(() => import("./pages/support/SupportBridge"));
 
 /*
-  UI CONSOLIDATION — the sector hub and its eight sector landings.
-
-  SectorHub.tsx is 221 lines and appeared in nine branches, always identical,
-  and never once in a route table. It is the "sector cards" screen: twelve
-  gradient sector tiles plus a command-centre tile, the screen the owner
-  described from a recorded walkthrough and could not find afterwards. It was
-  never lost; it was never addressable.
-
-  Three faults were repaired on adoption, none of them cosmetic:
-    - it imported useLocation from wouter, which this project does not use;
-    - nine of its twelve destinations pointed at paths no route defines
-      (/sectors/logistics, /sectors/hr, /sectors/retail, /sectors/projects,
-      /sectors/crm, /sectors/monitoring, /sectors/integrations,
-      /sectors/maintenance) and would have landed on the catch-all;
-    - every tile rendered a hardcoded "نشط" badge regardless of whether the
-      tenant had the module, so the screen asserted an entitlement it had not
-      checked. Tiles are now gated on modules.current and report their true
-      state.
+  Capability landing pages are retained as guarded deep links for the services
+  they serve. The old SectorHub component is preserved in source for audit and
+  recovery, but it is no longer a customer entry surface: /hub redirects to the
+  unified HRB dashboard so there is only one post-login journey.
 */
-const SectorHub = lazy(() => import("./pages/SectorHub"));
 const LogisticsSector = lazy(() => import("./pages/sectors/LogisticsSector"));
 const RetailSector = lazy(() => import("./pages/sectors/RetailSector"));
 const HRSector = lazy(() => import("./pages/sectors/HRSector"));
@@ -255,6 +239,29 @@ function AppContent() {
   });
   const isLoggedIn = Boolean(sessionQuery.data);
   const sessionResolved = !sessionQuery.isLoading;
+
+  useEffect(() => {
+    const routeNativeUrl = (url?: string) => {
+      const path = url ? safeNativeDeepLinkPath(url) : null;
+      if (path) navigate(path);
+    };
+    const onDeepLink = (event: Event) => {
+      const detail = (event as CustomEvent<{ url?: string }>).detail;
+      routeNativeUrl(detail?.url);
+    };
+    const onPushAction = (event: Event) => {
+      const detail = (event as CustomEvent<{ notification?: { data?: Record<string, unknown> } }>).detail;
+      const data = detail?.notification?.data;
+      const url = typeof data?.url === "string" ? data.url : typeof data?.deeplink === "string" ? data.deeplink : undefined;
+      routeNativeUrl(url);
+    };
+    window.addEventListener("hrb:native:deeplink", onDeepLink);
+    window.addEventListener("hrb:native:push-action", onPushAction);
+    return () => {
+      window.removeEventListener("hrb:native:deeplink", onDeepLink);
+      window.removeEventListener("hrb:native:push-action", onPushAction);
+    };
+  }, [navigate]);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -383,7 +390,8 @@ function AppContent() {
           <Route path="privacy" element={<PrivacyCenter />} />
 
           <Route element={<RouteGuard moduleCode="dashboard" />}>
-            <Route path="subscriber" element={<SubscriberDashboard />} />
+            <Route path="subscriber" element={<Navigate to="/" replace />} />
+            <Route path="advisor" element={<TenantAdvisorPage />} />
             <Route path="automation-center" element={<AutomationSubscriptionCenter />} />
             {/* Server procedures separate tenant customers from explicitly allow-listed HRB support operators. */}
             <Route path="support" element={<SupportBridge />} />
@@ -396,7 +404,7 @@ function AppContent() {
             <Route path="onboarding" element={<OnboardingWizardV56 />} />
             <Route path="activation" element={<ActivationJourneyPage />} />
             <Route path="compliance/credentials" element={<ComplianceCredentialsPage />} />
-            <Route path="setup/template" element={<SectorTemplateSetupPage />} />
+            <Route path="setup/template" element={<Navigate to="/onboarding" replace />} />
             <Route path="onboarding/data" element={<FlexibleDataOnboardingPage />} />
             <Route path="owner/connect-source" element={<OwnerSmartReadPage />} />
             <Route path="owner/operational-events" element={<OwnerOperationalEventsPage />} />
@@ -415,8 +423,10 @@ function AppContent() {
           {/* مالك منصة HRB فقط؛ الحارس الخادمي يرفض الرابط المباشر لمدير المستأجر. */}
           <Route element={<RouteGuard moduleCode="admin" platformOwnerOnly />}>
             <Route path="pricing" element={<PricingEngine />} />
-            <Route path="templates" element={<IndustryTemplates />} />
             <Route path="admin/platform" element={<PlatformOwner />} />
+            <Route path="admin/platform/content" element={<PlatformContent />} />
+            <Route path="admin/integrations" element={<IntegrationsDashboard catalogOnly />} />
+            <Route path="admin/smart-capture-readiness" element={<SmartCaptureReadinessPage />} />
             <Route path="admin/modules" element={<ModuleManagement />} />
             <Route path="admin/tenants" element={<Tenants />} />
             <Route path="admin/command-center" element={<CommandCenter />} />
@@ -429,9 +439,9 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="retail" />}>
             <Route path="retail" element={<RetailDashboard />} />
             <Route path="retail/pos" element={<POSCashier />} />
-            <Route path="retail/products" element={<RetailProducts />} />
-            <Route path="retail/customers" element={<RetailCustomers />} />
-            <Route path="retail/reports" element={<RetailReports />} />
+            <Route path="retail/products" element={<RouteGuard moduleCode="inventory" accessRoute="/inventory/items"><RetailProducts /></RouteGuard>} />
+            <Route path="retail/customers" element={<RouteGuard moduleCode="logistics" accessRoute="/logistics/customers"><RetailCustomers /></RouteGuard>} />
+            <Route path="retail/reports" element={<RouteGuard moduleCode="reports" accessRoute="/reports"><RetailReports /></RouteGuard>} />
             <Route path="retail/operations" element={<RetailOperationsPage />} />
           </Route>
 
@@ -444,7 +454,7 @@ function AppContent() {
             <Route path="logistics/fleet" element={<Fleet />} />
             <Route path="logistics/drivers" element={<Drivers />} />
             <Route path="logistics/incidents" element={<Incidents />} />
-            <Route path="logistics/expenses" element={<Expenses />} />
+            <Route path="logistics/expenses" element={<RouteGuard moduleCode="accounting" accessRoute="/accounting"><Expenses /></RouteGuard>} />
             <Route path="m/driver" element={<DriverView />} />
           </Route>
 
@@ -490,14 +500,15 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="analytics" />}>
-            <Route path="analytics" element={<AnalyticsDashboard />} />
+            <Route path="analytics" element={<RouteGuard moduleCode="reports" accessRoute="/reports"><AnalyticsDashboard /></RouteGuard>} />
           </Route>
           <Route element={<RouteGuard moduleCode="alerts" />}>
             <Route path="alerts" element={<AlertsCenter />} />
-            <Route path="notifications" element={<Notifications />} />
+            <Route path="notifications" element={<RouteGuard moduleCode="alerts" accessRoute="/alerts"><Notifications /></RouteGuard>} />
           </Route>
           <Route element={<RouteGuard moduleCode="integrations" />}>
             <Route path="integrations" element={<IntegrationsDashboard />} />
+            <Route path="templates" element={<TemplatesPage />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="accounting" />}>
@@ -562,15 +573,10 @@ function AppContent() {
           <Route element={<RouteGuard moduleCode="dashboard" />}>
             <Route path="workspace" element={<UnifiedWorkspace />} />
             <Route path="tasks" element={<TaskCenter />} />
-            {/*
-              The sector hub. Gated on `dashboard` rather than a sector module
-              because it is the chooser, not a sector: it renders each tile
-              against modules.current and marks the ones this tenant does not
-              hold as unavailable, so it must be reachable by anyone who can see
-              a dashboard at all.
-            */}
-            <Route path="hub" element={<SectorHub />} />
+            {/* Legacy hub address: keep bookmarks valid without reintroducing a second customer catalogue. */}
+            <Route path="hub" element={<Navigate to="/" replace />} />
             <Route path="modules" element={<ModulesOverview />} />
+            <Route path="smart-capture" element={<SmartCapturePage />} />
           </Route>
 
           {/*
@@ -608,10 +614,10 @@ function AppContent() {
             <Route path="live" element={<LiveOperations />} />
             <Route path="sectors/matching" element={<MatchingSector />} />
             <Route path="logistics/linked-transactions" element={<LinkedTransactions />} />
-            <Route path="logistics/shipments-list" element={<ShipmentsPage />} />
-            <Route path="logistics/trips-list" element={<TripsPage />} />
-            <Route path="logistics/fleet-list" element={<VehiclesPage />} />
-            <Route path="logistics/customers-list" element={<CustomersPage />} />
+            <Route path="logistics/shipments-list" element={<Navigate to="/logistics/shipments" replace />} />
+            <Route path="logistics/trips-list" element={<Navigate to="/logistics/trips" replace />} />
+            <Route path="logistics/fleet-list" element={<Navigate to="/logistics/fleet" replace />} />
+            <Route path="logistics/customers-list" element={<Navigate to="/logistics/customers" replace />} />
           </Route>
 
           <Route element={<RouteGuard moduleCode="inventory" />}>
@@ -641,6 +647,7 @@ function AppContent() {
           </Route>
 
           <Route element={<RouteGuard moduleCode="ai_services" />}>
+            <Route path="sectors/ai" element={<AISector />} />
             <Route path="sectors/ai/*" element={<AISector />} />
           </Route>
 

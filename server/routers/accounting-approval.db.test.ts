@@ -28,6 +28,9 @@ d("accounting integrity — real PostgreSQL", () => {
     if (!db) return;
     await db.execute(sql`DELETE FROM journal_lines WHERE entry_id IN (SELECT id FROM journal_entries WHERE tenant_id=${TENANT})`);
     await db.execute(sql`DELETE FROM journal_entries WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM payments WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM invoices WHERE tenant_id=${TENANT}`);
+    await db.execute(sql`DELETE FROM cost_centers WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM accounts WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM accounting_periods WHERE tenant_id=${TENANT}`);
     await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${TENANT}`);
@@ -72,5 +75,31 @@ d("accounting integrity — real PostgreSQL", () => {
     await creator.postJournalEntry({id:entry.id});
     const row=(await db!.execute(sql`SELECT status,approved_by,approved_at FROM journal_entries WHERE id=${entry.id}`)).rows[0] as any;
     expect(row.status).toBe('posted'); expect(row.approved_by).toBe('approver@acceptance.invalid'); expect(row.approved_at).toBeTruthy();
+  });
+  it("serializes simultaneous cost-center identities case-insensitively", async () => {
+    const {accountingRouter}=await import("./accounting");
+    const a=accountingRouter.createCaller(caller('acct-creator','creator@acceptance.invalid') as never);
+    const results=await Promise.allSettled([
+      a.createCostCenter({code:"CC-RACE",name:"Concurrent Center"}),
+      a.createCostCenter({code:"cc-race",name:"Different Name"}),
+    ]);
+    expect(results.filter(r=>r.status==="fulfilled")).toHaveLength(1);
+    expect(results.filter(r=>r.status==="rejected")).toHaveLength(1);
+    const rows=await db!.execute(sql`SELECT name FROM cost_centers WHERE tenant_id=${TENANT} AND lower(code)='cc-race'`);
+    expect(rows.rows).toHaveLength(1);
+    await expect(a.createCostCenter({code:"OTHER-CODE",name:String(rows.rows[0].name).toUpperCase()})).rejects.toMatchObject({code:"CONFLICT"});
+  });
+  it("excludes payments after the requested Riyadh business date", async () => {
+    const {accountingBaselineRouter}=await import("./accountingBaseline");
+    const a=accountingBaselineRouter.createCaller(caller('acct-creator','creator@acceptance.invalid') as never);
+    const inv=await db!.execute(sql`INSERT INTO invoices(tenant_id,invoicenumber,amount,tax,status,createdat,duedate) VALUES(${TENANT},'ACCT-AGING-CUTOFF',100,0,'sent','2026-08-01','2026-08-01') RETURNING id`);
+    const id=Number(inv.rows[0].id);
+    const early=Date.parse("2026-08-15T20:59:59Z");
+    const late=Date.parse("2026-08-15T21:00:00Z");
+    for(const [external,amount,paidAt] of [["aging-early",30,early],["aging-late",70,late]] as const){
+      await db!.execute(sql`INSERT INTO payments(tenant_id,invoice_id,external_id,amount,currency,payment_method,payment_status,paid_at,created_at,updated_at) VALUES(${TENANT},${id},${external},${amount},'SAR','cash','PAID',${paidAt},${paidAt},${paidAt})`);
+    }
+    expect((await a.receivablesAging({asOf:"2026-08-15"})).totalOutstanding).toBe(70);
+    expect((await a.receivablesAging({asOf:"2026-08-16"})).totalOutstanding).toBe(0);
   });
 });

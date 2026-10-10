@@ -1,26 +1,27 @@
 /**
  * ReportsCenter — محرك تقارير موحد
- * تقارير على مستوى: مشترك، فرع، قطاع، فترة زمنية
+ * تقارير على مستوى: مؤسسة، فرع، خدمة، فترة زمنية
  * يشمل المالي والتشغيلي والإداري مع Drill-down
  */
 import { useState } from "react";
 import { useLocation } from "wouter";
 import { trpc } from "@/lib/trpc";
 import {
-  BarChart3, FileText, Download, Filter, Calendar,
-  Truck, Users, Package, DollarSign, Building2, Layers,
-  TrendingUp, PieChart
+  Activity, FileText, Download,
+  Truck, Users, Package, DollarSign,
+  TrendingUp,
 } from "lucide-react";
-import { HRBSectorShell, HRBEmptyState } from "@/components/HRBSectorShell";
+import { HRBSectorShell } from "@/components/HRBSectorShell";
+import type { ModuleCode } from "@shared/enterprise-modules";
 
 type ReportType = "financial" | "operational" | "hr" | "inventory" | "logistics";
 
-const REPORT_TYPES: { value: ReportType; label: string; icon: React.ElementType; description: string }[] = [
-  { value: "financial", label: "التقرير المالي", icon: DollarSign, description: "الإيرادات، المصروفات، الربحية، الفواتير" },
-  { value: "operational", label: "التقرير التشغيلي", icon: Truck, description: "الشحنات، الرحلات، الأسطول، الأداء" },
-  { value: "hr", label: "تقرير الموارد البشرية", icon: Users, description: "الموظفون، الحضور، الإجازات، الرواتب" },
-  { value: "inventory", label: "تقرير المخزون", icon: Package, description: "الأصناف، الحركات، القيمة، النقص" },
-  { value: "logistics", label: "تقرير اللوجستيات", icon: Truck, description: "العملاء، التسليم، التكاليف، الأداء" },
+const REPORT_TYPES: { value: ReportType; label: string; icon: React.ElementType; description: string; requiredModule: ModuleCode }[] = [
+  { value: "financial", label: "التقرير المالي", icon: DollarSign, description: "الإيرادات، المصروفات، الربحية، الفواتير", requiredModule: "accounting" },
+  { value: "operational", label: "التقرير التشغيلي", icon: Activity, description: "المهام والتنبيهات ومؤشرات التشغيل العامة", requiredModule: "dashboard" },
+  { value: "hr", label: "تقرير الموارد البشرية", icon: Users, description: "الموظفون، الحضور، الإجازات، الرواتب", requiredModule: "hr" },
+  { value: "inventory", label: "تقرير المخزون", icon: Package, description: "الأصناف، الحركات، القيمة، النقص", requiredModule: "inventory" },
+  { value: "logistics", label: "تقرير النقل والتوصيل", icon: Truck, description: "الشحنات، الرحلات، التسليم والتكاليف", requiredModule: "logistics" },
 ];
 
 export default function ReportsCenter() {
@@ -28,9 +29,24 @@ export default function ReportsCenter() {
   const [selectedType, setSelectedType] = useState<ReportType | null>(null);
   const [period, setPeriod] = useState("month");
 
+  const modulesQuery = trpc.modules.current.useQuery(undefined, {
+    retry: 1,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+  const enabledModules = modulesQuery.data?.enabledModules ?? [];
+  const availableReportTypes = REPORT_TYPES.filter((report) => enabledModules.includes(report.requiredModule));
+  const selectedReport = selectedType ? availableReportTypes.find((report) => report.value === selectedType) ?? null : null;
+
   const { data: dashData } = trpc.dashboard.stats.useQuery(undefined, { retry: false });
-  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, { retry: false });
-  const { data: hrStats } = trpc.hr.getStats.useQuery(undefined, { retry: false });
+  const { data: invValue } = trpc.inventory.summary.useQuery(undefined, {
+    retry: false,
+    enabled: enabledModules.includes("inventory"),
+  });
+  const { data: hrStats } = trpc.hr.getStats.useQuery(undefined, {
+    retry: false,
+    enabled: enabledModules.includes("hr"),
+  });
 
   const s = dashData?.shipmentStats as any;
   const inv = dashData?.invoiceStats as any;
@@ -40,7 +56,7 @@ export default function ReportsCenter() {
   return (
     <HRBSectorShell
       title="مركز التقارير"
-      subtitle="تقارير شاملة لجميع القطاعات"
+      subtitle="تقارير الخدمات المفعلة لمؤسستك فقط"
       backHref="/workspace"
       backLabel="مساحة العمل"
       headerActions={
@@ -57,32 +73,40 @@ export default function ReportsCenter() {
     >
       {/* Quick Summary */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-4 pt-4">
-        <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-          <TrendingUp size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.18 145)" }} />
-          <p className="text-lg font-bold text-white">{inv ? `${(Number(inv.paidRevenue || 0) / 1000).toFixed(0)}K` : "—"}</p>
-          <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الإيرادات</p>
-        </div>
-        <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-          <Package size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.20 264)" }} />
-          <p className="text-lg font-bold text-white">{s?.total || 0}</p>
-          <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الشحنات</p>
-        </div>
-        <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-          <Users size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.15 300)" }} />
-          <p className="text-lg font-bold text-white">{hr?.total || 0}</p>
-          <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الموظفون</p>
-        </div>
-        <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
-          <DollarSign size={16} className="mx-auto mb-1" style={{ color: "oklch(0.65 0.15 75)" }} />
-          <p className="text-lg font-bold text-white">{invVal ? Number(invVal.inventory_value || 0).toLocaleString() : "—"}</p>
-          <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>قيمة المخزون</p>
-        </div>
+        {enabledModules.includes("accounting") && (
+          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
+            <TrendingUp size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.18 145)" }} />
+            <p className="text-lg font-bold text-white">{inv ? `${(Number(inv.paidRevenue || 0) / 1000).toFixed(0)}K` : "—"}</p>
+            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الإيرادات</p>
+          </div>
+        )}
+        {enabledModules.includes("logistics") && (
+          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
+            <Truck size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.20 264)" }} />
+            <p className="text-lg font-bold text-white">{s?.total || 0}</p>
+            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الشحنات</p>
+          </div>
+        )}
+        {enabledModules.includes("hr") && (
+          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
+            <Users size={16} className="mx-auto mb-1" style={{ color: "oklch(0.55 0.15 300)" }} />
+            <p className="text-lg font-bold text-white">{hr?.total || 0}</p>
+            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>الموظفون</p>
+          </div>
+        )}
+        {enabledModules.includes("inventory") && (
+          <div className="rounded-2xl border p-3 text-center" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.22 0.04 255)" }}>
+            <Package size={16} className="mx-auto mb-1" style={{ color: "oklch(0.65 0.15 75)" }} />
+            <p className="text-lg font-bold text-white">{invVal ? Number(invVal.inventory_value || 0).toLocaleString() : "—"}</p>
+            <p className="text-xs" style={{ color: "oklch(0.60 0.01 240)" }}>قيمة المخزون</p>
+          </div>
+        )}
       </div>
 
       {/* Report Types */}
       <div className="px-4 py-4 space-y-3">
         <h3 className="text-sm font-semibold text-white">اختر نوع التقرير</h3>
-        {REPORT_TYPES.map((rt) => (
+        {availableReportTypes.map((rt) => (
           <button
             key={rt.value}
             onClick={() => setSelectedType(rt.value)}
@@ -104,10 +128,10 @@ export default function ReportsCenter() {
           </button>
         ))}
 
-        {selectedType && (
+        {selectedReport && (
           <div className="rounded-2xl border p-4 mt-4" style={{ background: "oklch(0.13 0.03 255)", borderColor: "oklch(0.65 0.15 75 / 0.3)" }}>
             <p className="text-sm font-medium text-white mb-2">
-              {REPORT_TYPES.find(r => r.value === selectedType)?.label} — {period === "week" ? "أسبوعي" : period === "month" ? "شهري" : period === "quarter" ? "ربع سنوي" : "سنوي"}
+              {selectedReport.label} — {period === "week" ? "أسبوعي" : period === "month" ? "شهري" : period === "quarter" ? "ربع سنوي" : "سنوي"}
             </p>
             <p className="text-xs mb-3" style={{ color: "oklch(0.60 0.01 240)" }}>
               التقرير يشمل جميع البيانات المتاحة للفترة المحددة. يمكن تصديره كـ PDF أو Excel.

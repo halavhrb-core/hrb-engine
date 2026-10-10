@@ -15,9 +15,10 @@ import { describe, expect, it } from "vitest";
  */
 const page = readFileSync(resolve(process.cwd(), "client/src/pages/LoginPage.tsx"), "utf8");
 const routes = readFileSync(resolve(process.cwd(), "server/_core/passwordLoginRoutes.ts"), "utf8");
+const authEntry = readFileSync(resolve(process.cwd(), "client/src/lib/authEntry.ts"), "utf8");
 const otpRoutes = readFileSync(resolve(process.cwd(), "server/auth/router.ts"), "utf8");
 
-describe("login page always offers a way in", () => {
+describe("login page exposes only verified entry methods", () => {
   it("renders an email and a password field", () => {
     expect(page).toContain('type="email"');
     expect(page).toContain('type="password"');
@@ -46,30 +47,27 @@ describe("login page always offers a way in", () => {
     expect(page).toContain("الدخول عبر حساب Microsoft");
   });
 
-  it("does not auto-redirect away when the password path is available", () => {
-    // A bare `window.location.replace(url)` on readiness would deny the owner
-    // any chance to pick the recovery path.
-    expect(page).toContain("autoRedirect");
-    expect(page).toMatch(/autoRedirect\s*=\s*microsoftReady\s*&&\s*!passwordAvailable/);
+  it("never forces a federated redirect before the user chooses a method", () => {
+    expect(page).not.toContain("window.location.replace");
   });
 
-  it("keeps the form reachable when the methods probe fails", () => {
-    // Hiding the form on a probe error would reproduce the lockout: the probe is
-    // the least reliable part of the page, and the form is the last way in.
-    expect(page).toContain("setMethods({ password: true, microsoft: true })");
-    expect(page).toContain("methods?.password !== false");
+  it("fails closed when readiness probes fail instead of inventing usable methods", () => {
+    expect(page).not.toContain("setMethods({ password: true, microsoft: true })");
+    expect(page).toContain("readiness.methods?.password === true");
+    expect(page).toContain("readiness.methods?.emailOtp?.configured === true");
+    expect(page).toContain("readiness.providers?.google?.configured === true");
   });
 
   it("handles lockout and throttling distinctly from bad credentials", () => {
     for (const code of ["ACCOUNT_LOCKED", "TOO_MANY_ATTEMPTS", "DATABASE_UNAVAILABLE"]) {
-      expect(page).toContain(code);
+      expect(authEntry).toContain(code);
       expect(routes).toContain(code);
     }
   });
 
   it("gives one identical message for wrong password and unknown account", () => {
     // Two distinguishable messages would confirm which addresses have accounts.
-    expect(page).toContain("البريد الإلكتروني أو كلمة المرور غير صحيحة");
+    expect(authEntry).toContain("البريد الإلكتروني أو كلمة المرور غير صحيحة");
     expect(page).not.toContain("لا يوجد حساب");
     expect(page).not.toContain("الحساب غير موجود");
   });

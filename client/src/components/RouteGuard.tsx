@@ -1,10 +1,11 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import type { ModuleCode } from "@shared/enterprise-modules";
 import { trpc } from "@/lib/trpc";
 
 interface RouteGuardProps {
   children?: React.ReactNode;
   moduleCode?: ModuleCode;
+  accessRoute?: string;
   platformOwnerOnly?: boolean;
 }
 
@@ -38,9 +39,11 @@ function StateCard({ title, message, action, actionLabel = "إعادة المح�
  * Historical nested /sectors/ai/* control paths remain under their original
  * owner/admin guard so an old deep link can never inherit tenant AI authority.
  */
-export default function RouteGuard({ children, moduleCode, platformOwnerOnly = false }: RouteGuardProps) {
+export default function RouteGuard({ children, moduleCode, accessRoute, platformOwnerOnly = false }: RouteGuardProps) {
   const location = useLocation();
-  const aiServiceRoute = location.pathname === "/sectors/ai";
+  const navigate = useNavigate();
+  const guardedRoute = accessRoute ?? location.pathname;
+  const aiServiceRoute = guardedRoute === "/sectors/ai";
   const effectiveModuleCode: ModuleCode | undefined = aiServiceRoute ? "ai_services" : moduleCode;
   const effectivePlatformOwnerOnly = aiServiceRoute ? false : platformOwnerOnly;
   const needsModuleState = Boolean(effectiveModuleCode || effectivePlatformOwnerOnly);
@@ -51,7 +54,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     retry: 1,
   });
   const accessQuery = trpc.modules.canAccessRoute.useQuery(
-    { route: location.pathname },
+    { route: guardedRoute },
     { staleTime: 15_000, retry: 1 },
   );
   const utils = trpc.useUtils();
@@ -59,7 +62,7 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     onSuccess: async () => {
       await Promise.all([
         utils.modules.current.invalidate(),
-        utils.modules.canAccessRoute.invalidate({ route: location.pathname }),
+        utils.modules.canAccessRoute.invalidate({ route: guardedRoute }),
       ]);
     },
   });
@@ -92,6 +95,12 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     );
   }
 
+  // Only the authenticated server can replace the mistaken tenant AI link.
+  // The tenant component never mounts during this scope correction.
+  if (modulesQuery.data?.access.isPlatformOwner === true && accessQuery.data?.redirectTo) {
+    return <Navigate to={accessQuery.data.redirectTo} replace />;
+  }
+
   if (effectivePlatformOwnerOnly && modulesQuery.data?.access.isPlatformOwner !== true) {
     return (
       <StateCard
@@ -111,9 +120,9 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
           ? "اختر المؤسسة صراحةً من بوابة مالك HRB لإدارة حزمها؛ لم يتم ربط جلسة المالك بأي عميل."
           : activateModule.isError
             ? "تعذر تفعيل الحزمة. لم تُحذف أي بيانات؛ أعد المحاولة أو راجع حالة المؤسسة."
-            : "هذه الحزمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
+            : "هذه الخدمة غير مفعلة للمؤسسة الحالية. يمكن لمدير المؤسسة تفعيلها؛ سيُسجل الإجراء ويُحدّث الوصول تلقائيًا."}
         action={canActivate && !activateModule.isPending ? () => activateModule.mutate({ moduleCode: effectiveModuleCode }) : undefined}
-        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الحزمة الآن"}
+        actionLabel={activateModule.isPending ? "جارٍ التفعيل…" : "تفعيل الخدمة الآن"}
       />
     );
   }
@@ -122,7 +131,11 @@ export default function RouteGuard({ children, moduleCode, platformOwnerOnly = f
     return (
       <StateCard
         title="غير مصرح بالدخول"
-        message="لا يملك حسابك الصلاحية المطلوبة لهذا القسم. لم يتم عرض أي بيانات من الوحدة."
+        message={modulesQuery.data?.access.isPlatformOwner
+          ? "هذا القسم مخصص لعمل مؤسسة. يمكنك العودة لإدارة HRB واستخدام خدمات المنصة المتاحة لحسابك."
+          : "لا يملك حسابك الصلاحية المطلوبة لهذا القسم. لم يتم عرض أي بيانات من الوحدة."}
+        action={() => navigate(modulesQuery.data?.access.isPlatformOwner ? "/admin/platform" : "/")}
+        actionLabel="العودة للرئيسية"
       />
     );
   }

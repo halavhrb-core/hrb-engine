@@ -1,3 +1,4 @@
+import { z } from "zod";
 import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import {
   branches,
@@ -264,14 +265,14 @@ export const dashboardRouter = router({
       .limit(10);
   }),
 
-  activeIncidents: fleetProcedure.query(async ({ ctx }) => {
+  activeIncidents: fleetProcedure.input(z.object({limit:z.number().int().min(1).max(100).default(5),offset:z.number().int().min(0).max(1000000).default(0)}).optional()).query(async ({ ctx, input }) => {
     const db = await requireDb();
     const tenantId = resolveTenantId(ctx.user);
     return db
       .select()
       .from(incidents)
       .where(and(eq(incidents.tenantId, tenantId), isNull(incidents.resolvedAt)))
-      .orderBy(desc(incidents.createdAt))
-      .limit(5);
+      .orderBy(desc(incidents.createdAt), desc(incidents.id))
+      .limit(input?.limit ?? 5).offset(input?.offset ?? 0);
   }),
 });

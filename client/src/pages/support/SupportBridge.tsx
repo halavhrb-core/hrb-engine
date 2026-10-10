@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -99,9 +100,18 @@ function CustomerSupport({ currentUserId }: { currentUserId: number }) {
   const utils = trpc.useUtils();
   const workspaceQ = trpc.supportBridge.myWorkspace.useQuery(undefined, { refetchInterval: 5_000, retry: false });
   const [deviceId, setDeviceId] = useState<string | null>(null);
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [caseType, setCaseType] = useState<"INCIDENT" | "USAGE" | "INTEGRATION" | "FEATURE_REQUEST">("INCIDENT");
+  const [searchParams] = useSearchParams();
+  const cameraRequest = searchParams.get("topic") === "cameras";
+  const warehouseRequest = cameraRequest && searchParams.get("source") === "warehouse";
+  const [title, setTitle] = useState(() => cameraRequest
+    ? warehouseRequest ? "دعم كاميرات المستودع والتسجيلات" : "دعم كاميرات المؤسسة والتسجيلات"
+    : "");
+  const [description, setDescription] = useState(() => cameraRequest
+    ? "أطلب دعم ربط البث الحي داخل HRB وإدارة التسجيل والحفظ والرجوع للتسجيلات. التفاصيل والعطل أو الخدمة المطلوبة: "
+    : "");
+  const [caseType, setCaseType] = useState<"INCIDENT" | "USAGE" | "INTEGRATION" | "FEATURE_REQUEST">(
+    () => cameraRequest ? "INTEGRATION" : "INCIDENT"
+  );
   const enrollmentStarted = useRef(false);
 
   const register = trpc.supportBridge.registerDevice.useMutation({

@@ -13,6 +13,7 @@ describe("platform owner route boundary", () => {
     process.env.PLATFORM_OWNER_USER_IDS = "9001";
 
     await expect(checkRouteAccess("admin", "/admin/platform", "default", 9001)).resolves.toBe(true);
+    await expect(checkRouteAccess("admin", "/admin/integrations", "default", 9001)).resolves.toBe(true);
     await expect(checkRouteAccess("admin", "/admin/modules", "default", 9001)).resolves.toBe(true);
     await expect(checkRouteAccess("admin", "/settings/ai-providers", "default", 9001)).resolves.toBe(true);
 
@@ -30,6 +31,7 @@ describe("platform owner route boundary", () => {
     await expect(checkRouteAccess("admin", "/admin", "tenant-a", 77)).resolves.toBe(true);
     await expect(checkRouteAccess("admin", "/admin/users", "tenant-a", 77)).resolves.toBe(true);
     await expect(checkRouteAccess("admin", "/admin/platform", "tenant-a", 77)).resolves.toBe(false);
+    await expect(checkRouteAccess("admin", "/admin/integrations", "tenant-a", 77)).resolves.toBe(false);
     await expect(checkRouteAccess("admin", "/admin/modules", "tenant-a", 77)).resolves.toBe(false);
     await expect(checkRouteAccess("admin", "/command", "tenant-a", 77)).resolves.toBe(false);
   });

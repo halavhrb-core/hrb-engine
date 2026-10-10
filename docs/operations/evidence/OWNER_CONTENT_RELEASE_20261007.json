@@ -1,0 +1,45 @@
+{
+  "verifiedAt": "2026-10-07T18:15:32.364579+00:00",
+  "sourceSha": "2570c16ff466332df66afa5bd6a518b33f70c244",
+  "deployedSha": "2570c16ff466332df66afa5bd6a518b33f70c244",
+  "deployment": "PASS",
+  "tests": "1069 PASS; 182 files; 0 skipped",
+  "ownerToolE2E": "Actual local text/image/video + platform audit + owner/tenant route permissions PASS in disposable PostgreSQL",
+  "checks": {
+    "ownerContentPage": {
+      "httpStatus": 200,
+      "seconds": 0.136,
+      "status": "PASS"
+    },
+    "oldContentPage": {
+      "httpStatus": 200,
+      "seconds": 0.068,
+      "status": "PASS"
+    },
+    "proofreadAnonymousDenied": {
+      "httpStatus": 403,
+      "seconds": 0.081,
+      "status": "PASS"
+    },
+    "mediaAnonymousDenied": {
+      "httpStatus": 403,
+      "seconds": 0.071,
+      "status": "PASS"
+    },
+    "contentAsset": {
+      "httpStatus": 200,
+      "seconds": 0.067,
+      "status": "PASS",
+      "exactHashMatch": true
+    }
+  },
+  "services": [
+    "active",
+    "active"
+  ],
+  "tenantPrivilegeChanges": false,
+  "realSignedInMobileSession": "UNVERIFIED; cloud browser ERR_BLOCKED_BY_CLIENT",
+  "remainingDiagnostic": "Screenshot pathname not visible; all reported route failures were not independently reproduced",
+  "publicContentUrl": "https://hrb.it.com/admin/platform/content",
+  "allPostDeployChecksPass": true
+}

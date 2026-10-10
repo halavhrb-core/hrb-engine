@@ -19,7 +19,8 @@ const authGuardTsx = readFileSync(resolve(__dirname, "../client/src/components/A
 const loginPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LoginPage.tsx"), "utf-8");
 const landingPageTsx = readFileSync(resolve(__dirname, "../client/src/pages/LandingPage.tsx"), "utf-8");
 const mainTsx = readFileSync(resolve(__dirname, "../client/src/main.tsx"), "utf-8");
-const hrbLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/HRBLayout.tsx"), "utf-8");
+const canonicalLayoutTsx = readFileSync(resolve(__dirname, "../client/src/components/Layout.tsx"), "utf-8");
+const enterpriseNavigationTs = readFileSync(resolve(__dirname, "../client/src/navigation/enterpriseNavigation.ts"), "utf-8");
 const envTs = readFileSync(resolve(__dirname, "_core/env.ts"), "utf-8");
 const microsoftOAuthTs = readFileSync(resolve(__dirname, "_core/microsoftOAuth.ts"), "utf-8");
 const msOAuthRouterTs = readFileSync(resolve(__dirname, "routers/msOAuth.ts"), "utf-8");
@@ -87,9 +88,9 @@ describe("Role-aware entry routing", () => {
     expect(loginTsx).toContain("data.user?.isPlatformOwner === true");
   });
 
-  it("gives subscribers their own workspace instead of the platform root", () => {
-    expect(appTsx).toContain('<Route path="subscriber" element={<SubscriberDashboard />} />');
-    expect(appTsx).not.toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+  it("keeps subscribers on the unified customer workspace instead of a parallel dashboard", () => {
+    expect(appTsx).toContain('<Route path="subscriber" element={<Navigate to="/" replace />} />');
+    expect(appTsx).not.toContain('const SubscriberDashboard = lazy(');
   });
 });
 
@@ -112,38 +113,36 @@ describe("Stable Login Route", () => {
     expect(appTsx).toContain('import LoginPage from "./pages/LoginPage"');
   });
 
-  it("checks Microsoft readiness before redirecting", () => {
+  it("shows Microsoft only after the server reports it ready and never auto-redirects", () => {
     expect(loginPageTsx).toContain("trpc.msOAuth.getLoginUrl.useQuery");
-    expect(loginPageTsx).toContain("login.data?.enabled");
-    expect(loginPageTsx).toContain("window.location.replace(login.data.url)");
+    expect(loginPageTsx).toContain("microsoft.data?.enabled === true");
+    expect(loginPageTsx).toContain('typeof microsoft.data?.url === "string"');
+    expect(loginPageTsx).not.toContain("window.location.replace(login.data.url)");
   });
 
-  it("keeps a visible, recoverable fallback when Microsoft is unavailable", () => {
-    // The page must always render an explanation plus a way forward. Wording is
-    // now chosen per cause, so assert the recovery affordances themselves
-    // rather than one hardcoded sentence.
-    expect(loginPageTsx).toContain("إعادة التحقق");
+  it("keeps a visible, recoverable fallback when no login method is ready", () => {
+    expect(loginPageTsx).toContain("إعادة المحاولة");
     expect(loginPageTsx).toContain("العودة إلى الصفحة الرئيسية");
   });
 
-  it("distinguishes each unavailability cause instead of one generic message", () => {
+  it("does not expose provider configuration causes to customers", () => {
     for (const reason of [
       "provider_store_unavailable",
       "configuration_incomplete",
       "provider_disabled",
     ]) {
-      expect(loginPageTsx).toContain(reason);
+      expect(loginPageTsx).not.toContain(reason);
     }
   });
 
-  it("surfaces a failed OAuth callback instead of silently retrying it", () => {
-    expect(loginPageTsx).toContain("useCallbackError");
-    expect(loginPageTsx).toContain("!callbackError");
+  it("maps OAuth callback failures to a customer-safe public error", () => {
+    expect(loginPageTsx).toContain("callbackError");
+    expect(loginPageTsx).toContain("publicAuthError(callbackError)");
   });
 
-  it("explains policy blocker codes rather than showing raw identifiers alone", () => {
-    expect(loginPageTsx).toContain("BLOCKER_EXPLANATIONS");
-    expect(loginPageTsx).toContain("MISSING_MICROSOFT_CLIENT_SECRET");
+  it("keeps policy blocker codes out of the customer login UI", () => {
+    expect(loginPageTsx).not.toContain("BLOCKER_EXPLANATIONS");
+    expect(loginPageTsx).not.toContain("MISSING_MICROSOFT_CLIENT_SECRET");
   });
 });
 
@@ -207,6 +206,12 @@ describe("App.tsx Route Protection", () => {
     expect(appTsx).toContain('publicPath === "/login"');
     expect(appTsx).toContain("PrivacyCenter");
     expect(appTsx).toContain("LandingPage");
+  });
+
+  it("does not register duplicate route addresses", () => {
+    const paths = Array.from(appTsx.matchAll(/<Route\s+path="([^"]+)"/g))
+      .map(match => match[1]);
+    expect(new Set(paths).size).toBe(paths.length);
   });
 
   it("guards every sensitive route group with a module code", () => {
@@ -282,8 +287,8 @@ describe("Navigation Links — No 404s", () => {
     .map(m => m.replace('path="', '').replace('"', ''))
     .filter(p => !p.includes(":"));
 
-  it("HRBLayout navigation links all point to registered routes", () => {
-    const layoutPaths = (hrbLayoutTsx.match(/path: "(\/[^"]+)"/g) || [])
+  it("canonical enterprise navigation links all point to registered routes", () => {
+    const layoutPaths = (enterpriseNavigationTs.match(/path: "(\/[^"]+)"/g) || [])
       .map(m => m.replace('path: "', '').replace('"', ''));
 
     // Nested React Router paths are declared RELATIVE ("logistics/shipments", not
@@ -347,7 +352,7 @@ describe("Navigation Links — No 404s", () => {
     }
 
     for (const path of suspect) {
-      const linked = hrbLayoutTsx.includes(`"${path}"`);
+      const linked = enterpriseNavigationTs.includes(`"${path}"`);
       if (!linked) continue;
       expect(
         declared.has(path),
@@ -358,8 +363,15 @@ describe("Navigation Links — No 404s", () => {
 });
 
 describe("Logout Protection", () => {
-  it("HRBLayout logout redirects to /", () => {
-    expect(hrbLayoutTsx).toContain('window.location.href = "/"');
+  it("canonical shell exposes a visible logout and returns to /login", () => {
+    expect(canonicalLayoutTsx).toContain('aria-label="تسجيل الخروج"');
+    expect(canonicalLayoutTsx).toContain("await logout()");
+    expect(canonicalLayoutTsx).toContain('window.location.assign("/login")');
+  });
+
+  it("canonical shell exposes a stable home action", () => {
+    expect(canonicalLayoutTsx).toContain('aria-label="الرئيسية"');
+    expect(canonicalLayoutTsx).toContain('const homePath = isPlatformOwner ? "/admin/platform" : "/"');
   });
 
   it("AuthGuard re-checks auth and fails closed through /login", () => {

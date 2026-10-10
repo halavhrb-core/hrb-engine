@@ -1,0 +1,172 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-10-07T14:42:41.063Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "canonicalBranch": "hrb-phase3-orchestration",
+  "sourceSha": "63ed554d51a220c0f3dc688596a6edf6d40682f2",
+  "scope": "SOURCE_INVENTORY_ONLY",
+  "runtimeVerified": false,
+  "externalRequests": 0,
+  "externalMutations": 0,
+  "accountCreation": 0,
+  "channels": [
+    {
+      "id": "whatsapp",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        },
+        {
+          "path": "server/integrations/whatsapp.ts",
+          "exists": true,
+          "sha256": "12c9bed3d2d9686eda87568153c0e2159185fa520c6496748f20537f2ed5795a"
+        },
+        {
+          "path": "server/integrations/whatsappWebhook.ts",
+          "exists": true,
+          "sha256": "907d45ba2fa7d6589b21155df402063799f6e36930996d4d87bd11a138de5df9"
+        },
+        {
+          "path": "server/integrations/customerCredentialProbe.ts",
+          "exists": true,
+          "sha256": "aa7aa5bb192774eb007451ef6c08384c23445389b2176cdb3f166dbee3b4b111"
+        }
+      ],
+      "nextAction": "Verify HRB-owned number and Meta authorization; test delivery and signed status."
+    },
+    {
+      "id": "telegram",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        },
+        {
+          "path": "server/integrations/customerCredentialProbe.ts",
+          "exists": true,
+          "sha256": "aa7aa5bb192774eb007451ef6c08384c23445389b2176cdb3f166dbee3b4b111"
+        }
+      ],
+      "nextAction": "Verify HRB-owned bot; implement and test messaging through existing tenant integration."
+    },
+    {
+      "id": "instagram",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "facebook",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "tiktok",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "youtube",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "linkedin",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "x",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [
+        {
+          "path": "shared/social-service-urls.ts",
+          "exists": true,
+          "sha256": "0d797c33ebad3325145ea65b3f3bde3b517d76872e1d8d9535116783002bd9f9"
+        }
+      ],
+      "nextAction": "Resolve existing HRB account and official capabilities; authorization and live execution pending."
+    },
+    {
+      "id": "snapchat",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [],
+      "nextAction": "Resolve HRB Public Profile and Ads account; approved API access pending."
+    },
+    {
+      "id": "email",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [],
+      "nextAction": "Inventory actual corporate mailbox and delivery provider; this source audit does not inspect runtime configuration."
+    },
+    {
+      "id": "voice_sms",
+      "liveStatus": "UNVERIFIED",
+      "sourceReferences": [],
+      "nextAction": "Resolve business number, regional provider and required calling/SMS capabilities."
+    }
+  ],
+  "content": {
+    "text": {
+      "sourceReferences": [
+        {
+          "path": "shared/content-production.ts",
+          "exists": true,
+          "sha256": "8a5382390c8a4545c2d0bfd2fb883602e135247b71da7eac6afc0abb45a2f483"
+        }
+      ],
+      "liveStatus": "UNVERIFIED"
+    },
+    "renderedVideo": {
+      "liveStatus": "UNVERIFIED",
+      "nextAction": "Resume existing content-production task: render worker, storage round trip and receipt."
+    },
+    "publishing": {
+      "liveStatus": "UNVERIFIED",
+      "nextAction": "Provider-specific durable dispatch, idempotency and published URL receipt."
+    },
+    "advertising": {
+      "liveStatus": "UNVERIFIED",
+      "nextAction": "Authorized account insights first; mutations need scoped budget and limits."
+    }
+  }
+}

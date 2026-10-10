@@ -35,6 +35,8 @@ export const hrRouter = router({
   listEmployees: hrProcedure
     .input(z.object({
       search: z.string().trim().max(120).optional(),
+      limit: z.number().int().min(1).max(100).default(100),
+      offset: z.number().int().min(0).max(1000000).default(0),
       department: z.string().trim().max(120).optional(),
       status: z.enum(["active", "leave", "terminated"]).optional(),
     }))
@@ -52,7 +54,7 @@ export const hrRouter = router({
       const result = await db.execute(sql`
         SELECT
           id, tenant_id, employee_no, name, name_en, job_title,
-          department, hire_date, salary, phone, email, role, status, createdat
+          department, branch_id, shift_label, hire_date, salary, phone, email, role, status, createdat
         FROM employees
         WHERE tenant_id = ${tenantId}
           AND (
@@ -63,14 +65,16 @@ export const hrRouter = router({
           )
           AND (${department}::text IS NULL OR department = ${department})
           AND (${status}::text IS NULL OR status = ${status})
-        ORDER BY name
-        LIMIT 100
+        ORDER BY name, id
+        LIMIT ${input.limit} OFFSET ${input.offset}
       `);
       return result.rows;
     }),
 
   createEmployee: hrProcedure
     .input(z.object({
+      siteId: z.number().int().positive().optional(),
+      shift: z.string().trim().max(100).optional(),
       employeeNo: z.string().trim().min(1).max(64),
       name: z.string().trim().min(2).max(100),
       nameEn: z.string().trim().max(120).optional(),
@@ -85,15 +89,19 @@ export const hrRouter = router({
     .mutation(async ({ ctx, input }) => {
       const db = await requireDb();
       const tenantId = resolveTenantId(ctx.user);
+      if(input.siteId){
+        const site=await db.execute(sql`SELECT id FROM branches WHERE tenant_id=${tenantId} AND id=${input.siteId} AND is_active=true`);
+        if(!site.rows.length)throw new TRPCError({code:"NOT_FOUND",message:"SITE_NOT_FOUND_IN_TENANT"});
+      }
       try {
         const result = await db.execute(sql`
           INSERT INTO employees (
             tenant_id, employee_no, name, name_en, national_id, job_title,
-            department, hire_date, salary, phone, email
+            department, hire_date, salary, phone, email, branch_id, shift_label
           ) VALUES (
             ${tenantId}, ${input.employeeNo}, ${input.name}, ${input.nameEn ?? null},
             ${input.nationalId ?? null}, ${input.jobTitle ?? null}, ${input.department ?? null},
-            ${input.hireDate ?? null}::date, ${input.salary}, ${input.phone ?? null}, ${input.email ?? null}
+            ${input.hireDate ?? null}::date, ${input.salary}, ${input.phone ?? null}, ${input.email ?? null}, ${input.siteId ?? null}, ${input.shift ?? null}
           )
           RETURNING id
         `);

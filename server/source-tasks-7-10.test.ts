@@ -29,9 +29,10 @@ describe('TASK 7: Source Registry Schema', () => {
 });
 
 describe('TASK 10: Source-Grounded Agent Runtime', () => {
-  it('lists 20 private source-bound agents', () => {
+  it('preserves original private source-bound agents when adding mission profiles', () => {
     const agents = listPrivateSourceBoundAgents();
-    expect(agents.length).toBe(20);
+    expect(agents.map(a => a.id)).toEqual(expect.arrayContaining(["accounting", "agriculture", "agriculture-cycle-readiness", "agriculture-irrigation-readiness", "customer-onboarding", "fleet-readiness", "grocery-freshness", "integrations", "logistics", "logistics-dispatch", "manufacturing", "manufacturing-batch-integrity", "manufacturing-distribution", "market-research", "platform-maintenance", "saudi-compliance", "spare-parts", "spare-parts-procurement", "spare-parts-stock-integrity", "tenant-context"]));
+    expect(new Set(agents.map(a => a.id)).size).toBe(agents.length);
     expect(agents.every(a => a.private_owner_only === true)).toBe(true);
   });
 

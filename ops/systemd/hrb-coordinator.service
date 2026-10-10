@@ -1,6 +1,6 @@
 [Unit]
 Description=HRB local coordinator planning and bounded source dispatch
-After=hrb-local-inference.service
+After=local-fs.target
 
 [Service]
 Type=oneshot
@@ -8,7 +8,7 @@ User=nobody
 Group=nobody
 StateDirectory=hrb-coordinator
 StateDirectoryMode=0700
-ExecStart=/usr/bin/python3 /opt/hrb-coordinator/current/scripts/hrb-coordinator.py
+ExecStart=/usr/bin/python3 /opt/hrb-coordinator/current/scripts/hrb-coordinator.py --offline --audit-all
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true

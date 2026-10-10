@@ -60,6 +60,14 @@ class Tests(unittest.TestCase):
             self.assertEqual(first['dispatched_this_run'],2);self.assertEqual(second['dispatched_this_run'],0)
             self.assertEqual(first['specialist_count'],2)
 
+    def test_every_cycle_audit_never_calls_model(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);self.fixture(root)
+            def deny(*args):raise AssertionError('model called')
+            first=m.run(root,root/'state',True,deny,audit_all=True);second=m.run(root,root/'state',True,deny,audit_all=True)
+            self.assertEqual(first['dispatched_this_run'],2);self.assertEqual(second['dispatched_this_run'],2)
+            self.assertTrue(second['audit_every_controller_cycle'])
+
     def test_failed_model_preserves_local_dispatch(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);self.fixture(root)

@@ -75,7 +75,7 @@ def audit(agent, governance, root):
     status='SOURCE_INVENTORY_AVAILABLE' if rows and all(x['status']=='PRESENT_NOT_SEMANTICALLY_VALIDATED' for x in rows) else 'KNOWLEDGE_GAPS'
     return {'status':status,'sources':rows,'business_execution':False,'observed_at':stamp()}
 
-def run(root,state,offline=False,planner=model_plan):
+def run(root,state,offline=False,planner=model_plan,audit_all=False):
     state.mkdir(parents=True,exist_ok=True,mode=0o700)
     with (state/'run.lock').open('w') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -91,7 +91,7 @@ def run(root,state,offline=False,planner=model_plan):
         receipts=[];clock=time.time()
         for a in agents:
             schedule=schedules.setdefault(a['id'],{'interval_hours':24,'next_due':0,'tool':'audit_registered_sources'})
-            if clock>=schedule['next_due']:
+            if audit_all or clock>=schedule['next_due']:
                 result=audit(a,governance,root);observations[a['id']]=result
                 receipts.append({'agent_id':a['id'],'task':'audit_registered_sources','result':result,'completed_at':stamp()})
                 schedule['next_due']=clock+schedule['interval_hours']*3600
@@ -126,12 +126,12 @@ def run(root,state,offline=False,planner=model_plan):
               'specialist_count':len(agents),'maintenance_context':maintenance,'model_status':model_status,'model_candidate':candidate['id'] if candidate else None,
               'schedules':schedules,'observations':observations,'proposals':proposals,
               'dispatched_this_run':len(receipts),'automatic_tool_scope':['audit_registered_sources'],
-              'business_execution':False,'owner_ui_binding':'PENDING','n8n_dependency':False,'external_ai_dependency':False}
+              'audit_every_controller_cycle':audit_all,'business_execution':False,'owner_ui_binding':'PENDING','n8n_dependency':False,'external_ai_dependency':False}
         atomic(p,data); history=state/'receipts';history.mkdir(exist_ok=True,mode=0o700)
         atomic(history/(datetime.datetime.utcnow().strftime('%Y%m%dT%H%M%S%f')+'.json'),{'observed_at':stamp(),'model_status':model_status,'receipts':receipts})
         print(json.dumps({'specialist_count':len(agents),'model_status':model_status,'planned_profiles':len(proposals),'dispatched_this_run':len(receipts)}))
         return data
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--root',default='/opt/hrb-engine-current');parser.add_argument('--state',default='/var/lib/hrb-coordinator');parser.add_argument('--offline',action='store_true');args=parser.parse_args()
-    run(pathlib.Path(args.root),pathlib.Path(args.state),args.offline)
+    parser=argparse.ArgumentParser();parser.add_argument('--root',default='/opt/hrb-engine-current');parser.add_argument('--state',default='/var/lib/hrb-coordinator');parser.add_argument('--offline',action='store_true');parser.add_argument('--audit-all',action='store_true');args=parser.parse_args()
+    run(pathlib.Path(args.root),pathlib.Path(args.state),args.offline,audit_all=args.audit_all)

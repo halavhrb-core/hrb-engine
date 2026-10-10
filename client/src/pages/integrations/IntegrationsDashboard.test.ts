@@ -75,7 +75,7 @@ describe("integration page scope and deep links", () => {
     }
   });
 
-  it("preserves tenant business destinations and server connection states", () => {
+  it("keeps unverified internal workspaces out of connector setup and preserves server states", () => {
     const html = render(false, "/integrations");
     for (const path of [
       "/accounting",
@@ -83,7 +83,7 @@ describe("integration page scope and deep links", () => {
       "/sectors/ai",
       "/advisor",
     ]) {
-      expect(html).toContain(`href="${path}"`);
+      expect(html).not.toContain(`href="${path}"`);
     }
     expect(html).toContain("لم يبدأ الربط");
     expect(html).not.toContain('href="/admin/tenants"');

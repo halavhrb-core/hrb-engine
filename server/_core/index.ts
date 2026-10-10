@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { startEvidenceWorker } from "../evidence/worker";
 import express from "express";
 import { createServer } from "http";
 import net from "net";
@@ -118,6 +119,8 @@ async function startServer() {
 
   server.listen(port, () => {
     console.log(`HRB server listening on http://localhost:${port}/`);
+    const stopEvidenceWorker = startEvidenceWorker();
+    server.once("close", stopEvidenceWorker);
   });
 }
 
@@ -127,3 +130,4 @@ startServer().catch((error) => {
   console.error(`HRB server failed to start [${correlationId}]`);
   process.exitCode = 1;
 });
+

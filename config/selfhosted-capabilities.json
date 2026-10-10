@@ -1,0 +1,137 @@
+{
+  "protocol": "HRB_SELFHOSTED_CAPABILITIES_V1",
+  "date": "2026-10-10",
+  "canonicalServer": "HRB705",
+  "databasePolicy": "PostgreSQL only",
+  "liveRuntimeVerified": false,
+  "implementation": "Evidence sensor/task foundation candidate; this catalog is not installation evidence",
+  "bundles": [
+    {
+      "id": "storage",
+      "components": [
+        "SeaweedFS or Garage",
+        "AWS SDK S3"
+      ],
+      "gate": "Existing buckets, multipart upload, presigned URLs, metadata, checksums, read authorization, backup and restore; preserve MinIO until comparison passes",
+      "value": "Durable evidence artifacts linked to existing trust ledger",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "cache",
+      "components": [
+        "Valkey"
+      ],
+      "gate": "Inspect Redis 7.4.10 usage; validate commands, TTL, eviction and dump compatibility before changing existing runtime",
+      "value": "Server-owned cache without changing accounting idempotency",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "fleet",
+      "components": [
+        "Traccar"
+      ],
+      "gate": "Real enrolled device to tenant-bound position; restart and offline replay; prior 6.16 disposable test is not live production",
+      "value": "Arrival event to delivery evidence and operational task",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "geospatial",
+      "components": [
+        "PostGIS",
+        "h3-js"
+      ],
+      "gate": "Enable PostgreSQL extension in isolated gate; tenant-bound geofence input and position evidence",
+      "value": "Geofence-driven arrival with auditable demand aggregation",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "maps",
+      "components": [
+        "MapLibre GL JS",
+        "Protomaps PMTiles"
+      ],
+      "gate": "Saudi map dataset provenance/license, tile coverage, local range requests and attribution",
+      "value": "Owned map visualization of proven positions",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "routing",
+      "components": [
+        "OSRM",
+        "VROOM"
+      ],
+      "gate": "Saudi road data, vehicle constraints and measured route benchmark; choose one routing engine, not both OSRM and Valhalla",
+      "value": "Dispatch proposal with route input evidence and distance/cost range",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "sensors",
+      "components": [
+        "NATS MQTT JetStream",
+        "TimescaleDB Apache edition or PostgreSQL partitions"
+      ],
+      "gate": "Device authentication, account publish ACL, durable consumer acknowledgements, measurement cadence and simulated disconnect; Timescale extension not assumed installed",
+      "value": "Continuous cold-chain breach to existing capability tasks",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "lorawan",
+      "components": [
+        "ChirpStack"
+      ],
+      "gate": "Physical gateway, device provisioning, encrypted uplink and measured coverage; Valkey compatibility",
+      "value": "Buffered telemetry from remote agricultural sites",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "simulation",
+      "components": [
+        "FastAPI",
+        "SimPy",
+        "statsforecast",
+        "NumPy"
+      ],
+      "gate": "Historical data, calibrated loss, input ranges, prediction provenance and minimal sample threshold; no guaranteed profit",
+      "value": "Store/sell proposal with uncertainty and evidence snapshot",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "documents",
+      "components": [
+        "PaddleOCR",
+        "Intl islamic-umalqura",
+        "web-push"
+      ],
+      "gate": "Human-confirmed expiry; stored source proof; missed-day recovery; destination-specific renewal URL; browser consent; official WhatsApp/SMS adapters require provider credentials",
+      "value": "Document renewal preparation without unsupported government execution",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "automation",
+      "components": [
+        "Existing PostgreSQL evidence outbox",
+        "pg-boss or Graphile Worker",
+        "Temporal later"
+      ],
+      "gate": "This change wires six event recipes to durable PostgreSQL task effects; external workflows and scheduler-library adoption remain pending measured need",
+      "value": "Durable evidence-to-task operation without paid model dependence",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    },
+    {
+      "id": "ai-observability",
+      "components": [
+        "pgvector",
+        "promptfoo",
+        "Langfuse if PostgreSQL policy compatible",
+        "OpenTelemetry",
+        "Grafana",
+        "Prometheus",
+        "Loki"
+      ],
+      "gate": "Evidence membership/freshness checks, negative agent tests, redaction, actual provider usage receipt and per-service metrics; inspect Langfuse storage dependencies before adoption",
+      "value": "Measured cost and refusal on missing evidence rather than unsupported answers",
+      "status": "PENDING_RUNTIME_EVIDENCE"
+    }
+  ]
+}
+

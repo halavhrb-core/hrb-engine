@@ -13,7 +13,7 @@ const journeys = [
   "/retail",
   "/sectors/agriculture",
   "/monitoring/cameras",
-  "/logistics/tracking",
+  "/logistics/fleet",
   "/automation-center",
 ];
 

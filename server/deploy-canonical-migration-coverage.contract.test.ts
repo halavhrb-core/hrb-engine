@@ -175,6 +175,14 @@ describe("canonical deployment migration coverage", () => {
     expect(deploy).toContain('"https://hrb.it.com$path" 2>/dev/null || true');
   });
 
+  it("enforces a genuinely disposable, test-named PostgreSQL database for sensor evidence suites", () => {
+    // Evidence-worker integration tests intentionally refuse production-shaped DB names.
+    expect(deploy).toContain('TEST_DB="hrb_test_verify_');
+    expect(deploy).toContain('docker exec hrb-postgres createdb -U "$DB_USER" "$TEST_DB"');
+    expect(deploy).toContain("u.pathname = '/' + process.env.TEST_DB;");
+    expect(deploy).toContain("DISPOSABLE_DATABASE_TESTS=PASS");
+  });
+
   it("keeps supermarket customer entry and operations in production route smoke", () => {
     expect(deploy).toContain("/retail/operations");
     expect(deploy).toContain("/activation");

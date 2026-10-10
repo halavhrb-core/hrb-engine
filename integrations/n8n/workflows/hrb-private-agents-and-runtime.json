@@ -1,0 +1,220 @@
+[
+  {
+    "id": "fc18fc52-12a9-4b1c-8030-f1ac73bfc82d",
+    "name": "HRB | 20 Private Agents | Internal Evidence Router",
+    "active": false,
+    "nodes": [
+      {
+        "id": "06d4b205-d2aa-43e9-807d-f5225424cac2",
+        "name": "Manual catalog smoke check",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          -460,
+          -120
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "93fe7ea3-879e-4f05-87e4-0c2e198ef49e",
+        "name": "Internal subworkflow input",
+        "type": "n8n-nodes-base.executeWorkflowTrigger",
+        "typeVersion": 1,
+        "position": [
+          -460,
+          120
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "e74d4572-2cce-4e20-88c9-bd0c69297b69",
+        "name": "Governed route 20 agents",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -200,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "// HRB_SOURCE_BOUND_V1 - self-hosted internal routing; NOT an LLM execution node.\n// No public webhook, credentials, network calls or inferred evidence here.\nconst agents = [{\"id\":\"platform-maintenance\",\"name_ar\":\"وكيل صيانة وتشغيل المنصة\",\"domain\":\"platform_operations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"منصة\",\"خادم\",\"تشغيل\",\"صيانة\",\"نشر\",\"اختبار\",\"حالة\",\"sha\",\"خدمة\",\"postgresql\",\"n8n\",\"github\"],\"source_tags\":[\"operations\",\"runtime\",\"repository\",\"deployment\"]},{\"id\":\"accounting\",\"name_ar\":\"وكيل المحاسبة والربط المالي\",\"domain\":\"accounting\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"محاسبة\",\"قيد\",\"فاتورة\",\"حساب\",\"مورد\",\"عميل\",\"مخزون\",\"erp\",\"تكامل\"],\"source_tags\":[\"accounting\",\"integration\",\"canonical-data\"]},{\"id\":\"saudi-compliance\",\"name_ar\":\"وكيل الأنظمة والامتثال السعودي\",\"domain\":\"saudi_compliance\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"نظام\",\"قانون\",\"امتثال\",\"خصوصية\",\"بيانات\",\"سعودية\",\"pdpl\",\"أمن\",\"تجارة\",\"موافقة\"],\"source_tags\":[\"compliance\",\"privacy\",\"security\",\"real-data-gate\"]},{\"id\":\"logistics\",\"name_ar\":\"وكيل الخدمات اللوجستية والأسطول\",\"domain\":\"logistics\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"لوجستية\",\"شحنة\",\"رحلة\",\"أسطول\",\"مركبة\",\"سائق\",\"مستودع\",\"تتبع\",\"خريطة\",\"gps\"],\"source_tags\":[\"logistics\",\"maps\",\"canonical-data\",\"operations\"]},{\"id\":\"logistics-dispatch\",\"name_ar\":\"وكيل توزيع الرحلات اللوجستي\",\"domain\":\"logistics_dispatch\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"توزيع\",\"رحلة\",\"مسار\",\"تأخير\",\"شحنة\",\"تسليم\",\"سائق\",\"موعد\"],\"source_tags\":[\"logistics\",\"operations\",\"canonical-data\"]},{\"id\":\"fleet-readiness\",\"name_ar\":\"وكيل جاهزية الأسطول\",\"domain\":\"fleet_readiness\",\"parent_agent\":\"logistics\",\"tenant_only\":false,\"keywords\":[\"أسطول\",\"مركبة\",\"صيانة\",\"جاهزية\",\"مهمة\",\"وقود\",\"حمولة\"],\"source_tags\":[\"logistics\",\"operations\",\"maintenance\"]},{\"id\":\"spare-parts\",\"name_ar\":\"وكيل قطع الغيار والمخزون\",\"domain\":\"spare_parts_inventory\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"مخزون\",\"صنف\",\"مورد\",\"مستودع\",\"شراء\",\"بيع\"],\"source_tags\":[\"inventory\",\"retail\",\"accounting\",\"canonical-data\"]},{\"id\":\"spare-parts-stock-integrity\",\"name_ar\":\"وكيل دقة مخزون قطع الغيار\",\"domain\":\"spare_parts_stock_integrity\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"جرد\",\"رصيد\",\"عجز\",\"زيادة\",\"صلاحية\",\"مستودع\"],\"source_tags\":[\"inventory\",\"canonical-data\",\"reconciliation\"]},{\"id\":\"spare-parts-procurement\",\"name_ar\":\"وكيل توريد قطع الغيار\",\"domain\":\"spare_parts_procurement\",\"parent_agent\":\"spare-parts\",\"tenant_only\":false,\"keywords\":[\"قطع\",\"غيار\",\"توريد\",\"مورد\",\"شراء\",\"سعر\",\"مهلة\",\"بديل\"],\"source_tags\":[\"inventory\",\"accounting\",\"procurement\",\"canonical-data\"]},{\"id\":\"grocery-freshness\",\"name_ar\":\"وكيل صلاحية وتجديد السوبرماركت\",\"domain\":\"grocery_freshness\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"بقالة\",\"سوبرماركت\",\"صلاحية\",\"باركود\",\"تالف\",\"رف\",\"منتج\",\"تبريد\"],\"source_tags\":[\"grocery\",\"inventory\",\"cold-chain\",\"canonical-data\"]},{\"id\":\"manufacturing\",\"name_ar\":\"وكيل التصنيع والتوزيع\",\"domain\":\"manufacturing\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مصنع\",\"بخور\",\"دفعة\",\"إنتاج\",\"تشغيل\",\"مندوب\",\"توزيع\",\"محل\",\"منتج\"],\"source_tags\":[\"manufacturing\",\"inventory\",\"distribution\",\"canonical-data\"]},{\"id\":\"manufacturing-batch-integrity\",\"name_ar\":\"وكيل دقة دفعات الإنتاج\",\"domain\":\"manufacturing_batch_integrity\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"دفعة\",\"إنتاج\",\"كمية\",\"هدر\",\"تشغيل\",\"خلطة\",\"بخور\"],\"source_tags\":[\"manufacturing\",\"canonical-data\",\"reconciliation\"]},{\"id\":\"manufacturing-distribution\",\"name_ar\":\"وكيل توزيع منتجات المصنع\",\"domain\":\"manufacturing_distribution\",\"parent_agent\":\"manufacturing\",\"tenant_only\":false,\"keywords\":[\"مندوب\",\"محل\",\"توزيع\",\"جملة\",\"تسليم\",\"مبيعات\",\"عرض\"],\"source_tags\":[\"manufacturing\",\"distribution\",\"logistics\",\"canonical-data\"]},{\"id\":\"agriculture\",\"name_ar\":\"وكيل المزارع والدورات الزراعية\",\"domain\":\"agriculture\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"مزرعة\",\"حقل\",\"زراعة\",\"حصاد\",\"برسيم\",\"رودس\",\"ذرة\",\"بصل\",\"بطاطس\",\"ري\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"harvest\",\"canonical-data\"]},{\"id\":\"agriculture-cycle-readiness\",\"name_ar\":\"وكيل جاهزية الدورة الزراعية\",\"domain\":\"agriculture_cycle_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"حصاد\",\"موسم\",\"عمر الزرع\",\"بذر\",\"دفان\",\"رودس\",\"برسيم\",\"ذرة\",\"بصل\",\"بطاطس\"],\"source_tags\":[\"agriculture\",\"harvest\",\"canonical-data\"]},{\"id\":\"agriculture-irrigation-readiness\",\"name_ar\":\"وكيل جاهزية الري والطاقة\",\"domain\":\"agriculture_irrigation_readiness\",\"parent_agent\":\"agriculture\",\"tenant_only\":false,\"keywords\":[\"ماء\",\"بئر\",\"مضخة\",\"رشاش\",\"محوري\",\"ديزل\",\"كهرباء\",\"ري\",\"حساس\"],\"source_tags\":[\"agriculture\",\"irrigation\",\"energy\",\"canonical-data\"]},{\"id\":\"integrations\",\"name_ar\":\"وكيل الترابط والمفاتيح والتكاملات\",\"domain\":\"integrations\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تكامل\",\"api\",\"مفتاح\",\"oauth\",\"webhook\",\"connector\",\"google\",\"microsoft\",\"openai\",\"deepseek\",\"sftp\"],\"source_tags\":[\"integration\",\"credentials\",\"maps\",\"ai\",\"operations\"]},{\"id\":\"market-research\",\"name_ar\":\"وكيل أبحاث السوق ومقارنة الأسعار\",\"domain\":\"market_research\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"سوق\",\"سعر\",\"مقارنة\",\"منافس\",\"منتج\",\"خدمة\",\"بحث\",\"عرض\"],\"source_tags\":[\"market\",\"owner-supplied\",\"research\"]},{\"id\":\"customer-onboarding\",\"name_ar\":\"وكيل تسجيل المؤسسات والاشتراكات\",\"domain\":\"customer_onboarding\",\"parent_agent\":null,\"tenant_only\":false,\"keywords\":[\"تسجيل\",\"مؤسسة\",\"شركة\",\"اشتراك\",\"تجربة\",\"90\",\"عضوية\",\"صلاحية\",\"دخول\",\"عميل\"],\"source_tags\":[\"onboarding\",\"subscription\",\"privacy\",\"operations\"]},{\"id\":\"tenant-context\",\"name_ar\":\"وكيل سياق المنشأة الخاص\",\"domain\":\"tenant_private_context\",\"parent_agent\":null,\"tenant_only\":true,\"keywords\":[\"منشأتي\",\"شركتي\",\"عميلنا\",\"موظفينا\",\"مخزوني\",\"نواقصي\",\"احتياجاتي\",\"وضعي\",\"فرعي\"],\"source_tags\":[\"tenant-context\",\"tenant-approved\",\"canonical-data\"]}];\nconst raw = $input.first()?.json ?? {};\nconst action = String(raw.action ?? (raw.question || raw.task ? 'classify' : 'catalog')).toLowerCase();\nconst base = { policy:'HRB_SOURCE_BOUND_V1', runtime:'HRB705_SELF_HOSTED_N8N', channel:'OWNER_INTERNAL_ONLY', external_web:'DENY', external_model:'NOT_CONFIGURED', executes_business_write:false, observed_at:new Date().toISOString() };\nif (action === 'catalog' || action === 'status') return [{json:{...base,status:'CATALOG_READY',agent_count:agents.length,agents:agents.map(({id,name_ar,domain,parent_agent,tenant_only,source_tags})=>({id,name_ar,domain,parent_agent,tenant_only,source_tags})),source_execution:'HRB_OWNER_CONSOLE_ONLY'}}];\nif (action !== 'classify' && action !== 'ask') return [{json:{...base,status:'BLOCKED',reason:'UNSUPPORTED_ACTION'}}];\nconst task = String(raw.question ?? raw.task ?? '').trim();\nif (task.length < 3 || task.length > 2000) return [{json:{...base,status:'BLOCKED',reason:'INVALID_REQUEST_LENGTH'}}];\nconst op = String(raw.operation_class ?? raw.operationClass ?? 'READ_ONLY');\nif (op !== 'READ_ONLY') return [{json:{...base,status:'BLOCKED',reason:'BUSINESS_WRITE_REQUIRES_INDEPENDENT_OWNER_APPROVAL'}}];\nif (/(?:password|secret|credential|api[ _-]?key|access[ _-]?token|كلمة\\s*المرور|مفتاح\\s*api|رمز\\s*الوصول|سرّي)/i.test(task) || /(?:^|\\D)(?:05\\d{8}|\\d{10})(?:\\D|$)/.test(task)) return [{json:{...base,status:'BLOCKED',reason:'SENSITIVE_REQUEST'}}];\nfunction norm(s){return String(s).toLowerCase().replace(/[\\u064b-\\u065f]/g,'').replace(/[^a-z0-9\\u0600-\\u06ff]+/gi,' ').trim();}\nconst words=norm(task).split(/\\s+/).filter(Boolean);\nconst explicit=String(raw.agent_id ?? raw.agentId ?? task.match(/^\\[HRB_AGENT:([a-z0-9-]+)\\]/i)?.[1] ?? '');\nif (explicit && !agents.some(a=>a.id===explicit)) return [{json:{...base,status:'BLOCKED',reason:'UNKNOWN_AGENT'}}];\nconst ranked=agents.map(a=>({a,score:a.keywords.reduce((n,k)=>n+(words.some(w=>w===norm(k)|| (w.length>3&&norm(k).includes(w))||(norm(k).length>3&&w.includes(norm(k))))?1:0),0)})).sort((a,b)=>b.score-a.score);\nconst chosen=explicit?agents.find(a=>a.id===explicit):(ranked[0].score>0?ranked[0].a:null);\nif (!chosen) return [{json:{...base,status:'REFUSED_NO_VERIFIED_SOURCE',reason:'NO_DOMAIN_MATCH',answer:'لا توجد أدلة معتمدة أو نطاق وكيل مطابق لهذا الطلب.'}}];\nreturn [{json:{...base,status:'ROUTED_REQUIRES_SOURCE_GATE',agent_id:chosen.id,agent_name_ar:chosen.name_ar,domain:chosen.domain,tenant_only:chosen.tenant_only,source_tags:chosen.source_tags,answer_status:'REFUSED_NO_VERIFIED_SOURCE',answer:'تم تحديد الاختصاص. يلزم جلب مصادر موثقة والتحقق منها في محرك HRB قبل الإجابة أو التنفيذ.',next:'HRB_OWNER_SOURCE_AGENT_G1_G5',untrusted_input_not_evidence:true}}];"
+        }
+      }
+    ],
+    "connections": {
+      "Manual catalog smoke check": {
+        "main": [
+          [
+            {
+              "node": "Governed route 20 agents",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Internal subworkflow input": {
+        "main": [
+          [
+            {
+              "node": "Governed route 20 agents",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "timezone": "Asia/Riyadh",
+      "callerPolicy": "workflowsFromSameOwner",
+      "saveDataSuccessExecution": "none",
+      "saveDataErrorExecution": "none",
+      "saveManualExecutions": false
+    },
+    "pinData": {},
+    "tags": []
+  },
+  {
+    "id": "8dcb0abd-f699-4e01-8911-9a1275a522da",
+    "name": "HRB | Runtime Evidence | Hourly Read-Only Monitor",
+    "active": false,
+    "nodes": [
+      {
+        "id": "3505a6ba-8dc6-45e8-80a5-b6fc6e002eb9",
+        "name": "Manual runtime check",
+        "type": "n8n-nodes-base.manualTrigger",
+        "typeVersion": 1,
+        "position": [
+          -760,
+          -140
+        ],
+        "parameters": {}
+      },
+      {
+        "id": "dcd257ba-c443-4b98-85f9-85bc646190e1",
+        "name": "Hourly schedule",
+        "type": "n8n-nodes-base.scheduleTrigger",
+        "typeVersion": 1.2,
+        "position": [
+          -760,
+          100
+        ],
+        "parameters": {
+          "rule": {
+            "interval": [
+              {
+                "field": "hours",
+                "hoursInterval": 1
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "4808e464-7fe0-420e-8eb1-7360fd2053a7",
+        "name": "Read HRB health",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -500,
+          0
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "https://hrb.it.com/api/health",
+          "options": {
+            "timeout": 12000
+          }
+        }
+      },
+      {
+        "id": "177a3d22-61d4-403e-8a38-aa2cb785483f",
+        "name": "Read HRB version",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          -260,
+          0
+        ],
+        "parameters": {
+          "method": "GET",
+          "url": "https://hrb.it.com/api/version",
+          "options": {
+            "timeout": 12000
+          }
+        }
+      },
+      {
+        "id": "41819282-49d4-42d4-8673-3d2c0420bf85",
+        "name": "Evidence-bound receipt",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -20,
+          0
+        ],
+        "parameters": {
+          "mode": "runOnceForAllItems",
+          "jsCode": "// Read-only observation of HRB's two public operational endpoints.\nconst health=$('Read HRB health').first().json;\nconst version=$('Read HRB version').first().json;\nconst healthy=health?.ok===true && health?.service==='hrb-engine';\nconst versionValid=version?.service==='hrb-engine' && /^[a-f0-9]{40}$/.test(String(version.commit||'')) && /^[a-f0-9]{40}$/.test(String(version.canonicalHead||''));\nconst aligned=versionValid && version.commit===version.canonicalHead;\nreturn [{json:{policy:'HRB_NO_STATUS_WITHOUT_EVIDENCE_V1',status:!healthy?'HEALTH_FAILED':!versionValid?'VERSION_UNVERIFIED':aligned?'HEALTHY_ALIGNED':'HEALTHY_VERSION_DRIFT',healthy,canonical_aligned:aligned,deployed_sha:versionValid?version.commit:null,canonical_sha:versionValid?version.canonicalHead:null,checks:{health_source:'https://hrb.it.com/api/health',version_source:'https://hrb.it.com/api/version'},checked_at:new Date().toISOString(),business_writes:false}}];"
+        }
+      }
+    ],
+    "connections": {
+      "Manual runtime check": {
+        "main": [
+          [
+            {
+              "node": "Read HRB health",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Hourly schedule": {
+        "main": [
+          [
+            {
+              "node": "Read HRB health",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read HRB health": {
+        "main": [
+          [
+            {
+              "node": "Read HRB version",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Read HRB version": {
+        "main": [
+          [
+            {
+              "node": "Evidence-bound receipt",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    },
+    "settings": {
+      "executionOrder": "v1",
+      "timezone": "Asia/Riyadh",
+      "saveDataSuccessExecution": "all",
+      "saveDataErrorExecution": "all",
+      "saveManualExecutions": true
+    },
+    "pinData": {},
+    "tags": []
+  }
+]

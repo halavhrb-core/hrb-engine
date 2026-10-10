@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-10 evidence-bound sensor/task candidate
+
+Owner requested code correction, real runtime proof and all added self-hosted libraries. GitHub canonical base 15db7961a is accessible with write permission; both HRB n8n links and the canonical workflow detail return -32603. Additive migration 0068 extends existing trust ledger/tasks, tenant-qualified immutable sensor readings, configurable freshness, temporal breach evidence, recovery and durable task receipts. Existing sensor page now distinguishes current, stale and unknown observations; this ingress is explicitly an authenticated USER observation, not a digitally signed physical sensor. All six task recipes are wired through an opt-in PostgreSQL worker with atomic effects and retry backoff. Local 7 policy tests and 3 simulation tests PASS; PostgreSQL integration, full typecheck/build and fresh canonical CI pending. Twelve integration bundles catalogued, not installed. HRB705 inventory/release, physical device MQTT and actual forecasts remain UNVERIFIED. No secrets, production admission or live service switch changed. See checkpoints/2026-10-10-evidence-selfhosted.md. Historical entries follow.
+
 # Latest checkpoint: 2026-10-09 merchant report deployed; page review candidate
 
 Report release 3f3665ed6 verified in production after 1121 PostgreSQL-backed tests. Existing PR65 page package now includes review repairs; fresh CI and publication pending. Fourteen placeholders remain, not verified ten. See checkpoints/2026-10-09-merchant-page-review.md. Historical entries follow.
@@ -962,3 +966,4 @@ Regression: 877 non-DB tests passed; two stale migration receipt assertions upda
 
 ## Agent missions canonical release — 2026-10-06
 Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe deploy. Typecheck/build PASS; 178 test files and 1051 tests PASS without skips using disposable PostgreSQL. Exact public bundle and deployed SHA match; backend/frontend active, public root/login 200 and isolation 401. Backup and receipt: docs/operations/evidence/AGENT_RELEASE_20261006.json. All 15 source audits passed for 29 profiles; this does not prove live model execution. Local n8n health is 200 but inventory has zero workflows/executions, and configured AI webhook returns 404. Cloud connector -32603 continues to block Gemini identity, publication and handoff verification. Microsoft credential and Google server Maps probes remain degraded. Existing dirty /opt/hrb-engine changes were preserved and excluded.
+

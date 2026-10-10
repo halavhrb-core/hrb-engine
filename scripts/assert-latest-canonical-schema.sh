@@ -124,4 +124,11 @@ assert_eq NATIVE_MOBILE_DEVICE_TENANT_USER_INDEX 1 "select count(*) from pg_inde
 assert_eq OWNER_MAINTENANCE_TABLES 3 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('factory_maintenance_assets','factory_maintenance_plans','factory_maintenance_work_orders');"
 assert_eq OWNER_MAINTENANCE_DEDUP 1 "select count(*) from pg_indexes where schemaname='public' and indexname='factory_maintenance_one_open_plan_idx' and indexdef like 'CREATE UNIQUE INDEX%';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0067\n'
+# 0068: evidence-bound sensor observations and durable capability task effects.
+assert_eq EVIDENCE_SENSOR_TABLES 4 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('hrb_sensor_policies','hrb_sensor_readings','hrb_evidence_jobs','hrb_sensor_breach_episodes');"
+assert_eq EVIDENCE_IMMUTABILITY_TRIGGERS 3 "select count(*) from pg_trigger where not tgisinternal and tgname in ('hrb_sensor_readings_immutable','hrb_sensor_readings_no_truncate','trust_ledger_no_truncate') and tgrelid in ('public.hrb_sensor_readings'::regclass,'public.trust_ledger_entries'::regclass);"
+assert_eq EVIDENCE_TENANT_PROOF_FKS 3 "select count(*) from pg_constraint where contype='f' and conrelid in ('public.hrb_sensor_readings'::regclass,'public.hrb_evidence_jobs'::regclass,'public.hrb_sensor_breach_episodes'::regclass) and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, proof_entry_id)%REFERENCES trust_ledger_entries(tenant_id, entry_id)%';"
+assert_eq EVIDENCE_JOB_RETRY_COLUMNS 3 "select count(*) from information_schema.columns where table_schema='public' and table_name='hrb_evidence_jobs' and column_name in ('attempt_count','next_attempt_at','last_failure_code');"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0068\n'
+

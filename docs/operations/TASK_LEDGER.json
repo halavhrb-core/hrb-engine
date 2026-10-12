@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T11:45:39.500275Z",
+  "updated_at": "2026-10-12T12:03:14.055009Z",
   "tasks": [
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",
@@ -3075,25 +3075,32 @@
     {
       "task_id": "HRB-TENANT-COMMAND-EXECUTION-20261012",
       "idempotency_key": "hrb-tenant-command-execution-20261012",
-      "status": "CANDIDATE_NATIVE_AND_BROWSER_TESTED",
+      "status": "DEPLOYED_VERIFIED_BOUNDED_COMMANDS",
       "objective": "Execute tenant tasks from the existing chat using permission-bound native APIs and verified receipts",
       "completed_steps": [
         "11 bounded native-API command adapters",
         "Inline data completion and persistent result history",
         "Tenant and requester scoped durable claims; lost-response and post-write failure tested",
-        "18 disposable PostgreSQL, 33 parser, 7 advisor tests and synthetic browser chat PASS",
-        "TypeScript and production build PASS"
+        "18 disposable PostgreSQL, 34 parser, 7 advisor tests and synthetic browser chat PASS",
+        "TypeScript and production build PASS",
+        "Real HTTP appRouter -> disposable PostgreSQL site, warehouse, stock creation and replay PASS",
+        "Canonical CI and host full gates: 1219 tests / 196 files / no skips",
+        "Deployed source/public bundle parity, services and new anonymous API denial PASS"
       ],
       "remaining_steps": [
-        "Fresh canonical CI and safe production release",
         "Actual signed-in tenant and iPhone acceptance",
-        "Vendor-camera authorization and arbitrary-language multi-action planning"
+        "Physical vendor-camera connection and authorization",
+        "Arbitrary-language multi-action planning and additional approved tools"
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-12-tenant-commands.md",
-        "docs/operations/evidence/TENANT_COMMANDS_20261012.json"
+        "docs/operations/evidence/TENANT_COMMANDS_20261012.json",
+        "docs/operations/evidence/TENANT_COMMAND_RELEASE_20261012.json"
       ],
-      "real_customer_writes": 0
+      "real_customer_writes": 0,
+      "deployed_sha": "990db164f1aab0bec5aaeba76be26fed4142553d",
+      "verified_at": "2026-10-12T12:02:31.062754Z",
+      "canonical_ci_run": 38245080722
     }
   ]
 }

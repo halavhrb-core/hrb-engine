@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-12T12:48:32.345309Z",
+  "status": "TESTED_CANDIDATE_PUBLICATION_PENDING",
+  "scope": "Reuse existing site-live route, QR generator and BarcodeScanner; no vendor authorization claimed",
+  "reused": [
+    "/monitoring/connect",
+    "siteLive.create/preview/claim/revoke",
+    "site_live_links",
+    "BarcodeScanner",
+    "qrcode"
+  ],
+  "new_supporting_components": [
+    "SiteQrIntake",
+    "SiteInvitationQr",
+    "qrDecode",
+    "site-qr classifier"
+  ],
+  "new_routes": 0,
+  "new_database_tables": 0,
+  "new_repositories": 0,
+  "tests": {
+    "typescript": "PASS",
+    "production_build": "PASS before final accessibility-only label",
+    "qr_policy_and_pixel_tests": 25,
+    "legacy_pos_and_invite_contracts": 12,
+    "postgresql_tests": 38,
+    "idempotency_concurrent_requests": 8,
+    "idempotency_effects": 1
+  },
+  "browser": {
+    "result": "PASS",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "page": "Existing SiteLiveLink route",
+    "imageDecode": "Actual generated QR pixels",
+    "cameraDecode": "Actual synthetic Y4M media with BarcodeDetector absent",
+    "cameraStoppedAfterScan": true,
+    "vendorPayloadSent": false,
+    "autoExternalNavigation": false,
+    "creationAttempts": 2,
+    "createdInvitations": 1,
+    "sharedQrRendered": true,
+    "consoleErrors": 0,
+    "realVendorQrUsed": false,
+    "realIPhoneTested": false,
+    "realFactoryCameraConnected": false
+  },
+  "dependency": {
+    "jsqr": "1.4.0",
+    "license": "Apache-2.0"
+  },
+  "provider_integration": "HIK_CONNECT_NOT_IMPLEMENTED",
+  "real_user_qr_uploaded_or_used": false,
+  "factory_footage_processed": false,
+  "external_urls_automatically_opened": false,
+  "notes": [
+    "QR image reads are local only",
+    "Unrecognized and vendor payloads are discarded and never forwarded",
+    "HRB invitation requires explicit navigation and server-side validation",
+    "Concurrent network retries return original token without duplicate rows",
+    "Expired, revoked, changed-payload and key-changed replays fail closed"
+  ],
+  "sources": [
+    "https://github.com/cozmo/jsQR",
+    "https://tpp.hikvision.com/products/HC-Integration"
+  ]
+}

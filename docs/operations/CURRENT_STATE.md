@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 shared QR intake candidate
+
+Existing site-live task extended, not duplicated: native-independent QR camera/image scan and shared QR rendering; strict local input classification; eight concurrent invitation retries return one original grant. 25 QR tests, 12 legacy contracts, 38 PostgreSQL tests and mobile-size browser flow PASS. No new route/table/repository; Hik-Connect authorization remains unavailable. Protected publication pending. See checkpoints/2026-10-12-site-qr.md.
+
 # Latest checkpoint: 2026-10-12 bounded tenant chat execution deployed
 
 Application `990db164f1aab0bec5aaeba76be26fed4142553d` is deployed and verified. Canonical CI and host release gates each passed 1219 tests on 196 files; public bundle/source parity and anonymous denial on the new command APIs PASS. Existing /advisor executes eleven permission-bound native-API commands with inline missing-input cards and durable verified receipts. Real HTTP through the complete appRouter created a synthetic site, warehouse and inventory item in disposable PostgreSQL, with one effect on replay. Synthetic mobile-size browser interaction PASS. Physical factory cameras, actual customer/iPhone acceptance, arbitrary multi-action language and financial posting remain unverified or unsupported. No real customer data was changed. This is a documentation-only deployment receipt. See evidence/TENANT_COMMAND_RELEASE_20261012.json.

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import QRCode from "qrcode";
+import SiteInvitationQr from "@/components/SiteInvitationQr";
+import SiteQrIntake from "@/components/SiteQrIntake";
 import { trpc } from "@/lib/trpc";
 import SiteLiveSession from "@/components/SiteLiveSession";
 import type { SiteSourceKind } from "@shared/site-live";
@@ -22,7 +23,6 @@ export default function SiteLiveLink() {
   const [source, setSource] = useState<SiteSourceKind>("BROWSER_CAMERA"),
     [allowRecording, setRecording] = useState(false);
   const [url, setUrl] = useState(""),
-    [qr, setQr] = useState(""),
     [email, setEmail] = useState(""),
     [phone, setPhone] = useState(""),
     [message, setMessage] = useState("");
@@ -52,14 +52,22 @@ export default function SiteLiveLink() {
     onSuccess: () => list.refetch(),
     onError: e => setMessage(e.message),
   });
+  const request = useRef<{ id: string; payload: string } | null>(null);
+  const inFlight = useRef(false);
+  const [creating, setCreating] = useState(false);
   const make = async () => {
+    if (inFlight.current || url) return;
+    inFlight.current = true;
+    setCreating(true);
     setMessage("");
     try {
+      const payload = { siteId: Number(siteId), name, source, allowRecording };
+      const signature = JSON.stringify(payload);
+      if (!request.current || request.current.payload !== signature)
+        request.current = { id: crypto.randomUUID(), payload: signature };
       const r = await create.mutateAsync({
-        siteId: Number(siteId),
-        name,
-        source,
-        allowRecording,
+        ...payload,
+        requestId: request.current.id,
       });
       const link =
         window.location.origin +
@@ -68,11 +76,15 @@ export default function SiteLiveLink() {
         "#invite=" +
         r.token;
       setUrl(link);
-      setQr(await QRCode.toDataURL(link, { width: 280, margin: 2 }));
+      if (r.deduplicated)
+        setMessage("استُعيدت الدعوة السابقة دون إنشاء اتصال مكرر");
       setView(r.id);
       await list.refetch();
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "تعذر إنشاء الدعوة");
+    } finally {
+      inFlight.current = false;
+      setCreating(false);
     }
   };
   if (publisherToken)
@@ -132,7 +144,15 @@ export default function SiteLiveLink() {
         اختر الموقع والمصدر، ثم افتح الدعوة من الهاتف أو المتصفح باستخدام حساب
         المؤسسة.
       </p>
+      <SiteQrIntake />
+      <a
+        href="#create-live-invite"
+        className="inline-block rounded-xl border p-3"
+      >
+        إنشاء دعوة HRB لبث الهاتف
+      </a>
       <form
+        id="create-live-invite"
         className="grid gap-3 rounded-xl border p-4"
         onSubmit={e => {
           e.preventDefault();
@@ -142,6 +162,7 @@ export default function SiteLiveLink() {
         <label>
           الموقع
           <select
+            aria-label="الموقع"
             required
             value={siteId}
             onChange={e => setSiteId(e.target.value)}
@@ -192,11 +213,36 @@ export default function SiteLiveLink() {
         </label>
         <button
           type="submit"
-          disabled={create.isPending || !siteId}
+          disabled={creating || create.isPending || !siteId || Boolean(url)}
           className="rounded-xl bg-blue-700 p-3 text-white disabled:opacity-50"
         >
-          إنشاء دعوة وQR
+          {url
+            ? "الدعوة جاهزة أدناه"
+            : creating
+              ? "إنشاء الدعوة…"
+              : "إنشاء دعوة وQR"}
         </button>
+        {(url || request.current) && (
+          <button
+            type="button"
+            disabled={creating}
+            className="rounded-xl border p-3"
+            onClick={() => {
+              if (
+                window.confirm(
+                  "إنشاء دعوة مستقلة؟ الدعوة السابقة لا تُلغى تلقائيًا. استخدم إلغاء التفويض لإيقافها."
+                )
+              ) {
+                request.current = null;
+                setUrl("");
+                setView("");
+                setMessage("");
+              }
+            }}
+          >
+            طلب دعوة جديدة بشكل صريح
+          </button>
+        )}
         <p className="text-sm">
           الدعوة تُستخدم مرة واحدة خلال 15 دقيقة. تنتهي جلسة التفويض خلال 8
           ساعات أو عند إيقافها.
@@ -206,12 +252,7 @@ export default function SiteLiveLink() {
       {url && (
         <section className="space-y-3 rounded-xl border p-4">
           <h2 className="font-bold">افتح الدعوة على جهاز المصدر</h2>
-          <img
-            src={qr}
-            alt="QR لفتح دعوة ربط الموقع"
-            width={280}
-            height={280}
-          />
+          <SiteInvitationQr url={url} />
           <div className="flex flex-wrap gap-2">
             <button
               type="button"

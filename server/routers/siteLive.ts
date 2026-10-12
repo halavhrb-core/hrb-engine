@@ -158,19 +158,80 @@ export const siteLiveRouter = router({
           name: z.string().trim().min(2).max(160),
           source: z.enum(["BROWSER_CAMERA", "BROWSER_SCREEN"]),
           allowRecording: z.boolean().default(false),
+          requestId: z.string().uuid().optional(),
         })
         .strict()
     )
     .mutation(async ({ ctx, input }) => {
       admin(ctx.user.role);
       const db = await requireDb();
-      const id = randomUUID(),
-        token = random();
-      await db.transaction(async tx => {
+      const subject = JSON.stringify([
+        "HRB_SITE_INVITE_V1",
+        ctx.tenantId,
+        ctx.user.id,
+        input.requestId,
+      ]);
+      const stable = hash(subject);
+      const id = input.requestId
+        ? `${stable.slice(0, 8)}-${stable.slice(8, 12)}-5${stable.slice(13, 16)}-8${stable.slice(17, 20)}-${stable.slice(20, 32)}`
+        : randomUUID();
+      const signingKey = process.env.JWT_SECRET || "";
+      if (input.requestId && signingKey.length < 32)
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "تعذر تهيئة إعادة المحاولة الآمنة للدعوة",
+        });
+      const token = input.requestId
+        ? createHmac("sha256", signingKey)
+            .update("HRB_SITE_INVITE_TOKEN_V1:" + id)
+            .digest("hex")
+        : random();
+      return db.transaction(async tx => {
+        // Serialize quota and replays across all sites in this tenant. Reuse the original table.
+        await tx.execute(
+          sql`SELECT id FROM tenants WHERE id=${ctx.tenantId} FOR UPDATE`
+        );
         const site = await tx.execute(
-          sql`SELECT id FROM branches WHERE tenant_id=${ctx.tenantId} AND id=${input.siteId} AND is_active=true FOR UPDATE`
+          sql`SELECT id FROM branches WHERE tenant_id=${ctx.tenantId} AND id=${input.siteId} AND is_active=true FOR SHARE`
         );
         if (!site.rows.length) fail();
+        const prior = await tx.execute(
+          sql`SELECT * FROM site_live_links WHERE tenant_id=${ctx.tenantId} AND id=${id} FOR UPDATE`
+        );
+        const row = prior.rows[0] as
+          (Row & { invite_hash: string }) | undefined;
+        if (row) {
+          if (
+            Number(row.created_by) !== ctx.user.id ||
+            Number(row.branch_id) !== input.siteId ||
+            row.name !== input.name ||
+            row.source_kind !== input.source ||
+            row.allow_recording !== input.allowRecording
+          )
+            throw new TRPCError({
+              code: "CONFLICT",
+              message:
+                "تغيرت بيانات طلب الدعوة؛ أنشئ طلبًا جديدًا بدل تعديل الطلب السابق",
+            });
+          const remaining =
+            new Date(row.invite_expires_at).getTime() - Date.now();
+          if (
+            row.status !== "INVITED" ||
+            remaining <= 0 ||
+            row.invite_hash !== hash(token)
+          )
+            throw new TRPCError({
+              code: "CONFLICT",
+              message:
+                "الدعوة السابقة مستخدمة أو منتهية أو أُلغي تفويضها؛ لن تُنشأ دعوة مكررة تلقائيًا",
+            });
+          return {
+            id,
+            token,
+            expiresInMinutes: Math.ceil(remaining / 60000),
+            deduplicated: true,
+          };
+        }
         const n = await tx.execute(
           sql`SELECT count(*)::int AS n FROM site_live_links WHERE tenant_id=${ctx.tenantId} AND ((status='ACTIVE' AND session_expires_at>now()) OR (status='INVITED' AND invite_expires_at>now()))`
         );
@@ -180,7 +241,7 @@ export const siteLiveRouter = router({
             message: "أوقف جلسة سابقة قبل إضافة اتصال جديد",
           });
         await tx.execute(sql`INSERT INTO site_live_links(id,tenant_id,branch_id,name,source_kind,created_by,invite_hash,allow_recording,invite_expires_at,session_expires_at)
-    VALUES(${id},${ctx.tenantId},${input.siteId},${input.name},${input.source},${ctx.user.id},${hash(token)},${input.allowRecording},now()+interval '15 minutes',now()+interval '8 hours')`);
+          VALUES(${id},${ctx.tenantId},${input.siteId},${input.name},${input.source},${ctx.user.id},${hash(token)},${input.allowRecording},now()+interval '15 minutes',now()+interval '8 hours')`);
         await audit(
           tx as unknown as typeof db,
           ctx.tenantId,
@@ -188,8 +249,8 @@ export const siteLiveRouter = router({
           id,
           "SITE_LINK_INVITED"
         );
+        return { id, token, expiresInMinutes: 15, deduplicated: false };
       });
-      return { id, token, expiresInMinutes: 15 };
     }),
   claim: access
     .input(

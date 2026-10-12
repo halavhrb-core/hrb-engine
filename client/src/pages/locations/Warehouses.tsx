@@ -160,7 +160,7 @@ export default function Warehouses() {
             )}
           </section>
           <div className="flex flex-wrap gap-3">
-            <button type="button" onClick={() => navigate("/monitoring/connect")} className="min-h-11 rounded-xl bg-blue-700 px-4 text-white">ربط الموقع الحي</button>
+            <button type="button" onClick={() => navigate("/monitoring/connect")} className="min-h-11 rounded-xl bg-blue-700 px-4 text-white">ربط الموقع الحي وQR</button>
             <button
               type="button"
               onClick={() => navigate("/support?topic=cameras&source=warehouse")}

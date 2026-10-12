@@ -33,7 +33,17 @@
       ],
       "deployed_sha": "4aece70d637d72c9ef5d839cf2d7208ee479871d",
       "verified_at": "2026-10-12T10:53:21.144500+00:00",
-      "canonical_ci_run": 38237822311
+      "canonical_ci_run": 38237822311,
+      "continuations": [
+        {
+          "date": "2026-10-12T12:48:32.345309Z",
+          "scope": "Shared QR intake and duplicate prevention",
+          "status": "TESTED_CANDIDATE_PUBLICATION_PENDING",
+          "evidence": "docs/operations/evidence/SITE_QR_20261012.json",
+          "reused_existing_route": true,
+          "vendor_authorization": "NOT_IMPLEMENTED"
+        }
+      ]
     },
     {
       "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",

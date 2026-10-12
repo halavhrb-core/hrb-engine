@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import QRCode from "qrcode";
+import SiteInvitationQr from "./SiteInvitationQr";
 import { trpc } from "@/lib/trpc";
 import SiteLiveSession from "./SiteLiveSession";
 import {
@@ -11,24 +11,11 @@ import {
 } from "@shared/tenant-commands";
 
 export function TenantCommandReceipt({ receipt }: { receipt: CommandReceipt }) {
-  const [qr, setQr] = useState("");
   const [view, setView] = useState(false);
   const [notice, setNotice] = useState("");
   const invite = receipt.invitePath
     ? window.location.origin + receipt.invitePath
     : "";
-  useEffect(() => {
-    let mounted = true;
-    if (invite)
-      void QRCode.toDataURL(invite, { width: 220, margin: 2 })
-        .then(value => {
-          if (mounted) setQr(value);
-        })
-        .catch(() => {});
-    return () => {
-      mounted = false;
-    };
-  }, [invite]);
   const labels: Record<CommandReceipt["status"], string> = {
     EXECUTED: "نُفذت وتحقق الحفظ",
     READ_ONLY: "قراءة فعلية دون تعديل",
@@ -84,7 +71,7 @@ export function TenantCommandReceipt({ receipt }: { receipt: CommandReceipt }) {
       )}
       {invite && (
         <div className="space-y-2">
-          {qr && <img src={qr} alt="دعوة بث الموقع" width={220} height={220} />}
+          <SiteInvitationQr url={invite} width={220} />
           <a
             href={invite}
             target="_blank"

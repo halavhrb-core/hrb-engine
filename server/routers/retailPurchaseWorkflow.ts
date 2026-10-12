@@ -130,12 +130,33 @@ export const retailPurchaseWorkflowRouter = router({
         WHERE p.tenant_id=${ctx.tenantId} AND p.request_id=${input.requestId} LIMIT 1
       `);
       const request = requestResult.rows[0] as { branch_id?: number; warehouse_id?: number | null; status?: string; requested_by?: number; request_number?: string; authorization_state?: string; amount_limit?: string | null } | undefined;
-      if (!request?.branch_id || request.status !== "APPROVED" || request.authorization_state !== "APPROVED") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
+      if (!request?.branch_id || !["APPROVED", "PARTIALLY_RECEIVED"].includes(request.status ?? "") || request.authorization_state !== "APPROVED") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
       const receivedAmount = input.lines.reduce((sum, line) => sum + line.quantity * line.actualUnitCost, 0);
       if (request.amount_limit === null || receivedAmount > Number(request.amount_limit)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_EXCEEDS_OWNER_LIMIT" });
       await requireScope(ctx, "RECEIVE_PURCHASE", { branchId: request.branch_id, warehouseId: request.warehouse_id ?? undefined, requestedAmount: receivedAmount }, ["CASHIER_BUYER"]);
       const receiptId = randomUUID(); const receiptNo = receiptNumber();
       await db.transaction(async (tx: any) => {
+        // Serialize every receipt for a purchase request before reading existing
+        // totals. A second partial delivery must be possible, but never exceed
+        // the owner's cumulative money limit or the requested line quantities.
+        const lockedPurchase = await tx.execute(sql`
+          SELECT status FROM retail_purchase_requests
+          WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}
+          FOR UPDATE
+        `);
+        const currentStatus = (lockedPurchase.rows[0] as { status?: string } | undefined)?.status;
+        if (!["APPROVED", "PARTIALLY_RECEIVED"].includes(currentStatus ?? "")) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
+        }
+        const previousReceipts = await tx.execute(sql`
+          SELECT coalesce(sum(received_amount),0)::numeric AS total
+          FROM retail_goods_receipts
+          WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}
+        `);
+        const previouslyReceived = Number((previousReceipts.rows[0] as { total?: string } | undefined)?.total ?? 0);
+        if (previouslyReceived + receivedAmount > Number(request.amount_limit)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_EXCEEDS_OWNER_LIMIT" });
+        }
         const expectedLines = await tx.execute(sql`
           SELECT line_id,item_id,requested_quantity,received_quantity,expected_unit_cost
           FROM retail_purchase_request_lines WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId} FOR UPDATE

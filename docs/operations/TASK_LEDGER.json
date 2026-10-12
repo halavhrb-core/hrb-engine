@@ -1,11 +1,11 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T10:38:58.206212+00:00",
+  "updated_at": "2026-10-12T10:54:09.525394+00:00",
   "tasks": [
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",
       "idempotency_key": "hrb-site-live-link-20261012",
-      "status": "NATIVE_AND_TURN_BROWSER_PASS_RELEASE_PENDING",
+      "status": "DEPLOYED_BROWSER_LINK_VERIFIED_FACTORY_CCTV_NOT_VERIFIED",
       "objective": "Provider-neutral site linking infrastructure with scoped mobile invitations and truthful source capabilities",
       "completed_steps": [
         "Built hashed one-time tenant invitations and revoke/expiry boundaries",
@@ -15,18 +15,25 @@
         "Actual native browser video and nonempty recording through forced UDP and TCP TURN relay PASS",
         "Revocation closes both clients; stalled authorization fails closed within client lease; no factory footage used",
         "Configured private session-scoped relay authentication; corrected overbroad address denial; preserved private-peer blocks",
-        "Preserved dirty development checkout and existing candidate work in private backups"
+        "Preserved dirty development checkout and existing candidate work in private backups",
+        "Kept one-time invite out of login URLs; six focused tests PASS",
+        "Canonical CI and host release gates each passed 1167 tests on 194 files without skips",
+        "Guarded production release, public asset SHA parity, relay environment and anonymous API denial verified"
       ],
       "remaining_steps": [
-        "Fresh canonical full regression, build and guarded production deployment",
-        "Physical iPhone and separate-access-network acceptance",
-        "Vendor-specific authorization/control/playback and live AI analysis; provider licensing review",
-        "Automatic email/SMS delivery requires configured sender; current links open sender applications"
+        "Physical iPhone and separate access-network acceptance",
+        "Vendor camera authorization and actual factory DVR connection",
+        "Historical DVR playback and live AI video analysis",
+        "Automatic email/SMS delivery; current links open sender applications"
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-12-site-live-link.md",
-        "docs/operations/evidence/SITE_LIVE_RELAY_20261012.json"
-      ]
+        "docs/operations/evidence/SITE_LIVE_RELAY_20261012.json",
+        "docs/operations/evidence/SITE_LIVE_RELEASE_20261012.json"
+      ],
+      "deployed_sha": "4aece70d637d72c9ef5d839cf2d7208ee479871d",
+      "verified_at": "2026-10-12T10:53:21.144500+00:00",
+      "canonical_ci_run": 38237822311
     },
     {
       "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",

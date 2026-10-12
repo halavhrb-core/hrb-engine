@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 site live link deployed and verified
+
+Application release `4aece70d637d72c9ef5d839cf2d7208ee479871d` passed 1167 PostgreSQL-backed tests on 194 files in both canonical CI and the host release gates. Production services, public asset/source parity, authenticated relay environment and anonymous RPC denial are verified. Actual synthetic browser media through UDP/TCP TURN and revoke/lease shutdown were tested separately. Physical iPhone, factory CCTV/vendor playback, automatic message delivery and live AI remain unverified. This is a documentation-only receipt, not a new application release. See evidence/SITE_LIVE_RELEASE_20261012.json and SITE_LIVE_RELAY_20261012.json.
+
 # Latest checkpoint: 2026-10-12 site live relay verified; release pending
 
 TypeScript and 12 isolated PostgreSQL authorization/TURN tests PASS. Actual native-browser synthetic video and recording through forced UDP and TCP TURN PASS; revocation and stalled-authorization lease stop both clients. Fixed overbroad IPv6 denial that rejected public IPv4. Existing development modifications privately preserved. Fresh full regression/production publication pending; physical iPhone, factory CCTV/vendor playback and live AI are unverified. See evidence/SITE_LIVE_RELAY_20261012.json.

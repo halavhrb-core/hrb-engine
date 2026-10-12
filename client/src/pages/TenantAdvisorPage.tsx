@@ -1,3 +1,5 @@
+import TenantCommandCard, { TenantCommandReceipt } from "@/components/TenantCommandCard";
+import { TENANT_COMMANDS, type CommandPlan, type CommandReceipt, type TenantCommandReply } from "@shared/tenant-commands";
 import BusinessRoomReport from "@/components/BusinessRoomReport";
 import { FormEvent, useMemo, useState } from "react";
 import {
@@ -22,6 +24,8 @@ import VoiceRecorder from "@/components/VoiceRecorder";
 type Message = {
   role: "user" | "assistant";
   content: string;
+  command?: CommandPlan;
+  receipt?: CommandReceipt;
 };
 
 const priorityClasses: Record<string, string> = {
@@ -50,7 +54,12 @@ export default function TenantAdvisorPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const canUseExternalAi = status.data?.ai.canUseAdvisor === true;
-  const canChat = true;
+  const commandOptions = trpc.tenantAdvisor.commandOptions.useQuery(undefined,{enabled:status.data?.admission.allowed===true,retry:1});
+  const commandHistory = trpc.tenantAdvisor.commandHistory.useQuery(undefined,{enabled:status.data?.admission.allowed===true,retry:1});
+  function acceptCommandResult(result:TenantCommandReply){
+    setMessages(current=>[...current,{role:"assistant",content:result.response,command:result.command,receipt:result.receipt}]);
+    void commandHistory.refetch();void commandOptions.refetch();void status.refetch();
+  }
   const tenantName = status.data?.tenant.name ?? "مؤسستك";
   const topGuidance = status.data?.guidance ?? [];
 
@@ -71,8 +80,8 @@ export default function TenantAdvisorPage() {
         label: "وكيل HRB",
         ready: true,
         detail: status.data.ai.canUseAdvisor
-          ? "جاهز لتنفيذ التوجيهات المدعومة"
-          : "جاهز داخل خدمات HRB المتاحة للحساب",
+          ? "استشارة وأوامر محددة حسب الصلاحيات"
+          : "أوامر داخلية محددة حسب الصلاحيات",
       },
     ];
   }, [status.data]);
@@ -88,12 +97,14 @@ export default function TenantAdvisorPage() {
     setDraft("");
 
     try {
-      const result = await ask.mutateAsync({ message, history });
+      const result:TenantCommandReply = await ask.mutateAsync({ message, history, requestId:crypto.randomUUID() });
       setMessages((current) => [
         ...current,
-        { role: "assistant", content: result.response },
+        { role: "assistant", content: result.response, command:result.command,receipt:result.receipt },
       ]);
       void status.refetch();
+      void commandHistory.refetch();
+      void commandOptions.refetch();
     } catch (error) {
       setNotice(messageFromError(error));
     }
@@ -223,7 +234,7 @@ export default function TenantAdvisorPage() {
                   <Bot className="h-6 w-6 text-blue-700" />
                 </div>
                 <div>
-                  <h2 className="font-black text-slate-950">مستشار {tenantName}</h2>
+                  <h2 className="font-black text-slate-950">وكيل تنفيذ {tenantName}</h2>
                   <p className="mt-1 text-xs leading-5 text-slate-600">
                     أسئلة تشغيلية فقط. لا يطلب كلمات مرور أو رموز تحقق أو مفاتيح سرية.
                   </p>
@@ -246,25 +257,29 @@ export default function TenantAdvisorPage() {
                 messages.map((message, index) => (
                   <div
                     key={`${message.role}-${index}`}
-                    className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-7 ${
+                    className={`w-full rounded-2xl px-4 py-3 text-sm leading-7 ${
                       message.role === "user"
                         ? "mr-auto bg-blue-600 text-white"
                         : "ml-auto border border-slate-200 bg-slate-50 text-slate-800"
                     }`}
                   >
-                    {message.content}
+                    <div className="whitespace-pre-wrap">{message.receipt?null:message.content}</div>
+                    {message.command&&<TenantCommandCard plan={message.command} onResult={acceptCommandResult}/>}
+                    {message.receipt&&<TenantCommandReceipt receipt={message.receipt}/>}
                   </div>
                 ))
               )}
               {ask.isPending ? (
                 <div className="ml-auto inline-flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600">
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  يجري إعداد توجيه تشغيلي…
+                  معالجة الطلب والتحقق من نتيجته…
                 </div>
               ) : null}
             </div>
 
             <div className="border-t border-slate-200 p-4">
+              <div className="mb-3 flex flex-wrap gap-2" aria-label="أوامر التنفيذ المتاحة">{TENANT_COMMANDS.filter(command=>commandOptions.data?.available.includes(command.id)).map(command=><button key={command.id} type="button" disabled={ask.isPending} className="rounded-lg border px-3 py-2 text-xs" onClick={()=>setDraft(command.label)}>{command.label}</button>)}</div>
+              {commandHistory.data&&commandHistory.data.length>0&&<details className="mb-3 rounded-xl border p-3"><summary>آخر عملياتك المحفوظة ({commandHistory.data.length})</summary><div className="max-h-96 overflow-y-auto">{commandHistory.data.map(receipt=><TenantCommandReceipt key={receipt.actionId} receipt={receipt}/>)}</div></details>}
               {!canUseExternalAi ? (
                 <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
                   المستشار يعمل الآن بالوضع الداخلي من بيانات HRB. التحليل الخارجي المتقدم يبقى مقفلاً حتى اكتمال بوابة البيانات والموافقة.
@@ -301,7 +316,7 @@ export default function TenantAdvisorPage() {
                   rows={2}
                   maxLength={1800}
                   disabled={ask.isPending}
-                  placeholder="اكتب سؤالك التشغيلي…"
+                  placeholder="اكتب طلبًا: أضف صنف، أنشئ مستودع، اربط بث الهاتف…"
                   className="min-h-12 flex-1 resize-none rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-blue-500 disabled:bg-slate-100"
                 />
                 <button

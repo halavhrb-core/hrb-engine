@@ -31,6 +31,7 @@ const historyMessage = z.object({
 const askSchema = z.object({
   message: z.string().trim().min(1).max(1800),
   history: z.array(historyMessage).max(8).default([]),
+  requestId: z.string().uuid().optional(),
 });
 
 type GuidanceItem = {
@@ -353,6 +354,10 @@ function buildGuidance(input: {
 }
 
 export const tenantAdvisorRouter = router({
+  commandOptions: tenantProcedure.query(async ({ctx}) => (await import("../services/tenantCommandExecution")).tenantCommandOptions(ctx)),
+  commandHistory: tenantProcedure.query(async ({ctx}) => (await import("../services/tenantCommandExecution")).recentTenantCommands(ctx)),
+  executeCommand: tenantProcedure.input(z.object({commandId:z.string().min(3).max(64),values:z.record(z.string().max(64),z.string().max(500)),requestId:z.string().uuid(),consent:z.literal(true)}).strict())
+    .mutation(async ({ctx,input}) => (await import("../services/tenantCommandExecution")).executeTenantCommand(ctx,input)),
   dailyReport: admittedEnterpriseProcedure("dashboard", "dashboard").query(({ ctx }) =>
     businessRoomReport(ctx.enterpriseAccess, date => accountingBaselineRouter.createCaller(ctx).incomeStatement({ dateFrom: date, dateTo: date }))),
 
@@ -449,6 +454,9 @@ export const tenantAdvisorRouter = router({
   ask: tenantProcedure
     .input(askSchema)
     .mutation(async ({ ctx, input }) => {
+      const { handleTenantCommand } = await import("../services/tenantCommandExecution");
+      const commandResult = await handleTenantCommand(ctx,input);
+      if(commandResult) return commandResult;
       const readinessContext = await tenantContext(ctx.tenantId);
       const [admission, consent] = await Promise.all([
         evaluateLegalDataAdmission(ctx.tenantId),

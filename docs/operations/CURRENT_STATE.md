@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 tenant chat execution candidate
+
+Existing /advisor now dispatches eleven bounded commands through native APIs with inline missing-input cards, durable per-request replay protection and audit/readback receipts. TypeScript/build, 18 real disposable PostgreSQL tests, 33 parser tests, 7 advisor tests and synthetic Chromium chat interaction PASS. Fresh canonical CI and production release pending. Physical factory camera, arbitrary-language execution and real-client acceptance remain unverified. See checkpoints/2026-10-12-tenant-commands.md.
+
 # Latest checkpoint: 2026-10-12 site live link deployed and verified
 
 Application release `4aece70d637d72c9ef5d839cf2d7208ee479871d` passed 1167 PostgreSQL-backed tests on 194 files in both canonical CI and the host release gates. Production services, public asset/source parity, authenticated relay environment and anonymous RPC denial are verified. Actual synthetic browser media through UDP/TCP TURN and revoke/lease shutdown were tested separately. Physical iPhone, factory CCTV/vendor playback, automatic message delivery and live AI remain unverified. This is a documentation-only receipt, not a new application release. See evidence/SITE_LIVE_RELEASE_20261012.json and SITE_LIVE_RELAY_20261012.json.

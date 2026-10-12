@@ -1,0 +1,11 @@
+# Tenant chat execution - 2026-10-12
+
+The owner requests actual tenant task execution through HRB chat instead of navigation-only advice. Existing /advisor and tenantAdvisor router are reused; no parallel repository, database, identity, service activation or provider credential is added.
+
+Eleven fixed commands: inventory list/create, warehouse create, site create, device register, camera inventory inspection, browser live invitation, smart-capture start/status, trial balance and income statement. Explicit complete commands execute directly with a per-request ID. Missing inputs are collected in an inline card; no quantity, price, VAT rate, site identity or area is invented. The card's Execute button authorizes exactly the visible operation. Arbitrary free text remains advisory, not automatic dispatch.
+
+Each command uses the native guarded API. Admission, tenant-derived scope, module access and administrator-only writes are rechecked. Durable claim uses the existing ai_business_service_actions ledger before any effect. Same-request replay cannot duplicate a write; changed payload conflicts. Uncertain post-write/receipt failure remains UNVERIFIED, not retried. Existing audit receives verified receipts. Device registration never claims connectivity. Capture and live invitations remain WAITING_USER for physical media/device consent. Invitation secrets are transient and absent from persisted receipts.
+
+Tests: 18 real PostgreSQL tests with synthetic tenants, 33 parser/validation tests, 7 existing advisor tests, TypeScript and build PASS. Chromium synthetic transport rendered the full chat page at 390x844, completed the inline form and recovered a lost response with the same request ID (two requests, one effect, receipt shown, zero page errors). Native PostgreSQL tests independently verify actual API persistence, cross-tenant rejection, permissions, missing consent/admission, disabled monitoring, ledger replay, interrupted receipt, camera/capture truthfulness and accounting read-only behavior. These do not constitute real-client/physical-device acceptance.
+
+Fresh canonical regression and production deployment are pending in this candidate checkpoint. No actual customer stock or finance was changed. Camera vendor adapters, arbitrary-agent tool planning, posted journals/payments, voice and real iPhone acceptance are not claimed complete.

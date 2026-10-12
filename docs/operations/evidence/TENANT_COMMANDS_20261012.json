@@ -1,0 +1,53 @@
+{
+  "verified_at": "2026-10-12T11:45:39.500275Z",
+  "phase": "CANDIDATE_TESTED_NOT_DEPLOYED",
+  "base_sha": "afe5bafec7cf417580b64571309ed271ca4d1842",
+  "typecheck": "PASS",
+  "build": "PASS",
+  "native_postgresql_tests": 18,
+  "command_parser_tests": 33,
+  "advisor_regression_tests": 7,
+  "browser": {
+    "result": "PASS",
+    "browser": "Chromium synthetic transport",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "completeChatPageRendered": true,
+    "inlineFieldsSubmitted": true,
+    "receiptDisplayed": true,
+    "networkRetryReusedRequestId": true,
+    "attempts": 2,
+    "sideEffects": 1,
+    "consoleErrors": 0,
+    "realTenantTested": false,
+    "realIPhoneTested": false
+  },
+  "implementation": {
+    "entry": "/advisor",
+    "command_count": 11,
+    "new_database": false,
+    "new_schema": false,
+    "external_ai_required": false,
+    "native_apis_reused": true,
+    "ledger": "ai_business_service_actions",
+    "audit": "business_onboarding_audit_log",
+    "write_scope": "authenticated tenant administrator only",
+    "request_deduplication": "tenant and user bound durable claim before effects",
+    "uncertain_effect": "UNVERIFIED without automatic retry",
+    "raw_invitation_in_ledger": false
+  },
+  "not_verified": [
+    "Actual customer account or iPhone",
+    "Physical factory cameras or vendor authorization",
+    "Voice transcription",
+    "Arbitrary free-form multi-action execution"
+  ],
+  "not_implemented": [
+    "Automatic payments or posted accounting entries",
+    "Vendor authorization bypass",
+    "Unattended camera permission",
+    "Support-operator impersonation"
+  ]
+}

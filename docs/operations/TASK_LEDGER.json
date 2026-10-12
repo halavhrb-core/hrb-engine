@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T10:54:09.525394+00:00",
+  "updated_at": "2026-10-12T11:45:39.500275Z",
   "tasks": [
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",
@@ -3071,6 +3071,29 @@
         "docs/operations/checkpoints/2026-10-10-coordinator-continuation.md",
         "docs/operations/evidence/COORDINATOR_CONTINUATION_20261010.json"
       ]
+    },
+    {
+      "task_id": "HRB-TENANT-COMMAND-EXECUTION-20261012",
+      "idempotency_key": "hrb-tenant-command-execution-20261012",
+      "status": "CANDIDATE_NATIVE_AND_BROWSER_TESTED",
+      "objective": "Execute tenant tasks from the existing chat using permission-bound native APIs and verified receipts",
+      "completed_steps": [
+        "11 bounded native-API command adapters",
+        "Inline data completion and persistent result history",
+        "Tenant and requester scoped durable claims; lost-response and post-write failure tested",
+        "18 disposable PostgreSQL, 33 parser, 7 advisor tests and synthetic browser chat PASS",
+        "TypeScript and production build PASS"
+      ],
+      "remaining_steps": [
+        "Fresh canonical CI and safe production release",
+        "Actual signed-in tenant and iPhone acceptance",
+        "Vendor-camera authorization and arbitrary-language multi-action planning"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-12-tenant-commands.md",
+        "docs/operations/evidence/TENANT_COMMANDS_20261012.json"
+      ],
+      "real_customer_writes": 0
     }
   ]
 }

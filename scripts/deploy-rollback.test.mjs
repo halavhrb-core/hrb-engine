@@ -31,3 +31,10 @@ for (const switched of [0, 1]) {
     assert.match(services, /restart hrb-frontend/);
   });
 }
+
+test("SSH fallback preserves the existing engineer checkout", () => {
+  const workflow = readFileSync(new URL("../.github/workflows/hrb-deploy-ssh-fallback.yml", import.meta.url), "utf8");
+  assert.doesNotMatch(workflow, /git (?:reset --hard|checkout)/);
+  assert.match(workflow, /git show "\$EXPECTED_SHA:scripts\/deploy-from-ssh\.sh"/);
+  assert.match(workflow, /git rev-parse origin\/hrb-phase3-orchestration/);
+});

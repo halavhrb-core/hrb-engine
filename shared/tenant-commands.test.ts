@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, it, expect } from "vitest";
 import {
   TENANT_COMMANDS,
@@ -8,6 +9,10 @@ import {
   normalizeCommandText,
 } from "./tenant-commands";
 describe("bounded tenant command parsing", () => {
+  it("never serializes receipt grants into chat history",()=>{
+    const source=readFileSync(new URL("../client/src/pages/TenantAdvisorPage.tsx",import.meta.url),"utf8");
+    expect(source).toContain("messages.slice(-8).map(({role,content}) => ({role,content}))");
+  });
   it.each(TENANT_COMMANDS)("recognizes $id explicitly", command =>
     expect(parseTenantCommand(command.label)?.command.id).toBe(command.id)
   );

@@ -172,9 +172,9 @@ export async function executeTenantCommand(
 }
 export async function handleTenantCommand(
   ctx: TrpcContext,
-  input: { message: string; requestId?: string }
+  input: { message: string; requestId?: string; history?: Array<{content:string}> }
 ): Promise<TenantCommandReply | null> {
-  if (containsCommandSecret(input.message))
+  if (containsCommandSecret(input.message) || input.history?.some(item => containsCommandSecret(item.content)))
     return {
       status: "BLOCKED",
       response:

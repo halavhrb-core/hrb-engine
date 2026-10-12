@@ -92,7 +92,7 @@ export default function TenantAdvisorPage() {
     if (!message || ask.isPending) return;
 
     setNotice(null);
-    const history = messages.slice(-8);
+    const history = messages.slice(-8).map(({role,content}) => ({role,content}));
     setMessages((current) => [...current, { role: "user", content: message }]);
     setDraft("");
 

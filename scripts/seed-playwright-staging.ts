@@ -48,7 +48,7 @@ for (const account of Object.values(accounts)) {
       ${`Playwright ${account.tenantId}`},
       'starter',
       true,
-      '{"enterprise":{"enabledModules":["inventory","retail","integrations","settings"]}}'::jsonb
+      ${JSON.stringify({enterprise:{enabledModules:account.tenantId===accounts.tenantB.tenantId?["inventory","retail","integrations","settings","accounting","crm","monitoring","logistics"]:["inventory","retail","integrations","settings"]}})}::jsonb
     )
   `);
   await db.execute(sql`

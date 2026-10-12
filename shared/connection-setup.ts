@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 export const CONNECTION_METADATA_PATHS = [
+  "integrations.serviceCenter",
+  "integrations.selectServicePath",
   "integrations.connectionCenter",
   "integrations.beginConnection",
   "integrations.saveSetup",

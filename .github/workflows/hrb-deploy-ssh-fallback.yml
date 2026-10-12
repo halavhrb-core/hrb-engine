@@ -3,6 +3,9 @@ name: HRB Canonical Deploy via SSH
 # Emergency/secondary canonical trigger when n8n execution quota is unavailable.
 # Uses the same repository-owned deploy-canonical-safe.sh; it is not a second deploy implementation.
 on:
+  push:
+    branches: [hrb-phase3-orchestration]
+    paths: ["docs/operations/release-requests/20261012-dual-path.json"]
   workflow_dispatch:
     inputs:
       expected_sha:
@@ -12,13 +15,20 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: hrb-production-deploy
   cancel-in-progress: false
 
 jobs:
+  browser-acceptance:
+    if: github.event_name == 'push'
+    uses: ./.github/workflows/hrb-playwright-acceptance.yml
+
   deploy:
+    needs: [browser-acceptance]
+    if: always() && (github.event_name == 'workflow_dispatch' || needs.browser-acceptance.result == 'success')
     runs-on: ubuntu-latest
     environment: production
     timeout-minutes: 45
@@ -26,15 +36,43 @@ jobs:
       - name: Validate requested SHA
         shell: bash
         env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
         run: |
           set -Eeuo pipefail
           [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'INVALID_EXPECTED_SHA'; exit 64; }
 
+      - name: Require successful canonical and security checks for this exact commit
+        if: github.event_name == 'push'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const required = [
+              '.github/workflows/hrb-canonical-ci.yml',
+              '.github/workflows/hrb-security-tenant-ci.yml',
+              '.github/workflows/security-ci.yml',
+              '.github/workflows/hrb-brand-identity-cleanup.yml'
+            ];
+            for (let attempt = 0; attempt < 120; attempt++) {
+              const response = await github.rest.actions.listWorkflowRunsForRepo({
+                owner: context.repo.owner, repo: context.repo.repo,
+                head_sha: context.sha, event: 'push', per_page: 100
+              });
+              const runs = response.data.workflow_runs;
+              const latest = required.map(path => runs.find(run => run.path.split('@')[0] === path));
+              const failed = latest.find(run => run && run.status === 'completed' && run.conclusion !== 'success');
+              if (failed) throw new Error('Canonical gate failed: ' + failed.name + ' / ' + failed.conclusion);
+              if (latest.every(run => run && run.status === 'completed' && run.conclusion === 'success')) {
+                core.info('EXACT_SHA_CANONICAL_SECURITY_GATES=PASS');
+                return;
+              }
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            throw new Error('Canonical checks did not complete; production deployment remains blocked');
+
       - name: Deploy canonical SHA on HRB705
         uses: appleboy/ssh-action@v1.2.0
         env:
-          EXPECTED_SHA: ${{ inputs.expected_sha }}
+          EXPECTED_SHA: ${{ inputs.expected_sha || github.sha }}
         with:
           host: ${{ secrets.HRB705_SSH_HOST }}
           username: ${{ secrets.HRB705_SSH_USER }}

@@ -1,0 +1,42 @@
+{
+  "recorded_at": "2026-10-12T21:49:07.610Z",
+  "timezone": "Asia/Riyadh",
+  "base_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+  "scope": [
+    "accounting",
+    "commerce",
+    "communications",
+    "vision",
+    "fleet"
+  ],
+  "pre_ci_validation": {
+    "typecheck": "PASS",
+    "focused_tests": 26,
+    "files": 4,
+    "postgresql_fabric_tests": 9,
+    "postgresql_existing_connection_tests": 3,
+    "mapper_tests": 8,
+    "ui_tests": 6,
+    "concurrent_retries": 8,
+    "audit_entries": 1,
+    "fixture": "schema-only disposable PostgreSQL"
+  },
+  "final_candidate_validation": "PENDING_FRESH_CI_AFTER_METADATA_DISCOVERY_UX_ADDITIONS",
+  "host_browser_result": "UNVERIFIED_DESKTOP_COMMANDER_TIMEOUT",
+  "host_browser_runner_started": true,
+  "production_deployment": "PENDING_EXACT_SHA_GATES",
+  "live_provider_operations": 0,
+  "real_customer_data_writes": 0,
+  "limits": [
+    "Five strict reference mapping contracts, not five complete vendor adapters",
+    "No complete unified messaging inbox",
+    "No per-tenant external OAuth/synchronization/delivery acceptance",
+    "Physical site survey/iPhone/DVR/GPS/Edge acceptance unverified",
+    "Google Maps deferred"
+  ],
+  "source_preservation": {
+    "engineer_branch": "ops/live-saas-20261001-1419",
+    "before_diff_sha256": "c821085662b64e796f227d62558d42a10ee6b218ad830d6d9083fbd256d9e720",
+    "after": "PENDING_HOST_RECEIPT"
+  }
+}

@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-13 dual-path fabric candidate
+
+Five business services now have existing/native and nested hybrid selection with tenant-scoped durable choices, immutable idempotency and strict canonical reference mappings. Host pre-CI TypeScript and 26 focused tests PASS, including 12 actual PostgreSQL cases. Final metadata-discovery/UX additions require fresh CI. Host browser result remains unverified after Desktop Commander timeout. The existing SSH fallback can run this task's exact-SHA release only after reusable browser acceptance and all required canonical/security gates pass. Physical survey/iPhone/DVR/GPS, actual provider operations and unified inbox remain unverified/unfinished; Google Maps is deferred. See checkpoints/2026-10-13-dual-path-fabric.md.
+
 # Latest checkpoint: 2026-10-12 social connection acceptance candidate
 Existing provider setup now stays inside HRB; provider opening is separate and Snapchat is included for owner/tenants. 31 focused tests, TypeScript/build and 10 actual disposable PostgreSQL tests PASS. 27/27 browser tests PASS on Chromium/Firefox/WebKit; production publication pending. Automatic provider authorization, message delivery, store synchronization and social publication remain unverified/unfinished. See checkpoints/2026-10-12-social-acceptance.md.
 

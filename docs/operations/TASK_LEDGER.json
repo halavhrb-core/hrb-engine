@@ -1,7 +1,35 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T15:51:25.990Z",
+  "updated_at": "2026-10-12T21:49:07.610Z",
   "tasks": [
+    {
+      "task_id": "HRB-DUAL-PATH-FABRIC-20261012",
+      "idempotency_key": "hrb-dual-path-fabric-20261012",
+      "objective": "Shared dual-path execution metadata and canonical reference contract for five services",
+      "status": "SOURCE_IMPLEMENTED_FOCUSED_PASS_FINAL_CI_RELEASE_PENDING",
+      "updated_at": "2026-10-12T21:49:07.610Z",
+      "base_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+      "completed_steps": [
+        "Five tenant business-service entry points with existing/native and nested hybrid choices",
+        "Atomic persisted path choices with revision and immutable idempotency receipts",
+        "26 pre-CI focused tests, including 12 actual PostgreSQL cases, PASS",
+        "Five vendor-independent canonical reference mapper contracts",
+        "Preserved existing provider credentials/business stores and module/admission boundaries"
+      ],
+      "remaining_steps": [
+        "Final full and browser CI after metadata discovery/UX additions",
+        "Guarded publication and exact live release receipt",
+        "Actual provider-specific adapters/OAuth/synchronization/delivery and unified inbox",
+        "Measured physical site survey/iPhone/DVR/GPS/Edge acceptance"
+      ],
+      "evidence_links": [
+        "docs/architecture/DUAL_PATH_INTEGRATION_FABRIC.md",
+        "docs/operations/checkpoints/2026-10-13-dual-path-fabric.md",
+        "docs/operations/evidence/DUAL_PATH_FABRIC_20261013.json"
+      ],
+      "real_data_writes": 0,
+      "provider_operations": 0
+    },
     {
       "task_id": "HRB-PLAYWRIGHT-ACCEPTANCE-20261012",
       "idempotency_key": "hrb-playwright-acceptance-20261012",

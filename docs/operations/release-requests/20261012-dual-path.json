@@ -1,0 +1,19 @@
+{
+  "task_id": "HRB-DUAL-PATH-FABRIC-20261012",
+  "requested_at": "2026-10-12T21:49:07.610Z",
+  "target": "HRB705",
+  "url": "https://hrb.it.com",
+  "branch": "hrb-phase3-orchestration",
+  "authorization": "Owner implementation request and existing standing verified-release authorization",
+  "required_gates": [
+    "disposable_browser_acceptance",
+    "canonical_ci",
+    "tenant_security",
+    "python_security",
+    "brand",
+    "host_safe_release",
+    "exact_deployed_sha"
+  ],
+  "provider_operations": false,
+  "real_data_admission": false
+}

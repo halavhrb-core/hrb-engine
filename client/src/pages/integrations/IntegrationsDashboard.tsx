@@ -1,3 +1,5 @@
+import ServicePathChooser from "@/components/ServicePathChooser";
+import { getFabricService, serviceForProvider } from "@shared/integration-fabric";
 import { Link, useSearchParams } from "react-router-dom";
 import { integrationShortcuts } from "@shared/integration-shortcuts";
 import { SOCIAL_SERVICE_URLS } from "@shared/social-service-urls";
@@ -100,6 +102,7 @@ export default function IntegrationsDashboard({
     retry: 1,
     enabled: !catalogOnly,
   });
+  const fabricQuery = trpc.integrations.serviceCenter.useQuery(undefined, { enabled: !catalogOnly, retry: 1 });
   const beginConnection = trpc.integrations.beginConnection.useMutation();
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -137,6 +140,7 @@ export default function IntegrationsDashboard({
     const refreshWhenReturning = () => {
       if (!catalogOnly) {
         centerQuery.refetch();
+        fabricQuery.refetch();
         microsoftLoginQuery.refetch();
       }
     };
@@ -149,7 +153,11 @@ export default function IntegrationsDashboard({
     [];
   const connectorId = searchParams.get("connector");
   const selected = catalog.find((entry) => entry.id === connectorId) ?? null;
+  const serviceId = searchParams.get("service") ?? serviceForProvider(connectorId)?.id ?? null;
+  const selectedService = serviceId ? getFabricService(serviceId) : undefined;
+  const supporting = searchParams.get("supporting") === "1";
   const visibleCatalog = catalog.filter((entry) =>
+    (catalogOnly || (selectedService ? selectedService.providerIds.includes(entry.id) : connectorId ? entry.id === connectorId : supporting ? !serviceForProvider(entry.id) : false)) &&
     `${entry.nameAr} ${entry.id} ${entry.descriptionAr}`
       .toLowerCase()
       .includes(search.trim().toLowerCase()),
@@ -193,7 +201,7 @@ export default function IntegrationsDashboard({
     );
   };
 
-  if (catalogOnly ? globalCatalog.isLoading : centerQuery.isLoading) {
+  if (catalogOnly ? globalCatalog.isLoading : centerQuery.isLoading || fabricQuery.isLoading) {
     return (
       <div className="flex min-h-[40vh] items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
@@ -203,7 +211,7 @@ export default function IntegrationsDashboard({
   if (
     catalogOnly
       ? globalCatalog.isError || !globalCatalog.data
-      : centerQuery.isError || !centerQuery.data
+      : centerQuery.isError || !centerQuery.data || fabricQuery.isError || !fabricQuery.data
   ) {
     return (
       <div className="p-6" dir="rtl">
@@ -212,7 +220,7 @@ export default function IntegrationsDashboard({
           <button
             type="button"
             onClick={() =>
-              catalogOnly ? globalCatalog.refetch() : centerQuery.refetch()
+              catalogOnly ? globalCatalog.refetch() : Promise.all([centerQuery.refetch(), fabricQuery.refetch()])
             }
             className="mx-auto mt-4 block rounded-xl bg-red-700 px-4 py-2 text-sm font-bold text-white"
           >
@@ -232,18 +240,18 @@ export default function IntegrationsDashboard({
           </div>
           <div>
             <h1 className="text-xl font-bold text-slate-950">
-              مركز الربط والتكامل
+              {catalogOnly ? "مركز الربط والتكامل" : "تشغيل خدمات المؤسسة"}
             </h1>
             <p className="mt-1 text-sm leading-6 text-slate-600">
               {catalogOnly
                 ? "راجع متطلبات الخدمات وقوالبها. تضبط كل مؤسسة حساباتها من مركز الربط الخاص بها."
-                : "اختر خدمة لإعداد الربط. تظهر حالة التفويض والمزامنة بعد فحصها."}
+                : "اختر خدمتك، ثم اربط الموجود أو ابدأ من HRB. تبقى أعمال مؤسستك في مكان واحد."}
             </p>
           </div>
         </div>
       </header>
 
-      <section
+      {catalogOnly && <section
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
         aria-label={catalogOnly ? "خدمات إدارة المنصة" : "ربط قدرات المؤسسة"}
       >
@@ -259,7 +267,17 @@ export default function IntegrationsDashboard({
             </p>
           </Link>
         ))}
-      </section>
+      </section>}
+      {!catalogOnly && <ServicePathChooser key={selectedService?.id ?? "all"} services={fabricQuery.data ?? []}
+        selectedId={serviceId} catalog={catalog}
+        onSelect={id => { const next = new URLSearchParams(searchParams); next.set("service", id); next.delete("connector"); next.delete("supporting"); setSearchParams(next); }}
+        onOpenProvider={selectConnector}
+        onNativeSelected={() => selectConnector(null)}
+        onRefresh={() => fabricQuery.refetch()} />}
+      {!catalogOnly && !selectedService && !connectorId && <button type="button"
+        onClick={() => { const next = new URLSearchParams(searchParams); next.set("supporting", supporting ? "0" : "1"); setSearchParams(next); }}
+        className="min-h-11 rounded-xl border px-4 text-sm font-bold text-blue-700">إعدادات الهوية والخدمات المساندة</button>}
+      {!catalogOnly && serviceId && !selectedService && <p role="alert">الخدمة المطلوبة غير موجودة. اختر خدمة من القائمة.</p>}
       {connectorId && !selected && (
         <p
           role="alert"
@@ -297,15 +315,15 @@ export default function IntegrationsDashboard({
         </div>
       )}
 
-      <label className="block text-sm font-bold">
-        البحث عن خدمة ربط
+      {(catalogOnly || selectedService || connectorId || supporting) && <label className="block text-sm font-bold">
+        البحث عن مصدر داخل الخدمة
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="سلة، زد، واتساب، كاميرات، محاسبة…"
+          placeholder="اسم النظام أو المصدر…"
           className="mt-2 w-full rounded-xl border p-3"
         />
-      </label>
+      </label>}
       <div className="grid gap-3 lg:grid-cols-2">
         {visibleCatalog.map((adapter) => {
           const connection = connections.get(adapter.id);
@@ -421,7 +439,7 @@ export default function IntegrationsDashboard({
           );
         })}
       </div>
-      {visibleCatalog.length === 0 && (
+      {(catalogOnly || selectedService || connectorId || supporting) && visibleCatalog.length === 0 && (
         <div
           role="status"
           className="rounded-xl border p-5 text-center text-slate-600"

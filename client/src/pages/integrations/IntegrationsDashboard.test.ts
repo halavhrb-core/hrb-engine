@@ -6,6 +6,7 @@ import { INTEGRATION_CATALOG } from "@shared/integration-catalog";
 
 vi.mock("@/lib/trpc", async () => {
   const { INTEGRATION_CATALOG } = await import("@shared/integration-catalog");
+  const { FABRIC_SERVICES } = await import("@shared/integration-fabric");
   return {
     trpc: {
       integrations: {
@@ -21,6 +22,8 @@ vi.mock("@/lib/trpc", async () => {
             },
           }),
         },
+        serviceCenter: { useQuery: () => ({ data: FABRIC_SERVICES.map(service => ({...service,receipt:null,nativeAllowed:true,state:"available",operationalAcceptance:"UNVERIFIED"})) }) },
+        selectServicePath: { useMutation: () => ({ isPending: false }) },
         beginConnection: { useMutation: () => ({ isPending: false }) },
       },
       msOAuth: { getLoginUrl: { useQuery: () => ({}) } },
@@ -66,7 +69,7 @@ describe("integration page scope and deep links", () => {
 
   it("opens the official Salla portal in both scopes without claiming a store connection", () => {
     for (const catalogOnly of [true, false]) {
-      const html = render(catalogOnly, catalogOnly ? "/admin/integrations" : "/integrations");
+      const html = render(catalogOnly, catalogOnly ? "/admin/integrations" : "/integrations?service=commerce");
       expect(html).toContain('href="https://s.salla.sa/"');
       expect(html).toContain("فتح سلة");
       expect(html).toContain("إعداد الربط مع HRB");
@@ -77,7 +80,7 @@ describe("integration page scope and deep links", () => {
 
   it("renders all requested social destinations in both scopes with safe external links", () => {
     for (const owner of [true, false]) {
-      const html = render(owner, owner ? "/admin/integrations" : "/integrations");
+      const ownerHtml = owner ? render(true, "/admin/integrations") : "";
       for (const [id, url] of Object.entries({
         salla: "https://s.salla.sa/",
         tiktok: "https://www.tiktok.com/",
@@ -86,26 +89,25 @@ describe("integration page scope and deep links", () => {
         instagram: "https://www.instagram.com/",
         telegram: "https://web.telegram.org/",
       })) {
+        const html = owner ? ownerHtml : render(false, "/integrations?service=" + (id === "salla" ? "commerce" : "communications"));
         expect(html).toContain('data-testid="connector-' + id + '"');
         expect(html).toContain('href="' + url + '"');
       }
-      expect(html).toContain('rel="noopener noreferrer"');
-      expect(html).not.toContain("اتصال ناجح");
+      expect(owner ? ownerHtml : render(false, "/integrations?service=communications")).toContain('rel="noopener noreferrer"');
+      expect(ownerHtml).not.toContain("اتصال ناجح");
     }
   });
 
-  it("preserves tenant business destinations and server connection states", () => {
+  it("starts with business services and reveals only sources for the selected service", () => {
     const html = render(false, "/integrations");
-    for (const path of [
-      "/accounting",
-      "/hr/employees",
-      "/sectors/ai",
-      "/advisor",
-    ]) {
-      expect(html).toContain(`href="${path}"`);
-    }
-    expect(html).toContain("لم يبدأ الربط");
+    for (const id of ["accounting", "commerce", "communications", "vision", "fleet"]) expect(html).toContain('data-testid="service-' + id + '"');
+    expect(html).not.toContain("TikTok");
+    expect(html).not.toContain("Hik-Connect");
     expect(html).not.toContain('href="/admin/tenants"');
+    const selected = render(false, "/integrations?service=accounting");
+    expect(selected).toContain("اربط الموجود");
+    expect(selected).toContain("ابدأ من HRB");
+    expect(selected).not.toContain('data-testid="connector-salla"');
   });
 
   it("opens a requested camera setup directly in the owner scope", () => {

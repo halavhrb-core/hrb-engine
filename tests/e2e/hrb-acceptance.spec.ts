@@ -123,6 +123,7 @@ for (const role of ["OWNER", "TENANT_B"] as const) {
     const path = role === "OWNER" ? "/admin/integrations" : "/integrations";
     await page.goto(path);
     for (const id of socialServices) {
+      if (role !== "OWNER") await page.goto(path + "?service=" + (id === "salla" ? "commerce" : "communications"));
       const card = page.getByTestId("connector-" + id);
       await expect(card).toBeVisible();
       const portal = card.getByRole("link");
@@ -153,4 +154,37 @@ test("social source metadata persists only for its tenant", async ({ page, brows
   await login(page, "TENANT_A");
   await page.goto("/integrations?connector=snapchat");
   await expect(page.locator("body")).not.toContainText(alias);
+});
+
+
+test("five business services preserve native and hybrid execution choices", async ({ page }) => {
+  test.setTimeout(120_000);
+  await login(page, "TENANT_B");
+  await page.goto("/integrations");
+  await expect(page.getByTestId("connector-salla")).toHaveCount(0);
+  for (const [service, provider] of Object.entries({accounting:"retail_erp_generic",commerce:"salla",communications:"whatsapp",vision:"hik_connect",fleet:"gps"})) {
+    await page.getByTestId("service-" + service).click();
+    await expect(page.getByTestId("service-path-panel")).toBeVisible();
+    await expect(page.getByTestId("start-hrb-path")).toBeEnabled();
+    await page.getByTestId("start-hrb-path").click();
+    await expect(page.getByTestId("saved-service-path")).toContainText("المسار المحفوظ: HRB");
+    await expect(page.getByTestId("native-service-workspace")).toHaveAttribute("href", /^\//);
+    await page.reload();
+    await expect(page.getByTestId("saved-service-path")).toContainText("المسار المحفوظ: HRB");
+    await page.getByTestId("link-existing-path").click();
+    await page.getByTestId("existing-provider-select").selectOption(provider);
+    await page.getByTestId("complete-with-hrb").check();
+    await page.getByTestId("save-existing-path").click();
+    await expect(page.getByTestId("saved-service-path")).toContainText("الموجود مع استكمال HRB");
+    await expect(page).toHaveURL(new RegExp("connector=" + provider));
+    await page.reload();
+    await expect(page.getByTestId("saved-service-path")).toContainText("الموجود مع استكمال HRB");
+    await expect(page.getByTestId("saved-service-path")).not.toContainText("تشغيل متحقق");
+    await assertFunctionalPage(page);
+  }
+  await page.context().clearCookies();
+  await login(page, "TENANT_A");
+  await page.goto("/integrations?service=fleet");
+  await expect(page.getByTestId("saved-service-path")).toHaveCount(0);
+  await expect(page.getByTestId("start-hrb-path")).toBeDisabled();
 });

@@ -1,3 +1,5 @@
+import { getFabricServices, selectFabricPath } from "../integrations/integrationFabric";
+import { pathSelectionSchema } from "../../shared/integration-fabric";
 import { TRPCError } from "@trpc/server";
 import { encryptSecret, decryptSecret } from "../_core/secretCrypto";
 import { credentialSchema, setupSchema, templateSchema, TEMPLATE_STEPS, type CustomerTemplate } from "../../shared/connection-setup";
@@ -73,6 +75,8 @@ function requireIntegrationManager(user: { id: number; role: string }) {
 }
 
 export const integrationsRouter = router({
+  serviceCenter: enterpriseProcedure("integrations", "integrations").query(({ctx}) => getFabricServices(ctx.user)),
+  selectServicePath: enterpriseProcedure("integrations", "integrations").input(pathSelectionSchema).mutation(({ctx,input}) => { requireIntegrationManager(ctx.user); return selectFabricPath(ctx.user,input); }),
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   catalog: platformOwnerProcedure.query(() => ({ catalog: INTEGRATION_CATALOG })),
 

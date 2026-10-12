@@ -185,7 +185,18 @@ export default function InventorySector({ initialTab = "items" }: InventorySecto
                 </Select>
                 <button className="w-full py-2 rounded-xl text-sm font-bold text-white disabled:opacity-50" style={BTN_PRIMARY}
                   disabled={!newItem.sku||!newItem.name||createItem.isPending}
-                  onClick={()=>createItem.mutate(newItem)}>
+                  onClick={()=>createItem.mutate({
+                    sku: newItem.sku.trim(),
+                    name: newItem.name.trim(),
+                    category: newItem.category.trim() || undefined,
+                    unit: newItem.unit.trim() || "piece",
+                    warehouseId: newItem.warehouseId > 0 ? newItem.warehouseId : undefined,
+                    unitCost: newItem.costPrice,
+                    sellPrice: newItem.sellingPrice,
+                    minQuantity: newItem.minStock,
+                    reorderPoint: newItem.minStock,
+                    quantity: 0,
+                  })}>
                   {createItem.isPending?"جاري الحفظ...":"حفظ الصنف"}
                 </button>
               </div>
@@ -196,18 +207,18 @@ export default function InventorySector({ initialTab = "items" }: InventorySecto
     >
       {/* KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 p-4">
-        <HRBKpiCard label="إجمالي الأصناف" value={s?.total_items??0} />
-        <HRBKpiCard label="قيمة المخزون" value={`${Number(s?.total_value??0).toLocaleString()} ر.س`} accent />
-        <HRBKpiCard label="المستودعات" value={s?.warehouses??0} />
-        <HRBKpiCard label="أصناف تحت الحد" value={s?.low_stock??0} />
+        <HRBKpiCard label="إجمالي الأصناف" value={s?.sku_count??0} />
+        <HRBKpiCard label="قيمة المخزون" value={`${Number(s?.inventory_value??0).toLocaleString()} ر.س`} accent />
+        <HRBKpiCard label="المستودعات" value={s?.warehouse_count??0} />
+        <HRBKpiCard label="أصناف تحت الحد" value={s?.low_stock_count??0} />
       </div>
 
       {/* Low stock alert */}
-      {(s?.low_stock??0) > 0 && (
+      {(s?.low_stock_count??0) > 0 && (
         <div className="mx-4 mb-2 rounded-xl border p-3 flex items-center gap-2"
           style={{background:"oklch(0.65 0.15 75 / 0.06)",borderColor:"oklch(0.65 0.15 75 / 0.25)"}}>
           <AlertTriangle className="w-4 h-4 shrink-0" style={{color:"oklch(0.65 0.15 75)"}}/>
-          <p className="text-xs" style={{color:"oklch(0.75 0.12 75)"}}>{s.low_stock} أصناف وصلت إلى الحد الأدنى للمخزون — يرجى المراجعة</p>
+          <p className="text-xs" style={{color:"oklch(0.75 0.12 75)"}}>{s.low_stock_count} أصناف وصلت إلى الحد الأدنى للمخزون — يرجى المراجعة</p>
         </div>
       )}
 

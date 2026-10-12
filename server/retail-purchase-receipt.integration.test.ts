@@ -19,6 +19,9 @@ suite("retail goods receipt partial delivery and idempotency", () => {
   let itemId = 0;
   let requestLineId = 0;
   let caller: ReturnType<typeof retailPurchaseWorkflowRouter.createCaller>;
+  let accountantCaller: ReturnType<typeof retailPurchaseWorkflowRouter.createCaller>;
+  let firstIdempotencyKey = "";
+  let firstReceiptId = "";
 
   beforeAll(async () => {
     if (!/test|verify|acceptance/.test(new URL(databaseUrl).pathname)) {
@@ -91,10 +94,30 @@ suite("retail goods receipt partial delivery and idempotency", () => {
     caller = retailPurchaseWorkflowRouter.createCaller({
       user: { id: userId, openId, tenantId, tenantRole: "cashier_buyer", role: "user", status: "active" },
     } as never);
+    const accountantOpenId = `receipt-accountant-${suffix}`;
+    const account = await db.execute(sql`
+      INSERT INTO users(openid,name,loginmethod,role,tenant_id,status)
+      VALUES (${accountantOpenId},'Receipt Accountant','integration-test','user',${tenantId},'active') RETURNING id
+    `);
+    const accountantId = Number(account.rows[0].id);
+    await db.execute(sql`
+      INSERT INTO tenant_memberships(user_open_id,tenant_id,tenant_role,status)
+      VALUES (${accountantOpenId},${tenantId},'central_accountant','active')
+    `);
+    await db.execute(sql`
+      INSERT INTO retail_user_access_scopes
+        (scope_id,tenant_id,user_open_id,role_key,branch_id,warehouse_id,permitted_actions,request_limit,granted_by)
+      VALUES (${randomUUID()},${tenantId},${accountantOpenId},'CENTRAL_ACCOUNTANT',${branchId},${warehouseId},
+              '["MATCH_INVOICE","REQUEST_PAYMENT"]'::jsonb,100,${userId})
+    `);
+    accountantCaller = retailPurchaseWorkflowRouter.createCaller({
+      user: { id: accountantId, openId: accountantOpenId, tenantId, tenantRole: "central_accountant", role: "user", status: "active" },
+    } as never);
   });
 
   it("serializes a concurrent 3/10 receipt and deduplicates the retry", async () => {
     const key = randomUUID();
+    firstIdempotencyKey = key;
     const input = {
       requestId,
       supplierInvoiceRef: `INV-A-${suffix}`,
@@ -106,6 +129,7 @@ suite("retail goods receipt partial delivery and idempotency", () => {
       caller.recordGoodsReceipt(input),
     ]);
     expect(new Set([a.receiptId, b.receiptId]).size).toBe(1);
+    firstReceiptId = a.receiptId;
     expect([a.deduplicated, b.deduplicated].sort()).toEqual([false, true]);
 
     const db = (await getDb())!;
@@ -117,6 +141,21 @@ suite("retail goods receipt partial delivery and idempotency", () => {
       WHERE p.tenant_id=${tenantId} AND p.request_id=${requestId}
     `);
     expect(state.rows[0]).toMatchObject({ status: "PARTIALLY_RECEIVED", received_quantity: "3.000", receipt_count: 1 });
+  });
+
+  it("rejects replay of the same key with a changed quantity without mutating records", async () => {
+    await expect(caller.recordGoodsReceipt({
+      requestId,
+      supplierInvoiceRef: `INV-A-${suffix}`,
+      idempotencyKey: firstIdempotencyKey,
+      lines: [{ requestLineId, quantity: 2, actualUnitCost: 10 }],
+    })).rejects.toMatchObject({ code: "CONFLICT" });
+    const db = (await getDb())!;
+    const count = await db.execute(sql`
+      SELECT count(*)::int AS count FROM retail_goods_receipts
+      WHERE tenant_id=${tenantId} AND request_id=${requestId}
+    `);
+    expect(Number(count.rows[0].count)).toBe(1);
   });
 
   it("rejects duplicate input lines and 8/10 over-receipt, then accepts the remaining 7/10", async () => {
@@ -154,5 +193,28 @@ suite("retail goods receipt partial delivery and idempotency", () => {
       WHERE p.tenant_id=${tenantId} AND p.request_id=${requestId}
     `);
     expect(state.rows[0]).toMatchObject({ status: "RECEIVED", received_quantity: "10.000", receipt_count: 2 });
+  });
+
+  it("applies matched inventory only once under two concurrent accountant requests", async () => {
+    const results = await Promise.allSettled([
+      accountantCaller.matchGoodsReceipt({ receiptId: firstReceiptId, decision: "MATCH" }),
+      accountantCaller.matchGoodsReceipt({ receiptId: firstReceiptId, decision: "MATCH" }),
+    ]);
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
+    const db = (await getDb())!;
+    const state = await db.execute(sql`
+      SELECT i.quantity, r.status,
+             (SELECT count(*)::int FROM inventory_movements m
+              WHERE m.tenant_id=${tenantId} AND m.reference=${firstReceiptId}) AS movement_count
+      FROM inventory_items i
+      JOIN retail_goods_receipt_lines l ON l.tenant_id=i.tenant_id AND l.request_line_id=${requestLineId}
+      JOIN retail_goods_receipts r ON r.tenant_id=l.tenant_id AND r.receipt_id=l.receipt_id
+      WHERE i.tenant_id=${tenantId} AND i.id=${itemId} AND r.receipt_id=${firstReceiptId}
+    `);
+    expect(state.rows).toHaveLength(1);
+    expect(Number(state.rows[0].quantity)).toBe(3);
+    expect(state.rows[0].status).toBe("MATCHED");
+    expect(Number(state.rows[0].movement_count)).toBe(1);
   });
 });

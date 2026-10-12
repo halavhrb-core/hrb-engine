@@ -39,10 +39,14 @@ export function getSessionCookieOptions(
   //       ? hostname
   //       : undefined;
 
+  const secure = isSecureRequest(req);
   return {
     httpOnly: true,
     path: "/",
-    sameSite: "none",
-    secure: isSecureRequest(req),
+    // Browsers reject SameSite=None unless Secure is also set. Production HTTPS
+    // keeps cross-site OAuth compatibility; disposable/local HTTP remains usable
+    // with a same-site Lax cookie without weakening the HTTPS path.
+    sameSite: secure ? "none" : "lax",
+    secure,
   };
 }

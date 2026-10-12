@@ -1,3 +1,7 @@
+# Verified continuation — 2026-10-12
+
+The baseline browser run https://github.com/halavhrb-core/hrb-engine/actions/runs/38266026003 passed 18/18 scenarios on three engines in 59.3 seconds. Canonical run 38266026119 passed 1259 PostgreSQL tests, no skips, backup/restore and build. These runs precede the dependency security patch. The patched graph has zero full and production audit findings, with local TypeScript/build PASS; patched-head CI is required before production. Earlier setup/backlog below is historical and superseded for pinning, receipt UI and browser execution. Actual factory DVR/video/agent alert operation is not proven. See the current task and evidence receipt.
+
 # HRB acceptance gate — 2026-10-12
 
 Branch: `test/hrb-playwright-acceptance-20261012`. These tests are proposed, **not executed successfully**. Production deploy is NOT authorized by this document.

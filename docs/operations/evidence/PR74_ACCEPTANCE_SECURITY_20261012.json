@@ -1,0 +1,114 @@
+{
+  "date": "2026-10-12",
+  "timezone": "Asia/Riyadh",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "test/hrb-playwright-acceptance-20261012",
+  "application_workflow_sha": "e68f3142bc9c6bb69213cc1e15aa7d32f845ec94",
+  "repairs_in_this_continuation": [
+    "pnpm before setup-node pnpm cache",
+    "explicit test devDependency installation",
+    "disposable database name accepted by test safety guards"
+  ],
+  "browser": {
+    "status": "PASS",
+    "passed": 18,
+    "failed": 0,
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "run_id": 38266026003,
+    "job_id": 114868283661,
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38266026003",
+    "fixture": "disposable PostgreSQL; synthetic owner and two tenants",
+    "duration_seconds": 59.3,
+    "scenarios": [
+      "public/password login",
+      "platform owner workspace",
+      "tenant inventory reload",
+      "tenant denied platform owner controls",
+      "inventory item persistence",
+      "partial receipt 3/10 then 7/10"
+    ],
+    "artifact": {
+      "id": 11755380241,
+      "name": "hrb-playwright-acceptance-38266026003",
+      "sha256": "fa63c4984f4640283559a0564585ffb4c74e81b1acb5042c8b2de609689bf89f",
+      "expires_at": "2026-10-26T14:55:24Z"
+    },
+    "ci_checkout_sha": "639b391a0d69138ef24f362f76f5adc042bc5c14"
+  },
+  "focused_database_tests": {
+    "status": "PASS",
+    "passed": 14,
+    "files": 4,
+    "coverage": [
+      "concurrent identical goods receipts deduplicate",
+      "changed payload with same key rejected",
+      "duplicate input lines and excess quantity rejected",
+      "remaining partial delivery accepted",
+      "concurrent inventory matching posts one movement",
+      "retail operational contracts",
+      "cookie contracts"
+    ]
+  },
+  "local_review": {
+    "qr_classifier": {
+      "status": "PASS",
+      "cases": 24,
+      "source_sha": "c5c42f7d41e48dc4d817dacfd265bb8f6f50a3e7",
+      "pixel_decoding": "NOT_TESTED_IN_THIS_LOCAL_REVIEW"
+    },
+    "playwright_discovery": {
+      "status": "PASS",
+      "count": 18,
+      "runtime": "preinstalled scratch Playwright; import path adaptation only"
+    },
+    "target_safety_guards": {
+      "status": "PASS",
+      "cases": 4
+    },
+    "workflow_startup_and_yaml": "PASS"
+  },
+  "production_deployment": "NOT_EXECUTED",
+  "physical_factory_camera_connectivity": "UNVERIFIED",
+  "historical_dvr_playback": "UNVERIFIED",
+  "monitoring_agent_alerts": "UNVERIFIED",
+  "baseline_canonical": {
+    "status": "PASS",
+    "passed": 1259,
+    "files": 200,
+    "skipped": 0,
+    "run_id": 38266026119,
+    "backup": "PASS",
+    "restore": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS"
+  },
+  "security_patch": {
+    "dependency_commit": "c014ba99258431cc9fde89fa4151f0dd53997252",
+    "tested_locally": "TYPECHECK_BUILD_AUDIT_PASS",
+    "audit_before": {
+      "critical": 3,
+      "high": 21,
+      "moderate": 22,
+      "low": 1
+    },
+    "audit_after": {
+      "critical": 0,
+      "high": 0,
+      "moderate": 0,
+      "low": 0
+    },
+    "production_audit_after": "ZERO",
+    "ci_status": "RUNNING_NEW_PATCHED_HEAD",
+    "patched_direct": {
+      "axios": "1.20.0",
+      "nodemailer": "10.0.9",
+      "vitest": "4.1.11"
+    },
+    "runtime_observed_sha": "5d125b610f3fab2d77ad788900442b955296415a",
+    "production_changed": false
+  }
+}

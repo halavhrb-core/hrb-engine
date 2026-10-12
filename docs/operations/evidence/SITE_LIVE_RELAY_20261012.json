@@ -79,5 +79,10 @@
     "automatic email or SMS delivery"
   ],
   "shared_secret_exposed": false,
-  "development_checkout_preserved": true
+  "development_checkout_preserved": true,
+  "invitation_login_privacy_tests": {
+    "passed": 6,
+    "skipped": 0,
+    "fix": "Keep invitation in per-tab session storage while logging in; never encode it in login query or OAuth return target"
+  }
 }

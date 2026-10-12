@@ -6,6 +6,7 @@
  */
 import { useAuth } from "@/_core/hooks/useAuth";
 import { useEffect } from "react";
+import { siteLiveAuthReturn, browserInviteStorage } from "@/lib/siteLiveInvite";
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -47,7 +48,7 @@ export default function AuthGuard({ children, requiredPermission, requiredRole }
   useEffect(() => {
     if (loading || isAuthenticated || typeof window === "undefined") return;
     if (window.location.pathname === "/login") return;
-    const next = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    const next = siteLiveAuthReturn(window.location, browserInviteStorage());
     window.location.replace(`/login?next=${encodeURIComponent(next)}`);
   }, [loading, isAuthenticated]);
 

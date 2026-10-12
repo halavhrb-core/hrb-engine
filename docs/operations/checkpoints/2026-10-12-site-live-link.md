@@ -15,3 +15,5 @@ The browser installation blocker was resolved with the already-pulled Playwright
 Forced TURN over UDP and TCP now transports actual synthetic video between browser pages and creates nonempty client-side recordings. Both clients stop on revocation, and on a stalled authorization channel the local ten-second lease closes media. Tests use a synthetic signaling broker; native database authorization is tested separately. This is not evidence of a real factory camera, a physical iPhone, or two separate physical networks.
 
 The failed first relay run identified an overbroad IPv6 deny range matching public IPv4. The private configuration was backed up and corrected without changing the shared secret, private-peer restrictions or firewall policy. Application publication remains pending.
+
+Six focused invitation-login tests PASS. The central guard previously encoded the invitation fragment into the login query; the site-live-only correction keeps it in per-tab session storage with fifteen-minute expiry and clears it on acceptance. Unrelated return paths are preserved.

@@ -4,12 +4,17 @@ import QRCode from "qrcode";
 import { trpc } from "@/lib/trpc";
 import SiteLiveSession from "@/components/SiteLiveSession";
 import type { SiteSourceKind } from "@shared/site-live";
+import {
+  readSiteLiveInvitation,
+  clearSiteLiveInvitation,
+  browserInviteStorage,
+} from "@/lib/siteLiveInvite";
 export default function SiteLiveLink() {
   const [params] = useSearchParams();
-  const [invitation] = useState(
-    () => new URLSearchParams(window.location.hash.slice(1)).get("invite") ?? ""
-  );
   const id = params.get("id") ?? "";
+  const [invitation] = useState(() =>
+    readSiteLiveInvitation(id, window.location.hash, browserInviteStorage())
+  );
   const [publisherToken, setPublisherToken] = useState<string>(),
     [view, setView] = useState("");
   const [siteId, setSiteId] = useState(params.get("siteId") ?? ""),
@@ -38,6 +43,7 @@ export default function SiteLiveLink() {
   const claim = trpc.siteLive.claim.useMutation({
     onSuccess: r => {
       setPublisherToken(r.publisherToken);
+      clearSiteLiveInvitation(id, browserInviteStorage());
       history.replaceState(null, "", window.location.pathname + "?id=" + id);
     },
     onError: e => setMessage(e.message),

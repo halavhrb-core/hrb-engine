@@ -1,6 +1,6 @@
-import { beforeAll, describe, it, expect } from "vitest";
+import { beforeAll, afterEach, describe, it, expect, vi } from "vitest";
 import { sql } from "drizzle-orm";
-import { randomUUID, createHash } from "node:crypto";
+import { randomUUID, createHash, createHmac } from "node:crypto";
 import { getDb } from "../db";
 import { siteLiveRouter } from "./siteLive";
 import { siteOperationsRouter } from "./siteOperations";
@@ -34,6 +34,7 @@ const make = () =>
     allowRecording: true,
   });
 suite("site live consent, signaling and tenant isolation", () => {
+  afterEach(() => vi.unstubAllEnvs());
   beforeAll(async () => {
     if (!/test|verify|acceptance/.test(new URL(url).pathname))
       throw new Error("Disposable DB required");
@@ -55,13 +56,11 @@ suite("site live consent, signaling and tenant isolation", () => {
         sql`INSERT INTO users(openid,name,loginmethod,role,tenant_id,status) VALUES(${t},'Synthetic','test','admin',${t},'active') RETURNING id`
       );
       users.set(t, Number(u.rows[0].id));
-      const site = await siteOperationsRouter
-        .createCaller(ctx(t))
-        .saveSite({
-          code: "LIVE",
-          name: "Synthetic factory",
-          profile: { type: "factory" },
-        });
+      const site = await siteOperationsRouter.createCaller(ctx(t)).saveSite({
+        code: "LIVE",
+        name: "Synthetic factory",
+        profile: { type: "factory" },
+      });
       sites.set(t, site.id);
     }
   });
@@ -100,7 +99,9 @@ suite("site live consent, signaling and tenant isolation", () => {
   });
   it("does not preview or accept another tenant invitation even with its token", async () => {
     const link = await make();
-    await expect(api(b).preview({id:link.id,token:link.token})).rejects.toThrow();
+    await expect(
+      api(b).preview({ id: link.id, token: link.token })
+    ).rejects.toThrow();
     await expect(
       api(b).claim({ id: link.id, token: link.token, consent: true })
     ).rejects.toThrow();
@@ -228,6 +229,59 @@ suite("site live consent, signaling and tenant isolation", () => {
     await expect(
       api().signals({ id: l.id, publisherToken: p.publisherToken, after: 0 })
     ).rejects.toThrow();
+  });
+  it("issues scoped expiring TURN credentials only after consent", async () => {
+    vi.stubEnv(
+      "HRB_SITE_LINK_TURN_SECRET",
+      "synthetic-relay-secret-not-production"
+    );
+    vi.stubEnv(
+      "HRB_SITE_LINK_TURN_URLS",
+      "turn:relay.example.test:3478?transport=udp"
+    );
+    const l = await make();
+    expect((await api().status({ id: l.id })).iceServers).toEqual([]);
+    expect((await api().capabilities()).relayConfigured).toBe(true);
+    await api().claim({ id: l.id, token: l.token, consent: true });
+    const s = await api().status({ id: l.id });
+    const credential = s.iceServers[0];
+    const expiry = Number(credential.username!.split(":")[0]);
+    expect(expiry).toBeGreaterThan(Date.now() / 1000);
+    expect(expiry).toBeLessThanOrEqual(new Date(s.expiresAt).getTime() / 1000);
+    expect(credential.credential).toBe(
+      createHmac("sha1", "synthetic-relay-secret-not-production")
+        .update(credential.username!)
+        .digest("base64")
+    );
+    expect(credential.username).not.toContain(a);
+    expect(JSON.stringify(s)).not.toContain(
+      "synthetic-relay-secret-not-production"
+    );
+    const other = await make();
+    await api().claim({ id: other.id, token: other.token, consent: true });
+    expect(
+      (await api().status({ id: other.id })).iceServers[0].username
+    ).not.toBe(credential.username);
+    await api().revoke({ id: l.id });
+    expect((await api().status({ id: l.id })).iceServers).toEqual([]);
+  });
+  it("never renews relay access after session expiry", async () => {
+    vi.stubEnv(
+      "HRB_SITE_LINK_TURN_SECRET",
+      "synthetic-relay-secret-not-production"
+    );
+    vi.stubEnv(
+      "HRB_SITE_LINK_TURN_URLS",
+      "turn:relay.example.test:3478?transport=tcp"
+    );
+    const l = await make();
+    await api().claim({ id: l.id, token: l.token, consent: true });
+    await db.execute(
+      sql`UPDATE site_live_links SET session_expires_at=now()-interval '1 second' WHERE id=${l.id}`
+    );
+    const status = await api().status({ id: l.id });
+    expect(status.status).toBe("EXPIRED");
+    expect(status.iceServers).toEqual([]);
   });
   it("database independently rejects a cross-tenant site relationship", async () => {
     await expect(

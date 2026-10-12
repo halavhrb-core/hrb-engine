@@ -1,25 +1,31 @@
 {
   "version": 1,
-  "updated_at": "2026-10-10T12:04:58.594337+00:00",
+  "updated_at": "2026-10-12T10:38:58.206212+00:00",
   "tasks": [
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",
       "idempotency_key": "hrb-site-live-link-20261012",
-      "status": "CANDIDATE_NATIVE_AND_BROWSER_TESTS_PENDING",
+      "status": "NATIVE_AND_TURN_BROWSER_PASS_RELEASE_PENDING",
       "objective": "Provider-neutral site linking infrastructure with scoped mobile invitations and truthful source capabilities",
       "completed_steps": [
         "Built hashed one-time tenant invitations and revoke/expiry boundaries",
         "Built browser camera/screen signaling, consent UI, QR and sender-app sharing",
-        "TypeScript, build and 10 migration contracts PASS"
+        "TypeScript, build and 10 migration contracts PASS",
+        "Fixed TypeScript session-expiry narrowing; 12 isolated PostgreSQL authorization/TURN tests PASS",
+        "Actual native browser video and nonempty recording through forced UDP and TCP TURN relay PASS",
+        "Revocation closes both clients; stalled authorization fails closed within client lease; no factory footage used",
+        "Configured private session-scoped relay authentication; corrected overbroad address denial; preserved private-peer blocks",
+        "Preserved dirty development checkout and existing candidate work in private backups"
       ],
       "remaining_steps": [
-        "Run native DB and browser media tests",
-        "Verify canonical publication",
-        "Configure and test cross-network relay",
-        "Implement and verify vendor-specific authorization/control/playback and live AI analysis"
+        "Fresh canonical full regression, build and guarded production deployment",
+        "Physical iPhone and separate-access-network acceptance",
+        "Vendor-specific authorization/control/playback and live AI analysis; provider licensing review",
+        "Automatic email/SMS delivery requires configured sender; current links open sender applications"
       ],
       "evidence_links": [
-        "docs/operations/checkpoints/2026-10-12-site-live-link.md"
+        "docs/operations/checkpoints/2026-10-12-site-live-link.md",
+        "docs/operations/evidence/SITE_LIVE_RELAY_20261012.json"
       ]
     },
     {

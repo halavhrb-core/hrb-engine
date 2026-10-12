@@ -1,0 +1,83 @@
+{
+  "verified_at": "2026-10-12T10:38:58.206212+00:00",
+  "base_sha": "4d681c433cbc4d91bcf3d0d152f93915c185cfac",
+  "phase": "NATIVE_AND_RELAY_PASS_RELEASE_PENDING",
+  "typecheck": "PASS",
+  "native_postgresql_tests": {
+    "passed": 12,
+    "skipped": 0,
+    "database": "disposable_schema_only"
+  },
+  "browser": {
+    "udp": {
+      "result": "PASS",
+      "relayEvidence": {
+        "local": "relay",
+        "remote": "relay"
+      },
+      "syntheticCameraFrames": {
+        "width": 640,
+        "height": 480,
+        "currentTime": 1.047
+      },
+      "recordingBytes": 71292,
+      "revocationStoppedBothPeers": true,
+      "stalledAuthorizationStoppedBothPeers": false,
+      "transportMode": "udp",
+      "secretBearingCallsUsePost": true,
+      "factoryCctvTested": false,
+      "realIPhoneTested": false
+    },
+    "tcp": {
+      "result": "PASS",
+      "relayEvidence": {
+        "local": "relay",
+        "remote": "relay"
+      },
+      "syntheticCameraFrames": {
+        "width": 640,
+        "height": 480,
+        "currentTime": 1.049
+      },
+      "recordingBytes": 72130,
+      "revocationStoppedBothPeers": true,
+      "stalledAuthorizationStoppedBothPeers": false,
+      "transportMode": "tcp",
+      "secretBearingCallsUsePost": true,
+      "factoryCctvTested": false,
+      "realIPhoneTested": false
+    },
+    "lease": {
+      "result": "PASS",
+      "relayEvidence": {
+        "local": "relay",
+        "remote": "relay"
+      },
+      "syntheticCameraFrames": {
+        "width": 640,
+        "height": 480,
+        "currentTime": 1.002
+      },
+      "recordingBytes": 71671,
+      "revocationStoppedBothPeers": false,
+      "stalledAuthorizationStoppedBothPeers": true,
+      "transportMode": "udp",
+      "secretBearingCallsUsePost": true,
+      "factoryCctvTested": false,
+      "realIPhoneTested": false
+    }
+  },
+  "relay_failure_fixed": "IPv6 all-address deny range also matched public IPv4; replaced with specific IPv6 local/multicast ranges; IPv4 private-peer denials preserved",
+  "production_application_changed": false,
+  "tested_topology": "Two browser pages on test host through actual public-IP TURN; not two physical access networks",
+  "not_verified": [
+    "physical iPhone",
+    "factory DVR or CCTV",
+    "vendor account authorization",
+    "historical DVR playback",
+    "live AI video analysis",
+    "automatic email or SMS delivery"
+  ],
+  "shared_secret_exposed": false,
+  "development_checkout_preserved": true
+}

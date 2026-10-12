@@ -20,6 +20,7 @@ export default function SiteLiveSession({
     offering = useRef(false),
     closed = useRef(false);
   const cursor = useRef(0);
+  const lease = useRef(Date.now());
   const [message, setMessage] = useState("بانتظار اتصال المصدر"),
     [busy, setBusy] = useState(false),
     [live, setLive] = useState(false),
@@ -32,6 +33,7 @@ export default function SiteLiveSession({
     const poll = async () => {
       try {
         const s = await status.mutateAsync(ref);
+        if (s.status === "ACTIVE") lease.current = Date.now();
         if (!cancelled && s.status === "ACTIVE")
           await incoming.mutateAsync({ ...ref, after: cursor.current });
       } catch {
@@ -70,9 +72,10 @@ export default function SiteLiveSession({
     peer.current = p;
     p.onicecandidate = e => {
       if (e.candidate && !closed.current)
-        void post("ICE", { ...e.candidate.toJSON(), candidate: e.candidate.candidate }).catch(() =>
-          setMessage("تعذر تبادل بيانات الاتصال")
-        );
+        void post("ICE", {
+          ...e.candidate.toJSON(),
+          candidate: e.candidate.candidate,
+        }).catch(() => setMessage("تعذر تبادل بيانات الاتصال"));
     };
     p.ontrack = e => {
       if (!publisher && video.current) {
@@ -150,7 +153,19 @@ export default function SiteLiveSession({
       setMessage("انتهت الجلسة أو أُلغي التفويض");
     }
   }, [status.data?.status, status.isError, incoming.isError]);
-  useEffect(() => () => close(), []);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      if (media.current && Date.now() - lease.current > 10000) {
+        close();
+        setLive(false);
+        setMessage("توقف البث لتعذر تجديد صلاحية الاتصال");
+      }
+    }, 1000);
+    return () => {
+      clearInterval(timer);
+      close();
+    };
+  }, []);
   const start = async () => {
     setBusy(true);
     closed.current = false;

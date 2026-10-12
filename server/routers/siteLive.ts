@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomBytes, randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
@@ -42,7 +42,28 @@ function admin(role: string) {
       message: "إنشاء الربط وإلغاؤه لمدير المؤسسة",
     });
 }
-function iceServers(): RTCIceServer[] {
+function iceServers(scope?: string, expiresAt?: number): RTCIceServer[] {
+  const relaySecret = process.env.HRB_SITE_LINK_TURN_SECRET;
+  const urls = (process.env.HRB_SITE_LINK_TURN_URLS || "")
+    .split(",")
+    .filter(u => /^turns?:[^\s]+$/.test(u));
+  if (relaySecret && urls.length) {
+    // Session-bound credentials; master secret never leaves this server.
+    if (!scope || !expiresAt) return [{ urls }];
+    const expiry = Math.floor(
+      Math.min(expiresAt, Date.now() + 8 * 60 * 60 * 1000) / 1000
+    );
+    const username = expiry + ":" + hash(scope).slice(0, 24);
+    return [
+      {
+        urls,
+        username,
+        credential: createHmac("sha1", relaySecret)
+          .update(username)
+          .digest("base64"),
+      },
+    ];
+  }
   try {
     const raw = JSON.parse(
       process.env.HRB_SITE_LINK_ICE_SERVERS_JSON ||
@@ -151,7 +172,7 @@ export const siteLiveRouter = router({
         );
         if (!site.rows.length) fail();
         const n = await tx.execute(
-          sql`SELECT count(*)::int AS n FROM site_live_links WHERE tenant_id=${ctx.tenantId} AND status IN ('INVITED','ACTIVE') AND session_expires_at>now()`
+          sql`SELECT count(*)::int AS n FROM site_live_links WHERE tenant_id=${ctx.tenantId} AND ((status='ACTIVE' AND session_expires_at>now()) OR (status='INVITED' AND invite_expires_at>now()))`
         );
         if (Number(n.rows[0].n) >= 20)
           throw new TRPCError({
@@ -214,7 +235,7 @@ export const siteLiveRouter = router({
     .query(async ({ ctx, input }) => {
       const db = await requireDb();
       const r =
-        await db.execute(sql`SELECT id,branch_id AS "siteId",name,source_kind AS "source",status,allow_recording AS "allowRecording",session_expires_at AS "expiresAt"
+        await db.execute(sql`SELECT id,branch_id AS "siteId",name,source_kind AS "source",status,allow_recording AS "allowRecording",CASE WHEN status='INVITED' THEN invite_expires_at ELSE session_expires_at END AS "expiresAt"
    FROM site_live_links WHERE tenant_id=${ctx.tenantId} AND created_by=${ctx.user.id}
    ${input.siteId ? sql`AND branch_id=${input.siteId}` : sql``}
    ORDER BY created_at DESC LIMIT 30`);
@@ -230,18 +251,22 @@ export const siteLiveRouter = router({
     }),
   status: access.input(linkRef).mutation(async ({ ctx, input }) => {
     const { row, actor } = await authorize(ctx.tenantId, ctx.user.id, input);
-    const servers = iceServers();
+    const expiresAt = new Date(
+      row.status === "INVITED" ? row.invite_expires_at : row.session_expires_at
+    ).getTime();
+    const currentStatus = expiresAt <= Date.now() ? "EXPIRED" : row.status;
+    const servers =
+      currentStatus === "ACTIVE"
+        ? iceServers(ctx.tenantId + ":" + row.id + ":" + ctx.user.id, expiresAt)
+        : [];
     return {
-      status:
-        new Date(row.session_expires_at).getTime() <= Date.now()
-          ? "EXPIRED"
-          : row.status,
+      status: currentStatus,
       source: row.source_kind,
       name: row.name,
       actor,
       allowRecording: row.allow_recording,
       expiresAt: row.session_expires_at,
-      iceServers: row.status === "ACTIVE" ? servers : [],
+      iceServers: servers,
     };
   }),
   revoke: access

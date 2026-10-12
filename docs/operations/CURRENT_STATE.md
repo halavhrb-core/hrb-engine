@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 site live relay verified; release pending
+
+TypeScript and 12 isolated PostgreSQL authorization/TURN tests PASS. Actual native-browser synthetic video and recording through forced UDP and TCP TURN PASS; revocation and stalled-authorization lease stop both clients. Fixed overbroad IPv6 denial that rejected public IPv4. Existing development modifications privately preserved. Fresh full regression/production publication pending; physical iPhone, factory CCTV/vendor playback and live AI are unverified. See evidence/SITE_LIVE_RELAY_20261012.json.
+
 # Latest checkpoint: 2026-10-12 site live link candidate
 
 Provider-neutral QR/share/consent infrastructure and browser camera/screen media path prepared. TypeScript/build and 10 migration contracts pass; native DB, real browser media and publication pending. Vendor CCTV, relay and live AI remain unverified. See checkpoints/2026-10-12-site-live-link.md.

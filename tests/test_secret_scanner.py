@@ -1,8 +1,8 @@
-from pathlib import Path
 import shutil
 import subprocess
 import tempfile
 import unittest
+from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,7 +27,7 @@ class SecretScannerTests(unittest.TestCase):
             (root / "runtime.txt").write_text(text, encoding="utf-8")
             subprocess.run(["git", "init", "-q"], cwd=root, check=True, capture_output=True)
             subprocess.run(["git", "add", "."], cwd=root, check=True, capture_output=True)
-            return subprocess.run(["sh", "scripts/consolidation_validate.sh"], cwd=root, capture_output=True, text=True)
+            return subprocess.run(["sh", "scripts/consolidation_validate.sh"], cwd=root, check=False, capture_output=True, text=True)
 
     def test_descriptive_key_marker_is_not_a_private_key(self):
         result = self.scan('Validator checks "BEGIN PRIVATE KEY"; no credential is present.')

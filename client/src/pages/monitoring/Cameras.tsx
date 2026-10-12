@@ -48,6 +48,7 @@ export default function Cameras() {
   return (
     <main dir="rtl" className="mx-auto max-w-5xl space-y-5 p-6">
       <h1 className="text-2xl font-bold">كاميرات وأجهزة أعمال المؤسسة</h1>
+      <Link to="/monitoring/connect" className="inline-block rounded-xl bg-blue-700 p-3 font-bold text-white">ربط موقع حي من الهاتف أو المتصفح</Link>
       <p>
         تسجيل الجهاز لا يعني اتصاله. حالة الاتصال تُعرض بعد تحقق الموصل من
         الجهاز والشبكة.

@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 site live link candidate
+
+Provider-neutral QR/share/consent infrastructure and browser camera/screen media path prepared. TypeScript/build and 10 migration contracts pass; native DB, real browser media and publication pending. Vendor CCTV, relay and live AI remain unverified. See checkpoints/2026-10-12-site-live-link.md.
+
 # Latest checkpoint: 2026-10-10 coordinator continuation candidate
 
 28 specialist source inventories checked: 26 have files, market research lacks registered sources, tenant-context requires tenant sources. Eleven Python and nine focused TS tests, typecheck and application build PASS; regression 984 PASS with 163 explicit PostgreSQL skips. Local inference compiled for SSE/GCC8 and temporary loopback health PASS; compact retry returned a real response but repeated knowledge titles fail the new quality guard. Model availability is proven; planning quality is not approved. Persistent services and owner receipt permission changes rejected by automatic approval review and not applied. Application remains 15db7961a. See checkpoints/2026-10-10-coordinator-continuation.md. Historical entries follow.

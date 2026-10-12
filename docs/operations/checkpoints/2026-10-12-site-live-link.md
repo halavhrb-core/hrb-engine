@@ -1,0 +1,9 @@
+# Site live link — 2026-10-12
+
+Owner requests a provider-neutral mobile/site linking flow with QR, invitations, delegated permissions, live viewing, recordings and AI/license assessment. Canonical source only; no parallel tenant database or production account changes.
+
+Implemented candidate: migration 0069 links canonical branches to one-time hashed invitations; same-tenant authenticated acceptance with explicit consent; publisher grant distinct from invitation; 15-minute invite and 8-hour maximum session; bounded role-directional WebRTC signaling; scoped revocation and audit. Secret-bearing APIs use POST mutations, and invite secrets use URL fragments. QR is generated locally. Email/SMS/native share open the user's sender application; delivery is not falsely asserted. Browser-camera and supported-browser screen sources are distinct from factory CCTV. Recording, when authorized, downloads on the viewer device; no DVR playback or cloud recording is claimed.
+
+Entry: /monitoring/connect, linked from cameras and warehouses. Source contract exposes supported browser sources and blocked vendor sources with prerequisites. Browser session does not grant access to another phone application. Provider SDK authorization, vendor control/playback, unattended operation, live AI analysis and automatic account upgrade remain unimplemented. No paid action executes from a recommendation. TURN readiness is explicit; cross-network streaming is not guaranteed without configured relay.
+
+Validation: TypeScript and production build PASS; 10 migration contract checks PASS. Ten native PostgreSQL authorization/expiry/replay/signal tests are prepared and pending execution. Local Playwright browser installation failed because the downloaded archive was invalid; alternate isolated browser verification is pending. No live factory connection or production publication claimed yet.

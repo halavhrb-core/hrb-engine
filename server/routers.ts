@@ -1,3 +1,4 @@
+import { siteLiveRouter } from "./routers/siteLive";
 import { platformContentRouter } from "./routers/platformContent";
 import { evidenceOperationsRouter } from "./routers/evidenceOperations";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
@@ -136,6 +137,7 @@ export const appRouter = router({
   evidenceOperations: evidenceOperationsRouter,
   platformContent: platformContentRouter,
   siteOperations: siteOperationsRouter,
+  siteLive: siteLiveRouter,
   operationalAlerts: operationalAlertsRouter,
   auditReadiness: auditReadinessRouter,
   matching: matchingRouter,

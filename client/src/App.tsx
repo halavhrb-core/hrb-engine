@@ -1,3 +1,4 @@
+const SiteLiveLink = lazy(() => import("./pages/monitoring/SiteLiveLink"));
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -496,6 +497,7 @@ function AppContent() {
             <Route path="monitoring" element={<MonitoringCenter />} />
             <Route path="monitoring/sensors" element={<Sensors />} />
             <Route path="monitoring/cameras" element={<Cameras />} />
+            <Route path="monitoring/connect" element={<SiteLiveLink />} />
             <Route path="monitoring/goods" element={<Goods />} />
           </Route>
 

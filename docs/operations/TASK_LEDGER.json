@@ -3,6 +3,26 @@
   "updated_at": "2026-10-10T12:04:58.594337+00:00",
   "tasks": [
     {
+      "task_id": "HRB-SITE-LIVE-LINK-20261012",
+      "idempotency_key": "hrb-site-live-link-20261012",
+      "status": "CANDIDATE_NATIVE_AND_BROWSER_TESTS_PENDING",
+      "objective": "Provider-neutral site linking infrastructure with scoped mobile invitations and truthful source capabilities",
+      "completed_steps": [
+        "Built hashed one-time tenant invitations and revoke/expiry boundaries",
+        "Built browser camera/screen signaling, consent UI, QR and sender-app sharing",
+        "TypeScript, build and 10 migration contracts PASS"
+      ],
+      "remaining_steps": [
+        "Run native DB and browser media tests",
+        "Verify canonical publication",
+        "Configure and test cross-network relay",
+        "Implement and verify vendor-specific authorization/control/playback and live AI analysis"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-12-site-live-link.md"
+      ]
+    },
+    {
       "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",
       "idempotency_key": "hrb-public-value-copy-20261009",
       "objective": "Outcome-led public copy and session email instead of generic account identity",

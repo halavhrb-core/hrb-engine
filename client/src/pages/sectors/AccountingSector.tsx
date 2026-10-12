@@ -99,6 +99,11 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
   });
 
   const fmt = (n: number) => n.toLocaleString('ar-SA', { minimumFractionDigits: 0 }) + ' ر.س';
+  // An unavailable financial query is not a verified zero balance.
+  const verifiedAmount = (n: number | undefined) =>
+    n === undefined || !Number.isFinite(n) ? 'غير متاح' : fmt(n);
+  const verifiedCount = (n: number | undefined) =>
+    n === undefined || !Number.isFinite(n) ? 'غير متاح' : String(n);
   const totalDebit = entryForm.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);
   const totalCredit = entryForm.lines.reduce((s, l) => s + (Number(l.credit) || 0), 0);
   const isBalanced = Math.abs(totalDebit - totalCredit) < 0.01 && totalDebit > 0;
@@ -153,13 +158,21 @@ export default function AccountingSector({ initialView = 'home' }: AccountingSec
           </div>
         </section>
 
+        {summary.isLoading && <p className="mx-4 mt-3 rounded-xl border p-3 text-sm" role="status">جارٍ قراءة الأرصدة المالية الفعلية…</p>}
+        {summary.isError && (
+          <div className="mx-4 mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
+            تعذر التحقق من الأرصدة المالية. لا تعني هذه الحالة أن الأرصدة تساوي صفراً.
+            <button type="button" className="mr-3 underline" onClick={() => void summary.refetch()}>إعادة المحاولة</button>
+          </div>
+        )}
+
         {/* KPIs */}
         <div className="p-4 grid grid-cols-2 gap-3">
           {[
-            { label: 'الإيرادات', value: fmt(s?.totalRevenue ?? 0), color: 'bg-green-50 border-green-200', textColor: 'text-green-800', iconColor: 'text-green-600', Icon: TrendingUp },
-            { label: 'المصروفات', value: fmt(s?.totalExpenses ?? 0), color: 'bg-red-50 border-red-200', textColor: 'text-red-800', iconColor: 'text-red-600', Icon: TrendingDown },
-            { label: 'صافي الربح', value: fmt(s?.netProfit ?? 0), color: 'bg-blue-50 border-blue-200', textColor: 'text-blue-800', iconColor: 'text-blue-600', Icon: DollarSign },
-            { label: 'قيود معلقة', value: String(s?.pendingEntries ?? 0), color: 'bg-orange-50 border-orange-200', textColor: 'text-orange-800', iconColor: 'text-orange-600', Icon: AlertCircle },
+            { label: 'الإيرادات', value: verifiedAmount(s?.totalRevenue), color: 'bg-green-50 border-green-200', textColor: 'text-green-800', iconColor: 'text-green-600', Icon: TrendingUp },
+            { label: 'المصروفات', value: verifiedAmount(s?.totalExpenses), color: 'bg-red-50 border-red-200', textColor: 'text-red-800', iconColor: 'text-red-600', Icon: TrendingDown },
+            { label: 'صافي الربح', value: verifiedAmount(s?.netProfit), color: 'bg-blue-50 border-blue-200', textColor: 'text-blue-800', iconColor: 'text-blue-600', Icon: DollarSign },
+            { label: 'قيود معلقة', value: verifiedCount(s?.pendingEntries), color: 'bg-orange-50 border-orange-200', textColor: 'text-orange-800', iconColor: 'text-orange-600', Icon: AlertCircle },
           ].map(item => (
             <div key={item.label} className={`${item.color} border rounded-xl p-3`}>
               <div className="flex items-center gap-2 mb-1">

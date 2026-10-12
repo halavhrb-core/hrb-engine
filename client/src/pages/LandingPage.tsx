@@ -63,7 +63,7 @@ const SERVICE_AREAS = [
   { title: "المؤسسات والتجزئة", description: "مبيعات ونقاط بيع ومشتريات وفروع ومخزون وصلاحيات تشغيل.", icon: Store, workspacePath: "/retail" },
   { title: "المزارع", description: "تنظيم المواقع والموارد والعمليات الميدانية من لوحة موحدة.", icon: Sprout, workspacePath: "/sectors/agriculture" },
   { title: "الكاميرات والمراقبة", description: "متابعة مواقع العمل والتنبيهات عبر خدمات المراقبة المتاحة لمنشأتك.", icon: Camera, workspacePath: "/monitoring/cameras" },
-  { title: "الأسطول والتتبع", description: "تنظيم الرحلات والمركبات ومتابعة المهام عبر خدمات منشأتك المتاحة.", icon: Truck, workspacePath: "/logistics/tracking" },
+  { title: "الأسطول والرحلات", description: "إدارة المركبات والرحلات من داخل حساب المؤسسة، والتتبع الحي يتطلب مزودًا معتمدًا.", icon: Truck, workspacePath: "/logistics/fleet" },
   { title: "الأتمتة والتكامل", description: "نربط خطوات العمل ونؤتمت المتابعة لتقل المهام المتكررة.", icon: Workflow, workspacePath: "/automation-center" },
 ] as const;
 

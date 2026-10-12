@@ -15,6 +15,17 @@ const connectorSetup = readFileSync(
 );
 
 describe("HRB integration navigation and readiness contracts", () => {
+  it("does not duplicate internal tenant workspaces inside external integration setup", () => {
+    expect(integrationShortcuts(false)).toEqual([]);
+    const financialConnector = INTEGRATION_CATALOG.find(entry => entry.id === "zatca");
+    expect(financialConnector?.workspacePath).toBeUndefined();
+    expect(financialConnector?.requiresProviderContract).toBe(true);
+    for (const connectorId of ["google_maps", "gps", "insurance", "microsoft"]) {
+      const connector = INTEGRATION_CATALOG.find(entry => entry.id === connectorId);
+      expect(connector?.workspacePath, connectorId).toBeUndefined();
+    }
+  });
+
   it("every listed connector workspace resolves to a registered application route", () => {
     const destinations = [...new Set(
       INTEGRATION_CATALOG.flatMap(entry => entry.workspacePath ? [entry.workspacePath] : []),

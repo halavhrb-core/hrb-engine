@@ -410,7 +410,7 @@ function StandardConnectionSetup({
               الطلب لا يشغل النشر أو الإرسال أو المزامنة.
             </p>
           )}
-          {followup && (
+          {followup && verify.data?.verified === true && (
             <Link
               to={followup.path}
               className="block rounded-xl border border-blue-200 p-3 font-bold text-blue-700"

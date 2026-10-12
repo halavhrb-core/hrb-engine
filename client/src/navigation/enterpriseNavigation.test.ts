@@ -24,6 +24,25 @@ describe("enterprise navigation", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("shows one canonical operational destination per accounting and inventory capability", () => {
+    const customer = pathsFor(MODULE_CODES, ["*"], "admin", false);
+    expect(customer).toContain("/accounting");
+    expect(customer).toContain("/inventory");
+    expect(customer).not.toContain("/sectors/accounting");
+    expect(customer).not.toContain("/sectors/inventory");
+  });
+
+  it("does not advertise pages that have no working feature implementation", () => {
+    const customer = pathsFor(MODULE_CODES, ["*"], "admin", false);
+    for (const path of [
+      "/accounting/fixed-assets",
+      "/crm/quotations",
+      "/accounting/banks",
+      "/accounting/tax-zakat",
+      "/documents/archive",
+    ]) expect(customer).not.toContain(path);
+  });
+
   it("uses enabled services as the customer presentation authority", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
     const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");

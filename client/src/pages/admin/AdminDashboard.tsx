@@ -62,13 +62,13 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
   },
   {
     id: "supply",
-    title: "المخزون والموردون",
+    title: "المخزون والمشتريات",
     description: "المواد والأصناف والمشتريات والمواقع.",
     icon: PackageSearch,
     choices: [
       { path: "/inventory/items", title: "الأصناف والمواد", requiredModule: "inventory", requiredPermission: "inventory" },
       { path: "/inventory/count", title: "الجرد", requiredModule: "inventory", requiredPermission: "inventory" },
-      { path: "/warehouse/purchase-orders", title: "المشتريات والموردون", requiredModule: "purchasing", requiredPermission: "warehouse" },
+      { path: "/warehouse/purchase-orders", title: "طلبات الشراء والاستلام", requiredModule: "purchasing", requiredPermission: "warehouse" },
       { path: "/locations/warehouses", title: "المواقع والمستودعات", requiredModule: "locations", requiredPermission: "locations" },
     ],
   },
@@ -78,8 +78,9 @@ const TENANT_ACTIONS: readonly ActionGroup[] = [
     description: "الفواتير والمستحقات والتحصيل والتقارير.",
     icon: Calculator,
     choices: [
+      { path: "/accounting", title: "المحاسبة والمالية", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/accounting/invoices", title: "الفواتير", requiredModule: "accounting", requiredPermission: "accounting" },
-      { path: "/accounting/payables", title: "المستحقات", requiredModule: "accounting", requiredPermission: "accounting" },
+      { path: "/accounting/payables", title: "طلبات دفع الموردين", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/accounting/receivables", title: "التحصيل", requiredModule: "accounting", requiredPermission: "accounting" },
       { path: "/reports", title: "التقارير", requiredModule: "reports", requiredPermission: "reports" },
     ],

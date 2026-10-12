@@ -31,10 +31,8 @@ describe("integration routing contract", () => {
     const tenantPaths = integrationShortcuts(false).map(
       (shortcut) => shortcut.path,
     );
-    expect(tenantPaths).toContain("/accounting");
-    expect(tenantPaths).toContain("/sectors/ai");
-    expect(tenantPaths).toContain("/hr/employees");
-    expect(tenantPaths).toContain("/advisor");
+    // Customer navigation owns internal service routes; integrations own external providers.
+    expect(tenantPaths).toEqual([]);
     expect(dashboard).toContain("integrationShortcuts(catalogOnly)");
   });
 
@@ -53,6 +51,17 @@ describe("integration routing contract", () => {
       'path="admin/agent-console" element={<AgentConsole />}',
     );
     expect(ownerQuick).not.toContain('href: "/admin/agents"');
+    expect(ownerQuick).toContain('access.shell !== "PLATFORM_OWNER"');
+    expect(ownerQuick).toContain("access.isPlatformOwner !== true");
+    expect(ownerQuick).not.toContain('from "wouter"');
+    expect(ownerQuick).toContain('to={item.href}');
+    for (const path of ["/admin/source-manager", "/admin/readiness-overview", "/admin/subscription-control"]) {
+      expect(ownerQuick).toContain(`href: "${path}"`);
+      expectRoute(path.slice(1));
+    }
+    for (const missingPath of ["/admin/sources", "/admin/capabilities", "/subscription"]) {
+      expect(ownerQuick).not.toContain(`href: "${missingPath}"`);
+    }
   });
 
   it("gives each social connector an explicit provider handoff instead of a blank setup", () => {
@@ -95,10 +104,7 @@ describe("integration routing contract", () => {
       n8n: "/automation-center",
       email: "/settings",
       whatsapp: "/advisor",
-      zatca: "/accounting/tax-zakat",
       tga: "/logistics/shipments",
-      gps: "/logistics/tracking",
-      insurance: "/insurance",
       retail_pos_generic: "/retail/pos",
       retail_erp_generic: "/accounting",
       retail_nvr_onvif: "/monitoring/cameras",
@@ -107,6 +113,11 @@ describe("integration routing contract", () => {
       retail_signed_export: "/owner/connect-source",
       retail_custom_readonly: "/owner/connect-source",
     };
+    // ZATCA integration stays in the setup catalog, but cannot link to a blank tax screen.
+    expect(catalog).toContain('id: "zatca"');
+    expect(catalog).not.toContain('workspacePath: "/accounting/tax-zakat"');
+    const setup = read("client/src/components/CustomerConnectionSetup.tsx");
+    expect(setup).toContain("followup && verify.data?.verified === true");
     for (const [id, path] of Object.entries(expected)) {
       expect(catalog).toContain(path);
       expect(app).toContain(`path="${path.slice(1)}"`);
@@ -120,7 +131,6 @@ describe("integration routing contract", () => {
         `workspace missing for ${id}`,
       ).toContain(path);
     }
-    const setup = read("client/src/components/CustomerConnectionSetup.tsx");
     expect(setup).toContain("entry.workspacePath");
     expect(setup).toContain("workspaceLabelAr");
   });

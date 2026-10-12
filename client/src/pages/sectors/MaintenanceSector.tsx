@@ -1,11 +1,10 @@
 import { useNavigate } from "react-router-dom";
 import SectorLayout from "@/components/SectorLayout";
-import { Wrench, Package, BarChart3, Settings } from "lucide-react";
+import { Wrench, Package, BarChart3 } from "lucide-react";
 
 const NAV_ITEMS = [
   { path: "/sectors/maintenance", label: "لوحة الصيانة", icon: Wrench },
   { path: "/inventory/spare-parts", label: "قطع الغيار", icon: Package },
-  { path: "/accounting/fixed-assets", label: "الأصول الثابتة", icon: Settings },
   { path: "/reports", label: "التقارير", icon: BarChart3 },
 ] as const;
 

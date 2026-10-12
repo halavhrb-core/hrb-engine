@@ -4,6 +4,9 @@ on:
   push:
     branches:
       - hrb-phase3-orchestration
+  pull_request:
+    branches:
+      - hrb-phase3-orchestration
   workflow_dispatch:
 
 permissions:

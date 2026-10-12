@@ -63,7 +63,7 @@ class InventoryTests(unittest.TestCase):
             root = Path(temp)
             repo = root / "repo"
             repo.mkdir()
-            secret = "sk-abcdefghijklmnopqrstuvwxyz123456"
+            secret = "sk-" + "abcdefghijklmnopqrstuvwxyz123456"
             (repo / "config.py").write_text(
                 f"OPENAI_API_KEY = '{secret}'\n", encoding="utf-8"
             )

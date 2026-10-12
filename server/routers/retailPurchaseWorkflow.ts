@@ -117,9 +117,48 @@ export const retailPurchaseWorkflowRouter = router({
     `)).rows;
   }),
 
+  getMyPurchaseReceiptContext: admittedTenantProcedure
+    .input(z.object({ requestId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const db = await dbOrThrow();
+      const header = await db.execute(sql`
+        SELECT p.request_id,p.request_number,p.branch_id,p.warehouse_id,p.requested_amount,p.status,
+               a.state AS authorization_state,a.amount_limit
+        FROM retail_purchase_requests p
+        JOIN retail_owner_authorizations a
+          ON a.tenant_id=p.tenant_id AND a.authorization_id=p.owner_authorization_id
+        WHERE p.tenant_id=${ctx.tenantId}
+          AND p.request_id=${input.requestId}
+          AND p.requested_by=${ctx.user.id}
+          AND p.status IN ('APPROVED','PARTIALLY_RECEIVED','RECEIVED')
+        LIMIT 1
+      `);
+      const request = header.rows[0] as Record<string, unknown> | undefined;
+      if (!request) throw new TRPCError({ code: "NOT_FOUND", message: "PURCHASE_REQUEST_NOT_RECEIVABLE" });
+      await requireScope(ctx, "RECEIVE_PURCHASE", {
+        branchId: Number(request.branch_id),
+        warehouseId: request.warehouse_id == null ? undefined : Number(request.warehouse_id),
+      }, ["CASHIER_BUYER"]);
+      const lines = await db.execute(sql`
+        SELECT line_id,item_id,description,requested_quantity,received_quantity,expected_unit_cost
+        FROM retail_purchase_request_lines
+        WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}
+        ORDER BY line_id ASC
+      `);
+      return {
+        ...request,
+        lines: lines.rows.map((line: any) => ({
+          ...line,
+          remaining_quantity: Math.max(0, Number(line.requested_quantity) - Number(line.received_quantity)),
+        })),
+      };
+    }),
+
   recordGoodsReceipt: admittedTenantProcedure
     .input(z.object({
-      requestId: z.string().uuid(), supplierInvoiceRef: z.string().trim().min(3).max(128),
+      requestId: z.string().uuid(),
+      supplierInvoiceRef: z.string().trim().min(3).max(128),
+      idempotencyKey: z.string().uuid(),
       lines: z.array(z.object({ requestLineId: z.number().int().positive(), quantity: z.number().positive().max(1_000_000), actualUnitCost: z.number().nonnegative().max(1_000_000) })).min(1).max(100),
     }))
     .mutation(async ({ ctx, input }) => {
@@ -130,12 +169,73 @@ export const retailPurchaseWorkflowRouter = router({
         WHERE p.tenant_id=${ctx.tenantId} AND p.request_id=${input.requestId} LIMIT 1
       `);
       const request = requestResult.rows[0] as { branch_id?: number; warehouse_id?: number | null; status?: string; requested_by?: number; request_number?: string; authorization_state?: string; amount_limit?: string | null } | undefined;
-      if (!request?.branch_id || request.status !== "APPROVED" || request.authorization_state !== "APPROVED") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
+      if (!request?.branch_id || request.authorization_state !== "APPROVED") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
+      const lineIds = input.lines.map(line => line.requestLineId);
+      if (new Set(lineIds).size !== lineIds.length) throw new TRPCError({ code: "BAD_REQUEST", message: "RECEIPT_DUPLICATE_REQUEST_LINE" });
       const receivedAmount = input.lines.reduce((sum, line) => sum + line.quantity * line.actualUnitCost, 0);
       if (request.amount_limit === null || receivedAmount > Number(request.amount_limit)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_EXCEEDS_OWNER_LIMIT" });
       await requireScope(ctx, "RECEIVE_PURCHASE", { branchId: request.branch_id, warehouseId: request.warehouse_id ?? undefined, requestedAmount: receivedAmount }, ["CASHIER_BUYER"]);
       const receiptId = randomUUID(); const receiptNo = receiptNumber();
+      const replayBox: { value?: { receiptId: string; receiptNumber: string; state: string } } = {};
       await db.transaction(async (tx: any) => {
+        // The advisory lock makes equal idempotency keys serialize before the
+        // unique index is touched, so a retry returns the original receipt.
+        await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext(${ctx.tenantId + ":" + input.idempotencyKey}))`);
+        const replay = await tx.execute(sql`
+          SELECT receipt_id,receipt_number,status,request_id,supplier_invoice_ref
+          FROM retail_goods_receipts
+          WHERE tenant_id=${ctx.tenantId} AND idempotency_key=${input.idempotencyKey}
+          LIMIT 1
+        `);
+        const replayRow = replay.rows[0] as { receipt_id?: string; receipt_number?: string; status?: string; request_id?: string; supplier_invoice_ref?: string } | undefined;
+        if (replayRow?.receipt_id) {
+          if (replayRow.request_id !== input.requestId || replayRow.supplier_invoice_ref !== input.supplierInvoiceRef) {
+            throw new TRPCError({ code: "CONFLICT", message: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_RECEIPT" });
+          }
+          // A reused key must refer to identical line items and amounts, not merely the same invoice.
+          const persisted = await tx.execute(sql`
+            SELECT request_line_id,received_quantity,actual_unit_cost
+            FROM retail_goods_receipt_lines
+            WHERE tenant_id=${ctx.tenantId} AND receipt_id=${replayRow.receipt_id}
+            ORDER BY request_line_id
+          `);
+          const persistedLines = persisted.rows as Array<{ request_line_id: number; received_quantity: string; actual_unit_cost: string }>;
+          const incoming = [...input.lines].sort((a, b) => a.requestLineId - b.requestLineId);
+          if (persistedLines.length !== incoming.length ||
+              persistedLines.some((line, i) => Number(line.request_line_id) !== incoming[i].requestLineId ||
+                Number(line.received_quantity) !== incoming[i].quantity ||
+                Number(line.actual_unit_cost) !== incoming[i].actualUnitCost)) {
+            throw new TRPCError({ code: "CONFLICT", message: "IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_RECEIPT" });
+          }
+          replayBox.value = { receiptId: replayRow.receipt_id, receiptNumber: replayRow.receipt_number ?? "", state: replayRow.status ?? "PENDING_MATCH" };
+          return;
+        }
+        // Serialize every receipt for a purchase request before reading existing
+        // totals. A second partial delivery must be possible, but never exceed
+        // the owner's cumulative money limit or the requested line quantities.
+        const lockedPurchase = await tx.execute(sql`
+          SELECT p.status,a.state AS authorization_state,a.amount_limit
+          FROM retail_purchase_requests p
+          JOIN retail_owner_authorizations a
+            ON a.tenant_id=p.tenant_id AND a.authorization_id=p.owner_authorization_id
+          WHERE p.tenant_id=${ctx.tenantId} AND p.request_id=${input.requestId}
+          FOR UPDATE OF p,a
+        `);
+        const locked = lockedPurchase.rows[0] as { status?: string; authorization_state?: string; amount_limit?: string | null } | undefined;
+        if (!["APPROVED", "PARTIALLY_RECEIVED"].includes(locked?.status ?? "") ||
+            locked?.authorization_state !== "APPROVED") {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PURCHASE_REQUEST_NOT_APPROVED" });
+        }
+        const previousReceipts = await tx.execute(sql`
+          SELECT coalesce(sum(received_amount),0)::numeric AS total
+          FROM retail_goods_receipts
+          WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}
+        `);
+        const previouslyReceived = Number((previousReceipts.rows[0] as { total?: string } | undefined)?.total ?? 0);
+        if (locked?.amount_limit == null || !Number.isFinite(Number(locked.amount_limit)) ||
+            previouslyReceived + receivedAmount > Number(locked.amount_limit)) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_EXCEEDS_OWNER_LIMIT" });
+        }
         const expectedLines = await tx.execute(sql`
           SELECT line_id,item_id,requested_quantity,received_quantity,expected_unit_cost
           FROM retail_purchase_request_lines WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId} FOR UPDATE
@@ -147,8 +247,8 @@ export const retailPurchaseWorkflowRouter = router({
           if (Number(expected.received_quantity) + line.quantity > Number(expected.requested_quantity)) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_QUANTITY_EXCEEDS_REQUEST" });
         }
         await tx.execute(sql`
-          INSERT INTO retail_goods_receipts (receipt_id,tenant_id,request_id,branch_id,warehouse_id,receipt_number,supplier_invoice_ref,received_amount,received_by)
-          VALUES (${receiptId},${ctx.tenantId},${input.requestId},${request.branch_id},${request.warehouse_id ?? null},${receiptNo},${input.supplierInvoiceRef},${receivedAmount},${ctx.user.id})
+          INSERT INTO retail_goods_receipts (receipt_id,tenant_id,request_id,branch_id,warehouse_id,receipt_number,supplier_invoice_ref,idempotency_key,received_amount,received_by)
+          VALUES (${receiptId},${ctx.tenantId},${input.requestId},${request.branch_id},${request.warehouse_id ?? null},${receiptNo},${input.supplierInvoiceRef},${input.idempotencyKey},${receivedAmount},${ctx.user.id})
         `);
         for (const line of input.lines) {
           await tx.execute(sql`
@@ -163,8 +263,17 @@ export const retailPurchaseWorkflowRouter = router({
         const remaining = await tx.execute(sql`SELECT COUNT(*)::int AS open_lines FROM retail_purchase_request_lines WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId} AND received_quantity < requested_quantity`);
         await tx.execute(sql`UPDATE retail_purchase_requests SET status=${Number((remaining.rows[0] as { open_lines?: number } | undefined)?.open_lines ?? 1) === 0 ? "RECEIVED" : "PARTIALLY_RECEIVED"},updated_at=now() WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}`);
       });
-      await audit(ctx, "retail_goods_received_pending_match", "retail_goods_receipt", receiptId, { requestId: input.requestId, receiptNumber: receiptNo, receivedAmount, lineCount: input.lines.length });
-      return { receiptId, receiptNumber: receiptNo, state: "PENDING_MATCH" as const, inventoryApplied: false as const };
+      if (replayBox.value) {
+        return {
+          receiptId: replayBox.value.receiptId,
+          receiptNumber: replayBox.value.receiptNumber,
+          state: replayBox.value.state,
+          inventoryApplied: false as const,
+          deduplicated: true as const,
+        };
+      }
+      await audit(ctx, "retail_goods_received_pending_match", "retail_goods_receipt", receiptId, { requestId: input.requestId, receiptNumber: receiptNo, receivedAmount, lineCount: input.lines.length, idempotencyKey: input.idempotencyKey });
+      return { receiptId, receiptNumber: receiptNo, state: "PENDING_MATCH" as const, inventoryApplied: false as const, deduplicated: false as const };
     }),
 
   listReceiptsForMatching: admittedTenantProcedure.query(async ({ ctx }) => {
@@ -192,10 +301,28 @@ export const retailPurchaseWorkflowRouter = router({
       const mustBeException = Number(receipt.received_amount) > Number(receipt.requested_amount);
       const finalState = input.decision === "MATCH" && !mustBeException ? "MATCHED" : "MATCH_EXCEPTION";
       await db.transaction(async (tx: any) => {
-        await tx.execute(sql`
+        // Row-level lock and checked transition guarantee at-most-once inventory application.
+        // Concurrent invoice match requests cannot both insert stock movements.
+        const locked = await tx.execute(sql`
+          SELECT status,received_by FROM retail_goods_receipts
+          WHERE tenant_id=${ctx.tenantId} AND receipt_id=${input.receiptId}
+          FOR UPDATE
+        `);
+        const lockedReceipt = locked.rows[0] as { status?: string; received_by?: number } | undefined;
+        if (lockedReceipt?.status !== "PENDING_MATCH") {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_ALREADY_PROCESSED" });
+        }
+        if (lockedReceipt.received_by === ctx.user.id) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "RECEIVER_CANNOT_MATCH_OWN_RECEIPT" });
+        }
+        const transition = await tx.execute(sql`
           UPDATE retail_goods_receipts SET status=${finalState},reviewed_by=${ctx.user.id},reviewed_at=now(),updated_at=now()
           WHERE tenant_id=${ctx.tenantId} AND receipt_id=${input.receiptId} AND status='PENDING_MATCH'
+          RETURNING receipt_id
         `);
+        if (transition.rows.length !== 1) {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "RECEIPT_ALREADY_PROCESSED" });
+        }
         if (finalState === "MATCHED") {
           const lines = await tx.execute(sql`
             SELECT grl.received_quantity,grl.actual_unit_cost,prl.item_id

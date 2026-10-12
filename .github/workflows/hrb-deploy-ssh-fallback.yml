@@ -25,9 +25,11 @@ jobs:
     steps:
       - name: Validate requested SHA
         shell: bash
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -Eeuo pipefail
-          [[ '${{ inputs.expected_sha }}' =~ ^[0-9a-f]{40}$ ]] || { echo 'INVALID_EXPECTED_SHA'; exit 64; }
+          [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || { echo 'INVALID_EXPECTED_SHA'; exit 64; }
 
       - name: Deploy canonical SHA on HRB705
         uses: appleboy/ssh-action@v1.2.0
@@ -44,6 +46,9 @@ jobs:
             set -Eeuo pipefail
             cd /opt/hrb-engine
             git fetch origin hrb-phase3-orchestration --quiet
-            git checkout hrb-phase3-orchestration >/dev/null 2>&1 || true
-            git reset --hard origin/hrb-phase3-orchestration >/dev/null
-            EXPECTED_SHA="$EXPECTED_SHA" bash scripts/deploy-from-ssh.sh
+            [[ "$EXPECTED_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 64
+            test "$(git rev-parse origin/hrb-phase3-orchestration)" = "$EXPECTED_SHA"
+            umask 077
+            entrypoint_file=$(mktemp /tmp/hrb-canonical-entrypoint.XXXXXX)
+            git show "$EXPECTED_SHA:scripts/deploy-from-ssh.sh" > "$entrypoint_file"
+            EXPECTED_SHA="$EXPECTED_SHA" bash "$entrypoint_file"

@@ -2744,6 +2744,7 @@ export const retailGoodsReceipts = pgTable("retail_goods_receipts", {
   warehouseId: integer("warehouse_id"),
   receiptNumber: varchar("receipt_number", { length: 64 }).notNull(),
   supplierInvoiceRef: varchar("supplier_invoice_ref", { length: 128 }).notNull(),
+  idempotencyKey: uuid("idempotency_key"),
   receivedAmount: numeric("received_amount", { precision: 14, scale: 2 }).notNull(),
   receivedBy: integer("received_by").notNull(),
   status: varchar("status", { length: 24 }).notNull().default("PENDING_MATCH"),
@@ -2756,6 +2757,7 @@ export const retailGoodsReceipts = pgTable("retail_goods_receipts", {
   uniqueIndex("retail_goods_receipt_tenant_receipt_uq").on(table.tenantId, table.receiptId),
   uniqueIndex("retail_goods_receipt_tenant_number_uq").on(table.tenantId, table.receiptNumber),
   uniqueIndex("retail_goods_receipt_tenant_invoice_uq").on(table.tenantId, table.supplierInvoiceRef),
+  uniqueIndex("retail_goods_receipts_tenant_idempotency_uq").on(table.tenantId, table.idempotencyKey).where(sql`${table.idempotencyKey} is not null`),
   index("retail_goods_receipts_tenant_status_idx").on(table.tenantId, table.branchId, table.status, table.receivedAt),
 ]);
 

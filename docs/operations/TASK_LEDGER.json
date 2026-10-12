@@ -1,7 +1,34 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T12:03:14.055009Z",
+  "updated_at": "2026-10-12T15:15:19.672Z",
   "tasks": [
+    {
+      "task_id": "HRB-PLAYWRIGHT-ACCEPTANCE-20261012",
+      "idempotency_key": "hrb-playwright-acceptance-20261012",
+      "status": "BASELINE_CI_BROWSER_PASS_SECURITY_PATCH_AUDIT_ZERO_FINAL_GATES_RUNNING",
+      "objective": "Resume PR74 acceptance, repair dependency vulnerabilities and verify canonical deployment without changing dirty development checkout",
+      "branch": "test/hrb-playwright-acceptance-20261012",
+      "completed_steps": [
+        "1259 PostgreSQL tests on 200 files, zero skips; migration UP/VERIFY/DOWN, backup/restore, typecheck/build PASS at baseline e68f3142",
+        "18 browser scenarios PASS across Chromium/Firefox/WebKit and 14 focused tests; artifacts preserved",
+        "Fixed pnpm cache/install ordering and disposable DB target",
+        "Patched direct and transitive dependency families: full and production audit zero; local typecheck/build PASS",
+        "Replaced non-failing npm audit/grep checks with fail-closed pnpm audit and actual PostgreSQL authorization/isolation suites",
+        "Enabled Python security PR gates and pipefail in pytest evidence pipeline"
+      ],
+      "remaining_steps": [
+        "All patched-head CI runs must PASS",
+        "Canonical merge and clean release host gates",
+        "Verified production switch, health/public asset/SHA receipt and rollback readiness",
+        "Factory DVR integration and physical iPhone acceptance remain separate unverified tasks"
+      ],
+      "production_changed": false,
+      "evidence_links": [
+        "docs/operations/evidence/PR74_ACCEPTANCE_SECURITY_20261012.json"
+      ],
+      "baseline_ci_run": 38266026119,
+      "baseline_browser_run": 38266026003
+    },
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",
       "idempotency_key": "hrb-site-live-link-20261012",

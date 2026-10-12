@@ -35,10 +35,13 @@ describe("onboarding database and supply-chain integrity", () => {
   });
 
   it("keeps pnpm patches and overrides in the configuration pnpm 10 reads", () => {
-    expect(packageJson.pnpm).toBeUndefined();
+    // pnpm 10.4.1 enforces package.pnpm overrides; CI also verifies the frozen graph with audit.
+    const pnpm = packageJson.pnpm as { overrides: Record<string, string> };
+    expect(pnpm.overrides).toMatchObject({ "proxy-addr": "2.0.8", "tinypool": "2.1.2", "axios": "1.20.0" });
+    expect(packageJson.overrides).toBeUndefined();
     expect(workspace).toContain("patchedDependencies:");
     expect(workspace).toContain("wouter@3.7.1: patches/wouter@3.7.1.patch");
-    expect(workspace).toContain("overrides:");
-    expect(workspace).toContain('"tailwindcss>nanoid": "3.3.7"');
+    expect(workspace).not.toMatch(/^overrides:/m);
+    expect(pnpm.overrides["tailwindcss>nanoid"]).toBe("3.3.18");
   });
 });

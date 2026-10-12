@@ -134,5 +134,9 @@ assert_eq EVIDENCE_JOB_RETRY_COLUMNS 3 "select count(*) from information_schema.
 assert_eq SITE_LIVE_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('site_live_links','site_live_signals');"
 assert_eq SITE_LIVE_TENANT_FKS 2 "select count(*) from pg_constraint where contype='f' and conrelid in ('public.site_live_links'::regclass,'public.site_live_signals'::regclass) and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id,%';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0069\n'
+# 0070: safe retry identity for tenant-scoped goods receipts.
+assert_eq RETAIL_RECEIPT_IDEMPOTENCY_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='retail_goods_receipts' and column_name='idempotency_key' and data_type='uuid';"
+assert_eq RETAIL_RECEIPT_IDEMPOTENCY_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and tablename='retail_goods_receipts' and indexname='retail_goods_receipts_tenant_idempotency_uq' and indexdef like 'CREATE UNIQUE INDEX%WHERE (idempotency_key IS NOT NULL)%';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0070\n'
 

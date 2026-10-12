@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-12 PR74 acceptance and security continuation
+
+Baseline e68f3142 passed 1259/1259 PostgreSQL tests on 200 files without skips, migrations UP/VERIFY/DOWN, backup/restore, typecheck/build; browser run 38266026003 passed 18/18 on Chromium, Firefox and WebKit plus 14 focused tests. Dependency graph subsequently patched to zero findings in full and production pnpm audit; local typecheck/build PASS. Patched-head CI and canonical deployment remain pending. Production observed unchanged at 5d125b610; dirty /opt/hrb-engine preserved. Physical factory DVR remains unverified. See evidence/PR74_ACCEPTANCE_SECURITY_20261012.json.
+
 # Latest checkpoint: 2026-10-12 shared QR intake candidate
 
 Existing site-live task extended, not duplicated: native-independent QR camera/image scan and shared QR rendering; strict local input classification; eight concurrent invitation retries return one original grant. 25 QR tests, 12 legacy contracts, 38 PostgreSQL tests and mobile-size browser flow PASS. No new route/table/repository; Hik-Connect authorization remains unavailable. Protected publication pending. See checkpoints/2026-10-12-site-qr.md.

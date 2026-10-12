@@ -1,0 +1,147 @@
+name: HRB Playwright acceptance
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "client/**"
+      - "server/**"
+      - "drizzle/**"
+      - "tests/e2e/**"
+      - "playwright.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "scripts/seed-playwright-staging.ts"
+      - ".github/workflows/hrb-playwright-acceptance.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  disposable-browser-acceptance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: hrb
+          POSTGRES_PASSWORD: hrb_ci
+          POSTGRES_DB: hrb_e2e
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U hrb -d hrb_e2e"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_e2e
+      HRB_E2E_BASE_URL: http://127.0.0.1:4174
+      PORT: "4174"
+      NODE_ENV: production
+      JWT_SECRET: hrb-ci-disposable-jwt-secret-never-used-in-production-2026
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Enable pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@10.4.1 --activate
+          pnpm --version
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y postgresql-client
+
+      - name: Provision disposable HRB schema
+        env:
+          HRB_TEST_DB_NAME: hrb_e2e
+          HRB_TEST_DB_USER: hrb
+          HRB_TEST_DB_PASSWORD: hrb_ci
+          HRB_TEST_DB_HOST: 127.0.0.1
+          HRB_TEST_DB_PORT: "5432"
+        run: ./scripts/provision-test-database.sh
+
+      - name: Seed synthetic browser identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          PW_PASS="E2E-$(openssl rand -hex 18)!"
+          echo "::add-mask::$PW_PASS"
+          SEED_OUT="$(
+            HRB_E2E_SEED_PASSWORD="$PW_PASS" \
+            HRB_E2E_RUN_ID="gha-${GITHUB_RUN_ID}" \
+            pnpm exec tsx scripts/seed-playwright-staging.ts
+          )"
+          OWNER_ID="$(printf '%s\n' "$SEED_OUT" | awk -F= '/^OWNER_ID=/{print $2}')"
+          OWNER_EMAIL="$(printf '%s\n' "$SEED_OUT" | awk -F= '/^OWNER_EMAIL=/{print $2}')"
+          TENANT_A_EMAIL="$(printf '%s\n' "$SEED_OUT" | awk -F= '/^TENANT_A_EMAIL=/{print $2}')"
+          TENANT_B_EMAIL="$(printf '%s\n' "$SEED_OUT" | awk -F= '/^TENANT_B_EMAIL=/{print $2}')"
+          test -n "$OWNER_ID"
+          test -n "$OWNER_EMAIL"
+          test -n "$TENANT_A_EMAIL"
+          test -n "$TENANT_B_EMAIL"
+          {
+            echo "PLATFORM_OWNER_USER_IDS=$OWNER_ID"
+            echo "HRB_E2E_OWNER_EMAIL=$OWNER_EMAIL"
+            echo "HRB_E2E_OWNER_PASSWORD=$PW_PASS"
+            echo "HRB_E2E_TENANT_A_EMAIL=$TENANT_A_EMAIL"
+            echo "HRB_E2E_TENANT_A_PASSWORD=$PW_PASS"
+            echo "HRB_E2E_TENANT_B_EMAIL=$TENANT_B_EMAIL"
+            echo "HRB_E2E_TENANT_B_PASSWORD=$PW_PASS"
+          } >> "$GITHUB_ENV"
+
+      - name: Typecheck, unit tests and build
+        run: |
+          pnpm check
+          pnpm test
+          pnpm build
+
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium firefox webkit
+
+      - name: Run browser acceptance against disposable staging
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/pr74-evidence
+          node dist/index.js > artifacts/pr74-evidence/ci-e2e-app.log 2>&1 &
+          APP_PID=$!
+          cleanup() {
+            kill "$APP_PID" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          READY=0
+          for _ in $(seq 1 30); do
+            if curl -fsS "$HRB_E2E_BASE_URL/login" >/dev/null; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          test "$READY" = 1
+          pnpm exec playwright test tests/e2e/hrb-acceptance.spec.ts
+
+      - name: Upload browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrb-playwright-acceptance-${{ github.run_id }}
+          if-no-files-found: warn
+          retention-days: 14
+          path: |
+            artifacts/playwright-report/**
+            artifacts/playwright-results/**
+            artifacts/pr74-evidence/**

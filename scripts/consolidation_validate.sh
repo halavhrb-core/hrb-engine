@@ -79,8 +79,9 @@ trap 'rm -f "$secret_scan_file"' EXIT HUP INT TERM
 
 # Documentation is part of the tracked attack surface: incident notes and handoff
 # files must not become an escape hatch for copied credentials.
-if git grep -I -n -E '(BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9]{20,})' -- ':!scripts/consolidation_validate.sh' ':!server/smartEdge/agent.ts' ':!*.test.ts' ':!tests/**' ':!*.example' >"$secret_scan_file" 2>/dev/null; then
-  cat "$secret_scan_file" >&2
+if git grep -I -n -E '(-----BEGIN (RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9_]{30,}|sk-[A-Za-z0-9]{20,})' -- ':!scripts/consolidation_validate.sh' ':!server/smartEdge/agent.ts' ':!*.test.ts' ':!tests/**' ':!*.example' >"$secret_scan_file" 2>/dev/null; then
+  # Report locations only; never copy candidate credentials into CI logs.
+  cut -d: -f1,2 "$secret_scan_file" >&2
   fail "possible secret material detected"
 else
   pass "no common secret signatures detected in tracked files"

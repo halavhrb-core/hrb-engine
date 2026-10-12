@@ -35,9 +35,11 @@ def test_ai_service_entitlement_is_separate_and_server_authoritative():
     assert '"ai_services"' in modules
     assert 'kind: "service"' in modules
     assert '"/sectors/ai": "ai_services"' in rbac
-    assert 'if (normalized.startsWith("/sectors/ai/")) return "admin"' in rbac
+    assert 'if (normalized.startsWith("/sectors/ai/")) return "ai_services"' in rbac
+    assert "if (isPlatformOwnerRoute(route)) return false;" in rbac
+    assert "isPlatformOwnerIdentity" in rbac
     assert 'if (normalized === "/sectors/ai") return "ai_services"' in rbac
-    assert 'const aiServiceRoute = location.pathname === "/sectors/ai"' in guard
+    assert 'const aiServiceRoute = guardedRoute === "/sectors/ai"' in guard
     assert 'const effectiveModuleCode: ModuleCode | undefined = aiServiceRoute ? "ai_services" : moduleCode' in guard
     assert "effectivePlatformOwnerOnly = aiServiceRoute ? false : platformOwnerOnly" in guard
     assert 'if (normalized === "/sectors/ai") return false' in owner_routes

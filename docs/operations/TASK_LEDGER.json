@@ -1,7 +1,50 @@
 {
   "version": 1,
-  "updated_at": "2026-10-10T12:04:58.594337+00:00",
+  "updated_at": "2026-10-12T12:03:14.055009Z",
   "tasks": [
+    {
+      "task_id": "HRB-SITE-LIVE-LINK-20261012",
+      "idempotency_key": "hrb-site-live-link-20261012",
+      "status": "DEPLOYED_BROWSER_LINK_VERIFIED_FACTORY_CCTV_NOT_VERIFIED",
+      "objective": "Provider-neutral site linking infrastructure with scoped mobile invitations and truthful source capabilities",
+      "completed_steps": [
+        "Built hashed one-time tenant invitations and revoke/expiry boundaries",
+        "Built browser camera/screen signaling, consent UI, QR and sender-app sharing",
+        "TypeScript, build and 10 migration contracts PASS",
+        "Fixed TypeScript session-expiry narrowing; 12 isolated PostgreSQL authorization/TURN tests PASS",
+        "Actual native browser video and nonempty recording through forced UDP and TCP TURN relay PASS",
+        "Revocation closes both clients; stalled authorization fails closed within client lease; no factory footage used",
+        "Configured private session-scoped relay authentication; corrected overbroad address denial; preserved private-peer blocks",
+        "Preserved dirty development checkout and existing candidate work in private backups",
+        "Kept one-time invite out of login URLs; six focused tests PASS",
+        "Canonical CI and host release gates each passed 1167 tests on 194 files without skips",
+        "Guarded production release, public asset SHA parity, relay environment and anonymous API denial verified"
+      ],
+      "remaining_steps": [
+        "Physical iPhone and separate access-network acceptance",
+        "Vendor camera authorization and actual factory DVR connection",
+        "Historical DVR playback and live AI video analysis",
+        "Automatic email/SMS delivery; current links open sender applications"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-12-site-live-link.md",
+        "docs/operations/evidence/SITE_LIVE_RELAY_20261012.json",
+        "docs/operations/evidence/SITE_LIVE_RELEASE_20261012.json"
+      ],
+      "deployed_sha": "4aece70d637d72c9ef5d839cf2d7208ee479871d",
+      "verified_at": "2026-10-12T10:53:21.144500+00:00",
+      "canonical_ci_run": 38237822311,
+      "continuations": [
+        {
+          "date": "2026-10-12T12:48:32.345309Z",
+          "scope": "Shared QR intake and duplicate prevention",
+          "status": "TESTED_CANDIDATE_PUBLICATION_PENDING",
+          "evidence": "docs/operations/evidence/SITE_QR_20261012.json",
+          "reused_existing_route": true,
+          "vendor_authorization": "NOT_IMPLEMENTED"
+        }
+      ]
+    },
     {
       "task_id": "HRB-PUBLIC-VALUE-COPY-20261009",
       "idempotency_key": "hrb-public-value-copy-20261009",
@@ -3038,6 +3081,36 @@
         "docs/operations/checkpoints/2026-10-10-coordinator-continuation.md",
         "docs/operations/evidence/COORDINATOR_CONTINUATION_20261010.json"
       ]
+    },
+    {
+      "task_id": "HRB-TENANT-COMMAND-EXECUTION-20261012",
+      "idempotency_key": "hrb-tenant-command-execution-20261012",
+      "status": "DEPLOYED_VERIFIED_BOUNDED_COMMANDS",
+      "objective": "Execute tenant tasks from the existing chat using permission-bound native APIs and verified receipts",
+      "completed_steps": [
+        "11 bounded native-API command adapters",
+        "Inline data completion and persistent result history",
+        "Tenant and requester scoped durable claims; lost-response and post-write failure tested",
+        "18 disposable PostgreSQL, 34 parser, 7 advisor tests and synthetic browser chat PASS",
+        "TypeScript and production build PASS",
+        "Real HTTP appRouter -> disposable PostgreSQL site, warehouse, stock creation and replay PASS",
+        "Canonical CI and host full gates: 1219 tests / 196 files / no skips",
+        "Deployed source/public bundle parity, services and new anonymous API denial PASS"
+      ],
+      "remaining_steps": [
+        "Actual signed-in tenant and iPhone acceptance",
+        "Physical vendor-camera connection and authorization",
+        "Arbitrary-language multi-action planning and additional approved tools"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-12-tenant-commands.md",
+        "docs/operations/evidence/TENANT_COMMANDS_20261012.json",
+        "docs/operations/evidence/TENANT_COMMAND_RELEASE_20261012.json"
+      ],
+      "real_customer_writes": 0,
+      "deployed_sha": "990db164f1aab0bec5aaeba76be26fed4142553d",
+      "verified_at": "2026-10-12T12:02:31.062754Z",
+      "canonical_ci_run": 38245080722
     }
   ]
 }

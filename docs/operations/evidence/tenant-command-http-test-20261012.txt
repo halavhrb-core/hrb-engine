@@ -1,0 +1,37 @@
+import {createRequire} from 'node:module';
+import {randomUUID,randomBytes} from 'node:crypto';
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+import {sql} from '/opt/hrb-work/site-link-20261012/node_modules/drizzle-orm';
+import {getDb} from '/opt/hrb-work/site-link-20261012/server/db';
+import {appRouter} from '/opt/hrb-work/site-link-20261012/server/routers';
+const requireApp=createRequire('/opt/hrb-work/site-link-20261012/package.json');
+const express=requireApp('express');const {createExpressMiddleware}=requireApp('@trpc/server/adapters/express');
+async function main(){
+ if(!/test_commands_/.test(new URL(process.env.DATABASE_URL!).pathname))throw Error('DISPOSABLE_ONLY');
+ const db=(await getDb())!,tenant='http-command-'+Date.now();
+ await db.execute(sql`INSERT INTO tenants(id,name,plan,is_active,settings) VALUES(${tenant},'Synthetic HTTP tenant','full_platform',true,'{"enterprise":{"enabledModules":["inventory","locations","monitoring","accounting"]}}'::jsonb)`);
+ await db.execute(sql`INSERT INTO tenant_registrations(tenant_id,legal_name,verification_status,verified_at,verified_by,evidence) VALUES(${tenant},'Synthetic HTTP','VERIFIED',now(),'test','{}'::jsonb)`);
+ await db.execute(sql`INSERT INTO tenant_subscriptions(tenant_id,plan_code,status,activated_at,auto_renew) VALUES(${tenant},'FULL_PLATFORM','ACTIVE',now(),false)`);
+ await db.execute(sql`INSERT INTO legal_data_admissions(tenant_id,status,isolation_revision,privacy_notice_version,dpa_version,retention_policy_version,incident_response_version,data_residency_reviewed,cross_border_processing,approved_by,approved_at,evidence) VALUES(${tenant},'APPROVED','TEST','TEST','TEST','TEST','TEST',true,false,'test',now(),'{}'::jsonb)`);
+ const rows=await db.execute(sql`INSERT INTO users(openid,name,loginmethod,role,tenant_id,status) VALUES(${tenant},'Synthetic HTTP','test','admin',${tenant},'active') RETURNING id`);
+ const user={id:Number(rows.rows[0].id),tenantId:tenant,role:'admin',tenantRole:'owner',status:'active',openId:tenant};
+ const token=randomBytes(32).toString('hex'),app=express();app.use(express.json());
+ // Test-only loopback context; never installed in production.
+ app.use('/trpc',createExpressMiddleware({router:appRouter,createContext:({req,res}:any)=>({req,res,user:req.headers['x-test-session']===token?user:null})}));
+ const server=await new Promise<any>(resolve=>{const server=app.listen(0,'127.0.0.1',()=>resolve(server));});
+ const base='http://127.0.0.1:'+server.address().port+'/trpc/';
+ async function rpc(name:string,input:any,authenticated=true){const res=await fetch(base+name,{method:'POST',headers:{'Content-Type':'application/json',...(authenticated?{'x-test-session':token}:{})},body:JSON.stringify({json:input})});const body:any=await res.json();return {code:res.status,value:body.result?.data?.json,error:body.error?.json?.message};}
+ try{
+  const blocked=await rpc('tenantAdvisor.executeCommand',{commandId:'site.create',values:{name:'Denied',code:'D',type:'factory'},requestId:randomUUID(),consent:true},false);assert.equal(blocked.code,401);
+  const site=await rpc('tenantAdvisor.executeCommand',{commandId:'site.create',values:{name:'HTTP Site',code:'HTTP',type:'factory'},requestId:randomUUID(),consent:true});assert.equal(site.value?.status,'EXECUTED',JSON.stringify(site));
+  const warehouse=await rpc('tenantAdvisor.executeCommand',{commandId:'warehouse.create',values:{name:'HTTP Warehouse',code:'HTTP',siteId:site.value.receipt.resourceId},requestId:randomUUID(),consent:true});assert.equal(warehouse.value?.status,'EXECUTED',JSON.stringify(warehouse));
+  const input={message:`أضف صنف; الاسم: بخور اختبار HTTP; الرمز: HTTP-1; المستودع: ${warehouse.value.receipt.resourceId}; الوحدة: كرتون; الكمية: ٢٤; تكلفة الوحدة: ١٠; سعر البيع: ١٥; نسبة الضريبة: ١٥`,history:[],requestId:randomUUID()};
+  const item=await rpc('tenantAdvisor.ask',input);assert.equal(item.value?.status,'EXECUTED',JSON.stringify(item));
+  const replay=await rpc('tenantAdvisor.ask',input);assert.equal(replay.value?.receipt?.deduplicated,true);
+  const stock=await db.execute(sql`SELECT count(*)::int AS n,sum(quantity)::int AS quantity FROM inventory_items WHERE tenant_id=${tenant} AND sku='HTTP-1'`);assert.equal(stock.rows[0].n,1);assert.equal(stock.rows[0].quantity,24);
+  const receipt={result:'PASS',transport:'Real Express/tRPC appRouter with SuperJSON',database:'Disposable PostgreSQL; synthetic tenant',operations:['HTTP site create','HTTP warehouse create','Arabic chat -> inventory row','HTTP same-request replay','Anonymous mutation denied'],sideEffectsForRepeatedStockRequest:1,quantity:24,externalAIEnabled:process.env.HRB_AI_EXTERNAL_PROCESSING_ENABLED==='true',productionAuthenticationTested:false,realCustomerData:false};
+  writeFileSync('/tmp/tenant-command-http-result.json',JSON.stringify(receipt,null,2));console.log(JSON.stringify(receipt));
+ }finally{await new Promise<void>(resolve=>server.close(()=>resolve()));}
+}
+main().then(()=>process.exit(0),e=>{console.error(String(e));process.exit(1);});

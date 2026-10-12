@@ -1,3 +1,27 @@
+# Latest checkpoint: 2026-10-12 shared QR intake candidate
+
+Existing site-live task extended, not duplicated: native-independent QR camera/image scan and shared QR rendering; strict local input classification; eight concurrent invitation retries return one original grant. 25 QR tests, 12 legacy contracts, 38 PostgreSQL tests and mobile-size browser flow PASS. No new route/table/repository; Hik-Connect authorization remains unavailable. Protected publication pending. See checkpoints/2026-10-12-site-qr.md.
+
+# Latest checkpoint: 2026-10-12 bounded tenant chat execution deployed
+
+Application `990db164f1aab0bec5aaeba76be26fed4142553d` is deployed and verified. Canonical CI and host release gates each passed 1219 tests on 196 files; public bundle/source parity and anonymous denial on the new command APIs PASS. Existing /advisor executes eleven permission-bound native-API commands with inline missing-input cards and durable verified receipts. Real HTTP through the complete appRouter created a synthetic site, warehouse and inventory item in disposable PostgreSQL, with one effect on replay. Synthetic mobile-size browser interaction PASS. Physical factory cameras, actual customer/iPhone acceptance, arbitrary multi-action language and financial posting remain unverified or unsupported. No real customer data was changed. This is a documentation-only deployment receipt. See evidence/TENANT_COMMAND_RELEASE_20261012.json.
+
+# Latest checkpoint: 2026-10-12 tenant chat execution candidate
+
+Existing /advisor now dispatches eleven bounded commands through native APIs with inline missing-input cards, durable per-request replay protection and audit/readback receipts. TypeScript/build, 18 real disposable PostgreSQL tests, 33 parser tests, 7 advisor tests and synthetic Chromium chat interaction PASS. Fresh canonical CI and production release pending. Physical factory camera, arbitrary-language execution and real-client acceptance remain unverified. See checkpoints/2026-10-12-tenant-commands.md.
+
+# Latest checkpoint: 2026-10-12 site live link deployed and verified
+
+Application release `4aece70d637d72c9ef5d839cf2d7208ee479871d` passed 1167 PostgreSQL-backed tests on 194 files in both canonical CI and the host release gates. Production services, public asset/source parity, authenticated relay environment and anonymous RPC denial are verified. Actual synthetic browser media through UDP/TCP TURN and revoke/lease shutdown were tested separately. Physical iPhone, factory CCTV/vendor playback, automatic message delivery and live AI remain unverified. This is a documentation-only receipt, not a new application release. See evidence/SITE_LIVE_RELEASE_20261012.json and SITE_LIVE_RELAY_20261012.json.
+
+# Latest checkpoint: 2026-10-12 site live relay verified; release pending
+
+TypeScript and 12 isolated PostgreSQL authorization/TURN tests PASS. Actual native-browser synthetic video and recording through forced UDP and TCP TURN PASS; revocation and stalled-authorization lease stop both clients. Fixed overbroad IPv6 denial that rejected public IPv4. Existing development modifications privately preserved. Fresh full regression/production publication pending; physical iPhone, factory CCTV/vendor playback and live AI are unverified. See evidence/SITE_LIVE_RELAY_20261012.json.
+
+# Latest checkpoint: 2026-10-12 site live link candidate
+
+Provider-neutral QR/share/consent infrastructure and browser camera/screen media path prepared. TypeScript/build and 10 migration contracts pass; native DB, real browser media and publication pending. Vendor CCTV, relay and live AI remain unverified. See checkpoints/2026-10-12-site-live-link.md.
+
 # Latest checkpoint: 2026-10-10 coordinator continuation candidate
 
 28 specialist source inventories checked: 26 have files, market research lacks registered sources, tenant-context requires tenant sources. Eleven Python and nine focused TS tests, typecheck and application build PASS; regression 984 PASS with 163 explicit PostgreSQL skips. Local inference compiled for SSE/GCC8 and temporary loopback health PASS; compact retry returned a real response but repeated knowledge titles fail the new quality guard. Model availability is proven; planning quality is not approved. Persistent services and owner receipt permission changes rejected by automatic approval review and not applied. Application remains 15db7961a. See checkpoints/2026-10-10-coordinator-continuation.md. Historical entries follow.

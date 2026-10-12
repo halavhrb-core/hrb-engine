@@ -1,0 +1,102 @@
+{
+  "verified_at": "2026-10-12T12:02:31.062754Z",
+  "result": "PASS",
+  "deployed_sha": "990db164f1aab0bec5aaeba76be26fed4142553d",
+  "entry": "https://hrb.it.com/advisor",
+  "services": {
+    "hrb-platform": "active",
+    "hrb-frontend": "active"
+  },
+  "public_http": {
+    "/": 200,
+    "/login": 200,
+    "/advisor": 200,
+    "/api/trpc/tenantAdvisor.commandOptions": 401,
+    "/api/trpc/tenantAdvisor.commandHistory": 401,
+    "/api/trpc/tenantAdvisor.executeCommand": 401
+  },
+  "public_asset_parity": [
+    {
+      "asset": "/assets/index-RDi8GeLL.js",
+      "sha256": "6baf8683689465a559e8ce943539f2eb7c82c02e3fcb16748c38f1407ab076d1",
+      "match": true
+    }
+  ],
+  "host_regression": {
+    "test_files": 196,
+    "passed": 1219,
+    "skipped": 0
+  },
+  "ci_run_id": 38245080722,
+  "native_command_tests": 18,
+  "parser_tests": 34,
+  "synthetic_browser": {
+    "result": "PASS",
+    "browser": "Chromium synthetic transport",
+    "viewport": {
+      "width": 390,
+      "height": 844
+    },
+    "completeChatPageRendered": true,
+    "inlineFieldsSubmitted": true,
+    "receiptDisplayed": true,
+    "networkRetryReusedRequestId": true,
+    "attempts": 2,
+    "sideEffects": 1,
+    "consoleErrors": 0,
+    "realTenantTested": false,
+    "realIPhoneTested": false
+  },
+  "real_customer_writes": 0,
+  "real_customer_browser": "NOT_TESTED",
+  "physical_factory_camera": "NOT_TESTED",
+  "scope": "11 bounded commands; not arbitrary multi-action free-form execution",
+  "parser_count_evidence": "/tmp/tenant-command-history-test.log: 34 passed after history hardening",
+  "canonical_ci": {
+    "run_id": 38245080722,
+    "result": "PASS",
+    "test_files": 196,
+    "passed": 1219,
+    "skipped": 0
+  },
+  "real_http": {
+    "result": "PASS",
+    "transport": "Real Express/tRPC appRouter with SuperJSON",
+    "database": "Disposable PostgreSQL; synthetic tenant",
+    "operations": [
+      "HTTP site create",
+      "HTTP warehouse create",
+      "Arabic chat -> inventory row",
+      "HTTP same-request replay",
+      "Anonymous mutation denied"
+    ],
+    "sideEffectsForRepeatedStockRequest": 1,
+    "quantity": 24,
+    "externalAIEnabled": false,
+    "productionAuthenticationTested": false,
+    "realCustomerData": false
+  },
+  "phase": "DEPLOYED_VERIFIED_BOUNDED_TENANT_COMMANDS",
+  "command_count": 11,
+  "native_api_adapters": [
+    "inventory.list",
+    "inventory.create",
+    "warehouse.create",
+    "site.create",
+    "device.register",
+    "camera.inspect",
+    "live.invite",
+    "capture.start",
+    "capture.status",
+    "accounting.trial",
+    "accounting.income"
+  ],
+  "limits": [
+    "Physical factory cameras and vendor authorization remain unverified",
+    "Actual signed-in customer account and iPhone not tested",
+    "No arbitrary-language multi-action execution",
+    "No financial posting, payment or paid upgrade",
+    "Device and media permissions still require the user",
+    "No actual customer data changed by these tests"
+  ]
+}

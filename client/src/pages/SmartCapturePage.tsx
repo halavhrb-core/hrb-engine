@@ -491,7 +491,11 @@ export default function SmartCapturePage() {
   }, [allowedTargetOptions, targetType]);
   const [sessionId, setSessionId] = useState<string | null>(null);
   useEffect(() => {
-    try { setSessionId(sessionKey ? window.localStorage.getItem(sessionKey) : null); }
+    try {
+      const requested = new URLSearchParams(window.location.search).get("sessionId");
+      const valid = requested && /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(requested);
+      setSessionId(sessionKey ? (valid ? requested : window.localStorage.getItem(sessionKey)) : null);
+    }
     catch { setSessionId(null); }
   }, [sessionKey]);
   const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);

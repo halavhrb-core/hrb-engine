@@ -1,0 +1,71 @@
+{
+  "verified_at": "2026-10-12T10:53:21.144500+00:00",
+  "result": "PASS",
+  "deployed_sha": "4aece70d637d72c9ef5d839cf2d7208ee479871d",
+  "release_path": "/opt/hrb-engine-releases/4aece70d637d72c9ef5d839cf2d7208ee479871d",
+  "services": {
+    "hrb-platform": "active",
+    "hrb-frontend": "active"
+  },
+  "public_http": {
+    "/": 200,
+    "/login": 200,
+    "/monitoring/connect": 200,
+    "/api/trpc/siteLive.capabilities": 401
+  },
+  "public_asset_parity": [
+    {
+      "asset": "/assets/index-BxFosLG1.js",
+      "sha256": "82ba26f9383217ce4482e9234a5ab9013b28c2ba92cf81a4b99cc19ddf62328a",
+      "match": true
+    }
+  ],
+  "relay_environment_presence_only": {
+    "HRB_SITE_LINK_TURN_SECRET": true,
+    "HRB_SITE_LINK_TURN_URLS": true
+  },
+  "relay_container": "running",
+  "logged_in_customer_browser": "NOT_TESTED",
+  "physical_factory_camera": "NOT_TESTED",
+  "notes": "HTTP 200 confirms delivery, not a signed-in camera session. Anonymous RPC is denied as required.",
+  "host_regression": {
+    "test_files": 194,
+    "passed": 1167,
+    "skipped": 0
+  },
+  "canonical_ci": {
+    "run_id": 38237822311,
+    "status": "PASS",
+    "passed": 1167,
+    "test_files": 194
+  },
+  "security_and_tenant_ci": {
+    "run_id": 38237822360,
+    "status": "PASS"
+  },
+  "deployment_gates": {
+    "N8N_OWNER_EXECUTION_CHANNEL": "EXECUTION_READY",
+    "TYPECHECK": "PASS",
+    "BUILD": "PASS",
+    "POSTGRES": "READY",
+    "DISPOSABLE_DATABASE_TESTS": "PASS",
+    "MICROSOFT_CREDENTIAL_PROBE": "INVALID_CLIENT_SECRET",
+    "GOOGLE_MAPS_SERVER_PROBE": "DEGRADED_REQUEST_DENIED",
+    "PRODUCTION_TABLES": "211",
+    "DEPLOY_RESULT": "PASS",
+    "VERIFIED_SHA": "4aece70d637d72c9ef5d839cf2d7208ee479871d",
+    "PUBLIC_HTTP": "200",
+    "PUBLIC_LOGIN_HTTP": "200",
+    "PUBLIC_BUNDLE_MATCH": "YES",
+    "ROLLBACK_GUARD": "APP_ONLY",
+    "VERIFIED_AT": "2026-10-12T10:53:20+00:00"
+  },
+  "phase": "DEPLOYED_BROWSER_LINK_VERIFIED_FACTORY_CCTV_NOT_VERIFIED",
+  "browser_and_authorization_evidence": "docs/operations/evidence/SITE_LIVE_RELAY_20261012.json",
+  "remaining": [
+    "Physical iPhone and separate access-network acceptance",
+    "Vendor camera authorization and actual factory DVR connection",
+    "Historical DVR playback and live AI video analysis",
+    "Automatic email/SMS delivery; current links open sender applications"
+  ]
+}

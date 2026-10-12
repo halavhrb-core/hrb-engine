@@ -110,6 +110,7 @@ CI=1 NODE_ENV=development "$PNPM_BIN" install --frozen-lockfile --prod=false
 echo 'TYPECHECK=PASS'
 node --test scripts/verify-workflow-startup.test.mjs
 node --test scripts/verify-release-identity.test.mjs
+node --test scripts/deploy-rollback.test.mjs
 node scripts/verify-workflow-startup.mjs
 node --test scripts/verify-postgresql-contract.test.mjs
 node scripts/verify-postgresql-contract.mjs

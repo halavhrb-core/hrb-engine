@@ -30,7 +30,9 @@ jobs:
         with:
           node-version: "20"
       - name: Test the workflow startup validator
-        run: node --test scripts/verify-workflow-startup.test.mjs
+        run: |
+          node --test scripts/verify-workflow-startup.test.mjs
+          node --test scripts/deploy-rollback.test.mjs
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs
 

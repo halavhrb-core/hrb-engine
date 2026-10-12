@@ -1,34 +1,44 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T21:49:07.610Z",
+  "updated_at": "2026-10-12T22:13:45.708Z",
   "tasks": [
     {
       "task_id": "HRB-DUAL-PATH-FABRIC-20261012",
       "idempotency_key": "hrb-dual-path-fabric-20261012",
       "objective": "Shared dual-path execution metadata and canonical reference contract for five services",
-      "status": "SOURCE_IMPLEMENTED_FOCUSED_PASS_FINAL_CI_RELEASE_PENDING",
-      "updated_at": "2026-10-12T21:49:07.610Z",
+      "status": "REFERENCE_FABRIC_VERIFIED_RELEASE_BLOCKED",
+      "updated_at": "2026-10-12T22:13:45.708Z",
       "base_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
       "completed_steps": [
         "Five tenant business-service entry points with existing/native and nested hybrid choices",
         "Atomic persisted path choices with revision and immutable idempotency receipts",
         "26 pre-CI focused tests, including 12 actual PostgreSQL cases, PASS",
         "Five vendor-independent canonical reference mapper contracts",
-        "Preserved existing provider credentials/business stores and module/admission boundaries"
+        "Preserved existing provider credentials/business stores and module/admission boundaries",
+        "1277 full tests on 202 files, TypeScript/build, disposable migrations and backup/restore PASS on exact f52b288 candidate",
+        "128 tenant/authorization checks, zero dependency vulnerabilities and 133 Python tests plus 40 subtests PASS",
+        "30/30 Chromium/Firefox/WebKit browser acceptance cases PASS, including five native/hybrid paths, reload persistence and independent-tenant isolation",
+        "Attached c73a54e report reconciled as historical ancestor evidence; it does not approve current operational/data-admission gates"
       ],
       "remaining_steps": [
-        "Final full and browser CI after metadata discovery/UX additions",
-        "Guarded publication and exact live release receipt",
+        "Restore an authorized server execution path, then deploy the latest verified canonical SHA with existing mandatory safe gates",
+        "Obtain a fresh exact live release, public asset, protected metadata API and engineer-diff preservation receipt",
         "Actual provider-specific adapters/OAuth/synchronization/delivery and unified inbox",
         "Measured physical site survey/iPhone/DVR/GPS/Edge acceptance"
       ],
       "evidence_links": [
         "docs/architecture/DUAL_PATH_INTEGRATION_FABRIC.md",
         "docs/operations/checkpoints/2026-10-13-dual-path-fabric.md",
-        "docs/operations/evidence/DUAL_PATH_FABRIC_20261013.json"
+        "docs/operations/evidence/DUAL_PATH_FABRIC_20261013.json",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38313853420",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38313853890",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38313853411"
       ],
       "real_data_writes": 0,
-      "provider_operations": 0
+      "provider_operations": 0,
+      "candidate_sha": "f52b288642c8f54162e409698235afc1b0a4054a",
+      "last_known_live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+      "blocked_reason": "GitHub SSH deployment has no server host setting; Desktop Commander commands time out; both n8n links return -32603. No fresh release switch receipt."
     },
     {
       "task_id": "HRB-PLAYWRIGHT-ACCEPTANCE-20261012",

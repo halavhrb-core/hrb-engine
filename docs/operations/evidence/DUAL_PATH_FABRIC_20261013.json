@@ -1,5 +1,5 @@
 {
-  "recorded_at": "2026-10-12T21:49:07.610Z",
+  "recorded_at": "2026-10-12T22:13:45.708Z",
   "timezone": "Asia/Riyadh",
   "base_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
   "scope": [
@@ -21,10 +21,10 @@
     "audit_entries": 1,
     "fixture": "schema-only disposable PostgreSQL"
   },
-  "final_candidate_validation": "PENDING_FRESH_CI_AFTER_METADATA_DISCOVERY_UX_ADDITIONS",
+  "final_candidate_validation": "PASS_EXACT_IMMUTABLE_CANDIDATE_CI_AND_BROWSER",
   "host_browser_result": "UNVERIFIED_DESKTOP_COMMANDER_TIMEOUT",
   "host_browser_runner_started": true,
-  "production_deployment": "PENDING_EXACT_SHA_GATES",
+  "production_deployment": "BLOCKED_BEFORE_SERVER_CONNECTION",
   "live_provider_operations": 0,
   "real_customer_data_writes": 0,
   "limits": [
@@ -37,6 +37,77 @@
   "source_preservation": {
     "engineer_branch": "ops/live-saas-20261001-1419",
     "before_diff_sha256": "c821085662b64e796f227d62558d42a10ee6b218ad830d6d9083fbd256d9e720",
-    "after": "PENDING_HOST_RECEIPT"
-  }
+    "after": "UNVERIFIED_HOST_COMMAND_TIMEOUT; no checkout/reset of engineer working tree was performed"
+  },
+  "candidate_sha": "f52b288642c8f54162e409698235afc1b0a4054a",
+  "last_known_live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+  "ci": {
+    "canonical": {
+      "run_id": 38313853420,
+      "status": "PASS",
+      "test_files": 202,
+      "tests": 1277,
+      "typecheck": "PASS",
+      "build": "PASS",
+      "migrations_up_verify_down": "PASS",
+      "backup_restore": "PASS",
+      "restored_table_count": 209
+    },
+    "tenant_security": {
+      "run_id": 38313853411,
+      "status": "PASS",
+      "tests": 128,
+      "files": 16,
+      "dependency_audit": "PASS"
+    },
+    "python_security": {
+      "run_id": 38313853599,
+      "status": "PASS",
+      "tests": 133,
+      "subtests": 40,
+      "dependency_audit": "PASS"
+    },
+    "brand": {
+      "run_id": 38313853404,
+      "status": "PASS"
+    },
+    "browser": {
+      "run_id": 38313853890,
+      "job_id": 115025699572,
+      "status": "PASS",
+      "tests": 30,
+      "engines": [
+        "Chromium",
+        "Firefox",
+        "WebKit"
+      ],
+      "skipped": 0,
+      "failed": 0,
+      "retries_used": 0,
+      "artifact_id": 11776456064,
+      "artifact_sha256": "9288e0b9c49b53efe22cf56eed78fd2dc7f0760984b71187dce4bffb4746e993"
+    }
+  },
+  "release_attempt": {
+    "run_id": 38313853890,
+    "job_id": 115027946863,
+    "status": "BLOCKED_BEFORE_SSH_CONNECTION",
+    "error": "Error: missing server host",
+    "setting": "HRB705_SSH_HOST unavailable in production workflow",
+    "production_commands": 0
+  },
+  "access": {
+    "desktop_commander": "PING_RECOVERED_BUT_COMMAND_READ_EXECUTION_TIMEOUT",
+    "n8n": "BOTH_LINKS_RETURN_MCP_-32603",
+    "fresh_live_receipt": "UNVERIFIED"
+  },
+  "provided_report": {
+    "file": "pasted.txt",
+    "sha": "c73a54ed2ed8cf0e399a0c36949d0e73e895abcc",
+    "relationship": "ANCESTOR_OF_VERIFIED_CANDIDATE",
+    "commits_ahead": 769,
+    "status": "HISTORICAL_RELEASE_EVIDENCE",
+    "supersedes_current_runtime_proof": false
+  },
+  "admission": "No new real-data admission was granted; existing admission states were not modified."
 }

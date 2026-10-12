@@ -52,7 +52,11 @@ export const agricultureRouter = router({
     code:z.string().trim().min(1).max(128), fieldId:z.number().int().positive(),
     cropType:z.string().trim().min(2).max(128), cultivationMode:z.enum(["CONTINUOUS","SEASONAL"]),
     plantedAt:z.string().date().optional(), expectedHarvestAt:z.string().date().optional(),
-  })).mutation(async ({ctx,input}) => {
+  }).refine(
+    ({ plantedAt, expectedHarvestAt }) =>
+      !plantedAt || !expectedHarvestAt || expectedHarvestAt >= plantedAt,
+    { path: ["expectedHarvestAt"], message: "EXPECTED_HARVEST_BEFORE_PLANTING" },
+  )).mutation(async ({ctx,input}) => {
     const created=await rows(sql`
       INSERT INTO crop_cycles(tenant_id,cycle_code,field_id,crop_type,cultivation_mode,planted_at,expected_harvest_at)
       SELECT ${ctx.tenantId},${input.code},f.id,${input.cropType},${input.cultivationMode},${input.plantedAt ?? null}::date,${input.expectedHarvestAt ?? null}::date

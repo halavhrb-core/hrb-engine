@@ -1,6 +1,6 @@
-# Latest checkpoint: 2026-10-12 PR74 acceptance and security continuation
+# Latest checkpoint: 2026-10-12 PR74 production release verified
 
-Baseline e68f3142 passed 1259/1259 PostgreSQL tests on 200 files without skips, migrations UP/VERIFY/DOWN, backup/restore, typecheck/build; browser run 38266026003 passed 18/18 on Chromium, Firefox and WebKit plus 14 focused tests. Dependency graph subsequently patched to zero findings in full and production pnpm audit; local typecheck/build PASS. Patched-head CI and canonical deployment remain pending. Production observed unchanged at 5d125b610; dirty /opt/hrb-engine preserved. Physical factory DVR remains unverified. See evidence/PR74_ACCEPTANCE_SECURITY_20261012.json.
+PR74 merged into canonical branch; application 71c53bfdeef7fb9fe909104d722cfd777971f2a0 deployed and verified at 2026-10-12T15:47:55Z. Full and deployed pnpm audit ZERO; 1259 PostgreSQL tests on 200 files with no skips, 18 three-engine browser checks, 128 authorization/isolation tests and 133 Python tests PASS. Canonical CI, backup/restore, migrations through 0070, host release, iOS compile and actual rollback simulations PASS. Public health/root/login, 24 routes, bundle/SHA parity, source cleanliness and anonymous denial verified. Engineer checkout digest and branch unchanged. SSH fallback no longer resets that checkout. Microsoft is PENDING_INVALID_CLIENT_SECRET and server Maps is DEGRADED_REQUEST_DENIED; factory DVR and physical iPhone acceptance remain unverified. This checkpoint is documentation-only after deployment and does not change the tested application release. See evidence/PR74_ACCEPTANCE_SECURITY_20261012.json.
 
 # Latest checkpoint: 2026-10-12 shared QR intake candidate
 

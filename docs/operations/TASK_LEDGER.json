@@ -1,33 +1,78 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T15:15:19.672Z",
+  "updated_at": "2026-10-12T15:51:25.990Z",
   "tasks": [
     {
       "task_id": "HRB-PLAYWRIGHT-ACCEPTANCE-20261012",
       "idempotency_key": "hrb-playwright-acceptance-20261012",
-      "status": "BASELINE_CI_BROWSER_PASS_SECURITY_PATCH_AUDIT_ZERO_FINAL_GATES_RUNNING",
-      "objective": "Resume PR74 acceptance, repair dependency vulnerabilities and verify canonical deployment without changing dirty development checkout",
-      "branch": "test/hrb-playwright-acceptance-20261012",
+      "status": "DEPLOYED_VERIFIED_CORE_ACCEPTANCE_SECURITY_PASS_OPTIONAL_PROVIDERS_PENDING",
+      "objective": "Verified PR74 acceptance, dependency security, tenant isolation and canonical production deployment",
+      "pr": 74,
+      "merged": true,
+      "deployed_sha": "71c53bfdeef7fb9fe909104d722cfd777971f2a0",
+      "verified_at": "2026-10-12T15:47:55Z",
+      "production_changed": true,
       "completed_steps": [
-        "1259 PostgreSQL tests on 200 files, zero skips; migration UP/VERIFY/DOWN, backup/restore, typecheck/build PASS at baseline e68f3142",
-        "18 browser scenarios PASS across Chromium/Firefox/WebKit and 14 focused tests; artifacts preserved",
-        "Fixed pnpm cache/install ordering and disposable DB target",
-        "Patched direct and transitive dependency families: full and production audit zero; local typecheck/build PASS",
-        "Replaced non-failing npm audit/grep checks with fail-closed pnpm audit and actual PostgreSQL authorization/isolation suites",
-        "Enabled Python security PR gates and pipefail in pytest evidence pipeline"
+        "Merged existing PR74 into hrb-phase3-orchestration without main or force-push",
+        "Patched full and production dependency graphs; deployed pnpm audit ZERO",
+        "1259 PostgreSQL tests on 200 files, no skips; migration/backup/restore/build PASS in CI and host gates",
+        "18 Chromium/Firefox/WebKit browser acceptance tests and 14 focused receipt/concurrency tests PASS",
+        "128 actual authorization/isolation tests on 16 files PASS",
+        "133 Python tests/40 subtests, ruff, bandit and pip-audit PASS",
+        "iOS web and unsigned native compile PASS",
+        "Actual rollback function simulations and SSH fallback preservation guard PASS",
+        "Removed destructive checkout/reset from SSH fallback and preserved engineer checkout digest and branch",
+        "Guarded production release PASS; health, 24 route checks, public assets, exact deployed SHA, source cleanliness and anonymous 401 verified"
       ],
       "remaining_steps": [
-        "All patched-head CI runs must PASS",
-        "Canonical merge and clean release host gates",
-        "Verified production switch, health/public asset/SHA receipt and rollback readiness",
-        "Factory DVR integration and physical iPhone acceptance remain separate unverified tasks"
+        "Microsoft provider requires valid external client secret; current INVALID_CLIENT_SECRET",
+        "Google Maps server API configuration denied; current REQUEST_DENIED",
+        "Actual factory DVR authorization/broadcast/history and physical iPhone/factory acceptance remain unverified"
       ],
-      "production_changed": false,
       "evidence_links": [
         "docs/operations/evidence/PR74_ACCEPTANCE_SECURITY_20261012.json"
       ],
-      "baseline_ci_run": 38266026119,
-      "baseline_browser_run": 38266026003
+      "ci_runs": {
+        "canonical": {
+          "run": 38271135871,
+          "status": "PASS",
+          "tests": 1259,
+          "files": 200,
+          "skipped": 0,
+          "backup": "PASS",
+          "restore": "PASS",
+          "build": "PASS"
+        },
+        "canonical_merge": {
+          "run": 38272077981,
+          "status": "PASS"
+        },
+        "browser": {
+          "run": 38271135886,
+          "passed": 18,
+          "status": "PASS"
+        },
+        "javascript_security_tenant": {
+          "run": 38271135862,
+          "passed": 128,
+          "status": "PASS",
+          "dependency_audit": "ZERO"
+        },
+        "python_security": {
+          "run": 38271135844,
+          "passed": 133,
+          "subtests": 40,
+          "lint": "PASS",
+          "static_security": "PASS",
+          "pip_audit": "ZERO"
+        },
+        "ios": {
+          "run": 38271135863,
+          "status": "PASS",
+          "signing": "NOT_CLAIMED"
+        }
+      },
+      "rollback_database": "NOT_ATTEMPTED_FORWARD_MIGRATIONS_RETAINED"
     },
     {
       "task_id": "HRB-SITE-LIVE-LINK-20261012",

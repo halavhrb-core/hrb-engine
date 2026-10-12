@@ -71,7 +71,7 @@
     },
     "workflow_startup_and_yaml": "PASS"
   },
-  "production_deployment": "NOT_EXECUTED",
+  "production_deployment": "PASS",
   "physical_factory_camera_connectivity": "UNVERIFIED",
   "historical_dvr_playback": "UNVERIFIED",
   "monitoring_agent_alerts": "UNVERIFIED",
@@ -110,5 +110,80 @@
     },
     "runtime_observed_sha": "5d125b610f3fab2d77ad788900442b955296415a",
     "production_changed": false
+  },
+  "final_candidate_sha": "a83b27384422ad79b63c729a00b1689b189feda4",
+  "deployed_sha": "71c53bfdeef7fb9fe909104d722cfd777971f2a0",
+  "production_changed": true,
+  "verified_at": "2026-10-12T15:47:55Z",
+  "final_ci": {
+    "canonical": {
+      "run": 38271135871,
+      "status": "PASS",
+      "tests": 1259,
+      "files": 200,
+      "skipped": 0,
+      "backup": "PASS",
+      "restore": "PASS",
+      "build": "PASS"
+    },
+    "canonical_merge": {
+      "run": 38272077981,
+      "status": "PASS"
+    },
+    "browser": {
+      "run": 38271135886,
+      "passed": 18,
+      "status": "PASS"
+    },
+    "javascript_security_tenant": {
+      "run": 38271135862,
+      "passed": 128,
+      "status": "PASS",
+      "dependency_audit": "ZERO"
+    },
+    "python_security": {
+      "run": 38271135844,
+      "passed": 133,
+      "subtests": 40,
+      "lint": "PASS",
+      "static_security": "PASS",
+      "pip_audit": "ZERO"
+    },
+    "ios": {
+      "run": 38271135863,
+      "status": "PASS",
+      "signing": "NOT_CLAIMED"
+    }
+  },
+  "host_release": {
+    "status": "PASS",
+    "tests": 1259,
+    "isolated_tables": 211,
+    "build_ms": 20943,
+    "full_test_ms": 242299,
+    "total_deploy_ms": 342854,
+    "route_smoke_count": 24,
+    "public_root_http": 200,
+    "public_login_http": 200,
+    "public_bundle_match": "YES",
+    "mobile_routes": "PASS",
+    "anonymous_isolation_http": 401,
+    "services": [
+      "hrb-platform ACTIVE",
+      "hrb-frontend ACTIVE"
+    ],
+    "server_bundle_sha256": "adf1bd224e5cb95fb0c294bb0bd18a5dc75df6a96c2034604c1e1e1931f32a43",
+    "backup": "predeploy-cutover-20261012T154313Z-71c53bfdeef7fb9fe909104d722cfd777971f2a0.dump",
+    "deployed_audit": "ZERO",
+    "release_source": "CLEAN",
+    "engineer_checkout_diff_hash_and_branch": "PRESERVED_PASS",
+    "rollback_guard": "APP_ONLY",
+    "rollback_simulations_passed": 3
+  },
+  "optional_provider_blockers": {
+    "microsoft": "PENDING_INVALID_CLIENT_SECRET",
+    "google_maps_server": "DEGRADED_REQUEST_DENIED",
+    "factory_dvr": "UNVERIFIED",
+    "physical_iphone_acceptance": "UNVERIFIED"
   }
 }

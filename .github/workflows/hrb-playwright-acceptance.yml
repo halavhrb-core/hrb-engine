@@ -27,17 +27,17 @@ jobs:
         env:
           POSTGRES_USER: hrb
           POSTGRES_PASSWORD: hrb_ci
-          POSTGRES_DB: hrb_e2e
+          POSTGRES_DB: hrb_acceptance_test
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U hrb -d hrb_e2e"
+          --health-cmd "pg_isready -U hrb -d hrb_acceptance_test"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 20
 
     env:
-      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_e2e
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_acceptance_test
       HRB_E2E_BASE_URL: http://127.0.0.1:4174
       PORT: "4174"
       NODE_ENV: production
@@ -54,7 +54,7 @@ jobs:
           cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: pnpm install --frozen-lockfile --prod=false
 
       - name: Install PostgreSQL client
         run: |
@@ -63,7 +63,7 @@ jobs:
 
       - name: Provision disposable HRB schema
         env:
-          HRB_TEST_DB_NAME: hrb_e2e
+          HRB_TEST_DB_NAME: hrb_acceptance_test
           HRB_TEST_DB_USER: hrb
           HRB_TEST_DB_PASSWORD: hrb_ci
           HRB_TEST_DB_HOST: 127.0.0.1

@@ -2,75 +2,106 @@ name: HRB Security and Tenant CI
 
 on:
   workflow_dispatch: {}
+  pull_request:
+    branches: [hrb-phase3-orchestration]
   push:
-    branches:
-      - hrb-phase3-orchestration
+    branches: [hrb-phase3-orchestration]
 
 permissions:
   contents: read
-  actions: write
+
+concurrency:
+  group: hrb-security-tenant-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  security:
-    name: Security checks
+  dependency_audit:
+    name: Dependency audit (all scopes, fail closed)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
-          node-version: '18'
-      - name: Install dependencies (if present)
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Audit runtime and development dependency graph
         run: |
-          LOG=security.log
-          echo "=== Install dependencies ===" | tee -a "$LOG"
-          if [ -f package.json ]; then npm ci 2>&1 | tee -a "$LOG"; else echo "no package.json, skipping install" | tee -a "$LOG"; fi
-      - name: Run lint (if script exists)
-        run: |
-          LOG=security.log
-          echo "=== Lint ===" | tee -a "$LOG"
-          if npm run | grep -q "lint"; then npm run lint 2>&1 | tee -a "$LOG"; else echo "no lint script, skipping" | tee -a "$LOG"; fi
-      - name: Run tests (if script exists)
-        run: |
-          LOG=security.log
-          echo "=== Tests ===" | tee -a "$LOG"
-          if npm run | grep -q "test"; then npm test 2>&1 | tee -a "$LOG"; else echo "no test script, skipping" | tee -a "$LOG"; fi
-      - name: Run npm audit (non-failing)
-        run: |
-          LOG=security.log
-          echo "=== npm audit ===" | tee -a "$LOG"
-          if [ -f package.json ]; then npm audit --production 2>&1 | tee -a "$LOG" || true; else echo "no package.json, skipping audit" | tee -a "$LOG"; fi
-      - name: Upload security logs
+          mkdir -p artifacts/security
+          pnpm audit --json --audit-level low > artifacts/security/dependency-audit.json
+      - name: Preserve audit evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: security-log
-          path: security.log
+          name: dependency-audit-${{ github.run_id }}
+          path: artifacts/security/dependency-audit.json
+          if-no-files-found: error
+          retention-days: 30
 
   tenant_checks:
-    name: Tenant isolation & DB checks
+    name: PostgreSQL tenant and authorization boundaries
     runs-on: ubuntu-latest
-    needs: security
+    timeout-minutes: 20
+    needs: dependency_audit
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hrb
+          POSTGRES_PASSWORD: hrb_ci
+          POSTGRES_DB: hrb_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hrb -d hrb_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
     steps:
       - uses: actions/checkout@v4
-      - name: Prepare log
-        run: echo "" > tenant.log
-      - name: Check migration files
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --prod=false
+      - name: Provision disposable PostgreSQL
+        env:
+          HRB_TEST_DB_NAME: hrb_test
+          HRB_TEST_DB_USER: hrb
+          HRB_TEST_DB_PASSWORD: hrb_ci
+          HRB_TEST_DB_HOST: 127.0.0.1
+          HRB_TEST_DB_PORT: "5432"
+        run: ./scripts/provision-test-database.sh
+      - name: Exercise real authorization and cross-tenant data boundaries
         run: |
-          LOG=tenant.log
-          echo "=== Check migration files ===" | tee -a "$LOG"
-          if [ -f drizzle/0002_shiny_callisto.sql ]; then echo "migration file present" | tee -a "$LOG"; else echo "migration file missing" | tee -a "$LOG"; exit 1; fi
-      - name: Verify audit_logs schema reference
-        run: |
-          LOG=tenant.log
-          echo "=== Verify audit_logs reference ===" | tee -a "$LOG"
-          if grep -R "audit_logs" -n drizzle >/dev/null 2>&1; then echo "audit_logs referenced in schema" | tee -a "$LOG"; else echo "audit_logs not found in drizzle schema" | tee -a "$LOG"; exit 1; fi
-      - name: Basic RBAC presence check
-        run: |
-          LOG=tenant.log
-          echo "=== RBAC presence check ===" | tee -a "$LOG"
-          if grep -R "role_permissions" -n drizzle >/dev/null 2>&1; then echo "role_permissions present" | tee -a "$LOG"; else echo "role_permissions missing" | tee -a "$LOG"; exit 1; fi
-      - name: Upload tenant logs
+          mkdir -p artifacts/security
+          pnpm exec vitest run \
+            server/auth/platformOwner.test.ts \
+            server/auth/router-security.test.ts \
+            server/security-boundaries.test.ts \
+            server/tenant-isolation.test.ts \
+            server/security.tenant.test.ts \
+            server/real-data-admission-boundary.security.test.ts \
+            server/system-admin-crosstenant.db.test.ts \
+            server/routers/finance-crosstenant.db.test.ts \
+            server/routers/sector-crosstenant.db.test.ts \
+            server/routers/invoices-crosstenant.db.test.ts \
+            server/routers/manufacturing-crosstenant.db.test.ts \
+            server/routers/projects-crosstenant.db.test.ts \
+            server/routers/inventory.tenant-isolation.test.ts \
+            server/routers/site-live.db.test.ts \
+            server/routers/site-live-idempotency.db.test.ts \
+            server/retail-purchase-receipt.integration.test.ts \
+            --reporter=default --reporter=json --outputFile=artifacts/security/tenant-tests.json
+      - name: Preserve tenant boundary evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: tenant-log
-          path: tenant.log
+          name: tenant-boundaries-${{ github.run_id }}
+          path: artifacts/security/tenant-tests.json
+          if-no-files-found: warn
+          retention-days: 30

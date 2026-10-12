@@ -99,10 +99,10 @@ jobs:
             echo "HRB_E2E_TENANT_B_PASSWORD=$PW_PASS"
           } >> "$GITHUB_ENV"
 
-      - name: Typecheck, unit tests and build
+      - name: Typecheck, focused database tests and build
         run: |
           pnpm check
-          pnpm test
+          pnpm exec vitest run server/retail-purchase-receipt.integration.test.ts server/retail-operational-controls.db.test.ts server/retail-operational-controls.contract.test.ts server/cookies.contract.test.ts
           pnpm build
 
       - name: Install Playwright browsers

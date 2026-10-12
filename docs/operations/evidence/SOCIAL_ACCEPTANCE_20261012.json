@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-12",
+  "base_sha": "d179f2415cf02e51461b7a745820b5e5c7bc5712",
+  "scope": [
+    "salla",
+    "tiktok",
+    "snapchat",
+    "whatsapp",
+    "instagram",
+    "telegram"
+  ],
+  "typecheck": "PASS",
+  "build": "PASS",
+  "focused_tests": {
+    "passed": 31
+  },
+  "postgresql_tests": {
+    "passed": 10,
+    "disposable": true
+  },
+  "browser_tests": {
+    "passed": 27,
+    "failed": 0,
+    "engines": [
+      "chromium",
+      "firefox",
+      "webkit"
+    ],
+    "real_backend": true,
+    "real_provider_authorization": false,
+    "physical_iphone": false
+  },
+  "first_browser_attempt": {
+    "passed": 22,
+    "failed": 5,
+    "reason": "Existing authentication rate limit; fixed test session reuse without changing production guard"
+  },
+  "provider_links": [
+    {
+      "id": "salla",
+      "status": 403,
+      "scope": "ANONYMOUS_LINK_ONLY"
+    },
+    {
+      "id": "tiktok",
+      "status": 200,
+      "destination_host": "www.tiktok.com",
+      "scope": "ANONYMOUS_LINK_ONLY"
+    },
+    {
+      "id": "snapchat",
+      "status": 200,
+      "destination_host": "www.snapchat.com",
+      "scope": "ANONYMOUS_LINK_ONLY"
+    },
+    {
+      "id": "whatsapp",
+      "status": 200,
+      "destination_host": "web.whatsapp.com",
+      "scope": "ANONYMOUS_LINK_ONLY"
+    },
+    {
+      "id": "instagram",
+      "status": 200,
+      "destination_host": "www.instagram.com",
+      "scope": "ANONYMOUS_LINK_ONLY"
+    },
+    {
+      "id": "telegram",
+      "status": 200,
+      "destination_host": "web.telegram.org",
+      "scope": "ANONYMOUS_LINK_ONLY"
+    }
+  ],
+  "production_changed": false,
+  "status": "VERIFIED_CANDIDATE_PUBLICATION_PENDING",
+  "live_delivery_verified": false,
+  "live_social_publication_verified": false,
+  "real_tenant_data_writes": 0,
+  "logs_sha256": {
+    "playwright-e2e-3.log": "e2e8e52e9938dbcd49e450a7b8dd1927ee38fdb1edadb3bab18ae738fb724ebb",
+    "db-tests.log": "758f44a5f977387b6960a52892d995c73fa2c5795de56107e1ed85dbf630d6d7"
+  }
+}

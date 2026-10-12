@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type BrowserContext } from "@playwright/test";
 
 type Account = "OWNER" | "TENANT_A" | "TENANT_B";
 function credentials(role: Account) {
@@ -17,13 +17,22 @@ async function openPasswordLogin(page: Page) {
   await expect(page.locator("#hrb-password")).toBeVisible();
 }
 
+const sessions = new Map<Account, Awaited<ReturnType<BrowserContext["cookies"]>>>();
 async function login(page: Page, role: Account) {
+  const cached = sessions.get(role);
+  if (cached) {
+    await page.context().addCookies(cached);
+    await page.goto("/");
+    await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+    return;
+  }
   const { email, password } = credentials(role);
   await openPasswordLogin(page);
   await page.locator("#hrb-email").fill(email);
   await page.locator("#hrb-password").fill(password);
   await page.getByRole("button", { name: "تسجيل الدخول", exact: true }).click();
   await expect(page).not.toHaveURL(/\/login(?:\?|$)/);
+  sessions.set(role, await page.context().cookies());
 }
 async function assertFunctionalPage(page: Page) {
   await expect(page.locator("body")).not.toContainText("In Development");
@@ -105,4 +114,43 @@ test("cashier records 3/10 then 7/10 partial goods receipt through the browser",
 
   await page.reload();
   await expect(page.getByText(/RECEIVED/).first()).toBeVisible();
+});
+
+const socialServices = ["salla", "tiktok", "snapchat", "whatsapp", "instagram", "telegram"] as const;
+for (const role of ["OWNER", "TENANT_B"] as const) {
+  test(role + " social setup stays inside HRB and survives reload", async ({ page }) => {
+    await login(page, role);
+    const path = role === "OWNER" ? "/admin/integrations" : "/integrations";
+    await page.goto(path);
+    for (const id of socialServices) {
+      const card = page.getByTestId("connector-" + id);
+      await expect(card).toBeVisible();
+      const portal = card.getByRole("link");
+      await expect(portal).toHaveAttribute("href", /^https:\/\//);
+      await expect(portal).toHaveAttribute("rel", "noopener noreferrer");
+      await card.getByRole("button", { name: "إعداد الربط مع HRB", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp("connector=" + id));
+      await expect(page.getByRole("heading", { name: /إعداد ربط/ })).toBeVisible();
+      await page.reload();
+      await expect(page.getByRole("heading", { name: /إعداد ربط/ })).toBeVisible();
+      await assertFunctionalPage(page);
+      await page.getByRole("button", { name: "إغلاق الإعداد", exact: true }).click();
+      await expect(page).not.toHaveURL(/connector=/);
+    }
+  });
+}
+test("social source metadata persists only for its tenant", async ({ page, browserName }) => {
+  await login(page, "TENANT_B");
+  await page.goto("/integrations?connector=snapchat");
+  const alias = "Synthetic Snap acceptance";
+  await page.getByRole("textbox", { name: "اسم تعريفي للمصدر" }).fill(alias);
+  await page.getByRole("button", { name: "حفظ إعداد المصدر", exact: true }).click();
+  await expect(page.getByText(/حُفظ الإعداد/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole("textbox", { name: "اسم تعريفي للمصدر" })).toHaveValue(alias);
+  await expect(page.getByTestId("connector-snapchat")).not.toContainText("تفويض متحقق");
+  await page.context().clearCookies();
+  await login(page, "TENANT_A");
+  await page.goto("/integrations?connector=snapchat");
+  await expect(page.locator("body")).not.toContainText(alias);
 });

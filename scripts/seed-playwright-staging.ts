@@ -48,7 +48,7 @@ for (const account of Object.values(accounts)) {
       ${`Playwright ${account.tenantId}`},
       'starter',
       true,
-      '{"enterprise":{"enabledModules":["inventory","retail"]}}'::jsonb
+      '{"enterprise":{"enabledModules":["inventory","retail","integrations","settings"]}}'::jsonb
     )
   `);
   await db.execute(sql`
@@ -96,7 +96,7 @@ await db.execute(sql`
   VALUES (
     ${accounts.tenantA.tenantId},
     'cashier_buyer',
-    '["dashboard","inventory","retail"]'::jsonb,
+    '["dashboard","inventory","retail","integrations","settings"]'::jsonb,
     'Disposable Playwright cashier permissions'
   )
   ON CONFLICT (tenant_id,role_name) DO UPDATE

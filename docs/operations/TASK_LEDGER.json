@@ -522,7 +522,30 @@
       "checkpoint": "docs/operations/checkpoints/2026-10-05-customer-connections.md",
       "production_deployment": 0,
       "external_messages": 0,
-      "external_publication": 0
+      "external_publication": 0,
+      "continuations": [
+        {
+          "date": "2026-10-12",
+          "scope": "social setup browser acceptance and Snapchat catalog",
+          "status": "VERIFIED_CANDIDATE_PUBLICATION_PENDING",
+          "completed_steps": [
+            "Kept provider setup inside HRB with explicit provider links",
+            "Added Snapchat to shared tenant/owner catalog",
+            "31 focused tests, TypeScript/build PASS",
+            "10 actual disposable PostgreSQL persistence/isolation tests PASS",
+            "27/27 browser tests PASS on Chromium/Firefox/WebKit with actual synthetic backend"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-12-social-acceptance.md",
+            "docs/operations/evidence/SOCIAL_ACCEPTANCE_20261012.json"
+          ],
+          "remaining_steps": [
+            "Canonical CI and safe production release",
+            "Actual per-tenant provider authorization/delivery/publication"
+          ],
+          "production_changed": false
+        }
+      ]
     },
     {
       "task_id": "HRB-CONTENT-20261005",

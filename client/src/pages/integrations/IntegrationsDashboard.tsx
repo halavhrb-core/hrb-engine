@@ -331,6 +331,7 @@ export default function IntegrationsDashboard({
           return (
             <article
               key={adapter.id}
+              data-testid={"connector-" + adapter.id}
               className="rounded-2xl border border-slate-200 bg-white p-5"
             >
               <div className="flex items-start justify-between gap-3">
@@ -394,7 +395,7 @@ export default function IntegrationsDashboard({
                     selectConnector(adapter);
                     if (
                       !catalogOnly &&
-                      adapter.connectionMode !== "SERVER_CONFIGURATION"
+                      adapter.connectionMode === "OAUTH"
                     )
                       void begin(adapter.id).catch(() =>
                         setNotice("تعذر بدء التفويض؛ راجع الإعداد."),

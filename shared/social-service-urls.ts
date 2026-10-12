@@ -5,6 +5,7 @@ export const SOCIAL_SERVICE_URLS: Readonly<Record<string, string>> = {
   telegram: "https://web.telegram.org/",
   instagram: "https://www.instagram.com/",
   facebook: "https://www.facebook.com/",
+  snapchat: "https://web.snapchat.com/",
   tiktok: "https://www.tiktok.com/",
   linkedin: "https://www.linkedin.com/",
   youtube: "https://www.youtube.com/",

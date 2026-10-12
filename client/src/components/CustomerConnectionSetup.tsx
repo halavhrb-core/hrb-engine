@@ -189,6 +189,17 @@ function StandardConnectionSetup({
           </a>
         </div>
       )}
+      {entry.connectionMode === "PROVIDER_PORTAL" && entry.startUrl && (
+        <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50 p-4">
+          <a href={entry.startUrl} target="_blank" rel="noopener noreferrer"
+            className="inline-flex min-h-11 items-center rounded-xl border px-4 py-3 font-bold text-blue-700">
+            فتح إعدادات {entry.nameAr} لدى المزود
+          </a>
+          <p role="status" className="text-sm leading-7">
+            فتح الخدمة أو حفظ هذا الإعداد لا يثبت الاتصال. التفويض والنشر والرد الآلي يحتاج كل منها اختبارًا فعليًا للحساب.
+          </p>
+        </div>
+      )}
       <ol className="list-inside list-decimal space-y-2 text-sm leading-6">
         <li>حدد المصدر والغرض من الربط.</li>
         <li>

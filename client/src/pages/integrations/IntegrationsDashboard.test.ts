@@ -75,6 +75,25 @@ describe("integration page scope and deep links", () => {
     }
   });
 
+  it("renders all requested social destinations in both scopes with safe external links", () => {
+    for (const owner of [true, false]) {
+      const html = render(owner, owner ? "/admin/integrations" : "/integrations");
+      for (const [id, url] of Object.entries({
+        salla: "https://s.salla.sa/",
+        tiktok: "https://www.tiktok.com/",
+        snapchat: "https://web.snapchat.com/",
+        whatsapp: "https://web.whatsapp.com/",
+        instagram: "https://www.instagram.com/",
+        telegram: "https://web.telegram.org/",
+      })) {
+        expect(html).toContain('data-testid="connector-' + id + '"');
+        expect(html).toContain('href="' + url + '"');
+      }
+      expect(html).toContain('rel="noopener noreferrer"');
+      expect(html).not.toContain("اتصال ناجح");
+    }
+  });
+
   it("preserves tenant business destinations and server connection states", () => {
     const html = render(false, "/integrations");
     for (const path of [

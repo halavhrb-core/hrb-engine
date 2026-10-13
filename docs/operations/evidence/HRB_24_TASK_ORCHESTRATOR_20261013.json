@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261013-T08",
-  "idempotency_key": "hrb-24-task-20261013-t08",
-  "generated_at": "2026-10-13T16:59:00.000Z",
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "idempotency_key": "hrb-content-pipeline-20261013",
+  "generated_at": "2026-10-13T21:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 4,
-  "selected_task": 8,
-  "selected_local_hour": 15,
-  "objective": "Verify affected HRB paths on a mobile WebKit profile, including reload, fail-closed authorization, network failure, persistence and tenant isolation.",
-  "start_head": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
+  "round": 5,
+  "selected_task": 16,
+  "selected_local_hour": 23,
+  "objective": "Persist an executable, non-duplicated HRB article-to-video-to-authorized-publish pipeline and complete backlog while preserving all unfinished 24-task work.",
+  "start_head": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
   "live_observation": {
     "observed_at": "2026-10-13T05:07:03.584Z",
     "url": "https://hrb.it.com/api/version",
@@ -60,10 +60,10 @@
   "connector_state": {
     "n8n": {
       "status": "BACKOFF",
-      "reason": "Both configured HRB n8n links returned internal error in at least two consecutive prior rounds.",
+      "reason": "Prior connector failures remain; this round used repository evidence and did not repeat the failed call.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 3,
-      "next_probe_not_before_task": 10,
+      "backoff_rounds_remaining": 0,
+      "next_probe_not_before_task": 17,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
@@ -79,8 +79,8 @@
       8,
       12
     ],
-    "next_task": 12,
-    "next_task_title": "خريطة الموقع",
+    "next_task": 16,
+    "next_task_title": "انقطاع الأجهزة (مؤجلة بهذه الجولة) ثم CP-03",
     "next_expected_local_hour": 19,
     "oldest_pending_task": 2,
     "pending_tasks": [
@@ -92,13 +92,25 @@
       9,
       10,
       11,
-      12
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
     ],
-    "pending_reason": "Task 8 reached WebKit emulation acceptance but physical-device acceptance remains blocked; task 12 was diagnosed and displaced, not completed.",
+    "pending_reason": "Task 16 was displaced by the explicit content-pipeline request and remains pending; content foundation passed locally but runtime orchestration, providers and publication are not complete.",
     "current_candidate": {
-      "task": 8,
-      "sha": "a7fa878d9247b313df81b4a87d267305b6736826",
-      "status": "CI_PASS_EMULATED_PHYSICAL_BLOCKED"
+      "task": "CONTENT_PIPELINE_FOUNDATION",
+      "sha": "PENDING_FINAL_COMMIT",
+      "status": "LOCAL_CONTRACT_PASS_CI_PENDING"
     },
     "displaced_rounds": [
       {
@@ -106,6 +118,12 @@
         "scheduled_task": 12,
         "executed_task": 8,
         "reason": "Exact-SHA Playwright failures exposed a release-gating route defect; task 12 received read-only triage only."
+      },
+      {
+        "round": 5,
+        "scheduled_task": 16,
+        "executed_task": "CONTENT_PIPELINE_FOUNDATION",
+        "reason": "Explicit updated user request prioritized a complete content-production backlog and executable pipeline contract; task 16 remains pending."
       }
     ],
     "known_p0": 0,
@@ -224,8 +242,8 @@
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "DISPLACED_PENDING",
+      "resume_from": "00dab910acfaec1640b7acdab95d3ed228fd56b3"
     },
     {
       "task_number": 17,
@@ -360,6 +378,37 @@
         24
       ],
       "alternative_tried": "Focused static contracts passed; exact-SHA CI has not attached yet."
+    },
+    {
+      "id": "HRI-006",
+      "status": "NEW",
+      "action": "After the synthetic benchmark, provision one selected video/voice provider account and place its credentials in the existing HRB encrypted provider path.",
+      "why_human": "Provider account ownership, billing authorization and OAuth/API-secret issuance require an administrator; no subscription or purchase was made.",
+      "location": "Selected provider developer console after CP-07/CP-08 benchmark decision",
+      "official_url": "https://docs.dev.runwayml.com/",
+      "tasks": [
+        18,
+        20,
+        21,
+        22,
+        24
+      ],
+      "alternative_tried": "Reused existing HRB text/image gateways and local FFmpeg/Sharp; these do not generate a new video."
+    },
+    {
+      "id": "HRI-007",
+      "status": "NEW",
+      "action": "Designate an authorized test social account plus the exact approved content and audience for the first publication receipt.",
+      "why_human": "Marketing publication needs account authorization and content/audience approval that automation cannot infer.",
+      "location": "HRB content review screen and the selected official channel authorization screen",
+      "official_url": "https://hrb.it.com/admin/platform/content",
+      "tasks": [
+        17,
+        18,
+        20,
+        24
+      ],
+      "alternative_tried": "Pipeline remains draft-only; no message, post or campaign was sent."
     }
   ],
   "test_results": [
@@ -416,11 +465,21 @@
       "test": "Task 12 local site map",
       "result": "UNVERIFIED",
       "value": "LocationsDashboard is a branch-list alias; no coverage/blind-spot model found"
+    },
+    {
+      "test": "Content pipeline contract",
+      "result": "PASS",
+      "value": "11/11 native Node tests; unique ordered stages; critical path 810s <= 900s; only PUBLISH_DRAFT may have an external effect"
+    },
+    {
+      "test": "Rendered generative video end to end",
+      "result": "BLOCKED",
+      "value": "No durable job engine, selected authorized video/voice provider, runtime benchmark or publish receipt"
     }
   ],
-  "status": "PASS_WITH_PHYSICAL_AND_RELEASE_BLOCKERS",
-  "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance.",
-  "current_head": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+  "status": "PASS_CONTRACT_ONLY_RUNTIME_AND_RELEASE_BLOCKED",
+  "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
+  "current_head": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
   "round_history": [
     {
       "round": 2,
@@ -457,6 +516,110 @@
       ],
       "dependency": "Physical iPhone/device session (HRI-004) and independent review before release.",
       "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance."
+    },
+    {
+      "round": 5,
+      "task": "CONTENT_PIPELINE_FOUNDATION",
+      "scheduled_task": 16,
+      "started_from": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
+      "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
+      "attempts": [
+        "Inventoried current owner UI, AI business artifacts, image gateway, storage boundary and local media worker.",
+        "Proved that rendered video and durable article-to-publish orchestration are absent.",
+        "Added the ordered nine-stage contract and critical-path validator.",
+        "Passed 11/11 focused native Node tests and persisted twelve resumeable subtasks."
+      ],
+      "dependency": "Tasks 2, 10, 18, 20, 21, 22 and 24 plus HRI-006/HRI-007.",
+      "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence."
     }
-  ]
+  ],
+  "content_workstream": {
+    "evidence": "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
+    "target_critical_path_seconds": 900,
+    "contract_critical_path_seconds": 810,
+    "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+    "subtasks": [
+      {
+        "id": "CP-01",
+        "title": "جرد صفحات وخدمات وأدلة المحتوى الحالية",
+        "state": "COMPLETED",
+        "evidence": [
+          "client/src/pages/admin/PlatformContent.tsx",
+          "server/routers/aiBusinessServices.ts",
+          "server/_core/aiImageGateway.ts",
+          "ops/selfhosted-tools/media-server.mjs"
+        ]
+      },
+      {
+        "id": "CP-02",
+        "title": "عقد مسار مرتب بلا تكرار وميزانية حرجة لا تتجاوز 15 دقيقة",
+        "state": "COMPLETED_THIS_ROUND",
+        "evidence": [
+          "shared/content-production.ts",
+          "scripts/content-production.test.ts"
+        ]
+      },
+      {
+        "id": "CP-03",
+        "title": "جدول وظائف دائم وحالات/lease/heartbeat/idempotency لكل إنتاج",
+        "state": "PENDING",
+        "dependency": "PostgreSQL migration and task 2 restore evidence"
+      },
+      {
+        "id": "CP-04",
+        "title": "منسق API يربط المقال والإعلان والسيناريو والأصول ويستأنف بعد الفشل",
+        "state": "PENDING",
+        "dependency": "CP-03"
+      },
+      {
+        "id": "CP-05",
+        "title": "ربط مولد النص الحالي بالمقال ثم النسخ الإعلانية ثم السيناريو المنظم",
+        "state": "PENDING",
+        "dependency": "CP-04"
+      },
+      {
+        "id": "CP-06",
+        "title": "ربط بوابة الصور الحالية بالتخزين الخاص وبصمة منع التكرار",
+        "state": "PENDING",
+        "dependency": "CP-04; task 10 resumable storage"
+      },
+      {
+        "id": "CP-07",
+        "title": "محول فيديو خارجي غير مرتبط بمزود واحد مع callback/poll/timeout/cancel",
+        "state": "BLOCKED_EXTERNAL_AUTH",
+        "dependency": "HRI-006; provider benchmark"
+      },
+      {
+        "id": "CP-08",
+        "title": "محول صوت عربي وترجمة وملفات captions مع إفصاح الصوت الاصطناعي",
+        "state": "BLOCKED_EXTERNAL_AUTH",
+        "dependency": "HRI-006; Arabic quality benchmark"
+      },
+      {
+        "id": "CP-09",
+        "title": "تركيب FFmpeg فعلي من المشاهد والصوت والترجمة والهوية",
+        "state": "PENDING",
+        "dependency": "CP-06, CP-08"
+      },
+      {
+        "id": "CP-10",
+        "title": "تخزين خاص واسترجاع واستئناف واحتفاظ وحذف بلا تكرار",
+        "state": "PENDING",
+        "dependency": "task 10 and CP-03"
+      },
+      {
+        "id": "CP-11",
+        "title": "مراجعة العلامة والحقوق ثم نشر مسودة فقط عبر APIs الرسمية",
+        "state": "BLOCKED_AUTHORIZED_CHANNEL",
+        "dependency": "HRI-007; tasks 17-18"
+      },
+      {
+        "id": "CP-12",
+        "title": "واجهة إعداد محتوى موحدة واختبار 10–15 دقيقة ومراقبة تكلفة ثم قبول ونشر",
+        "state": "PENDING",
+        "dependency": "CP-03..CP-11; tasks 8,22,24"
+      }
+    ]
+  }
 }

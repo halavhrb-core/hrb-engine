@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-13T16:59:00.000Z",
+  "updated_at": "2026-10-13T21:12:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-24-TASK-20261013-T07",
@@ -3394,6 +3394,63 @@
       "dependency": "Physical iPhone/device session (HRI-004) and independent review before release.",
       "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance.",
       "updated_at": "2026-10-13T16:59:00.000Z"
+    },
+    {
+      "task_id": "HRB-CONTENT-PIPELINE-20261013",
+      "idempotency_key": "hrb-content-pipeline-20261013",
+      "objective": "Create one ordered HRB content path from article to advertising copy, storyboard, assets, composed video, review and authorized publish draft within a 10–15 minute critical-path target.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; official provider documentation",
+      "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+      "round": 5,
+      "scheduled_task": 16,
+      "base_sha": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
+      "lease_commit": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
+      "updated_at": "2026-10-13T21:12:00.000Z",
+      "heartbeat_at": "2026-10-13T21:12:00.000Z",
+      "hypothesis": "Existing independent content pieces are not a durable pipeline; making stage order, dependencies, external-effect boundary and SLA executable first prevents duplicate work and false rendered-video claims.",
+      "attempts": [
+        "Read current owner content page and platform content router.",
+        "Read AI content artifact, image gateway, storage and local FFmpeg/Sharp paths.",
+        "Compared historical deployment evidence with current branch behavior.",
+        "Defined and tested a provider-neutral nine-stage critical path."
+      ],
+      "completed_steps": [
+        "Proved the owner page currently proofreads text and transforms uploads rather than generating an end-to-end campaign.",
+        "Reused existing text, image, storage and FFmpeg boundaries instead of adding a parallel stack.",
+        "Added unique stage/dependency/budget/external-effect assertions.",
+        "Passed 11 focused tests; calculated critical path at 810 seconds.",
+        "Created CP-01 through CP-12 with dependencies and blockers; retained every unfinished original task."
+      ],
+      "blockers": [
+        "No durable content job/stage-run schema or restart worker.",
+        "No authorized video/voice provider or measured Arabic benchmark.",
+        "No official channel authorization or approved content/audience for publication.",
+        "No production CI, deployment or 10–15 minute runtime proof for this candidate."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
+        "shared/content-production.ts",
+        "scripts/content-production.test.ts",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+      ],
+      "remaining_steps": [
+        "CP-03: جدول وظائف دائم وحالات/lease/heartbeat/idempotency لكل إنتاج",
+        "CP-04: منسق API يربط المقال والإعلان والسيناريو والأصول ويستأنف بعد الفشل",
+        "CP-05: ربط مولد النص الحالي بالمقال ثم النسخ الإعلانية ثم السيناريو المنظم",
+        "CP-06: ربط بوابة الصور الحالية بالتخزين الخاص وبصمة منع التكرار",
+        "CP-07: محول فيديو خارجي غير مرتبط بمزود واحد مع callback/poll/timeout/cancel",
+        "CP-08: محول صوت عربي وترجمة وملفات captions مع إفصاح الصوت الاصطناعي",
+        "CP-09: تركيب FFmpeg فعلي من المشاهد والصوت والترجمة والهوية",
+        "CP-10: تخزين خاص واسترجاع واستئناف واحتفاظ وحذف بلا تكرار",
+        "CP-11: مراجعة العلامة والحقوق ثم نشر مسودة فقط عبر APIs الرسمية",
+        "CP-12: واجهة إعداد محتوى موحدة واختبار 10–15 دقيقة ومراقبة تكلفة ثم قبول ونشر"
+      ],
+      "result": "Executable pipeline contract and complete backlog are saved; rendered video, runtime SLA, deployment and publication remain unclaimed.",
+      "dependency": "Tasks 2,10,18,20,21,22,24; HRI-006; HRI-007",
+      "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
+      "production_changed": false,
+      "real_data_writes": 0
     }
   ]
 }

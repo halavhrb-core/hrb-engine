@@ -1,0 +1,301 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "generated_at": "2026-10-13T21:12:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "source_head": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
+  "lease_commit": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
+  "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+  "finding": "The owner content page only proofreads supplied text and transforms uploaded media. Article/ad/social/video-script artifacts, an image gateway and local Sharp/FFmpeg tools exist, but they are not one durable article-to-render-to-publish workflow. No rendered-video or ten-to-fifteen-minute runtime acceptance is proven.",
+  "existing_capabilities": [
+    {
+      "capability": "ARTICLE_AD_SOCIAL_VIDEO_SCRIPT_DRAFTS",
+      "state": "EXISTS_NOT_PIPELINED",
+      "evidence": "server/routers/aiBusinessServices.ts"
+    },
+    {
+      "capability": "IMAGE_GENERATION_GATEWAY",
+      "state": "EXISTS_EXTERNAL_PROCESSING_GATED",
+      "evidence": "server/_core/aiImageGateway.ts"
+    },
+    {
+      "capability": "LOCAL_PROOFREAD_IMAGE_VIDEO_NORMALIZATION",
+      "state": "DEPLOYED_HISTORICAL_EVIDENCE",
+      "evidence": "docs/operations/evidence/LOCAL_CONTENT_RELEASE_20261007.json"
+    },
+    {
+      "capability": "OBJECT_STORAGE",
+      "state": "EXISTS_NOT_PROVEN_FOR_RESUMABLE_CONTENT_JOB",
+      "evidence": "server/_core/imageGeneration.ts"
+    },
+    {
+      "capability": "RENDERED_GENERATIVE_VIDEO",
+      "state": "ABSENT"
+    },
+    {
+      "capability": "OFFICIAL_CHANNEL_PUBLISH_DISPATCH",
+      "state": "ABSENT_OR_UNVERIFIED"
+    }
+  ],
+  "implemented_this_round": {
+    "files": [
+      "shared/content-production.ts",
+      "scripts/content-production.test.ts"
+    ],
+    "contract": "Nine ordered stages with parallel visual/voice legs, unique stage IDs, dependency ordering, a 900-second critical-path ceiling, and external effect restricted to PUBLISH_DRAFT.",
+    "critical_path_seconds": 810,
+    "target_seconds": 900,
+    "tests": {
+      "command": "node --test scripts/content-production.test.ts",
+      "local_equivalent": "node --test content-production.test.ts",
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "pipeline": [
+    {
+      "id": "BRIEF",
+      "depends_on": [],
+      "budget_seconds": 60,
+      "provider_slot": "HRB_TEXT"
+    },
+    {
+      "id": "ARTICLE",
+      "depends_on": [
+        "BRIEF"
+      ],
+      "budget_seconds": 120,
+      "provider_slot": "HRB_TEXT"
+    },
+    {
+      "id": "CAMPAIGN_COPY",
+      "depends_on": [
+        "ARTICLE"
+      ],
+      "budget_seconds": 60,
+      "provider_slot": "HRB_TEXT"
+    },
+    {
+      "id": "SCRIPT_STORYBOARD",
+      "depends_on": [
+        "ARTICLE"
+      ],
+      "budget_seconds": 120,
+      "provider_slot": "HRB_TEXT"
+    },
+    {
+      "id": "VISUAL_ASSETS",
+      "depends_on": [
+        "SCRIPT_STORYBOARD"
+      ],
+      "budget_seconds": 240,
+      "provider_slot": "HRB_IMAGE"
+    },
+    {
+      "id": "VOICE_CAPTIONS",
+      "depends_on": [
+        "SCRIPT_STORYBOARD"
+      ],
+      "budget_seconds": 180,
+      "provider_slot": "EXTERNAL_VOICE"
+    },
+    {
+      "id": "VIDEO_COMPOSE",
+      "depends_on": [
+        "VISUAL_ASSETS",
+        "VOICE_CAPTIONS"
+      ],
+      "budget_seconds": 180,
+      "provider_slot": "HRB_FFMPEG"
+    },
+    {
+      "id": "REVIEW",
+      "depends_on": [
+        "CAMPAIGN_COPY",
+        "VIDEO_COMPOSE"
+      ],
+      "budget_seconds": 60,
+      "provider_slot": "HRB_TEXT"
+    },
+    {
+      "id": "PUBLISH_DRAFT",
+      "depends_on": [
+        "REVIEW"
+      ],
+      "budget_seconds": 30,
+      "provider_slot": "OFFICIAL_CHANNEL",
+      "external_effect": true
+    }
+  ],
+  "orchestration_roles": [
+    {
+      "role": "CONTENT_PLANNER",
+      "mode": "AI_WITH_STRUCTURED_OUTPUT",
+      "scope": "brief/article/copy/script only"
+    },
+    {
+      "role": "ASSET_COORDINATOR",
+      "mode": "DETERMINISTIC_WITH_PROVIDER_ADAPTERS",
+      "scope": "image/video/voice jobs; no secret exposure"
+    },
+    {
+      "role": "RENDER_COORDINATOR",
+      "mode": "DETERMINISTIC",
+      "scope": "storage, FFmpeg, retries, idempotency and receipts"
+    },
+    {
+      "role": "REVIEW_PUBLISH_GATE",
+      "mode": "DETERMINISTIC_PLUS_HUMAN_APPROVAL",
+      "scope": "brand/rights/channel approval; no autonomous marketing publication"
+    }
+  ],
+  "provider_decision": {
+    "text": "Reuse the tenant-scoped HRB OpenAI-compatible gateway; do not add a second text stack.",
+    "image": "Reuse HRB_IMAGE provider slot and stored-object boundary; benchmark the configured provider before claiming quality.",
+    "video_shortlist": [
+      {
+        "provider": "Runway Dev",
+        "fit": "First pilot candidate for asynchronous API/SDK and task polling; benchmark required.",
+        "official": "https://docs.dev.runwayml.com/"
+      },
+      {
+        "provider": "Google Veo",
+        "fit": "High-fidelity/native-audio candidate; benchmark latency, region, policy and cost.",
+        "official": "https://ai.google.dev/gemini-api/docs/video"
+      },
+      {
+        "provider": "Adobe Firefly",
+        "fit": "Brand-governed image/video and batch-workflow candidate; benchmark access and terms.",
+        "official": "https://developer.adobe.com/firefly-services/docs/firefly-api/api/"
+      }
+    ],
+    "voice": {
+      "provider": "OpenAI TTS candidate",
+      "fit": "Use only after Arabic quality, disclosure, latency and cost acceptance.",
+      "official": "https://developers.openai.com/api/docs/guides/text-to-speech"
+    },
+    "publishing": "Official channel APIs only; default is draft. No customer or marketing publish without content and audience authorization.",
+    "dependency_policy": "Install a vendor SDK only after the provider wins a synthetic benchmark. Existing fetch adapters, NATS, PostgreSQL, S3-compatible storage, Sharp and FFmpeg remain the base."
+  },
+  "benchmark_acceptance": [
+    "Three synthetic Arabic brand briefs complete with no customer data.",
+    "p95 end-to-end critical path <= 900 seconds for the agreed short-video profile.",
+    "Duplicate request produces one durable job and one publish draft.",
+    "Provider outage resumes without restarting completed stages.",
+    "Tenant A cannot read Tenant B briefs, prompts, assets, costs or receipts.",
+    "Every external asset records model/provider version, latency, cost, rights metadata and correlation ID.",
+    "No publication is dispatched until explicit content, account and audience approval."
+  ],
+  "subtasks": [
+    {
+      "id": "CP-01",
+      "title": "جرد صفحات وخدمات وأدلة المحتوى الحالية",
+      "state": "COMPLETED",
+      "evidence": [
+        "client/src/pages/admin/PlatformContent.tsx",
+        "server/routers/aiBusinessServices.ts",
+        "server/_core/aiImageGateway.ts",
+        "ops/selfhosted-tools/media-server.mjs"
+      ]
+    },
+    {
+      "id": "CP-02",
+      "title": "عقد مسار مرتب بلا تكرار وميزانية حرجة لا تتجاوز 15 دقيقة",
+      "state": "COMPLETED_THIS_ROUND",
+      "evidence": [
+        "shared/content-production.ts",
+        "scripts/content-production.test.ts"
+      ]
+    },
+    {
+      "id": "CP-03",
+      "title": "جدول وظائف دائم وحالات/lease/heartbeat/idempotency لكل إنتاج",
+      "state": "PENDING",
+      "dependency": "PostgreSQL migration and task 2 restore evidence"
+    },
+    {
+      "id": "CP-04",
+      "title": "منسق API يربط المقال والإعلان والسيناريو والأصول ويستأنف بعد الفشل",
+      "state": "PENDING",
+      "dependency": "CP-03"
+    },
+    {
+      "id": "CP-05",
+      "title": "ربط مولد النص الحالي بالمقال ثم النسخ الإعلانية ثم السيناريو المنظم",
+      "state": "PENDING",
+      "dependency": "CP-04"
+    },
+    {
+      "id": "CP-06",
+      "title": "ربط بوابة الصور الحالية بالتخزين الخاص وبصمة منع التكرار",
+      "state": "PENDING",
+      "dependency": "CP-04; task 10 resumable storage"
+    },
+    {
+      "id": "CP-07",
+      "title": "محول فيديو خارجي غير مرتبط بمزود واحد مع callback/poll/timeout/cancel",
+      "state": "BLOCKED_EXTERNAL_AUTH",
+      "dependency": "HRI-006; provider benchmark"
+    },
+    {
+      "id": "CP-08",
+      "title": "محول صوت عربي وترجمة وملفات captions مع إفصاح الصوت الاصطناعي",
+      "state": "BLOCKED_EXTERNAL_AUTH",
+      "dependency": "HRI-006; Arabic quality benchmark"
+    },
+    {
+      "id": "CP-09",
+      "title": "تركيب FFmpeg فعلي من المشاهد والصوت والترجمة والهوية",
+      "state": "PENDING",
+      "dependency": "CP-06, CP-08"
+    },
+    {
+      "id": "CP-10",
+      "title": "تخزين خاص واسترجاع واستئناف واحتفاظ وحذف بلا تكرار",
+      "state": "PENDING",
+      "dependency": "task 10 and CP-03"
+    },
+    {
+      "id": "CP-11",
+      "title": "مراجعة العلامة والحقوق ثم نشر مسودة فقط عبر APIs الرسمية",
+      "state": "BLOCKED_AUTHORIZED_CHANNEL",
+      "dependency": "HRI-007; tasks 17-18"
+    },
+    {
+      "id": "CP-12",
+      "title": "واجهة إعداد محتوى موحدة واختبار 10–15 دقيقة ومراقبة تكلفة ثم قبول ونشر",
+      "state": "PENDING",
+      "dependency": "CP-03..CP-11; tasks 8,22,24"
+    }
+  ],
+  "previous_remaining_tasks": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "production_changed": false,
+  "real_customer_reads": 0,
+  "real_customer_writes": 0,
+  "external_publications": 0,
+  "purchases": 0,
+  "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence."
+}

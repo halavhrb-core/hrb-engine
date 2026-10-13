@@ -4,14 +4,16 @@
   "owner": "codex-hourly-orchestrator",
   "round": 5,
   "acquired_at": "2026-10-13T20:57:00.000Z",
-  "heartbeat_at": "2026-10-13T20:57:00.000Z",
-  "lease_expires_at": "2026-10-13T21:42:00.000Z",
-  "expected_head": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-13T21:12:00.000Z",
+  "lease_expires_at": "2026-10-13T21:12:00.000Z",
+  "expected_head": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
+  "status": "RELEASED",
   "purpose": "Inventory and define the existing HRB content-production path from article to script, assets, review and authorized publishing; persist executable subtasks without duplicating the 24-task scheduler.",
   "displacement": {
     "scheduled_task": 16,
-    "reason": "Explicit updated user request prioritizes the end-to-end HRB content production workstream; task 16 remains pending."
+    "reason": "Explicit updated user request prioritized the end-to-end HRB content production workstream; task 16 remains pending."
   },
-  "last_action": "Lease acquired before external repository writes."
+  "last_action": "Added a tested nine-stage 810-second critical-path contract and CP-01..CP-12 backlog; no deployment, purchase or publication.",
+  "released_at": "2026-10-13T21:12:00.000Z",
+  "release_reason": "Repository work recorded; runtime pipeline, external provider authorization, review and release gates remain pending."
 }

@@ -231,8 +231,9 @@ test("@mobile tenant administrator cannot expose platform-owner shortcuts", asyn
 
 test("@mobile owner shortcuts fail closed when the ownership scope request loses network", async ({ page }) => {
   let interceptedScopeRequest = false;
-  await page.route("**/api/trpc/**", async route => {
-    if (!route.request().url().includes("modules.current")) {
+  await page.context().route("**/*", async route => {
+    const requestUrl = route.request().url();
+    if (!requestUrl.includes("/api/trpc") || !requestUrl.includes("modules.current")) {
       await route.continue();
       return;
     }

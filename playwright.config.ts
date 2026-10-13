@@ -21,8 +21,13 @@ export default defineConfig({
   outputDir: "artifacts/playwright-results",
   use: { baseURL, trace: "retain-on-failure", screenshot: "only-on-failure", video: "retain-on-failure" },
   projects: [
-    { name: "chromium", use: { ...devices["Desktop Chrome"] } },
-    { name: "firefox", use: { ...devices["Desktop Firefox"] } },
-    { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    { name: "chromium", grepInvert: /@mobile/, use: { ...devices["Desktop Chrome"] } },
+    { name: "firefox", grepInvert: /@mobile/, use: { ...devices["Desktop Firefox"] } },
+    { name: "webkit", grepInvert: /@mobile/, use: { ...devices["Desktop Safari"] } },
+    {
+      name: "mobile-webkit",
+      grep: /@mobile/,
+      use: { ...devices["iPhone 13"] },
+    },
   ],
 });

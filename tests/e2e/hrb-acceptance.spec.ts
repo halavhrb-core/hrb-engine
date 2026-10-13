@@ -188,3 +188,69 @@ test("five business services preserve native and hybrid execution choices", asyn
   await expect(page.getByTestId("saved-service-path")).toHaveCount(0);
   await expect(page.getByTestId("start-hrb-path")).toBeDisabled();
 });
+
+test("@mobile owner navigation redirects survive reload without horizontal overflow", async ({ page }) => {
+  await login(page, "OWNER");
+  await expect(page.getByLabel("وصول مالك HRB")).toBeVisible();
+
+  for (const [legacy, canonical] of [
+    ["/sectors/accounting", "/accounting"],
+    ["/sectors/finance", "/accounting"],
+    ["/sectors/inventory", "/inventory"],
+    ["/sectors/warehouse", "/inventory"],
+  ] as const) {
+    await page.goto(legacy);
+    await expect(page).toHaveURL(new RegExp(`${canonical}(?:\\?|$)`));
+    await assertFunctionalPage(page);
+    await page.reload();
+    await expect(page).toHaveURL(new RegExp(`${canonical}(?:\\?|$)`));
+    await assertFunctionalPage(page);
+  }
+
+  const dimensions = await page.evaluate(() => ({
+    viewport: document.documentElement.clientWidth,
+    content: document.documentElement.scrollWidth,
+  }));
+  expect(dimensions.content).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+test("@mobile tenant administrator cannot expose platform-owner shortcuts", async ({ page }) => {
+  await login(page, "TENANT_B");
+  await page.goto("/");
+  await expect(page.getByLabel("وصول مالك HRB")).toHaveCount(0);
+  await page.goto("/admin/platform");
+  await expect(page.getByText("هذه منطقة مالك منصة HRB")).toBeVisible();
+  await expect(page.getByText("إدارة المؤسسة لا تمنح صلاحية تشغيل المنصة أو الوصول إلى مستأجرين آخرين.")).toBeVisible();
+});
+
+test("@mobile owner shortcuts fail closed when the ownership scope request loses network", async ({ page }) => {
+  await login(page, "OWNER");
+  await page.goto("/");
+  await expect(page.getByLabel("وصول مالك HRB")).toBeVisible();
+
+  await page.route("**/api/trpc/modules.current*", route => route.abort("internetdisconnected"));
+  const failedScope = page.waitForEvent("requestfailed", request =>
+    request.url().includes("/api/trpc/modules.current"),
+  );
+  await page.reload();
+  await failedScope;
+  await expect(page.getByLabel("وصول مالك HRB")).toHaveCount(0);
+});
+
+test("@mobile synthetic connector metadata saves, reopens and stays tenant-bound", async ({ page }) => {
+  await login(page, "TENANT_B");
+  await page.goto("/integrations?connector=snapchat");
+  const alias = `Mobile acceptance ${Date.now()}`;
+  const aliasInput = page.getByRole("textbox", { name: "اسم تعريفي للمصدر" });
+  await aliasInput.fill(alias);
+  await page.getByRole("button", { name: "حفظ إعداد المصدر", exact: true }).click();
+  await expect(page.getByText(/حُفظ الإعداد/).first()).toBeVisible();
+  await page.reload();
+  await expect(aliasInput).toHaveValue(alias);
+
+  await page.context().clearCookies();
+  await login(page, "TENANT_A");
+  await page.goto("/integrations?connector=snapchat");
+  await expect(page.locator("body")).not.toContainText(alias);
+});
+

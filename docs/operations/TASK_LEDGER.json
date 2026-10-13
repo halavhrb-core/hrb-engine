@@ -1,7 +1,61 @@
 {
   "version": 1,
-  "updated_at": "2026-10-13T05:07:28.672Z",
+  "updated_at": "2026-10-13T11:15:41.874Z",
   "tasks": [
+    {
+      "task_id": "HRB-24-TASK-20261013-T07",
+      "idempotency_key": "hrb-24-task-20261013-t07",
+      "objective": "Consolidate tenant/public/owner navigation and remove duplicate or placeholder service entrypoints",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "CODE_FIXED_STATIC_CONTRACTS_PASS_CI_PENDING",
+      "round": 2,
+      "scheduled_task": 7,
+      "base_sha": "25b50f94219415eaa9f4d6a18ca2ad03b5a1dcfc",
+      "candidate_sha": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+      "evidence_commit": "7ef310a42a1fbad466a9f01d9f19b0e9610dfc7e",
+      "source_pr": 66,
+      "updated_at": "2026-10-13T11:15:41.874Z",
+      "heartbeat_at": "2026-10-13T11:15:41.874Z",
+      "hypothesis": "Duplicate tenant paths, placeholder links and role-text owner visibility caused confusing or invalid navigation.",
+      "attempts": [
+        "Compared current canonical source with existing PR #66",
+        "Rejected whole-branch merge because PR #66 diverged by 29 unique commits while canonical had 52 later commits",
+        "Ported only bounded current-safe route, navigation, connector and owner-scope changes",
+        "Detected and corrected a formatting regression before any deployment"
+      ],
+      "completed_steps": [
+        "Removed duplicate accounting/inventory aliases and two placeholder services from advertised tenant navigation",
+        "Preserved legacy URLs as canonical redirects",
+        "Removed internal HRB workspaces from tenant external-connector shortcuts",
+        "Required server-issued PLATFORM_OWNER capability for owner quick access",
+        "Repaired five owner quick links to registered routes",
+        "Added focused source contracts and passed ten post-write contract checks"
+      ],
+      "blockers": [
+        "No exact-SHA CI run is attached to fc324cbd",
+        "Independent review is absent",
+        "Signed-in owner/tenant desktop and mobile acceptance is unverified",
+        "Production remains on f9c4804b"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK07_NAVIGATION_20261013.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+        "https://github.com/halavhrb-core/hrb-engine/pull/66",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+      ],
+      "remaining_steps": [
+        "Run exact-SHA Canonical and Security/Tenant CI",
+        "Obtain independent review",
+        "Run signed-in owner and tenant desktop/mobile acceptance",
+        "Publish only through task 24 release gates"
+      ],
+      "result": "Source fix is saved and bounded; not deployed or accepted on a real phone.",
+      "dependency": "Tasks 2 and 24 plus CI/review/mobile acceptance",
+      "next_action": "Execute task 8 in its scheduled slot; tasks 2-6 remain pending.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-24-TASK-20261013-T01",
       "idempotency_key": "hrb-24-task-20261013-t01",

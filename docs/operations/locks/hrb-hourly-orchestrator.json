@@ -4,9 +4,13 @@
   "owner": "codex-hourly-orchestrator",
   "round": 1,
   "acquired_at": "2026-10-13T05:06:08.306Z",
-  "heartbeat_at": "2026-10-13T05:06:08.306Z",
+  "heartbeat_at": "2026-10-13T05:07:44.539Z",
   "lease_expires_at": "2026-10-13T05:21:08.306Z",
   "expected_head": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
-  "status": "ACTIVE",
-  "purpose": "Task 1 execution inventory and resumable coordinator initialization"
+  "status": "RELEASED",
+  "purpose": "Task 1 execution inventory and resumable coordinator initialization",
+  "released_at": "2026-10-13T05:07:44.539Z",
+  "completed_commit": "65004041bbb976b2b230d92b4b55b1e959b4c6c8",
+  "next_task": 2,
+  "next_action": "Inspect PostgreSQL schema, migrations and storage; prove isolated restore and rollback plan."
 }

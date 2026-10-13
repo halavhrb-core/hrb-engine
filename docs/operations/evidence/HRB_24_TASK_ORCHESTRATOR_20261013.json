@@ -1,0 +1,354 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261013-T01",
+  "idempotency_key": "hrb-24-task-20261013-t01",
+  "generated_at": "2026-10-13T05:07:03.584Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "round": 1,
+  "selected_task": 1,
+  "selected_local_hour": 8,
+  "objective": "Create one live, resumable execution reference and non-overlap lease for the 24-task HRB cycle.",
+  "start_head": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
+  "live_observation": {
+    "observed_at": "2026-10-13T05:07:03.584Z",
+    "url": "https://hrb.it.com/api/version",
+    "http_status": 200,
+    "live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+    "health_http_status": 200,
+    "health_ok": true,
+    "reported_canonical_aligned": true,
+    "independent_comparison": {
+      "status": "HEAD_AHEAD",
+      "ahead_by": 2,
+      "behind_by": 0
+    },
+    "conclusion": "Reported canonicalAligned is not evidence of repository parity because the runtime compares against its embedded canonicalHead."
+  },
+  "github_inventory": {
+    "permissions": [
+      "admin",
+      "maintain",
+      "pull",
+      "push",
+      "triage"
+    ],
+    "umbrella_pr": 7,
+    "umbrella_pr_state": "OPEN_DRAFT",
+    "open_pr_count_observed": 23,
+    "exact_sha_ci": {
+      "sha": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
+      "canonical_run": 38315643454,
+      "security_tenant_run": 38315643415,
+      "result": "PASS"
+    },
+    "deploy_attempt": {
+      "run": 38313853890,
+      "browser_acceptance": "PASS",
+      "deploy": "FAIL",
+      "cause": "missing server host"
+    }
+  },
+  "non_overlap": {
+    "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
+    "acquisition_commit": "5dd93c946456882bb999a3e0a71dd050347aaff4",
+    "mechanism": "GitHub create-file atomic acquisition; later updates require the current blob SHA.",
+    "lease_owner": "codex-hourly-orchestrator",
+    "heartbeat_required": true,
+    "release_required": true
+  },
+  "connector_state": {
+    "n8n": {
+      "status": "BACKOFF",
+      "reason": "Both configured HRB n8n links returned internal error in at least two consecutive prior rounds.",
+      "attempted_this_round": false,
+      "backoff_rounds_remaining": 4,
+      "next_probe_not_before_task": 6,
+      "early_retry_condition": "configuration change or recovery notification"
+    },
+    "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
+    "github": "PASS"
+  },
+  "resume": {
+    "completed_task": 1,
+    "next_task": 2,
+    "next_task_title": "النسخ والاستعادة",
+    "next_expected_local_hour": 9,
+    "displaced_rounds": [],
+    "known_p0": 0,
+    "production_deploy_allowed": false
+  },
+  "schedule": [
+    {
+      "task_number": 1,
+      "local_hour": 8,
+      "title": "ضبط التنفيذ",
+      "state": "COMPLETED_THIS_ROUND",
+      "resume_from": null
+    },
+    {
+      "task_number": 2,
+      "local_hour": 9,
+      "title": "النسخ والاستعادة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 3,
+      "local_hour": 10,
+      "title": "جرد أصول الخادم",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 4,
+      "local_hour": 11,
+      "title": "المجدول المستقل",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 5,
+      "local_hour": 12,
+      "title": "Microsoft والهوية",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 6,
+      "local_hour": 13,
+      "title": "العزل والصلاحيات",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 7,
+      "local_hour": 14,
+      "title": "تنظيف الواجهة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 8,
+      "local_hour": 15,
+      "title": "قبول الجوال",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 9,
+      "local_hour": 16,
+      "title": "الرمز والمسح الذكي",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 10,
+      "local_hour": 17,
+      "title": "رفع الوسائط",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 11,
+      "local_hour": 18,
+      "title": "المقاسات والمساحة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 12,
+      "local_hour": 19,
+      "title": "خريطة الموقع",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 13,
+      "local_hour": 20,
+      "title": "جرد وربط الأجهزة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 14,
+      "local_hour": 21,
+      "title": "البث والتسجيل",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 15,
+      "local_hour": 22,
+      "title": "الحساسات والأحداث",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 16,
+      "local_hour": 23,
+      "title": "انقطاع الأجهزة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 17,
+      "local_hour": 0,
+      "title": "WhatsApp Business",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 18,
+      "local_hour": 1,
+      "title": "شبكات التواصل",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 19,
+      "local_hour": 2,
+      "title": "التجارة والمحاسبة",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 20,
+      "local_hour": 3,
+      "title": "بوابة المحولات",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 21,
+      "local_hour": 4,
+      "title": "تنظيم الوكلاء",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 22,
+      "local_hour": 5,
+      "title": "المراقبة والتحديثات",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 23,
+      "local_hour": 6,
+      "title": "إثبات قيمة القطاعات",
+      "state": "PENDING",
+      "resume_from": null
+    },
+    {
+      "task_number": 24,
+      "local_hour": 7,
+      "title": "التجميع والنشر والتدخلات",
+      "state": "PENDING",
+      "resume_from": null
+    }
+  ],
+  "interventions": [
+    {
+      "id": "HRI-001",
+      "status": "NEW",
+      "action": "Set or restore HRB705_SSH_HOST for the existing GitHub Actions deployment environment.",
+      "why_human": "The automation cannot read or create the missing protected host value.",
+      "location": "GitHub repository Settings → Secrets and variables → Actions",
+      "official_url": "https://github.com/halavhrb-core/hrb-engine/settings/secrets/actions",
+      "tasks": [
+        1,
+        2,
+        24
+      ],
+      "alternative_tried": "Existing deploy run 38313853890; preflight and browser acceptance passed, deployment failed before SSH."
+    },
+    {
+      "id": "HRI-002",
+      "status": "CONTINUING",
+      "action": "Repair/re-authorize one HRB n8n connector link and notify recovery.",
+      "why_human": "Both linked accounts return connector internal error; OAuth/session repair is human-bound.",
+      "location": "ChatGPT connector settings for HRB n8n",
+      "official_url": null,
+      "tasks": [
+        1,
+        4,
+        17,
+        18,
+        19,
+        20,
+        24
+      ],
+      "alternative_tried": "Used GitHub and direct public health/version probes; no workflow executed."
+    },
+    {
+      "id": "HRI-003",
+      "status": "CONTINUING",
+      "action": "Rotate the Microsoft application secret in Entra and store it in the existing HRB secret path.",
+      "why_human": "Tenant administrator authorization and secret entry cannot be automated safely.",
+      "location": "Microsoft Entra admin center → App registrations",
+      "official_url": "https://entra.microsoft.com/",
+      "tasks": [
+        5
+      ],
+      "alternative_tried": "Password login remains available; Google Maps stays deferred."
+    },
+    {
+      "id": "HRI-004",
+      "status": "CONTINUING",
+      "action": "Provide the authorized physical iPhone/DVR/camera/device session during the relevant acceptance window.",
+      "why_human": "Physical-device behavior cannot be certified from simulation.",
+      "location": "HRB mobile/device acceptance session",
+      "official_url": "https://hrb.it.com",
+      "tasks": [
+        8,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        23
+      ],
+      "alternative_tried": "Repository and synthetic browser/device contracts remain separate evidence only."
+    }
+  ],
+  "test_results": [
+    {
+      "test": "Current canonical HEAD from PR #7",
+      "result": "PASS",
+      "value": "2712c7fdda82d95ddbd171ab38ad786704b66f5c"
+    },
+    {
+      "test": "Production /api/version and /api/health",
+      "result": "PASS",
+      "value": "LIVE_SHA f9c4804b; health ok"
+    },
+    {
+      "test": "Independent GitHub compare LIVE..HEAD",
+      "result": "PASS",
+      "value": "ahead_by=2, behind_by=0"
+    },
+    {
+      "test": "Known exact-SHA Canonical/Security/Tenant jobs",
+      "result": "PASS",
+      "value": "runs 38315643454 and 38315643415"
+    },
+    {
+      "test": "Deploy pathway",
+      "result": "FAIL",
+      "value": "run 38313853890 missing server host"
+    },
+    {
+      "test": "State document JSON parse",
+      "result": "PASS"
+    },
+    {
+      "test": "Real customer writes",
+      "result": "PASS",
+      "value": 0
+    }
+  ],
+  "status": "PASS_WITH_BLOCKERS",
+  "next_action": "Task 2: inspect database/migrations/storage and prove an isolated restore plus rollback plan without touching customer data."
+}

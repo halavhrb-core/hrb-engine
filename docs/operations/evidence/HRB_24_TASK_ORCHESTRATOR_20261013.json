@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261013-T01",
   "idempotency_key": "hrb-24-task-20261013-t01",
-  "generated_at": "2026-10-13T05:07:03.584Z",
+  "generated_at": "2026-10-13T11:15:09.483Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 1,
@@ -62,18 +62,38 @@
       "status": "BACKOFF",
       "reason": "Both configured HRB n8n links returned internal error in at least two consecutive prior rounds.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 4,
-      "next_probe_not_before_task": 6,
+      "backoff_rounds_remaining": 3,
+      "next_probe_not_before_task": 10,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
     "github": "PASS"
   },
   "resume": {
-    "completed_task": 1,
-    "next_task": 2,
-    "next_task_title": "النسخ والاستعادة",
-    "next_expected_local_hour": 9,
+    "completed_tasks": [
+      1
+    ],
+    "processed_tasks": [
+      1,
+      7
+    ],
+    "next_task": 8,
+    "next_task_title": "قبول الجوال",
+    "next_expected_local_hour": 15,
+    "oldest_pending_task": 2,
+    "pending_tasks": [
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "pending_reason": "No execution receipt exists for tasks 2-6; elapsed time does not mark them complete.",
+    "current_candidate": {
+      "task": 7,
+      "sha": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+      "status": "CI_REVIEW_PENDING"
+    },
     "displaced_rounds": [],
     "known_p0": 0,
     "production_deploy_allowed": false
@@ -125,8 +145,9 @@
       "task_number": 7,
       "local_hour": 14,
       "title": "تنظيف الواجهة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "CODE_FIXED_CI_REVIEW_PENDING",
+      "resume_from": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+      "evidence": "docs/operations/evidence/HRB_TASK07_NAVIGATION_20261013.json"
     },
     {
       "task_number": 8,
@@ -311,6 +332,19 @@
         23
       ],
       "alternative_tried": "Repository and synthetic browser/device contracts remain separate evidence only."
+    },
+    {
+      "id": "HRI-005",
+      "status": "NEW",
+      "action": "Provide an independent GitHub review of task 7 candidate fc324cbd before task 24 release.",
+      "why_human": "Repository policy requires an independent reviewer; the implementing automation cannot self-approve.",
+      "location": "PR #7 Files changed / review",
+      "official_url": "https://github.com/halavhrb-core/hrb-engine/pull/7",
+      "tasks": [
+        7,
+        24
+      ],
+      "alternative_tried": "Focused static contracts passed; exact-SHA CI has not attached yet."
     }
   ],
   "test_results": [
@@ -350,5 +384,25 @@
     }
   ],
   "status": "PASS_WITH_BLOCKERS",
-  "next_action": "Task 2: inspect database/migrations/storage and prove an isolated restore plus rollback plan without touching customer data."
+  "next_action": "Task 2: inspect database/migrations/storage and prove an isolated restore plus rollback plan without touching customer data.",
+  "current_head": "7ef310a42a1fbad466a9f01d9f19b0e9610dfc7e",
+  "round_history": [
+    {
+      "round": 2,
+      "task": 7,
+      "started_from": "25b50f94219415eaa9f4d6a18ca2ad03b5a1dcfc",
+      "code_candidate": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+      "evidence_commit": "7ef310a42a1fbad466a9f01d9f19b0e9610dfc7e",
+      "status": "CODE_FIXED_STATIC_CONTRACTS_PASS_CI_PENDING",
+      "evidence": "docs/operations/evidence/HRB_TASK07_NAVIGATION_20261013.json",
+      "attempts": [
+        "Inspected PR #66 and proved it diverged from canonical",
+        "Ported bounded route, navigation, connector and owner-scope fixes",
+        "Detected and repaired a literal-newline formatting regression before release",
+        "Ran ten source-level contract checks"
+      ],
+      "dependency": "Exact-SHA CI, independent review and signed-in/mobile acceptance",
+      "next_action": "Task 8; retain tasks 2-6 pending and return to them in their next slots."
+    }
+  ]
 }

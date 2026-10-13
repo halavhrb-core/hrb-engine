@@ -36,4 +36,7 @@ export function integrationShortcuts(
         description: "مراجعة مهام الوكلاء وحالة تنفيذها.",
       },
     ];
-  // Internal HRB services belong to the workspace navigation, not external setup.\n  // Provider-specific follow-up destinations are revealed only after verification.\n  return [];\n}
+  // Internal HRB services belong to the workspace navigation, not external setup.
+  // Provider-specific follow-up destinations are revealed only after verification.
+  return [];
+}

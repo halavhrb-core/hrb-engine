@@ -191,7 +191,7 @@ test("five business services preserve native and hybrid execution choices", asyn
 
 test("@mobile owner navigation redirects survive reload without horizontal overflow", async ({ page }) => {
   await login(page, "OWNER");
-  await expect(page.getByLabel("وصول مالك HRB")).toBeVisible();
+  await expect(page.getByLabel("التنقل السريع")).toBeVisible();
 
   for (const [legacy, canonical] of [
     ["/sectors/accounting", "/accounting"],
@@ -226,7 +226,7 @@ test("@mobile tenant administrator cannot expose platform-owner shortcuts", asyn
 test("@mobile owner shortcuts fail closed when the ownership scope request loses network", async ({ page }) => {
   await login(page, "OWNER");
   await page.goto("/");
-  await expect(page.getByLabel("وصول مالك HRB")).toBeVisible();
+  await expect(page.getByLabel("التنقل السريع")).toBeVisible();
 
   await page.route("**/api/trpc/modules.current*", route => route.abort("internetdisconnected"));
   const failedScope = page.waitForEvent("requestfailed", request =>
@@ -234,7 +234,8 @@ test("@mobile owner shortcuts fail closed when the ownership scope request loses
   );
   await page.reload();
   await failedScope;
-  await expect(page.getByLabel("وصول مالك HRB")).toHaveCount(0);
+  await expect(page.getByText("تعذر التحقق من نطاق الجلسة")).toBeVisible();
+  await expect(page.getByLabel("التنقل السريع")).toHaveCount(0);
 });
 
 test("@mobile synthetic connector metadata saves, reopens and stays tenant-bound", async ({ page }) => {

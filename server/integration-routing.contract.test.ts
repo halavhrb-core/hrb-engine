@@ -21,7 +21,7 @@ function expectRoute(path: string) {
 }
 
 describe("integration routing contract", () => {
-  it("routes integration shortcuts to registered workspaces in their scope", () => {
+  it("keeps tenant external setup free of internal HRB workspace shortcuts", () => {
     for (const catalogOnly of [false, true]) {
       for (const shortcut of integrationShortcuts(catalogOnly)) {
         expectRoute(shortcut.path.slice(1));
@@ -31,10 +31,10 @@ describe("integration routing contract", () => {
     const tenantPaths = integrationShortcuts(false).map(
       (shortcut) => shortcut.path,
     );
-    expect(tenantPaths).toContain("/accounting");
-    expect(tenantPaths).toContain("/sectors/ai");
-    expect(tenantPaths).toContain("/hr/employees");
-    expect(tenantPaths).toContain("/advisor");
+    expect(tenantPaths).toEqual([]);
+    for (const internalPath of ["/accounting", "/sectors/ai", "/hr/employees", "/advisor"]) {
+      expect(tenantPaths).not.toContain(internalPath);
+    }
     expect(dashboard).toContain("integrationShortcuts(catalogOnly)");
   });
 

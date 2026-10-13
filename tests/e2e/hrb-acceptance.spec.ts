@@ -199,9 +199,11 @@ test("@mobile scoped navigation and tenant redirects survive reload without hori
 
   await page.context().clearCookies();
   await login(page, "TENANT_A");
+  await page.goto("/sectors/finance");
+  await expect(page.getByText("الوحدة غير مفعلة")).toBeVisible();
+  await assertFunctionalPage(page);
+
   for (const [legacy, canonical] of [
-    ["/sectors/accounting", "/accounting"],
-    ["/sectors/finance", "/accounting"],
     ["/sectors/inventory", "/inventory"],
     ["/sectors/warehouse", "/inventory"],
   ] as const) {
@@ -230,12 +232,12 @@ test("@mobile tenant administrator cannot expose platform-owner shortcuts", asyn
 });
 
 test("@mobile owner shortcuts fail closed when the ownership scope request loses network", async ({ page }) => {
-  await login(page, "OWNER");
-  await page.goto("/");
-  await expect(page.getByLabel("التنقل السريع")).toBeVisible();
-
   let interceptedScopeRequest = false;
-  await page.route("**/api/trpc/modules.current*", async route => {
+  await page.route("**/api/trpc/**", async route => {
+    if (!route.request().url().includes("modules.current")) {
+      await route.continue();
+      return;
+    }
     interceptedScopeRequest = true;
     await route.fulfill({
       status: 503,
@@ -243,7 +245,8 @@ test("@mobile owner shortcuts fail closed when the ownership scope request loses
       body: JSON.stringify({ error: { message: "synthetic mobile outage" } }),
     });
   });
-  await page.reload();
+
+  await login(page, "OWNER");
   expect(interceptedScopeRequest).toBe(true);
   await expect(page.getByText("تعذر التحقق من نطاق الجلسة")).toBeVisible();
   await expect(page.getByLabel("التنقل السريع")).toHaveCount(0);

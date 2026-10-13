@@ -1,23 +1,17 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261013-T08",
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
   "owner": "codex-hourly-orchestrator",
-  "round": 4,
-  "acquired_at": "2026-10-13T16:07:00.000Z",
-  "heartbeat_at": "2026-10-13T16:59:00.000Z",
-  "lease_expires_at": "2026-10-13T16:59:00.000Z",
-  "expected_head": "f4a2484319457b2c2cca4af048c38efcc2f32391",
-  "status": "RELEASED",
-  "purpose": "Resume task 8 after exact-SHA CI: align mobile acceptance with server-scoped navigation and repair stale integration contract",
-  "previous_run": {
-    "playwright": 38402249081,
-    "canonical": 38402249112
-  },
+  "round": 5,
+  "acquired_at": "2026-10-13T20:57:00.000Z",
+  "heartbeat_at": "2026-10-13T20:57:00.000Z",
+  "lease_expires_at": "2026-10-13T21:42:00.000Z",
+  "expected_head": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
+  "status": "ACQUIRED",
+  "purpose": "Inventory and define the existing HRB content-production path from article to script, assets, review and authorized publishing; persist executable subtasks without duplicating the 24-task scheduler.",
   "displacement": {
-    "scheduled_task": 12,
-    "reason": "Task 8 exact-SHA gates exposed two test-assumption failures that block release; finish and re-run before site-map work."
+    "scheduled_task": 16,
+    "reason": "Explicit updated user request prioritizes the end-to-end HRB content production workstream; task 16 remains pending."
   },
-  "last_action": "Task 8 exact-SHA browser acceptance passed 34/34; evidence and resume state committed atomically; no deployment attempted.",
-  "released_at": "2026-10-13T16:59:00.000Z",
-  "release_reason": "Round recorded; physical-device acceptance and task 12 implementation remain pending."
+  "last_action": "Lease acquired before external repository writes."
 }

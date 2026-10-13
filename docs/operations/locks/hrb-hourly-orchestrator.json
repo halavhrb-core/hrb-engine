@@ -3,17 +3,15 @@
   "task_id": "HRB-CONTENT-PIPELINE-20261013",
   "owner": "codex-hourly-orchestrator",
   "round": 5,
-  "acquired_at": "2026-10-13T20:57:00.000Z",
-  "heartbeat_at": "2026-10-13T21:12:00.000Z",
-  "lease_expires_at": "2026-10-13T21:12:00.000Z",
-  "expected_head": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
-  "status": "RELEASED",
+  "acquired_at": "2026-10-13T21:09:00.000Z",
+  "heartbeat_at": "2026-10-13T21:09:00.000Z",
+  "lease_expires_at": "2026-10-13T21:24:00.000Z",
+  "expected_head": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
+  "status": "ACQUIRED",
   "purpose": "Inventory and define the existing HRB content-production path from article to script, assets, review and authorized publishing; persist executable subtasks without duplicating the 24-task scheduler.",
   "displacement": {
     "scheduled_task": 16,
     "reason": "Explicit updated user request prioritized the end-to-end HRB content production workstream; task 16 remains pending."
   },
-  "last_action": "Added a tested nine-stage 810-second critical-path contract and CP-01..CP-12 backlog; no deployment, purchase or publication.",
-  "released_at": "2026-10-13T21:12:00.000Z",
-  "release_reason": "Repository work recorded; runtime pipeline, external provider authorization, review and release gates remain pending."
+  "last_action": "Reacquired briefly to persist exact-SHA CI results for the content candidate."
 }

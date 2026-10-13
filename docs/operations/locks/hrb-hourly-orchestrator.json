@@ -1,16 +1,16 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261013-T01",
+  "task_id": "HRB-24-TASK-20261013-T07",
   "owner": "codex-hourly-orchestrator",
-  "round": 1,
-  "acquired_at": "2026-10-13T05:06:08.306Z",
-  "heartbeat_at": "2026-10-13T05:07:44.539Z",
-  "lease_expires_at": "2026-10-13T05:21:08.306Z",
-  "expected_head": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
-  "status": "RELEASED",
-  "purpose": "Task 1 execution inventory and resumable coordinator initialization",
-  "released_at": "2026-10-13T05:07:44.539Z",
-  "completed_commit": "65004041bbb976b2b230d92b4b55b1e959b4c6c8",
-  "next_task": 2,
-  "next_action": "Inspect PostgreSQL schema, migrations and storage; prove isolated restore and rollback plan."
+  "round": 2,
+  "acquired_at": "2026-10-13T11:04:10.900Z",
+  "heartbeat_at": "2026-10-13T11:04:10.900Z",
+  "lease_expires_at": "2026-10-13T11:24:10.900Z",
+  "expected_head": "25b50f94219415eaa9f4d6a18ca2ad03b5a1dcfc",
+  "status": "ACTIVE",
+  "purpose": "Task 7 route and navigation cleanup using existing PR work",
+  "released_at": null,
+  "completed_commit": null,
+  "next_task": null,
+  "next_action": null
 }

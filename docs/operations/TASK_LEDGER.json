@@ -1,7 +1,53 @@
 {
   "version": 1,
-  "updated_at": "2026-10-12T22:13:45.708Z",
+  "updated_at": "2026-10-13T05:07:28.672Z",
   "tasks": [
+    {
+      "task_id": "HRB-24-TASK-20261013-T01",
+      "idempotency_key": "hrb-24-task-20261013-t01",
+      "objective": "Initialize the resumable 24-task HRB execution cycle with live GitHub/runtime inventory and an atomic non-overlap lease",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; public HRB HTTPS",
+      "status": "PASS_WITH_BLOCKERS",
+      "round": 1,
+      "scheduled_task": 1,
+      "base_sha": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
+      "record_sha": "a57c0a111da99a95bb313fbc6b95fe0aea81828d",
+      "live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+      "updated_at": "2026-10-13T05:07:28.672Z",
+      "heartbeat_at": "2026-10-13T05:07:28.672Z",
+      "completed_steps": [
+        "Read AGENTS, current state, operating source, canonical ledger, domain config, PR #7 and exact-SHA CI evidence",
+        "Verified GitHub administrative/write access and canonical branch HEAD 2712c7fd",
+        "Fresh public production probe verified /api/version HTTP 200 and /api/health ok=true at LIVE_SHA f9c4804b",
+        "Independent GitHub comparison proved canonical HEAD is two commits ahead of production",
+        "Atomically acquired the canonical hourly-orchestrator lease without a parallel branch or repository",
+        "Created the single resumable 24-task state/evidence record with next-task pointer and human-intervention registry",
+        "Applied four-round n8n connector backoff after repeated prior internal errors; no workflow was executed"
+      ],
+      "blockers": [
+        "Existing deployment path lacks HRB705_SSH_HOST; run 38313853890 failed before SSH connection",
+        "HRB n8n connectors are in four-round backoff after repeated internal errors",
+        "Production reports canonicalAligned=true against embedded canonicalHead although repository HEAD is two commits newer"
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_24_TASK_ORCHESTRATOR_20261013.json",
+        "docs/operations/locks/hrb-hourly-orchestrator.json",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38315643454",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38315643415",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38313853890"
+      ],
+      "remaining_steps": [
+        "Task 2: inspect PostgreSQL schema, migrations and storage; prove isolated restore and rollback plan",
+        "Restore protected HRB705 deployment host configuration before task 24 can publish",
+        "Retry one n8n connector only after four rounds or a configuration/recovery notification"
+      ],
+      "result": "Task 1 closed with a live reference, durable resume pointer and atomic lease. No production deploy or real-data write occurred.",
+      "next_action": "Resume task 2 at the next hourly slot; do not restart task 1 unless evidence regresses.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-DUAL-PATH-FABRIC-20261012",
       "idempotency_key": "hrb-dual-path-fabric-20261012",

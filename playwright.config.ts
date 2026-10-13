@@ -27,7 +27,7 @@ export default defineConfig({
     {
       name: "mobile-webkit",
       grep: /@mobile/,
-      use: { ...devices["iPhone 13"] },
+      use: { ...devices["iPhone 13"], serviceWorkers: "block" },
     },
   ],
 });

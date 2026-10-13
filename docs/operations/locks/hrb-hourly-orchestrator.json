@@ -2,13 +2,19 @@
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "task_id": "HRB-24-TASK-20261013-T08",
   "owner": "codex-hourly-orchestrator",
-  "round": 3,
-  "acquired_at": "2026-10-13T12:59:00.000Z",
-  "heartbeat_at": "2026-10-13T12:59:00.000Z",
-  "lease_expires_at": "2026-10-13T13:19:00.000Z",
-  "expected_head": "1a663ef26eb58e906ace73c881078593fe6313ec",
+  "round": 4,
+  "acquired_at": "2026-10-13T16:07:00.000Z",
+  "heartbeat_at": "2026-10-13T16:07:00.000Z",
+  "lease_expires_at": "2026-10-13T16:27:00.000Z",
+  "expected_head": "92837250ba345183fea60aa77e6bc8fe2f67116e",
   "status": "ACQUIRED",
-  "purpose": "Task 8 focused mobile WebKit acceptance for task 7 navigation, reload, network failure and tenant scope",
-  "previous_task": 7,
-  "candidate_code_sha": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf"
+  "purpose": "Resume task 8 after exact-SHA CI: align mobile acceptance with server-scoped navigation and repair stale integration contract",
+  "previous_run": {
+    "playwright": 38402249081,
+    "canonical": 38402249112
+  },
+  "displacement": {
+    "scheduled_task": 12,
+    "reason": "Task 8 exact-SHA gates exposed two test-assumption failures that block release; finish and re-run before site-map work."
+  }
 }

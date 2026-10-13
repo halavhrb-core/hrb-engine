@@ -3,6 +3,19 @@ name: HRB Playwright acceptance
 on:
   workflow_call:
   workflow_dispatch:
+  push:
+    branches:
+      - "hrb-phase3-orchestration"
+    paths:
+      - "client/**"
+      - "server/**"
+      - "drizzle/**"
+      - "tests/e2e/**"
+      - "playwright.config.ts"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "scripts/seed-playwright-staging.ts"
+      - ".github/workflows/hrb-playwright-acceptance.yml"
   pull_request:
     paths:
       - "client/**"

@@ -189,10 +189,16 @@ test("five business services preserve native and hybrid execution choices", asyn
   await expect(page.getByTestId("start-hrb-path")).toBeDisabled();
 });
 
-test("@mobile owner navigation redirects survive reload without horizontal overflow", async ({ page }) => {
+test("@mobile scoped navigation and tenant redirects survive reload without horizontal overflow", async ({ page }) => {
   await login(page, "OWNER");
+  await page.goto("/admin/platform");
+  await expect(page.getByLabel("التنقل السريع")).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/\/admin\/platform(?:\?|$)/);
   await expect(page.getByLabel("التنقل السريع")).toBeVisible();
 
+  await page.context().clearCookies();
+  await login(page, "TENANT_A");
   for (const [legacy, canonical] of [
     ["/sectors/accounting", "/accounting"],
     ["/sectors/finance", "/accounting"],
@@ -228,12 +234,17 @@ test("@mobile owner shortcuts fail closed when the ownership scope request loses
   await page.goto("/");
   await expect(page.getByLabel("التنقل السريع")).toBeVisible();
 
-  await page.route("**/api/trpc/modules.current*", route => route.abort("internetdisconnected"));
-  const failedScope = page.waitForEvent("requestfailed", request =>
-    request.url().includes("/api/trpc/modules.current"),
-  );
+  let interceptedScopeRequest = false;
+  await page.route("**/api/trpc/modules.current*", async route => {
+    interceptedScopeRequest = true;
+    await route.fulfill({
+      status: 503,
+      contentType: "application/json",
+      body: JSON.stringify({ error: { message: "synthetic mobile outage" } }),
+    });
+  });
   await page.reload();
-  await failedScope;
+  expect(interceptedScopeRequest).toBe(true);
   await expect(page.getByText("تعذر التحقق من نطاق الجلسة")).toBeVisible();
   await expect(page.getByLabel("التنقل السريع")).toHaveCount(0);
 });

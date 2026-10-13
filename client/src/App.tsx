@@ -627,9 +627,9 @@ function AppContent() {
             <Route path="inventory/spare-parts-list" element={<Navigate to="/inventory/spare-parts" replace />} />
           </Route>
 
+          <Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />
+          <Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />
           <Route element={<RouteGuard moduleCode="accounting" />}>
-            <Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />
-            <Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />
             <Route path="sectors/audit-readiness" element={<AuditReadiness />} />
             <Route path="accounting/invoices-list" element={<Navigate to="/accounting/invoices" replace />} />
           </Route>

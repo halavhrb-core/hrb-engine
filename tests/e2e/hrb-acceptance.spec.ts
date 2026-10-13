@@ -199,11 +199,9 @@ test("@mobile scoped navigation and tenant redirects survive reload without hori
 
   await page.context().clearCookies();
   await login(page, "TENANT_A");
-  await page.goto("/sectors/finance");
-  await expect(page.getByText("الوحدة غير مفعلة")).toBeVisible();
-  await assertFunctionalPage(page);
-
   for (const [legacy, canonical] of [
+    ["/sectors/accounting", "/accounting"],
+    ["/sectors/finance", "/accounting"],
     ["/sectors/inventory", "/inventory"],
     ["/sectors/warehouse", "/inventory"],
   ] as const) {

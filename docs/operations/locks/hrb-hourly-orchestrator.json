@@ -4,9 +4,9 @@
   "owner": "codex-hourly-orchestrator",
   "round": 4,
   "acquired_at": "2026-10-13T16:07:00.000Z",
-  "heartbeat_at": "2026-10-13T16:20:00.000Z",
-  "lease_expires_at": "2026-10-13T16:45:00.000Z",
-  "expected_head": "263f2ce0cea2129161fe59a8ec1fc29eedda08d5",
+  "heartbeat_at": "2026-10-13T16:36:00.000Z",
+  "lease_expires_at": "2026-10-13T17:10:00.000Z",
+  "expected_head": "3ffe77eeb39c13a427340071241c1213ec6b4fdf",
   "status": "ACQUIRED",
   "purpose": "Resume task 8 after exact-SHA CI: align mobile acceptance with server-scoped navigation and repair stale integration contract",
   "previous_run": {
@@ -17,5 +17,5 @@
     "scheduled_task": 12,
     "reason": "Task 8 exact-SHA gates exposed two test-assumption failures that block release; finish and re-run before site-map work."
   },
-  "last_action": "Second mobile test repair pushed; exact-SHA CI and Playwright in progress."
+  "last_action": "Third mobile acceptance repair moved assertions to seeded authorization and pre-session network interception; exact-SHA Playwright in progress."
 }

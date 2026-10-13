@@ -4,10 +4,10 @@
   "owner": "codex-hourly-orchestrator",
   "round": 4,
   "acquired_at": "2026-10-13T16:07:00.000Z",
-  "heartbeat_at": "2026-10-13T16:50:00.000Z",
-  "lease_expires_at": "2026-10-13T17:30:00.000Z",
-  "expected_head": "a7fa878d9247b313df81b4a87d267305b6736826",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-13T16:59:00.000Z",
+  "lease_expires_at": "2026-10-13T16:59:00.000Z",
+  "expected_head": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+  "status": "RELEASED",
   "purpose": "Resume task 8 after exact-SHA CI: align mobile acceptance with server-scoped navigation and repair stale integration contract",
   "previous_run": {
     "playwright": 38402249081,
@@ -17,5 +17,7 @@
     "scheduled_task": 12,
     "reason": "Task 8 exact-SHA gates exposed two test-assumption failures that block release; finish and re-run before site-map work."
   },
-  "last_action": "Mobile acceptance exposed and fixed route ordering defect; BrowserContext network interception exact-SHA verification in progress."
+  "last_action": "Task 8 exact-SHA browser acceptance passed 34/34; evidence and resume state committed atomically; no deployment attempted.",
+  "released_at": "2026-10-13T16:59:00.000Z",
+  "release_reason": "Round recorded; physical-device acceptance and task 12 implementation remain pending."
 }

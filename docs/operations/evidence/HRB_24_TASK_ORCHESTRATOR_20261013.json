@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261013-T01",
-  "idempotency_key": "hrb-24-task-20261013-t01",
-  "generated_at": "2026-10-13T11:15:09.483Z",
+  "task_id": "HRB-24-TASK-20261013-T08",
+  "idempotency_key": "hrb-24-task-20261013-t08",
+  "generated_at": "2026-10-13T16:59:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 1,
-  "selected_task": 1,
-  "selected_local_hour": 8,
-  "objective": "Create one live, resumable execution reference and non-overlap lease for the 24-task HRB cycle.",
+  "round": 4,
+  "selected_task": 8,
+  "selected_local_hour": 15,
+  "objective": "Verify affected HRB paths on a mobile WebKit profile, including reload, fail-closed authorization, network failure, persistence and tenant isolation.",
   "start_head": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
   "live_observation": {
     "observed_at": "2026-10-13T05:07:03.584Z",
@@ -75,26 +75,39 @@
     ],
     "processed_tasks": [
       1,
-      7
+      7,
+      8,
+      12
     ],
-    "next_task": 8,
-    "next_task_title": "قبول الجوال",
-    "next_expected_local_hour": 15,
+    "next_task": 12,
+    "next_task_title": "خريطة الموقع",
+    "next_expected_local_hour": 19,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      6
+      6,
+      9,
+      10,
+      11,
+      12
     ],
-    "pending_reason": "No execution receipt exists for tasks 2-6; elapsed time does not mark them complete.",
+    "pending_reason": "Task 8 reached WebKit emulation acceptance but physical-device acceptance remains blocked; task 12 was diagnosed and displaced, not completed.",
     "current_candidate": {
-      "task": 7,
-      "sha": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
-      "status": "CI_REVIEW_PENDING"
+      "task": 8,
+      "sha": "a7fa878d9247b313df81b4a87d267305b6736826",
+      "status": "CI_PASS_EMULATED_PHYSICAL_BLOCKED"
     },
-    "displaced_rounds": [],
+    "displaced_rounds": [
+      {
+        "round": 4,
+        "scheduled_task": 12,
+        "executed_task": 8,
+        "reason": "Exact-SHA Playwright failures exposed a release-gating route defect; task 12 received read-only triage only."
+      }
+    ],
     "known_p0": 0,
     "production_deploy_allowed": false
   },
@@ -145,7 +158,7 @@
       "task_number": 7,
       "local_hour": 14,
       "title": "تنظيف الواجهة",
-      "state": "CODE_FIXED_CI_REVIEW_PENDING",
+      "state": "CODE_FIXED_CI_PASS_REVIEW_PENDING",
       "resume_from": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
       "evidence": "docs/operations/evidence/HRB_TASK07_NAVIGATION_20261013.json"
     },
@@ -153,8 +166,9 @@
       "task_number": 8,
       "local_hour": 15,
       "title": "قبول الجوال",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_EMULATED_WEBKIT_PHYSICAL_BLOCKED",
+      "resume_from": "a7fa878d9247b313df81b4a87d267305b6736826",
+      "evidence": "docs/operations/evidence/HRB_TASK08_MOBILE_ACCEPTANCE_20261013.json"
     },
     {
       "task_number": 9,
@@ -181,8 +195,9 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "DIAGNOSED_PENDING_IMPLEMENTATION",
+      "resume_from": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+      "finding": "LocationsDashboard currently re-exports the branch list rather than a site-map model. Camera inventory can bind a device to a site but has no zones, entrances, exits, coverage geometry or blind-spot representation."
     },
     {
       "task_number": 13,
@@ -381,11 +396,31 @@
       "test": "Real customer writes",
       "result": "PASS",
       "value": 0
+    },
+    {
+      "test": "Task 8 Playwright exact-SHA acceptance",
+      "result": "PASS",
+      "value": "run 38433865403; 34/34 passed including 4 mobile-webkit journeys"
+    },
+    {
+      "test": "Task 8 canonical, security and tenant gates",
+      "result": "PASS",
+      "value": "runs 38433885412, 38433885500 and 38433885532"
+    },
+    {
+      "test": "Physical iPhone/camera/sensor acceptance",
+      "result": "BLOCKED",
+      "value": "No authorized physical-device session was available"
+    },
+    {
+      "test": "Task 12 local site map",
+      "result": "UNVERIFIED",
+      "value": "LocationsDashboard is a branch-list alias; no coverage/blind-spot model found"
     }
   ],
-  "status": "PASS_WITH_BLOCKERS",
-  "next_action": "Task 2: inspect database/migrations/storage and prove an isolated restore plus rollback plan without touching customer data.",
-  "current_head": "7ef310a42a1fbad466a9f01d9f19b0e9610dfc7e",
+  "status": "PASS_WITH_PHYSICAL_AND_RELEASE_BLOCKERS",
+  "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance.",
+  "current_head": "f4a2484319457b2c2cca4af048c38efcc2f32391",
   "round_history": [
     {
       "round": 2,
@@ -403,6 +438,25 @@
       ],
       "dependency": "Exact-SHA CI, independent review and signed-in/mobile acceptance",
       "next_action": "Task 8; retain tasks 2-6 pending and return to them in their next slots."
+    },
+    {
+      "round": 4,
+      "task": 8,
+      "scheduled_task": 12,
+      "started_from": "1a663ef26eb58e906ace73c881078593fe6313ec",
+      "code_candidate": "a7fa878d9247b313df81b4a87d267305b6736826",
+      "status": "PASS_EMULATED_WEBKIT_PHYSICAL_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK08_MOBILE_ACCEPTANCE_20261013.json",
+      "attempts": [
+        "run 38402249081: FAIL — 32 passed; two mobile assertions targeted a component not mounted by the canonical layout.",
+        "run 38427926048: FAIL — 32 passed; finance alias stayed at the legacy URL and the late requestfailed listener timed out.",
+        "run 38429541391: FAIL — 32 passed; seeded route authorization and pre-session interception assumptions were disproved.",
+        "run 38431129629: FAIL — 32 passed; proved finance alias ordering defect and that page-level routing did not control the scope request.",
+        "run 38432420556: FAIL — 32 passed; service-worker isolation alone did not repair the application route ordering.",
+        "run 38433865403: PASS — 34/34 passed in 4.3 minutes; all four mobile-webkit journeys passed."
+      ],
+      "dependency": "Physical iPhone/device session (HRI-004) and independent review before release.",
+      "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance."
     }
   ]
 }

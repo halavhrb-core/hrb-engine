@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261013-T08",
+  "idempotency_key": "hrb-24-task-20261013-t08",
+  "round": 4,
+  "scheduled_task_displaced": 12,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "base_sha": "1a663ef26eb58e906ace73c881078593fe6313ec",
+  "candidate_sha": "a7fa878d9247b313df81b4a87d267305b6736826",
+  "verified_head": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+  "objective": "Verify affected HRB paths on a mobile WebKit profile, including reload, fail-closed authorization, network failure, persistence and tenant isolation.",
+  "changes": [
+    "Added an iPhone 13 WebKit emulation project; this is browser emulation, not physical-device evidence.",
+    "Added four mobile acceptance journeys for scoped navigation, role isolation, network failure and tenant-bound persistence.",
+    "Enabled the Playwright workflow on relevant pushes to the canonical orchestration branch.",
+    "Moved accounting aliases before the authorization guard so legacy paths redirect to the canonical guarded destination.",
+    "Blocked service workers in the mobile test project and intercepted the server-authoritative scope request at BrowserContext level.",
+    "Updated the stale integration shortcut contract to keep internal HRB services out of external connector setup."
+  ],
+  "attempts": [
+    {
+      "sha": "92837250ba345183fea60aa77e6bc8fe2f67116e",
+      "run": 38402249081,
+      "result": "FAIL",
+      "evidence": "32 passed; two mobile assertions targeted a component not mounted by the canonical layout."
+    },
+    {
+      "sha": "068fee0fc2b649759624ed651115beaa681387b7",
+      "run": 38427926048,
+      "result": "FAIL",
+      "evidence": "32 passed; finance alias stayed at the legacy URL and the late requestfailed listener timed out."
+    },
+    {
+      "sha": "263f2ce0cea2129161fe59a8ec1fc29eedda08d5",
+      "run": 38429541391,
+      "result": "FAIL",
+      "evidence": "32 passed; seeded route authorization and pre-session interception assumptions were disproved."
+    },
+    {
+      "sha": "3ffe77eeb39c13a427340071241c1213ec6b4fdf",
+      "run": 38431129629,
+      "result": "FAIL",
+      "evidence": "32 passed; proved finance alias ordering defect and that page-level routing did not control the scope request."
+    },
+    {
+      "sha": "e71f66ca59572087f300df20d8e34bfd030ace88",
+      "run": 38432420556,
+      "result": "FAIL",
+      "evidence": "32 passed; service-worker isolation alone did not repair the application route ordering."
+    },
+    {
+      "sha": "a7fa878d9247b313df81b4a87d267305b6736826",
+      "run": 38433865403,
+      "result": "PASS",
+      "evidence": "34/34 passed in 4.3 minutes; all four mobile-webkit journeys passed."
+    }
+  ],
+  "exact_sha_ci": {
+    "playwright": {
+      "run": 38433865403,
+      "result": "PASS",
+      "passed": 34,
+      "failed": 0,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38433865403"
+    },
+    "canonical": {
+      "run": 38433885412,
+      "sha": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+      "result": "PASS",
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38433885412"
+    },
+    "security": {
+      "run": 38433885500,
+      "sha": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+      "result": "PASS",
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38433885500"
+    },
+    "security_tenant": {
+      "run": 38433885532,
+      "sha": "f4a2484319457b2c2cca4af048c38efcc2f32391",
+      "result": "PASS",
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38433885532"
+    }
+  },
+  "acceptance": {
+    "mobile_webkit_emulation": "PASS",
+    "physical_iphone": "BLOCKED",
+    "camera_and_sensor_use": "UNVERIFIED",
+    "production_deployment": "NOT_ATTEMPTED",
+    "real_customer_writes": 0
+  },
+  "task12_triage": {
+    "result": "DIAGNOSED_PENDING_IMPLEMENTATION",
+    "evidence": [
+      "LocationsDashboard currently re-exports the branch list rather than a site-map model.",
+      "Camera inventory can bind a device to a site but has no zones, entrances, exits, coverage geometry or blind-spot representation."
+    ],
+    "next_action": "Implement a tenant-scoped local site-plan model and UI with measured/estimated/not-visible provenance before device placement acceptance."
+  },
+  "dependency": "Physical iPhone/device session (HRI-004) and independent review before release.",
+  "status": "PASS_EMULATED_WEBKIT_PHYSICAL_BLOCKED",
+  "recorded_at": "2026-10-13T16:59:00.000Z"
+}

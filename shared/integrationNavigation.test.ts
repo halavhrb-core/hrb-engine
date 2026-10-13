@@ -35,6 +35,11 @@ describe("HRB integration navigation and readiness contracts", () => {
     }
   });
 
+  it("keeps tenant business services out of external connector setup", () => {
+    expect(integrationShortcuts(false)).toEqual([]);
+    expect(integrationShortcuts(true).length).toBeGreaterThan(0);
+  });
+
   it("external provider portals use official secure HTTPS handoffs, never fake activation", () => {
     const portals = INTEGRATION_CATALOG.filter(entry => entry.connectionMode === "PROVIDER_PORTAL");
     expect(portals.length).toBeGreaterThan(0);

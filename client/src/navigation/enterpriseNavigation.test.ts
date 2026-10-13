@@ -24,6 +24,19 @@ describe("enterprise navigation", () => {
     expect(new Set(paths).size).toBe(paths.length);
   });
 
+  it("advertises one canonical destination for each service and hides placeholders", () => {
+    const paths = pathsFor(MODULE_CODES, ["*"], "admin", false);
+
+    for (const alias of ["/sectors/accounting", "/sectors/inventory", "/sectors/warehouse"]) {
+      expect(paths).not.toContain(alias);
+    }
+    for (const placeholder of ["/crm/quotations", "/accounting/fixed-assets"]) {
+      expect(paths).not.toContain(placeholder);
+    }
+    expect(paths.filter(path => path === "/accounting")).toHaveLength(1);
+    expect(paths.filter(path => path === "/inventory")).toHaveLength(1);
+  });
+
   it("uses enabled services as the customer presentation authority", () => {
     const enabled: ModuleCode[] = [...CORE_MODULES, "manufacturing", "retail", "monitoring"];
     const factoryClassified = pathsFor(enabled, ["*"], "admin", false, "FACTORY");

@@ -74,10 +74,8 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: Building2,
     items: [
       { id: "crm", path: "/crm", label: "العملاء وإدارة العلاقات", requiredModule: "crm", requiredPermissions: ["crm"] },
-      { id: "quotations", path: "/crm/quotations", label: "العروض والأسعار", requiredModule: "crm", requiredPermissions: ["crm"] },
       { id: "inventory", path: "/inventory", label: "المخزون والأصناف", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "spare-parts", path: "/inventory/spare-parts", label: "قطع الغيار", requiredModule: "inventory", requiredPermissions: ["inventory"] },
-      { id: "inventory-sector", path: "/sectors/inventory", label: "إدارة المخزون المتقدمة", requiredModule: "inventory", requiredPermissions: ["inventory"] },
       { id: "purchasing", path: "/warehouse/purchase-orders", label: "المشتريات والموردون", requiredModule: "purchasing", requiredPermissions: ["warehouse"] },
     ],
   },
@@ -95,7 +93,6 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
     icon: Calculator,
     items: [
       { id: "accounting", path: "/accounting", label: "المحاسبة والمالية", requiredModule: "accounting", requiredPermissions: ["accounting"] },
-      { id: "accounting-sector", path: "/sectors/accounting", label: "المحاسبة التشغيلية المتقدمة", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "audit-readiness", path: "/sectors/audit-readiness", label: "جاهزية التدقيق", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "invoices", path: "/accounting/invoices", label: "الفواتير", requiredModule: "accounting", requiredPermissions: ["accounting"] },
       { id: "hr", path: "/hr", label: "الموارد البشرية", requiredModule: "hr", requiredPermissions: ["hr"] },
@@ -112,7 +109,6 @@ export const ENTERPRISE_NAVIGATION: readonly NavigationGroup[] = [
       { id: "locations", path: "/locations", label: "لوحة المواقع", requiredModule: "locations", requiredPermissions: ["locations"] },
       { id: "branches", path: "/locations/branches", label: "الفروع", requiredModule: "locations", requiredPermissions: ["locations"] },
       { id: "warehouses", path: "/locations/warehouses", label: "المستودعات والمرافق", requiredModule: "locations", requiredPermissions: ["locations"] },
-      { id: "fixed-assets", path: "/accounting/fixed-assets", label: "الأصول الثابتة", requiredModule: "locations", requiredPermissions: ["accounting"] },
     ],
   },
   {

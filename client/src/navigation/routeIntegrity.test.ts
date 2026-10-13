@@ -83,9 +83,11 @@ describe("route integrity", () => {
     expect(appSource).not.toContain('<Route path="m/client" element={<ClientView />} />\n          </Route>');
   });
 
-  it("opens the advanced accounting workspace and preserves the finance legacy alias", () => {
-    expect(appSource).toContain('<Route path="sectors/accounting" element={<AccountingSector />} />');
+  it("keeps legacy accounting and inventory URLs as canonical redirects", () => {
+    expect(appSource).toContain('<Route path="sectors/accounting" element={<Navigate to="/accounting" replace />} />');
     expect(appSource).toContain('<Route path="sectors/finance" element={<Navigate to="/accounting" replace />} />');
+    expect(appSource).toContain('<Route path="sectors/inventory" element={<Navigate to="/inventory" replace />} />');
+    expect(appSource).toContain('<Route path="sectors/warehouse" element={<Navigate to="/inventory" replace />} />');
   });
 
   it("shows an unknown route rather than silently returning to the dashboard", () => {

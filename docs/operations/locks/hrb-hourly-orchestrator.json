@@ -4,13 +4,14 @@
   "owner": "codex-hourly-orchestrator",
   "round": 2,
   "acquired_at": "2026-10-13T11:04:10.900Z",
-  "heartbeat_at": "2026-10-13T11:04:10.900Z",
+  "heartbeat_at": "2026-10-13T11:16:00.758Z",
   "lease_expires_at": "2026-10-13T11:24:10.900Z",
   "expected_head": "25b50f94219415eaa9f4d6a18ca2ad03b5a1dcfc",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 7 route and navigation cleanup using existing PR work",
-  "released_at": null,
-  "completed_commit": null,
-  "next_task": null,
-  "next_action": null
+  "released_at": "2026-10-13T11:16:00.758Z",
+  "completed_commit": "f7fbb5c5e685c7fe7732266cb496fe1bb51669b0",
+  "next_task": 8,
+  "next_action": "Run affected mobile/browser acceptance; physical iPhone remains separately BLOCKED.",
+  "candidate_code_sha": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf"
 }

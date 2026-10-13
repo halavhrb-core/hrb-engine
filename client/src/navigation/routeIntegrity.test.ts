@@ -90,6 +90,24 @@ describe("route integrity", () => {
     expect(appSource).toContain('<Route path="sectors/warehouse" element={<Navigate to="/inventory" replace />} />');
   });
 
+  it("uses server-issued platform-owner scope and live owner destinations", () => {
+    const owner = readFileSync(resolve(root, "client/src/components/OwnerQuickAccess.tsx"), "utf8");
+    expect(owner).toContain('access.shell !== "PLATFORM_OWNER"');
+    expect(owner).toContain("access.isPlatformOwner !== true");
+    expect(owner).not.toContain('from "wouter"');
+    expect(owner).not.toContain('role ?? ""');
+
+    for (const path of [
+      "admin/platform",
+      "admin/agent-console",
+      "admin/source-manager",
+      "admin/readiness-overview",
+      "admin/subscription-control",
+    ]) {
+      expect(appSource, `missing owner destination ${path}`).toContain(`path="${path}"`);
+    }
+  });
+
   it("shows an unknown route rather than silently returning to the dashboard", () => {
     expect(appSource).toContain('<Route path="*" element={<NotFound />} />');
   });

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261013-T07",
+  "idempotency_key": "hrb-24-task-20261013-t07",
+  "generated_at": "2026-10-13T11:14:37.511Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "scheduled_task": 7,
+  "objective": "Consolidate tenant/public/owner navigation without advertising duplicate or placeholder services.",
+  "source_pr": {
+    "number": 66,
+    "url": "https://github.com/halavhrb-core/hrb-engine/pull/66",
+    "status": "OPEN_DRAFT_DIVERGED",
+    "head": "2c7078545c472d24262018e02421fb9096e5f04d",
+    "comparison_to_task_start": {
+      "canonical_ahead_by": 52,
+      "pr_ahead_by": 29
+    },
+    "decision": "Port only current, independently verified behavior to canonical PR #7; do not merge the stale branch wholesale."
+  },
+  "task_start_head": "25b50f94219415eaa9f4d6a18ca2ad03b5a1dcfc",
+  "candidate_head": "fc324cbded9b9fd0ad609028b41432b51e2ee3cf",
+  "commits": [
+    "2a2d551d2fabbbb8d7826dd51e39d9cc72feebf5",
+    "507f75cdb1ce2f76d63cf4cae0a494c9df2c388a",
+    "fc324cbded9b9fd0ad609028b41432b51e2ee3cf"
+  ],
+  "changes": [
+    "Removed duplicate accounting and inventory aliases from advertised tenant navigation.",
+    "Removed quotations and fixed-assets placeholders from advertised tenant navigation while preserving their source routes.",
+    "Converted legacy accounting/inventory/warehouse sector URLs into canonical redirects.",
+    "Removed internal HRB business services from external connector setup shortcuts.",
+    "Replaced text-role owner quick access with server-issued PLATFORM_OWNER and isPlatformOwner capability checks.",
+    "Repaired dead owner quick links to registered routes.",
+    "Added focused navigation, redirect, connector separation and owner-scope contracts."
+  ],
+  "validation": {
+    "static_contract_checks": {
+      "aliases_hidden": "PASS",
+      "placeholders_hidden": "PASS",
+      "legacy_redirects": "PASS",
+      "unused_legacy_lazy_imports_removed": "PASS",
+      "tenant_connector_shortcuts_empty": "PASS",
+      "literal_newline_regression": "PASS_AFTER_REPAIR",
+      "focused_contracts_present": "PASS",
+      "owner_scope": "PASS",
+      "owner_destinations_registered": "PASS",
+      "ferad_identity_not_hardcoded": "PASS"
+    },
+    "repository_ci": "UNVERIFIED_NO_RUN_ATTACHED",
+    "typecheck": "UNVERIFIED",
+    "production_build": "UNVERIFIED",
+    "browser_acceptance": "UNVERIFIED",
+    "mobile_device_acceptance": "UNVERIFIED"
+  },
+  "defect_caught_during_round": {
+    "description": "First shortcut edit contained literal newline escape text and would have broken parsing.",
+    "containment": "Detected in commit diff before deployment and repaired in 507f75c.",
+    "production_exposure": false
+  },
+  "live_observation": {
+    "observed_at": "2026-10-13T11:14:37.511Z",
+    "live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+    "health_ok": true,
+    "candidate_deployed": false
+  },
+  "status": "CODE_FIXED_STATIC_CONTRACTS_PASS_CI_PENDING",
+  "dependencies": [
+    "Fresh exact-SHA Canonical CI",
+    "Security/Tenant CI",
+    "Independent review",
+    "Signed-in owner and tenant browser/mobile acceptance",
+    "Task 2 restore evidence and task 24 release gates"
+  ],
+  "next_action": "Task 8 at the next scheduled slot; retain task 7 as CI/review pending and keep tasks 2-6 pending.",
+  "real_data_writes": 0,
+  "production_changed": false
+}

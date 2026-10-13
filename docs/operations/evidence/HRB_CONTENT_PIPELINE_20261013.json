@@ -6,7 +6,7 @@
   "branch": "hrb-phase3-orchestration",
   "source_head": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
   "lease_commit": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
-  "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+  "status": "PASS_CONTRACT_CI_RUNTIME_BLOCKED",
   "finding": "The owner content page only proofreads supplied text and transforms uploaded media. Article/ad/social/video-script artifacts, an image gateway and local Sharp/FFmpeg tools exist, but they are not one durable article-to-render-to-publish workflow. No rendered-video or ten-to-fifteen-minute runtime acceptance is proven.",
   "existing_capabilities": [
     {
@@ -50,7 +50,34 @@
       "command": "node --test scripts/content-production.test.ts",
       "local_equivalent": "node --test content-production.test.ts",
       "passed": 11,
-      "failed": 0
+      "failed": 0,
+      "github_actions": [
+        {
+          "name": "HRB Canonical CI",
+          "run": 38467789878,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Security and Tenant CI",
+          "run": 38467789861,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Security CI",
+          "run": 38467790048,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Execution Pulse",
+          "run": 38467789959,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Brand Identity Cleanup",
+          "run": 38467789879,
+          "result": "PASS"
+        }
+      ]
     }
   },
   "pipeline": [
@@ -297,5 +324,7 @@
   "real_customer_writes": 0,
   "external_publications": 0,
   "purchases": 0,
-  "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence."
+  "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
+  "candidate_sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
+  "finalized_at": "2026-10-13T21:10:00.000Z"
 }

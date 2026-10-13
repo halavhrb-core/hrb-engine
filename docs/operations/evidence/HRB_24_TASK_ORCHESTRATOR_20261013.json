@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-CONTENT-PIPELINE-20261013",
   "idempotency_key": "hrb-content-pipeline-20261013",
-  "generated_at": "2026-10-13T21:12:00.000Z",
+  "generated_at": "2026-10-13T21:10:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 5,
@@ -37,9 +37,34 @@
     "umbrella_pr_state": "OPEN_DRAFT",
     "open_pr_count_observed": 23,
     "exact_sha_ci": {
-      "sha": "2712c7fdda82d95ddbd171ab38ad786704b66f5c",
-      "canonical_run": 38315643454,
-      "security_tenant_run": 38315643415,
+      "sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
+      "runs": [
+        {
+          "name": "HRB Canonical CI",
+          "run": 38467789878,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Security and Tenant CI",
+          "run": 38467789861,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Security CI",
+          "run": 38467790048,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Execution Pulse",
+          "run": 38467789959,
+          "result": "PASS"
+        },
+        {
+          "name": "HRB Brand Identity Cleanup",
+          "run": 38467789879,
+          "result": "PASS"
+        }
+      ],
       "result": "PASS"
     },
     "deploy_attempt": {
@@ -109,8 +134,8 @@
     "pending_reason": "Task 16 was displaced by the explicit content-pipeline request and remains pending; content foundation passed locally but runtime orchestration, providers and publication are not complete.",
     "current_candidate": {
       "task": "CONTENT_PIPELINE_FOUNDATION",
-      "sha": "PENDING_FINAL_COMMIT",
-      "status": "LOCAL_CONTRACT_PASS_CI_PENDING"
+      "sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
+      "status": "CI_PASS_RUNTIME_AND_PROVIDER_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -475,11 +500,16 @@
       "test": "Rendered generative video end to end",
       "result": "BLOCKED",
       "value": "No durable job engine, selected authorized video/voice provider, runtime benchmark or publish receipt"
+    },
+    {
+      "test": "Content candidate exact-SHA GitHub CI",
+      "result": "PASS",
+      "value": "runs 38467789878, 38467789861, 38467790048, 38467789959 and 38467789879"
     }
   ],
-  "status": "PASS_CONTRACT_ONLY_RUNTIME_AND_RELEASE_BLOCKED",
+  "status": "PASS_CONTRACT_CI_RUNTIME_AND_RELEASE_BLOCKED",
   "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
-  "current_head": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
+  "current_head": "0956a50ccd97c984a9af10ac1d896a74dd71beae",
   "round_history": [
     {
       "round": 2,
@@ -522,23 +552,25 @@
       "task": "CONTENT_PIPELINE_FOUNDATION",
       "scheduled_task": 16,
       "started_from": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
-      "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+      "status": "PASS_CONTRACT_CI_RUNTIME_BLOCKED",
       "evidence": "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
       "attempts": [
         "Inventoried current owner UI, AI business artifacts, image gateway, storage boundary and local media worker.",
         "Proved that rendered video and durable article-to-publish orchestration are absent.",
         "Added the ordered nine-stage contract and critical-path validator.",
-        "Passed 11/11 focused native Node tests and persisted twelve resumeable subtasks."
+        "Passed 11/11 focused native Node tests and persisted twelve resumeable subtasks.",
+        "Exact-SHA Canonical, Security/Tenant, Security, Execution Pulse and Brand workflows all passed."
       ],
       "dependency": "Tasks 2, 10, 18, 20, 21, 22 and 24 plus HRI-006/HRI-007.",
-      "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence."
+      "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
+      "code_candidate": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9"
     }
   ],
   "content_workstream": {
     "evidence": "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
     "target_critical_path_seconds": 900,
     "contract_critical_path_seconds": 810,
-    "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+    "status": "PASS_CONTRACT_CI_RUNTIME_BLOCKED",
     "subtasks": [
       {
         "id": "CP-01",

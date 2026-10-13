@@ -3401,13 +3401,13 @@
       "objective": "Create one ordered HRB content path from article to advertising copy, storyboard, assets, composed video, review and authorized publish draft within a 10–15 minute critical-path target.",
       "assigned_executor": "Codex/GitHub",
       "connector": "GitHub; official provider documentation",
-      "status": "PASS_CONTRACT_ONLY_RUNTIME_BLOCKED",
+      "status": "PASS_CONTRACT_CI_RUNTIME_BLOCKED",
       "round": 5,
       "scheduled_task": 16,
       "base_sha": "00dab910acfaec1640b7acdab95d3ed228fd56b3",
       "lease_commit": "55705ffb8fceb7da3ec8160c71a5dd30157cc2bc",
-      "updated_at": "2026-10-13T21:12:00.000Z",
-      "heartbeat_at": "2026-10-13T21:12:00.000Z",
+      "updated_at": "2026-10-13T21:10:00.000Z",
+      "heartbeat_at": "2026-10-13T21:10:00.000Z",
       "hypothesis": "Existing independent content pieces are not a durable pipeline; making stage order, dependencies, external-effect boundary and SLA executable first prevents duplicate work and false rendered-video claims.",
       "attempts": [
         "Read current owner content page and platform content router.",
@@ -3420,19 +3420,25 @@
         "Reused existing text, image, storage and FFmpeg boundaries instead of adding a parallel stack.",
         "Added unique stage/dependency/budget/external-effect assertions.",
         "Passed 11 focused tests; calculated critical path at 810 seconds.",
-        "Created CP-01 through CP-12 with dependencies and blockers; retained every unfinished original task."
+        "Created CP-01 through CP-12 with dependencies and blockers; retained every unfinished original task.",
+        "Exact-SHA Canonical, Security/Tenant, Security, Execution Pulse and Brand workflows all passed."
       ],
       "blockers": [
         "No durable content job/stage-run schema or restart worker.",
         "No authorized video/voice provider or measured Arabic benchmark.",
         "No official channel authorization or approved content/audience for publication.",
-        "No production CI, deployment or 10–15 minute runtime proof for this candidate."
+        "No production deployment, live-SHA verification or 10–15 minute runtime proof for this candidate."
       ],
       "evidence_links": [
         "docs/operations/evidence/HRB_CONTENT_PIPELINE_20261013.json",
         "shared/content-production.ts",
         "scripts/content-production.test.ts",
-        "https://github.com/halavhrb-core/hrb-engine/pull/7"
+        "https://github.com/halavhrb-core/hrb-engine/pull/7",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789878",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789861",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467790048",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789959",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38467789879"
       ],
       "remaining_steps": [
         "CP-03: جدول وظائف دائم وحالات/lease/heartbeat/idempotency لكل إنتاج",
@@ -3450,7 +3456,8 @@
       "dependency": "Tasks 2,10,18,20,21,22,24; HRI-006; HRI-007",
       "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
       "production_changed": false,
-      "real_data_writes": 0
+      "real_data_writes": 0,
+      "candidate_sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9"
     }
   ]
 }

@@ -20,3 +20,7 @@ Reuse the existing HRB text gateway, image-provider slot, S3-compatible storage,
 - OpenAI TTS as a voice candidate, subject to Arabic quality and disclosure acceptance: https://developers.openai.com/api/docs/guides/text-to-speech
 
 Publishing stays draft-only and uses official channel APIs. No subscription, external publication, customer write or production deployment was performed.
+
+## Exact-SHA verification
+
+Candidate `74da0d3fc9424eb39369e83ed0b28a3d50ba23a9` passed Canonical CI, Security and Tenant CI, Security CI, Execution Pulse and Brand Identity Cleanup. This does not prove the rendered-video runtime or production deployment.

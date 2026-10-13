@@ -4,14 +4,16 @@
   "owner": "codex-hourly-orchestrator",
   "round": 5,
   "acquired_at": "2026-10-13T21:09:00.000Z",
-  "heartbeat_at": "2026-10-13T21:09:00.000Z",
-  "lease_expires_at": "2026-10-13T21:24:00.000Z",
-  "expected_head": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
-  "status": "ACQUIRED",
-  "purpose": "Inventory and define the existing HRB content-production path from article to script, assets, review and authorized publishing; persist executable subtasks without duplicating the 24-task scheduler.",
+  "heartbeat_at": "2026-10-13T21:10:00.000Z",
+  "lease_expires_at": "2026-10-13T21:10:00.000Z",
+  "expected_head": "0956a50ccd97c984a9af10ac1d896a74dd71beae",
+  "status": "RELEASED",
+  "purpose": "Persist exact-SHA CI evidence for the content production candidate.",
   "displacement": {
     "scheduled_task": 16,
     "reason": "Explicit updated user request prioritized the end-to-end HRB content production workstream; task 16 remains pending."
   },
-  "last_action": "Reacquired briefly to persist exact-SHA CI results for the content candidate."
+  "last_action": "Candidate 74da0d3f passed all five exact-SHA GitHub workflows; runtime providers, production deployment and publication remain blocked.",
+  "released_at": "2026-10-13T21:10:00.000Z",
+  "release_reason": "Exact-SHA CI recorded and resume state finalized."
 }

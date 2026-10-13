@@ -1,5 +1,6 @@
 import { siteLiveRouter } from "./routers/siteLive";
 import { platformContentRouter } from "./routers/platformContent";
+import { whatsappInboxRouter } from "./routers/whatsappInbox";
 import { evidenceOperationsRouter } from "./routers/evidenceOperations";
 import { ownerMaintenanceRouter } from "./routers/ownerMaintenance";
 import { serviceDevelopmentRouter } from "./routers/serviceDevelopment";
@@ -136,6 +137,7 @@ import { operationalAlertsRouter } from "./routers/operationalAlerts";
 export const appRouter = router({
   evidenceOperations: evidenceOperationsRouter,
   platformContent: platformContentRouter,
+  whatsappInbox: whatsappInboxRouter,
   siteOperations: siteOperationsRouter,
   siteLive: siteLiveRouter,
   operationalAlerts: operationalAlertsRouter,

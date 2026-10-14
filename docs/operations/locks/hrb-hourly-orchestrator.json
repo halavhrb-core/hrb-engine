@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261014-T22",
+  "task_id": "HRB-24-TASK-20261014-T03",
   "owner": "codex-hourly-orchestrator",
-  "round": 9,
-  "acquired_at": "2026-10-14T07:06:00.000Z",
-  "heartbeat_at": "2026-10-14T07:20:00.000Z",
-  "lease_expires_at": "2026-10-14T07:20:00.000Z",
-  "expected_head": "2a829aca28be96ea54293d58761fbd0240be6a7a",
-  "status": "RELEASED",
-  "purpose": "Task 22 source and exact-SHA CI complete; OTLP/live/deploy gates remain pending.",
-  "last_action": "Six gates passed; evidence persisted; one n8n read probe failed; no workflow executed or production deployed.",
-  "released_at": "2026-10-14T07:20:00.000Z"
+  "round": 10,
+  "acquired_at": "2026-10-14T07:59:00.000Z",
+  "heartbeat_at": "2026-10-14T07:59:00.000Z",
+  "lease_expires_at": "2026-10-14T08:19:00.000Z",
+  "expected_head": "1e610350d4e0a2e7037bd3be29ffe915e51177a2",
+  "status": "ACTIVE",
+  "purpose": "Task 3 repository/server asset inventory, reproducible SBOM, vulnerability evidence, and resource budget.",
+  "last_action": "Acquiring atomic lease before repository writes; HRB705 live asset facts remain unverified until a safe command channel is restored."
 }

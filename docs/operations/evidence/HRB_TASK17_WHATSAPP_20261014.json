@@ -1,0 +1,160 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261014-T17",
+  "idempotency_key": "hrb-24-task-20261014-t17",
+  "round": 7,
+  "scheduled_task": 22,
+  "executed_task": 17,
+  "displaced_reason": "Active task-17 lease and unresolved exact-SHA gates.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "start_head": "3ce5787e7bb1e0c9e7f052e754826e34372f1886",
+  "lock": {
+    "acquisition_commit": "46849644e07d7e6920c640bae7aa682a67f00fe2",
+    "recovery_lease_commit": "b3baac3ddcd4e12a6ede00c11318bc5882e83f8b",
+    "released_in_documentation_commit": true
+  },
+  "candidate_sha": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
+  "reason": "Signed webhook verified requests but discarded admitted events; durable tenant mapping, inbox and replay-safe persistence were absent.",
+  "hypothesis": "Map provider phone to tenant, encrypt tenant/event keyed storage, and expose a protected inbox without authorizing outbound sends.",
+  "changes": [
+    {
+      "path": "drizzle/0071_whatsapp_business_inbox.sql",
+      "change": "Tenant/WABA/phone mapping and event inbox schema."
+    },
+    {
+      "path": "server/integrations/whatsappStore.ts",
+      "change": "Active phone resolution, AES-GCM persistence, tenant/event idempotency and inbox read."
+    },
+    {
+      "path": "server/integrations/whatsappWebhook.ts",
+      "change": "Meta parsing and fail-closed mapping/storage responses."
+    },
+    {
+      "path": "server/routers/whatsappInbox.ts",
+      "change": "Protected admitted-enterprise inbox API."
+    },
+    {
+      "path": "scripts/deploy-canonical-safe.sh",
+      "change": "Migration 0071 included."
+    },
+    {
+      "path": "scripts/assert-latest-canonical-schema.sh",
+      "change": "0071 marker and WhatsApp DDL assertions."
+    },
+    {
+      "path": "tests/e2e/hrb-mobile-acceptance.spec.ts",
+      "change": "Deterministic exact owner-scope outage interception."
+    }
+  ],
+  "attempts": [
+    {
+      "sha": "7f57bdec73ddebaa83fc4893d8a04523158b0606",
+      "result": "FAIL",
+      "cause": "Safe deploy list omitted 0071."
+    },
+    {
+      "sha": "b2e4c6322c55d84c6269583eecdd4fd6df8344e8",
+      "result": "FAIL",
+      "cause": "Coverage contract expected 0070."
+    },
+    {
+      "sha": "7cd703cff92056794ab3055f28faec0a64275b12",
+      "result": "FAIL",
+      "cause": "Schema assertion expected 0070; Playwright owner outage interception failed twice."
+    },
+    {
+      "sha": "1e7f5418175f485586a6bd2edc9905e6e2456f6a",
+      "result": "PARTIAL_PASS",
+      "cause": "Canonical/security passed; mobile test required isolation."
+    },
+    {
+      "sha": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
+      "result": "PASS",
+      "cause": "All six gates passed."
+    }
+  ],
+  "focused_tests": [
+    "Challenge/HMAC/message/status/replay/unmapped-phone fail closed.",
+    "Outbound send denied without explicit test allowlist.",
+    "Eight concurrent duplicates insert once.",
+    "Same provider event ID isolated by tenant.",
+    "Ciphertext not plaintext."
+  ],
+  "exact_sha_ci": [
+    {
+      "name": "HRB Canonical CI",
+      "run": 38501254932,
+      "result": "PASS",
+      "detail": "1285/1285 tests passed."
+    },
+    {
+      "name": "HRB Security and Tenant CI",
+      "run": 38501255007,
+      "result": "PASS"
+    },
+    {
+      "name": "HRB Security CI",
+      "run": 38501254913,
+      "result": "PASS"
+    },
+    {
+      "name": "HRB Playwright Acceptance",
+      "run": 38501254937,
+      "result": "PASS"
+    },
+    {
+      "name": "HRB Execution Pulse",
+      "run": 38501254905,
+      "result": "PASS"
+    },
+    {
+      "name": "HRB Brand Identity Cleanup",
+      "run": 38501254943,
+      "result": "PASS"
+    }
+  ],
+  "security_properties": [
+    "Active server-side tenant mapping.",
+    "Tenant/event compound dedupe.",
+    "AES-GCM encrypted content.",
+    "Admitted enterprise tenant authorization.",
+    "Unmapped/storage errors fail closed.",
+    "No automatic reply or customer send."
+  ],
+  "connector": {
+    "n8n": {
+      "result": "BLOCKED",
+      "attempts_this_round": 1,
+      "error": "JSON-RPC -32603 Internal error",
+      "backoff_rounds": 4,
+      "next_probe_task": 22,
+      "workflow_executed": false
+    }
+  },
+  "deployment": {
+    "status": "NOT_EXECUTED",
+    "reasons": [
+      "Draft PR without independent review.",
+      "Production host/restoration gate open.",
+      "Task 2 restore proof incomplete.",
+      "Live Meta acceptance incomplete."
+    ]
+  },
+  "live": {
+    "status": "UNVERIFIED",
+    "historical_live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+    "historical_observed_at": "2026-10-13T05:07:03.584Z"
+  },
+  "real_customer_writes": 0,
+  "outbound_messages": 0,
+  "status": "PASS_CODE_CI_EXTERNAL_META_ACCEPTANCE_AND_RELEASE_BLOCKED",
+  "dependency": [
+    "HRI-008",
+    "HRI-005",
+    "HRI-001",
+    "Task 2 restore proof"
+  ],
+  "next_action": "After HRI-008, insert the authorized tenant/phone mapping, verify challenge plus one signed live event and tenant inbox isolation, then send exactly one approved test message and verify its delivery receipt.",
+  "recorded_at": "2026-10-14T02:40:00.000Z"
+}

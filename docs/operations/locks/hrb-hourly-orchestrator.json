@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator",
   "round": 7,
   "acquired_at": "2026-10-14T02:05:00.000Z",
-  "heartbeat_at": "2026-10-14T02:05:00.000Z",
-  "lease_expires_at": "2026-10-14T02:50:00.000Z",
-  "expected_head": "b2e4c6322c55d84c6269583eecdd4fd6df8344e8",
-  "status": "ACQUIRED",
-  "purpose": "Resume task 17 after exact-SHA Canonical CI exposed a stale migration-marker contract; repair and re-run exact-SHA gates without sending messages or deploying.",
-  "last_action": "Expired same-owner lease was reacquired atomically after verifying branch HEAD was unchanged."
+  "heartbeat_at": "2026-10-14T02:40:00.000Z",
+  "lease_expires_at": "2026-10-14T02:40:00.000Z",
+  "expected_head": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
+  "status": "RELEASED",
+  "purpose": "Task 17 code and exact-SHA recovery complete; live Meta and production gates remain external.",
+  "last_action": "Six exact-SHA gates passed; evidence prepared; no deploy, real write or outbound message.",
+  "released_at": "2026-10-14T02:40:00.000Z"
 }

@@ -216,3 +216,39 @@ jobs:
           echo "RESTORE_TABLE_COUNT=$restored_table_count"
       - name: Production build
         run: pnpm build
+
+  asset-inventory:
+    name: Reproducible SBOM and production dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: pnpm
+      - name: Test the inventory generator
+        run: node --test scripts/collect-asset-inventory.test.mjs
+      - name: Generate repository asset inventory and SPDX SBOM
+        env:
+          SOURCE_DATE_EPOCH: "1791964800"
+        run: pnpm asset:inventory
+      - name: Audit production Node dependencies at high severity
+        shell: bash
+        run: |
+          set -o pipefail
+          pnpm audit --prod --audit-level=high --json | tee artifacts/pnpm-audit.json
+      - name: Upload task 3 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hrb-asset-inventory-${{ github.run_number }}
+          path: |
+            artifacts/asset-inventory.json
+            artifacts/sbom.spdx.json
+            artifacts/pnpm-audit.json
+          if-no-files-found: warn
+          retention-days: 90

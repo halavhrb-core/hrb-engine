@@ -18,7 +18,8 @@
     "ios:prepare-web": "npm --prefix native/ios-shell run prepare:web",
     "ios:generate": "npm run ios:deps && npm --prefix native/ios-shell run ios:generate",
     "ios:verify-prepared": "npm --prefix native/ios-shell run verify:prepared",
-    "db:push": "drizzle-kit generate && drizzle-kit migrate"
+    "db:push": "drizzle-kit generate && drizzle-kit migrate",
+    "asset:inventory": "node scripts/collect-asset-inventory.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

@@ -138,5 +138,14 @@ assert_eq SITE_LIVE_TENANT_FKS 2 "select count(*) from pg_constraint where conty
 assert_eq RETAIL_RECEIPT_IDEMPOTENCY_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='retail_goods_receipts' and column_name='idempotency_key' and data_type='uuid';"
 assert_eq RETAIL_RECEIPT_IDEMPOTENCY_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and tablename='retail_goods_receipts' and indexname='retail_goods_receipts_tenant_idempotency_uq' and indexdef like 'CREATE UNIQUE INDEX%WHERE (idempotency_key IS NOT NULL)%';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0070\n'
+# 0071: tenant-bound official WhatsApp Business account mapping and encrypted inbox.
+assert_eq WHATSAPP_BUSINESS_TABLES 2 "select count(*) from information_schema.tables where table_schema='public' and table_name in ('whatsapp_business_accounts','whatsapp_webhook_events');"
+assert_eq WHATSAPP_ACCOUNT_CONSTRAINTS 5 "select count(*) from pg_constraint where conname in ('whatsapp_business_accounts_status_check','whatsapp_business_accounts_waba_digits_check','whatsapp_business_accounts_phone_digits_check','whatsapp_business_accounts_phone_unique','whatsapp_business_accounts_tenant_identity_unique');"
+assert_eq WHATSAPP_EVENT_CONSTRAINTS 3 "select count(*) from pg_constraint where conname in ('whatsapp_webhook_events_kind_check','whatsapp_webhook_events_status_check','whatsapp_webhook_events_identity');"
+assert_eq WHATSAPP_TENANT_FOREIGN_KEYS 2 "select count(*) from pg_constraint where conname in ('whatsapp_business_accounts_tenant_id_fkey','whatsapp_webhook_events_tenant_id_fkey') and contype='f';"
+assert_eq WHATSAPP_PHONE_FOREIGN_KEY 1 "select count(*) from pg_constraint where conname='whatsapp_webhook_events_phone_number_id_fkey' and contype='f';"
+assert_eq WHATSAPP_ENCRYPTED_CONTENT_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='whatsapp_webhook_events' and column_name='content_encrypted' and data_type='text';"
+assert_eq WHATSAPP_INBOX_INDEXES 3 "select count(*) from pg_indexes where schemaname='public' and indexname in ('whatsapp_business_accounts_tenant_idx','whatsapp_webhook_events_inbox_idx','whatsapp_webhook_events_conversation_idx');"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0071\n'
 

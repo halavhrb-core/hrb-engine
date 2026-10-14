@@ -13,6 +13,7 @@ import {
 import { platformOwnerProcedure, publicProcedure, router, tenantProcedure } from "./trpc";
 import { getDb } from "../db";
 import { listPrivateSourceBoundAgents } from "./sourceBoundAgents";
+import { getObservabilitySnapshot } from "./observability";
 
 const consentPurpose = z.enum(CONSENT_PURPOSES);
 const themePreference = z.enum(["system", "light", "dark"]);
@@ -188,6 +189,13 @@ export const systemRouter = router({
     const n8nConfigured = configured(process.env.HRB_N8N_AI_ROUTER_URL) || configured(process.env.HRB_OWNER_EXECUTION_N8N_URL);
     return {
       checkedAt: new Date().toISOString(), ai, agents: { registered: agentCount }, connectors,
+      observability: getObservabilitySnapshot(),
+      runtime: {
+        uptimeSeconds: Math.round(process.uptime()),
+        memoryRssMb: Math.round(process.memoryUsage().rss / 1024 / 1024),
+        heapUsedMb: Math.round(process.memoryUsage().heapUsed / 1024 / 1024),
+        nodeVersion: process.version,
+      },
       stack: [
         { id: "hrb", name: "HRB", role: "COMMAND_AND_CANONICAL_DATA", status: "BUILT" },
         { id: "n8n", name: "n8n", role: "AUTOMATION", status: n8nConfigured ? "CONFIGURED_REQUIRES_HEALTH_CHECK" : "BUILT_NOT_RUNTIME_PROVEN" },

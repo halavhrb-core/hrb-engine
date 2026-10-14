@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import type { Request, Response, NextFunction } from "express";
+import { getCurrentTraceContext } from "./observability";
 
 /**
  * HRB Error Handler — يمنع تسريب SQL أو تفاصيل الخادم للمستخدم.
@@ -9,7 +10,10 @@ import type { Request, Response, NextFunction } from "express";
  */
 
 export function generateCorrelationId(): string {
-  return randomUUID().split("-")[0].toUpperCase();
+  return (
+    getCurrentTraceContext()?.correlationId ??
+    randomUUID().split("-")[0].toUpperCase()
+  );
 }
 
 // رسائل خطأ عربية مختصرة حسب الكود

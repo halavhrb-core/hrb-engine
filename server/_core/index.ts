@@ -28,6 +28,7 @@ import {
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
+import { hrbObservabilityMiddleware } from "./observability";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -47,6 +48,10 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+
+  // Establish one W3C-compatible trace/correlation context before every API,
+  // webhook and UI route without reading or buffering the request body.
+  app.use(hrbObservabilityMiddleware);
 
   // Partner/developer requests get their own 256 KB parser inside this router.
   // Mount it before the platform-wide 50 MB parser so oversized partner JSON is

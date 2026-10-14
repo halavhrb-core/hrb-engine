@@ -1,0 +1,318 @@
+{
+  "schemaVersion": 1,
+  "createdAt": "2026-10-14",
+  "project": "HRB ENGINE",
+  "repository": "halavhrb-core/hrb-engine",
+  "canonicalBranch": "hrb-phase3-orchestration",
+  "executionBranch": "work/hrb-24-e2e-20261014",
+  "production": "https://hrb.it.com",
+  "worktree": "/opt/hrb-24-e2e-20261014",
+  "disclaimer": "24 acceptance-value gates, not 24 claimed completions or a parallel hourly runner; reuse existing TASK_LEDGER idempotency keys and recorded evidence on each implementation.",
+  "parallelAccount": {
+    "scope": [
+      "Finance",
+      "Sales",
+      "Purchasing",
+      "Inventory",
+      "Closing",
+      "ZATCA"
+    ],
+    "branchRule": "isolated worktree, no changes to platform/tenant/integration/agent/camera files, no production merge/deploy",
+    "mergeRule": "SHA + changed-files + shared tests then canonical PR review"
+  },
+  "initialBaseline": {
+    "productionSha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonicalSha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "mainSha": "7876744f48652cb32cd99c26815bb4cc4a02a2ff",
+    "dirtyLocalTracked": 15,
+    "dirtyLocalUntracked": 12,
+    "staticTestsPass": 23,
+    "releaseCheckerTestsPass": 6,
+    "runtime": {
+      "cpuLogical": 8,
+      "memoryGiBApprox": 12,
+      "containersUp": 15,
+      "freeDiskGiB": 74,
+      "n8nLocalPublishedActive": 2,
+      "go2rtcStreams": 0
+    },
+    "providerNotes": [
+      "Microsoft client secret present does not prove real OAuth E2E",
+      "Maps server intentionally gated off; no billing dependency accepted",
+      "Cloud n8n ChatGPT connectors failed internally; local n8n health HTTP 200"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "HRB-VALUE-20261014-01",
+      "idempotency_key": "hrb-value-gate-20261014-01",
+      "slot": 1,
+      "title": "مطابقة الإنتاج مع GitHub",
+      "acceptance": "تسجيل SHA الحي وSHA الفرع المعتمد واستجابة /ready مع فصل liveness عن readiness",
+      "owner": "this",
+      "status": "OBSERVED",
+      "gate": "G01",
+      "evidence": "Live /api/version, /ready, remote GitHub compare 2026-10-14"
+    },
+    {
+      "id": "HRB-VALUE-20261014-02",
+      "idempotency_key": "hrb-value-gate-20261014-02",
+      "slot": 2,
+      "title": "عزل مصدر التطوير",
+      "acceptance": "تأكيد Worktree نظيف من SHA معتمد وحفظ 27 تعديلًا دون لمسها أو دمجها",
+      "owner": "this",
+      "status": "WORKTREE_PASS",
+      "gate": "G02",
+      "evidence": "Isolated /opt/hrb-24-e2e-20261014 at 0267dd26; original dirty worktree preserved"
+    },
+    {
+      "id": "HRB-VALUE-20261014-03",
+      "idempotency_key": "hrb-value-gate-20261014-03",
+      "slot": 3,
+      "title": "بوابة قبول إصدار مستقلة",
+      "acceptance": "اختبارات آلية تفشل عند اختلاف SHA ولو قالت النسخة نفسها canonicalAligned=true",
+      "owner": "this",
+      "status": "CODE_TESTED_LIVE_BLOCKED",
+      "gate": "G03",
+      "evidence": "scripts/verify-public-release.mjs; 6 tests PASS; live release gate FAIL as intended"
+    },
+    {
+      "id": "HRB-VALUE-20261014-04",
+      "idempotency_key": "hrb-value-gate-20261014-04",
+      "slot": 4,
+      "title": "إثبات النسخ والاستعادة",
+      "acceptance": "لقطة نسخ واستعادة على PostgreSQL تجريبي مع checksum وبدون إسقاط بيانات الإنتاج",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G04",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-05",
+      "idempotency_key": "hrb-value-gate-20261014-05",
+      "slot": 5,
+      "title": "دخول العميل الواقعي",
+      "acceptance": "تجربة البريد وكلمة المرور والتحويل الصحيح بين تسجيل جديد ودخول وMicrosoft دون افتراض نجاح سر OAuth",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G05",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-06",
+      "idempotency_key": "hrb-value-gate-20261014-06",
+      "slot": 6,
+      "title": "تأسيس مؤسسة",
+      "acceptance": "إنشاء Tenant تجريبي من حساب عميل جديد وإعادة الدخول دون صلاحيات المالك",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G06",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-07",
+      "idempotency_key": "hrb-value-gate-20261014-07",
+      "slot": 7,
+      "title": "فرع وموقع عمل",
+      "acceptance": "إنشاء فرع وموقع وربط المستخدم بالصلاحية المحدودة وإثبات الحفظ بعد التحديث",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G07",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-08",
+      "idempotency_key": "hrb-value-gate-20261014-08",
+      "slot": 8,
+      "title": "عزل المؤسسات المستقلة",
+      "acceptance": "مستخدمان من مؤسستين مختلفتين: قراءة وكتابة ممنوعتان مع 403/404 واختبارات PostgreSQL",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G08",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-09",
+      "idempotency_key": "hrb-value-gate-20261014-09",
+      "slot": 9,
+      "title": "تنقل واحد بلا تكرار",
+      "acceptance": "اختبار المسارات الفعلية ومنع صفحات وهمية/روابط المحاسبة المكررة مع روابط قديمة تتحول رسميًا",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G09",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-10",
+      "idempotency_key": "hrb-value-gate-20261014-10",
+      "slot": 10,
+      "title": "لوحة حية للعميل",
+      "acceptance": "ربط مؤشرات Dashboard ببيانات tenant الفعلية بدل mock مع حالات empty/loading/error",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G10",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-11",
+      "idempotency_key": "hrb-value-gate-20261014-11",
+      "slot": 11,
+      "title": "دعوة ومسح QR",
+      "acceptance": "إصدار QR مقيد بموقع/مدة/صلاحية مع إعادة الاستخدام ممنوعة وتجربة كاميرا جوال",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G11",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-12",
+      "idempotency_key": "hrb-value-gate-20261014-12",
+      "slot": 12,
+      "title": "التقاط موقع من الهاتف",
+      "acceptance": "الصورة والإحداثيات ووصف الجهاز محفوظة في Tenant الصحيح مع Consent وصلاحية واضحة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G12",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-13",
+      "idempotency_key": "hrb-value-gate-20261014-13",
+      "slot": 13,
+      "title": "وسائط قابلة للاسترجاع",
+      "acceptance": "رفع صورة أو مقطع حقيقي إلى MinIO والتحقق من التشفير والمالك والتنزيل المأذون والحذف وفق السياسة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G13",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-14",
+      "idempotency_key": "hrb-value-gate-20261014-14",
+      "slot": 14,
+      "title": "جلسة بث من المتصفح",
+      "acceptance": "اختبار TURN TCP/UDP عمليًا مع إنهاء الجلسة عند سحب الدعوة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G14",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-15",
+      "idempotency_key": "hrb-value-gate-20261014-15",
+      "slot": 15,
+      "title": "تسجيل مصدر كاميرا معتمد",
+      "acceptance": "ربط مصدر go2rtc واحد من كاميرا مأذونة وإثبات Live frame لا مجرد Container healthy",
+      "owner": "this",
+      "status": "PENDING_PHYSICAL_SOURCE",
+      "gate": "G15",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-16",
+      "idempotency_key": "hrb-value-gate-20261014-16",
+      "slot": 16,
+      "title": "تسجيل فيديو فعلي",
+      "acceptance": "إثبات مقطع غير فارغ بزمن وسلسلة أدلة داخل MinIO وواجهة تشغيل متاحة للمالك المصرح",
+      "owner": "this",
+      "status": "PENDING_PHYSICAL_SOURCE",
+      "gate": "G16",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-17",
+      "idempotency_key": "hrb-value-gate-20261014-17",
+      "slot": 17,
+      "title": "Edge دون اتصال",
+      "acceptance": "انقطاع شبكة ثم تخزين موضعي ومزامنة مع وصول الحدث مرة واحدة بعد العودة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G17",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-18",
+      "idempotency_key": "hrb-value-gate-20261014-18",
+      "slot": 18,
+      "title": "دعوات برسائل حقيقية",
+      "acceptance": "اختبار Email وSMS وWhatsApp بتسليم موثق مع موافقة المستلم وعدم اعتبار فتح الرابط إرسالاً",
+      "owner": "this",
+      "status": "PENDING_EXTERNAL_PROVIDER",
+      "gate": "G18",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-19",
+      "idempotency_key": "hrb-value-gate-20261014-19",
+      "slot": 19,
+      "title": "عقود موحدة للتكاملات",
+      "acceptance": "Provider status/capabilities/health/retry وربط فعلي لا صفحة اسم؛ Maps اختياري خارج بوابة الحفظ",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G19",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-20",
+      "idempotency_key": "hrb-value-gate-20261014-20",
+      "slot": 20,
+      "title": "منسق وكلاء تشغيلي",
+      "acceptance": "Orchestrator + Ops + Observer بمدخل أحداث وأوامر مقيدة RBAC دون مهام صورية",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G20",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-21",
+      "idempotency_key": "hrb-value-gate-20261014-21",
+      "slot": 21,
+      "title": "تفعيل n8n المحلي",
+      "acceptance": "اختبار workflow منشور محليًا من حدث اصطناعي إلى Task/Alert مع execution receipt وفصل السحابي المعطل",
+      "owner": "this",
+      "status": "PENDING_EXECUTION_RECEIPT",
+      "gate": "G21",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-22",
+      "idempotency_key": "hrb-value-gate-20261014-22",
+      "slot": 22,
+      "title": "إعادة محاولة ومنع ازدواج",
+      "acceptance": "Outbox/DLQ/idempotency والتعافي بعد فشل مزود، وتوقيع Audit عند تغير الحالة",
+      "owner": "this",
+      "status": "PENDING",
+      "gate": "G22",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-23",
+      "idempotency_key": "hrb-value-gate-20261014-23",
+      "slot": 23,
+      "title": "قبول ثلاث رحلات حقيقية",
+      "acceptance": "تجربة العميل عبر Login/Organization/Branch ثم ERP المشتركة ثم Smart Capture؛ تأكيد الفواتير من فرع الحساب الثاني فقط",
+      "owner": "this",
+      "status": "PENDING_CROSS_TEAM",
+      "gate": "G23",
+      "evidence": null
+    },
+    {
+      "id": "HRB-VALUE-20261014-24",
+      "idempotency_key": "hrb-value-gate-20261014-24",
+      "slot": 24,
+      "title": "إصدار آمن موثق",
+      "acceptance": "مراجعة PR + CI + PostgreSQL + Playwright + SHA + مراقبة + Safe Deploy + rollback مع إثبات الجوال والإنتاج",
+      "owner": "this",
+      "status": "PENDING_RELEASE_GATES",
+      "gate": "G24",
+      "evidence": null
+    }
+  ],
+  "policy": {
+    "productionDataWrites": false,
+    "physicalDeviceClaimWithoutCapture": false,
+    "doNotMergeMain": true,
+    "noDestructiveMigrations": true,
+    "releaseIfAllGatesPass": true
+  }
+}

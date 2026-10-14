@@ -64,8 +64,11 @@ function homepageMeta(): string {
     '<meta property="og:title" content="' + title + '" />',
     '<meta property="og:description" content="' + description + '" />',
     '<meta property="og:url" content="' + home + '" />',
-    // Existing public identity asset; replace with a 1200x630 raster image after image acceptance.
-    '<meta property="og:image" content="https://hrb.it.com/icon.svg" />',
+    '<meta property="og:image" content="https://hrb.it.com/hrb-social.png" />',
+    '<meta property="og:image:width" content="1200" />',
+    '<meta property="og:image:height" content="630" />',
+    '<meta property="og:image:alt" content="HRB منصة إدارة المخزون والمبيعات والمشتريات والفروع" />',
+    '<meta name="twitter:image" content="https://hrb.it.com/hrb-social.png" />',
     '<meta name="twitter:card" content="summary_large_image" />',
     '<script type="application/ld+json">' +
       jsonLd({ "@context": "https://schema.org", "@graph": [publicOrganization, publicSoftware, publicFaq] }) +

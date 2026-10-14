@@ -1,4 +1,4 @@
-const CACHE = "hrb-shell-v2";
+const CACHE = "hrb-shell-v3";
 const SHELL = ["/", "/manifest.json", "/icon.svg", "/offline.html"];
 
 self.addEventListener("install", event => {
@@ -39,7 +39,10 @@ self.addEventListener("fetch", event => {
     event.respondWith(
       fetch(request)
         .then(response => {
-          if (response.ok) {
+          // Cache only the anonymous canonical homepage, never a sensitive
+          // callback, share link or an authenticated workspace navigation.
+          if (response.ok && url.pathname === "/" && url.search === "" &&
+              (response.headers.get("content-type") || "").includes("text/html")) {
             const copy = response.clone();
             caches.open(CACHE).then(cache => cache.put("/", copy));
           }

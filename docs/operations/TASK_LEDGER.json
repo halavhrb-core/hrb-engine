@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-14",
+  "updated_at": "2026-10-14T07:20:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3570,6 +3570,64 @@
       "outbound_messages": 0,
       "dependency": "HRI-008, HRI-005, HRI-001 and task 2 restore proof.",
       "next_action": "After HRI-008, insert the authorized tenant/phone mapping, verify challenge plus one signed live event and tenant inbox isolation, then send exactly one approved test message and verify its delivery receipt."
+    },
+    {
+      "task_id": "HRB-24-TASK-20261014-T22",
+      "idempotency_key": "hrb-24-task-20261014-t22",
+      "objective": "Add a bounded, privacy-safe action-path observability foundation that correlates W3C traces, structured logs, request/error/latency/resource metrics and existing AI cost data without a broad dependency upgrade.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; HRB n8n single read-only recovery probe",
+      "status": "PASS_OBSERVABILITY_FOUNDATION_CI_EXPORT_AND_DEPLOYMENT_BLOCKED",
+      "round": 9,
+      "scheduled_task": 3,
+      "displaced_reason": "Recovered incomplete task 22 after disjoint SEO changes; task 3 remains pending.",
+      "base_sha": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+      "lease_commits": [
+        "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
+        "8b416800f5318690e751b71eca5b9ede867711ff"
+      ],
+      "candidate_sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+      "updated_at": "2026-10-14T07:20:00.000Z",
+      "hypothesis": "A dependency-free W3C-compatible correlation layer can close the immediate action-path evidence gap while deferring a full OTLP SDK/collector until server resources and retention are proven.",
+      "attempts": [
+        "Acquired task-22 lease, then detected ten SEO commits and paused.",
+        "Compared intervening commits; only SEO/homepage files and ledger changed, so recovered the expired same-owner lease atomically.",
+        "Confirmed no OpenTelemetry runtime, traceparent handling or Prometheus client existed.",
+        "Added W3C trace continuation, correlation headers, structured request completion logs and bounded metrics with privacy redaction.",
+        "Exposed request/error/P95/resource metrics in the existing platform-owner controlPlaneStatus alongside AI cost.",
+        "Ran exact-SHA Canonical, Security/Tenant, Security, Playwright, Execution Pulse and Brand workflows; all passed.",
+        "One permitted n8n recovery probe failed -32603; workflow execution remained zero."
+      ],
+      "completed_steps": [
+        "Added privacy-safe W3C request trace and correlation context.",
+        "Added bounded structured logs and request/error/latency metrics.",
+        "Added owner-only metrics/resource surface alongside existing AI cost.",
+        "Passed four focused contracts and six exact-SHA workflows.",
+        "Reviewed current official OTel release/semantic-convention sources; performed no dependency upgrade."
+      ],
+      "blockers": [
+        "Task 3 CPU/RAM/resource budget incomplete.",
+        "No self-hosted collector/OTLP exporter or retention proof.",
+        "No live dashboard/deployment receipt.",
+        "Independent review remains open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK22_OBSERVABILITY_20261014.json",
+        "docs/operations/checkpoints/2026-10-14-observability.md",
+        "https://github.com/halavhrb-core/hrb-engine/pull/7",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526328074",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526327993",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526328057",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526328102",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526328116",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38526327956",
+        "https://github.com/open-telemetry/opentelemetry-js/releases"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "outbound_messages": 0,
+      "dependency": "Task 3, OTLP collector/exporter, HRI-005 and release gates.",
+      "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim."
     }
   ]
 }

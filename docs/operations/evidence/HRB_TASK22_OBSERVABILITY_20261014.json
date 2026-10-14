@@ -1,0 +1,139 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261014-T22",
+  "idempotency_key": "hrb-24-task-20261014-t22",
+  "round": 9,
+  "scheduled_task": 3,
+  "executed_task": 22,
+  "displaced_reason": "Expired task-22 recovery took priority after intervening SEO changes were proven disjoint.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "start_head": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+  "lock": {
+    "initial_commit": "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
+    "recovery_commit": "8b416800f5318690e751b71eca5b9ede867711ff",
+    "intervening_commits": 10,
+    "overlap": "PASS_DISJOINT_SEO_ONLY",
+    "released_in_documentation_commit": true
+  },
+  "candidate_sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+  "finding": "The runtime had correlation IDs only on errors, no W3C traceparent propagation, no request latency/error metrics, and no OpenTelemetry or Prometheus runtime dependency. The owner control plane already measured AI cost, providing the correct protected surface for bounded runtime metrics.",
+  "hypothesis": "A dependency-free W3C-compatible correlation layer can close the immediate action-path evidence gap while deferring a full OTLP SDK/collector until server resources and retention are proven.",
+  "changes": [
+    {
+      "path": "server/_core/observability.ts",
+      "change": "W3C trace continuation, response trace/correlation headers, AsyncLocalStorage context, privacy-safe structured completion logs, bounded request/error/P95/route metrics."
+    },
+    {
+      "path": "server/_core/observability.test.ts",
+      "change": "Four focused contracts for propagation, invalid IDs, query/identifier redaction and metrics."
+    },
+    {
+      "path": "server/_core/index.ts",
+      "change": "Mount observability before APIs, webhooks and UI without reading the body."
+    },
+    {
+      "path": "server/_core/errorHandler.ts",
+      "change": "Reuse the active request correlation ID for errors."
+    },
+    {
+      "path": "server/_core/systemRouter.ts",
+      "change": "Expose observability and process resource snapshot only through existing platform-owner control plane, alongside existing AI cost aggregates."
+    }
+  ],
+  "privacy_properties": [
+    "Query strings are removed before logging/aggregation.",
+    "Numeric and UUID path segments collapse to :id.",
+    "No tenant, user, header, body or secret value enters metrics.",
+    "Latency samples are capped at 512 and route series at 50.",
+    "Owner metrics remain behind platformOwnerProcedure."
+  ],
+  "tests": {
+    "focused": {
+      "count": 4,
+      "result": "PASS"
+    },
+    "exact_sha_ci": [
+      {
+        "name": "HRB Canonical CI",
+        "run": 38526328074,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Security and Tenant CI",
+        "run": 38526327993,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Security CI",
+        "run": 38526328057,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Playwright acceptance",
+        "run": 38526328102,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Execution Pulse",
+        "run": 38526328116,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Brand Identity Cleanup",
+        "run": 38526327956,
+        "result": "PASS"
+      }
+    ]
+  },
+  "dependency_assessment": {
+    "package_lock_reviewed": true,
+    "runtime_otel_present": false,
+    "prom_client_present": false,
+    "upgrade_performed": false,
+    "decision": "Do not add the full SDK in this round: no collector target or resource budget is proven, and the current upstream Node instrumentation/log line remains experimental.",
+    "official_sources": [
+      {
+        "url": "https://github.com/open-telemetry/opentelemetry-js/releases",
+        "finding": "Latest stable SDK line observed as v2.12.0; companion experimental line v0.223.0."
+      },
+      {
+        "url": "https://github.com/open-telemetry/opentelemetry-js/blob/main/semantic-conventions/README.md",
+        "finding": "Use stable semantic-convention entry point; incubating conventions may break in minor releases."
+      }
+    ]
+  },
+  "connector": {
+    "n8n": {
+      "attempted": true,
+      "result": "BLOCKED",
+      "error": "JSON-RPC -32603 Internal error",
+      "workflow_read": false,
+      "workflow_executed": false,
+      "backoff_rounds": 4,
+      "next_probe_task": 3
+    }
+  },
+  "deployment": {
+    "status": "NOT_EXECUTED",
+    "reasons": [
+      "PR #7 remains draft with no independent reviewer.",
+      "Task 3 resource inventory is incomplete.",
+      "OTLP collector/exporter and retention are not accepted.",
+      "Production host/restore/release gates remain open."
+    ]
+  },
+  "live": {
+    "status": "UNVERIFIED",
+    "historical_live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0"
+  },
+  "status": "PASS_OBSERVABILITY_FOUNDATION_CI_EXPORT_AND_DEPLOYMENT_BLOCKED",
+  "dependency": [
+    "Task 3",
+    "OTLP collector/exporter",
+    "HRI-005",
+    "release gates"
+  ],
+  "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim.",
+  "recorded_at": "2026-10-14T07:20:00.000Z"
+}

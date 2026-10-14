@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261014-T17",
-  "idempotency_key": "hrb-24-task-20261014-t17",
-  "generated_at": "2026-10-14T02:40:00.000Z",
+  "task_id": "HRB-24-TASK-20261014-T22",
+  "idempotency_key": "hrb-24-task-20261014-t22",
+  "generated_at": "2026-10-14T07:20:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 7,
-  "selected_task": 17,
-  "selected_local_hour": 0,
-  "objective": "Resume task 17 and deliver a tenant-isolated official WhatsApp Business webhook inbox with durable deduplication, encrypted message storage, fail-closed authorization, exact-SHA CI evidence, and no unauthorized outbound messaging.",
-  "start_head": "3ce5787e7bb1e0c9e7f052e754826e34372f1886",
+  "round": 9,
+  "selected_task": 22,
+  "selected_local_hour": 5,
+  "objective": "Add a bounded, privacy-safe action-path observability foundation that correlates W3C traces, structured logs, request/error/latency/resource metrics and existing AI cost data without a broad dependency upgrade.",
+  "start_head": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
   "live_observation": {
     "observed_at": "2026-10-13T05:07:03.584Z",
     "url": "https://hrb.it.com/api/version",
@@ -37,37 +37,37 @@
     "umbrella_pr_state": "OPEN_DRAFT",
     "open_pr_count_observed": 23,
     "exact_sha_ci": {
-      "sha": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
+      "sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
       "result": "PASS",
       "runs": [
         {
           "name": "HRB Canonical CI",
-          "run": 38501254932,
+          "run": 38526328074,
           "result": "PASS"
         },
         {
           "name": "HRB Security and Tenant CI",
-          "run": 38501255007,
+          "run": 38526327993,
           "result": "PASS"
         },
         {
           "name": "HRB Security CI",
-          "run": 38501254913,
+          "run": 38526328057,
           "result": "PASS"
         },
         {
-          "name": "HRB Playwright Acceptance",
-          "run": 38501254937,
+          "name": "HRB Playwright acceptance",
+          "run": 38526328102,
           "result": "PASS"
         },
         {
           "name": "HRB Execution Pulse",
-          "run": 38501254905,
+          "run": 38526328116,
           "result": "PASS"
         },
         {
           "name": "HRB Brand Identity Cleanup",
-          "run": 38501254943,
+          "run": 38526327956,
           "result": "PASS"
         }
       ]
@@ -82,9 +82,9 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "46849644e07d7e6920c640bae7aa682a67f00fe2",
-    "recovery_lease_commit": "b3baac3ddcd4e12a6ede00c11318bc5882e83f8b",
-    "mechanism": "Atomic GitHub ref compare-and-swap with owner, lease expiry and heartbeat; expired same-owner lease reacquired only after proving HEAD unchanged.",
+    "acquisition_commit": "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
+    "recovery_lease_commit": "8b416800f5318690e751b71eca5b9ede867711ff",
+    "mechanism": "Atomic ref compare-and-swap; ten intervening SEO commits were compared and proven disjoint before the expired same-owner lease was recovered.",
     "lease_owner": "codex-hourly-orchestrator",
     "heartbeat_required": true,
     "release_required": true
@@ -92,10 +92,10 @@
   "connector_state": {
     "n8n": {
       "status": "BACKOFF",
-      "reason": "The single read-only recovery probe returned JSON-RPC -32603 Internal error; no workflow definition was read or executed.",
+      "reason": "The single permitted task-22 read-only search_workflows probe returned JSON-RPC -32603 Internal error; no workflow was read or executed.",
       "attempted_this_round": true,
       "backoff_rounds_remaining": 4,
-      "next_probe_not_before_task": 22,
+      "next_probe_not_before_task": 3,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
@@ -110,11 +110,12 @@
       7,
       8,
       12,
-      17
+      17,
+      22
     ],
-    "next_task": 23,
-    "next_task_title": "إثبات قيمة القطاعات؛ المهمة 22 باقية مؤجلة بعد استعادة بوابة المهمة 17",
-    "next_expected_local_hour": 6,
+    "next_task": 4,
+    "next_task_title": "المجدول المستقل؛ المهمة 3 باقية معلقة بعد استعادة المهمة 22",
+    "next_expected_local_hour": 11,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -139,11 +140,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 17 code and exact-SHA CI passed, but live Meta callback/send acceptance remains blocked; task 22 was displaced and remains pending.",
+    "pending_reason": "Task 22 code and exact-SHA CI passed, but OTLP export, collector sizing, live owner-dashboard acceptance and production deployment remain pending; task 3 was displaced by recovery.",
     "current_candidate": {
-      "task": 17,
-      "sha": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
-      "status": "CODE_CI_PASS_EXTERNAL_META_ACCEPTANCE_BLOCKED"
+      "task": 22,
+      "sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+      "status": "FOUNDATION_CI_PASS_OTLP_EXPORT_AND_LIVE_ACCEPTANCE_PENDING"
     },
     "displaced_rounds": [
       {
@@ -163,6 +164,12 @@
         "scheduled_task": 22,
         "executed_task": 17,
         "reason": "An active task-17 lease and unresolved exact-SHA release-gate failures were resumed before observability work."
+      },
+      {
+        "round": 9,
+        "scheduled_task": 3,
+        "executed_task": 22,
+        "reason": "Recovered the expired task-22 lease after proving intervening SEO changes were disjoint; task 3 remains pending."
       }
     ],
     "known_p0": 0,
@@ -187,8 +194,8 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "DISPLACED_PENDING",
+      "resume_from": "2a829aca28be96ea54293d58761fbd0240be6a7a"
     },
     {
       "task_number": 4,
@@ -324,8 +331,9 @@
       "task_number": 22,
       "local_hour": 5,
       "title": "المراقبة والتحديثات",
-      "state": "DISPLACED_PENDING",
-      "resume_from": "220ad830f27970bbe52b7fdda60a5c966ca0a115"
+      "state": "FOUNDATION_CI_PASS_OTLP_EXPORT_AND_LIVE_ACCEPTANCE_PENDING",
+      "resume_from": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OBSERVABILITY_20261014.json"
     },
     {
       "task_number": 23,
@@ -409,16 +417,17 @@
     {
       "id": "HRI-005",
       "status": "CONTINUING",
-      "action": "Provide an independent GitHub review of the task 7 and task 17 candidates on PR #7 before task 24 release.",
+      "action": "Provide an independent GitHub review of the task 7, 17 and 22 candidates on PR #7 before task 24 release.",
       "why_human": "Repository policy requires an independent reviewer; the implementing automation cannot self-approve.",
       "location": "PR #7 Files changed / review",
       "official_url": "https://github.com/halavhrb-core/hrb-engine/pull/7",
       "tasks": [
         7,
         17,
+        22,
         24
       ],
-      "alternative_tried": "All six exact-SHA gates passed; the implementing automation cannot self-approve."
+      "alternative_tried": "Exact-SHA Canonical, Security/Tenant, Security, Playwright, Execution Pulse and Brand gates passed; the implementing automation cannot self-approve."
     },
     {
       "id": "HRI-006",
@@ -555,11 +564,36 @@
       "test": "Production deployment and LIVE_SHA parity",
       "result": "UNVERIFIED",
       "value": "No deployment; last historical live SHA f9c4804b26b51de636298621d96c6c96de7a24c0."
+    },
+    {
+      "test": "Task 22 focused observability contracts",
+      "result": "PASS",
+      "value": "4 tests: W3C continuation, malformed/all-zero rejection, query/ID redaction, bounded latency/status/error metrics."
+    },
+    {
+      "test": "Task 22 exact-SHA CI",
+      "result": "PASS",
+      "value": "SHA 2a829aca; six workflows passed."
+    },
+    {
+      "test": "OpenTelemetry package assessment",
+      "result": "PASS_NO_UPGRADE",
+      "value": "No runtime OTel/prom-client package exists. Upstream stable JS SDK is 2.12.0 while Node instrumentation/log configuration still uses an experimental release line; no collector target/resource budget was proven."
+    },
+    {
+      "test": "OTLP collector export and live owner dashboard",
+      "result": "BLOCKED",
+      "value": "No production collector endpoint, resource budget, retention acceptance or deployment receipt."
+    },
+    {
+      "test": "n8n recovery probe",
+      "result": "BLOCKED",
+      "value": "One search_workflows call returned -32603; no workflow read or executed."
     }
   ],
-  "status": "PASS_CODE_CI_EXTERNAL_META_ACCEPTANCE_AND_RELEASE_BLOCKED",
-  "next_action": "After HRI-008, insert the authorized tenant/phone mapping, verify challenge plus one signed live event and tenant inbox isolation, then send exactly one approved test message and verify its delivery receipt.",
-  "current_head": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
+  "status": "PASS_OBSERVABILITY_FOUNDATION_CI_EXPORT_AND_DEPLOYMENT_BLOCKED",
+  "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim.",
+  "current_head": "2a829aca28be96ea54293d58761fbd0240be6a7a",
   "round_history": [
     {
       "round": 2,
@@ -632,6 +666,26 @@
       ],
       "dependency": "HRI-008 live Meta; HRI-005 review; HRI-001 and restore/release gates.",
       "next_action": "After HRI-008, insert the authorized tenant/phone mapping, verify challenge plus one signed live event and tenant inbox isolation, then send exactly one approved test message and verify its delivery receipt."
+    },
+    {
+      "round": 9,
+      "task": 22,
+      "scheduled_task": 3,
+      "started_from": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+      "code_candidate": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+      "status": "PASS_OBSERVABILITY_FOUNDATION_CI_EXPORT_AND_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OBSERVABILITY_20261014.json",
+      "attempts": [
+        "Acquired task-22 lease, then detected ten SEO commits and paused.",
+        "Compared intervening commits; only SEO/homepage files and ledger changed, so recovered the expired same-owner lease atomically.",
+        "Confirmed no OpenTelemetry runtime, traceparent handling or Prometheus client existed.",
+        "Added W3C trace continuation, correlation headers, structured request completion logs and bounded metrics with privacy redaction.",
+        "Exposed request/error/P95/resource metrics in the existing platform-owner controlPlaneStatus alongside AI cost.",
+        "Ran exact-SHA Canonical, Security/Tenant, Security, Playwright, Execution Pulse and Brand workflows; all passed.",
+        "One permitted n8n recovery probe failed -32603; workflow execution remained zero."
+      ],
+      "dependency": "Task 3 resource budget, OTLP collector/exporter implementation, HRI-005 review, production release gates.",
+      "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim."
     }
   ],
   "content_workstream": {

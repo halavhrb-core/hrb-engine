@@ -4,14 +4,11 @@
   "owner": "codex-hourly-orchestrator",
   "round": 9,
   "acquired_at": "2026-10-14T07:06:00.000Z",
-  "heartbeat_at": "2026-10-14T07:06:00.000Z",
-  "lease_expires_at": "2026-10-14T07:51:00.000Z",
-  "expected_head": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-  "status": "ACQUIRED",
-  "purpose": "Recover task 22 on current HEAD after verifying intervening SEO-only changes are disjoint; add bounded trace/log/metrics correlation without dependency-wide upgrades or deployment.",
-  "recovery": {
-    "previous_lease_commit": "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
-    "intervening_head": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "overlap_check": "PASS_DISJOINT_SEO_FILES"
-  }
+  "heartbeat_at": "2026-10-14T07:20:00.000Z",
+  "lease_expires_at": "2026-10-14T07:20:00.000Z",
+  "expected_head": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+  "status": "RELEASED",
+  "purpose": "Task 22 source and exact-SHA CI complete; OTLP/live/deploy gates remain pending.",
+  "last_action": "Six gates passed; evidence persisted; one n8n read probe failed; no workflow executed or production deployed.",
+  "released_at": "2026-10-14T07:20:00.000Z"
 }

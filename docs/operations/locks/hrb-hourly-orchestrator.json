@@ -2,11 +2,16 @@
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "task_id": "HRB-24-TASK-20261014-T22",
   "owner": "codex-hourly-orchestrator",
-  "round": 8,
-  "acquired_at": "2026-10-14T02:59:00.000Z",
-  "heartbeat_at": "2026-10-14T02:59:00.000Z",
-  "lease_expires_at": "2026-10-14T03:44:00.000Z",
-  "expected_head": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+  "round": 9,
+  "acquired_at": "2026-10-14T07:06:00.000Z",
+  "heartbeat_at": "2026-10-14T07:06:00.000Z",
+  "lease_expires_at": "2026-10-14T07:51:00.000Z",
+  "expected_head": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
   "status": "ACQUIRED",
-  "purpose": "Task 22: inspect and add bounded action-path observability with trace/log/metrics correlation; no dependency-wide upgrade or deployment."
+  "purpose": "Recover task 22 on current HEAD after verifying intervening SEO-only changes are disjoint; add bounded trace/log/metrics correlation without dependency-wide upgrades or deployment.",
+  "recovery": {
+    "previous_lease_commit": "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
+    "intervening_head": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "overlap_check": "PASS_DISJOINT_SEO_FILES"
+  }
 }

@@ -1,0 +1,20 @@
+{
+  "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
+  "date": "2026-10-14",
+  "scope": "public home / only",
+  "candidate_before_checkpoint": "029463f214fff3a0559764ff8e874b51d1efb0e3",
+  "source_files": [
+    "shared/publicHomepageSeo.ts",
+    "server/_core/publicHomepageSeo.ts",
+    "server/_core/vite.ts",
+    "client/src/pages/LandingPage.tsx",
+    "client/public/hrb-social.png",
+    "client/public/sw.js",
+    "server/_core/publicHomepageSeo.test.ts"
+  ],
+  "prior_passed_ci_sha": "cbe044eb91b3071cc4e69ca37927e4fad4b541ab",
+  "final_ci": "PENDING",
+  "deploy": "PENDING",
+  "live_prior": "f9c4804b26b51de636298621d96c6c96de7a24c0",
+  "real_data_writes": 0
+}

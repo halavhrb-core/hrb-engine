@@ -1,7 +1,44 @@
 {
   "version": 1,
-  "updated_at": "2026-10-14T02:40:00.000Z",
+  "updated_at": "2026-10-14",
   "tasks": [
+    {
+      "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
+      "idempotency_key": "hrb-public-homepage-seo-geo-20261014",
+      "objective": "Fix indexable Arabic HRB public homepage /: real first-response HTML, four service keywords, factual structured data, five FAQ answers, verified social image and protected signup links, without changing tenant workflows",
+      "assigned_executor": "ChatGPT/GitHub + HRB705 release pipeline",
+      "connector": "GitHub; Desktop Commander",
+      "status": "CODE_COMMITTED_CI_AND_DEPLOY_PENDING",
+      "base_sha": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+      "candidate_app_sha": "029463f214fff3a0559764ff8e874b51d1efb0e3",
+      "updated_at": "2026-10-14",
+      "completed_steps": [
+        "Inspected canonical state and Express/React landing routing",
+        "Added one shared Arabic copy source for React and Express",
+        "Added server-visible H1/H2, services and FAQs, metadata, OG and JSON-LD",
+        "Added actual 1200x630 PNG to public assets",
+        "Preserved route isolation, added six focused tests, prevented cache poisoning",
+        "Earlier pre-image SHA cbe044eb passed all Canonical/Playwright/Security/Brand CI"
+      ],
+      "blockers": [
+        "Latest exact-SHA CI and browser acceptance pending",
+        "Safe production release and public root acceptance pending",
+        "GitHub SSH fallback missing host and n8n unavailable; authorized HRB705 Desktop Commander is reachable"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-14-public-homepage-seo.md",
+        "docs/operations/evidence/SEO_HOME_20261014.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/029463f214fff3a0559764ff8e874b51d1efb0e3",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38505511140"
+      ],
+      "remaining_steps": [
+        "Require exact-SHA CI for this checkpoint commit",
+        "Deploy through existing backup/restore and rollback safe script only after PASS",
+        "Verify /api/version, /api/health, initial HTML metadata/H1 and social image on actual https://hrb.it.com/"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0
+    },
     {
       "task_id": "HRB-24-TASK-20261013-T07",
       "idempotency_key": "hrb-24-task-20261013-t07",

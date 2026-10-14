@@ -1,0 +1,201 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261014-T03",
+  "idempotency_key": "hrb-24-task-20261014-t03",
+  "round": 10,
+  "scheduled_task": 3,
+  "executed_task": 3,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "hrb-phase3-orchestration",
+  "start_head": "1e610350d4e0a2e7037bd3be29ffe915e51177a2",
+  "lock": {
+    "acquisition_commit": "cdb305fd9a735760b7eb063d1295088e13cc8794",
+    "mechanism": "Atomic ref compare-and-swap with owner, lease expiry and release.",
+    "overlap": "PASS_NO_COMPETING_TASK3_WORK_FOUND"
+  },
+  "candidate_sha": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+  "finding": "The canonical pnpm v9 lock contains 1,133 package records. package-lock.json is stale for seven direct dependencies, 27 of 32 compose services lack complete CPU/memory bounds, and 30 service images are tag-only or mutable. Repository inspection cannot establish HRB705 CPU/RAM/GPU/disk/network or running-container truth.",
+  "hypothesis": "A dependency-free, reproducible repository inventory and SPDX 2.3 generator plus a high-severity production audit can close the source-layer evidence gap without installing or upgrading dependencies; live host acceptance remains separate.",
+  "changes": [
+    {
+      "path": "scripts/collect-asset-inventory.mjs",
+      "change": "Deterministic repository/lockfile/container inventory, SPDX 2.3 output, privacy-safe optional host runtime probe, resource admission plan and atomic artifact writes."
+    },
+    {
+      "path": "scripts/collect-asset-inventory.test.mjs",
+      "change": "Three regression contracts covering pnpm v9 package boundaries, compose secret exclusion, lock drift, SPDX and server-truth fail-closed behavior."
+    },
+    {
+      "path": "package.json",
+      "change": "Added asset:inventory command only; no dependency version changed."
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "change": "Added isolated SBOM plus pnpm production audit job and 90-day artifact receipt."
+    }
+  ],
+  "inventory": {
+    "artifact": {
+      "workflow_run": 38533083873,
+      "artifact_id": 11878751562,
+      "name": "hrb-asset-inventory-494",
+      "digest": "sha256:6139362e64bc0d71253a0ea1ea1bd1a0f712784696c7a23ac5b173d597a34068"
+    },
+    "manifests": 18,
+    "lockfiles": 7,
+    "pnpm": {
+      "lockfile_version": "9.0",
+      "importers": 1,
+      "package_records": 1133,
+      "spdx_packages_including_root": 1134
+    },
+    "alternate_npm_lock": {
+      "status": "STALE_NOT_CANONICAL",
+      "direct_dependency_drift": 7,
+      "names": [
+        "axios",
+        "jsqr",
+        "nodemailer",
+        "qrcode",
+        "@playwright/test",
+        "@types/qrcode",
+        "vitest"
+      ]
+    },
+    "python": {
+      "production_requirements": 11,
+      "development_requirements": 5
+    },
+    "containers": {
+      "compose_files": 8,
+      "services": 32,
+      "incomplete_cpu_or_memory_limits": 27,
+      "tag_only_or_mutable_images": 30
+    },
+    "runtime": {
+      "status": "BLOCKED_UNVERIFIED",
+      "fields": [
+        "CPU",
+        "RAM",
+        "GPU",
+        "disk",
+        "network",
+        "running containers",
+        "installed runtime/tool versions"
+      ],
+      "reason": "No verified safe HRB705 command channel; repository facts are not server facts."
+    }
+  },
+  "vulnerabilities": {
+    "node_production": {
+      "tool": "pnpm audit --prod --audit-level=high",
+      "dependencies": 889,
+      "info": 0,
+      "low": 0,
+      "moderate": 0,
+      "high": 0,
+      "critical": 0,
+      "result": "PASS"
+    },
+    "python": {
+      "tool": "pip-audit -r requirements.txt",
+      "workflow_run": 38533083931,
+      "result": "PASS"
+    },
+    "container_images": {
+      "result": "UNVERIFIED",
+      "reason": "No image vulnerability scanner is present in the inspected workflows and no live image digest set was proven."
+    }
+  },
+  "resource_budget": {
+    "status": "PROVISIONAL_BLOCKED_ON_LIVE_INVENTORY",
+    "collector_canary_ceilings": {
+      "cpus": 0.25,
+      "memory_mib": 256,
+      "pids": 128,
+      "persistent_queue_mib": 1024
+    },
+    "gates": [
+      "Capture live host headroom first",
+      "Add explicit production CPU/memory/PID limits",
+      "Keep telemetry disabled by default",
+      "Verify bounded outage queue and rollback",
+      "Never collect secrets, bodies, tenant/customer identity or raw IP addresses"
+    ]
+  },
+  "tests": {
+    "focused": {
+      "count": 3,
+      "result": "PASS"
+    },
+    "exact_sha_ci": [
+      {
+        "name": "HRB Canonical CI",
+        "run": 38533083873,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Security and Tenant CI",
+        "run": 38533084054,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Security CI",
+        "run": 38533083931,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Execution Pulse",
+        "run": 38533083838,
+        "result": "PASS"
+      },
+      {
+        "name": "HRB Brand Identity Cleanup",
+        "run": 38533083762,
+        "result": "PASS"
+      }
+    ],
+    "playwright": {
+      "run": 38532693329,
+      "sha": "0fa2c92d33c4684cfa6e055c30a5438fe126d3c9",
+      "result": "PASS",
+      "corrected_sha_note": "Not triggered for scripts-only parser regression fix; no UI/server route/package/lock input changed."
+    },
+    "artifact_validation": {
+      "invalid_component_names": 0,
+      "result": "PASS"
+    }
+  },
+  "connector": {
+    "n8n": {
+      "attempted_this_round": false,
+      "result": "BACKOFF_HONORED",
+      "backoff_rounds_remaining": 3,
+      "next_probe_not_before_task": 7,
+      "workflow_read": false,
+      "workflow_executed": false
+    }
+  },
+  "deployment": {
+    "status": "NOT_EXECUTED",
+    "reasons": [
+      "Live HRB705 inventory is unverified.",
+      "Production resource limits and immutable image pins are incomplete.",
+      "PR #7 has no independent approval.",
+      "Restore/deploy gates remain open."
+    ]
+  },
+  "live": {
+    "status": "UNVERIFIED",
+    "historical_live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0"
+  },
+  "status": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
+  "dependency": [
+    "HRI-001",
+    "HRI-002",
+    "HRI-005",
+    "Authorized HRB705 runtime probe"
+  ],
+  "next_action": "Restore one verified HRB705 command path, run pnpm asset:inventory --runtime on the authorized host, compare running image digests and resource headroom to the repository artifact, then bound production services before enabling the task-22 collector canary.",
+  "recorded_at": "2026-10-14T08:22:00.000Z"
+}

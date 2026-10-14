@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261014-T22",
-  "idempotency_key": "hrb-24-task-20261014-t22",
-  "generated_at": "2026-10-14T07:20:00.000Z",
+  "task_id": "HRB-24-TASK-20261014-T03",
+  "idempotency_key": "hrb-24-task-20261014-t03",
+  "generated_at": "2026-10-14T08:22:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 9,
-  "selected_task": 22,
-  "selected_local_hour": 5,
-  "objective": "Add a bounded, privacy-safe action-path observability foundation that correlates W3C traces, structured logs, request/error/latency/resource metrics and existing AI cost data without a broad dependency upgrade.",
-  "start_head": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+  "round": 10,
+  "selected_task": 3,
+  "selected_local_hour": 10,
+  "objective": "Create a reproducible source asset inventory and SPDX SBOM, detect lock/resource/image drift, and keep live HRB705 facts fail-closed.",
+  "start_head": "1e610350d4e0a2e7037bd3be29ffe915e51177a2",
   "live_observation": {
     "observed_at": "2026-10-13T05:07:03.584Z",
     "url": "https://hrb.it.com/api/version",
@@ -34,40 +34,35 @@
       "triage"
     ],
     "umbrella_pr": 7,
-    "umbrella_pr_state": "OPEN_DRAFT",
+    "umbrella_pr_state": "OPEN_DRAFT_REVIEW_CHANGES_REQUESTED_NO_APPROVAL",
     "open_pr_count_observed": 23,
     "exact_sha_ci": {
-      "sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+      "sha": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
       "result": "PASS",
       "runs": [
         {
           "name": "HRB Canonical CI",
-          "run": 38526328074,
+          "run": 38533083873,
           "result": "PASS"
         },
         {
           "name": "HRB Security and Tenant CI",
-          "run": 38526327993,
+          "run": 38533084054,
           "result": "PASS"
         },
         {
           "name": "HRB Security CI",
-          "run": 38526328057,
-          "result": "PASS"
-        },
-        {
-          "name": "HRB Playwright acceptance",
-          "run": 38526328102,
+          "run": 38533083931,
           "result": "PASS"
         },
         {
           "name": "HRB Execution Pulse",
-          "run": 38526328116,
+          "run": 38533083838,
           "result": "PASS"
         },
         {
           "name": "HRB Brand Identity Cleanup",
-          "run": 38526327956,
+          "run": 38533083762,
           "result": "PASS"
         }
       ]
@@ -82,9 +77,8 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "a105e47dac679fd8c35521e9f8f8af9cad53d6f3",
-    "recovery_lease_commit": "8b416800f5318690e751b71eca5b9ede867711ff",
-    "mechanism": "Atomic ref compare-and-swap; ten intervening SEO commits were compared and proven disjoint before the expired same-owner lease was recovered.",
+    "acquisition_commit": "cdb305fd9a735760b7eb063d1295088e13cc8794",
+    "mechanism": "Atomic ref compare-and-swap with owner, lease expiry and release.",
     "lease_owner": "codex-hourly-orchestrator",
     "heartbeat_required": true,
     "release_required": true
@@ -92,10 +86,10 @@
   "connector_state": {
     "n8n": {
       "status": "BACKOFF",
-      "reason": "The single permitted task-22 read-only search_workflows probe returned JSON-RPC -32603 Internal error; no workflow was read or executed.",
-      "attempted_this_round": true,
-      "backoff_rounds_remaining": 4,
-      "next_probe_not_before_task": 3,
+      "reason": "Four-round backoff remains in force after repeated connector internal errors; task 3 consumed the first quiet round.",
+      "attempted_this_round": false,
+      "backoff_rounds_remaining": 3,
+      "next_probe_not_before_task": 7,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
@@ -107,6 +101,7 @@
     ],
     "processed_tasks": [
       1,
+      3,
       7,
       8,
       12,
@@ -114,7 +109,7 @@
       22
     ],
     "next_task": 4,
-    "next_task_title": "المجدول المستقل؛ المهمة 3 باقية معلقة بعد استعادة المهمة 22",
+    "next_task_title": "المجدول المستقل",
     "next_expected_local_hour": 11,
     "oldest_pending_task": 2,
     "pending_tasks": [
@@ -140,11 +135,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 22 code and exact-SHA CI passed, but OTLP export, collector sizing, live owner-dashboard acceptance and production deployment remain pending; task 3 was displaced by recovery.",
+    "pending_reason": "Task 3 source inventory, SPDX and production dependency audit passed; live HRB705 hardware/runtime, container image scanning, limits and immutable pins remain pending.",
     "current_candidate": {
-      "task": 22,
-      "sha": "2a829aca28be96ea54293d58761fbd0240be6a7a",
-      "status": "FOUNDATION_CI_PASS_OTLP_EXPORT_AND_LIVE_ACCEPTANCE_PENDING"
+      "task": 3,
+      "sha": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+      "status": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -194,8 +189,9 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "DISPLACED_PENDING",
-      "resume_from": "2a829aca28be96ea54293d58761fbd0240be6a7a"
+      "state": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
+      "resume_from": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+      "evidence": "docs/operations/evidence/HRB_TASK03_ASSET_INVENTORY_20261014.json"
     },
     {
       "task_number": 4,
@@ -353,7 +349,7 @@
   "interventions": [
     {
       "id": "HRI-001",
-      "status": "NEW",
+      "status": "CONTINUING",
       "action": "Set or restore HRB705_SSH_HOST for the existing GitHub Actions deployment environment.",
       "why_human": "The automation cannot read or create the missing protected host value.",
       "location": "GitHub repository Settings → Secrets and variables → Actions",
@@ -361,6 +357,7 @@
       "tasks": [
         1,
         2,
+        3,
         24
       ],
       "alternative_tried": "Existing deploy run 38313853890; preflight and browser acceptance passed, deployment failed before SSH."
@@ -374,6 +371,7 @@
       "official_url": null,
       "tasks": [
         1,
+        3,
         4,
         17,
         18,
@@ -417,11 +415,12 @@
     {
       "id": "HRI-005",
       "status": "CONTINUING",
-      "action": "Provide an independent GitHub review of the task 7, 17 and 22 candidates on PR #7 before task 24 release.",
+      "action": "Provide an independent GitHub review of task 3, 7, 17 and 22 candidates on PR #7 before task 24 release.",
       "why_human": "Repository policy requires an independent reviewer; the implementing automation cannot self-approve.",
       "location": "PR #7 Files changed / review",
       "official_url": "https://github.com/halavhrb-core/hrb-engine/pull/7",
       "tasks": [
+        3,
         7,
         17,
         22,
@@ -589,11 +588,46 @@
       "test": "n8n recovery probe",
       "result": "BLOCKED",
       "value": "One search_workflows call returned -32603; no workflow read or executed."
+    },
+    {
+      "test": "Task 3 inventory generator contracts",
+      "result": "PASS",
+      "value": "3/3 including pnpm nested-key regression and secret/IP exclusion."
+    },
+    {
+      "test": "Task 3 repository inventory and SPDX artifact",
+      "result": "PASS",
+      "value": "1,133 pnpm components; SPDX 2.3 contains 1,134 packages; artifact 11878751562."
+    },
+    {
+      "test": "Task 3 production Node vulnerability audit",
+      "result": "PASS",
+      "value": "889 dependencies; info/low/moderate/high/critical all zero."
+    },
+    {
+      "test": "Task 3 Python dependency audit",
+      "result": "PASS",
+      "value": "pip-audit passed in HRB Security CI run 38533083931."
+    },
+    {
+      "test": "Task 3 container image vulnerability audit",
+      "result": "UNVERIFIED",
+      "value": "No scanner or live image set was available."
+    },
+    {
+      "test": "Task 3 HRB705 CPU/RAM/GPU/disk/network/containers",
+      "result": "BLOCKED",
+      "value": "No verified safe host command channel; repository state was not substituted for live truth."
+    },
+    {
+      "test": "Task 3 exact-SHA CI",
+      "result": "PASS",
+      "value": "Canonical 38533083873, Security/Tenant 38533084054, Security 38533083931, Execution Pulse 38533083838, Brand 38533083762."
     }
   ],
-  "status": "PASS_OBSERVABILITY_FOUNDATION_CI_EXPORT_AND_DEPLOYMENT_BLOCKED",
-  "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim.",
-  "current_head": "2a829aca28be96ea54293d58761fbd0240be6a7a",
+  "status": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
+  "next_action": "Restore one verified HRB705 command path, run pnpm asset:inventory --runtime on the authorized host, compare running image digests and resource headroom to the repository artifact, then bound production services before enabling the task-22 collector canary.",
+  "current_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
   "round_history": [
     {
       "round": 2,
@@ -686,6 +720,23 @@
       ],
       "dependency": "Task 3 resource budget, OTLP collector/exporter implementation, HRI-005 review, production release gates.",
       "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim."
+    },
+    {
+      "round": 10,
+      "task": 3,
+      "scheduled_task": 3,
+      "started_from": "1e610350d4e0a2e7037bd3be29ffe915e51177a2",
+      "code_candidate": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+      "status": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK03_ASSET_INVENTORY_20261014.json",
+      "attempts": [
+        "Inventoried manifests, lockfiles, Python requirements, Dockerfiles and active Compose definitions.",
+        "Added reproducible SPDX/inventory generator and isolated audit gate.",
+        "Caught and repaired nested pnpm metadata being misclassified as packages.",
+        "Validated corrected artifact and exact-SHA CI."
+      ],
+      "dependency": "Live HRB705 inventory, image scan, resource limits/digest pins and independent review.",
+      "next_action": "Restore one verified HRB705 command path, run pnpm asset:inventory --runtime on the authorized host, compare running image digests and resource headroom to the repository artifact, then bound production services before enabling the task-22 collector canary."
     }
   ],
   "content_workstream": {

@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator",
   "round": 10,
   "acquired_at": "2026-10-14T07:59:00.000Z",
-  "heartbeat_at": "2026-10-14T07:59:00.000Z",
-  "lease_expires_at": "2026-10-14T08:19:00.000Z",
-  "expected_head": "1e610350d4e0a2e7037bd3be29ffe915e51177a2",
-  "status": "ACTIVE",
-  "purpose": "Task 3 repository/server asset inventory, reproducible SBOM, vulnerability evidence, and resource budget.",
-  "last_action": "Acquiring atomic lease before repository writes; HRB705 live asset facts remain unverified until a safe command channel is restored."
+  "heartbeat_at": "2026-10-14T08:22:00.000Z",
+  "lease_expires_at": "2026-10-14T08:22:00.000Z",
+  "expected_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+  "status": "RELEASED",
+  "purpose": "Task 3 source asset inventory and audit complete; live HRB705 acceptance remains pending.",
+  "last_action": "Corrected SBOM artifact and exact-SHA CI passed; no n8n workflow, production deployment or customer write.",
+  "released_at": "2026-10-14T08:22:00.000Z"
 }

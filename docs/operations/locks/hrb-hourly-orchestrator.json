@@ -2,12 +2,12 @@
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "task_id": "HRB-24-TASK-20261014-T17",
   "owner": "codex-hourly-orchestrator",
-  "round": 6,
-  "acquired_at": "2026-10-13T22:00:00.000Z",
-  "heartbeat_at": "2026-10-13T22:00:00.000Z",
-  "lease_expires_at": "2026-10-13T22:45:00.000Z",
-  "expected_head": "3ce5787e7bb1e0c9e7f052e754826e34372f1886",
+  "round": 7,
+  "acquired_at": "2026-10-14T02:05:00.000Z",
+  "heartbeat_at": "2026-10-14T02:05:00.000Z",
+  "lease_expires_at": "2026-10-14T02:50:00.000Z",
+  "expected_head": "b2e4c6322c55d84c6269583eecdd4fd6df8344e8",
   "status": "ACQUIRED",
-  "purpose": "Task 17: harden the existing official WhatsApp Business webhook with durable tenant mapping, idempotent event storage and inbox-ready message metadata without sending any message.",
-  "last_action": "Lease acquired before repository writes."
+  "purpose": "Resume task 17 after exact-SHA Canonical CI exposed a stale migration-marker contract; repair and re-run exact-SHA gates without sending messages or deploying.",
+  "last_action": "Expired same-owner lease was reacquired atomically after verifying branch HEAD was unchanged."
 }

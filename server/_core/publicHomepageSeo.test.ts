@@ -25,6 +25,14 @@ describe("HRB indexable public homepage", () => {
     expect(homepage).toContain('name="twitter:card"');
   });
 
+  it("publishes a valid real 1200x630 PNG social preview and links to it", () => {
+    const png = readFileSync(resolve(dir, "../../client/public/hrb-social.png"));
+    expect(png.subarray(0, 8).equals(Buffer.from("89504e470d0a1a0a", "hex"))).toBe(true);
+    expect(png.readUInt32BE(16)).toBe(1200);
+    expect(png.readUInt32BE(20)).toBe(630);
+    expect(homepage).toContain('content="https://hrb.it.com/hrb-social.png"');
+  });
+
   it("returns genuine text, headings and service links without JavaScript", () => {
     expect(homepage).toContain('data-hrb-public-first-response="true"');
     expect((homepage.match(/<h1>/g) ?? [])).toHaveLength(1);

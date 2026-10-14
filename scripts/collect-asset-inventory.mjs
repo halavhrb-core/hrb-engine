@@ -53,7 +53,9 @@ export function parsePnpmLock(content) {
       section = sectionMatch[1];
       continue;
     }
-    const entry = line.match(/^ {2}(['"]?)(.+?)\1:\s*$/);
+    // A package/importer key is indented by exactly two spaces. Nested YAML
+    // maps (peerDependencies, engines, cpu, etc.) must never become components.
+    const entry = line.match(/^ {2}(?! )(['"]?)(.+?)\1:\s*$/);
     if (!entry || !section) continue;
     sectionCounts[section] += 1;
     if (section === "packages") {

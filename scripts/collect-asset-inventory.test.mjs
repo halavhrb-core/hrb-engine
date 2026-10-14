@@ -34,8 +34,9 @@ function fixture() {
 }
 
 test("pnpm v9 packages are counted and normalized", () => {
-  const parsed = parsePnpmLock(`lockfileVersion: '9.0'\npackages:\n  '@scope/pkg@1.2.3':\n  plain@4.5.6(peer@1.0.0):\nsnapshots:\n  plain@4.5.6(peer@1.0.0):\n`);
+  const parsed = parsePnpmLock(`lockfileVersion: '9.0'\npackages:\n  '@scope/pkg@1.2.3':\n    peerDependencies:\n      '@scope/optional-peer': '*'\n  plain@4.5.6(peer@1.0.0):\n    engines: {node: '>=18'}\nsnapshots:\n  plain@4.5.6(peer@1.0.0):\n`);
   assert.equal(parsed.lockfileVersion, "9.0");
+  assert.equal(parsed.sectionCounts.packages, 2);
   assert.deepEqual(parsed.packages, [{ name: "@scope/pkg", version: "1.2.3" }, { name: "plain", version: "4.5.6" }]);
 });
 

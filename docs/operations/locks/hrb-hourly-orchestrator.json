@@ -1,14 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261014-T17",
+  "task_id": "HRB-24-TASK-20261014-T22",
   "owner": "codex-hourly-orchestrator",
-  "round": 7,
-  "acquired_at": "2026-10-14T02:05:00.000Z",
-  "heartbeat_at": "2026-10-14T02:40:00.000Z",
-  "lease_expires_at": "2026-10-14T02:40:00.000Z",
-  "expected_head": "220ad830f27970bbe52b7fdda60a5c966ca0a115",
-  "status": "RELEASED",
-  "purpose": "Task 17 code and exact-SHA recovery complete; live Meta and production gates remain external.",
-  "last_action": "Six exact-SHA gates passed; evidence prepared; no deploy, real write or outbound message.",
-  "released_at": "2026-10-14T02:40:00.000Z"
+  "round": 8,
+  "acquired_at": "2026-10-14T02:59:00.000Z",
+  "heartbeat_at": "2026-10-14T02:59:00.000Z",
+  "lease_expires_at": "2026-10-14T03:44:00.000Z",
+  "expected_head": "de447e990cc08138f2f312be6e69fa27c13b0f3a",
+  "status": "ACQUIRED",
+  "purpose": "Task 22: inspect and add bounded action-path observability with trace/log/metrics correlation; no dependency-wide upgrade or deployment."
 }

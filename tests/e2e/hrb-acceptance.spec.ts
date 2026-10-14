@@ -230,13 +230,14 @@ test("@mobile tenant administrator cannot expose platform-owner shortcuts", asyn
 });
 
 test("@mobile owner shortcuts fail closed when the ownership scope request loses network", async ({ page }) => {
+  // This acceptance must not inherit the worker-level OWNER cookie cache. A
+  // fresh login proves that the shell itself reaches the authoritative scope
+  // query before rendering owner navigation.
+  sessions.delete("OWNER");
+  await page.context().clearCookies();
+
   let interceptedScopeRequest = false;
-  await page.context().route("**/*", async route => {
-    const requestUrl = route.request().url();
-    if (!requestUrl.includes("/api/trpc") || !requestUrl.includes("modules.current")) {
-      await route.continue();
-      return;
-    }
+  await page.route("**/api/trpc/modules.current**", async route => {
     interceptedScopeRequest = true;
     await route.fulfill({
       status: 503,
@@ -246,7 +247,7 @@ test("@mobile owner shortcuts fail closed when the ownership scope request loses
   });
 
   await login(page, "OWNER");
-  expect(interceptedScopeRequest).toBe(true);
+  await expect.poll(() => interceptedScopeRequest).toBe(true);
   await expect(page.getByText("تعذر التحقق من نطاق الجلسة")).toBeVisible();
   await expect(page.getByLabel("التنقل السريع")).toHaveCount(0);
 });

@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { HRB_PUBLIC_FAQS, HRB_PUBLIC_HOME, HRB_PUBLIC_SERVICES } from "@shared/publicHomepageSeo";
 
 type Props = { onEnter?: () => void };
 
@@ -113,6 +114,7 @@ export default function LandingPage({ onEnter }: Props) {
             <a href="#services" className="transition hover:text-foreground">الخدمات</a>
             <a href="#trust" className="transition hover:text-foreground">الثقة والأمان</a>
             <a href="#start" className="transition hover:text-foreground">كيف تبدأ</a>
+            <a href="#faq" className="transition hover:text-foreground">الأسئلة الشائعة</a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -188,13 +190,14 @@ export default function LandingPage({ onEnter }: Props) {
               </div>
 
               <h1 className="mt-5 text-4xl font-black leading-tight tracking-tight text-white sm:text-6xl">
+                <span className="mb-4 block text-base font-semibold leading-relaxed tracking-normal text-blue-200 sm:text-lg">{HRB_PUBLIC_HOME.heading}</span>
                 نخفّف عبء الإدارة.
                 <br />
                 <span className="text-blue-200">ونضاعف قيمة العمل.</span>
               </h1>
 
               <p className="mt-5 max-w-2xl text-base leading-8 text-slate-300 sm:text-lg">
-                نُنظّم أعمالك، ونؤتمت مهامك، ونجمع متابعتك في مكان واحد. إدارة أبسط، رؤية أوضح، ومساحة أكبر للنمو.
+                {HRB_PUBLIC_HOME.introduction}
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3">
@@ -342,6 +345,33 @@ export default function LandingPage({ onEnter }: Props) {
           </div>
         </section>
 
+        <section id="management" className="border-t border-border bg-muted/20 scroll-mt-24">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold text-primary">خدمات إدارة الأعمال</p>
+              <h2 className="mt-2 text-3xl font-black">إدارة المخزون والمبيعات والمشتريات والفروع</h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                اختر مجال إدارة العمل الذي تحتاجه. تتيح لك HRB الوصول إلى المساحات المفعلة لحساب مؤسستك وفق صلاحياتك.
+              </p>
+            </div>
+            <div className="mt-8 grid gap-4 sm:grid-cols-2">
+              {HRB_PUBLIC_SERVICES.map(item => (
+                <article key={item.title} className="rounded-2xl border border-border bg-background p-6 shadow-sm">
+                  <h3 className="text-lg font-black">{item.title}</h3>
+                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{item.description}</p>
+                  <Link
+                    to={"/login?mode=signup&next=" + encodeURIComponent(item.workspacePath)}
+                    className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-primary hover:underline"
+                  >
+                    استكشف الخدمة بعد التسجيل
+                    <ArrowLeft className="size-4" />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         <section id="trust" className="border-y border-border bg-slate-950 text-white scroll-mt-24">
           <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
             <div className="grid gap-10 lg:grid-cols-[0.8fr_1.2fr] lg:items-start">
@@ -365,6 +395,26 @@ export default function LandingPage({ onEnter }: Props) {
                   </article>
                 ))}
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="faq" className="border-b border-border scroll-mt-24">
+          <div className="mx-auto max-w-6xl px-5 py-20 sm:px-6">
+            <div className="max-w-3xl">
+              <p className="text-xs font-bold text-primary">إجابات مباشرة</p>
+              <h2 className="mt-2 text-3xl font-black">أسئلة شائعة عن HRB</h2>
+              <p className="mt-3 text-sm leading-7 text-muted-foreground">
+                تعرف على خدمات HRB قبل التسجيل، وما الذي يعتمد على صلاحيات حساب مؤسستك وتجهيز خدماتها.
+              </p>
+            </div>
+            <div className="mt-8 grid gap-4 md:grid-cols-2">
+              {HRB_PUBLIC_FAQS.map(item => (
+                <article key={item.question} className="rounded-2xl border border-border bg-card p-6">
+                  <h3 className="text-base font-black">{item.question}</h3>
+                  <p className="mt-3 text-sm leading-7 text-muted-foreground">{item.answer}</p>
+                </article>
+              ))}
             </div>
           </div>
         </section>

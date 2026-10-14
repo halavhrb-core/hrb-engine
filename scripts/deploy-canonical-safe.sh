@@ -599,6 +599,11 @@ node scripts/verify-release-identity.mjs "$LIVE_TARGET" "$REMOTE_SHA" "$SERVER_B
 LIVE_SHA="$(git -C "$LIVE_TARGET" rev-parse HEAD)"
 [ "$LIVE_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=SHA_MISMATCH:$REMOTE_SHA:$LIVE_SHA"; false; }
 
+# Independently observe the public service SHA, database readiness and served pages.
+# Fail and trigger application rollback rather than trusting the local symlink alone.
+node scripts/verify-public-release.mjs --expected-sha "$REMOTE_SHA"
+echo "PUBLIC_EXTERNAL_RELEASE_GATE=PASS"
+
 DEPLOY_FINISHED_MS="$(date +%s%3N)"
 DEPLOY_DURATION_MS="$((DEPLOY_FINISHED_MS - DEPLOY_STARTED_MS))"
 trap - ERR

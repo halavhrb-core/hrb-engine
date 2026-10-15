@@ -94,9 +94,16 @@
       "title": "دخول العميل الواقعي",
       "acceptance": "تجربة البريد وكلمة المرور والتحويل الصحيح بين تسجيل جديد ودخول وMicrosoft دون افتراض نجاح سر OAuth",
       "owner": "this",
-      "status": "PENDING",
+      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
       "gate": "G05",
-      "evidence": null
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json",
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_sha": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+        "focused_tests": "4 passed, 0 failed",
+        "production": "not deployed",
+        "microsoft": "blocked by HRI-003"
+      }
     },
     {
       "id": "HRB-VALUE-20261014-06",
@@ -413,6 +420,53 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-15T08:26:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T05",
+      "round": 13,
+      "scheduled_task": 7,
+      "displacement_reason": "Resumed documented next task 5 after task 4; task 7 was already processed and was not replayed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
+      "reason": "The browser requested a password-reset OTP but exposed no verification/new-password step and never called the existing reset endpoint.",
+      "hypothesis": "Reusing the repository's reset schemas and server-authoritative response completes recovery without creating a second identity surface.",
+      "attempts": [
+        {
+          "layer": "browser",
+          "command": "Trace Login.tsx forgot-password state and calls",
+          "result": "CONFIRMED: flow stopped after POST /api/auth/forgot-password."
+        },
+        {
+          "layer": "API-contract",
+          "command": "Inspect auth router, password reset route and shared validation",
+          "result": "CONFIRMED: existing purpose-bound reset boundary, active unique identity and canonical cookie/redirect."
+        },
+        {
+          "layer": "isolated-exact-content-test",
+          "command": "node --test scripts/verify-account-recovery.test.mjs",
+          "result": "PASS 4/4; exact GitHub file contents materialized and tested."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/pages/Login.tsx",
+          "scripts/verify-account-recovery.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Completed code/password reset and authenticated continuation, removed dev-code logging, used shared schemas/errors/safe redirect, and added a focused CI contract."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_head": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+        "focused_tests": "4 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
+      },
+      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "dependency": "Atomic OTP consumption, old-session invalidation, timing mitigation, HRI-003 Microsoft secret/callback, HRI-009 exact-head CI and HRI-010 review.",
+      "next_action": "Proceed to task 6 independently; return to task 5 for the three server hardening items and authorized Microsoft callback.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T12:24:00.000Z"
     }
   ]
 }

@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T1458+03-postprobe",
   "round": 13,
   "acquired_at": "2026-10-15T12:52:00.000Z",
-  "heartbeat_at": "2026-10-15T12:52:00.000Z",
-  "lease_expires_at": "2026-10-15T13:12:00.000Z",
+  "heartbeat_at": "2026-10-15T12:56:00.000Z",
+  "lease_expires_at": "2026-10-15T12:56:00.000Z",
   "expected_head": "e3c918d42c1e511d51500fd8c353f9b0f8e68805",
-  "status": "HELD",
-  "purpose": "Record fresh public identity readiness evidence without claiming a Microsoft callback.",
-  "last_action": "Fresh /ready shows provider enabled and secret present; callback remains untested.",
-  "released_at": null
+  "status": "RELEASED",
+  "purpose": "Task 5 mounted flow and fresh Microsoft readiness recorded; callback and server hardening remain queued.",
+  "last_action": "Updated HRI-003 from secret provisioning to interactive callback because live /ready reports provider enabled and secret present.",
+  "released_at": "2026-10-15T12:56:00.000Z"
 }

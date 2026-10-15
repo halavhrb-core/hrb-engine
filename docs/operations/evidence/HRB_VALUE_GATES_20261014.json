@@ -363,6 +363,56 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-15T07:08:58.783Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T04",
+      "round": 12,
+      "scheduled_task": 4,
+      "displacement_reason": null,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
+      "reason": "Monotonic systemd timers did not provide Persistent calendar catch-up after downtime.",
+      "hypothesis": "One persistent calendar activation plus oneshot/nonblocking locks catches the missed run without duplicate overlap.",
+      "attempts": [
+        {
+          "layer": "systemd-timer",
+          "command": "OnCalendar five-minute schedule with Persistent=true",
+          "result": "PASS for both timer contracts."
+        },
+        {
+          "layer": "durable-coordinator-state",
+          "command": "Fresh invocations around persisted next_due=0",
+          "result": "PASS sequence 2,2,0."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38703466398 and commit statuses",
+          "result": "BLOCKED: startup_failure before job creation; zero statuses."
+        }
+      ],
+      "change": {
+        "files": [
+          "ops/systemd/hrb-coordinator.timer",
+          "ops/systemd/hrb-platform-maintenance.timer",
+          "scripts/verify-local-scheduler.test.mjs",
+          "scripts/test-hrb-coordinator.py",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Persistent local five-minute schedules with restart catch-up and duplicate-prevention coverage."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_head": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
+        "focused_tests": "15 passed, 0 failed",
+        "exact_head_ci": "startup_failure before jobs on run 38703466398",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_LOCAL_SCHEDULER_20261015.json"
+      },
+      "status": "CODE_TESTED_LIVE_RESTART_BLOCKED",
+      "dependency": "HRB705 install/reload/restart receipt, exact-head CI and independent review.",
+      "next_action": "Move to task 5; keep task 4 live acceptance and the repository-level Actions gate at the queue tail.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T08:26:00.000Z"
     }
   ]
 }

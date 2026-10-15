@@ -18,6 +18,7 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { beginCapture } from "@/domain/captureStartup";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
+import { uploadWithRetry } from "@/lib/resilientUpload";
 
 type TargetType =
   | "factory"
@@ -201,12 +202,13 @@ function ZonePanel({
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
       });
-      const response = await fetch(signed.uploadUrl, {
-        method: "PUT",
-        headers: signed.requiredHeaders,
-        body: file,
-      });
-      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
+      await uploadWithRetry(() =>
+        fetch(signed.uploadUrl, {
+          method: "PUT",
+          headers: signed.requiredHeaders,
+          body: file,
+        }),
+      );
       const validated = await confirm.mutateAsync({
         sessionId,
         zoneId: zone.zoneId,
@@ -586,12 +588,13 @@ export default function SmartCapturePage() {
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
       });
-      const response = await fetch(signed.uploadUrl, {
-        method: "PUT",
-        headers: signed.requiredHeaders,
-        body: file,
-      });
-      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
+      await uploadWithRetry(() =>
+        fetch(signed.uploadUrl, {
+          method: "PUT",
+          headers: signed.requiredHeaders,
+          body: file,
+        }),
+      );
       await baselineConfirm.mutateAsync({
         sessionId: captureSessionId,
         slotKey,

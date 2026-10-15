@@ -59,9 +59,12 @@
       "passed": 4,
       "failed": 0
     },
-    "exact_head_ci": "PENDING_OR_STARTUP_BLOCKED",
+    "exact_head_ci": "BLOCKED_STARTUP_FAILURE",
     "live_microsoft_callback": "BLOCKED_HRI_003",
-    "production_browser": "NOT_RUN_NOT_DEPLOYED"
+    "production_browser": "NOT_RUN_NOT_DEPLOYED",
+    "exact_head_ci_sha": "9ab7b887fc65a7e00eeb52c12a14a1bde42f1101",
+    "exact_head_ci_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38732352907",
+    "exact_head_ci_jobs": 0
   },
   "independent_review": {
     "ui_patch": "NO_CONCRETE_REGRESSION_IN_INITIAL_READ_ONLY_REVIEW",

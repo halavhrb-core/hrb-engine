@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Shield, Mail, Key, ArrowRight, ArrowLeft, User, Phone, Building2, CheckCircle2, XCircle, Loader2, Eye, EyeOff, AlertTriangle } from 'lucide-react'
 import KSALegalWaiverModal from '../components/KSALegalWaiverModal'
-import { publicAuthError, resetStartSchema, resetVerifySchema, safeEntryRedirect } from '../lib/authEntry'
 
 interface LoginProps {
   onLogin: (role: string, path: string) => void
@@ -54,10 +53,6 @@ export default function Login({ onLogin }: LoginProps) {
 
   const [forgotEmail, setForgotEmail] = useState('')
   const [forgotSent, setForgotSent] = useState(false)
-  const [forgotCode, setForgotCode] = useState('')
-  const [forgotPassword, setForgotPassword] = useState('')
-  const [forgotPasswordConfirm, setForgotPasswordConfirm] = useState('')
-  const [showForgotPassword, setShowForgotPassword] = useState(false)
 
   useEffect(() => {
     if (authMode === 'login') emailRef.current?.focus()
@@ -284,78 +279,17 @@ export default function Login({ onLogin }: LoginProps) {
     window.location.href = `/api/auth/oauth/${provider}`
   }
 
-  const handleForgotPassword = async () => {
-    const validation = resetStartSchema.safeParse({ email: forgotEmail })
-    if (!validation.success) {
-      setAuthError(validation.error.issues[0]?.message ?? 'أدخل بريداً إلكترونياً صحيحاً')
-      return
-    }
-
+  const handleForgotPassword = () => {
+    if (!forgotEmail.trim() || !validateEmail(forgotEmail)) { setAuthError('أدخل بريداً إلكترونياً صحيحاً'); return }
     setAuthError('')
     setIsLoading(true)
-    try {
-      const res = await fetch('/api/auth/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({ email: validation.data.email }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok) {
-        setAuthError(publicAuthError(data.error, res.status))
-        return
-      }
-      setForgotEmail(validation.data.email)
-      setForgotSent(true)
-    } catch {
-      setAuthError('تعذّر الاتصال بالخادم. حاول مجددًا بعد قليل.')
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  const handleResetPassword = async () => {
-    const validation = resetVerifySchema.safeParse({
-      email: forgotEmail,
-      code: forgotCode,
-      newPassword: forgotPassword,
-      confirmPassword: forgotPasswordConfirm,
+    fetch('/api/auth/forgot-password', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: forgotEmail })
     })
-    if (!validation.success) {
-      setAuthError(validation.error.issues[0]?.message ?? 'تحقق من بيانات الاستعادة')
-      return
-    }
-
-    setAuthError('')
-    setIsLoading(true)
-    try {
-      const res = await fetch('/api/auth/reset-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'same-origin',
-        body: JSON.stringify({
-          email: validation.data.email,
-          code: validation.data.code,
-          newPassword: validation.data.newPassword,
-        }),
-      })
-      const data = await res.json().catch(() => ({}))
-      if (!res.ok || data.ok !== true) {
-        setAuthError(publicAuthError(data.error, res.status))
-        return
-      }
-
-      setForgotCode('')
-      setForgotPassword('')
-      setForgotPasswordConfirm('')
-      const platformOwner = data.platformOwner === true
-      const target = safeEntryRedirect(data.redirectTo, window.location.origin)
-      onLogin(platformOwner ? 'platform_owner' : data.role === 'admin' ? 'tenant_admin' : 'user', target)
-    } catch {
-      setAuthError('تعذّر الاتصال بالخادم. حاول مجددًا بعد قليل.')
-    } finally {
-      setIsLoading(false)
-    }
+      .then(r => r.json())
+      .then(data => { setForgotSent(true); if (data.devCode) console.log('[DEV] Reset OTP:', data.devCode) })
+      .catch(() => setAuthError('خطأ في الاتصال'))
+      .finally(() => setIsLoading(false))
   }
 
   const handleLegalAccept = () => {
@@ -469,7 +403,7 @@ export default function Login({ onLogin }: LoginProps) {
                   <Key size={20} className="text-amber-600" />
                 </div>
                 <h3 className="text-sm font-bold text-gray-900">استعادة كلمة المرور</h3>
-                <p className="text-xs text-gray-500 mt-1">أدخل بريدك الإلكتروني وسنرسل لك رمز تحقق لإعادة التعيين</p>
+                <p className="text-xs text-gray-500 mt-1">أدخل بريدك الإلكتروني وسنرسل لك رابط إعادة التعيين</p>
               </div>
               {!forgotSent ? (
                 <>
@@ -483,56 +417,17 @@ export default function Login({ onLogin }: LoginProps) {
                   {authError && <p className="text-xs text-red-500 font-semibold">{authError}</p>}
                   <button onClick={handleForgotPassword} disabled={isLoading}
                     className="w-full py-3 bg-[#0052FF] hover:bg-[#003ECB] disabled:opacity-70 text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 transition-all text-sm flex items-center justify-center gap-2 active:scale-[0.97]">
-                    {isLoading ? <Loader2 size={16} className="animate-spin" /> : 'إرسال رمز الاستعادة'}
+                    {isLoading ? <Loader2 size={16} className="animate-spin" /> : 'إرسال رابط الاستعادة'}
                   </button>
                 </>
               ) : (
-                <>
-                  <div className="p-3 bg-green-50 border border-green-100 rounded-xl text-center">
-                    <CheckCircle2 size={22} className="text-green-600 mx-auto mb-1.5" />
-                    <p className="text-xs text-green-800 font-bold">إذا كان الحساب فعالًا فسيصل رمز التحقق إلى {forgotEmail}</p>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600 block mb-1.5">رمز التحقق</label>
-                    <input type="text" inputMode="numeric" maxLength={6} value={forgotCode}
-                      onChange={e => setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="000000" autoComplete="one-time-code" autoFocus dir="ltr"
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm text-center tracking-[0.45em] bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-[#0052FF]/20 focus:border-[#0052FF] outline-none transition-all" />
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600 block mb-1.5">كلمة المرور الجديدة</label>
-                    <div className="relative">
-                      <Key size={16} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
-                      <input type={showForgotPassword ? 'text' : 'password'} value={forgotPassword}
-                        onChange={e => setForgotPassword(e.target.value)}
-                        placeholder="12 حرفًا على الأقل" autoComplete="new-password"
-                        className="w-full pr-11 pl-11 py-3 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-[#0052FF]/20 focus:border-[#0052FF] outline-none transition-all" />
-                      <button type="button" onClick={() => setShowForgotPassword(!showForgotPassword)}
-                        className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600 transition-colors">
-                        {showForgotPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </div>
-                  <div>
-                    <label className="text-xs font-semibold text-gray-600 block mb-1.5">تأكيد كلمة المرور</label>
-                    <input type={showForgotPassword ? 'text' : 'password'} value={forgotPasswordConfirm}
-                      onChange={e => setForgotPasswordConfirm(e.target.value)}
-                      onKeyDown={e => { if (e.key === 'Enter') handleResetPassword() }}
-                      placeholder="أعد إدخال كلمة المرور" autoComplete="new-password"
-                      className="w-full px-4 py-3 border border-gray-200 rounded-xl text-sm bg-gray-50/50 focus:bg-white focus:ring-2 focus:ring-[#0052FF]/20 focus:border-[#0052FF] outline-none transition-all" />
-                  </div>
-                  {authError && <p className="text-xs text-red-500 font-semibold">{authError}</p>}
-                  <button onClick={handleResetPassword} disabled={isLoading}
-                    className="w-full py-3 bg-[#0052FF] hover:bg-[#003ECB] disabled:opacity-70 text-white font-bold rounded-xl shadow-lg shadow-blue-500/20 transition-all text-sm flex items-center justify-center gap-2 active:scale-[0.97]">
-                    {isLoading ? <Loader2 size={16} className="animate-spin" /> : 'تعيين كلمة المرور والدخول'}
-                  </button>
-                  <button type="button" onClick={() => { setForgotSent(false); setForgotCode(''); setForgotPassword(''); setForgotPasswordConfirm(''); setAuthError('') }}
-                    className="w-full py-1 text-xs text-[#0052FF] font-semibold hover:underline">
-                    إعادة إرسال الرمز
-                  </button>
-                </>
+                <div className="p-4 bg-green-50 border border-green-100 rounded-xl text-center">
+                  <CheckCircle2 size={24} className="text-green-600 mx-auto mb-2" />
+                  <p className="text-sm text-green-800 font-bold">تم الإرسال بنجاح</p>
+                  <p className="text-xs text-green-600 mt-1">تحقق من بريدك: {forgotEmail}</p>
+                </div>
               )}
-              <button onClick={() => { setAuthMode('login'); setForgotSent(false); setForgotCode(''); setForgotPassword(''); setForgotPasswordConfirm(''); setAuthError('') }}
+              <button onClick={() => { setAuthMode('login'); setForgotSent(false); setAuthError('') }}
                 className="w-full py-2 text-xs text-gray-500 font-semibold hover:text-[#0052FF] transition-colors flex items-center justify-center gap-1">
                 <ArrowRight size={12} /> العودة لتسجيل الدخول
               </button>

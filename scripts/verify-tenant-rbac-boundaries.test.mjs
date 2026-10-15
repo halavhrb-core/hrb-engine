@@ -1,0 +1,68 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const source = (path) => readFileSync(new URL(`../${path}`, import.meta.url), "utf8");
+
+test("tenant admin composes the authenticated tenant boundary before role checks", () => {
+  const trpc = source("server/_core/trpc.ts");
+  const start = trpc.indexOf("export const adminProcedure");
+  const end = trpc.indexOf("export const platformOwnerProcedure", start);
+  assert.ok(start > 0 && end > start);
+  const boundary = trpc.slice(start, end);
+  assert.match(boundary, /adminProcedure\s*=\s*tenantProcedure\.use/);
+  assert.match(boundary, /opts\.ctx\.user\.role\s*!==\s*"admin"/);
+  assert.doesNotMatch(boundary, /t\.procedure\.use/);
+});
+
+test("global Microsoft, private-agent and monitor routes require platform owner", () => {
+  for (const path of [
+    "server/routers/msOAuth.ts",
+    "server/routers/sourceAgent.ts",
+    "server/routers/platformMonitor.ts",
+  ]) {
+    const content = source(path);
+    assert.match(content, /platformOwnerProcedure/, path);
+    assert.doesNotMatch(content, /adminProcedure/, path);
+  }
+});
+
+test("tenant package self-service cannot select another tenant", () => {
+  const modules = source("server/routers/modules.ts");
+  const start = modules.indexOf("activateCurrentTenantModule:");
+  const end = modules.indexOf("tenantConfig: platformOwnerProcedure", start);
+  assert.ok(start > 0 && end > start);
+  const procedure = modules.slice(start, end);
+  assert.match(procedure, /protectedProcedure/);
+  assert.match(procedure, /findTenantForUser\(db, ctx\.user\.tenantId\)/);
+  assert.doesNotMatch(procedure, /tenantId:\s*z\.string/);
+});
+
+test("object storage derives and validates keys under the authenticated tenant prefix", () => {
+  const storage = source("server/routers/storagePresign.ts");
+  assert.match(storage, /const prefix = `tenants\/\$\{tenantId\}\//);
+  assert.match(storage, /!key\.startsWith\(prefix\)/);
+  assert.match(storage, /const key = `tenants\/\$\{ctx\.tenantId\}\/files\//);
+  assert.match(storage, /requireTenantStorageKey\(ctx\.tenantId, input\.key\)/);
+});
+
+test("request context never accepts tenant authority from client headers or token claims", () => {
+  const context = source("server/_core/context.ts");
+  const membership = source("server/_core/tenantMembership.ts");
+  assert.match(context, /attachTenantMembership\(user\)/);
+  assert.doesNotMatch(context, /x-tenant-id/i);
+  assert.match(membership, /FROM tenant_memberships/);
+  assert.match(membership, /status = 'active'/);
+  assert.match(membership, /result\.rows\.length !== 1/);
+});
+
+test("core operational data paths remain tenant-predicated", () => {
+  const hr = source("server/routers/hr.ts");
+  assert.match(hr, /FROM employees\s+WHERE tenant_id = \$\{tenantId\}/);
+  assert.match(hr, /UPDATE leave_requests[\s\S]*tenant_id = \$\{tenantId\}/);
+  assert.match(hr, /JOIN employees e ON e\.id = l\.employee_id AND e\.tenant_id = l\.tenant_id/);
+
+  const vehicles = source("server/routers/vehicles.ts");
+  assert.match(vehicles, /eq\(vehicles\.tenantId, tenantId\)/);
+  assert.match(vehicles, /\.values\(\{ \.\.\.input, tenantId \}\)/);
+});

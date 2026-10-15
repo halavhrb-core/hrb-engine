@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T1100+03",
   "round": 12,
   "acquired_at": "2026-10-15T08:08:00.000Z",
-  "heartbeat_at": "2026-10-15T08:08:00.000Z",
-  "lease_expires_at": "2026-10-15T09:08:00.000Z",
+  "heartbeat_at": "2026-10-15T08:28:00.000Z",
+  "lease_expires_at": "2026-10-15T08:28:00.000Z",
   "expected_head": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
-  "status": "HELD",
-  "purpose": "Task 4: make local systemd scheduling catch missed activations and prove restart/idempotency behavior without production writes.",
-  "last_action": "Atomic lease acquired before changing PR #76.",
-  "released_at": null
+  "status": "RELEASED",
+  "purpose": "Task 4 persistent local scheduler candidate recorded; live HRB705 restart acceptance remains blocked.",
+  "last_action": "Added persistent calendar timers and 15/15 focused restart/idempotency tests; no deployment or customer write.",
+  "released_at": "2026-10-15T08:28:00.000Z"
 }

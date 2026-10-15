@@ -32,6 +32,6 @@ test("oneshot workers prevent overlap and preserve durable state", () => {
   const maintenance = read("scripts/platform-maintenance.py");
   assert.match(coordinator, /fcntl\.LOCK_EX\s*\|\s*fcntl\.LOCK_NB/);
   assert.match(maintenance, /fcntl\.LOCK_EX\s*\|\s*fcntl\.LOCK_NB/);
-  assert.match(coordinator, /atomic_write\(/);
-  assert.match(maintenance, /atomic_write\(/);
+  assert.match(coordinator, /def atomic\(/);
+  assert.match(maintenance, /def atomic_write\(/);
 });

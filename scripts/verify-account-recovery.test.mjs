@@ -24,7 +24,7 @@ test("the browser completes request, verify, reset, and authenticated redirect",
   assert.match(login, /onLogin\(platformOwner \? 'platform_owner'/);
 });
 
-test("the recovery UI keeps reset codes private and does not enumerate accounts", () => {
+test("the recovery UI keeps reset codes private and uses account-neutral response copy", () => {
   assert.doesNotMatch(login, /devCode|Reset OTP|console\.log/);
   assert.match(login, /إذا كان الحساب فعالًا فسيصل رمز التحقق/);
   assert.match(authRouter, /status\(202\)/);

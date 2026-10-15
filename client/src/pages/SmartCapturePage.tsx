@@ -676,11 +676,11 @@ export default function SmartCapturePage() {
             ) : (
               <Camera className="h-5 w-5" />
             )}
-            فتح الكاميرا لتصوير الموقع
+            فتح الكاميرا للمسح الذكي
           </button>
           <button type="button" disabled={starting || start.isPending || !user}
             onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
-          <p className="text-sm text-muted-foreground">هذا المسار لتحليل صور الموقع، وليس لقراءة QR أو الباركود. ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
+          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];

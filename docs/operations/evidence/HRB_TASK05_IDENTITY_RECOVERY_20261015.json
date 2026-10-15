@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T05",
+  "round": 13,
+  "observed_at": "2026-10-15T12:20:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "code_sha": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+  "objective": "Complete the existing password-recovery browser path without weakening identity authority or claiming live Microsoft OAuth.",
+  "finding": {
+    "cause": "Login.tsx requested a reset OTP but exposed no verification/new-password step and never called /api/auth/reset-password.",
+    "security_invariant": "Reset input is schema-validated, the server remains authoritative for role/redirect, reset codes are not logged, and account-existence response copy is neutral.",
+    "legitimate_behavior": "An active unique user can request a password-reset OTP, set a 12+ character password, receive the canonical session cookie, and continue through the server-selected same-origin path."
+  },
+  "attempts": [
+    {
+      "layer": "browser",
+      "hypothesis": "The recovery journey stops after the first request.",
+      "evidence": [
+        "client/src/pages/Login.tsx requested /api/auth/forgot-password",
+        "No call to /api/auth/reset-password existed",
+        "The UI only displayed an email-success card."
+      ],
+      "result": "CONFIRMED"
+    },
+    {
+      "layer": "API_contract",
+      "hypothesis": "A server reset boundary already exists and can be reused without a new auth surface.",
+      "evidence": [
+        "server/_core/passwordLoginRoutes.ts validates 6 digits and MIN_PASSWORD_LENGTH",
+        "OTP purpose is password_reset",
+        "Only one active case-insensitive email match is accepted with LIMIT 2",
+        "The server sets the canonical cookie and selects redirectTo."
+      ],
+      "result": "CONFIRMED_WITH_SECURITY_FOLLOWUPS"
+    },
+    {
+      "layer": "isolated_patch_and_test",
+      "hypothesis": "A minimal browser completion plus repository-native contract test closes the unreachable path.",
+      "command": "node --test scripts/verify-account-recovery.test.mjs",
+      "result": "PASS_4_OF_4",
+      "evidence": [
+        "client/src/pages/Login.tsx",
+        "scripts/verify-account-recovery.test.mjs",
+        ".github/workflows/hrb-canonical-ci.yml"
+      ]
+    }
+  ],
+  "changes": [
+    "Added code/new-password/confirmation UI and POST /api/auth/reset-password.",
+    "Reused resetStartSchema, resetVerifySchema, publicAuthError and safeEntryRedirect.",
+    "Removed dev OTP console logging and corrected link wording to code wording.",
+    "Added four focused contract tests to the canonical CI workflow."
+  ],
+  "tests": {
+    "focused": {
+      "command": "node --test scripts/verify-account-recovery.test.mjs",
+      "passed": 4,
+      "failed": 0
+    },
+    "exact_head_ci": "PENDING_OR_STARTUP_BLOCKED",
+    "live_microsoft_callback": "BLOCKED_HRI_003",
+    "production_browser": "NOT_RUN_NOT_DEPLOYED"
+  },
+  "independent_review": {
+    "ui_patch": "NO_CONCRETE_REGRESSION_IN_INITIAL_READ_ONLY_REVIEW",
+    "open_security_findings": [
+      "OTP consumption is not proven atomic under two concurrent reset requests.",
+      "Existing long-lived signed sessions are not proven revoked after password reset.",
+      "Known and unknown emails may have measurably different forgot-password timing."
+    ]
+  },
+  "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+  "deployment": {
+    "attempted": false,
+    "production_changed": false,
+    "reason": "Release gates, exact-head CI, independent repository review, live OAuth credentials and P0 production parity remain open."
+  },
+  "dependencies": [
+    "HRI-003",
+    "HRI-009",
+    "HRI-010"
+  ],
+  "next_action": "Task 6 tenant isolation work may proceed independently; task 5 resumes with atomic OTP consumption, post-reset session revocation/timing mitigation, exact-head CI and one authorized Microsoft callback."
+}

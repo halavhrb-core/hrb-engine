@@ -38,3 +38,42 @@ test("SSH fallback preserves the existing engineer checkout", () => {
   assert.match(workflow, /git show "\$EXPECTED_SHA:scripts\/deploy-from-ssh\.sh"/);
   assert.match(workflow, /git rev-parse origin\/hrb-phase3-orchestration/);
 });
+
+
+const refreshCanonicalRef = source.match(/^refresh_canonical_ref\(\) \{[\s\S]*?^\}/m)?.[0];
+assert.ok(refreshCanonicalRef, "canonical-ref refresh function must be present");
+
+function runCanonicalRefRefresh(fetchExit = "0") {
+  const root = mkdtempSync(join(tmpdir(), "hrb-ref-refresh-test-"));
+  const repo = join(root, "repo"), bin = join(root, "bin"), log = join(root, "git.log");
+  mkdirSync(repo);
+  mkdirSync(bin);
+  writeFileSync(join(bin, "git"), `#!/bin/sh
+printf '%s\\n' "$*" >> "$GIT_CALL_LOG"
+if [ "$3" = fetch ]; then exit "$GIT_FETCH_EXIT"; fi
+if [ "$3" = rev-parse ]; then printf '%s\\n' 0267dd263af43f75e1b3daf3aa3513a920a30ce1; exit 0; fi
+exit 91
+`, { mode: 0o700 });
+  const script = "set -Eeuo pipefail\\n" + refreshCanonicalRef + "\\nrefresh_canonical_ref\\n";
+  const result = spawnSync("bash", ["-c", script], { encoding: "utf8", env: {
+    ...process.env, PATH: bin + ":" + process.env.PATH, REPO: repo,
+    BRANCH: "hrb-phase3-orchestration", GIT_CALL_LOG: log, GIT_FETCH_EXIT: fetchExit,
+  } });
+  return { result, calls: readFileSync(log, "utf8").trim().split("\\n") };
+}
+
+test("refreshes origin before resolving the canonical release", () => {
+  const { result, calls } = runCanonicalRefRefresh();
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(result.stdout.trim(), "0267dd263af43f75e1b3daf3aa3513a920a30ce1");
+  assert.match(calls[0], /fetch --quiet --no-tags origin hrb-phase3-orchestration$/);
+  assert.match(calls[1], /rev-parse --verify refs\/remotes\/origin\/hrb-phase3-orchestration\^\{commit\}$/);
+});
+
+test("fails closed when the canonical ref cannot be refreshed", () => {
+  const { result, calls } = runCanonicalRefRefresh("23");
+  assert.equal(result.status, 23, result.stdout + result.stderr);
+  assert.equal(calls.length, 1);
+  assert.match(calls[0], / fetch /);
+  assert.doesNotMatch(calls[0], /rev-parse/);
+});

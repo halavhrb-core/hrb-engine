@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T1557+03",
   "round": 14,
   "acquired_at": "2026-10-15T12:58:00.000Z",
-  "heartbeat_at": "2026-10-15T12:58:00.000Z",
-  "lease_expires_at": "2026-10-15T13:58:00.000Z",
-  "expected_head": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
-  "status": "ACQUIRED",
-  "purpose": "Task 6 tenant isolation and RBAC validation with focused repository tests; no live tenant writes.",
-  "last_action": "Acquired after prior task-5 lease was released."
+  "heartbeat_at": "2026-10-15T17:08:00.000Z",
+  "lease_expires_at": "2026-10-15T17:08:00.000Z",
+  "expected_head": "a0fce1334990a826e369c42d8786f4a146189f32",
+  "status": "RELEASED",
+  "purpose": "Task 6 tenant/RBAC central boundary fixed and exact-content contract recorded; live Tenant A/B remains queued.",
+  "last_action": "Updated PR #76, value gates and orchestrator ledger; no production or customer write.",
+  "released_at": "2026-10-15T17:08:00.000Z"
 }

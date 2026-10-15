@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261015-T04",
-  "idempotency_key": "hrb-24-task-20261015-t04",
-  "generated_at": "2026-10-15T08:26:00.000Z",
+  "task_id": "HRB-24-TASK-20261015-T05",
+  "idempotency_key": "hrb-24-task-20261015-t05",
+  "generated_at": "2026-10-15T12:24:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 12,
-  "selected_task": 4,
-  "selected_local_hour": 11,
-  "objective": "Make the existing local systemd schedulers catch a missed activation once, preserve durable state, and prevent overlapping duplicate runs.",
-  "start_head": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
+  "round": 13,
+  "selected_task": 5,
+  "selected_local_hour": 14,
+  "objective": "Complete the existing password-recovery browser journey while keeping identity authority server-side and separating repository proof from live Microsoft OAuth.",
+  "start_head": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
   "live_observation": {
     "observed_at": "2026-10-13T05:07:03.584Z",
     "url": "https://hrb.it.com/api/version",
@@ -77,9 +77,9 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "2c7d256daf93b3f9301cad18d470cb945e0b5797",
+    "acquisition_commit": "867ee97e6741255e0bf0ca37bd32d6b6778f56a1",
     "mechanism": "Atomic ref compare-and-swap with owner, lease expiry and release.",
-    "lease_owner": "codex-hourly-orchestrator-20261015T1100+03",
+    "lease_owner": "codex-hourly-orchestrator-20261015T1458+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -103,15 +103,16 @@
       1,
       3,
       4,
+      5,
       7,
       8,
       12,
       17,
       22
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والهوية",
-    "next_expected_local_hour": 12,
+    "next_task": 6,
+    "next_task_title": "العزل والصلاحيات",
+    "next_expected_local_hour": 13,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -136,11 +137,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 4 repository scheduler contract and restart/catch-up idempotency pass; HRB705 timer installation/restart receipt, exact-head CI and independent review remain blocked.",
+    "pending_reason": "Task 5 browser recovery now reaches the existing server reset boundary and passes 4/4 focused contracts; atomic OTP consumption, old-session revocation, timing mitigation, exact-head CI and one live Microsoft callback remain open.",
     "current_candidate": {
-      "task": 4,
-      "sha": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
-      "status": "CODE_TESTED_LIVE_RESTART_BLOCKED"
+      "task": 5,
+      "sha": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -166,6 +167,12 @@
         "scheduled_task": 3,
         "executed_task": 22,
         "reason": "Recovered the expired task-22 lease after proving intervening SEO changes were disjoint; task 3 remains pending."
+      },
+      {
+        "round": 13,
+        "scheduled_task": 7,
+        "executed_task": 5,
+        "reason": "Resumed the documented next task after task 4 instead of replaying already-processed task 7."
       }
     ],
     "known_p0": 1,
@@ -206,8 +213,9 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "resume_from": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+      "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
     },
     {
       "task_number": 6,
@@ -394,7 +402,7 @@
       "tasks": [
         5
       ],
-      "alternative_tried": "Password login remains available; Google Maps stays deferred."
+      "alternative_tried": "Completed and tested the password-recovery browser path against the existing server contract; no OAuth secret was read, rotated or fabricated and no live Microsoft callback was claimed."
     },
     {
       "id": "HRI-004",
@@ -485,6 +493,7 @@
       "official_url": "https://github.com/halavhrb-core/hrb-engine/settings/actions",
       "tasks": [
         4,
+        5,
         24
       ],
       "alternative_tried": "Exact-head run inspection found zero jobs/statuses; Actions permissions and selected-actions API routes were unsupported by the connector; isolated scheduler tests passed 15/15."
@@ -499,6 +508,7 @@
       "tasks": [
         3,
         4,
+        5,
         24
       ],
       "alternative_tried": "The PR is mergeable and local focused tests pass, but GitHub reports zero reviews."
@@ -673,11 +683,26 @@
       "test": "Task 4 live HRB705 restart receipt",
       "result": "BLOCKED",
       "value": "No authenticated server command channel; candidate not installed or claimed live."
+    },
+    {
+      "test": "Task 5 account recovery browser/API contract",
+      "result": "PASS",
+      "value": "4/4 Node tests on exact GitHub file contents; request, reset, same-origin credentials, safe redirect, private code handling and server purpose binding covered."
+    },
+    {
+      "test": "Task 5 independent security review",
+      "result": "BLOCKED",
+      "value": "UI path had no concrete regression; atomic OTP consume, post-reset old-session invalidation and forgot-password timing equalization remain open."
+    },
+    {
+      "test": "Task 5 live Microsoft callback",
+      "result": "BLOCKED",
+      "value": "HRI-003 Entra application secret/admin action remains required; repository code was not substituted for live OAuth."
     }
   ],
-  "status": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
-  "next_action": "Restore one verified HRB705 command path, run pnpm asset:inventory --runtime on the authorized host, compare running image digests and resource headroom to the repository artifact, then bound production services before enabling the task-22 collector canary.",
-  "current_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
+  "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+  "next_action": "Proceed with task 6 tenant/RBAC isolation independently, then resume task 5 for atomic OTP consumption, post-reset session invalidation and timing mitigation before an authorized Microsoft callback.",
+  "current_head": "957fe7db11b9b59224c3702a3ebec95fc717a180",
   "round_history": [
     {
       "round": 2,
@@ -787,6 +812,23 @@
       ],
       "dependency": "Live HRB705 inventory, image scan, resource limits/digest pins and independent review.",
       "next_action": "Restore one verified HRB705 command path, run pnpm asset:inventory --runtime on the authorized host, compare running image digests and resource headroom to the repository artifact, then bound production services before enabling the task-22 collector canary."
+    },
+    {
+      "round": 13,
+      "task": 5,
+      "scheduled_task": 7,
+      "started_from": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
+      "code_candidate": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json",
+      "attempts": [
+        "Traced the browser and confirmed it stopped after requesting a reset OTP.",
+        "Verified the existing server boundary enforces six digits, 12-character minimum, password_reset purpose, one active identity and server-selected redirect.",
+        "Added the missing verification/new-password UI, removed development-code logging and ran 4/4 focused contracts.",
+        "Performed independent security review and preserved three deeper server findings instead of overstating acceptance."
+      ],
+      "dependency": "Atomic OTP consume, old-session invalidation, forgot-password timing mitigation, HRI-003 live Entra credential, HRI-009 exact-head CI and HRI-010 independent repository review.",
+      "next_action": "Continue task 6 independently; task 5 returns after the three server hardening items and one authorized Microsoft callback."
     }
   ],
   "content_workstream": {

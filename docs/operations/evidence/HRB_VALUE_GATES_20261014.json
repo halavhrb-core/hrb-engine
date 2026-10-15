@@ -94,13 +94,13 @@
       "title": "دخول العميل الواقعي",
       "acceptance": "تجربة البريد وكلمة المرور والتحويل الصحيح بين تسجيل جديد ودخول وMicrosoft دون افتراض نجاح سر OAuth",
       "owner": "this",
-      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
       "gate": "G05",
       "evidence": {
         "file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json",
         "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-        "code_sha": "337ba1e06eba9e7cd31536859d13a915723de1f2",
-        "focused_tests": "4 passed, 0 failed",
+        "test_sha": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+        "focused_tests": "5 passed, 0 failed",
         "production": "not deployed",
         "microsoft": "blocked by HRI-003"
       }
@@ -428,40 +428,39 @@
       "displacement_reason": "Resumed documented next task 5 after task 4; task 7 was already processed and was not replayed.",
       "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
       "pr_head_before": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
-      "reason": "The browser requested a password-reset OTP but exposed no verification/new-password step and never called the existing reset endpoint.",
-      "hypothesis": "Reusing the repository's reset schemas and server-authoritative response completes recovery without creating a second identity surface.",
+      "reason": "The initial recovery gap was traced to an unmounted legacy component; the real /login component already completes recovery but lacked an explicit mount-to-flow regression gate.",
+      "hypothesis": "Proving the App mount and the actual LoginPage request/reset path prevents false confidence from tests aimed at dead UI code.",
       "attempts": [
         {
-          "layer": "browser",
-          "command": "Trace Login.tsx forgot-password state and calls",
-          "result": "CONFIRMED: flow stopped after POST /api/auth/forgot-password."
+          "layer": "initial-component",
+          "command": "Trace client/src/pages/Login.tsx",
+          "result": "REJECTED: this component is not mounted on /login."
         },
         {
-          "layer": "API-contract",
-          "command": "Inspect auth router, password reset route and shared validation",
-          "result": "CONFIRMED: existing purpose-bound reset boundary, active unique identity and canonical cookie/redirect."
+          "layer": "actual-mount-and-flow",
+          "command": "Trace App.tsx → LoginPage.tsx → auth endpoints",
+          "result": "PASS: mounted flow already requests OTP, resets password and follows bounded redirect."
         },
         {
-          "layer": "isolated-exact-content-test",
+          "layer": "exact-content-contract",
           "command": "node --test scripts/verify-account-recovery.test.mjs",
-          "result": "PASS 4/4; exact GitHub file contents materialized and tested."
+          "result": "PASS 5/5 after one failed mount-regex assertion was corrected to the actual publicPath guard."
         }
       ],
       "change": {
         "files": [
-          "client/src/pages/Login.tsx",
           "scripts/verify-account-recovery.test.mjs",
           ".github/workflows/hrb-canonical-ci.yml"
         ],
-        "summary": "Completed code/password reset and authenticated continuation, removed dev-code logging, used shared schemas/errors/safe redirect, and added a focused CI contract."
+        "summary": "Added a regression contract for the mounted /login component and real recovery flow; reverted the provisional edit to unmounted Login.tsx."
       },
       "evidence": {
         "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-        "code_head": "337ba1e06eba9e7cd31536859d13a915723de1f2",
-        "focused_tests": "4 passed, 0 failed",
+        "test_head": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+        "focused_tests": "5 passed, 0 failed",
         "evidence_file": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
       },
-      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
       "dependency": "Atomic OTP consumption, old-session invalidation, timing mitigation, HRI-003 Microsoft secret/callback, HRI-009 exact-head CI and HRI-010 review.",
       "next_action": "Proceed to task 6 independently; return to task 5 for the three server hardening items and authorized Microsoft callback.",
       "production_write": false,

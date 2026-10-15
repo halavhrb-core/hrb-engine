@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T2055+03",
   "round": 15,
   "acquired_at": "2026-10-15T17:56:00.000Z",
-  "heartbeat_at": "2026-10-15T17:56:00.000Z",
-  "lease_expires_at": "2026-10-15T19:56:00.000Z",
-  "expected_head": "5f1f5af0490dd31b492af0cda5a89274524de07b",
-  "status": "ACQUIRED",
-  "purpose": "Diagnose and harden the actual smart code/capture path from current branch evidence.",
-  "last_action": "Lease acquired before external writes; no production or customer write."
+  "heartbeat_at": "2026-10-15T18:31:00.000Z",
+  "lease_expires_at": "2026-10-15T18:31:00.000Z",
+  "expected_head": "1885fe89116884e977ec9e9e8e97c97d99ac57d6",
+  "status": "RELEASED",
+  "purpose": "Task 9 mounted purpose clarified and exact-content tenant/storage contract recorded; QR runtime and physical device acceptance remain queued.",
+  "last_action": "Updated PR #76, value gates, task evidence and orchestrator ledger; no production or customer write.",
+  "released_at": "2026-10-15T18:31:00.000Z"
 }

@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T09",
+  "recorded_at": "2026-10-15T18:17:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "5f1f5af0490dd31b492af0cda5a89274524de07b",
+  "candidate_head": "25fcade0e67623f7b0d286d58e61f6d417c9b374",
+  "objective": "Determine from mounted code whether the requested smart symbol/scan path is QR, barcode, AR, or site image capture; remove misleading UI wording and prove tenant/storage boundaries.",
+  "diagnosis": {
+    "mounted_route": "/smart-capture -> client/src/pages/SmartCapturePage.tsx",
+    "actual_function": "Tenant-admitted multi-image site capture, object-storage confirmation, spatial follow-up and optional vision analysis.",
+    "qr_barcode_runtime": "NOT_IMPLEMENTED_ON_MOUNTED_PATH",
+    "dependency_evidence": "jsqr 1.4.0 and qrcode are installed, but neither SmartCapturePage nor server/routers/smartCapture.ts imports or invokes them.",
+    "ar_evidence": "AR appears only as a declared measurement source; the page does not claim an AR scanner or derive metric distance from an ordinary image."
+  },
+  "changes": [
+    {
+      "commit": "34f708834e48f992bc2bbe1f07d9d80c7764fd9d",
+      "path": "client/src/pages/SmartCapturePage.tsx",
+      "change": "Renamed the customer action to site photography and stated explicitly that the path is not a QR/barcode reader."
+    },
+    {
+      "commit": "1a3b61839752599fc5570c6dd55a4d3e52f1553f",
+      "path": "scripts/verify-smart-capture-purpose.test.mjs",
+      "change": "Added six source-bound Node tests for mounted purpose, image/session flow, QR non-implementation, admitted tenant procedures and tenant-bound storage."
+    },
+    {
+      "commit": "25fcade0e67623f7b0d286d58e61f6d417c9b374",
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "change": "Added the focused contract to Canonical CI."
+    }
+  ],
+  "attempts": [
+    {
+      "layer": "mounted UI and route",
+      "result": "PASS",
+      "evidence": "App.tsx mounts SmartCapturePage at /smart-capture; page opens camera/image selection and begins a persisted smartCapture session."
+    },
+    {
+      "layer": "runtime dependency/import inventory",
+      "result": "PASS_DIAGNOSIS",
+      "evidence": "QR libraries are dependencies only; no mounted client/server import or QR create/decode call exists."
+    },
+    {
+      "layer": "server boundary and storage contract",
+      "result": "PASS",
+      "evidence": "start/get/presign/confirm/analyze use admittedTenantProcedure; site lookup and SQL predicates use ctx.tenantId; object keys are tenants/{tenantId}/smart-capture/... and confirmed against the stored key."
+    }
+  ],
+  "tests": {
+    "exact_github_content": {
+      "result": "PASS",
+      "passed": 8,
+      "total": 8,
+      "criteria": [
+        "mounted route",
+        "clear purpose",
+        "image/session flow",
+        "no mounted QR implementation",
+        "admitted tenant procedures",
+        "site/storage tenant binding",
+        "CI wiring",
+        "repository test present"
+      ]
+    },
+    "physical_camera": {
+      "result": "BLOCKED",
+      "reason": "No authorized physical iPhone/device session; source and emulated behavior are not physical-device acceptance."
+    },
+    "live_qr_scan": {
+      "result": "NOT_APPLICABLE_NOT_IMPLEMENTED",
+      "reason": "No QR/barcode scanner exists on the mounted path; no synthetic success was substituted."
+    },
+    "exact_head_ci": {
+      "result": "PENDING_AT_EVIDENCE_WRITE"
+    }
+  },
+  "data_writes": {
+    "production": 0,
+    "customer_records": 0
+  },
+  "deployment": {
+    "performed": false,
+    "production_accepted": false,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "live_sha_observation": "Previously verified; no new production release claimed."
+  },
+  "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
+  "dependencies": [
+    "HRI-004 physical device acceptance",
+    "HRI-009 exact-head Actions startup",
+    "HRI-010 independent review"
+  ],
+  "next_action": "Proceed to task 10 resumable media upload. Keep a QR/barcode implementation request separate until an entity/linking/expiry contract and product requirement are selected; do not imply the current site-imaging path scans codes."
+}

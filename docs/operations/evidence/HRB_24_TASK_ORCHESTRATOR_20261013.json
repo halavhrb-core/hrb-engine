@@ -137,11 +137,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 5 browser recovery now reaches the existing server reset boundary and passes 4/4 focused contracts; atomic OTP consumption, old-session revocation, timing mitigation, exact-head CI and one live Microsoft callback remain open.",
+    "pending_reason": "Task 5 mounted /login recovery flow was already complete; the provisional dead-component edit was reverted and a 5/5 mounted-path contract now guards it. Atomic OTP consume, old-session revocation, timing mitigation, exact-head CI and live Microsoft remain open.",
     "current_candidate": {
       "task": 5,
-      "sha": "337ba1e06eba9e7cd31536859d13a915723de1f2",
-      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED"
+      "sha": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -213,8 +213,8 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
-      "resume_from": "337ba1e06eba9e7cd31536859d13a915723de1f2",
+      "state": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "resume_from": "76719d0050002bbe1a368599a5b4319f670c0e4a",
       "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
     },
     {
@@ -687,12 +687,12 @@
     {
       "test": "Task 5 account recovery browser/API contract",
       "result": "PASS",
-      "value": "4/4 Node tests on exact GitHub file contents; request, reset, same-origin credentials, safe redirect, private code handling and server purpose binding covered. Exact-head run 38732352907 ended startup_failure with zero jobs."
+      "value": "5/5 Node tests on exact GitHub contents prove /login mounts LoginPage and that the real component performs request, reset, same-origin credentials, duplicate-submit guard and bounded redirect. Provisional edit to unmounted Login.tsx was reverted."
     },
     {
       "test": "Task 5 independent security review",
       "result": "BLOCKED",
-      "value": "UI path had no concrete regression; atomic OTP consume, post-reset old-session invalidation and forgot-password timing equalization remain open."
+      "value": "PASS mounted-path correction; BLOCKED on atomic OTP consume, post-reset old-session invalidation and forgot-password timing equalization."
     },
     {
       "test": "Task 5 live Microsoft callback",
@@ -700,9 +700,9 @@
       "value": "HRI-003 Entra application secret/admin action remains required; repository code was not substituted for live OAuth."
     }
   ],
-  "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+  "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
   "next_action": "Proceed with task 6 tenant/RBAC isolation independently, then resume task 5 for atomic OTP consumption, post-reset session invalidation and timing mitigation before an authorized Microsoft callback.",
-  "current_head": "957fe7db11b9b59224c3702a3ebec95fc717a180",
+  "current_head": "2952f737d401187a197436451870bec799419a7f",
   "round_history": [
     {
       "round": 2,
@@ -818,14 +818,14 @@
       "task": 5,
       "scheduled_task": 7,
       "started_from": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
-      "code_candidate": "337ba1e06eba9e7cd31536859d13a915723de1f2",
-      "status": "CODE_TESTED_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
+      "code_candidate": "76719d0050002bbe1a368599a5b4319f670c0e4a",
+      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
       "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json",
       "attempts": [
-        "Traced the browser and confirmed it stopped after requesting a reset OTP.",
-        "Verified the existing server boundary enforces six digits, 12-character minimum, password_reset purpose, one active identity and server-selected redirect.",
-        "Added the missing verification/new-password UI, removed development-code logging and ran 4/4 focused contracts.",
-        "Performed independent security review and preserved three deeper server findings instead of overstating acceptance."
+        "Initial trace found an apparent dead-end in Login.tsx.",
+        "Independent mount review proved App.tsx actually mounts LoginPage.tsx and the real flow already completes request, verification, reset and bounded redirect.",
+        "Reverted the provisional dead-component edit rather than shipping unreachable code.",
+        "Added and ran 5/5 mounted-path contracts against exact GitHub file contents; preserved three deeper server findings."
       ],
       "dependency": "Atomic OTP consume, old-session invalidation, forgot-password timing mitigation, HRI-003 live Entra credential, HRI-009 exact-head CI and HRI-010 independent repository review.",
       "next_action": "Continue task 6 independently; task 5 returns after the three server hardening items and one authorized Microsoft callback."

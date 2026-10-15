@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T10",
+  "round": 16,
+  "selected_task": 10,
+  "title": "رفع الوسائط",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha_observed_at_start": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "started_from": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
+  "code_head": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
+  "recorded_at": "2026-10-15T19:22:00.000Z",
+  "reason": "Mounted Smart Capture used one presigned S3 PUT per image; a transient network interruption failed the capture immediately even though tenant-scoped private storage, type/size limits and post-upload verification already existed.",
+  "hypothesis": "Retrying only transient failures against the same presigned URL and object key will recover short image uploads without producing duplicate storage objects, while permanent 4xx failures remain fail-closed.",
+  "attempts": [
+    {
+      "layer": "mounted-flow",
+      "command": "Trace SmartCapturePage presign -> PUT -> confirm and server storagePresign/storage contracts on the PR head.",
+      "result": "FAILURE_PROVED: both baseline and spatial images used one fetch PUT with no recovery; image types and 8 MiB limit, tenant prefix, signed type/length and HeadObject confirmation were already present."
+    },
+    {
+      "layer": "protocol-inventory",
+      "command": "Search exact repository paths and dependencies for tus, multipart upload, UploadPart or durable upload sessions.",
+      "result": "BLOCKED_BY_DESIGN: no tus/multipart runtime or durable upload-session state exists. Adding byte resume/video safely requires server API, persistence, cleanup and S3-compatible provider acceptance; no package was installed."
+    },
+    {
+      "layer": "bounded-repair",
+      "command": "Add uploadWithRetry and use it for baseline and spatial PUTs; retry network/408/425/429/5xx up to three times against the same signed URL.",
+      "result": "PASS: isolated Node harness 2/2 passed and covered network recovery, transient 503 recovery, permanent 403 no-retry and three-attempt exhaustion. Repository Vitest file adds four cases; exact-head Actions run 38790898931 failed before jobs."
+    },
+    {
+      "layer": "branch-safety",
+      "command": "Detect initial write on target branch, restore all affected target-branch file contents to their pre-round blobs, and reapply changes only on PR #76 head.",
+      "result": "PASS_CONTENT_RESTORED: target branch code, tests and lock contents match pre-round blobs; candidate remains in PR #76. Corrective target-branch commits remain in history and are disclosed."
+    }
+  ],
+  "change": {
+    "files": [
+      "client/src/lib/resilientUpload.ts",
+      "client/src/lib/resilientUpload.test.ts",
+      "client/src/pages/SmartCapturePage.tsx"
+    ],
+    "summary": "Application-level retry with exponential delay for transient failures, capped at three attempts and preserving one tenant-scoped object key."
+  },
+  "tests": [
+    {
+      "command": "node --experimental-strip-types --test resilientUpload.node.test.mjs",
+      "result": "PASS",
+      "passed": 2,
+      "failed": 0,
+      "behaviors": [
+        "network interruption then success",
+        "503 then success",
+        "403 no retry",
+        "network exhaustion at 3"
+      ]
+    },
+    {
+      "command": "GitHub Actions exact-head 50a13325f1d678e1790697fb5e31a5d3b654d24",
+      "result": "BLOCKED_STARTUP_FAILURE",
+      "run": 38790898931
+    }
+  ],
+  "acceptance": {
+    "private_tenant_storage_contract": "PASS_EXISTING_CODE",
+    "type_and_size_validation": "PASS_EXISTING_CODE",
+    "duplicate_object_avoidance": "PASS_SAME_KEY_RETRY",
+    "interrupted_short_image_recovery": "PASS_CODE_TEST",
+    "byte_range_resume": "BLOCKED_NOT_IMPLEMENTED",
+    "video_upload": "BLOCKED_NOT_IMPLEMENTED",
+    "live_minio_upload_download": "BLOCKED_NO_HRB705_CHANNEL",
+    "physical_mobile": "BLOCKED_NO_DEVICE_SESSION"
+  },
+  "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
+  "dependency": "HRI-001 live HRB705/storage acceptance; HRI-004 physical mobile; HRI-009 Actions startup; HRI-010 independent review.",
+  "next_action": "Proceed to task 11 independently. Return task 10 for a durable multipart/tus session contract, video limits, stale-session cleanup, live MinIO interruption/resume/download proof and physical mobile acceptance."
+}

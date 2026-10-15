@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261015-T05",
-  "owner": "codex-hourly-orchestrator-20261015T1458+03-postprobe",
-  "round": 13,
-  "acquired_at": "2026-10-15T12:52:00.000Z",
-  "heartbeat_at": "2026-10-15T12:56:00.000Z",
-  "lease_expires_at": "2026-10-15T12:56:00.000Z",
-  "expected_head": "e3c918d42c1e511d51500fd8c353f9b0f8e68805",
-  "status": "RELEASED",
-  "purpose": "Task 5 mounted flow and fresh Microsoft readiness recorded; callback and server hardening remain queued.",
-  "last_action": "Updated HRI-003 from secret provisioning to interactive callback because live /ready reports provider enabled and secret present.",
-  "released_at": "2026-10-15T12:56:00.000Z"
+  "task_id": "HRB-24-TASK-20261015-T06",
+  "owner": "codex-hourly-orchestrator-20261015T1557+03",
+  "round": 14,
+  "acquired_at": "2026-10-15T12:58:00.000Z",
+  "heartbeat_at": "2026-10-15T12:58:00.000Z",
+  "lease_expires_at": "2026-10-15T13:58:00.000Z",
+  "expected_head": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
+  "status": "ACQUIRED",
+  "purpose": "Task 6 tenant isolation and RBAC validation with focused repository tests; no live tenant writes.",
+  "last_action": "Acquired after prior task-5 lease was released."
 }

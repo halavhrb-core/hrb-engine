@@ -18,7 +18,6 @@ import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { beginCapture } from "@/domain/captureStartup";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
-import { uploadWithRetry } from "@/lib/resilientUpload";
 
 type TargetType =
   | "factory"
@@ -202,13 +201,12 @@ function ZonePanel({
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
       });
-      await uploadWithRetry(() =>
-        fetch(signed.uploadUrl, {
-          method: "PUT",
-          headers: signed.requiredHeaders,
-          body: file,
-        }),
-      );
+      const response = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: signed.requiredHeaders,
+        body: file,
+      });
+      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
       const validated = await confirm.mutateAsync({
         sessionId,
         zoneId: zone.zoneId,
@@ -588,13 +586,12 @@ export default function SmartCapturePage() {
         contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
         contentLength: file.size,
       });
-      await uploadWithRetry(() =>
-        fetch(signed.uploadUrl, {
-          method: "PUT",
-          headers: signed.requiredHeaders,
-          body: file,
-        }),
-      );
+      const response = await fetch(signed.uploadUrl, {
+        method: "PUT",
+        headers: signed.requiredHeaders,
+        body: file,
+      });
+      if (!response.ok) throw new Error(`UPLOAD_HTTP_${response.status}`);
       await baselineConfirm.mutateAsync({
         sessionId: captureSessionId,
         slotKey,
@@ -679,11 +676,11 @@ export default function SmartCapturePage() {
             ) : (
               <Camera className="h-5 w-5" />
             )}
-            فتح الكاميرا للمسح الذكي
+            فتح الكاميرا لتصوير الموقع
           </button>
           <button type="button" disabled={starting || start.isPending || !user}
             onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
-          <p className="text-sm text-muted-foreground">ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
+          <p className="text-sm text-muted-foreground">هذا المسار لتحليل صور الموقع، وليس لقراءة QR أو الباركود. ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];

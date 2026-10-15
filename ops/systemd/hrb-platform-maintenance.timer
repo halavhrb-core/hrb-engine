@@ -2,8 +2,8 @@
 Description=HRB first agent independent five-minute maintenance schedule
 
 [Timer]
-OnBootSec=120
-OnUnitActiveSec=300
+OnCalendar=*-*-* *:0/5:00
+Persistent=true
 AccuracySec=15
 Unit=hrb-platform-maintenance.service
 

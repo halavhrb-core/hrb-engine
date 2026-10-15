@@ -39,7 +39,7 @@ test("client validation matches the server reset contract", () => {
   assert.match(login, /replace\(\/\\D\/g, ''\)\.slice\(0, 6\)/);
 });
 
-test("the server consumes a password-reset OTP once and issues the canonical session", () => {
+test("the server binds reset to the password-reset purpose and issues the canonical session", () => {
   assert.match(resetRoute, /verifyOtp\(email, code, "password_reset", req\.ip\)/);
   assert.match(resetRoute, /AND status = 'active'[\s\S]*LIMIT 2/);
   assert.match(resetRoute, /result\.rows\.length !== 1/);

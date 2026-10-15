@@ -1,14 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-P0-RELEASE-IDENTITY",
-  "owner": "codex-hourly-orchestrator-20261015T1000+03",
-  "round": 11,
-  "acquired_at": "2026-10-15T07:05:23.161Z",
-  "heartbeat_at": "2026-10-15T07:08:58.783Z",
-  "lease_expires_at": "2026-10-15T07:08:58.783Z",
-  "expected_head": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
-  "status": "RELEASED",
-  "purpose": "P0 stale canonical tracking-ref fix recorded on PR #76; exact-head CI startup remains blocked.",
-  "last_action": "Added fail-closed canonical fetch and 2/2 regression tests; no production/customer write or deployment.",
-  "released_at": "2026-10-15T07:08:58.783Z"
+  "task_id": "HRB-24-TASK-20261015-T04",
+  "owner": "codex-hourly-orchestrator-20261015T1100+03",
+  "round": 12,
+  "acquired_at": "2026-10-15T08:08:00.000Z",
+  "heartbeat_at": "2026-10-15T08:08:00.000Z",
+  "lease_expires_at": "2026-10-15T09:08:00.000Z",
+  "expected_head": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
+  "status": "HELD",
+  "purpose": "Task 4: make local systemd scheduling catch missed activations and prove restart/idempotency behavior without production writes.",
+  "last_action": "Atomic lease acquired before changing PR #76.",
+  "released_at": null
 }

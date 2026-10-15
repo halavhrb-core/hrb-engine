@@ -56,8 +56,9 @@
     },
     "exact_head_ci": "BLOCKED_STARTUP_FAILURE",
     "latest_known_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38732352907",
-    "live_microsoft_callback": "BLOCKED_HRI_003",
-    "production_browser": "NOT_RUN_NO_DEPLOYMENT"
+    "live_microsoft_callback": "BLOCKED_HRI_003_INTERACTIVE_CALLBACK",
+    "production_browser": "NOT_RUN_NO_DEPLOYMENT",
+    "live_microsoft_readiness": "PASS_PROVIDER_ENABLED_SECRET_PRESENT"
   },
   "independent_review": {
     "mounted_path": "CONFIRMED",
@@ -79,5 +80,15 @@
     "HRI-009",
     "HRI-010"
   ],
-  "next_action": "Proceed with task 6 independently; return to task 5 for atomic OTP consumption, post-reset session invalidation, timing mitigation and one authorized Microsoft callback."
+  "next_action": "Proceed with task 6 independently; return to task 5 for atomic OTP consumption, post-reset session invalidation, timing mitigation and one authorized Microsoft callback.",
+  "live_observation": {
+    "observed_at": "2026-10-15T12:50:00.000Z",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "ready_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "microsoft_detail": "provider enabled and secret present"
+  }
 }

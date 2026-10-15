@@ -134,9 +134,16 @@
       "title": "عزل المؤسسات المستقلة",
       "acceptance": "مستخدمان من مؤسستين مختلفتين: قراءة وكتابة ممنوعتان مع 403/404 واختبارات PostgreSQL",
       "owner": "this",
-      "status": "PENDING",
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
       "gate": "G08",
-      "evidence": null
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json",
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+        "focused_tests": "6 passed, 0 failed",
+        "production": "not deployed",
+        "live_postgresql": "blocked by HRI-001/HRI-009"
+      }
     },
     {
       "id": "HRB-VALUE-20261014-09",
@@ -466,6 +473,59 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-15T12:24:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261015-T06",
+      "round": 14,
+      "scheduled_task": 8,
+      "displacement_reason": "Resumed documented task 6; scheduled task 8 was already processed and not replayed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
+      "reason": "Generic tenant-admin middleware checked role before establishing a verified tenant boundary.",
+      "hypothesis": "Deriving adminProcedure from tenantProcedure prevents an admin role from widening into an unscoped or platform operation.",
+      "attempts": [
+        {
+          "layer": "default-branch-discovery",
+          "command": "Search unscoped SQL and role boundaries",
+          "result": "Apparent HR query issue was stale default-branch evidence; PR branch already tenant-scoped."
+        },
+        {
+          "layer": "current-branch-trace",
+          "command": "Trace tRPC/context/membership/global routers",
+          "result": "Found generic adminProcedure did not compose requireTenant; platform global routes already owner-only."
+        },
+        {
+          "layer": "fix-and-contract",
+          "command": "Patch central middleware and run exact-content Node contract",
+          "result": "PASS 6/6."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38774381798",
+          "result": "BLOCKED startup_failure before jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/trpc.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Tenant-admin procedures now establish verified tenant scope before the admin role check; added regression coverage for owner separation and core data/storage paths."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+        "focused_tests": "6 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json",
+        "exact_head_ci": "startup_failure before jobs on run 38774381798"
+      },
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+      "dependency": "Live PostgreSQL Tenant A/B suite, exact-head CI and independent review.",
+      "next_action": "Run cross-tenant read/write/update/delete/aggregate/concurrency tests on disposable PostgreSQL at exact candidate SHA, then continue to task 9.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T17:12:00.000Z"
     }
   ]
 }

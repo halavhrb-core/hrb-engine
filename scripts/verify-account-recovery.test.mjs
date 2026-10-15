@@ -18,7 +18,7 @@ const [app, loginPage, authEntry, resetRoute, authRouter] = await Promise.all([
 
 test("the public /login route mounts the covered LoginPage component", () => {
   assert.match(app, /import LoginPage from ["']\.\/pages\/LoginPage["']/);
-  assert.match(app, /path === ["']\/login["'][\s\S]*<LoginPage\s*\/>/);
+  assert.match(app, /publicPath === ["']\/login["'][\s\S]*return <LoginPage\s*\/>/);
 });
 
 test("the mounted browser flow requests, verifies, resets, and follows a bounded redirect", () => {

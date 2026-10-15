@@ -1,14 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261015-T09",
-  "owner": "codex-hourly-orchestrator-20261015T2055+03",
-  "round": 15,
-  "acquired_at": "2026-10-15T17:56:00.000Z",
-  "heartbeat_at": "2026-10-15T18:31:00.000Z",
-  "lease_expires_at": "2026-10-15T18:31:00.000Z",
-  "expected_head": "1885fe89116884e977ec9e9e8e97c97d99ac57d6",
-  "status": "RELEASED",
-  "purpose": "Task 9 mounted purpose clarified and exact-content tenant/storage contract recorded; QR runtime and physical device acceptance remain queued.",
-  "last_action": "Updated PR #76, value gates, task evidence and orchestrator ledger; no production or customer write.",
-  "released_at": "2026-10-15T18:31:00.000Z"
+  "task_id": "HRB-24-TASK-20261015-T10",
+  "owner": "codex-hourly-orchestrator-20261015T2158+03",
+  "round": 16,
+  "acquired_at": "2026-10-15T19:14:00.000Z",
+  "heartbeat_at": "2026-10-15T19:14:00.000Z",
+  "lease_expires_at": "2026-10-15T21:14:00.000Z",
+  "expected_head": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
+  "status": "ACQUIRED",
+  "purpose": "Task 10: harden interrupted private image upload on PR #76 without production writes."
 }

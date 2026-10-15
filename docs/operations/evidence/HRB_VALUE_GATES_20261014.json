@@ -174,9 +174,13 @@
       "title": "دعوة ومسح QR",
       "acceptance": "إصدار QR مقيد بموقع/مدة/صلاحية مع إعادة الاستخدام ممنوعة وتجربة كاميرا جوال",
       "owner": "this",
-      "status": "PENDING",
+      "status": "DIAGNOSED_QR_NOT_IMPLEMENTED",
       "gate": "G11",
-      "evidence": null
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json",
+        "finding": "The mounted /smart-capture path is site image capture; installed jsqr/qrcode packages are not invoked. No QR invite issuance, expiry, single-use or camera acceptance is claimed.",
+        "production": "not deployed"
+      }
     },
     {
       "id": "HRB-VALUE-20261014-12",
@@ -185,9 +189,16 @@
       "title": "التقاط موقع من الهاتف",
       "acceptance": "الصورة والإحداثيات ووصف الجهاز محفوظة في Tenant الصحيح مع Consent وصلاحية واضحة",
       "owner": "this",
-      "status": "PENDING",
+      "status": "PASS_CODE_PURPOSE_TENANT_BOUNDARY_PHYSICAL_BLOCKED",
       "gate": "G12",
-      "evidence": null
+      "evidence": {
+        "file": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json",
+        "code_candidate": "25fcade0e67623f7b0d286d58e61f6d417c9b374",
+        "focused_contract": "8/8 exact GitHub-content checks",
+        "tenant_storage": "admitted tenant procedures and tenants/{tenantId}/smart-capture object prefix verified",
+        "physical_device": "blocked by HRI-004",
+        "production": "not deployed"
+      }
     },
     {
       "id": "HRB-VALUE-20261014-13",
@@ -526,6 +537,13 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-15T17:12:00.000Z"
+    },
+    {
+      "round": 15,
+      "task": 9,
+      "recordedAt": "2026-10-15T18:19:00.000Z",
+      "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json"
     }
   ]
 }

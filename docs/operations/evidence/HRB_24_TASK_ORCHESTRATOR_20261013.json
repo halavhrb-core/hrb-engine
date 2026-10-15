@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261015-T09",
-  "idempotency_key": "hrb-24-task-20261015-t09",
-  "generated_at": "2026-10-15T18:22:00.000Z",
+  "task_id": "HRB-24-TASK-20261015-T10",
+  "idempotency_key": "hrb-24-task-20261015-t10",
+  "generated_at": "2026-10-15T19:30:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 15,
-  "selected_task": 9,
-  "selected_local_hour": 20,
-  "objective": "Prove the mounted smart-capture purpose, remove QR/barcode ambiguity, and verify tenant/storage boundaries without claiming a scanner or physical-device acceptance.",
-  "start_head": "5f1f5af0490dd31b492af0cda5a89274524de07b",
+  "round": 16,
+  "selected_task": 10,
+  "selected_local_hour": 21,
+  "objective": "Recover mounted Smart Capture from transient upload interruption without duplicate object keys, while keeping byte-level resume, video and live storage acceptance fail-closed.",
+  "start_head": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -81,23 +81,30 @@
         38782231382
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "task_10_exact_head_ci": {
+      "head": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
+      "runs": [
+        38790898931
+      ],
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "9c7ffd1b771a43360fb1f42e5738bae792fc4720",
+    "acquisition_commit": "e4e97de381f09377ab5ddaf7bfb9bb89b1fd2f4d",
     "mechanism": "Atomic GitHub contents update with owner, lease expiry and explicit release.",
-    "lease_owner": "codex-hourly-orchestrator-20261015T2055+03",
+    "lease_owner": "codex-hourly-orchestrator-20261015T2158+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
-      "status": "BACKOFF",
-      "reason": "No n8n path was needed for mounted code and tenant/storage diagnosis; backoff respected.",
+      "status": "PROBE_ELIGIBLE_NEXT_ROUND",
+      "reason": "The final quiet backoff round elapsed; task 10 did not require n8n and no workflow was executed.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 1,
-      "next_probe_not_before_task": 10,
+      "backoff_rounds_remaining": 0,
+      "next_probe_not_before_task": 11,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
@@ -116,13 +123,14 @@
       7,
       8,
       9,
+      10,
       12,
       17,
       22
     ],
-    "next_task": 10,
-    "next_task_title": "رفع الوسائط",
-    "next_expected_local_hour": 17,
+    "next_task": 11,
+    "next_task_title": "المقاسات والمساحة",
+    "next_expected_local_hour": 18,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -147,11 +155,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 9 exact-content purpose and tenant/storage contract passed; QR invite/expiry/single-use is not implemented, physical device and exact-head CI/review remain blocked.",
+    "pending_reason": "Task 10 short-image transient retry passed in code; byte-range resume, video, live MinIO retrieval, physical mobile, exact-head CI and review remain blocked.",
     "current_candidate": {
-      "task": 9,
-      "sha": "a1259223ea3d13b6f89de9af05b824debaef98b0",
-      "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED"
+      "task": 10,
+      "sha": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
+      "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -189,6 +197,12 @@
         "scheduled_task": 13,
         "executed_task": 6,
         "reason": "Resumed the documented next task instead of starting the later device-inventory slot; task 13 remains pending."
+      },
+      {
+        "round": 16,
+        "scheduled_task": 14,
+        "executed_task": 10,
+        "reason": "Resumed the documented next task instead of starting the later streaming slot; task 14 remains pending."
       }
     ],
     "known_p0": 1,
@@ -269,8 +283,9 @@
       "task_number": 10,
       "local_hour": 17,
       "title": "رفع الوسائط",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
+      "resume_from": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
+      "evidence": "docs/operations/evidence/HRB_TASK10_RESILIENT_UPLOAD_20261015.json"
     },
     {
       "task_number": 11,
@@ -388,9 +403,10 @@
         3,
         4,
         6,
+        10,
         24
       ],
-      "alternative_tried": "Existing deploy run 38313853890; preflight and browser acceptance passed, deployment failed before SSH."
+      "alternative_tried": "Repository storage contract and bounded same-key retry passed; live MinIO interruption/download remains blocked without the protected HRB705 path."
     },
     {
       "id": "HRI-002",
@@ -433,6 +449,7 @@
       "tasks": [
         8,
         9,
+        10,
         11,
         12,
         13,
@@ -441,7 +458,7 @@
         16,
         23
       ],
-      "alternative_tried": "Repository and synthetic browser/device contracts remain separate evidence only."
+      "alternative_tried": "Repository retry logic and isolated network-failure tests passed; no physical iPhone upload was claimed."
     },
     {
       "id": "HRI-005",
@@ -516,9 +533,10 @@
         5,
         6,
         9,
+        10,
         24
       ],
-      "alternative_tried": "Exact-head task-6 run 38774381798 ended startup_failure with zero jobs; exact GitHub-content tenant/RBAC tests passed 6/6 locally."
+      "alternative_tried": "Task 10 isolated Node harness passed 2/2 covering four behaviors; exact-head run 38790898931 ended startup_failure before jobs."
     },
     {
       "id": "HRI-010",
@@ -533,9 +551,10 @@
         5,
         6,
         9,
+        10,
         24
       ],
-      "alternative_tried": "PR #76 is mergeable and the task-6 focused contract passes 6/6, but GitHub reports zero reviews."
+      "alternative_tried": "PR #76 contains same-key transient retry plus four repository tests and remains unapproved."
     }
   ],
   "test_results": [
@@ -757,11 +776,31 @@
       "test": "Task 9 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "runs 38782274104 and 38782231382 both startup_failure before jobs; HRI-009 continues."
+    },
+    {
+      "test": "Task 10 transient upload recovery",
+      "result": "PASS",
+      "value": "2/2 isolated Node tests covered network recovery, 503 recovery, permanent 403 no-retry and three-attempt exhaustion; both mounted Smart Capture upload paths reuse one signed key."
+    },
+    {
+      "test": "Task 10 byte-range resume and video",
+      "result": "BLOCKED_NOT_IMPLEMENTED",
+      "value": "No tus/multipart runtime or durable upload-session state exists; no package was added and application-level retry is not labeled byte resume."
+    },
+    {
+      "test": "Task 10 live MinIO upload/download",
+      "result": "BLOCKED",
+      "value": "No verified HRB705 command/storage channel; no real object or customer data was written."
+    },
+    {
+      "test": "Task 10 exact-head GitHub Actions",
+      "result": "BLOCKED",
+      "value": "run 38790898931 startup_failure before jobs; HRI-009 continues."
     }
   ],
-  "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
-  "next_action": "Proceed to task 10 resumable media upload; return task 9 after a QR entity/link/expiry requirement is selected and HRI-004 physical device access is available.",
-  "current_head": "4a71edfe4d65e6454cb3030dbd1a80a0ab2c4d32",
+  "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
+  "next_action": "Proceed to task 11 measurement provenance; return task 10 for durable multipart/tus sessions, video limits, cleanup, live MinIO interruption/resume/download and physical mobile acceptance.",
+  "current_head": "099039968823f7c773564749cfdecc17d51a4be7",
   "round_history": [
     {
       "round": 2,
@@ -921,6 +960,23 @@
       ],
       "dependency": "HRI-004 physical device; HRI-009 exact-head CI; HRI-010 independent review; a product contract before implementing QR invite/expiry/single-use.",
       "next_action": "Proceed to task 10 resumable media upload; return task 9 after a QR entity/link/expiry requirement is selected and HRI-004 physical device access is available."
+    },
+    {
+      "round": 16,
+      "task": 10,
+      "scheduled_task": 14,
+      "started_from": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
+      "code_candidate": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
+      "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK10_RESILIENT_UPLOAD_20261015.json",
+      "attempts": [
+        "Traced mounted baseline/spatial presign-PUT-confirm flows and proved a one-shot transient failure gap while existing tenant/type/size/HeadObject controls remained intact.",
+        "Searched for tus, S3 multipart and durable sessions; none exist, so no unsafe package-only claim was made.",
+        "Added same-key bounded transient retry and four repository cases; isolated Node harness passed 2/2 groups covering four behaviors.",
+        "Caught an initial target-branch write, restored all affected target-branch contents to pre-round blobs, and moved the candidate exclusively to PR #76."
+      ],
+      "dependency": "HRI-001 live HRB705/MinIO; HRI-004 physical iPhone; HRI-009 exact-head CI; HRI-010 independent review; durable multipart/tus design.",
+      "next_action": "Proceed to task 11 independently; return task 10 after the listed live and durable-resume dependencies are available."
     }
   ],
   "content_workstream": {

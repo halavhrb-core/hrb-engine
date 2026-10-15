@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261015-T05",
-  "idempotency_key": "hrb-24-task-20261015-t05",
-  "generated_at": "2026-10-15T12:24:00.000Z",
+  "task_id": "HRB-24-TASK-20261015-T06",
+  "idempotency_key": "hrb-24-task-20261015-t06",
+  "generated_at": "2026-10-15T17:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 13,
-  "selected_task": 5,
-  "selected_local_hour": 14,
-  "objective": "Complete the existing password-recovery browser journey while keeping identity authority server-side and separating repository proof from live Microsoft OAuth.",
-  "start_head": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
+  "round": 14,
+  "selected_task": 6,
+  "selected_local_hour": 20,
+  "objective": "Close the generic tenant-admin scope gap and prove platform-owner separation without touching live tenant data.",
+  "start_head": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -77,18 +77,18 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "867ee97e6741255e0bf0ca37bd32d6b6778f56a1",
+    "acquisition_commit": "6f68e21bdd5572af15c9141dc2a675a383974940",
     "mechanism": "Atomic ref compare-and-swap with owner, lease expiry and release.",
-    "lease_owner": "codex-hourly-orchestrator-20261015T1458+03",
+    "lease_owner": "codex-hourly-orchestrator-20261015T1557+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
       "status": "BACKOFF",
-      "reason": "Four-round backoff remains in force after repeated connector internal errors; task 3 consumed the first quiet round.",
+      "reason": "Backoff respected; task 6 used GitHub and exact-content local validation only.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 3,
+      "backoff_rounds_remaining": 2,
       "next_probe_not_before_task": 7,
       "early_retry_condition": "configuration change or recovery notification"
     },
@@ -104,15 +104,16 @@
       3,
       4,
       5,
+      6,
       7,
       8,
       12,
       17,
       22
     ],
-    "next_task": 6,
-    "next_task_title": "العزل والصلاحيات",
-    "next_expected_local_hour": 13,
+    "next_task": 9,
+    "next_task_title": "الرمز والمسح الذكي",
+    "next_expected_local_hour": 16,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -137,11 +138,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 5 mounted /login recovery flow was already complete; the provisional dead-component edit was reverted and a 5/5 mounted-path contract now guards it. Atomic OTP consume, old-session revocation, timing mitigation, exact-head CI and live Microsoft remain open.",
+    "pending_reason": "Task 6 central tenant-admin boundary passed 6/6 exact-content tests; live PostgreSQL Tenant A/B and exact-head CI/review remain blocked.",
     "current_candidate": {
-      "task": 5,
-      "sha": "76719d0050002bbe1a368599a5b4319f670c0e4a",
-      "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED"
+      "task": 6,
+      "sha": "a3416f4814a66a7315686a071633bdab0af1e151",
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -173,6 +174,12 @@
         "scheduled_task": 7,
         "executed_task": 5,
         "reason": "Resumed the documented next task after task 4 instead of replaying already-processed task 7."
+      },
+      {
+        "round": 14,
+        "scheduled_task": 13,
+        "executed_task": 6,
+        "reason": "Resumed the documented next task instead of starting the later device-inventory slot; task 13 remains pending."
       }
     ],
     "known_p0": 1,
@@ -221,8 +228,9 @@
       "task_number": 6,
       "local_hour": 13,
       "title": "العزل والصلاحيات",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+      "resume_from": "a3416f4814a66a7315686a071633bdab0af1e151",
+      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json"
     },
     {
       "task_number": 7,
@@ -369,6 +377,7 @@
         2,
         3,
         4,
+        6,
         24
       ],
       "alternative_tried": "Existing deploy run 38313853890; preflight and browser acceptance passed, deployment failed before SSH."
@@ -494,9 +503,10 @@
       "tasks": [
         4,
         5,
+        6,
         24
       ],
-      "alternative_tried": "Exact-head task-5 run 38732352907 and its sibling run ended startup_failure with zero jobs; exact-content focused tests passed 4/4 locally."
+      "alternative_tried": "Exact-head task-6 run 38774381798 ended startup_failure with zero jobs; exact GitHub-content tenant/RBAC tests passed 6/6 locally."
     },
     {
       "id": "HRI-010",
@@ -509,9 +519,10 @@
         3,
         4,
         5,
+        6,
         24
       ],
-      "alternative_tried": "The PR is mergeable and local focused tests pass, but GitHub reports zero reviews."
+      "alternative_tried": "PR #76 is mergeable and the task-6 focused contract passes 6/6, but GitHub reports zero reviews."
     }
   ],
   "test_results": [
@@ -698,11 +709,26 @@
       "test": "Task 5 live Microsoft callback",
       "result": "BLOCKED",
       "value": "Fresh /ready reports microsoft_identity=ok (provider enabled and secret present), but no authorized interactive callback/owner mapping/logout-refresh receipt exists; HRI-003 remains."
+    },
+    {
+      "test": "Task 6 tenant-admin and platform-owner boundary",
+      "result": "PASS",
+      "value": "adminProcedure now derives from tenantProcedure; global Microsoft/private-agent/platform-monitor routes remain platformOwnerProcedure; exact-content 6/6 PASS."
+    },
+    {
+      "test": "Task 6 exact-head GitHub Actions",
+      "result": "BLOCKED",
+      "value": "run 38774381798 startup_failure before jobs."
+    },
+    {
+      "test": "Task 6 live PostgreSQL Tenant A/B",
+      "result": "BLOCKED",
+      "value": "No authorized HRB705 command channel or successful CI job; no real tenant write was attempted."
     }
   ],
-  "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
-  "next_action": "Proceed with task 6 tenant/RBAC isolation independently, then resume task 5 for atomic OTP consumption, post-reset session invalidation and timing mitigation before an authorized Microsoft callback.",
-  "current_head": "2952f737d401187a197436451870bec799419a7f",
+  "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+  "next_action": "Proceed to task 9 smart code/capture diagnosis while task 6 returns at the queue tail for exact-SHA PostgreSQL Tenant A/B read/write/update/delete/aggregate/concurrency acceptance.",
+  "current_head": "8ca738962f5d06f97b773793388412ecdb1b8ceb",
   "round_history": [
     {
       "round": 2,
@@ -829,6 +855,23 @@
       ],
       "dependency": "Atomic OTP consume, old-session invalidation, forgot-password timing mitigation, HRI-003 live Entra credential, HRI-009 exact-head CI and HRI-010 independent repository review.",
       "next_action": "Continue task 6 independently; task 5 returns after the three server hardening items and one authorized Microsoft callback."
+    },
+    {
+      "round": 14,
+      "task": 6,
+      "scheduled_task": 13,
+      "started_from": "ed38e010c0d00d2dd43ee7b8fed4da6fed0e884c",
+      "code_candidate": "a3416f4814a66a7315686a071633bdab0af1e151",
+      "status": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json",
+      "attempts": [
+        "Default-branch search exposed an apparent HR scope issue; exact PR-branch fetch disproved it and avoided a redundant patch.",
+        "Current-branch trace showed global routes already owner-only but generic adminProcedure not tenant-composed.",
+        "Changed adminProcedure to derive from tenantProcedure and added a six-criterion exact-content contract.",
+        "6/6 tests passed; exact-head run 38774381798 failed before jobs and reviews remain zero."
+      ],
+      "dependency": "HRI-001 live server/DB path, HRI-009 exact-head CI, HRI-010 independent review.",
+      "next_action": "Continue task 9; return task 6 for PostgreSQL Tenant A/B acceptance after the CI/server path is restored."
     }
   ],
   "content_workstream": {

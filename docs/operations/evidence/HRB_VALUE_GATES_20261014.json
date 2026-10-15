@@ -303,9 +303,9 @@
       "title": "إصدار آمن موثق",
       "acceptance": "مراجعة PR + CI + PostgreSQL + Playwright + SHA + مراقبة + Safe Deploy + rollback مع إثبات الجوال والإنتاج",
       "owner": "this",
-      "status": "PENDING_RELEASE_GATES",
+      "status": "IN_PROGRESS_REVIEW_AND_EXACT_HEAD_CI_REQUIRED",
       "gate": "G24",
-      "evidence": null
+      "evidence": "PR #76 adds fail-closed canonical ref refresh before release SHA resolution; local 2/2 tests PASS; final exact-head CI and independent review pending."
     }
   ],
   "policy": {
@@ -314,5 +314,55 @@
     "doNotMergeMain": true,
     "noDestructiveMigrations": true,
     "releaseIfAllGatesPass": true
-  }
+  },
+  "executionRounds": [
+    {
+      "task_id": "HRB-24-P0-RELEASE-IDENTITY",
+      "round": 11,
+      "scheduled_task": 3,
+      "displacement_reason": "Known P0 production/canonical SHA divergence and degraded release_identity takes precedence.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+      "reason": "Deployment script resolved origin/hrb-phase3-orchestration without refreshing the server-side tracking ref.",
+      "hypothesis": "A stale origin tracking ref can certify and deploy an obsolete candidate while all comparisons remain locally self-consistent.",
+      "attempts": [
+        {
+          "layer": "public-read-connector",
+          "command": "Open /, /robots.txt, /sitemap.xml, /api/version, /ready",
+          "result": "Tool Internal Error for all URLs; no site conclusion drawn."
+        },
+        {
+          "layer": "cloud-browser",
+          "command": "Inspect live DOM and navigate public crawl assets",
+          "result": "Homepage meta description, canonical, OpenGraph and JSON-LD observed; robots.txt and sitemap.xml observed as text/html SPA fallback. API navigation blocked by client policy."
+        },
+        {
+          "layer": "repository-code-and-isolated-test",
+          "command": "Refresh origin before rev-parse; node --test verify-refresh.test.mjs",
+          "result": "PASS 2/2: fetch precedes rev-parse; fetch exit 23 stops before rev-parse."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/deploy-rollback.test.mjs"
+        ],
+        "summary": "Added fail-closed git fetch --quiet --no-tags origin \"$BRANCH\" before resolving refs/remotes/origin/$BRANCH^{commit}, plus success/failure regression tests."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_commit": "56c57666f630d72025dbcf6f9a9bee9f3f02cd92",
+        "test_commit": "498e27d5fe754ba66a709cb6540ce6127e0d0a50",
+        "local_test": "2 passed, 0 failed",
+        "live_crawl_assets": "text/html SPA fallback observed 2026-10-15T07:03Z",
+        "exact_head_ci": "startup_failure before job creation on run 38696586082"
+      },
+      "status": "CODE_FIXED_LOCAL_PASS_CI_STARTUP_BLOCKED",
+      "dependency": "Independent PR review and successful exact-head CI; no production deployment until all release gates pass.",
+      "next_action": "Diagnose the workflow startup failure on the final PR head, obtain review, then run the documented safe deploy and verify /api/version, /ready, robots.txt and sitemap.xml.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-15T07:08:58.783Z"
+    }
+  ]
 }

@@ -1,14 +1,12 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261014-T03",
-  "owner": "codex-hourly-orchestrator",
-  "round": 10,
-  "acquired_at": "2026-10-14T07:59:00.000Z",
-  "heartbeat_at": "2026-10-14T08:22:00.000Z",
-  "lease_expires_at": "2026-10-14T08:22:00.000Z",
-  "expected_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
-  "status": "RELEASED",
-  "purpose": "Task 3 source asset inventory and audit complete; live HRB705 acceptance remains pending.",
-  "last_action": "Corrected SBOM artifact and exact-SHA CI passed; no n8n workflow, production deployment or customer write.",
-  "released_at": "2026-10-14T08:22:00.000Z"
+  "task_id": "HRB-24-TASK-20261015-T10",
+  "owner": "codex-hourly-orchestrator-20261015T2158+03",
+  "round": 16,
+  "acquired_at": "2026-10-15T18:59:00.000Z",
+  "heartbeat_at": "2026-10-15T18:59:00.000Z",
+  "lease_expires_at": "2026-10-15T20:59:00.000Z",
+  "expected_head": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
+  "status": "ACQUIRED",
+  "purpose": "Task 10: diagnose and harden resumable private media upload without production writes."
 }

@@ -36,6 +36,7 @@ jobs:
           node --test scripts/verify-public-release.test.mjs
           node --test scripts/verify-local-scheduler.test.mjs
           node --test scripts/verify-account-recovery.test.mjs
+          node --test scripts/verify-tenant-rbac-boundaries.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs

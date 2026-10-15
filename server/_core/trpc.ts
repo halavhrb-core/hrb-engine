@@ -291,9 +291,14 @@ export function admittedEnterpriseProcedure(
     );
 }
 
-export const adminProcedure = t.procedure.use(
+/**
+ * Tenant administrators remain tenant-scoped. A database role of `admin` is
+ * not a platform grant and cannot bypass the active server-side membership
+ * requirement. Global control-plane routes must use platformOwnerProcedure.
+ */
+export const adminProcedure = tenantProcedure.use(
   t.middleware(async (opts) => {
-    if (!opts.ctx.user || opts.ctx.user.role !== "admin") {
+    if (opts.ctx.user.role !== "admin") {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
     return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });

@@ -489,14 +489,14 @@
       "status": "NEW",
       "action": "Restore GitHub Actions job startup for PR #76; open Actions settings and enable the repository workflows or resolve the organization billing/policy gate shown there.",
       "why_human": "Every exact-head workflow currently ends as startup_failure before any job is created; the connected GitHub API cannot read or change Actions permissions/billing settings.",
-      "location": "Repository Settings → Actions → General, then Actions run 38703466398",
+      "location": "Repository Settings → Actions → General, then Actions run 38732352907",
       "official_url": "https://github.com/halavhrb-core/hrb-engine/settings/actions",
       "tasks": [
         4,
         5,
         24
       ],
-      "alternative_tried": "Exact-head run inspection found zero jobs/statuses; Actions permissions and selected-actions API routes were unsupported by the connector; isolated scheduler tests passed 15/15."
+      "alternative_tried": "Exact-head task-5 run 38732352907 and its sibling run ended startup_failure with zero jobs; exact-content focused tests passed 4/4 locally."
     },
     {
       "id": "HRI-010",
@@ -687,7 +687,7 @@
     {
       "test": "Task 5 account recovery browser/API contract",
       "result": "PASS",
-      "value": "4/4 Node tests on exact GitHub file contents; request, reset, same-origin credentials, safe redirect, private code handling and server purpose binding covered."
+      "value": "4/4 Node tests on exact GitHub file contents; request, reset, same-origin credentials, safe redirect, private code handling and server purpose binding covered. Exact-head run 38732352907 ended startup_failure with zero jobs."
     },
     {
       "test": "Task 5 independent security review",

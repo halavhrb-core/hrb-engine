@@ -1,0 +1,69 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261015-T04",
+  "round": 12,
+  "selected_task": 4,
+  "title": "المجدول المستقل",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "code_head": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
+  "recorded_at": "2026-10-15T08:24:00.000Z",
+  "reason": "The existing five-minute systemd timers used monotonic OnUnitActive/OnUnitInactive triggers, which do not provide persistent calendar catch-up after the timer or host is offline.",
+  "hypothesis": "A single OnCalendar trigger with Persistent=true plus oneshot services and nonblocking file locks catches the most recent missed activation exactly once without overlapping runs.",
+  "attempts": [
+    {
+      "layer": "timer-contract",
+      "command": "Replace monotonic boot/unit triggers with OnCalendar=*-*-* *:0/5:00 and Persistent=true",
+      "result": "PASS: both coordinator and maintenance timers have one calendar trigger and no competing monotonic trigger."
+    },
+    {
+      "layer": "restart-state",
+      "command": "Persist next_due=0, create a fresh coordinator invocation, then invoke immediately again",
+      "result": "PASS: dispatch sequence 2,2,0 proves initial run, one catch-up after restart, then no duplicate."
+    },
+    {
+      "layer": "overlap-guard",
+      "command": "Verify Type=oneshot plus fcntl LOCK_EX|LOCK_NB and atomic state writes",
+      "result": "PASS: two services, two workers and durable state contract verified."
+    }
+  ],
+  "change": {
+    "files": [
+      "ops/systemd/hrb-coordinator.timer",
+      "ops/systemd/hrb-platform-maintenance.timer",
+      "scripts/verify-local-scheduler.test.mjs",
+      "scripts/test-hrb-coordinator.py",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Persistent five-minute calendar timers, static timer/lock contract, restart catch-up idempotency test, and CI registration."
+  },
+  "tests": [
+    {
+      "command": "node --test scripts/verify-local-scheduler.test.mjs",
+      "result": "PASS",
+      "passed": 2,
+      "failed": 0
+    },
+    {
+      "command": "python3 -m unittest scripts/test-hrb-coordinator.py",
+      "result": "PASS",
+      "passed": 13,
+      "failed": 0
+    }
+  ],
+  "ci": {
+    "exact_code_head": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
+    "run": 38703466398,
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38703466398",
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "independent_reviews": 0
+  },
+  "status": "CODE_TESTED_LIVE_RESTART_BLOCKED",
+  "dependency": "Install/reload the candidate units on HRB705, restart the timer manager or host in an approved maintenance window, and capture systemctl list-timers/journal receipts. Exact-head CI and independent review remain release gates.",
+  "next_action": "Resume task 5 while task 4 live restart acceptance and the repository-level GitHub Actions startup gate remain at the end of the queue.",
+  "production_write": false,
+  "deployed": false,
+  "customer_data_writes": 0
+}

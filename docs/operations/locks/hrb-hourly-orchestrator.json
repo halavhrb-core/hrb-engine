@@ -4,9 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T2158+03",
   "round": 16,
   "acquired_at": "2026-10-15T19:14:00.000Z",
-  "heartbeat_at": "2026-10-15T19:14:00.000Z",
-  "lease_expires_at": "2026-10-15T21:14:00.000Z",
-  "expected_head": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
-  "status": "ACQUIRED",
-  "purpose": "Task 10: harden interrupted private image upload on PR #76 without production writes."
+  "heartbeat_at": "2026-10-15T23:04:00.000Z",
+  "lease_expires_at": "2026-10-15T23:04:00.000Z",
+  "expected_head": "a2e8ff87e240bb7bd425c3ecd0fcc08dbe097599",
+  "status": "RELEASED",
+  "purpose": "Task 10 short-image transient retry recorded; byte-range resume, video and live storage acceptance remain queued.",
+  "last_action": "Updated PR #76, value-gate checkpoint, task evidence and orchestrator ledger; restored target-branch contents after branch mismatch; no production or customer write.",
+  "released_at": "2026-10-15T23:04:00.000Z"
 }

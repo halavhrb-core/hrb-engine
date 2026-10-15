@@ -60,6 +60,22 @@ class Tests(unittest.TestCase):
             self.assertEqual(first['dispatched_this_run'],2);self.assertEqual(second['dispatched_this_run'],0)
             self.assertEqual(first['specialist_count'],2)
 
+    def test_missed_due_runs_once_after_restart(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=pathlib.Path(d);self.fixture(root)
+            def deny(*args):raise AssertionError('model called')
+            state=root/'state'
+            first=m.run(root,state,True,deny)
+            saved=json.loads((state/'state.json').read_text())
+            for schedule in saved['schedules'].values():
+                schedule['next_due']=0
+            (state/'state.json').write_text(json.dumps(saved))
+            recovered=m.run(root,state,True,deny)
+            immediate=m.run(root,state,True,deny)
+            self.assertEqual(first['dispatched_this_run'],2)
+            self.assertEqual(recovered['dispatched_this_run'],2)
+            self.assertEqual(immediate['dispatched_this_run'],0)
+
     def test_every_cycle_audit_never_calls_model(self):
         with tempfile.TemporaryDirectory() as d:
             root=pathlib.Path(d);self.fixture(root)

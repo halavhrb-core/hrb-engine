@@ -73,7 +73,15 @@
       "deploy": "FAIL",
       "cause": "missing server host"
     },
-    "reviewers_observed": 0
+    "reviewers_observed": 0,
+    "task_9_exact_head_ci": {
+      "head": "c1fcef0b85a5bd986b4cf708b2296a56c1d4c7c8",
+      "runs": [
+        38782274104,
+        38782231382
+      ],
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -744,11 +752,16 @@
       "test": "Task 9 physical camera acceptance",
       "result": "BLOCKED",
       "value": "No authorized physical device session; HRI-004."
+    },
+    {
+      "test": "Task 9 exact-head GitHub Actions",
+      "result": "BLOCKED",
+      "value": "runs 38782274104 and 38782231382 both startup_failure before jobs; HRI-009 continues."
     }
   ],
   "status": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
   "next_action": "Proceed to task 10 resumable media upload; return task 9 after a QR entity/link/expiry requirement is selected and HRI-004 physical device access is available.",
-  "current_head": "a1259223ea3d13b6f89de9af05b824debaef98b0",
+  "current_head": "4a71edfe4d65e6454cb3030dbd1a80a0ab2c4d32",
   "round_history": [
     {
       "round": 2,

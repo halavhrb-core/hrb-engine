@@ -73,7 +73,19 @@
       "reason": "No QR/barcode scanner exists on the mounted path; no synthetic success was substituted."
     },
     "exact_head_ci": {
-      "result": "PENDING_AT_EVIDENCE_WRITE"
+      "result": "BLOCKED",
+      "head": "c1fcef0b85a5bd986b4cf708b2296a56c1d4c7c8",
+      "runs": [
+        {
+          "id": 38782274104,
+          "conclusion": "startup_failure"
+        },
+        {
+          "id": 38782231382,
+          "conclusion": "startup_failure"
+        }
+      ],
+      "reason": "GitHub Actions stopped before creating jobs; repository exact-content checks remain separate evidence."
     }
   },
   "data_writes": {

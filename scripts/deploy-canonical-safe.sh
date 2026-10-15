@@ -87,7 +87,14 @@ for name in HRB_S3_ENDPOINT HRB_S3_BUCKET HRB_S3_REGION HRB_S3_ACCESS_KEY_ID HRB
 done
 [ "$S3_READY" -eq 1 ] && echo 'S3_CONFIGURATION=PRESENT' || echo 'S3_CONFIGURATION=PENDING_EXTERNAL_INPUT'
 
-REMOTE_SHA="$(git -C "$REPO" rev-parse "origin/$BRANCH")"
+refresh_canonical_ref() {
+  # Never certify a candidate from a potentially stale server-side tracking ref.
+  # Fetch is intentionally fail-closed: a deployment without fresh origin evidence must stop.
+  git -C "$REPO" fetch --quiet --no-tags origin "$BRANCH"
+  git -C "$REPO" rev-parse --verify "refs/remotes/origin/$BRANCH^{commit}"
+}
+
+REMOTE_SHA="$(refresh_canonical_ref)"
 RELEASE="$(pwd -P)"
 HEAD_SHA="$(git rev-parse HEAD)"
 [ "$HEAD_SHA" = "$REMOTE_SHA" ] || { echo "FAIL=RELEASE_SHA_MISMATCH:$HEAD_SHA:$REMOTE_SHA"; exit 65; }

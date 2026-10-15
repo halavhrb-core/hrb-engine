@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261015-T06",
-  "owner": "codex-hourly-orchestrator-20261015T1557+03",
-  "round": 14,
-  "acquired_at": "2026-10-15T12:58:00.000Z",
-  "heartbeat_at": "2026-10-15T17:08:00.000Z",
-  "lease_expires_at": "2026-10-15T17:08:00.000Z",
-  "expected_head": "a0fce1334990a826e369c42d8786f4a146189f32",
-  "status": "RELEASED",
-  "purpose": "Task 6 tenant/RBAC central boundary fixed and exact-content contract recorded; live Tenant A/B remains queued.",
-  "last_action": "Updated PR #76, value gates and orchestrator ledger; no production or customer write.",
-  "released_at": "2026-10-15T17:08:00.000Z"
+  "task_id": "HRB-24-TASK-20261015-T09",
+  "owner": "codex-hourly-orchestrator-20261015T2055+03",
+  "round": 15,
+  "acquired_at": "2026-10-15T17:56:00.000Z",
+  "heartbeat_at": "2026-10-15T17:56:00.000Z",
+  "lease_expires_at": "2026-10-15T19:56:00.000Z",
+  "expected_head": "5f1f5af0490dd31b492af0cda5a89274524de07b",
+  "status": "ACQUIRED",
+  "purpose": "Diagnose and harden the actual smart code/capture path from current branch evidence.",
+  "last_action": "Lease acquired before external writes; no production or customer write."
 }

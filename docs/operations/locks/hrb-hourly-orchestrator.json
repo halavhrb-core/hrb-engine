@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261015-T04",
-  "owner": "codex-hourly-orchestrator-20261015T1100+03",
-  "round": 12,
-  "acquired_at": "2026-10-15T08:08:00.000Z",
-  "heartbeat_at": "2026-10-15T08:28:00.000Z",
-  "lease_expires_at": "2026-10-15T08:28:00.000Z",
-  "expected_head": "ae4ac6d9f29fe9b2261b7007614875235e74c76e",
-  "status": "RELEASED",
-  "purpose": "Task 4 persistent local scheduler candidate recorded; live HRB705 restart acceptance remains blocked.",
-  "last_action": "Added persistent calendar timers and 15/15 focused restart/idempotency tests; no deployment or customer write.",
-  "released_at": "2026-10-15T08:28:00.000Z"
+  "task_id": "HRB-24-TASK-20261015-T05",
+  "owner": "codex-hourly-orchestrator-20261015T1458+03",
+  "round": 13,
+  "acquired_at": "2026-10-15T11:58:00.000Z",
+  "heartbeat_at": "2026-10-15T11:58:00.000Z",
+  "lease_expires_at": "2026-10-15T12:58:00.000Z",
+  "expected_head": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
+  "status": "HELD",
+  "purpose": "Task 5 account recovery completion on the existing identity surface; live Microsoft OAuth remains credential-gated.",
+  "last_action": "Acquired after released task-4 lease; no external identity traffic or customer write."
 }

@@ -11,19 +11,19 @@
   "objective": "Complete the existing password-recovery browser journey while keeping identity authority server-side and separating repository proof from live Microsoft OAuth.",
   "start_head": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
   "live_observation": {
-    "observed_at": "2026-10-13T05:07:03.584Z",
-    "url": "https://hrb.it.com/api/version",
-    "http_status": 200,
-    "live_sha": "f9c4804b26b51de636298621d96c6c96de7a24c0",
-    "health_http_status": 200,
-    "health_ok": true,
-    "reported_canonical_aligned": true,
-    "independent_comparison": {
-      "status": "HEAD_AHEAD",
-      "ahead_by": 2,
-      "behind_by": 0
-    },
-    "conclusion": "Reported canonicalAligned is not evidence of repository parity because the runtime compares against its embedded canonicalHead."
+    "observed_at": "2026-10-15T12:50:00.000Z",
+    "url": "https://hrb.it.com/api/version and /ready",
+    "status": "P0_RELEASE_IDENTITY_DEGRADED",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "canonical_aligned": false,
+    "health_http": 200,
+    "ready_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "microsoft_detail": "provider enabled and secret present",
+    "evidence_method": "Direct HTTPS GET; search/open connector failed Internal Error before direct probe succeeded."
   },
   "github_inventory": {
     "permissions": [
@@ -395,14 +395,14 @@
     {
       "id": "HRI-003",
       "status": "CONTINUING",
-      "action": "Rotate the Microsoft application secret in Entra and store it in the existing HRB secret path.",
-      "why_human": "Tenant administrator authorization and secret entry cannot be automated safely.",
-      "location": "Microsoft Entra admin center → App registrations",
-      "official_url": "https://entra.microsoft.com/",
+      "action": "Complete one authorized Microsoft sign-in and callback with the designated test identity, then confirm organization owner mapping and logout/refresh behavior.",
+      "why_human": "The live readiness endpoint now reports the Microsoft provider enabled and its secret present, but interactive Entra sign-in/consent and the authorized test identity cannot be fabricated by automation.",
+      "location": "https://hrb.it.com/login → Microsoft button; complete the Entra prompt and return to HRB.",
+      "official_url": "https://hrb.it.com/login",
       "tasks": [
         5
       ],
-      "alternative_tried": "Completed and tested the password-recovery browser path against the existing server contract; no OAuth secret was read, rotated or fabricated and no live Microsoft callback was claimed."
+      "alternative_tried": "Repository mount/API inspection plus fresh /ready verified provider enabled and secret present; no interactive OAuth callback or consent was performed."
     },
     {
       "id": "HRI-004",
@@ -697,7 +697,7 @@
     {
       "test": "Task 5 live Microsoft callback",
       "result": "BLOCKED",
-      "value": "HRI-003 Entra application secret/admin action remains required; repository code was not substituted for live OAuth."
+      "value": "Fresh /ready reports microsoft_identity=ok (provider enabled and secret present), but no authorized interactive callback/owner mapping/logout-refresh receipt exists; HRI-003 remains."
     }
   ],
   "status": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",

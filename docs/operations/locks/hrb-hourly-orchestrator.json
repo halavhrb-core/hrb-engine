@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261014-T03",
-  "owner": "codex-hourly-orchestrator",
-  "round": 10,
-  "acquired_at": "2026-10-14T07:59:00.000Z",
-  "heartbeat_at": "2026-10-14T08:22:00.000Z",
-  "lease_expires_at": "2026-10-14T08:22:00.000Z",
-  "expected_head": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
-  "status": "RELEASED",
-  "purpose": "Task 3 source asset inventory and audit complete; live HRB705 acceptance remains pending.",
-  "last_action": "Corrected SBOM artifact and exact-SHA CI passed; no n8n workflow, production deployment or customer write.",
-  "released_at": "2026-10-14T08:22:00.000Z"
+  "task_id": "HRB-24-P0-RELEASE-IDENTITY",
+  "owner": "codex-hourly-orchestrator-20261015T1000+03",
+  "round": 11,
+  "acquired_at": "2026-10-15T07:05:23.161Z",
+  "heartbeat_at": "2026-10-15T07:05:23.161Z",
+  "lease_expires_at": "2026-10-15T08:05:23.161Z",
+  "expected_head": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+  "status": "HELD",
+  "purpose": "P0: fail closed when the HRB705 deployment repository has a stale origin/hrb-phase3-orchestration tracking ref; continue PR #76.",
+  "last_action": "Acquired after observing previous lease RELEASED and exact PR head d31893e7; no production or customer write."
 }

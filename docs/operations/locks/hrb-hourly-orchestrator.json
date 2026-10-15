@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261015T1458+03",
   "round": 13,
   "acquired_at": "2026-10-15T11:58:00.000Z",
-  "heartbeat_at": "2026-10-15T11:58:00.000Z",
-  "lease_expires_at": "2026-10-15T12:58:00.000Z",
+  "heartbeat_at": "2026-10-15T12:48:00.000Z",
+  "lease_expires_at": "2026-10-15T12:48:00.000Z",
   "expected_head": "d00533f53f8c73ac4103f3894a7b5bb382dc9415",
-  "status": "HELD",
-  "purpose": "Task 5 account recovery completion on the existing identity surface; live Microsoft OAuth remains credential-gated.",
-  "last_action": "Acquired after released task-4 lease; no external identity traffic or customer write."
+  "status": "RELEASED",
+  "purpose": "Task 5 mounted recovery flow verified; server hardening and live Microsoft acceptance remain queued.",
+  "last_action": "Reverted unmounted UI edit, added 5/5 mounted-path recovery contract, recorded independent security findings; no deployment or customer write.",
+  "released_at": "2026-10-15T12:48:00.000Z"
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-16T05:52:00.000Z",
+  "updated_at": "2026-10-16T08:50:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3677,6 +3677,54 @@
       "result": "Bounded candidate is saved on PR #76; migration, production, live devices and mobile acceptance are not claimed.",
       "dependency": "Task 2 restore gate; HRI-001/HRI-004/HRI-009/HRI-010; task 14 streaming acceptance.",
       "next_action": "Proceed to task 14; return task 13 for DB and physical protocol acceptance when gates recover.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T14",
+      "idempotency_key": "hrb-24-task-20261016-t14",
+      "objective": "Bound browser live-session recording, expose truthful storage/playback/retention capabilities, and keep physical camera/server archive acceptance fail-closed.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "round": 20,
+      "scheduled_task": 1,
+      "executed_task": 14,
+      "displaced_reason": "Resumed durable next_task=14; task 1 already has a durable accepted execution record.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
+      "candidate_sha": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
+      "evidence_commit": "89f526ade7083220bfeafd961b603e5b5988695a",
+      "updated_at": "2026-10-16T08:50:00.000Z",
+      "hypothesis": "Keep the existing tenant-scoped WebRTC path, but bound local recording and expose that it is not server storage, playback or retention.",
+      "attempts": [
+        "Inspected mounted browser WebRTC, signaling/TURN authorization, migration and historical browser evidence.",
+        "Evaluated a server media stack and rejected installation without a proven resource budget, admitted object storage and authorized physical source.",
+        "Implemented a machine-readable local-only policy, automatic 15-minute stop, MIME negotiation, error/zero-byte handling and truthful UI."
+      ],
+      "completed_steps": [
+        "Exposed LOCAL_DOWNLOAD/DISABLED recording capability in server status and capabilities.",
+        "Bound local recordings to 900 seconds.",
+        "Selected a browser-supported recorder MIME and derived the correct extension.",
+        "Prevented zero-byte/error paths from claiming a successful file.",
+        "Made server storage, playback and retention-enforcement absence explicit.",
+        "Passed 4/4 deterministic Node tests and TypeScript syntax checks for the shared policy."
+      ],
+      "blockers": [
+        "Exact-head Actions run 38858996165 failed before jobs.",
+        "No authorized physical iPhone/camera/DVR source.",
+        "No admitted encrypted server video upload/playback/retention path.",
+        "Independent review and production release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "https://github.com/halavhrb-core/hrb-engine/commit/cb75628db11a0e11c3a41c5919190eb07ac675a0",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38858996165"
+      ],
+      "result": "Bounded code and truthful capability contract are saved on PR #76; production, physical camera, server archive/playback and retention acceptance are not claimed.",
+      "dependency": "Task 2 restore gate, task 3 resource budget, task 10 durable media upload, HRI-001/HRI-004/HRI-009/HRI-010 and task 15.",
+      "next_action": "Proceed to task 15. Return task 14 for real iPhone/TURN regression and authorized camera server archive/playback after CI, resources, storage admission and physical-source gates recover.",
       "production_changed": false,
       "real_data_writes": 0
     }

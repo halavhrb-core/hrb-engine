@@ -5,6 +5,7 @@ import {
   SITE_RECORDING_TIMESLICE_MS,
   chooseSiteRecordingMime,
   siteRecordingFilename,
+  shouldDownloadSiteRecording,
 } from "@shared/site-live";
 export default function SiteLiveSession({
   id,
@@ -272,8 +273,8 @@ export default function SiteLiveSession({
       recording.current = null;
       setSaving(false);
       chunks.current = [];
-      if (recorderFailed) return;
-      if (!blob.size) {
+      if (!shouldDownloadSiteRecording({ recorderFailed, bytes: blob.size })) {
+        if (recorderFailed) return;
         setMessage("انتهى التسجيل بلا بيانات؛ لم يُنشأ ملف");
         return;
       }

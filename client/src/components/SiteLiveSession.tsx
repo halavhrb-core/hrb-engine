@@ -252,11 +252,13 @@ export default function SiteLiveSession({
       setMessage("هذا المتصفح لا يدعم تسجيل صيغة فيديو صالحة");
       return;
     }
+    let recorderFailed = false;
     recording.current = r;
     r.ondataavailable = e => {
       if (e.data.size) chunks.current.push(e.data);
     };
     r.onerror = () => {
+      recorderFailed = true;
       if (recordingTimer.current) clearTimeout(recordingTimer.current);
       recordingTimer.current = null;
       setSaving(false);
@@ -270,6 +272,7 @@ export default function SiteLiveSession({
       recording.current = null;
       setSaving(false);
       chunks.current = [];
+      if (recorderFailed) return;
       if (!blob.size) {
         setMessage("انتهى التسجيل بلا بيانات؛ لم يُنشأ ملف");
         return;

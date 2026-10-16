@@ -13,6 +13,12 @@ import {
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import {
+  calculateMeasurementAccuracy,
+  calculateRectangularAreaM2,
+  MEASUREMENT_SOURCES,
+  requiresSensorCalibration,
+} from "../../shared/measurementAccuracy";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -741,7 +747,9 @@ export const smartCaptureSpatialRouter = router({
         lengthM: z.number().positive().max(100000),
         widthM: z.number().positive().max(100000),
         heightM: z.number().positive().max(1000).optional(),
-        source: z.enum(["MANUAL", "LASER", "TAPE", "PLAN", "LIDAR", "AR"]),
+        source: z.enum(MEASUREMENT_SOURCES),
+        referenceLengthM: z.number().positive().max(1000).optional(),
+        observedReferenceLengthM: z.number().positive().max(1000).optional(),
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -767,7 +775,44 @@ export const smartCaptureSpatialRouter = router({
           message: "SMART_CAPTURE_INDOOR_HEIGHT_REQUIRED",
         });
       }
-      const area = Math.round(input.lengthM * input.widthM * 1000) / 1000;
+      const hasReference = input.referenceLengthM != null;
+      const hasObservedReference = input.observedReferenceLengthM != null;
+      if (hasReference !== hasObservedReference) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "SMART_CAPTURE_CALIBRATION_REFERENCE_PAIR_REQUIRED",
+        });
+      }
+      if (requiresSensorCalibration(input.source) && !hasReference) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_SENSOR_CALIBRATION_REQUIRED",
+        });
+      }
+
+      const measurementAccuracy =
+        hasReference && hasObservedReference
+          ? calculateMeasurementAccuracy(
+              input.referenceLengthM!,
+              input.observedReferenceLengthM!,
+            )
+          : null;
+      if (measurementAccuracy && !measurementAccuracy.withinTolerance) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_CALIBRATION_ERROR_TOO_HIGH",
+        });
+      }
+
+      const area = calculateRectangularAreaM2(input.lengthM, input.widthM);
+      const calibrationJson = measurementAccuracy
+        ? JSON.stringify({
+            source: input.source,
+            unit: "m",
+            ...measurementAccuracy,
+            verifiedAt: new Date().toISOString(),
+          })
+        : null;
       await db.execute(sql`
         UPDATE smart_capture_zones
         SET
@@ -777,6 +822,16 @@ export const smartCaptureSpatialRouter = router({
           area_m2 = ${area},
           measurement_source = ${input.source},
           measurement_confirmed = true,
+          audit_report = CASE
+            WHEN ${calibrationJson} IS NULL
+              THEN COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration'
+            ELSE
+              (COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration')
+              || jsonb_build_object(
+                'measurementCalibration',
+                ${calibrationJson}::jsonb
+              )
+          END,
           audit_status = 'NOT_RUN',
           updated_at = NOW()
         WHERE tenant_id = ${ctx.tenantId}
@@ -785,6 +840,7 @@ export const smartCaptureSpatialRouter = router({
       `);
       return {
         areaM2: area,
+        measurementAccuracy,
         ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
       };
     }),
@@ -1117,6 +1173,8 @@ export const smartCaptureSpatialRouter = router({
           areaM2: z.area_m2 == null ? null : Number(z.area_m2),
           measurementSource: z.measurement_source,
           measurementConfirmed: Boolean(z.measurement_confirmed),
+          measurementCalibration:
+            z.audit_report?.measurementCalibration ?? null,
           userConfirmed: Boolean(z.user_confirmed),
           coveragePercent: Number(z.coverage_percent ?? 0),
           auditStatus: z.audit_status,
@@ -1317,14 +1375,15 @@ export const smartCaptureSpatialRouter = router({
           SET
             audit_status = ${complete ? "PASS" : "NEEDS_MORE"},
             audit_round = ${nextRound},
-            audit_report = ${JSON.stringify({
-              ...auditReport,
-              _hrb: {
-                model: result.model,
-                correlationId: result.correlationId,
-                latencyMs: result.latencyMs,
-              },
-            })}::jsonb,
+            audit_report = COALESCE(audit_report, '{}'::jsonb)
+              || ${JSON.stringify({
+                ...auditReport,
+                _hrb: {
+                  model: result.model,
+                  correlationId: result.correlationId,
+                  latencyMs: result.latencyMs,
+                },
+              })}::jsonb,
             updated_at = NOW()
           WHERE tenant_id = ${ctx.tenantId}
             AND zone_id = ${input.zoneId}::uuid

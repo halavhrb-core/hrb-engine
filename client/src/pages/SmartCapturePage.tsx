@@ -64,6 +64,15 @@ function targetOptionsForTemplate(templateId?: string | null) {
   return targetOptions.filter(option => allowed.includes(option.value));
 }
 
+const MEASUREMENT_SOURCES = ["LASER", "TAPE", "PLAN", "LIDAR", "AR"] as const;
+type MeasurementSource = (typeof MEASUREMENT_SOURCES)[number];
+
+function normalizeMeasurementSource(value: string | null): MeasurementSource {
+  return MEASUREMENT_SOURCES.includes(value as MeasurementSource)
+    ? (value as MeasurementSource)
+    : "LASER";
+}
+
 type Zone = {
   zoneId: string;
   floorNo: number;
@@ -78,6 +87,17 @@ type Zone = {
   areaM2: number | null;
   measurementSource: string | null;
   measurementConfirmed: boolean;
+  measurementCalibration: {
+    source: MeasurementSource;
+    unit: "m";
+    referenceLengthM: number;
+    observedLengthM: number;
+    absoluteErrorM: number;
+    relativeErrorPercent: number;
+    tolerancePercent: number;
+    withinTolerance: boolean;
+    verifiedAt: string;
+  } | null;
   userConfirmed: boolean;
   coveragePercent: number;
   auditStatus: string;
@@ -147,12 +167,30 @@ function ZonePanel({
   const [lengthM, setLengthM] = useState(zone.lengthM?.toString() ?? "");
   const [widthM, setWidthM] = useState(zone.widthM?.toString() ?? "");
   const [heightM, setHeightM] = useState(zone.heightM?.toString() ?? "");
-  const [source, setSource] = useState<
-    "MANUAL" | "LASER" | "TAPE" | "PLAN" | "LIDAR" | "AR"
-  >((zone.measurementSource as any) || "LASER");
+  const [source, setSource] = useState<MeasurementSource>(
+    normalizeMeasurementSource(zone.measurementSource),
+  );
+  const [referenceLengthM, setReferenceLengthM] = useState(
+    zone.measurementCalibration?.referenceLengthM?.toString() ?? "",
+  );
+  const [observedReferenceLengthM, setObservedReferenceLengthM] = useState(
+    zone.measurementCalibration?.observedLengthM?.toString() ?? "",
+  );
   const [uploadingTask, setUploadingTask] = useState<string | null>(null);
+  const sensorSource = source === "LIDAR" || source === "AR";
 
   const saveMeasurements = trpc.smartCaptureSpatial.saveMeasurements.useMutation({
+    onError(error) {
+      if (error.message.includes("SMART_CAPTURE_SENSOR_CALIBRATION_REQUIRED")) {
+        window.alert("يلزم قياس مرجع معلوم قبل اعتماد قياس AR أو LiDAR.");
+        return;
+      }
+      if (error.message.includes("SMART_CAPTURE_CALIBRATION_ERROR_TOO_HIGH")) {
+        window.alert("خطأ المعايرة يتجاوز 5%. أعد معايرة المستشعر بمرجع معلوم.");
+        return;
+      }
+      window.alert(smartCaptureErrorMessage(error));
+    },
     async onSuccess() {
       await onChanged();
     },
@@ -315,24 +353,43 @@ function ZonePanel({
             )}
             <select
               value={source}
-              onChange={(e) => setSource(e.target.value as any)}
+              onChange={(e) => setSource(e.target.value as MeasurementSource)}
               className="rounded-lg border bg-background px-3 py-2"
             >
               <option value="LASER">ليزر</option>
               <option value="TAPE">شريط قياس</option>
               <option value="PLAN">مخطط معتمد</option>
-              <option value="MANUAL">إدخال يدوي</option>
-              <option value="LIDAR">LiDAR</option>
+              <option value="LIDAR">LiDAR مع معايرة</option>
               <option value="AR">AR</option>
             </select>
           </div>
+          {sensorSource && (
+            <div className="mt-3 grid grid-cols-1 gap-2 md:grid-cols-2">
+              <input
+                inputMode="decimal"
+                value={referenceLengthM}
+                onChange={(e) => setReferenceLengthM(e.target.value)}
+                placeholder="طول المرجع المعلوم بالمتر"
+                className="rounded-lg border bg-background px-3 py-2"
+              />
+              <input
+                inputMode="decimal"
+                value={observedReferenceLengthM}
+                onChange={(e) => setObservedReferenceLengthM(e.target.value)}
+                placeholder="قراءة المستشعر للمرجع بالمتر"
+                className="rounded-lg border bg-background px-3 py-2"
+              />
+            </div>
+          )}
           <button
             type="button"
             disabled={
               saveMeasurements.isPending ||
               !Number(lengthM) ||
               !Number(widthM) ||
-              (zone.indoor && !Number(heightM))
+              (zone.indoor && !Number(heightM)) ||
+              (sensorSource &&
+                (!Number(referenceLengthM) || !Number(observedReferenceLengthM)))
             }
             onClick={() =>
               saveMeasurements.mutate({
@@ -342,6 +399,12 @@ function ZonePanel({
                 widthM: Number(widthM),
                 ...(zone.indoor ? { heightM: Number(heightM) } : {}),
                 source,
+                ...(sensorSource
+                  ? {
+                      referenceLengthM: Number(referenceLengthM),
+                      observedReferenceLengthM: Number(observedReferenceLengthM),
+                    }
+                  : {}),
               })
             }
             className="mt-3 w-full rounded-lg border px-3 py-2 font-medium disabled:opacity-50"
@@ -351,9 +414,17 @@ function ZonePanel({
               : "حفظ القياسات"}
           </button>
           <p className="mt-2 text-xs leading-5 text-muted-foreground">
-            HRB لا يخمّن الأبعاد بالمتر من صورة عادية. يجب أن تأتي القياسات من
-            ليزر/شريط/مخطط أو مستشعر قياس معتمد.
+            HRB لا يستخرج أمتاراً من صورة عادية بلا مقياس. القياس المقبول يأتي
+            من ليزر/شريط/مخطط، أو من AR/LiDAR بعد مقارنة قراءة المستشعر بمرجع معلوم
+            وبخطأ لا يتجاوز 5%.
           </p>
+          {zone.measurementCalibration && (
+            <p className="mt-2 text-xs leading-5">
+              دليل المعايرة: مرجع {zone.measurementCalibration.referenceLengthM} م،
+              قراءة {zone.measurementCalibration.observedLengthM} م،
+              خطأ {zone.measurementCalibration.relativeErrorPercent}%.
+            </p>
+          )}
         </div>
       )}
 

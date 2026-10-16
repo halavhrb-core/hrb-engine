@@ -59,6 +59,13 @@ export function siteRecordingFilename(
   return `hrb-site-${timestamp}.${siteRecordingExtension(mimeType)}`;
 }
 
+export function shouldDownloadSiteRecording(input: {
+  recorderFailed: boolean;
+  bytes: number;
+}): boolean {
+  return !input.recorderFailed && Number.isFinite(input.bytes) && input.bytes > 0;
+}
+
 export function siteRecordingCapability(allowed: boolean) {
   return {
     mode: allowed ? ("LOCAL_DOWNLOAD" as const) : ("DISABLED" as const),

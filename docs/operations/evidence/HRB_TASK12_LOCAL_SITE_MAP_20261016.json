@@ -65,5 +65,30 @@
   },
   "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
   "dependency": "Live PostgreSQL read/reopen, physical site/device comparison, exact-head CI and independent review.",
-  "next_action": "Proceed to task 13 device inventory and binding; return task 12 live/mobile acceptance to the queue tail."
+  "next_action": "Proceed to task 13 device inventory and binding; return task 12 live/mobile acceptance to the queue tail.",
+  "live_verification_attempts": [
+    {
+      "layer": "public-read-connector",
+      "command": "Open https://hrb.it.com/api/version and /ready",
+      "result": "BLOCKED: URL not accessible via tool; no live conclusion."
+    },
+    {
+      "layer": "cloud-browser",
+      "command": "Navigate directly to https://hrb.it.com/api/version",
+      "result": "BLOCKED: net::ERR_BLOCKED_BY_CLIENT; no live conclusion."
+    },
+    {
+      "layer": "authorized-n8n-read-only",
+      "command": "Search HRB workflows on one linked account without executing anything",
+      "result": "BLOCKED: MCP Internal error; no workflow definition read or run."
+    }
+  ],
+  "live_sha": {
+    "value": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "status": "LAST_PROVEN_NOT_REVERIFIED_THIS_ROUND"
+  },
+  "connector_backoff": {
+    "n8n": "4 rounds",
+    "next_probe_not_before_task": 17
+  }
 }

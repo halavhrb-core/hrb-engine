@@ -4,10 +4,10 @@
   "owner": "codex-hourly-orchestrator-20261016T0757+03",
   "round": 19,
   "acquired_at": "2026-10-16T04:57:00.000Z",
-  "heartbeat_at": "2026-10-16T05:36:00.000Z",
-  "lease_expires_at": "2026-10-16T05:36:00.000Z",
-  "expected_head": "636548cadd15d8dc7631e43bccebe7196c6eb56a",
-  "status": "RELEASED",
+  "heartbeat_at": "2026-10-16T05:46:00.000Z",
+  "lease_expires_at": "2026-10-16T06:46:00.000Z",
+  "expected_head": "02a22126d83c381a5142795a7b039833301855f2",
+  "status": "ACTIVE",
   "purpose": "Task 13 tenant/site/zone device inventory and protocol capability truthfulness without exposing device ports.",
-  "last_action": "Task 13 candidate, tests, evidence, ledger and next_task=14 persisted; no production/customer/device write."
+  "last_action": "Reopened same task lease after final review found 0072 absent from safe-deploy/schema gates; bounded repair already isolated on PR #76."
 }

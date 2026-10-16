@@ -49,8 +49,8 @@
     },
     {
       "layer": "ci",
-      "action": "Inspected exact code-head GitHub Actions.",
-      "result": "BLOCKED: run 38853579272 startup_failure before jobs; no DB suite executed."
+      "action": "Inspected exact final code-head GitHub Actions.",
+      "result": "BLOCKED: run 38853990841 startup_failure before jobs; no DB suite executed."
     }
   ],
   "changes": [
@@ -87,7 +87,7 @@
       "failed": 0
     }
   },
-  "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38853579272",
+  "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38853990841",
   "live_sha_last_proven": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
   "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
   "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",

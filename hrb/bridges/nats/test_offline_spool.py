@@ -1,5 +1,6 @@
 import asyncio
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
@@ -39,6 +40,7 @@ class OfflineSpoolTest(unittest.TestCase):
         self.spool = OfflineEventSpool(self.path)
         claimed = self.spool.claim("after-restart", now=NOW)
         self.assertEqual([event.event_id for event in claimed], ["11111111-1111-4111-8111-111111111111"])
+        self.assertEqual(os.stat(self.path).st_mode & 0o777, 0o600)
 
     def test_same_event_is_idempotent_but_conflicting_bytes_fail(self):
         self.assertTrue(self.spool.enqueue(SUBJECT, payload(), now=NOW))
@@ -78,6 +80,21 @@ class OfflineSpoolTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "TENANT_SUBJECT_MISMATCH"):
             self.spool.enqueue(SUBJECT, wrong, now=NOW)
         self.assertIsNone(self.spool.state("11111111-1111-4111-8111-111111111111"))
+
+    def test_retry_exponent_is_bounded_for_corrupt_attempt_counter(self):
+        self.spool.enqueue(SUBJECT, payload(), now=NOW)
+        self.spool.claim("worker", now=NOW)
+        self.spool.db.execute(
+            "UPDATE sensor_event_spool SET attempts = 1000000 WHERE event_id = ?",
+            ("11111111-1111-4111-8111-111111111111",),
+        )
+        delay = self.spool.mark_retry(
+            "11111111-1111-4111-8111-111111111111",
+            "worker",
+            "PUBLISH_FAILED",
+            now=NOW,
+        )
+        self.assertEqual(delay, 300.0)
 
 
 class OfflineReplayTest(unittest.IsolatedAsyncioTestCase):

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -56,6 +57,8 @@ class OfflineEventSpool:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("PRAGMA busy_timeout=10000")
+        if self.path != ":memory:":
+            os.chmod(self.path, 0o600)
         self.db.executescript(
             """
             CREATE TABLE IF NOT EXISTS sensor_event_spool (
@@ -203,7 +206,8 @@ class OfflineEventSpool:
         ).fetchone()
         if row is None:
             raise ValueError("LEASE_NOT_OWNED")
-        delay = min(max_seconds, base_seconds * (2 ** max(0, row["attempts"] - 1)))
+        exponent = min(20, max(0, row["attempts"] - 1))
+        delay = min(max_seconds, base_seconds * (2 ** exponent))
         self.db.execute(
             """
             UPDATE sensor_event_spool

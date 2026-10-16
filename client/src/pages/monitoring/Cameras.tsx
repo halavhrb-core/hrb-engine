@@ -16,10 +16,13 @@ const kinds = [
   "GATE",
   "ACCESS_CONTROL",
 ] as const;
+const protocols = ["UNCONFIGURED", "EDGE", "ONVIF", "RTSP", "ISAPI", "USB", "NETWORK"] as const;
+const capabilities = ["LIVE_VIDEO", "RECORDING", "MOTION", "TEMPERATURE", "HUMIDITY", "WEIGHT", "ACCESS_EVENT", "BARCODE_SCAN"] as const;
 export default function Cameras() {
   const utils = trpc.useUtils();
   const list = trpc.siteOperations.listDevices.useQuery({});
   const sites = trpc.siteOperations.listSites.useQuery();
+  const siteMaps = trpc.siteOperations.siteMap.useQuery();
   const access = trpc.modules.current.useQuery();
   const [siteId, setSiteId] = useState(
     new URLSearchParams(window.location.search).get("siteId") ?? ""
@@ -29,11 +32,21 @@ export default function Cameras() {
   const [model, setModel] = useState("");
   const [manufacturer, setManufacturer] = useState("");
   const [channel, setChannel] = useState("");
+  const [zoneId, setZoneId] = useState("");
+  const [supplierName, setSupplierName] = useState("");
+  const [connectionMethod, setConnectionMethod] =
+    useState<(typeof protocols)[number]>("UNCONFIGURED");
+  const [declaredCapabilities, setDeclaredCapabilities] = useState<
+    Array<(typeof capabilities)[number]>
+  >([]);
   const [message, setMessage] = useState("");
   const create = trpc.siteOperations.registerDevice.useMutation({
     onSuccess: async () => {
       await utils.siteOperations.listDevices.invalidate();
       setName("");
+      setZoneId("");
+      setSupplierName("");
+      setDeclaredCapabilities([]);
       setMessage(
         "حُفظ الجهاز. الاتصال الفعلي غير متحقق حتى ربط الموصل المعتمد."
       );
@@ -45,6 +58,10 @@ export default function Cameras() {
     onError: e => setMessage(e.message),
   });
   const canEdit = access.data?.access.role === "admin";
+  const selectedZones =
+    siteMaps.data
+      ?.find(site => site.id === Number(siteId))
+      ?.floors.flatMap(floor => floor.zones) ?? [];
   return (
     <main dir="rtl" className="mx-auto max-w-5xl space-y-5 p-6">
       <h1 className="text-2xl font-bold">كاميرات وأجهزة أعمال المؤسسة</h1>
@@ -103,7 +120,10 @@ export default function Cameras() {
               manufacturer,
               model,
               ...(channel ? { channel: Number(channel) } : {}),
-              connectionMethod: "UNCONFIGURED",
+              ...(zoneId ? { zoneId } : {}),
+              ...(supplierName ? { supplierName } : {}),
+              capabilities: declaredCapabilities,
+              connectionMethod,
             });
           }}
         >
@@ -113,12 +133,30 @@ export default function Cameras() {
               required
               className="block w-full rounded border p-2"
               value={siteId}
-              onChange={e => setSiteId(e.target.value)}
+              onChange={e => {
+                setSiteId(e.target.value);
+                setZoneId("");
+              }}
             >
               <option value="">اختر الموقع</option>
               {sites.data?.map(s => (
                 <option key={s.id} value={s.id}>
                   {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            المنطقة — إن كانت موثقة في خريطة الموقع
+            <select
+              className="block w-full rounded border p-2"
+              value={zoneId}
+              onChange={e => setZoneId(e.target.value)}
+            >
+              <option value="">دون منطقة محددة</option>
+              {selectedZones.map(zone => (
+                <option key={zone.zoneId} value={zone.zoneId}>
+                  {zone.nameAr} · الطابق {zone.floorNo}
                 </option>
               ))}
             </select>
@@ -165,6 +203,48 @@ export default function Cameras() {
             />
           </label>
           <label>
+            المورد — إن وجد
+            <input
+              maxLength={160}
+              className="block w-full rounded border p-2"
+              value={supplierName}
+              onChange={e => setSupplierName(e.target.value)}
+            />
+          </label>
+          <label>
+            طريقة الاتصال المعلنة
+            <select
+              className="block w-full rounded border p-2"
+              value={connectionMethod}
+              onChange={e => setConnectionMethod(e.target.value as typeof connectionMethod)}
+            >
+              {protocols.map(protocol => (
+                <option key={protocol}>{protocol}</option>
+              ))}
+            </select>
+          </label>
+          <fieldset className="space-y-2 sm:col-span-2">
+            <legend className="font-medium">القدرات المعلنة — لا تعني أنها مختبرة</legend>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+              {capabilities.map(capability => (
+                <label key={capability} className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    checked={declaredCapabilities.includes(capability)}
+                    onChange={e =>
+                      setDeclaredCapabilities(current =>
+                        e.target.checked
+                          ? [...current, capability]
+                          : current.filter(item => item !== capability),
+                      )
+                    }
+                  />
+                  {capability}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label>
             القناة — إن وجدت
             <input
               type="number"
@@ -200,6 +280,18 @@ export default function Cameras() {
           <p>
             {d.deviceType} · {d.manufacturer ?? "غير مكتمل"} ·{" "}
             {d.model ?? "غير مكتمل"} · القناة: {d.channel ?? "غير مكتمل"}
+          </p>
+          <p>
+            المنطقة: {d.zoneName ?? "غير محددة"} · المورد: {d.supplierName ?? "غير مسجل"}
+          </p>
+          <p>
+            البروتوكول المعلن: {d.connectionMethod} · التحقق:{" "}
+            {d.protocolStatus === "VERIFIED" ? "متحقق" : d.protocolStatus === "FAILED" ? "فشل التحقق" : "غير متحقق"}
+            {d.protocolVerifiedAt ? ` · ${new Date(d.protocolVerifiedAt).toLocaleString("ar-SA")}` : ""}
+          </p>
+          <p>
+            القدرات: {d.capabilities.length ? d.capabilities.join("، ") : "غير مسجلة"} · المصدر:{" "}
+            {d.capabilitySource === "PROBED" ? "فحص موصل" : "إقرار فقط"}
           </p>
           <p>
             الحالة:{" "}

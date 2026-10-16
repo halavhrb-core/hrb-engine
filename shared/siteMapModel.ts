@@ -1,0 +1,138 @@
+export type MeasurementState = "MEASURED" | "ESTIMATED" | "NOT_MEASURED";
+export type VisibilityState = "VERIFIED" | "PARTIAL" | "NOT_VISIBLE";
+
+export type SiteMapInput = {
+  sites: Array<{
+    id: number;
+    code: string;
+    name: string;
+    address: string | null;
+    profile: Record<string, unknown> | null;
+  }>;
+  sessions: Array<{
+    siteId: number;
+    sessionId: string;
+    title: string;
+    status: string;
+    readinessPercent: number;
+    updatedAt: string;
+  }>;
+  zones: Array<{
+    sessionId: string;
+    zoneId: string;
+    floorNo: number;
+    nameAr: string;
+    zoneType: string;
+    areaM2: number | null;
+    estimatedAreaM2?: number | null;
+    measurementSource: string | null;
+    measurementConfirmed: boolean;
+    coveragePercent: number;
+    auditStatus: string;
+  }>;
+  accessPoints: Array<{
+    sessionId: string;
+    zoneId: string;
+    taskId: string;
+    labelAr: string;
+    status: string;
+    qualityStatus: string | null;
+  }>;
+  cameraFindings: Array<{
+    sessionId: string;
+    zoneId: string;
+    findingId: string;
+    findingType: string;
+    labelAr: string;
+    riskLevel: string;
+    confidence: number;
+  }>;
+  devices: Array<{
+    siteId: number;
+    id: string;
+    name: string;
+    deviceType: string;
+    connectionMethod: string;
+    status: string;
+  }>;
+};
+
+function measurementState(zone: SiteMapInput["zones"][number]): MeasurementState {
+  if (zone.measurementConfirmed && Number(zone.areaM2) > 0) return "MEASURED";
+  if (Number(zone.estimatedAreaM2) > 0) return "ESTIMATED";
+  return "NOT_MEASURED";
+}
+
+function visibilityState(zone: SiteMapInput["zones"][number]): VisibilityState {
+  if (zone.coveragePercent >= 100 && zone.auditStatus === "PASS") return "VERIFIED";
+  if (zone.coveragePercent > 0) return "PARTIAL";
+  return "NOT_VISIBLE";
+}
+
+export function buildLocalSiteMaps(input: SiteMapInput) {
+  return input.sites.map(site => {
+    const session = input.sessions
+      .filter(candidate => candidate.siteId === site.id)
+      .sort((a, b) => String(b.updatedAt).localeCompare(String(a.updatedAt)))[0] ?? null;
+    const sessionId = session?.sessionId;
+    const devices = input.devices.filter(device => device.siteId === site.id);
+    const zones = sessionId
+      ? input.zones.filter(zone => zone.sessionId === sessionId).map(zone => {
+          const measure = measurementState(zone);
+          return {
+            zoneId: zone.zoneId,
+            floorNo: zone.floorNo,
+            nameAr: zone.nameAr,
+            zoneType: zone.zoneType,
+            areaM2:
+              measure === "MEASURED"
+                ? zone.areaM2
+                : measure === "ESTIMATED"
+                  ? zone.estimatedAreaM2 ?? null
+                  : null,
+            measurementState: measure,
+            measurementSource: zone.measurementSource,
+            coveragePercent: zone.coveragePercent,
+            visibilityState: visibilityState(zone),
+            accessPoints: input.accessPoints
+              .filter(point => point.sessionId === sessionId && point.zoneId === zone.zoneId)
+              .map(point => ({
+                ...point,
+                evidenceState:
+                  point.status === "CAPTURED" && point.qualityStatus === "ACCEPTED"
+                    ? ("VERIFIED" as const)
+                    : ("UNVERIFIED" as const),
+              })),
+            cameraFindings: input.cameraFindings.filter(
+              finding => finding.sessionId === sessionId && finding.zoneId === zone.zoneId,
+            ),
+          };
+        })
+      : [];
+    const floors = [...new Set(zones.map(zone => zone.floorNo))]
+      .sort((a, b) => a - b)
+      .map(floorNo => ({ floorNo, zones: zones.filter(zone => zone.floorNo === floorNo) }));
+
+    return {
+      ...site,
+      session,
+      floors,
+      devices,
+      summary: {
+        zoneCount: zones.length,
+        measuredZones: zones.filter(zone => zone.measurementState === "MEASURED").length,
+        estimatedZones: zones.filter(zone => zone.measurementState === "ESTIMATED").length,
+        notMeasuredZones: zones.filter(zone => zone.measurementState === "NOT_MEASURED").length,
+        verifiedVisibleZones: zones.filter(zone => zone.visibilityState === "VERIFIED").length,
+        partialVisibleZones: zones.filter(zone => zone.visibilityState === "PARTIAL").length,
+        notVisibleZones: zones.filter(zone => zone.visibilityState === "NOT_VISIBLE").length,
+        accessPointCount: zones.reduce((sum, zone) => sum + zone.accessPoints.length, 0),
+        blindSpotCount: zones.reduce(
+          (sum, zone) => sum + zone.cameraFindings.filter(f => f.findingType === "BLIND_SPOT").length,
+          0,
+        ),
+        deviceCount: devices.length,
+      },
+    };
+  });
+}

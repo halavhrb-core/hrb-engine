@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261016-T13",
   "idempotency_key": "hrb-24-task-20261016-t13",
-  "generated_at": "2026-10-16T09:08:00.000Z",
+  "generated_at": "2026-10-16T09:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 20,
@@ -459,9 +459,10 @@
         6,
         10,
         13,
-        24
+        24,
+        14
       ],
-      "alternative_tried": "Repository storage contract and bounded same-key retry passed; live MinIO interruption/download remains blocked without the protected HRB705 path."
+      "alternative_tried": "Bounded local browser recording was tested without server access; live encrypted archive/playback and retention remain blocked behind the protected HRB705 path."
     },
     {
       "id": "HRI-002",
@@ -874,7 +875,7 @@
   ],
   "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
   "next_action": "Proceed to task 12 site-map model; return task 11 for physical known-reference comparison and live PostgreSQL save/reopen after HRI-004/HRI-009/HRI-010.",
-  "current_head": "a18ae30ae92ff6fd6481467ad6eae9dec1792a06",
+  "current_head": "31f60f0b3517352ab10ca7ccf58f920e787f2912",
   "round_history": [
     {
       "round": 2,

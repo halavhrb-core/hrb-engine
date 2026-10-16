@@ -3,12 +3,12 @@
   "task_id": "HRB-24-TASK-20261016-T12",
   "owner": "codex-hourly-orchestrator-20261016T0657+03",
   "round": 18,
-  "acquired_at": "2026-10-16T03:57:00.000Z",
-  "heartbeat_at": "2026-10-16T04:16:00.000Z",
-  "lease_expires_at": "2026-10-16T04:16:00.000Z",
-  "expected_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
-  "status": "RELEASED",
+  "acquired_at": "2026-10-16T04:20:00.000Z",
+  "heartbeat_at": "2026-10-16T04:20:00.000Z",
+  "lease_expires_at": "2026-10-16T04:40:00.000Z",
+  "expected_head": "dbf514849a496a2f6f7ed7432db76f600f8c3e86",
+  "status": "ACTIVE",
   "purpose": "Task 12 local site-map model with measured/visible/unverified provenance, entrances, camera evidence and blind spots.",
-  "last_action": "Task 12 code, tests, evidence, ledger and PR summary committed; no production deployment or customer write. Next task is 13.",
+  "last_action": "Short reacquisition to persist three distinct live-verification attempts and connector backoff.",
   "release_candidate": "291875fae45f76ed83c91c72748c8bba81aa4618"
 }

@@ -6,6 +6,7 @@ import {
   siteRecordingCapability,
   siteRecordingExtension,
   siteRecordingFilename,
+  shouldDownloadSiteRecording,
 } from "./site-live.ts";
 
 test("selects the first browser-supported recording type", () => {
@@ -43,5 +44,20 @@ test("uses the actual recorder type for a deterministic extension", () => {
   assert.equal(
     siteRecordingFilename(123456, "video/mp4;codecs=avc1"),
     "hrb-site-123456.mp4"
+  );
+});
+
+test("recorder errors remain fail-closed even if stop emits bytes", () => {
+  assert.equal(
+    shouldDownloadSiteRecording({ recorderFailed: true, bytes: 1024 }),
+    false
+  );
+  assert.equal(
+    shouldDownloadSiteRecording({ recorderFailed: false, bytes: 0 }),
+    false
+  );
+  assert.equal(
+    shouldDownloadSiteRecording({ recorderFailed: false, bytes: 1024 }),
+    true
   );
 });

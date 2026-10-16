@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261016-T12",
   "idempotency_key": "hrb-24-task-20261016-t12",
-  "generated_at": "2026-10-16T04:14:00.000Z",
+  "generated_at": "2026-10-16T04:22:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 18,
@@ -114,14 +114,14 @@
   },
   "connector_state": {
     "n8n": {
-      "status": "PROBE_ELIGIBLE_UNCHANGED",
-      "reason": "Task 11 does not depend on n8n; no workflow definition was read or executed.",
-      "attempted_this_round": false,
-      "backoff_rounds_remaining": 0,
-      "next_probe_not_before_task": 12,
+      "status": "READ_ONLY_PROBE_FAILED_INTERNAL_ERROR",
+      "reason": "One eligible read-only workflow search failed with MCP Internal error; no definition was read and nothing executed.",
+      "attempted_this_round": true,
+      "backoff_rounds_remaining": 4,
+      "next_probe_not_before_task": 17,
       "early_retry_condition": "configuration change or recovery notification"
     },
-    "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
+    "hrb705_command_channel": "BLOCKED_READ_PATHS_THIS_ROUND",
     "github": "PASS"
   },
   "resume": {
@@ -1171,6 +1171,21 @@
           "layer": "exact-head-ci",
           "command": "Inspect run 38848444838",
           "result": "BLOCKED startup_failure before jobs."
+        },
+        {
+          "layer": "public-read-connector",
+          "command": "Open /api/version and /ready",
+          "result": "BLOCKED: URL not accessible via tool."
+        },
+        {
+          "layer": "cloud-browser",
+          "command": "Navigate directly to /api/version",
+          "result": "BLOCKED: net::ERR_BLOCKED_BY_CLIENT."
+        },
+        {
+          "layer": "authorized-n8n-read-only",
+          "command": "Search HRB workflows once",
+          "result": "BLOCKED: MCP Internal error; no workflow executed."
         }
       ],
       "change": {
@@ -1188,7 +1203,8 @@
         "focused_tests": "4 passed, 0 failed",
         "exact_content_checks": "11 passed, 0 failed",
         "evidence_file": "docs/operations/evidence/HRB_TASK12_LOCAL_SITE_MAP_20261016.json",
-        "exact_head_ci": "startup_failure before jobs on run 38848444838"
+        "exact_head_ci": "startup_failure before jobs on run 38848444838",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
       },
       "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
       "dependency": "Live PostgreSQL and mobile/physical-site acceptance, exact-head CI and independent review.",

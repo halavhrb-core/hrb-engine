@@ -2,6 +2,14 @@
 import os, asyncio, signal, orjson, time
 import nats
 from nats.js.api import StreamConfig, RetentionPolicy
+from sensor_events import (
+    DLQ_SUBJECT,
+    INGRESS_SUBJECT,
+    OUTPUT_SUBJECT,
+    SensorEventError,
+    normalize_sensor_event,
+    validation_receipt,
+)
 
 NATS_URL  = os.environ.get("NATS_URL", "nats://nats:4222")
 NATS_USER = os.environ.get("NATS_USER", "hrb")
@@ -9,7 +17,7 @@ NATS_PASS = open(os.environ["NATS_PASSWORD_FILE"]).read().strip()
 
 STREAMS = [
     StreamConfig(name="HRB_AUDIT",  subjects=["hrb_audit.>"],  retention=RetentionPolicy.LIMITS, max_age=30*86400),
-    StreamConfig(name="HRB_EVENTS", subjects=["hrb_events.>"], retention=RetentionPolicy.LIMITS, max_age=7*86400),
+    StreamConfig(name="HRB_EVENTS", subjects=["hrb_events.>", "hrb_ingress.sensor.>"], retention=RetentionPolicy.LIMITS, max_age=7*86400),
     StreamConfig(name="HRB_DLQ",    subjects=["hrb_dlq.>"],    retention=RetentionPolicy.LIMITS, max_age=30*86400),
 ]
 
@@ -31,11 +39,29 @@ async def main():
             await msg.ack()
 
     async def event_router(msg):
-        # route hrb_events.* into per-subject metrics, drop noisy ones
+        # Existing normalized events are observed without republishing.
         await msg.ack()
 
+    async def sensor_ingress(msg):
+        try:
+            event = normalize_sensor_event(msg.data)
+            await js.publish(
+                OUTPUT_SUBJECT,
+                orjson.dumps(event),
+                headers={"Nats-Msg-Id": event["event_id"]},
+            )
+            await msg.ack()
+        except SensorEventError as exc:
+            # Never mirror the raw device payload into the DLQ.
+            await js.publish(DLQ_SUBJECT, orjson.dumps(validation_receipt(msg.data, exc)))
+            await msg.ack()
+        except Exception:
+            # Infrastructure errors are retryable and must not acknowledge the source.
+            await msg.nak()
+
     await js.subscribe("hrb_audit.>",  cb=audit_observer, durable="bridge_audit_obs",  manual_ack=True)
-    await js.subscribe("hrb_events.>", cb=event_router,   durable="bridge_event_rt",   manual_ack=True)
+    await js.subscribe("hrb_events.>", cb=event_router, durable="bridge_event_rt", manual_ack=True)
+    await js.subscribe(INGRESS_SUBJECT, cb=sensor_ingress, durable="bridge_sensor_v1", manual_ack=True)
 
     print(f"[nats_bridge] connected {NATS_URL}", flush=True)
     stop = asyncio.Event()

@@ -39,6 +39,7 @@ jobs:
           node --test scripts/verify-tenant-rbac-boundaries.test.mjs
           node --test scripts/verify-smart-capture-purpose.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
+          python3 -m unittest discover -s hrb/bridges/nats -p "test_*.py"
       - name: Validate every workflow definition
         run: node scripts/verify-workflow-startup.mjs
 

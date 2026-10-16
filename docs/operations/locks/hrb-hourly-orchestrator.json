@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261015-T10",
-  "owner": "codex-hourly-orchestrator-20261015T2158+03",
-  "round": 16,
-  "acquired_at": "2026-10-15T19:14:00.000Z",
-  "heartbeat_at": "2026-10-15T23:04:00.000Z",
-  "lease_expires_at": "2026-10-15T23:04:00.000Z",
-  "expected_head": "a2e8ff87e240bb7bd425c3ecd0fcc08dbe097599",
-  "status": "RELEASED",
-  "purpose": "Task 10 short-image transient retry recorded; byte-range resume, video and live storage acceptance remain queued.",
-  "last_action": "Updated PR #76, value-gate checkpoint, task evidence and orchestrator ledger; restored target-branch contents after branch mismatch; no production or customer write.",
-  "released_at": "2026-10-15T23:04:00.000Z"
+  "task_id": "HRB-24-TASK-20261016-T11",
+  "owner": "codex-hourly-orchestrator-20261016T0300+03",
+  "round": 17,
+  "acquired_at": "2026-10-16T00:02:00.000Z",
+  "heartbeat_at": "2026-10-16T00:02:00.000Z",
+  "lease_expires_at": "2026-10-16T02:02:00.000Z",
+  "expected_head": "1a8c8a27a7dc3c3ea67bc16e6c09ce973f7e9e3d",
+  "status": "ACTIVE",
+  "purpose": "Task 11 measurement provenance, calibration/reference error and trustworthy area contract.",
+  "last_action": "Acquired after confirming the previous task-10 lease was explicitly released; no production or customer write."
 }

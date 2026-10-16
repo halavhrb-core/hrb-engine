@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import {
+  SITE_LOCAL_RECORDING_MAX_SECONDS,
+  SITE_RECORDING_TIMESLICE_MS,
+  chooseSiteRecordingMime,
+  siteRecordingFilename,
+} from "@shared/site-live";
 export default function SiteLiveSession({
   id,
   publisherToken,
@@ -13,6 +19,7 @@ export default function SiteLiveSession({
     peer = useRef<RTCPeerConnection | null>(null),
     media = useRef<MediaStream | null>(null);
   const recording = useRef<MediaRecorder | null>(null),
+    recordingTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
     chunks = useRef<Blob[]>([]),
     seen = useRef(new Set<number>()),
     ice = useRef<RTCIceCandidateInit[]>([]);
@@ -57,6 +64,8 @@ export default function SiteLiveSession({
   };
   const close = () => {
     closed.current = true;
+    if (recordingTimer.current) clearTimeout(recordingTimer.current);
+    recordingTimer.current = null;
     recording.current?.state === "recording" && recording.current.stop();
     media.current?.getTracks().forEach(t => t.stop());
     media.current = null;
@@ -230,27 +239,57 @@ export default function SiteLiveSession({
     )
       return;
     chunks.current = [];
-    const r = new MediaRecorder(media.current);
+    const mimeType = chooseSiteRecordingMime(type =>
+      MediaRecorder.isTypeSupported(type)
+    );
+    let r: MediaRecorder;
+    try {
+      r = new MediaRecorder(
+        media.current,
+        mimeType ? { mimeType } : undefined
+      );
+    } catch {
+      setMessage("هذا المتصفح لا يدعم تسجيل صيغة فيديو صالحة");
+      return;
+    }
     recording.current = r;
     r.ondataavailable = e => {
       if (e.data.size) chunks.current.push(e.data);
     };
+    r.onerror = () => {
+      if (recordingTimer.current) clearTimeout(recordingTimer.current);
+      recordingTimer.current = null;
+      setSaving(false);
+      setMessage("فشل التسجيل المحلي؛ لم تُحفظ نسخة على خادم HRB");
+    };
     r.onstop = () => {
-      const blob = new Blob(chunks.current, { type: r.mimeType });
+      if (recordingTimer.current) clearTimeout(recordingTimer.current);
+      recordingTimer.current = null;
+      const actualType = r.mimeType || mimeType || "video/webm";
+      const blob = new Blob(chunks.current, { type: actualType });
+      recording.current = null;
+      setSaving(false);
+      chunks.current = [];
+      if (!blob.size) {
+        setMessage("انتهى التسجيل بلا بيانات؛ لم يُنشأ ملف");
+        return;
+      }
       const u = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = u;
-      a.download =
-        "hrb-site-" +
-        Date.now() +
-        (r.mimeType.includes("mp4") ? ".mp4" : ".webm");
+      a.download = siteRecordingFilename(Date.now(), actualType);
       a.click();
       setTimeout(() => URL.revokeObjectURL(u), 10000);
-      setSaving(false);
-      chunks.current = [];
+      setMessage(
+        "اكتمل تنزيل التسجيل محليًا؛ لا توجد نسخة أو مدة احتفاظ على خادم HRB"
+      );
     };
-    r.start(1000);
+    r.start(SITE_RECORDING_TIMESLICE_MS);
+    recordingTimer.current = setTimeout(() => {
+      if (r.state === "recording") r.stop();
+    }, SITE_LOCAL_RECORDING_MAX_SECONDS * 1000);
     setSaving(true);
+    setMessage("جارٍ التسجيل محليًا بحد أقصى 15 دقيقة");
   };
   return (
     <section className="space-y-3 rounded-xl border p-4">
@@ -301,8 +340,9 @@ export default function SiteLiveSession({
         )}
       </div>
       <p className="text-sm">
-        هذه جلسة مؤقتة. أبقِ صفحة المصدر مفتوحة. التسجيل هنا يحفظ مقطع الجلسة
-        على جهاز المشاهد؛ تسجيلات المسجل القديمة تحتاج موصل الشركة.
+        هذه جلسة مؤقتة. أبقِ صفحة المصدر مفتوحة. التسجيل هنا ينزّل مقطعًا على
+        جهاز المشاهد فقط وبحد أقصى 15 دقيقة؛ لا يخزنه HRB ولا يوفّر تشغيلًا
+        لاحقًا أو سياسة حذف له. تسجيلات المسجل القديمة تحتاج موصل الشركة.
       </p>
     </section>
   );

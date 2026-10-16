@@ -57,7 +57,8 @@ BEGIN
     ALTER TABLE tenant_devices
       ADD CONSTRAINT tenant_devices_zone_tenant_fk
       FOREIGN KEY (tenant_id, zone_id)
-      REFERENCES smart_capture_zones(tenant_id, zone_id);
+      REFERENCES smart_capture_zones(tenant_id, zone_id)
+      ON DELETE SET NULL;
   END IF;
 END $$;
 

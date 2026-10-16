@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261016-T11",
-  "idempotency_key": "hrb-24-task-20261016-t11",
-  "generated_at": "2026-10-16T00:24:00.000Z",
+  "task_id": "HRB-24-TASK-20261016-T12",
+  "idempotency_key": "hrb-24-task-20261016-t12",
+  "generated_at": "2026-10-16T04:14:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 17,
-  "selected_task": 11,
-  "selected_local_hour": 3,
-  "objective": "Reject unreferenced metric claims, require known-reference calibration for AR/LiDAR, persist measured error and preserve it across gap audits.",
-  "start_head": "1a8c8a27a7dc3c3ea67bc16e6c09ce973f7e9e3d",
+  "round": 18,
+  "selected_task": 12,
+  "selected_local_hour": 6,
+  "objective": "Expose a tenant-scoped local site map from real spatial-capture and device records without Google Maps or invented geometry.",
+  "start_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -95,13 +95,20 @@
         38827469869
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "task_12_exact_head_ci": {
+      "head": "291875fae45f76ed83c91c72748c8bba81aa4618",
+      "runs": [
+        38848444838
+      ],
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "8337a9e7aa9d77294747dbb25bca12b1df8ac354",
-    "mechanism": "Atomic GitHub contents update with owner, lease expiry and explicit release.",
-    "lease_owner": "codex-hourly-orchestrator-20261016T0300+03",
+    "acquisition_commit": "c3e390b46d3ec709677f3a66f2b75a0a505a6f17",
+    "mechanism": "Recovered expired lease only after proving the branch head contained no task-12 implementation; owner, heartbeat and release are persisted.",
+    "lease_owner": "codex-hourly-orchestrator-20261016T0657+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -136,9 +143,9 @@
       17,
       22
     ],
-    "next_task": 12,
-    "next_task_title": "خريطة الموقع",
-    "next_expected_local_hour": 4,
+    "next_task": 13,
+    "next_task_title": "جرد وربط الأجهزة",
+    "next_expected_local_hour": 7,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -163,11 +170,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 11 code now rejects unreferenced AR/LiDAR measurements and persists reference error; physical sensor comparison, live PostgreSQL save/reopen, exact-head CI and review remain blocked.",
+    "pending_reason": "Task 12 code now exposes tenant-scoped zones, access evidence, blind spots and actual registered devices; live PostgreSQL, physical-site comparison, exact-head CI and review remain blocked.",
     "current_candidate": {
-      "task": 11,
-      "sha": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
-      "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED"
+      "task": 12,
+      "sha": "291875fae45f76ed83c91c72748c8bba81aa4618",
+      "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -217,6 +224,12 @@
         "scheduled_task": 20,
         "executed_task": 11,
         "reason": "Resumed the documented task-11 pointer instead of starting the later connector-gateway slot; task 20 remains pending."
+      },
+      {
+        "round": 18,
+        "scheduled_task": 23,
+        "executed_task": 12,
+        "reason": "Recovered the expired task-12 lease and resumed the documented pointer instead of starting the later sector-value slot; task 23 remains pending."
       }
     ],
     "known_p0": 1,
@@ -313,9 +326,10 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "DIAGNOSED_PENDING_IMPLEMENTATION",
-      "resume_from": "f4a2484319457b2c2cca4af048c38efcc2f32391",
-      "finding": "LocationsDashboard currently re-exports the branch list rather than a site-map model. Camera inventory can bind a device to a site but has no zones, entrances, exits, coverage geometry or blind-spot representation."
+      "state": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
+      "resume_from": "291875fae45f76ed83c91c72748c8bba81aa4618",
+      "finding": "The mounted locations page now projects latest branch-linked spatial evidence and real registered devices, while keeping measurement and visibility provenance explicit.",
+      "evidence": "docs/operations/evidence/HRB_TASK12_LOCAL_SITE_MAP_20261016.json"
     },
     {
       "task_number": 13,
@@ -1125,6 +1139,63 @@
       "test": "Task 11 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "run 38827469869 startup_failure before jobs; HRI-009 continues."
+    }
+  ],
+  "executionRounds": [
+    {
+      "task_id": "HRB-24-TASK-20261016-T12",
+      "round": 18,
+      "scheduled_task": 23,
+      "displacement_reason": "Resumed documented task 12 after recovering its expired lease; task 23 remains pending.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
+      "reason": "The mounted locations route exposed branch CRUD only, despite existing tenant-scoped spatial and device evidence.",
+      "hypothesis": "A read-only latest-session projection can expose operational site structure without inventing geometry or requiring Google Maps.",
+      "attempts": [
+        {
+          "layer": "mounted-ui-trace",
+          "command": "Trace /locations mount",
+          "result": "Confirmed Branches re-export and no site-map model."
+        },
+        {
+          "layer": "server-data-contract",
+          "command": "Inspect branch-linked capture/session/spatial/device records",
+          "result": "Confirmed required data exists behind tenant-scoped procedures and predicates."
+        },
+        {
+          "layer": "implementation-and-test",
+          "command": "Implement site map model/query/UI; run focused tests",
+          "result": "PASS 4/4 model tests and 11/11 exact-content checks."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38848444838",
+          "result": "BLOCKED startup_failure before jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/siteMapModel.ts",
+          "shared/siteMapModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "client/src/pages/locations/LocationsDashboard.tsx"
+        ],
+        "summary": "Tenant-scoped local schematic by floor and zone with measured/estimated/not-measured, visibility, access, blind spots and real device inventory."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "291875fae45f76ed83c91c72748c8bba81aa4618",
+        "focused_tests": "4 passed, 0 failed",
+        "exact_content_checks": "11 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_LOCAL_SITE_MAP_20261016.json",
+        "exact_head_ci": "startup_failure before jobs on run 38848444838"
+      },
+      "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
+      "dependency": "Live PostgreSQL and mobile/physical-site acceptance, exact-head CI and independent review.",
+      "next_action": "Proceed to task 13; return task 12 live/device acceptance to the queue tail.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-16T04:14:00.000Z"
     }
   ]
 }

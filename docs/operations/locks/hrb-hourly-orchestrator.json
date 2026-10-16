@@ -1,14 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261016-T14",
-  "owner": "codex-hourly-orchestrator-20261016T0859+03",
-  "round": 20,
-  "acquired_at": "2026-10-16T05:59:00.000Z",
-  "heartbeat_at": "2026-10-16T09:13:00.000Z",
-  "lease_expires_at": "2026-10-16T09:13:00.000Z",
-  "expected_head": "831b46ca5008b19205c662f5a0a866c0a6ae97b7",
-  "status": "RELEASED",
-  "purpose": "Task 14 assess and harden existing mobile live streaming, recording, playback, retention and authorization without claiming physical camera acceptance.",
-  "last_action": "Task-14 final candidate and human-intervention dependency persisted; 5/5 tests passed, Actions startup failed before jobs, no production/customer write; lock RELEASED and next_task=15.",
-  "next_task": 15
+  "task_id": "HRB-24-TASK-20261016-T15",
+  "owner": "codex-hourly-orchestrator-20261016T1304+03",
+  "round": 21,
+  "acquired_at": "2026-10-16T10:05:00.000Z",
+  "heartbeat_at": "2026-10-16T10:05:00.000Z",
+  "lease_expires_at": "2026-10-16T12:05:00.000Z",
+  "expected_head": "cbb38b04ee34e641a8efeaa497877e437f8c9de4",
+  "status": "ACTIVE",
+  "purpose": "Task 15 inspect and harden tenant-scoped sensor event ingestion using existing NATS without claiming a physical-device event.",
+  "last_action": "Acquired after reading RELEASED task-14 lock and exact PR head; scheduled task 6 displaced by durable next_task=15; no production/customer write."
 }

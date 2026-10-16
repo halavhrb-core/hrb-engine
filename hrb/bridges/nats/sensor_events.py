@@ -9,7 +9,7 @@ from typing import Any
 from uuid import UUID
 
 SCHEMA_VERSION = "1"
-INGRESS_SUBJECT = "hrb_ingress.sensor.v1"
+INGRESS_SUBJECT = "hrb_ingress.sensor.v1.*.*"
 OUTPUT_SUBJECT = "hrb_events.sensor.v1"
 DLQ_SUBJECT = "hrb_dlq.sensor.validation"
 MAX_FUTURE_SKEW_SECONDS = 300
@@ -84,7 +84,20 @@ def raw_payload_digest(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
-def normalize_sensor_event(payload: bytes, *, now: datetime | None = None) -> dict[str, Any]:
+def sensor_subject_scope(subject: str) -> tuple[str, str]:
+    parts = subject.split(".")
+    if len(parts) != 5 or parts[:3] != ["hrb_ingress", "sensor", "v1"]:
+        raise SensorEventError("INVALID_INGRESS_SUBJECT")
+    return _uuid(parts[3], "subject_tenant_id"), _uuid(parts[4], "subject_device_id")
+
+
+def normalize_sensor_event(
+    payload: bytes,
+    *,
+    now: datetime | None = None,
+    expected_tenant_id: str | None = None,
+    expected_device_id: str | None = None,
+) -> dict[str, Any]:
     try:
         event = json.loads(payload)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
@@ -134,11 +147,18 @@ def normalize_sensor_event(payload: bytes, *, now: datetime | None = None) -> di
     if (occurred_at - received_at).total_seconds() > MAX_FUTURE_SKEW_SECONDS:
         raise SensorEventError("OCCURRED_AT_TOO_FAR_IN_FUTURE")
 
+    tenant_id = _uuid(event["tenant_id"], "tenant_id")
+    device_id = _uuid(event["device_id"], "device_id")
+    if expected_tenant_id is not None and tenant_id != _uuid(expected_tenant_id, "expected_tenant_id"):
+        raise SensorEventError("TENANT_SUBJECT_MISMATCH")
+    if expected_device_id is not None and device_id != _uuid(expected_device_id, "expected_device_id"):
+        raise SensorEventError("DEVICE_SUBJECT_MISMATCH")
+
     normalized: dict[str, Any] = {
         "schema_version": SCHEMA_VERSION,
         "event_id": _uuid(event["event_id"], "event_id"),
-        "tenant_id": _uuid(event["tenant_id"], "tenant_id"),
-        "device_id": _uuid(event["device_id"], "device_id"),
+        "tenant_id": tenant_id,
+        "device_id": device_id,
         "site_id": site_id,
         "event_type": event_type,
         "occurred_at": _iso_z(occurred_at),

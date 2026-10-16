@@ -8,6 +8,7 @@ from sensor_events import (
     OUTPUT_SUBJECT,
     SensorEventError,
     normalize_sensor_event,
+    sensor_subject_scope,
     validation_receipt,
 )
 
@@ -44,7 +45,12 @@ async def main():
 
     async def sensor_ingress(msg):
         try:
-            event = normalize_sensor_event(msg.data)
+            tenant_id, device_id = sensor_subject_scope(msg.subject)
+            event = normalize_sensor_event(
+                msg.data,
+                expected_tenant_id=tenant_id,
+                expected_device_id=device_id,
+            )
             await js.publish(
                 OUTPUT_SUBJECT,
                 orjson.dumps(event),

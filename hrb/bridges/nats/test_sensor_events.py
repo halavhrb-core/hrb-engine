@@ -2,7 +2,12 @@ import json
 import unittest
 from datetime import datetime, timezone
 
-from sensor_events import SensorEventError, normalize_sensor_event, validation_receipt
+from sensor_events import (
+    SensorEventError,
+    normalize_sensor_event,
+    sensor_subject_scope,
+    validation_receipt,
+)
 
 NOW = datetime(2026, 10, 16, 10, 0, tzinfo=timezone.utc)
 
@@ -58,6 +63,32 @@ class SensorEventContractTest(unittest.TestCase):
         for field in ("tenant_id", "device_id"):
             with self.subTest(field=field), self.assertRaises(SensorEventError):
                 normalize_sensor_event(event(**{field: "not-a-uuid"}), now=NOW)
+
+    def test_binds_payload_tenant_and_device_to_ingress_subject(self):
+        subject = (
+            "hrb_ingress.sensor.v1."
+            "22222222-2222-4222-8222-222222222222."
+            "33333333-3333-4333-8333-333333333333"
+        )
+        tenant_id, device_id = sensor_subject_scope(subject)
+        result = normalize_sensor_event(
+            event(),
+            now=NOW,
+            expected_tenant_id=tenant_id,
+            expected_device_id=device_id,
+        )
+        self.assertEqual(result["tenant_id"], tenant_id)
+        with self.assertRaisesRegex(SensorEventError, "TENANT_SUBJECT_MISMATCH"):
+            normalize_sensor_event(
+                event(tenant_id="aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"),
+                now=NOW,
+                expected_tenant_id=tenant_id,
+                expected_device_id=device_id,
+            )
+
+    def test_rejects_unscoped_ingress_subject(self):
+        with self.assertRaisesRegex(SensorEventError, "INVALID_INGRESS_SUBJECT"):
+            sensor_subject_scope("hrb_ingress.sensor.v1")
 
     def test_dlq_receipt_does_not_echo_raw_payload(self):
         raw = b'{"secret":"must-not-leak"}'

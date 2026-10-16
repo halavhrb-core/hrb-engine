@@ -2,12 +2,12 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261016-T13",
   "idempotency_key": "hrb-24-task-20261016-t13",
-  "generated_at": "2026-10-16T05:50:00.000Z",
+  "generated_at": "2026-10-16T08:56:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 19,
-  "selected_task": 13,
-  "selected_local_hour": 7,
+  "round": 20,
+  "selected_task": 14,
+  "selected_local_hour": 8,
   "objective": "Bind tenant devices to an authorized site and optional captured zone while separating declared protocol/capability metadata from verified probe evidence.",
   "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
   "live_observation": {
@@ -148,12 +148,13 @@
       11,
       12,
       13,
+      14,
       17,
       22
     ],
-    "next_task": 14,
-    "next_task_title": "البث والتسجيل",
-    "next_expected_local_hour": 8,
+    "next_task": 15,
+    "next_task_title": "الحساسات والأحداث",
+    "next_expected_local_hour": 22,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -178,11 +179,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 13 candidate adds tenant/site/zone inventory plus truthful protocol status; live migration, Tenant A/B database acceptance, physical device probe, exact-head CI and review remain blocked.",
+    "pending_reason": "Task 14 now bounds and truthfully labels local browser downloads; real iPhone/TURN regression, server archive/playback/retention, exact-head CI and review remain blocked.",
     "current_candidate": {
-      "task": 13,
-      "sha": "02a22126d83c381a5142795a7b039833301855f2",
-      "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
+      "task": 14,
+      "sha": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -244,6 +245,12 @@
         "scheduled_task": 24,
         "executed_task": 13,
         "reason": "Resumed the durable task-13 pointer instead of aggregating/releasing before tasks 13-23 were processed."
+      },
+      {
+        "round": 20,
+        "scheduled_task": 1,
+        "executed_task": 14,
+        "reason": "Resumed the durable task-14 pointer; task 1 already had an accepted durable record."
       }
     ],
     "known_p0": 1,
@@ -358,8 +365,10 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "resume_from": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
+      "finding": "Existing WebRTC remains tenant/user scoped; viewer recording is now bounded to 15 minutes and explicitly local-only with no HRB server archive, playback or retention enforcement.",
+      "evidence": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json"
     },
     {
       "task_number": 15,
@@ -504,7 +513,7 @@
         16,
         23
       ],
-      "alternative_tried": "Repository retry logic and isolated network-failure tests passed; no physical iPhone upload was claimed."
+      "alternative_tried": "Bounded local-browser recording contract and deterministic policy tests passed; no physical iPhone/camera or server archive acceptance was claimed."
     },
     {
       "id": "HRI-005",
@@ -581,9 +590,10 @@
         9,
         10,
         13,
-        24
+        24,
+        14
       ],
-      "alternative_tried": "Task 10 isolated Node harness passed 2/2 covering four behaviors; exact-head run 38790898931 ended startup_failure before jobs."
+      "alternative_tried": "Task 14 deterministic Node tests passed 4/4; exact-code-head run 38858996165 ended startup_failure before jobs."
     },
     {
       "id": "HRI-010",
@@ -600,9 +610,10 @@
         9,
         10,
         13,
-        24
+        24,
+        14
       ],
-      "alternative_tried": "PR #76 contains same-key transient retry plus four repository tests and remains unapproved."
+      "alternative_tried": "PR #76 contains the bounded local recording policy and tests; implementing automation did not self-approve."
     }
   ],
   "test_results": [
@@ -844,11 +855,26 @@
       "test": "Task 10 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "run 38790898931 startup_failure before jobs; HRI-009 continues."
+    },
+    {
+      "test": "Task 14 local recording policy",
+      "result": "PASS",
+      "value": "4/4 deterministic Node tests; max 900 seconds, supported MIME choice, disabled mode and deterministic file extension."
+    },
+    {
+      "test": "Task 14 server recording/playback/retention",
+      "result": "BLOCKED_NOT_IMPLEMENTED",
+      "value": "Capability explicitly reports serverStored=false, serverPlayback=false and retentionEnforcedByHrb=false; no false archive claim."
+    },
+    {
+      "test": "Task 14 physical camera/iPhone and exact-head CI",
+      "result": "BLOCKED",
+      "value": "No authorized physical source; Actions run 38858996165 startup_failure before jobs."
     }
   ],
-  "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
+  "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
   "next_action": "Proceed to task 12 site-map model; return task 11 for physical known-reference comparison and live PostgreSQL save/reopen after HRI-004/HRI-009/HRI-010.",
-  "current_head": "8386717af3db76295109997c26ea2e8b94e04419",
+  "current_head": "70cbe7da30a6f0b9b68d5a594b06c155ffebabef",
   "round_history": [
     {
       "round": 2,
@@ -1042,6 +1068,23 @@
       ],
       "dependency": "HRI-004 physical supported depth device; HRI-009 exact-head CI; HRI-010 independent review; live PostgreSQL save/reopen.",
       "next_action": "Resume task 12; return task 11 for physical and live persistence acceptance."
+    },
+    {
+      "round": 20,
+      "task": 14,
+      "scheduled_task": 1,
+      "started_from": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
+      "code_candidate": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
+      "evidence_commit": "89f526ade7083220bfeafd961b603e5b5988695a",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json",
+      "attempts": [
+        "Inspected mounted WebRTC, session TURN, migration, browser test and historical evidence; confirmed local-only MediaRecorder download.",
+        "Evaluated go2rtc/Frigate/server archive and rejected installation without a resource budget, admitted storage and authorized physical source.",
+        "Added shared truthful capability, 15-minute stop, MIME negotiation, error/zero-byte handling and passed 4/4 deterministic tests."
+      ],
+      "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task 2 restore, task 3 resources and task 10 durable upload.",
+      "next_action": "Proceed to task 15; return task 14 for physical and server-archive acceptance after dependencies recover."
     }
   ],
   "content_workstream": {
@@ -1317,6 +1360,61 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-16T05:30:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T14",
+      "round": 20,
+      "scheduled_task": 1,
+      "displacement_reason": "Resumed durable task 14; task 1 was not replayed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
+      "reason": "Local browser recording lacked a duration cap and a machine-readable distinction from server storage/playback/retention.",
+      "hypothesis": "Bound the existing local recorder and expose truthful capabilities without installing a media stack that cannot be accepted.",
+      "attempts": [
+        {
+          "layer": "mounted-flow",
+          "command": "Inspect router, migration, client, shared capabilities, browser test and TURN note",
+          "result": "Local-only download; tenant/user signaling and session TURN already exist."
+        },
+        {
+          "layer": "media-stack",
+          "command": "Evaluate go2rtc/Frigate/server archive prerequisites",
+          "result": "Deferred: no resource budget, admitted storage or authorized physical source."
+        },
+        {
+          "layer": "code-test",
+          "command": "Add policy, timer, MIME/error handling and run node --test",
+          "result": "PASS 4/4; syntax PASS."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38858996165",
+          "result": "BLOCKED startup_failure before jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/site-live.ts",
+          "shared/site-live.test.ts",
+          "server/routers/siteLive.ts",
+          "client/src/components/SiteLiveSession.tsx"
+        ],
+        "summary": "Bounded local recording with truthful no-server-archive semantics."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
+        "focused_tests": "4 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json",
+        "exact_head_ci": "startup_failure before jobs on run 38858996165",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "dependency": "Task 2, task 3, task 10, HRI-001/HRI-004/HRI-009/HRI-010.",
+      "next_action": "Proceed to task 15; return task 14 for real-device and server-archive acceptance.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-16T08:56:00.000Z"
     }
   ]
 }

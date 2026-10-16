@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261016T0859+03",
   "round": 20,
   "acquired_at": "2026-10-16T05:59:00.000Z",
-  "heartbeat_at": "2026-10-16T05:59:00.000Z",
-  "lease_expires_at": "2026-10-16T07:59:00.000Z",
-  "expected_head": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-16T08:54:00.000Z",
+  "lease_expires_at": "2026-10-16T08:54:00.000Z",
+  "expected_head": "b225b45b733638b9e3c2fe0b7bc40cbc81062e63",
+  "status": "RELEASED",
   "purpose": "Task 14 assess and harden existing mobile live streaming, recording, playback, retention and authorization without claiming physical camera acceptance.",
-  "last_action": "Acquired after reading released task-13 lock and exact PR head; no production or customer write."
+  "last_action": "Recorded bounded local recording policy and evidence; 4/4 tests passed, Actions startup failed before jobs, no production/customer write; durable next task is 15.",
+  "next_task": 15
 }

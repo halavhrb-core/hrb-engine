@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261016-T12",
-  "idempotency_key": "hrb-24-task-20261016-t12",
-  "generated_at": "2026-10-16T04:22:00.000Z",
+  "task_id": "HRB-24-TASK-20261016-T13",
+  "idempotency_key": "hrb-24-task-20261016-t13",
+  "generated_at": "2026-10-16T05:30:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 18,
-  "selected_task": 12,
-  "selected_local_hour": 6,
-  "objective": "Expose a tenant-scoped local site map from real spatial-capture and device records without Google Maps or invented geometry.",
-  "start_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
+  "round": 19,
+  "selected_task": 13,
+  "selected_local_hour": 7,
+  "objective": "Bind tenant devices to an authorized site and optional captured zone while separating declared protocol/capability metadata from verified probe evidence.",
+  "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -102,22 +102,29 @@
         38848444838
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "task_13_exact_head_ci": {
+      "head": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "runs": [
+        38853579272
+      ],
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "c3e390b46d3ec709677f3a66f2b75a0a505a6f17",
-    "mechanism": "Recovered expired lease only after proving the branch head contained no task-12 implementation; owner, heartbeat and release are persisted.",
-    "lease_owner": "codex-hourly-orchestrator-20261016T0657+03",
+    "acquisition_commit": "c9f7a676e37aa23c7124e8b66062226b9d77f6ea",
+    "mechanism": "Acquired only after reading the released task-12 lock and exact PR head; writes stayed on PR #76.",
+    "lease_owner": "codex-hourly-orchestrator-20261016T0757+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
       "status": "READ_ONLY_PROBE_FAILED_INTERNAL_ERROR",
-      "reason": "One eligible read-only workflow search failed with MCP Internal error; no definition was read and nothing executed.",
-      "attempted_this_round": true,
-      "backoff_rounds_remaining": 4,
+      "reason": "Backoff honored after task-12 read-only connector failure; no connector call and no workflow execution this round.",
+      "attempted_this_round": false,
+      "backoff_rounds_remaining": 3,
       "next_probe_not_before_task": 17,
       "early_retry_condition": "configuration change or recovery notification"
     },
@@ -140,12 +147,13 @@
       10,
       11,
       12,
+      13,
       17,
       22
     ],
-    "next_task": 13,
-    "next_task_title": "جرد وربط الأجهزة",
-    "next_expected_local_hour": 7,
+    "next_task": 14,
+    "next_task_title": "البث والتسجيل",
+    "next_expected_local_hour": 8,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -170,11 +178,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 12 code now exposes tenant-scoped zones, access evidence, blind spots and actual registered devices; live PostgreSQL, physical-site comparison, exact-head CI and review remain blocked.",
+    "pending_reason": "Task 13 candidate adds tenant/site/zone inventory plus truthful protocol status; live migration, Tenant A/B database acceptance, physical device probe, exact-head CI and review remain blocked.",
     "current_candidate": {
-      "task": 12,
-      "sha": "291875fae45f76ed83c91c72748c8bba81aa4618",
-      "status": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED"
+      "task": 13,
+      "sha": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -230,6 +238,12 @@
         "scheduled_task": 23,
         "executed_task": 12,
         "reason": "Recovered the expired task-12 lease and resumed the documented pointer instead of starting the later sector-value slot; task 23 remains pending."
+      },
+      {
+        "round": 19,
+        "scheduled_task": 24,
+        "executed_task": 13,
+        "reason": "Resumed the durable task-13 pointer instead of aggregating/releasing before tasks 13-23 were processed."
       }
     ],
     "known_p0": 1,
@@ -335,8 +349,10 @@
       "task_number": 13,
       "local_hour": 20,
       "title": "جرد وربط الأجهزة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "resume_from": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "finding": "Device records now bind to tenant/site and optional zone, preserve supplier/capability declarations, and remain protocol-unverified until a timestamped trusted probe.",
+      "evidence": "docs/operations/evidence/HRB_TASK13_DEVICE_INVENTORY_20261016.json"
     },
     {
       "task_number": 14,
@@ -433,6 +449,7 @@
         4,
         6,
         10,
+        13,
         24
       ],
       "alternative_tried": "Repository storage contract and bounded same-key retry passed; live MinIO interruption/download remains blocked without the protected HRB705 path."
@@ -563,6 +580,7 @@
         6,
         9,
         10,
+        13,
         24
       ],
       "alternative_tried": "Task 10 isolated Node harness passed 2/2 covering four behaviors; exact-head run 38790898931 ended startup_failure before jobs."
@@ -581,6 +599,7 @@
         6,
         9,
         10,
+        13,
         24
       ],
       "alternative_tried": "PR #76 contains same-key transient retry plus four repository tests and remains unapproved."
@@ -1121,24 +1140,29 @@
   },
   "evidence": [
     {
-      "test": "Task 11 deterministic measurement accuracy",
+      "test": "Task 13 deterministic protocol truth model",
       "result": "PASS",
-      "value": "6/6 isolated numeric cases: exact reference, 2% accepted, 6% rejected, square metres, invalid reference and invalid dimension."
+      "value": "3/3 Node tests: capability dedupe, declared protocol fail-closed, timestamped trusted probe semantics."
     },
     {
-      "test": "Task 11 exact GitHub-content contract",
+      "test": "Task 13 exact GitHub-content contract",
       "result": "PASS",
-      "value": "10/10 checks cover source allowlist, error formula, persistence, audit preservation and reference UI."
+      "value": "15/15 checks: tenant/site/zone DB boundary, protocol timestamp invariant, no endpoint persistence, strict API and truthful UI."
     },
     {
-      "test": "Task 11 physical AR/LiDAR and live save/reopen",
+      "test": "Task 13 PostgreSQL migration and Tenant A/B suite",
       "result": "BLOCKED",
-      "value": "No authorized physical depth device or verified HRB705/PostgreSQL channel; HRI-004 continues."
+      "value": "DB test added, but exact-head Actions failed before jobs and no authorized disposable/live PostgreSQL command path was available."
     },
     {
-      "test": "Task 11 exact-head GitHub Actions",
+      "test": "Task 13 physical ONVIF/RTSP acceptance",
       "result": "BLOCKED",
-      "value": "run 38827469869 startup_failure before jobs; HRI-009 continues."
+      "value": "No authorized reachable camera/DVR/sensor session; no protocol or device capability was claimed verified."
+    },
+    {
+      "test": "Task 13 exact-head GitHub Actions",
+      "result": "BLOCKED",
+      "value": "run 38853579272 startup_failure before jobs; HRI-009 continues."
     }
   ],
   "executionRounds": [
@@ -1212,6 +1236,69 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-16T04:14:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T13",
+      "round": 19,
+      "scheduled_task": 24,
+      "displacement_reason": "Resumed durable task 13; task 24 remains pending until preceding outcome gates are processed.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "178066fc305e31555fd8d754e1fc5b66e19a24df",
+      "reason": "Device inventory lacked zone/supplier/capability evidence and did not distinguish a declared ONVIF/RTSP method from a verified connection.",
+      "hypothesis": "A fail-closed schema plus API/DB same-site validation can close the inventory boundary without exposing device endpoints.",
+      "attempts": [
+        {
+          "layer": "schema-inventory",
+          "command": "Read migrations 0061/0063/0064/0069 and mounted device router/UI",
+          "result": "Confirmed the missing zone/protocol evidence boundary."
+        },
+        {
+          "layer": "database",
+          "command": "Add migration 0072 with tenant-zone FK and tenant+site trigger",
+          "result": "PASS exact-content checks; not applied to production."
+        },
+        {
+          "layer": "api-ui",
+          "command": "Add strict zone/supplier/capability contract and truth labels",
+          "result": "PASS; all registrations start protocol_status=UNVERIFIED."
+        },
+        {
+          "layer": "focused-tests",
+          "command": "node --test shared/deviceInventoryModel.test.ts plus exact-content contract",
+          "result": "PASS 3/3 and 15/15."
+        },
+        {
+          "layer": "exact-head-ci",
+          "command": "Inspect run 38853579272",
+          "result": "BLOCKED startup_failure before jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "drizzle/0072_device_zone_inventory.sql",
+          "shared/deviceInventoryModel.ts",
+          "shared/deviceInventoryModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "server/routers/site-operations.db.test.ts",
+          "client/src/pages/monitoring/Cameras.tsx"
+        ],
+        "summary": "Tenant/site/zone device inventory with supplier/capability declarations, fail-closed protocol status and no persisted public device endpoint."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+        "focused_tests": "3 passed, 0 failed",
+        "exact_content_checks": "15 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_DEVICE_INVENTORY_20261016.json",
+        "exact_head_ci": "startup_failure before jobs on run 38853579272",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "dependency": "Task 2 restore gate; HRI-001/HRI-004/HRI-009/HRI-010; task 14 for live streaming.",
+      "next_action": "Proceed to task 14; return task 13 for DB and physical protocol acceptance after the listed gates recover.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-16T05:30:00.000Z"
     }
   ]
 }

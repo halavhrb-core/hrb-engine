@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261016-T13",
   "idempotency_key": "hrb-24-task-20261016-t13",
-  "generated_at": "2026-10-16T05:30:00.000Z",
+  "generated_at": "2026-10-16T05:50:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 19,
@@ -104,17 +104,17 @@
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
     },
     "task_13_exact_head_ci": {
-      "head": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "head": "02a22126d83c381a5142795a7b039833301855f2",
       "runs": [
-        38853579272
+        38853990841
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "c9f7a676e37aa23c7124e8b66062226b9d77f6ea",
-    "mechanism": "Acquired only after reading the released task-12 lock and exact PR head; writes stayed on PR #76.",
+    "acquisition_commit": "9de7299de58bd20f1b0d745f8fd702cf364a25de",
+    "mechanism": "Original lease was released, then the same task lease was reopened after final review found 0072 absent from safe-deploy/schema gates; repair remained isolated on PR #76.",
     "lease_owner": "codex-hourly-orchestrator-20261016T0757+03",
     "heartbeat_required": true,
     "release_required": true
@@ -181,7 +181,7 @@
     "pending_reason": "Task 13 candidate adds tenant/site/zone inventory plus truthful protocol status; live migration, Tenant A/B database acceptance, physical device probe, exact-head CI and review remain blocked.",
     "current_candidate": {
       "task": 13,
-      "sha": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "sha": "02a22126d83c381a5142795a7b039833301855f2",
       "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
     },
     "displaced_rounds": [
@@ -350,7 +350,7 @@
       "local_hour": 20,
       "title": "جرد وربط الأجهزة",
       "state": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
-      "resume_from": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "resume_from": "02a22126d83c381a5142795a7b039833301855f2",
       "finding": "Device records now bind to tenant/site and optional zone, preserve supplier/capability declarations, and remain protocol-unverified until a timestamped trusted probe.",
       "evidence": "docs/operations/evidence/HRB_TASK13_DEVICE_INVENTORY_20261016.json"
     },
@@ -1147,7 +1147,12 @@
     {
       "test": "Task 13 exact GitHub-content contract",
       "result": "PASS",
-      "value": "15/15 checks: tenant/site/zone DB boundary, protocol timestamp invariant, no endpoint persistence, strict API and truthful UI."
+      "value": "20/20 checks: tenant/site/zone DB boundary, protocol truth, no endpoint persistence, strict API/UI, safe deploy inclusion and schema gates."
+    },
+    {
+      "test": "Task 13 deploy/schema shell syntax",
+      "result": "PASS",
+      "value": "bash -n passed for deploy-canonical-safe.sh and assert-latest-canonical-schema.sh after advancing the migration gate through 0072."
     },
     {
       "test": "Task 13 PostgreSQL migration and Tenant A/B suite",
@@ -1162,7 +1167,7 @@
     {
       "test": "Task 13 exact-head GitHub Actions",
       "result": "BLOCKED",
-      "value": "run 38853579272 startup_failure before jobs; HRI-009 continues."
+      "value": "run 38853990841 startup_failure before jobs; HRI-009 continues."
     }
   ],
   "executionRounds": [
@@ -1268,9 +1273,19 @@
           "result": "PASS 3/3 and 15/15."
         },
         {
+          "layer": "release-gate-review",
+          "command": "Inspect safe deploy migration list and latest schema assertions",
+          "result": "Found 0072 missing; reopened same task lease and added deploy/schema gates."
+        },
+        {
+          "layer": "shell-contract",
+          "command": "bash -n deploy-canonical-safe.sh assert-latest-canonical-schema.sh",
+          "result": "PASS 2/2."
+        },
+        {
           "layer": "exact-head-ci",
           "command": "Inspect run 38853579272",
-          "result": "BLOCKED startup_failure before jobs."
+          "result": "BLOCKED startup_failure before jobs on run 38853990841."
         }
       ],
       "change": {
@@ -1280,18 +1295,21 @@
           "shared/deviceInventoryModel.test.ts",
           "server/routers/siteOperations.ts",
           "server/routers/site-operations.db.test.ts",
-          "client/src/pages/monitoring/Cameras.tsx"
+          "client/src/pages/monitoring/Cameras.tsx",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/assert-latest-canonical-schema.sh"
         ],
-        "summary": "Tenant/site/zone device inventory with supplier/capability declarations, fail-closed protocol status and no persisted public device endpoint."
+        "summary": "Tenant/site/zone device inventory plus safe-deploy inclusion and latest-schema assertions through 0072; no persisted public device endpoint."
       },
       "evidence": {
         "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-        "code_candidate": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+        "code_candidate": "02a22126d83c381a5142795a7b039833301855f2",
         "focused_tests": "3 passed, 0 failed",
-        "exact_content_checks": "15 passed, 0 failed",
+        "exact_content_checks": "20 passed, 0 failed",
         "evidence_file": "docs/operations/evidence/HRB_TASK13_DEVICE_INVENTORY_20261016.json",
-        "exact_head_ci": "startup_failure before jobs on run 38853579272",
-        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+        "exact_head_ci": "startup_failure before jobs on run 38853990841",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)",
+        "shell_syntax": "2 passed, 0 failed"
       },
       "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
       "dependency": "Task 2 restore gate; HRI-001/HRI-004/HRI-009/HRI-010; task 14 for live streaming.",

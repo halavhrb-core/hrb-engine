@@ -4,10 +4,10 @@
   "owner": "codex-hourly-orchestrator-20261016T0757+03",
   "round": 19,
   "acquired_at": "2026-10-16T04:57:00.000Z",
-  "heartbeat_at": "2026-10-16T04:57:00.000Z",
-  "lease_expires_at": "2026-10-16T06:57:00.000Z",
-  "expected_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-16T05:36:00.000Z",
+  "lease_expires_at": "2026-10-16T05:36:00.000Z",
+  "expected_head": "636548cadd15d8dc7631e43bccebe7196c6eb56a",
+  "status": "RELEASED",
   "purpose": "Task 13 tenant/site/zone device inventory and protocol capability truthfulness without exposing device ports.",
-  "last_action": "Acquired after confirming task-12 release and exact PR head; no production or customer write."
+  "last_action": "Task 13 candidate, tests, evidence, ledger and next_task=14 persisted; no production/customer/device write."
 }

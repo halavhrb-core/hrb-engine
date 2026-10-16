@@ -163,6 +163,58 @@ suite("site operations persistence and tenant isolation", () => {
     );
     expect(row.rows[0].branch_id).toBe(site.id);
   });
+  it("binds a device to a same-tenant site zone and keeps declared protocols unverified", async () => {
+    const site = (await a.listSites())[0];
+    const session = await db.execute(
+      sql`SELECT session_id FROM smart_capture_sessions WHERE tenant_id=${A} AND branch_id=${site.id} ORDER BY created_at DESC LIMIT 1`
+    );
+    const zoneId = randomUUID();
+    await db.execute(sql`INSERT INTO smart_capture_zones(
+      zone_id,tenant_id,session_id,floor_no,zone_type,name_ar
+    ) VALUES(${zoneId},${A},${session.rows[0].session_id},0,'PRODUCTION','منطقة اختبار')`);
+
+    const device = await a.registerDevice({
+      siteId: site.id,
+      zoneId,
+      name: "IP camera",
+      deviceType: "IP_CAMERA",
+      supplierName: "Test supplier",
+      capabilities: ["LIVE_VIDEO", "MOTION", "LIVE_VIDEO"],
+      connectionMethod: "ONVIF",
+    });
+    expect(device.protocolStatus).toBe("UNVERIFIED");
+    const listed = (await a.listDevices({ siteId: site.id }))[0];
+    expect(listed.zoneId).toBe(zoneId);
+    expect(listed.zoneName).toBe("منطقة اختبار");
+    expect(listed.supplierName).toBe("Test supplier");
+    expect(listed.capabilities).toEqual(["LIVE_VIDEO", "MOTION"]);
+    expect(listed.capabilitySource).toBe("DECLARED");
+    expect(listed.protocolStatus).toBe("UNVERIFIED");
+    expect(listed.protocolVerifiedAt).toBeNull();
+
+    const otherSite = await a.saveSite({
+      code: "OTHER-SITE",
+      name: "Other site",
+      profile: { type: "branch" },
+    });
+    await expect(
+      a.registerDevice({
+        siteId: otherSite.id,
+        zoneId,
+        name: "Wrong zone",
+        deviceType: "IP_CAMERA",
+        capabilities: [],
+        connectionMethod: "RTSP",
+      })
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+    await expect(
+      db.execute(sql`INSERT INTO tenant_devices(
+        id,tenant_id,branch_id,zone_id,name,device_type,created_by
+      ) VALUES(${randomUUID()},${A},${otherSite.id},${zoneId},'Bad zone','IP_CAMERA',${userIds.get(A)!})`)
+    ).rejects.toThrow();
+    await a.archiveDevice({ id: device.id });
+  });
+
   it("validates input, denies anonymous and read-only writes, rejects credential payloads", async () => {
     const { siteOperationsRouter } = await import("./siteOperations");
     await expect(
@@ -213,8 +265,8 @@ suite("site operations persistence and tenant isolation", () => {
     const audit = await db.execute(
       sql`SELECT count(*)::int count FROM business_onboarding_audit_log WHERE tenant_id=${A} AND action IN ('SITE_CREATED','SITE_UPDATED','DEVICE_REGISTERED','DEVICE_ARCHIVED')`
     );
-    expect(audit.rows[0].count).toBe(4);
-    expect((await a.timeline()).length).toBe(4);
+    expect(audit.rows[0].count).toBe(7);
+    expect((await a.timeline()).length).toBe(7);
     expect(await b.timeline()).toEqual([]);
   });
   it("connects site, warehouse, stock movement, employee and operations overview", async () => {

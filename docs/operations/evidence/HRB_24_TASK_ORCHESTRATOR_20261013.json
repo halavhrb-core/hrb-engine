@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261016-T13",
   "idempotency_key": "hrb-24-task-20261016-t13",
-  "generated_at": "2026-10-16T08:56:00.000Z",
+  "generated_at": "2026-10-16T09:08:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 20,
@@ -182,8 +182,8 @@
     "pending_reason": "Task 14 now bounds and truthfully labels local browser downloads; real iPhone/TURN regression, server archive/playback/retention, exact-head CI and review remain blocked.",
     "current_candidate": {
       "task": 14,
-      "sha": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
-      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
+      "sha": "3018c68c4068dc5eb615bb116bc9164b949ba651",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -365,9 +365,9 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
-      "resume_from": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
-      "finding": "Existing WebRTC remains tenant/user scoped; viewer recording is now bounded to 15 minutes and explicitly local-only with no HRB server archive, playback or retention enforcement.",
+      "state": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "resume_from": "3018c68c4068dc5eb615bb116bc9164b949ba651",
+      "finding": "Existing WebRTC remains tenant/user scoped; viewer recording is bounded to 15 minutes, error/stop races fail closed, and the path is explicitly local-only with no HRB server archive, playback or retention enforcement.",
       "evidence": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json"
     },
     {
@@ -593,7 +593,7 @@
         24,
         14
       ],
-      "alternative_tried": "Task 14 deterministic Node tests passed 4/4; exact-code-head run 38858996165 ended startup_failure before jobs."
+      "alternative_tried": "Task 14 deterministic Node tests passed 5/5, including the MediaRecorder error/stop race; exact-head Actions still end startup_failure before jobs."
     },
     {
       "id": "HRI-010",
@@ -859,7 +859,7 @@
     {
       "test": "Task 14 local recording policy",
       "result": "PASS",
-      "value": "4/4 deterministic Node tests; max 900 seconds, supported MIME choice, disabled mode and deterministic file extension."
+      "value": "5/5 deterministic Node tests; max 900 seconds, supported MIME choice, disabled mode, deterministic extension and error/stop race rejection."
     },
     {
       "test": "Task 14 server recording/playback/retention",
@@ -869,12 +869,12 @@
     {
       "test": "Task 14 physical camera/iPhone and exact-head CI",
       "result": "BLOCKED",
-      "value": "No authorized physical source; Actions run 38858996165 startup_failure before jobs."
+      "value": "No authorized physical source; final receipt run 38877612099 startup_failure before jobs."
     }
   ],
-  "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+  "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
   "next_action": "Proceed to task 12 site-map model; return task 11 for physical known-reference comparison and live PostgreSQL save/reopen after HRI-004/HRI-009/HRI-010.",
-  "current_head": "70cbe7da30a6f0b9b68d5a594b06c155ffebabef",
+  "current_head": "a18ae30ae92ff6fd6481467ad6eae9dec1792a06",
   "round_history": [
     {
       "round": 2,
@@ -1074,14 +1074,15 @@
       "task": 14,
       "scheduled_task": 1,
       "started_from": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
-      "code_candidate": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
-      "evidence_commit": "89f526ade7083220bfeafd961b603e5b5988695a",
-      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "code_candidate": "3018c68c4068dc5eb615bb116bc9164b949ba651",
+      "evidence_commit": "613a5855913885d1ba3cc2f1c035643b0c140b63",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
       "evidence": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json",
       "attempts": [
         "Inspected mounted WebRTC, session TURN, migration, browser test and historical evidence; confirmed local-only MediaRecorder download.",
         "Evaluated go2rtc/Frigate/server archive and rejected installation without a resource budget, admitted storage and authorized physical source.",
-        "Added shared truthful capability, 15-minute stop, MIME negotiation, error/zero-byte handling and passed 4/4 deterministic tests."
+        "Added shared truthful capability, 15-minute stop, MIME negotiation, error/zero-byte handling and passed 4/4 deterministic tests.",
+        "Post-write failure-race review found MediaRecorder.onerror may be followed by onstop; added a shared fail-closed download decision and fifth deterministic case."
       ],
       "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task 2 restore, task 3 resources and task 10 durable upload.",
       "next_action": "Proceed to task 15; return task 14 for physical and server-archive acceptance after dependencies recover."
@@ -1390,6 +1391,11 @@
           "layer": "exact-head-ci",
           "command": "Inspect run 38858996165",
           "result": "BLOCKED startup_failure before jobs."
+        },
+        {
+          "layer": "failure-race",
+          "command": "Model MediaRecorder onerror followed by onstop/data",
+          "result": "PASS fifth test; no download or success claim after recorder error."
         }
       ],
       "change": {
@@ -1399,17 +1405,17 @@
           "server/routers/siteLive.ts",
           "client/src/components/SiteLiveSession.tsx"
         ],
-        "summary": "Bounded local recording with truthful no-server-archive semantics."
+        "summary": "Bounded local recording with truthful no-server-archive semantics and fail-closed MediaRecorder error/stop handling."
       },
       "evidence": {
         "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
-        "code_candidate": "cb75628db11a0e11c3a41c5919190eb07ac675a0",
-        "focused_tests": "4 passed, 0 failed",
+        "code_candidate": "3018c68c4068dc5eb615bb116bc9164b949ba651",
+        "focused_tests": "5 passed, 0 failed",
         "evidence_file": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json",
-        "exact_head_ci": "startup_failure before jobs on run 38858996165",
+        "exact_head_ci": "startup_failure before jobs on final receipt run 38877612099",
         "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
       },
-      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
       "dependency": "Task 2, task 3, task 10, HRI-001/HRI-004/HRI-009/HRI-010.",
       "next_action": "Proceed to task 15; return task 14 for real-device and server-archive acceptance.",
       "production_write": false,

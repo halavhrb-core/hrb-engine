@@ -10,7 +10,7 @@
   "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
   "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
   "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
-  "code_candidate_sha": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+  "code_candidate_sha": "02a22126d83c381a5142795a7b039833301855f2",
   "objective": "Bind cameras, recorders, sensors and business devices to tenant/site/zone with truthful supplier, capability and protocol evidence while persisting no public device endpoints or credentials.",
   "diagnosis": {
     "cause": "tenant_devices isolated tenant/site but had no zone, supplier or capability fields, and connection_method could be mistaken for verified protocol connectivity.",
@@ -38,6 +38,16 @@
       "result": "PASS 3/3 Node tests and 15/15 exact-content checks."
     },
     {
+      "layer": "release-gate-review",
+      "action": "Checked safe deploy and latest-schema gate after initial lease release.",
+      "result": "Found 0072 missing; reopened the same task lease, added migration plus three schema assertions and advanced receipts to 0072."
+    },
+    {
+      "layer": "shell-contract",
+      "action": "Ran bash -n on deploy and schema gate scripts.",
+      "result": "PASS 2/2 shell syntax checks."
+    },
+    {
       "layer": "ci",
       "action": "Inspected exact code-head GitHub Actions.",
       "result": "BLOCKED: run 38853579272 startup_failure before jobs; no DB suite executed."
@@ -49,7 +59,9 @@
     "shared/deviceInventoryModel.test.ts",
     "server/routers/siteOperations.ts",
     "server/routers/site-operations.db.test.ts",
-    "client/src/pages/monitoring/Cameras.tsx"
+    "client/src/pages/monitoring/Cameras.tsx",
+    "scripts/deploy-canonical-safe.sh",
+    "scripts/assert-latest-canonical-schema.sh"
   ],
   "acceptance": {
     "tenant_site_zone_boundary": "PASS_CODE_AND_DB_TRIGGER_DEFINED",
@@ -60,7 +72,7 @@
       "failed": 0
     },
     "exact_content_checks": {
-      "passed": 15,
+      "passed": 20,
       "failed": 0
     },
     "live_postgresql": "BLOCKED",
@@ -69,7 +81,11 @@
     "independent_review": "BLOCKED",
     "production_deploy": false,
     "mobile_acceptance": false,
-    "real_customer_writes": 0
+    "real_customer_writes": 0,
+    "shell_syntax": {
+      "passed": 2,
+      "failed": 0
+    }
   },
   "workflow_run": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38853579272",
   "live_sha_last_proven": "bd02a9cde160150641d35ce39dd8d4b640e49dde",

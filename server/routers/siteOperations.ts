@@ -6,6 +6,10 @@ import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { requireDb } from "./_helpers";
 import { operationsSnapshot } from "../services/operationsSnapshot";
 import { buildLocalSiteMaps } from "../../shared/siteMapModel";
+import {
+  DEVICE_CAPABILITIES,
+  normalizeCapabilities,
+} from "../../shared/deviceInventoryModel";
 
 const sites = admittedEnterpriseProcedure("locations", "locations");
 const devices = admittedEnterpriseProcedure("monitoring", "monitoring");
@@ -51,6 +55,9 @@ const deviceInput = z
     manufacturer: z.string().trim().max(100).optional(),
     model: z.string().trim().max(100).optional(),
     channel: z.number().int().min(1).max(256).optional(),
+    zoneId: z.string().uuid().optional(),
+    supplierName: z.string().trim().min(2).max(160).optional(),
+    capabilities: z.array(z.enum(DEVICE_CAPABILITIES)).max(8).default([]),
     connectionMethod: z
       .enum([
         "UNCONFIGURED",
@@ -283,23 +290,33 @@ export const siteOperationsRouter = router({
     .query(async ({ ctx, input }) => {
       const db = await requireDb();
       const r =
-        await db.execute(sql`SELECT d.id,d.branch_id AS "siteId",d.name,d.device_type AS "deviceType",d.manufacturer,d.model,d.channel,
-    d.connection_method AS "connectionMethod",d.last_seen_at AS "lastSeenAt",
+        await db.execute(sql`SELECT d.id,d.branch_id AS "siteId",d.zone_id AS "zoneId",d.name,d.device_type AS "deviceType",d.manufacturer,d.model,d.channel,
+    d.supplier_name AS "supplierName",d.capabilities,d.capability_source AS "capabilitySource",
+    d.connection_method AS "connectionMethod",d.protocol_status AS "protocolStatus",
+    d.protocol_verified_at AS "protocolVerifiedAt",d.last_seen_at AS "lastSeenAt",
     CASE WHEN d.last_seen_at IS NULL THEN 'UNKNOWN' WHEN d.last_seen_at < now()-interval '5 minutes' THEN 'STALE' ELSE d.verified_status END AS status,
-    b.name AS "siteName"
+    b.name AS "siteName",z.name_ar AS "zoneName"
    FROM tenant_devices d JOIN branches b ON b.tenant_id=d.tenant_id AND b.id=d.branch_id
+   LEFT JOIN smart_capture_zones z ON z.tenant_id=d.tenant_id AND z.zone_id=d.zone_id
    WHERE d.tenant_id=${ctx.tenantId} AND d.archived_at IS NULL AND b.is_active=true
     AND (${input.siteId ?? null}::integer IS NULL OR d.branch_id=${input.siteId ?? null})
    ORDER BY d.created_at DESC LIMIT 200`);
       return r.rows as Array<{
         id: string;
         siteId: number;
+        zoneId: string | null;
+        zoneName: string | null;
         name: string;
         deviceType: string;
         manufacturer: string | null;
         model: string | null;
         channel: number | null;
+        supplierName: string | null;
+        capabilities: string[];
+        capabilitySource: "DECLARED" | "PROBED";
         connectionMethod: string;
+        protocolStatus: "UNVERIFIED" | "VERIFIED" | "FAILED";
+        protocolVerifiedAt: string | null;
         lastSeenAt: string | null;
         status: string;
         siteName: string;
@@ -319,9 +336,34 @@ export const siteOperationsRouter = router({
             code: "NOT_FOUND",
             message: "الموقع غير موجود",
           });
+        if (input.zoneId) {
+          const zone = await tx.execute(sql`
+            SELECT z.zone_id
+            FROM smart_capture_zones z
+            JOIN smart_capture_sessions s
+              ON s.tenant_id=z.tenant_id AND s.session_id=z.session_id
+            WHERE z.tenant_id=${ctx.tenantId}
+              AND z.zone_id=${input.zoneId}
+              AND s.branch_id=${input.siteId}
+            FOR SHARE
+          `);
+          if (!zone.rows.length)
+            throw new TRPCError({
+              code: "NOT_FOUND",
+              message: "المنطقة غير موجودة في الموقع المحدد",
+            });
+        }
         const id = randomUUID();
-        await tx.execute(sql`INSERT INTO tenant_devices(id,tenant_id,branch_id,name,device_type,manufacturer,model,channel,connection_method,created_by)
-    VALUES(${id},${ctx.tenantId},${input.siteId},${input.name},${input.deviceType},${input.manufacturer ?? null},${input.model ?? null},${input.channel ?? null},${input.connectionMethod},${ctx.user.id})`);
+        const capabilities = normalizeCapabilities(input.capabilities);
+        await tx.execute(sql`INSERT INTO tenant_devices(
+          id,tenant_id,branch_id,zone_id,name,device_type,manufacturer,model,channel,
+          supplier_name,capabilities,capability_source,connection_method,protocol_status,created_by
+        ) VALUES(
+          ${id},${ctx.tenantId},${input.siteId},${input.zoneId ?? null},${input.name},${input.deviceType},
+          ${input.manufacturer ?? null},${input.model ?? null},${input.channel ?? null},
+          ${input.supplierName ?? null},${JSON.stringify(capabilities)}::jsonb,'DECLARED',
+          ${input.connectionMethod},'UNVERIFIED',${ctx.user.id}
+        )`);
         await audit(
           tx,
           ctx.tenantId,
@@ -331,7 +373,11 @@ export const siteOperationsRouter = router({
           null,
           input
         );
-        return { id, status: "UNKNOWN" as const };
+        return {
+          id,
+          status: "UNKNOWN" as const,
+          protocolStatus: "UNVERIFIED" as const,
+        };
       });
     }),
   archiveDevice: devices

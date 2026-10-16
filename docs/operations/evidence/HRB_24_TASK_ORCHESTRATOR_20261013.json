@@ -5,9 +5,9 @@
   "generated_at": "2026-10-16T09:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 20,
-  "selected_task": 14,
-  "selected_local_hour": 8,
+  "round": 21,
+  "selected_task": 15,
+  "selected_local_hour": 13,
   "objective": "Bind tenant devices to an authorized site and optional captured zone while separating declared protocol/capability metadata from verified probe evidence.",
   "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
   "live_observation": {
@@ -113,11 +113,11 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "9de7299de58bd20f1b0d745f8fd702cf364a25de",
-    "mechanism": "Original lease was released, then the same task lease was reopened after final review found 0072 absent from safe-deploy/schema gates; repair remained isolated on PR #76.",
-    "lease_owner": "codex-hourly-orchestrator-20261016T0757+03",
+    "acquisition_commit": "3366f9b1732df849399ca6e25774a2a4f7d71cf5",
+    "mechanism": "Atomic GitHub branch-head lease acquired before writes; code/evidence commits used expected-head updates; released after durable task-15 record.",
+    "lease_owner": "codex-hourly-orchestrator-20261016T1304+03",
     "heartbeat_required": true,
-    "release_required": true
+    "release_required": false
   },
   "connector_state": {
     "n8n": {
@@ -149,12 +149,13 @@
       12,
       13,
       14,
+      15,
       17,
       22
     ],
-    "next_task": 15,
-    "next_task_title": "الحساسات والأحداث",
-    "next_expected_local_hour": 22,
+    "next_task": 16,
+    "next_task_title": "انقطاع الأجهزة",
+    "next_expected_local_hour": 23,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -179,11 +180,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 14 now bounds and truthfully labels local browser downloads; real iPhone/TURN regression, server archive/playback/retention, exact-head CI and review remain blocked.",
+    "pending_reason": "Task 15 now has a tested versioned NATS ingress; physical adapters, registered-device DB binding and long-horizon inbox dedupe remain at the queue tail.",
     "current_candidate": {
-      "task": 14,
-      "sha": "3018c68c4068dc5eb615bb116bc9164b949ba651",
-      "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED"
+      "task": 15,
+      "sha": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+      "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -251,6 +252,12 @@
         "scheduled_task": 1,
         "executed_task": 14,
         "reason": "Resumed the durable task-14 pointer; task 1 already had an accepted durable record."
+      },
+      {
+        "round": 21,
+        "scheduled_task": 6,
+        "executed_task": 15,
+        "reason": "Resumed durable next_task=15 instead of replaying the scheduled task 6 package."
       }
     ],
     "known_p0": 1,
@@ -459,8 +466,9 @@
         6,
         10,
         13,
-        24,
-        14
+        14,
+        15,
+        24
       ],
       "alternative_tried": "Bounded local browser recording was tested without server access; live encrypted archive/playback and retention remain blocked behind the protected HRB705 path."
     },
@@ -514,7 +522,7 @@
         16,
         23
       ],
-      "alternative_tried": "Bounded local-browser recording contract and deterministic policy tests passed; no physical iPhone/camera or server archive acceptance was claimed."
+      "alternative_tried": "A strict synthetic timestamp/unit/quality contract and subject tenant/device binding passed 10/10 tests; no physical sensor, camera or iPhone event was claimed."
     },
     {
       "id": "HRI-005",
@@ -591,10 +599,11 @@
         9,
         10,
         13,
-        24,
-        14
+        14,
+        15,
+        24
       ],
-      "alternative_tried": "Task 14 deterministic Node tests passed 5/5, including the MediaRecorder error/stop race; exact-head Actions still end startup_failure before jobs."
+      "alternative_tried": "Task 15 passed 10/10 focused Python and 20/20 exact-content checks; exact-head run 38885393588 still ended startup_failure with zero jobs."
     },
     {
       "id": "HRI-010",
@@ -611,10 +620,11 @@
         9,
         10,
         13,
-        24,
-        14
+        14,
+        15,
+        24
       ],
-      "alternative_tried": "PR #76 contains the bounded local recording policy and tests; implementing automation did not self-approve."
+      "alternative_tried": "PR #76 contains the task-15 NATS ingress, tenant/device binding and tests; the implementing automation did not self-approve."
     }
   ],
   "test_results": [
@@ -873,9 +883,9 @@
       "value": "No authorized physical source; final receipt run 38877612099 startup_failure before jobs."
     }
   ],
-  "status": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
-  "next_action": "Proceed to task 12 site-map model; return task 11 for physical known-reference comparison and live PostgreSQL save/reopen after HRI-004/HRI-009/HRI-010.",
-  "current_head": "31f60f0b3517352ab10ca7ccf58f920e787f2912",
+  "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+  "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
+  "current_head": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
   "round_history": [
     {
       "round": 2,
@@ -1087,6 +1097,23 @@
       ],
       "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task 2 restore, task 3 resources and task 10 durable upload.",
       "next_action": "Proceed to task 15; return task 14 for physical and server-archive acceptance after dependencies recover."
+    },
+    {
+      "round": 21,
+      "task": 15,
+      "scheduled_task": 6,
+      "started_from": "cbb38b04ee34e641a8efeaa497877e437f8c9de4",
+      "code_candidate": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+      "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK15_SENSOR_EVENTS_20261016.json",
+      "attempts": [
+        "existing NATS and event architecture: Found HRB_EVENTS already present, but the event router acknowledged every event without validating timestamp, unit, quality, tenant/device scope or producing a durable failure receipt.",
+        "versioned validation and retry semantics: Local pure-Python suite passed 8/8 before subject-scope hardening; no new broker, package or customer record was created.",
+        "tenant/device boundary review: Two additional cases passed; mismatched tenant/device payloads now fail closed before normalized publication.",
+        "exact GitHub content and CI: 20/20 exact-content checks passed. Run 38885393588 ended startup_failure with zero jobs, so CI and deployment remain blocked."
+      ],
+      "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
+      "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover."
     }
   ],
   "content_workstream": {
@@ -1185,34 +1212,29 @@
   },
   "evidence": [
     {
-      "test": "Task 13 deterministic protocol truth model",
+      "test": "Task 15 focused sensor-event contract",
       "result": "PASS",
-      "value": "3/3 Node tests: capability dedupe, declared protocol fail-closed, timestamped trusted probe semantics."
+      "value": "10/10 Python cases for time, unit, quality, type, offline delay, tenant/device subject binding and safe DLQ."
     },
     {
-      "test": "Task 13 exact GitHub-content contract",
+      "test": "Task 15 exact GitHub-content contract",
       "result": "PASS",
-      "value": "20/20 checks: tenant/site/zone DB boundary, protocol truth, no endpoint persistence, strict API/UI, safe deploy inclusion and schema gates."
+      "value": "20/20 checks at f0a8553125ff13fcaf595b84aecd67cd765070b6."
     },
     {
-      "test": "Task 13 deploy/schema shell syntax",
-      "result": "PASS",
-      "value": "bash -n passed for deploy-canonical-safe.sh and assert-latest-canonical-schema.sh after advancing the migration gate through 0072."
-    },
-    {
-      "test": "Task 13 PostgreSQL migration and Tenant A/B suite",
+      "test": "Task 15 exact-head GitHub Actions",
       "result": "BLOCKED",
-      "value": "DB test added, but exact-head Actions failed before jobs and no authorized disposable/live PostgreSQL command path was available."
+      "value": "Run 38885393588 startup_failure; zero jobs started."
     },
     {
-      "test": "Task 13 physical ONVIF/RTSP acceptance",
+      "test": "Task 15 physical adapter event",
       "result": "BLOCKED",
-      "value": "No authorized reachable camera/DVR/sensor session; no protocol or device capability was claimed verified."
+      "value": "No authorized MQTT/Modbus/ONVIF adapter credential or reachable physical sensor; no real event claimed."
     },
     {
-      "test": "Task 13 exact-head GitHub Actions",
+      "test": "Task 15 durable inbox dedupe",
       "result": "BLOCKED",
-      "value": "run 38853990841 startup_failure before jobs; HRI-009 continues."
+      "value": "JetStream Nats-Msg-Id is present, but no PostgreSQL inbox/registered-device binding was added."
     }
   ],
   "executionRounds": [
@@ -1422,6 +1444,62 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-16T08:56:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T15",
+      "round": 21,
+      "scheduled_task": 6,
+      "displacement_reason": "Resumed durable next_task=15 instead of replaying the scheduled task 6 package.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "cbb38b04ee34e641a8efeaa497877e437f8c9de4",
+      "reason": "The NATS event router acknowledged all events without sensor schema, tenant/device subject binding or safe invalid-event evidence.",
+      "hypothesis": "A dedicated versioned ingress on the existing JetStream can reject malformed or cross-scoped events, preserve offline timestamps, and retry infrastructure failure without pretending that an adapter or physical sensor has been accepted.",
+      "attempts": [
+        {
+          "layer": "existing NATS and event architecture",
+          "action": "Inspected the NATS coordinator, stream subjects, kernel publisher, tenant device inventory and reference event-envelope requirements.",
+          "result": "Found HRB_EVENTS already present, but the event router acknowledged every event without validating timestamp, unit, quality, tenant/device scope or producing a durable failure receipt."
+        },
+        {
+          "layer": "versioned validation and retry semantics",
+          "action": "Added a strict v1 sensor envelope and dedicated JetStream ingress; valid messages publish to the existing HRB_EVENTS stream, infrastructure errors NAK for retry, and invalid payloads go to a digest-only DLQ receipt.",
+          "result": "Local pure-Python suite passed 8/8 before subject-scope hardening; no new broker, package or customer record was created."
+        },
+        {
+          "layer": "tenant/device boundary review",
+          "action": "Changed ingress from a fixed subject to hrb_ingress.sensor.v1.<tenant_uuid>.<device_uuid> and required both subject identities to equal the payload.",
+          "result": "Two additional cases passed; mismatched tenant/device payloads now fail closed before normalized publication."
+        },
+        {
+          "layer": "exact GitHub content and CI",
+          "action": "Verified the committed blobs and twenty source/CI invariants, then inspected the exact-head workflow run.",
+          "result": "20/20 exact-content checks passed. Run 38885393588 ended startup_failure with zero jobs, so CI and deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/test_sensor_events.py",
+          "hrb/bridges/nats/coordinator.py",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Strict v1 sensor ingress on existing JetStream with subject/payload tenant-device binding, typed units/quality, retry and digest-only DLQ."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+        "focused_tests": "10 passed, 0 failed",
+        "exact_content_checks": "20 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_SENSOR_EVENTS_20261016.json",
+        "exact_head_ci": "startup_failure with zero jobs on run 38885393588",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+      "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
+      "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-16T10:12:17.000Z"
     }
   ]
 }

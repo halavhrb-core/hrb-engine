@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-16T09:06:00.000Z",
+  "updated_at": "2026-10-16T10:12:17.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3726,6 +3726,51 @@
       "result": "Bounded code and truthful capability contract are saved on PR #76; production, physical camera, server archive/playback and retention acceptance are not claimed.",
       "dependency": "Task 2 restore gate, task 3 resource budget, task 10 durable media upload, HRI-001/HRI-004/HRI-009/HRI-010 and task 15.",
       "next_action": "Proceed to task 15. Return task 14 for real iPhone/TURN regression and authorized camera server archive/playback after CI, resources, storage admission and physical-source gates recover.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T15",
+      "idempotency_key": "hrb-24-task-20261016-t15",
+      "objective": "Validate timestamped sensor events with explicit units and quality on the existing NATS fabric, bind tenant/device scope, and keep physical-device acceptance fail-closed.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+      "round": 21,
+      "scheduled_task": 6,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "candidate_sha": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+      "updated_at": "2026-10-16T10:12:17.000Z",
+      "completed_steps": [
+        "Reused the existing NATS JetStream; no second queue was introduced.",
+        "Added a strict timestamp/unit/quality sensor event contract and safe DLQ receipt.",
+        "Bound ingress subject tenant/device UUIDs to payload tenant/device UUIDs.",
+        "Added JetStream message-id dedupe and NAK retry semantics.",
+        "Passed 10 focused Python tests and 20 exact GitHub-content checks."
+      ],
+      "blockers": [
+        "Exact-head GitHub Actions run 38885393588 failed before any job started.",
+        "No authorized MQTT/Modbus/ONVIF adapter credential or reachable physical sensor was available.",
+        "No PostgreSQL inbox/registered-device lookup is connected to this bridge; subject binding prevents accidental cross-tenant mismatch but cannot replace per-adapter NATS authorization.",
+        "JetStream Nats-Msg-Id suppresses redelivery within the configured duplicate window; durable long-horizon inbox deduplication remains open.",
+        "Independent review and safe production release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK15_SENSOR_EVENTS_20261016.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/3ff9a3cd31fb867766fc0ed884fbfff5dc4ee9d0",
+        "https://github.com/halavhrb-core/hrb-engine/commit/f0a8553125ff13fcaf595b84aecd67cd765070b6",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38885393588",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "remaining_steps": [
+        "Bind the adapter identity to tenant/device permissions and registered-device state.",
+        "Persist a PostgreSQL inbox key for long-horizon replay deduplication.",
+        "Run one authorized real MQTT/Modbus/ONVIF event with timestamp, unit and quality.",
+        "Recover exact-head CI, independent review and guarded deployment."
+      ],
+      "result": "Candidate event fabric is strict and tenant/device subject-bound; physical event, DB registration and production acceptance are not claimed.",
+      "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
+      "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
       "production_changed": false,
       "real_data_writes": 0
     }

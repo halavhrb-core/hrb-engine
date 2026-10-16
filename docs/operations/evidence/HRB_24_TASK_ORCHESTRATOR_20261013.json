@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261015-T10",
-  "idempotency_key": "hrb-24-task-20261015-t10",
-  "generated_at": "2026-10-15T19:30:00.000Z",
+  "task_id": "HRB-24-TASK-20261016-T11",
+  "idempotency_key": "hrb-24-task-20261016-t11",
+  "generated_at": "2026-10-16T00:24:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 16,
-  "selected_task": 10,
-  "selected_local_hour": 21,
-  "objective": "Recover mounted Smart Capture from transient upload interruption without duplicate object keys, while keeping byte-level resume, video and live storage acceptance fail-closed.",
-  "start_head": "e6ac61d0c5807b4b1a9f1ceb2c591f861696efe4",
+  "round": 17,
+  "selected_task": 11,
+  "selected_local_hour": 3,
+  "objective": "Reject unreferenced metric claims, require known-reference calibration for AR/LiDAR, persist measured error and preserve it across gap audits.",
+  "start_head": "1a8c8a27a7dc3c3ea67bc16e6c09ce973f7e9e3d",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -88,23 +88,30 @@
         38790898931
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "task_11_exact_head_ci": {
+      "head": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
+      "runs": [
+        38827469869
+      ],
+      "result": "STARTUP_FAILURE_BEFORE_JOBS"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "e4e97de381f09377ab5ddaf7bfb9bb89b1fd2f4d",
+    "acquisition_commit": "8337a9e7aa9d77294747dbb25bca12b1df8ac354",
     "mechanism": "Atomic GitHub contents update with owner, lease expiry and explicit release.",
-    "lease_owner": "codex-hourly-orchestrator-20261015T2158+03",
+    "lease_owner": "codex-hourly-orchestrator-20261016T0300+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
-      "status": "PROBE_ELIGIBLE_NEXT_ROUND",
-      "reason": "The final quiet backoff round elapsed; task 10 did not require n8n and no workflow was executed.",
+      "status": "PROBE_ELIGIBLE_UNCHANGED",
+      "reason": "Task 11 does not depend on n8n; no workflow definition was read or executed.",
       "attempted_this_round": false,
       "backoff_rounds_remaining": 0,
-      "next_probe_not_before_task": 11,
+      "next_probe_not_before_task": 12,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "UNVERIFIED_THIS_ROUND",
@@ -124,13 +131,14 @@
       8,
       9,
       10,
+      11,
       12,
       17,
       22
     ],
-    "next_task": 11,
-    "next_task_title": "المقاسات والمساحة",
-    "next_expected_local_hour": 18,
+    "next_task": 12,
+    "next_task_title": "خريطة الموقع",
+    "next_expected_local_hour": 4,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -155,11 +163,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 10 short-image transient retry passed in code; byte-range resume, video, live MinIO retrieval, physical mobile, exact-head CI and review remain blocked.",
+    "pending_reason": "Task 11 code now rejects unreferenced AR/LiDAR measurements and persists reference error; physical sensor comparison, live PostgreSQL save/reopen, exact-head CI and review remain blocked.",
     "current_candidate": {
-      "task": 10,
-      "sha": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
-      "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED"
+      "task": 11,
+      "sha": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
+      "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -203,6 +211,12 @@
         "scheduled_task": 14,
         "executed_task": 10,
         "reason": "Resumed the documented next task instead of starting the later streaming slot; task 14 remains pending."
+      },
+      {
+        "round": 17,
+        "scheduled_task": 20,
+        "executed_task": 11,
+        "reason": "Resumed the documented task-11 pointer instead of starting the later connector-gateway slot; task 20 remains pending."
       }
     ],
     "known_p0": 1,
@@ -291,8 +305,9 @@
       "task_number": 11,
       "local_hour": 18,
       "title": "المقاسات والمساحة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
+      "resume_from": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
+      "evidence": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_CALIBRATION_20261016.json"
     },
     {
       "task_number": 12,
@@ -798,9 +813,9 @@
       "value": "run 38790898931 startup_failure before jobs; HRI-009 continues."
     }
   ],
-  "status": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
-  "next_action": "Proceed to task 11 measurement provenance; return task 10 for durable multipart/tus sessions, video limits, cleanup, live MinIO interruption/resume/download and physical mobile acceptance.",
-  "current_head": "099039968823f7c773564749cfdecc17d51a4be7",
+  "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
+  "next_action": "Proceed to task 12 site-map model; return task 11 for physical known-reference comparison and live PostgreSQL save/reopen after HRI-004/HRI-009/HRI-010.",
+  "current_head": "8386717af3db76295109997c26ea2e8b94e04419",
   "round_history": [
     {
       "round": 2,
@@ -977,6 +992,23 @@
       ],
       "dependency": "HRI-001 live HRB705/MinIO; HRI-004 physical iPhone; HRI-009 exact-head CI; HRI-010 independent review; durable multipart/tus design.",
       "next_action": "Proceed to task 11 independently; return task 10 after the listed live and durable-resume dependencies are available."
+    },
+    {
+      "round": 17,
+      "task": 11,
+      "scheduled_task": 20,
+      "started_from": "1a8c8a27a7dc3c3ea67bc16e6c09ce973f7e9e3d",
+      "code_candidate": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
+      "evidence_commit": "8386717af3db76295109997c26ea2e8b94e04419",
+      "status": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_CALIBRATION_20261016.json",
+      "attempts": [
+        "Traced the mounted UI and server mutation; proved MANUAL could confirm metric area without a known reference or measured error.",
+        "Evaluated persistence and reused tenant-zone audit_report JSONB, preserving calibration when gap audit later merges its report; no migration or package was added.",
+        "Removed the ambiguous source, required paired known/observed reference for AR/LiDAR, rejected error above 5%, exposed reopened evidence, and passed 6/6 numeric plus 10/10 exact-content checks."
+      ],
+      "dependency": "HRI-004 physical supported depth device; HRI-009 exact-head CI; HRI-010 independent review; live PostgreSQL save/reopen.",
+      "next_action": "Resume task 12; return task 11 for physical and live persistence acceptance."
     }
   ],
   "content_workstream": {
@@ -1072,5 +1104,27 @@
       "requirement": "Keep GENERATIVE_VIDEO as a distinct provider-neutral stage before FFmpeg composition; retry only a failed scene; preserve identity/reference intent; expose FAST, CINEMATIC and ADVANCED modes; prove the measured 10–15 minute path before acceptance.",
       "status": "PERSISTED_BACKLOG_NOT_IMPLEMENTED"
     }
-  }
+  },
+  "evidence": [
+    {
+      "test": "Task 11 deterministic measurement accuracy",
+      "result": "PASS",
+      "value": "6/6 isolated numeric cases: exact reference, 2% accepted, 6% rejected, square metres, invalid reference and invalid dimension."
+    },
+    {
+      "test": "Task 11 exact GitHub-content contract",
+      "result": "PASS",
+      "value": "10/10 checks cover source allowlist, error formula, persistence, audit preservation and reference UI."
+    },
+    {
+      "test": "Task 11 physical AR/LiDAR and live save/reopen",
+      "result": "BLOCKED",
+      "value": "No authorized physical depth device or verified HRB705/PostgreSQL channel; HRI-004 continues."
+    },
+    {
+      "test": "Task 11 exact-head GitHub Actions",
+      "result": "BLOCKED",
+      "value": "run 38827469869 startup_failure before jobs; HRI-009 continues."
+    }
+  ]
 }

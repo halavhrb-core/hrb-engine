@@ -1,13 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "task_id": "HRB-24-TASK-20261016-T12",
-  "owner": "codex-hourly-orchestrator-20261016T0404+03",
+  "owner": "codex-hourly-orchestrator-20261016T0657+03",
   "round": 18,
-  "acquired_at": "2026-10-16T01:06:00.000Z",
-  "heartbeat_at": "2026-10-16T01:06:00.000Z",
-  "lease_expires_at": "2026-10-16T03:06:00.000Z",
-  "expected_head": "2152bc7b728af753dd619b9c858ff60a01d4a12f",
+  "acquired_at": "2026-10-16T03:57:00.000Z",
+  "heartbeat_at": "2026-10-16T03:57:00.000Z",
+  "lease_expires_at": "2026-10-16T05:57:00.000Z",
+  "expected_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
   "status": "ACTIVE",
   "purpose": "Task 12 local site-map model with measured/visible/unverified provenance, entrances, camera evidence and blind spots.",
-  "last_action": "Acquired after confirming task-11 lease was released; no production or customer write."
+  "last_action": "Recovered the expired task-12 lease after proving the branch head contained only the prior lock acquisition; no production or customer write."
 }

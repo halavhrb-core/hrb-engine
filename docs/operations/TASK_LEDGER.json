@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-14T07:20:00.000Z",
+  "updated_at": "2026-10-16T05:32:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3628,6 +3628,54 @@
       "outbound_messages": 0,
       "dependency": "Task 3, OTLP collector/exporter, HRI-005 and release gates.",
       "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim."
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T13",
+      "idempotency_key": "hrb-24-task-20261016-t13",
+      "objective": "Bind cameras, DVR/NVR, sensors and business devices to tenant/site/zone while distinguishing declared supplier/capabilities/protocol from verified probe evidence.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_DEVICE_ZONE_INVENTORY_PROTOCOL_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
+      "round": 19,
+      "scheduled_task": 24,
+      "displaced_reason": "Resumed durable next_task=13 before task-24 aggregation/release.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
+      "candidate_sha": "3adfc0447430efef75fa55cff8b47c5869ca5f24",
+      "evidence_commit": "e5d55a9480a8c58f12636f6df95195efff961963",
+      "updated_at": "2026-10-16T05:32:00.000Z",
+      "hypothesis": "Separate declarations from trusted timestamped probes, with tenant/site/zone enforcement in API and database layers.",
+      "attempts": [
+        "Inspected current device schema, site/session/zone schema, router, DB tests and mounted UI.",
+        "Added migration 0072 with tenant-zone FK, same-site trigger, capability/protocol invariants and safe zone unlink.",
+        "Added strict API validation and UI labels; persisted no host, port, URL, username or password.",
+        "Passed 3/3 deterministic Node tests and 15/15 exact-content checks.",
+        "Exact-head Actions run 38853579272 failed before jobs, so DB migration suite remains blocked."
+      ],
+      "completed_steps": [
+        "Bound optional zone to the same tenant and site at API and DB layers.",
+        "Recorded supplier and allowlisted declared capabilities.",
+        "Kept ONVIF/RTSP/other connection methods UNVERIFIED until a timestamped trusted probe.",
+        "Added cross-site API and database rejection tests.",
+        "Updated mounted monitoring UI with explicit declaration versus verification wording."
+      ],
+      "blockers": [
+        "Exact-head CI startup failure before jobs.",
+        "Disposable/live PostgreSQL migration and Tenant A/B execution unavailable.",
+        "Physical authorized DVR/camera/sensor probe unavailable.",
+        "Independent review and production release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK13_DEVICE_INVENTORY_20261016.json",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "https://github.com/halavhrb-core/hrb-engine/commit/3adfc0447430efef75fa55cff8b47c5869ca5f24",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38853579272"
+      ],
+      "result": "Bounded candidate is saved on PR #76; migration, production, live devices and mobile acceptance are not claimed.",
+      "dependency": "Task 2 restore gate; HRI-001/HRI-004/HRI-009/HRI-010; task 14 streaming acceptance.",
+      "next_action": "Proceed to task 14; return task 13 for DB and physical protocol acceptance when gates recover.",
+      "production_changed": false,
+      "real_data_writes": 0
     }
   ]
 }

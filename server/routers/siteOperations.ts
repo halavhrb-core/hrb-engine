@@ -5,6 +5,7 @@ import { z } from "zod";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { requireDb } from "./_helpers";
 import { operationsSnapshot } from "../services/operationsSnapshot";
+import { buildLocalSiteMaps } from "../../shared/siteMapModel";
 
 const sites = admittedEnterpriseProcedure("locations", "locations");
 const devices = admittedEnterpriseProcedure("monitoring", "monitoring");
@@ -121,6 +122,118 @@ export const siteOperationsRouter = router({
       profile: z.infer<typeof profile>;
     }>;
   }),
+  siteMap: sites.query(async ({ ctx }) => {
+    const db = await requireDb();
+    const siteRows = await db.execute(sql`
+      SELECT id, code, name, address, operating_profile AS profile
+      FROM branches
+      WHERE tenant_id = ${ctx.tenantId} AND is_active = true
+      ORDER BY name, id
+    `);
+    const sessionRows = await db.execute(sql`
+      SELECT DISTINCT ON (branch_id)
+        branch_id AS "siteId", session_id AS "sessionId", title, status,
+        readiness_percent AS "readinessPercent", updated_at AS "updatedAt"
+      FROM smart_capture_sessions
+      WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
+      ORDER BY branch_id, updated_at DESC, created_at DESC
+    `);
+    const zoneRows = await db.execute(sql`
+      WITH latest AS (
+        SELECT DISTINCT ON (branch_id) branch_id, session_id
+        FROM smart_capture_sessions
+        WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
+        ORDER BY branch_id, updated_at DESC, created_at DESC
+      )
+      SELECT z.session_id AS "sessionId", z.zone_id AS "zoneId", z.floor_no AS "floorNo",
+        z.name_ar AS "nameAr", z.zone_type AS "zoneType", z.area_m2 AS "areaM2",
+        z.measurement_source AS "measurementSource", z.measurement_confirmed AS "measurementConfirmed",
+        z.coverage_percent AS "coveragePercent", z.audit_status AS "auditStatus"
+      FROM latest l
+      JOIN smart_capture_zones z
+        ON z.tenant_id = ${ctx.tenantId} AND z.session_id = l.session_id
+      ORDER BY z.floor_no, z.created_at
+    `);
+    const accessRows = await db.execute(sql`
+      WITH latest AS (
+        SELECT DISTINCT ON (branch_id) branch_id, session_id
+        FROM smart_capture_sessions
+        WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
+        ORDER BY branch_id, updated_at DESC, created_at DESC
+      )
+      SELECT t.session_id AS "sessionId", t.zone_id AS "zoneId", t.task_id AS "taskId",
+        t.label_ar AS "labelAr", t.status, t.quality_status AS "qualityStatus"
+      FROM latest l
+      JOIN smart_capture_spatial_tasks t
+        ON t.tenant_id = ${ctx.tenantId} AND t.session_id = l.session_id
+      WHERE t.category = 'ACCESS'
+      ORDER BY t.created_at
+    `);
+    const findingRows = await db.execute(sql`
+      WITH latest AS (
+        SELECT DISTINCT ON (branch_id) branch_id, session_id
+        FROM smart_capture_sessions
+        WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
+        ORDER BY branch_id, updated_at DESC, created_at DESC
+      )
+      SELECT f.session_id AS "sessionId", f.zone_id AS "zoneId", f.finding_id AS "findingId",
+        f.finding_type AS "findingType", f.label_ar AS "labelAr", f.risk_level AS "riskLevel",
+        f.confidence
+      FROM latest l
+      JOIN smart_capture_camera_findings f
+        ON f.tenant_id = ${ctx.tenantId} AND f.session_id = l.session_id
+      ORDER BY f.risk_level DESC, f.created_at
+    `);
+    const deviceRows = await db.execute(sql`
+      SELECT d.branch_id AS "siteId", d.id, d.name, d.device_type AS "deviceType",
+        d.connection_method AS "connectionMethod",
+        CASE
+          WHEN d.last_seen_at IS NULL THEN 'UNKNOWN'
+          WHEN d.last_seen_at < now() - interval '5 minutes' THEN 'STALE'
+          ELSE d.verified_status
+        END AS status
+      FROM tenant_devices d
+      JOIN branches b ON b.tenant_id = d.tenant_id AND b.id = d.branch_id
+      WHERE d.tenant_id = ${ctx.tenantId} AND d.archived_at IS NULL AND b.is_active = true
+      ORDER BY d.created_at DESC
+    `);
+
+    return buildLocalSiteMaps({
+      sites: siteRows.rows.map((row: any) => ({
+        id: Number(row.id), code: String(row.code), name: String(row.name),
+        address: row.address == null ? null : String(row.address), profile: row.profile ?? null,
+      })),
+      sessions: sessionRows.rows.map((row: any) => ({
+        siteId: Number(row.siteId), sessionId: String(row.sessionId), title: String(row.title),
+        status: String(row.status), readinessPercent: Number(row.readinessPercent ?? 0),
+        updatedAt: String(row.updatedAt),
+      })),
+      zones: zoneRows.rows.map((row: any) => ({
+        sessionId: String(row.sessionId), zoneId: String(row.zoneId), floorNo: Number(row.floorNo),
+        nameAr: String(row.nameAr), zoneType: String(row.zoneType),
+        areaM2: row.areaM2 == null ? null : Number(row.areaM2),
+        measurementSource: row.measurementSource == null ? null : String(row.measurementSource),
+        measurementConfirmed: Boolean(row.measurementConfirmed),
+        coveragePercent: Number(row.coveragePercent ?? 0), auditStatus: String(row.auditStatus),
+      })),
+      accessPoints: accessRows.rows.map((row: any) => ({
+        sessionId: String(row.sessionId), zoneId: String(row.zoneId), taskId: String(row.taskId),
+        labelAr: String(row.labelAr), status: String(row.status),
+        qualityStatus: row.qualityStatus == null ? null : String(row.qualityStatus),
+      })),
+      cameraFindings: findingRows.rows.map((row: any) => ({
+        sessionId: String(row.sessionId), zoneId: String(row.zoneId), findingId: String(row.findingId),
+        findingType: String(row.findingType), labelAr: String(row.labelAr),
+        riskLevel: String(row.riskLevel), confidence: Number(row.confidence ?? 0),
+      })),
+      devices: deviceRows.rows.map((row: any) => ({
+        siteId: Number(row.siteId), id: String(row.id), name: String(row.name),
+        deviceType: String(row.deviceType), connectionMethod: String(row.connectionMethod),
+        status: String(row.status),
+      })),
+    });
+  }),
+
   saveSite: sites
     .input(siteInput.extend({ id: z.number().int().positive().optional() }))
     .mutation(async ({ ctx, input }) => {

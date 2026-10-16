@@ -1,13 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261016-T13",
-  "owner": "codex-hourly-orchestrator-20261016T0757+03",
-  "round": 19,
-  "acquired_at": "2026-10-16T04:57:00.000Z",
-  "heartbeat_at": "2026-10-16T05:55:00.000Z",
-  "lease_expires_at": "2026-10-16T05:55:00.000Z",
-  "expected_head": "cf2b99b1f36f2f3bc18f8e41c385f413def03205",
-  "status": "RELEASED",
-  "purpose": "Task 13 tenant/site/zone device inventory and protocol capability truthfulness without exposing device ports.",
-  "last_action": "Task 13 code, safe migration/schema gates, 3/3 Node, 20/20 content and 2/2 shell checks plus evidence/ledger persisted; next_task=14; no production/customer/device write."
+  "task_id": "HRB-24-TASK-20261016-T14",
+  "owner": "codex-hourly-orchestrator-20261016T0859+03",
+  "round": 20,
+  "acquired_at": "2026-10-16T05:59:00.000Z",
+  "heartbeat_at": "2026-10-16T05:59:00.000Z",
+  "lease_expires_at": "2026-10-16T07:59:00.000Z",
+  "expected_head": "986508b31ba6ac6bfe3509b05f8d0b3cdbade127",
+  "status": "ACTIVE",
+  "purpose": "Task 14 assess and harden existing mobile live streaming, recording, playback, retention and authorization without claiming physical camera acceptance.",
+  "last_action": "Acquired after reading released task-13 lock and exact PR head; no production or customer write."
 }

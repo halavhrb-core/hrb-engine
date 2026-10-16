@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261016T0657+03",
   "round": 18,
   "acquired_at": "2026-10-16T03:57:00.000Z",
-  "heartbeat_at": "2026-10-16T03:57:00.000Z",
-  "lease_expires_at": "2026-10-16T05:57:00.000Z",
+  "heartbeat_at": "2026-10-16T04:16:00.000Z",
+  "lease_expires_at": "2026-10-16T04:16:00.000Z",
   "expected_head": "6537b2aa6adfa54ac6e778487a0f6bae5f893d0f",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 12 local site-map model with measured/visible/unverified provenance, entrances, camera evidence and blind spots.",
-  "last_action": "Recovered the expired task-12 lease after proving the branch head contained only the prior lock acquisition; no production or customer write."
+  "last_action": "Task 12 code, tests, evidence, ledger and PR summary committed; no production deployment or customer write. Next task is 13.",
+  "release_candidate": "291875fae45f76ed83c91c72748c8bba81aa4618"
 }

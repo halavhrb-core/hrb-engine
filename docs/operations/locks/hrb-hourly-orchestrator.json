@@ -4,10 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261016T1357+03",
   "round": 22,
   "acquired_at": "2026-10-16T10:57:00.000Z",
-  "heartbeat_at": "2026-10-16T10:57:00.000Z",
-  "lease_expires_at": "2026-10-16T12:57:00.000Z",
-  "expected_head": "802eca2dfd86b63db9ab8447130a4e100b98b12a",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-16T11:02:51.000Z",
+  "lease_expires_at": "2026-10-16T11:02:51.000Z",
+  "expected_head": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+  "status": "RELEASED",
   "purpose": "Task 16 harden device outage, reconnect and offline replay semantics without claiming a physical power-loss test.",
-  "last_action": "Acquired after reading RELEASED task-15 lock and exact PR head; scheduled task 6 displaced by durable next_task=16; no production/customer write."
+  "last_action": "Task-16 code and evidence persisted; 9/9 focused, 19/19 combined and 29/29 exact-content checks passed; Actions startup failed with zero jobs; no production/customer write.",
+  "next_task": 18
 }

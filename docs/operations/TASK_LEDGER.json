@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-16T10:12:17.000Z",
+  "updated_at": "2026-10-16T11:02:51.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3771,6 +3771,51 @@
       "result": "Candidate event fabric is strict and tenant/device subject-bound; physical event, DB registration and production acceptance are not claimed.",
       "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
       "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T16",
+      "idempotency_key": "hrb-24-task-20261016-t16",
+      "objective": "Persist tenant-bound device events through process/network interruption, replay without concurrent duplication, and distinguish stale from live evidence without claiming a physical power-loss test.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+      "round": 22,
+      "scheduled_task": 6,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "candidate_sha": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+      "updated_at": "2026-10-16T11:02:51.000Z",
+      "completed_steps": [
+        "Added a SQLite/WAL FULL-sync local spool without a new service or package.",
+        "Proved restart persistence, event-id idempotency, conflict rejection and two-worker exclusion.",
+        "Added lease recovery, bounded retry and JetStream message-id preservation.",
+        "Separated LIVE and STALE replay receipts.",
+        "Passed 9 task-specific, 19 combined and 29 exact-content checks."
+      ],
+      "blockers": [
+        "No authorized MQTT/Modbus/ONVIF edge adapter is wired to the spool, so no real device event or reconnect was accepted.",
+        "Process restart/reopen was tested; physical power loss, filesystem durability and UPS/battery continuity were not tested.",
+        "Production edge storage still needs an approved encrypted volume, capacity/retention budget and operational path.",
+        "Exact-head Actions run 38891083509 failed before jobs.",
+        "Independent review and safe production release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK16_DEVICE_OUTAGE_REPLAY_20261016.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/3c36eb97fe298b4f2ed4f41fc94b3b0551197405",
+        "https://github.com/halavhrb-core/hrb-engine/commit/46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+        "https://github.com/halavhrb-core/hrb-engine/actions/runs/38891083509",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "remaining_steps": [
+        "Wire one authorized edge adapter and encrypted persistent volume.",
+        "Run a real network disconnect/reconnect event receipt.",
+        "Run physical power-loss/UPS testing only in a safe device environment.",
+        "Recover exact-head CI, independent review and guarded deployment."
+      ],
+      "result": "The code can durably replay synthetic tenant-bound sensor events after process/network interruption; no physical device, power or production acceptance is claimed.",
+      "dependency": "Task 15 event contract; task 3 resource/storage budget; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter and encrypted edge volume.",
+      "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
       "production_changed": false,
       "real_data_writes": 0
     }

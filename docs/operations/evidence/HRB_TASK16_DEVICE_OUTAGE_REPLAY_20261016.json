@@ -1,0 +1,120 @@
+{
+  "task_id": "HRB-24-TASK-20261016-T16",
+  "idempotency_key": "hrb-24-task-20261016-t16",
+  "round": 22,
+  "scheduled_task": 6,
+  "executed_task": 16,
+  "displaced_reason": "Resumed durable next_task=16 instead of replaying the scheduled task 6 package.",
+  "objective": "Persist tenant-bound device events through process/network interruption, replay without concurrent duplication, and distinguish stale from live evidence without claiming a physical power-loss test.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "802eca2dfd86b63db9ab8447130a4e100b98b12a",
+  "lock_commit": "ee7728a026de7a03813e747faeca4b1860b6697e",
+  "candidate_sha": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+  "last_proven_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+  "live_reverified": false,
+  "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+  "hypothesis": "A small SQLite/WAL spool at the adapter boundary can make restart and reconnect deterministic while preserving the task-15 event identity and tenant/device boundary.",
+  "attempts": [
+    {
+      "layer": "existing event path",
+      "action": "Inspected task-15 sensor ingress, NATS reconnect behavior and repository for an edge spool/replay implementation.",
+      "result": "The server could label delayed events and NAK infrastructure failures, but no local durable queue existed to survive edge process/network loss."
+    },
+    {
+      "layer": "durable edge storage",
+      "action": "Added a reusable SQLite spool with WAL, FULL synchronous writes, event-id primary key, payload conflict detection and tenant/device validation before admission.",
+      "result": "Restart/reopen, idempotency and subject/payload isolation cases passed without adding a broker or dependency."
+    },
+    {
+      "layer": "atomic replay and recovery",
+      "action": "Added BEGIN IMMEDIATE claim leases, expired-lease recovery, bounded retry, JetStream message-id preservation and explicit LIVE/STALE classification.",
+      "result": "Two workers cannot claim the same event; failed publish returns the event to PENDING and successful publish records DELIVERED."
+    },
+    {
+      "layer": "post-write safety review",
+      "action": "Reviewed corrupt high-attempt counters and local file permissions.",
+      "result": "Bounded the exponent before calculation, forced the SQLite file to mode 0600 and added regression cases; task-16 suite reached 9/9."
+    },
+    {
+      "layer": "exact GitHub and CI",
+      "action": "Verified twenty-nine committed source/CI invariants and inspected exact-head Actions.",
+      "result": "29/29 checks passed; run 38891083509 ended startup_failure with zero jobs."
+    }
+  ],
+  "changes": [
+    "SQLite WAL plus synchronous=FULL local queue with private 0600 database file.",
+    "event_id primary key; identical re-enqueue is idempotent and conflicting payload reuse fails closed.",
+    "Atomic BEGIN IMMEDIATE claims with owner, lease expiry and safe reclaim after process loss.",
+    "Successful JetStream publication keeps Nats-Msg-Id=event_id before recording DELIVERED.",
+    "Publish failure returns the event to PENDING with bounded exponential backoff.",
+    "Replay receipts count claimed, delivered, retried, live and stale events separately.",
+    "Subject and payload tenant/device mismatch is rejected before local persistence.",
+    "Retry exponent is bounded before arithmetic to resist a corrupt attempts counter."
+  ],
+  "tests": {
+    "task16_python": {
+      "command": "python3 -m unittest -v test_offline_spool.py",
+      "passed": 9,
+      "failed": 0,
+      "cases": [
+        "restart persistence and 0600 mode",
+        "idempotent enqueue/conflict",
+        "two-worker exclusion",
+        "expired lease reclaim",
+        "LIVE/STALE distinction",
+        "tenant mismatch rejection",
+        "bounded corrupt retry counter",
+        "successful message-id replay",
+        "failure/backoff/retry"
+      ]
+    },
+    "combined_sensor_replay": {
+      "command": "python3 -m unittest -v test_sensor_events.py test_offline_spool.py && python3 -m py_compile sensor_events.py offline_spool.py test_sensor_events.py test_offline_spool.py",
+      "passed": 19,
+      "failed": 0
+    },
+    "exact_github_content": {
+      "passed": 29,
+      "failed": 0,
+      "commit": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797"
+    },
+    "github_actions": {
+      "run_id": 38891083509,
+      "conclusion": "startup_failure",
+      "jobs_started": false
+    }
+  },
+  "blockers": [
+    "No authorized MQTT/Modbus/ONVIF edge adapter is wired to the spool, so no real device event or reconnect was accepted.",
+    "Process restart/reopen was tested; physical power loss, filesystem durability and UPS/battery continuity were not tested.",
+    "Production edge storage still needs an approved encrypted volume, capacity/retention budget and operational path.",
+    "Exact-head Actions run 38891083509 failed before jobs.",
+    "Independent review and safe production release gates remain open."
+  ],
+  "acceptance": {
+    "durable_local_contract": "PASS",
+    "process_restart_recovery": "PASS_SYNTHETIC",
+    "concurrent_claim_deduplication": "PASS_SYNTHETIC",
+    "stale_live_distinction": "PASS_SYNTHETIC",
+    "real_network_reconnect": "BLOCKED",
+    "physical_power_loss": "BLOCKED",
+    "ups_battery_continuity": "BLOCKED",
+    "encrypted_edge_volume": "BLOCKED",
+    "production": "NOT_DEPLOYED",
+    "customer_data_writes": 0
+  },
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/3c36eb97fe298b4f2ed4f41fc94b3b0551197405",
+    "https://github.com/halavhrb-core/hrb-engine/commit/46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+    "https://github.com/halavhrb-core/hrb-engine/actions/runs/38891083509",
+    "https://github.com/halavhrb-core/hrb-engine/pull/76"
+  ],
+  "dependency": "Task 15 event contract; task 3 resource/storage budget; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter and encrypted edge volume.",
+  "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "updated_at": "2026-10-16T11:02:51.000Z"
+}

@@ -5,8 +5,8 @@
   "generated_at": "2026-10-16T09:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 21,
-  "selected_task": 15,
+  "round": 22,
+  "selected_task": 16,
   "selected_local_hour": 13,
   "objective": "Bind tenant devices to an authorized site and optional captured zone while separating declared protocol/capability metadata from verified probe evidence.",
   "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
@@ -113,9 +113,9 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "3366f9b1732df849399ca6e25774a2a4f7d71cf5",
-    "mechanism": "Atomic GitHub branch-head lease acquired before writes; code/evidence commits used expected-head updates; released after durable task-15 record.",
-    "lease_owner": "codex-hourly-orchestrator-20261016T1304+03",
+    "acquisition_commit": "ee7728a026de7a03813e747faeca4b1860b6697e",
+    "mechanism": "Atomic GitHub branch-head lease acquired before writes; all commits used expected-head updates; released after durable task-16 evidence.",
+    "lease_owner": "codex-hourly-orchestrator-20261016T1357+03",
     "heartbeat_required": true,
     "release_required": false
   },
@@ -150,12 +150,13 @@
       13,
       14,
       15,
+      16,
       17,
       22
     ],
-    "next_task": 16,
-    "next_task_title": "انقطاع الأجهزة",
-    "next_expected_local_hour": 23,
+    "next_task": 18,
+    "next_task_title": "شبكات التواصل",
+    "next_expected_local_hour": 1,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -180,11 +181,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 15 now has a tested versioned NATS ingress; physical adapters, registered-device DB binding and long-horizon inbox dedupe remain at the queue tail.",
+    "pending_reason": "Task 16 now has tested process-restart and reconnect replay semantics; physical power/UPS, real adapter reconnect and encrypted edge-volume acceptance remain at the queue tail.",
     "current_candidate": {
-      "task": 15,
-      "sha": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
-      "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED"
+      "task": 16,
+      "sha": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+      "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -258,6 +259,12 @@
         "scheduled_task": 6,
         "executed_task": 15,
         "reason": "Resumed durable next_task=15 instead of replaying the scheduled task 6 package."
+      },
+      {
+        "round": 22,
+        "scheduled_task": 6,
+        "executed_task": 16,
+        "reason": "Resumed durable next_task=16; task 17 was already processed and remains only in the acceptance return queue."
       }
     ],
     "known_p0": 1,
@@ -468,6 +475,7 @@
         13,
         14,
         15,
+        16,
         24
       ],
       "alternative_tried": "Bounded local browser recording was tested without server access; live encrypted archive/playback and retention remain blocked behind the protected HRB705 path."
@@ -522,7 +530,7 @@
         16,
         23
       ],
-      "alternative_tried": "A strict synthetic timestamp/unit/quality contract and subject tenant/device binding passed 10/10 tests; no physical sensor, camera or iPhone event was claimed."
+      "alternative_tried": "SQLite/WAL restart, lease expiry, concurrent replay and stale/live behavior passed synthetically; no physical disconnect, power loss, UPS or device event was claimed."
     },
     {
       "id": "HRI-005",
@@ -601,9 +609,10 @@
         13,
         14,
         15,
+        16,
         24
       ],
-      "alternative_tried": "Task 15 passed 10/10 focused Python and 20/20 exact-content checks; exact-head run 38885393588 still ended startup_failure with zero jobs."
+      "alternative_tried": "Task 16 passed 9/9 focused, 19/19 combined and 29/29 exact-content checks; run 38891083509 still ended startup_failure with zero jobs."
     },
     {
       "id": "HRI-010",
@@ -622,9 +631,10 @@
         13,
         14,
         15,
+        16,
         24
       ],
-      "alternative_tried": "PR #76 contains the task-15 NATS ingress, tenant/device binding and tests; the implementing automation did not self-approve."
+      "alternative_tried": "PR #76 contains the offline spool/replay contract and tests; the implementing automation did not self-approve."
     }
   ],
   "test_results": [
@@ -883,9 +893,9 @@
       "value": "No authorized physical source; final receipt run 38877612099 startup_failure before jobs."
     }
   ],
-  "status": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
-  "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover.",
-  "current_head": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+  "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+  "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
+  "current_head": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
   "round_history": [
     {
       "round": 2,
@@ -1114,6 +1124,24 @@
       ],
       "dependency": "Task 13 registered-device inventory; task 16 offline synchronization; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter credentials and a durable PostgreSQL inbox.",
       "next_action": "Proceed to task 16 outage/reconnect semantics. Return task 15 for registered-device DB lookup, long-horizon inbox dedupe and one authorized timestamped physical event after the listed gates recover."
+    },
+    {
+      "round": 22,
+      "task": 16,
+      "scheduled_task": 6,
+      "started_from": "802eca2dfd86b63db9ab8447130a4e100b98b12a",
+      "code_candidate": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+      "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK16_DEVICE_OUTAGE_REPLAY_20261016.json",
+      "attempts": [
+        "existing event path: The server could label delayed events and NAK infrastructure failures, but no local durable queue existed to survive edge process/network loss.",
+        "durable edge storage: Restart/reopen, idempotency and subject/payload isolation cases passed without adding a broker or dependency.",
+        "atomic replay and recovery: Two workers cannot claim the same event; failed publish returns the event to PENDING and successful publish records DELIVERED.",
+        "post-write safety review: Bounded the exponent before calculation, forced the SQLite file to mode 0600 and added regression cases; task-16 suite reached 9/9.",
+        "exact GitHub and CI: 29/29 checks passed; run 38891083509 ended startup_failure with zero jobs."
+      ],
+      "dependency": "Task 15 event contract; task 3 resource/storage budget; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter and encrypted edge volume.",
+      "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover."
     }
   ],
   "content_workstream": {
@@ -1212,29 +1240,29 @@
   },
   "evidence": [
     {
-      "test": "Task 15 focused sensor-event contract",
+      "test": "Task 16 offline spool",
       "result": "PASS",
-      "value": "10/10 Python cases for time, unit, quality, type, offline delay, tenant/device subject binding and safe DLQ."
+      "value": "9/9 cases for restart, private mode, idempotency/conflict, concurrency, lease recovery, freshness and replay retry."
     },
     {
-      "test": "Task 15 exact GitHub-content contract",
+      "test": "Task 15+16 combined contract",
       "result": "PASS",
-      "value": "20/20 checks at f0a8553125ff13fcaf595b84aecd67cd765070b6."
+      "value": "19/19 Python cases and py_compile PASS."
     },
     {
-      "test": "Task 15 exact-head GitHub Actions",
-      "result": "BLOCKED",
-      "value": "Run 38885393588 startup_failure; zero jobs started."
+      "test": "Task 16 exact GitHub-content contract",
+      "result": "PASS",
+      "value": "29/29 checks at 46fcc7fafa119a34d38adf91b2bd3eb9f0415797."
     },
     {
-      "test": "Task 15 physical adapter event",
+      "test": "Task 16 exact-head GitHub Actions",
       "result": "BLOCKED",
-      "value": "No authorized MQTT/Modbus/ONVIF adapter credential or reachable physical sensor; no real event claimed."
+      "value": "Run 38891083509 startup_failure; zero jobs started."
     },
     {
-      "test": "Task 15 durable inbox dedupe",
+      "test": "Task 16 physical outage/power acceptance",
       "result": "BLOCKED",
-      "value": "JetStream Nats-Msg-Id is present, but no PostgreSQL inbox/registered-device binding was added."
+      "value": "No authorized edge adapter, physical power-loss environment or UPS receipt; no real event claimed."
     }
   ],
   "executionRounds": [
@@ -1500,6 +1528,66 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-16T10:12:17.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261016-T16",
+      "round": 22,
+      "scheduled_task": 6,
+      "displacement_reason": "Resumed durable next_task=16 instead of replaying the scheduled task 6 package.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "802eca2dfd86b63db9ab8447130a4e100b98b12a",
+      "reason": "No local durable queue existed between an intermittent edge adapter and the task-15 NATS ingress.",
+      "hypothesis": "A small SQLite/WAL spool at the adapter boundary can make restart and reconnect deterministic while preserving the task-15 event identity and tenant/device boundary.",
+      "attempts": [
+        {
+          "layer": "existing event path",
+          "action": "Inspected task-15 sensor ingress, NATS reconnect behavior and repository for an edge spool/replay implementation.",
+          "result": "The server could label delayed events and NAK infrastructure failures, but no local durable queue existed to survive edge process/network loss."
+        },
+        {
+          "layer": "durable edge storage",
+          "action": "Added a reusable SQLite spool with WAL, FULL synchronous writes, event-id primary key, payload conflict detection and tenant/device validation before admission.",
+          "result": "Restart/reopen, idempotency and subject/payload isolation cases passed without adding a broker or dependency."
+        },
+        {
+          "layer": "atomic replay and recovery",
+          "action": "Added BEGIN IMMEDIATE claim leases, expired-lease recovery, bounded retry, JetStream message-id preservation and explicit LIVE/STALE classification.",
+          "result": "Two workers cannot claim the same event; failed publish returns the event to PENDING and successful publish records DELIVERED."
+        },
+        {
+          "layer": "post-write safety review",
+          "action": "Reviewed corrupt high-attempt counters and local file permissions.",
+          "result": "Bounded the exponent before calculation, forced the SQLite file to mode 0600 and added regression cases; task-16 suite reached 9/9."
+        },
+        {
+          "layer": "exact GitHub and CI",
+          "action": "Verified twenty-nine committed source/CI invariants and inspected exact-head Actions.",
+          "result": "29/29 checks passed; run 38891083509 ended startup_failure with zero jobs."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py"
+        ],
+        "summary": "Private SQLite/WAL event spool with idempotent enqueue, atomic leases, retry, reconnect replay and stale/live receipts."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+        "focused_tests": "9 passed, 0 failed",
+        "combined_tests": "19 passed, 0 failed",
+        "exact_content_checks": "29 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_DEVICE_OUTAGE_REPLAY_20261016.json",
+        "exact_head_ci": "startup_failure with zero jobs on run 38891083509",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+      "dependency": "Task 15 event contract; task 3 resource/storage budget; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter and encrypted edge volume.",
+      "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-16T11:02:51.000Z"
     }
   ]
 }

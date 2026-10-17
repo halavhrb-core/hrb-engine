@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T23",
   "idempotency_key": "hrb-24-task-20261017-t23",
-  "generated_at": "2026-10-17T19:12:00.000Z",
+  "generated_at": "2026-10-17T20:22:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 29,
-  "selected_task": 2,
-  "selected_local_hour": 22,
-  "objective": "Bind backup and isolated restore evidence to the exact candidate SHA.",
-  "start_head": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
+  "round": 30,
+  "selected_task": 3,
+  "selected_local_hour": 23,
+  "objective": "Close task 3 acceptance ambiguity with a fresh host-bound HRB705 runtime inventory receipt contract.",
+  "start_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
   "live_observation": {
     "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -121,19 +121,21 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "07c08de95a64c806335572031484962c7d58fb05",
+    "pr_76_head_at_gate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
     "pr_76_mergeable": false,
     "task_2_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
-    "task_2_exact_head_runs": 0
+    "task_2_exact_head_runs": 0,
+    "task_3_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+    "task_3_exact_head_runs": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "02660b1c49e4906299ac9af1917ebb1318fe252f",
-    "mechanism": "Atomic content-SHA lease acquired before writes; repository-only changes and synthetic data.",
-    "lease_owner": "codex-hourly-orchestrator-20261017T1757+03",
+    "acquisition_commit": "31922a7f9763083f4337b43d2b60d58cfcfff8d9",
+    "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
+    "lease_owner": "codex-hourly-orchestrator-20261017T2305+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -145,7 +147,7 @@
       "backoff_rounds_remaining": 0,
       "early_retry_condition": "connector restoration or configuration change"
     },
-    "hrb705_command_channel": "BLOCKED_NOT_USED_THIS_ROUND",
+    "hrb705_command_channel": "BLOCKED_NO_AUTHORIZED_RECEIPT_THIS_ROUND",
     "github": "PASS"
   },
   "resume": {
@@ -178,9 +180,9 @@
       23,
       24
     ],
-    "next_task": 3,
-    "next_task_title": "جرد أصول الخادم",
-    "next_expected_local_hour": 10,
+    "next_task": 4,
+    "next_task_title": "المجدول المستقل",
+    "next_expected_local_hour": 11,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -205,11 +207,11 @@
       23,
       24
     ],
-    "pending_reason": "All 24 packages are processed at least once; task 2 now has a strict receipt contract but actual exact-head restore remains in the acceptance tail.",
+    "pending_reason": "All 24 packages are processed at least once; task 3 now rejects stale/manual server facts but the live HRB705 receipt remains in the acceptance tail.",
     "current_candidate": {
-      "task": 2,
-      "sha": "9fe006441f57fda5a87b6371f76119546b5134ab",
-      "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED"
+      "task": 3,
+      "sha": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+      "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -331,6 +333,12 @@
         "scheduled_task": 15,
         "executed_task": 2,
         "reason": "Resumed durable next_task=2 instead of replaying already-processed task 15."
+      },
+      {
+        "round": 30,
+        "scheduled_task": 16,
+        "executed_task": 3,
+        "reason": "Resumed durable next_task=3 instead of replaying already-processed task 16."
       }
     ],
     "known_p0": 1,
@@ -357,9 +365,10 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "PASS_REPOSITORY_INVENTORY_SERVER_RUNTIME_BLOCKED",
-      "resume_from": "3c8f9fcbdb34c73b83d170a63f6389c813010ace",
-      "evidence": "docs/operations/evidence/HRB_TASK03_ASSET_INVENTORY_20261014.json"
+      "state": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+      "resume_from": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+      "evidence": "docs/operations/evidence/HRB_TASK03_SERVER_ASSET_RECEIPT_20261017.json",
+      "finding": "Live acceptance now requires a recent hashed-host receipt with complete Docker/GPU probe states and same-SHA lock/SBOM binding; no HRB705 receipt was available."
     },
     {
       "task_number": 4,
@@ -1057,11 +1066,19 @@
       "tests": "7 passed, 0 failed",
       "workflow_bindings": "4/4",
       "actual_restore": "PENDING_ACTIONS_EXECUTION"
+    },
+    "task_3_server_receipt": {
+      "head": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+      "focused_tests": "9/9 PASS",
+      "exact_content": "hashed host, all-container scope, fail-closed GPU, no raw hostname, CI wiring",
+      "live_hrb705_receipt": "BLOCKED_NO_AUTHORIZED_COMMAND_PATH",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0
     }
   },
-  "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
-  "next_action": "Proceed to task 3 acceptance tail; return task 2 when exact-head Actions publishes a valid isolated restore receipt.",
-  "current_head": "b5fc9e43bf4d834a8c6d7a726edabcb8f10f39ef",
+  "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+  "next_action": "Proceed to task 4 acceptance tail; return task 3 when HRB705 can emit and retain a verified runtime receipt.",
+  "current_head": "bdb36ad9ed8c24efd46e2175d002d7aaa4e83d5d",
   "round_history": [
     {
       "round": 2,
@@ -1382,6 +1399,23 @@
       ],
       "dependency": "HRI-001/HRI-009/HRI-010 and exact-head CI.",
       "next_action": "Proceed to task 3 acceptance tail."
+    },
+    {
+      "round": 30,
+      "task": 3,
+      "scheduled_task": 16,
+      "started_from": "42774a2f900863f5c98f3feb8af582adb5346e24",
+      "code_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+      "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK03_SERVER_ASSET_RECEIPT_20261017.json",
+      "attempts": [
+        "Read existing repository inventory and dated runtime gap.",
+        "Added hashed-host/all-container/fail-closed probe evidence and strict receipt validation.",
+        "Ran 9/9 focused tests and exact-content privacy checks.",
+        "Queried exact-head Actions; zero runs, so no live receipt was claimed."
+      ],
+      "dependency": "HRI-001/HRI-009/HRI-010 and authorized HRB705 command path.",
+      "next_action": "Proceed to task 4 acceptance tail."
     }
   ],
   "content_workstream": {
@@ -2160,6 +2194,61 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T19:12:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T03",
+      "round": 30,
+      "scheduled_task": 16,
+      "displacement_reason": "Resumed durable next_task=3 instead of replaying already-processed task 16.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "42774a2f900863f5c98f3feb8af582adb5346e24",
+      "reason": "Existing source inventory was valid but did not prove current HRB705 runtime identity or complete probe state.",
+      "hypothesis": "A privacy-safe host-bound receipt can reject historical, partial and manually reported server facts.",
+      "attempts": [
+        {
+          "layer": "repository",
+          "action": "Inspect current generator, tests and evidence.",
+          "result": "Source/SBOM proof exists; live runtime remains unverified."
+        },
+        {
+          "layer": "code",
+          "action": "Harden collection and add strict validator.",
+          "result": "Hashed host, all containers, probe states and same-SHA binding implemented."
+        },
+        {
+          "layer": "verification",
+          "action": "Run focused and exact-content checks.",
+          "result": "9/9 tests plus privacy/scope checks passed."
+        },
+        {
+          "layer": "independent execution",
+          "action": "Query exact-head Actions.",
+          "result": "Zero runs; live receipt remains blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/collect-asset-inventory.mjs",
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Fail-closed live server asset receipt bound to hashed host, exact SHA, lock and SPDX."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+        "focused_tests": "9 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_SERVER_ASSET_RECEIPT_20261017.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (historical; not reverified)"
+      },
+      "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+      "dependency": "HRI-001/HRI-009/HRI-010 and authorized HRB705 command path.",
+      "next_action": "Proceed to task 4 acceptance tail; return after HRB705 emits a valid receipt.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T20:22:00.000Z"
     }
   ]
 }

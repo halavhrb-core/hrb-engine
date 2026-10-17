@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T20",
+  "round": 25,
+  "generated_at": "2026-10-17T10:28:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+  "candidate_sha": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+  "objective": "Add a provider-neutral, versioned and fail-closed connector gateway contract for space, fleet, expert and service providers without enabling Google Maps or admitting live data.",
+  "non_overlap": {
+    "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
+    "owner": "codex-hourly-orchestrator-20261017T1305+03",
+    "expected_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+    "external_provider_operations": 0,
+    "production_writes": 0,
+    "customer_data_writes": 0
+  },
+  "findings": [
+    "The existing integration fabric already stores a tenant-scoped, revisioned path selection and does not claim live provider operation.",
+    "The existing operational readiness guard recognizes that GPS and insurance need provider-specific adapters, but there was no reusable manifest covering contract version, public endpoint policy, permissions, signatures, timeout, OAuth refresh, rate limits and separate live-admission evidence.",
+    "Google Maps remains explicitly deferred; no billing, credential or provider call was attempted."
+  ],
+  "attempts": [
+    {
+      "layer": "existing integration fabric and provider readiness",
+      "action": "Inspected the mounted integration router, shared dual-path fabric, catalog and operational readiness guard.",
+      "result": "Tenant/path isolation existed, but provider runtime controls were fragmented and could not be evaluated through one versioned contract."
+    },
+    {
+      "layer": "provider-neutral contract",
+      "action": "Added hrb.connector-gateway.v1 for SPACE/FLEET/EXPERT/SERVICE with server-context tenant binding, public HTTPS plus connect-time DNS recheck, approved scopes, explicit write approval, signature and secret references, bounded timeout/retry/rate limits, OAuth refresh and separate connection/live receipts.",
+      "result": "A valid synthetic fleet manifest reaches READY_SYNTHETIC; unsafe or incomplete manifests fail closed with stable blocker codes."
+    },
+    {
+      "layer": "runtime and source verification",
+      "action": "Ran the dependency-free source verifier and a Node 24 strip-types behavioral suite against the committed source.",
+      "result": "11/11 source-contract checks and 10/10 behavioral cases passed. Ten Vitest cases were also added for canonical CI."
+    }
+  ],
+  "tests": {
+    "dependency_free_source_contract": {
+      "passed": 11,
+      "failed": 0
+    },
+    "behavioral_node24": {
+      "passed": 10,
+      "failed": 0
+    },
+    "vitest_cases_added": 10,
+    "exact_head_ci": "PENDING_OBSERVATION"
+  },
+  "result": {
+    "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+    "code_files": [
+      "shared/connector-gateway-contract.ts",
+      "shared/connector-gateway-contract.test.ts",
+      "scripts/verify-connector-gateway-contract.test.mjs"
+    ],
+    "live_provider_connected": false,
+    "google_maps": "DEFERRED",
+    "deployed": false
+  },
+  "blockers": [
+    "The contract is not yet mounted into a provider-specific production adapter.",
+    "No authorized official space/fleet/expert/service provider account, credentials or signed live test receipt is available.",
+    "Exact-head GitHub Actions and independent review remain pending.",
+    "Production still requires the task-24 release gates and release-identity remediation."
+  ],
+  "next_action": "Proceed to task 21 agent organization. Return task 20 after one named official provider is authorized, mount the narrow adapter through this contract, run synthetic then live-receipt acceptance, and retain Google Maps as deferred."
+}

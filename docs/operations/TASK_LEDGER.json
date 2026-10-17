@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T14:34:00.000Z",
+  "updated_at": "2026-10-17T15:27:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4004,6 +4004,54 @@
       "next_action": "Proceed to task 23 because task 22 is already processed; return task 21 for exact-head CI, independent review and guarded deployment.",
       "production_changed": false,
       "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T23",
+      "idempotency_key": "hrb-24-task-20261017-t23",
+      "objective": "Prove an available sector journey end to end with synthetic data and prevent camera/code/visual evidence from becoming an unsupported final quantity.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_RETAIL_SYNTHETIC_VALUE_PROOF_MANUFACTURING_AGRICULTURE_PHYSICAL_AND_DEPLOYMENT_BLOCKED",
+      "round": 27,
+      "scheduled_task": 10,
+      "executed_task": 23,
+      "displaced_reason": "Resumed durable next_task=23 instead of replaying already-processed task 10.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "bd08ddc7df7c88f0be98a39d69425ba15b50e8e7",
+      "candidate_sha": "1cd53605328f19f6c18727a1b493004d211cd6aa",
+      "updated_at": "2026-10-17T15:27:00.000Z",
+      "hypothesis": "Retail is the most complete existing journey; one proof contract can bind all four stages and keep quantity provenance fail closed.",
+      "attempts": [
+        "Inspected commerce order, purchase request, goods receipt, inventory movement and accounting hold controls.",
+        "Added a synthetic retail proof linking order, purchase, receiver, receipt and inventory movement under server tenant context.",
+        "Added authoritative counted/barcode-count/calibrated-scale paths while rejecting camera-only and visual-estimate final quantities.",
+        "Ran 3/3 behavioral cases and 17/17 exact GitHub-content/integration checks."
+      ],
+      "completed_steps": [
+        "Bound ORDER→PURCHASE→RECEIPT→INVENTORY references.",
+        "Required receiver, supplier invoice and idempotency references.",
+        "Prevented over-receipt and inventory mismatch.",
+        "Required scale device, calibration receipt, timestamp, gross, tare and matching net for kg.",
+        "Kept payment false and customer-data writes zero.",
+        "Added nine Vitest cases and dependency-free CI verification."
+      ],
+      "blockers": [
+        "Factory batch/production and farm irrigation/energy/maintenance journeys lack accepted bounded data and physical evidence.",
+        "No exact-head GitHub Actions run is attached.",
+        "Independent review is absent.",
+        "Production deployment and real-device acceptance remain blocked."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK23_SECTOR_VALUE_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/1cd53605328f19f6c18727a1b493004d211cd6aa",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "One complete synthetic store journey is behavior-tested with authoritative quantity provenance; factory, farm, physical-device and production acceptance are not claimed.",
+      "dependency": "HRI-004/HRI-009/HRI-010/HRI-012 and task-24 release gates.",
+      "next_action": "Proceed to task 24 aggregation and release-gate evaluation; retain factory and farm journeys in the acceptance tail.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "financial_payments": 0
     }
   ]
 }

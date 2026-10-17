@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T23",
   "idempotency_key": "hrb-24-task-20261017-t23",
-  "generated_at": "2026-10-17T20:22:00.000Z",
+  "generated_at": "2026-10-17T21:09:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 30,
-  "selected_task": 3,
+  "round": 31,
+  "selected_task": 4,
   "selected_local_hour": 23,
-  "objective": "Close task 3 acceptance ambiguity with a fresh host-bound HRB705 runtime inventory receipt contract.",
-  "start_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
+  "objective": "Require a fresh exact-SHA HRB705 scheduler restart receipt before live acceptance.",
+  "start_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
   "live_observation": {
     "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+    "pr_76_head_at_gate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -129,13 +129,15 @@
     "task_2_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
     "task_2_exact_head_runs": 0,
     "task_3_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
-    "task_3_exact_head_runs": 0
+    "task_3_exact_head_runs": 0,
+    "task_4_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+    "task_4_exact_head_runs": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "31922a7f9763083f4337b43d2b60d58cfcfff8d9",
+    "acquisition_commit": "d8bb7e94147224240bb7117b13990f66e52eeebc",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261017T2305+03",
+    "lease_owner": "codex-hourly-orchestrator-20261017T2355+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -147,7 +149,7 @@
       "backoff_rounds_remaining": 0,
       "early_retry_condition": "connector restoration or configuration change"
     },
-    "hrb705_command_channel": "BLOCKED_NO_AUTHORIZED_RECEIPT_THIS_ROUND",
+    "hrb705_command_channel": "BLOCKED_NO_AUTHORIZED_RESTART_RECEIPT_THIS_ROUND",
     "github": "PASS"
   },
   "resume": {
@@ -180,9 +182,9 @@
       23,
       24
     ],
-    "next_task": 4,
-    "next_task_title": "المجدول المستقل",
-    "next_expected_local_hour": 11,
+    "next_task": 5,
+    "next_task_title": "Microsoft والتسجيل",
+    "next_expected_local_hour": 12,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -207,11 +209,11 @@
       23,
       24
     ],
-    "pending_reason": "All 24 packages are processed at least once; task 3 now rejects stale/manual server facts but the live HRB705 receipt remains in the acceptance tail.",
+    "pending_reason": "All 24 packages are processed at least once; task 4 now has a strict live restart receipt contract but HRB705 execution remains in the acceptance tail.",
     "current_candidate": {
-      "task": 3,
-      "sha": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
-      "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED"
+      "task": 4,
+      "sha": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -339,6 +341,12 @@
         "scheduled_task": 16,
         "executed_task": 3,
         "reason": "Resumed durable next_task=3 instead of replaying already-processed task 16."
+      },
+      {
+        "round": 31,
+        "scheduled_task": 16,
+        "executed_task": 4,
+        "reason": "Resumed durable next_task=4 instead of replaying already-processed task 16."
       }
     ],
     "known_p0": 1,
@@ -374,9 +382,10 @@
       "task_number": 4,
       "local_hour": 11,
       "title": "المجدول المستقل",
-      "state": "CODE_TESTED_LIVE_RESTART_BLOCKED",
-      "resume_from": "e91793e1cec5e4ba39ce720a700a7f5b21b61abb",
-      "evidence": "docs/operations/evidence/HRB_TASK04_LOCAL_SCHEDULER_20261015.json"
+      "state": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+      "resume_from": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "evidence": "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
+      "finding": "Live acceptance now requires exact-SHA installed-unit digests, enabled/active state, a proven restart and exactly one catch-up with zero overlap/state loss."
     },
     {
       "task_number": 5,
@@ -1074,11 +1083,18 @@
       "live_hrb705_receipt": "BLOCKED_NO_AUTHORIZED_COMMAND_PATH",
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0
+    },
+    "task_4_scheduler_runtime_receipt": {
+      "head": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "focused_tests": "10/10 PASS",
+      "live_hrb705_receipt": "BLOCKED_NO_AUTHORIZED_COMMAND_OR_RESTART_WINDOW",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0
     }
   },
-  "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
-  "next_action": "Proceed to task 4 acceptance tail; return task 3 when HRB705 can emit and retain a verified runtime receipt.",
-  "current_head": "bdb36ad9ed8c24efd46e2175d002d7aaa4e83d5d",
+  "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+  "next_action": "Proceed to task 5 acceptance tail; return task 4 when HRB705 can emit and retain a verified restart receipt.",
+  "current_head": "2148dde5a42c960f867cc94756893f13662cc4f5",
   "round_history": [
     {
       "round": 2,
@@ -1416,6 +1432,23 @@
       ],
       "dependency": "HRI-001/HRI-009/HRI-010 and authorized HRB705 command path.",
       "next_action": "Proceed to task 4 acceptance tail."
+    },
+    {
+      "round": 31,
+      "task": 4,
+      "scheduled_task": 16,
+      "started_from": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+      "code_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
+      "attempts": [
+        "Read existing static timer and restart-state evidence; live acceptance remained unproven.",
+        "Added exact-SHA host/restart-bound receipt validation.",
+        "Ran 10/10 focused cases and verified CI binding.",
+        "Queried exact-head Actions/reviews; both zero, so no live claim."
+      ],
+      "dependency": "HRI-001/HRI-009/HRI-010 and approved HRB705 restart window.",
+      "next_action": "Proceed to task 5 acceptance tail."
     }
   ],
   "content_workstream": {
@@ -2249,6 +2282,60 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T20:22:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T04",
+      "round": 31,
+      "scheduled_task": 16,
+      "displacement_reason": "Resumed durable next_task=4 instead of replaying already-processed task 16.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+      "reason": "Static systemd and synthetic restart tests did not establish installed live HRB705 timer state after a real restart.",
+      "hypothesis": "A fresh host-bound exact-SHA receipt can make restart/catch-up acceptance deterministic.",
+      "attempts": [
+        {
+          "layer": "existing evidence",
+          "action": "Inspect timer/service and restart tests.",
+          "result": "Repository semantics pass; live state absent."
+        },
+        {
+          "layer": "runtime contract",
+          "action": "Add strict receipt validator.",
+          "result": "Installed units, restart, catch-up, state and overlap are fail-closed."
+        },
+        {
+          "layer": "verification",
+          "action": "Run ten tests and inspect committed CI binding.",
+          "result": "10/10 PASS."
+        },
+        {
+          "layer": "independent execution",
+          "action": "Query Actions and reviews.",
+          "result": "Zero runs/reviews; no HRB705 restart attempted."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-scheduler-runtime-receipt.mjs",
+          "scripts/verify-scheduler-runtime-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Exact-SHA live scheduler restart receipt gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+        "focused_tests": "10 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (historical; not reverified)"
+      },
+      "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+      "dependency": "HRI-001/HRI-009/HRI-010 and approved HRB705 restart window.",
+      "next_action": "Proceed to task 5 acceptance tail; return after HRB705 emits a valid restart receipt.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T21:09:00.000Z"
     }
   ]
 }

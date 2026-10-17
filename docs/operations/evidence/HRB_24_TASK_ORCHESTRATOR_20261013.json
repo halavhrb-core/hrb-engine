@@ -2,16 +2,16 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T23",
   "idempotency_key": "hrb-24-task-20261017-t23",
-  "generated_at": "2026-10-17T15:30:00.000Z",
+  "generated_at": "2026-10-17T18:05:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 27,
-  "selected_task": 23,
-  "selected_local_hour": 17,
-  "objective": "Prove the strongest available sector journey with synthetic data and authoritative quantity provenance.",
-  "start_head": "bd08ddc7df7c88f0be98a39d69425ba15b50e8e7",
+  "round": 28,
+  "selected_task": 24,
+  "selected_local_hour": 18,
+  "objective": "Aggregate tasks 1-23 and enforce a deterministic fail-closed release decision.",
+  "start_head": "294f76035fc1c4a7b911724c5d947c453cf82089",
   "live_observation": {
-    "checked_at": "2026-10-17T13:11:00.000Z",
+    "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -120,7 +120,12 @@
       "head": "1cd53605328f19f6c18727a1b493004d211cd6aa",
       "runs": [],
       "result": "NO_RUN_OBSERVED"
-    }
+    },
+    "pr_76_head_at_gate": "07c08de95a64c806335572031484962c7d58fb05",
+    "pr_76_exact_head_runs": 0,
+    "pr_76_reviews": 0,
+    "pr_76_draft": true,
+    "pr_76_mergeable": false
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -167,11 +172,12 @@
       20,
       21,
       22,
-      23
+      23,
+      24
     ],
-    "next_task": 24,
-    "next_task_title": "التجميع والنشر والتدخلات",
-    "next_expected_local_hour": 7,
+    "next_task": 2,
+    "next_task_title": "النسخ والاستعادة",
+    "next_expected_local_hour": 9,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -196,11 +202,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 23 proves one synthetic retail journey; factory/farm physical acceptance, exact-head CI, review and production release remain in the acceptance tail.",
+    "pending_reason": "Task 24 correctly blocked release; task 2 is the only unprocessed package and is required for a fresh backup/restore receipt.",
     "current_candidate": {
-      "task": 23,
-      "sha": "1cd53605328f19f6c18727a1b493004d211cd6aa",
-      "status": "PASS_RETAIL_SYNTHETIC_VALUE_PROOF_MANUFACTURING_AGRICULTURE_PHYSICAL_AND_DEPLOYMENT_BLOCKED"
+      "task": 24,
+      "sha": "07c08de95a64c806335572031484962c7d58fb05",
+      "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -310,6 +316,12 @@
         "scheduled_task": 10,
         "executed_task": 23,
         "reason": "Resumed durable next_task=23 instead of replaying already-processed task 10."
+      },
+      {
+        "round": 28,
+        "scheduled_task": 11,
+        "executed_task": 24,
+        "reason": "Resumed durable next_task=24 instead of replaying already-processed task 11."
       }
     ],
     "known_p0": 1,
@@ -510,8 +522,10 @@
       "task_number": 24,
       "local_hour": 7,
       "title": "التجميع والنشر والتدخلات",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
+      "resume_from": "07c08de95a64c806335572031484962c7d58fb05",
+      "finding": "A deterministic gate evaluator blocks deployment on eight missing pre-deploy receipts; live release identity remains degraded.",
+      "evidence": "docs/operations/evidence/HRB_TASK24_RELEASE_DECISION_20261017.json"
     }
   ],
   "interventions": [
@@ -1020,11 +1034,17 @@
       "failed": 0
     },
     "task20_vitest_cases_added": 10,
-    "task20_exact_head_ci": "NO_RUN_OBSERVED"
+    "task20_exact_head_ci": "NO_RUN_OBSERVED",
+    "task_24_release_decision": {
+      "head": "07c08de95a64c806335572031484962c7d58fb05",
+      "tests": "9 passed, 0 failed",
+      "decision": "DEPLOY_BLOCKED",
+      "failed_predeploy_gates": 8
+    }
   },
-  "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 21 agent organization; return task 20 after HRI-012 selects an official provider and the narrow adapter can be mounted and accepted.",
-  "current_head": "b173a9031e03d930e91970323b1a28c576a833a5",
+  "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
+  "next_action": "Resume task 2: produce an isolated backup/restore receipt; do not deploy until exact-head CI, independent review, tenant/RBAC, rollback/preservation and P0=0 all pass.",
+  "current_head": "92a5344d0b734fd45313465e9c9086dab3064ee4",
   "round_history": [
     {
       "round": 2,
@@ -1311,6 +1331,23 @@
       ],
       "dependency": "HRI-001/HRI-009/HRI-010/HRI-012, one official provider contract and task-24 release gates.",
       "next_action": "Proceed to task 21; return task 20 after one official provider is authorized."
+    },
+    {
+      "round": 28,
+      "task": 24,
+      "scheduled_task": 11,
+      "started_from": "294f76035fc1c4a7b911724c5d947c453cf82089",
+      "code_candidate": "07c08de95a64c806335572031484962c7d58fb05",
+      "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK24_RELEASE_DECISION_20261017.json",
+      "attempts": [
+        "Fresh public runtime showed live bd02a9cd and readiness 503 release_identity degraded.",
+        "Fresh GitHub inventory showed zero exact-head runs and zero reviews.",
+        "Added and ran nine fail-closed release-decision tests.",
+        "Current receipt failed eight pre-deploy gates; deployment not invoked."
+      ],
+      "dependency": "Task 2, HRI-001/HRI-005/HRI-009/HRI-010 and P0=0.",
+      "next_action": "Resume task 2 backup/restore proof."
     }
   ],
   "content_workstream": {
@@ -1981,6 +2018,61 @@
       "deployed": false,
       "financial_payments": 0,
       "recorded_at": "2026-10-17T15:30:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T24",
+      "round": 28,
+      "scheduled_task": 11,
+      "displacement_reason": "Resumed durable next_task=24 instead of replaying already-processed task 11.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "294f76035fc1c4a7b911724c5d947c453cf82089",
+      "reason": "Release status was narrative and could not itself prevent an unsafe deployment.",
+      "hypothesis": "An executable gate evaluator can fail closed on missing evidence.",
+      "attempts": [
+        {
+          "layer": "runtime",
+          "action": "Read live version/readiness.",
+          "result": "P0 remains; live SHA old and readiness false."
+        },
+        {
+          "layer": "GitHub",
+          "action": "Read exact-head runs and reviews.",
+          "result": "Both are zero."
+        },
+        {
+          "layer": "code",
+          "action": "Add evaluator and tests.",
+          "result": "9/9 passed."
+        },
+        {
+          "layer": "decision",
+          "action": "Evaluate current receipts.",
+          "result": "DEPLOY_BLOCKED with eight pre-deploy failures."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/evaluate-task24-release.mjs",
+          "scripts/evaluate-task24-release.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Machine-enforced task-24 release decision."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "07c08de95a64c806335572031484962c7d58fb05",
+        "focused_tests": "9 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK24_RELEASE_DECISION_20261017.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "503 ready=false; release_identity=degraded"
+      },
+      "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
+      "dependency": "Task 2; HRI-001/HRI-005/HRI-009/HRI-010; P0 release identity.",
+      "next_action": "Resume task 2 backup/restore proof.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T18:05:00.000Z"
     }
   ]
 }

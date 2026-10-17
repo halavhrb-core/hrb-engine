@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261017T1657+03",
   "round": 26,
   "acquired_at": "2026-10-17T13:57:00.000Z",
-  "heartbeat_at": "2026-10-17T13:57:00.000Z",
-  "lease_expires_at": "2026-10-17T15:57:00.000Z",
-  "expected_head": "9ce8c206d7ba532e5821b3a8ea4cbd1194dfd29f",
-  "status": "HELD",
-  "purpose": "Task 21: connect the existing HRB coordinator to one auditable workspace registry, bounded capability routing, leased queue and evidence memory; no permission expansion or external move.",
-  "last_action": "Acquired after verifying released task-20 lease and PR #76 head.",
-  "next_task": 21
+  "heartbeat_at": "2026-10-17T14:42:00.000Z",
+  "lease_expires_at": "2026-10-17T14:42:00.000Z",
+  "expected_head": "f4756662a0cfccc9b99ff628223896cf4dec7711",
+  "status": "RELEASED",
+  "purpose": "Task 21 completed in code and evidence; CI, independent review and deployment remain blocked.",
+  "last_action": "Linked eight HRB components into one internal workspace, restricted active dispatch to six justified specialists, passed 23 tests, advanced next task to 23; no deployment or customer-data write.",
+  "next_task": 23,
+  "released_at": "2026-10-17T14:42:00.000Z"
 }

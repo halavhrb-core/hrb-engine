@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-14T07:20:00.000Z",
+  "updated_at": "2026-10-17T03:53:02.954592+00:00",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -2342,7 +2342,18 @@
         "https://github.com/halavhrb-core/hrb-engine/commit/ce3136b712aa9cae7f09884aba1f4934591eb0fc",
         "https://github.com/halavhrb-core/hrb-engine/commit/9ed523e50215def84180bee7208da1a92cdef624"
       ],
-      "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d"
+      "rollback_reference": "Revert commits 9ed523e5, ce3136b7, and 2be0d21d",
+      "audit_runs": [
+        {
+          "date": "2026-10-17",
+          "status": "LOCAL_CODE_DATABASE_BROWSER_GATES_PASS_CI_RELEASE_PENDING",
+          "checkpoint": "docs/operations/checkpoints/2026-10-17-platform-audit.md",
+          "evidence": "docs/operations/evidence/HRB_PLATFORM_AUDIT_20261017.json",
+          "base_sha": "586c5f1d2e02aec676d465b5471139b9e8e43aa3",
+          "real_customer_writes": 0,
+          "production_changed": false
+        }
+      ]
     },
     {
       "task_id": "HRB-AUTO-20260805-005",

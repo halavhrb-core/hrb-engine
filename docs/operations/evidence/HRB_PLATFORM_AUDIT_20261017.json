@@ -1,0 +1,113 @@
+{
+  "checked_at": "2026-10-17T03:53:02.954592+00:00",
+  "base_sha": "586c5f1d2e02aec676d465b5471139b9e8e43aa3",
+  "production_before": {
+    "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_aligned": false,
+    "health_http": 200,
+    "health_ok": true,
+    "anonymous_integrations_http": 401,
+    "email_otp_configured": false,
+    "google_configured": true,
+    "microsoft_configured": true,
+    "apple_configured": false,
+    "provider_authorization_verified": false
+  },
+  "production_registry_scope": "Only tenant associated with exact institutional email ferad@halavhrb.com; zero connection rows. No inference about other tenants.",
+  "n8n": {
+    "self_hosted_health_http": 200,
+    "cloud_connector_status": "INTERNAL_ERROR",
+    "workflow_execution_verified": false
+  },
+  "fix": {
+    "file": "server/auth/otp.ts",
+    "issues": [
+      "OTP consumed without used_at violates existing PostgreSQL constraint",
+      "concurrent verification loses attempt increments and allows non-atomic consumption",
+      "delivery failure updates by shared code hash without email/purpose scope"
+    ],
+    "changes": [
+      "Record consumption timestamp for invalidation, failed delivery and successful verification",
+      "Lock selected OTP row inside a transaction; increment attempts and consume atomically",
+      "Constrain failed-delivery invalidation to email, purpose, hash and unused state",
+      "Use length-guarded timing-safe hash comparison"
+    ]
+  },
+  "tests": {
+    "baseline_full_postgresql": {
+      "files": 205,
+      "passed": 1296,
+      "skipped": 0,
+      "synthetic_volume_records": 25000,
+      "volume_ms": 196867.39
+    },
+    "final_regression_except_unchanged_volume": {
+      "files": 205,
+      "passed": 1301,
+      "skipped": 0
+    },
+    "new_verified_subscriber_acceptance": {
+      "passed": 2,
+      "verified": [
+        "durable owner/membership/trial/admission/journey/audit",
+        "four concurrent callbacks create one institution"
+      ]
+    },
+    "otp_regressions": {
+      "passed": 6,
+      "red_phase_failed": 3
+    },
+    "static_release_identity_workflow_postgresql": {
+      "passed": 24,
+      "skipped": 0
+    },
+    "dependency_audit": {
+      "dependencies": 1134,
+      "vulnerabilities": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0
+      }
+    },
+    "synthetic_backup_restore": {
+      "status": "PASS",
+      "restored_table_count": 211,
+      "restore_database_torn_down": true
+    },
+    "typecheck": "PASS",
+    "build": "PASS",
+    "browser_acceptance": {
+      "passed": 34,
+      "failed": 0,
+      "projects": [
+        "chromium",
+        "firefox",
+        "webkit",
+        "mobile-webkit"
+      ],
+      "duration_minutes": 3.9,
+      "physical_device": false
+    }
+  },
+  "existing_canonical_ci": {
+    "run_id": 38790766988,
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "cause": "UNVERIFIED"
+  },
+  "real_customer_writes": 0,
+  "production_changed": false,
+  "release_status": "LOCAL_GATES_PASS_EXACT_SHA_CI_AND_RELEASE_PENDING",
+  "limits": [
+    "Configured provider is not verified authorization or live synchronization",
+    "No real iPhone, factory DVR or external message delivery was tested",
+    "No paid service, production secret, customer record or government/financial connection was changed"
+  ],
+  "source_digests": {
+    "server/auth/otp.ts": "a5728d8482b8d4fdcb6209f82e617038ff7cabeaa8e5f1014c0a9a9ef691e05c",
+    "server/auth/otp-concurrency.db.test.ts": "7341d130636963703133482fb8174e39dbdef601e7c2cea319fcb1ce1774c41d",
+    "server/verified-subscriber.db.test.ts": "823fa5ca0a271fac37c70c8a279733b4d0634c5d8ac0f375001fe630eaf2ffa0"
+  }
+}

@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261017T1859+03",
   "round": 28,
   "acquired_at": "2026-10-17T15:59:00.000Z",
-  "heartbeat_at": "2026-10-17T15:59:00.000Z",
-  "lease_expires_at": "2026-10-17T17:59:00.000Z",
+  "heartbeat_at": "2026-10-17T18:08:00.000Z",
+  "lease_expires_at": "2026-10-17T18:08:00.000Z",
   "expected_head": "294f76035fc1c4a7b911724c5d947c453cf82089",
-  "status": "ACTIVE",
-  "purpose": "Task 24 aggregate gates and make a fail-closed release decision; deploy only if every gate is evidenced.",
-  "last_action": "Lease acquired before repository writes; deployment not started.",
-  "next_task": 24
+  "status": "RELEASED",
+  "purpose": "Task 24 release decision completed; deployment blocked by missing mandatory gates.",
+  "last_action": "Added a deterministic release evaluator, passed 9/9 tests, recorded DEPLOY_BLOCKED and advanced next_task to 2.",
+  "next_task": 2,
+  "released_at": "2026-10-17T18:08:00.000Z"
 }

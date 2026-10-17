@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261017-T23",
-  "idempotency_key": "hrb-24-task-20261017-t23",
-  "generated_at": "2026-10-17T21:09:00.000Z",
+  "task_id": "HRB-24-TASK-20261018-T01",
+  "idempotency_key": "hrb-24-task-20261018-t01",
+  "generated_at": "2026-10-17T22:22:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 31,
-  "selected_task": 4,
-  "selected_local_hour": 23,
-  "objective": "Require a fresh exact-SHA HRB705 scheduler restart receipt before live acceptance.",
-  "start_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+  "round": 32,
+  "selected_task": 5,
+  "selected_local_hour": 1,
+  "objective": "Close the account-recovery security tail while keeping interactive Microsoft acceptance fail-closed.",
+  "start_head": "3e5241dd81b553b20c56fa803f2380c1204f13a6",
   "live_observation": {
     "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+    "pr_76_head_at_gate": "186d0e22af72d10e16f063c481420cd8fed2e225",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -131,13 +131,15 @@
     "task_3_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
     "task_3_exact_head_runs": 0,
     "task_4_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
-    "task_4_exact_head_runs": 0
+    "task_4_exact_head_runs": 0,
+    "task_5_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+    "task_5_exact_head_runs": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "d8bb7e94147224240bb7117b13990f66e52eeebc",
+    "acquisition_commit": "7c17c2a481102d75181ab8138675f09f70057449",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261017T2355+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T0100+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -149,7 +151,7 @@
       "backoff_rounds_remaining": 0,
       "early_retry_condition": "connector restoration or configuration change"
     },
-    "hrb705_command_channel": "BLOCKED_NO_AUTHORIZED_RESTART_RECEIPT_THIS_ROUND",
+    "hrb705_command_channel": "NOT_USED_TASK5_CODE_ONLY",
     "github": "PASS"
   },
   "resume": {
@@ -182,9 +184,9 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والتسجيل",
-    "next_expected_local_hour": 12,
+    "next_task": 6,
+    "next_task_title": "tenant/RBAC والفروع",
+    "next_expected_local_hour": 13,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -209,11 +211,11 @@
       23,
       24
     ],
-    "pending_reason": "All 24 packages are processed at least once; task 4 now has a strict live restart receipt contract but HRB705 execution remains in the acceptance tail.",
+    "pending_reason": "All 24 packages are processed at least once; task 5 code security tail is closed, but exact-head PostgreSQL CI/review and the authorized Microsoft callback remain pending.",
     "current_candidate": {
-      "task": 4,
-      "sha": "2e93f3afdd248818edbc1fd4348142598cf5a462",
-      "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED"
+      "task": 5,
+      "sha": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+      "status": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -347,6 +349,12 @@
         "scheduled_task": 16,
         "executed_task": 4,
         "reason": "Resumed durable next_task=4 instead of replaying already-processed task 16."
+      },
+      {
+        "round": 32,
+        "scheduled_task": 18,
+        "executed_task": 5,
+        "reason": "Resumed durable next_task=5 instead of replaying the already-processed social-adapters package 18."
       }
     ],
     "known_p0": 1,
@@ -391,9 +399,10 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "PASS_MOUNTED_FLOW_CONTRACT_SECURITY_FOLLOWUPS_OPEN_LIVE_MICROSOFT_BLOCKED",
-      "resume_from": "76719d0050002bbe1a368599a5b4319f670c0e4a",
-      "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_RECOVERY_20261015.json"
+      "state": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED",
+      "resume_from": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+      "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_SECURITY_20261018.json",
+      "finding": "Atomic OTP consumption, post-reset session invalidation and neutral response timing are implemented and focused-tested; PostgreSQL concurrency CI, review and an authorized Microsoft callback remain open."
     },
     {
       "task_number": 6,

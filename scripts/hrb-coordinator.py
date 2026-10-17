@@ -85,7 +85,8 @@ def run(root,state,offline=False,planner=model_plan,audit_all=False):
         governance=json.loads((root/'config/source-governance.json').read_text())
         workspace=json.loads((root/'config/orchestration-workspace.json').read_text())
         workspace_receipt=validate_workspace(workspace,registry)
-        agents=[a for a in registry['agents'] if a.get('enabled') and a['id']!='coordinator']
+        active_specialists={item['agent_id'] for item in workspace['specialists']}
+        agents=[a for a in registry['agents'] if a.get('enabled') and a['id'] in active_specialists]
         ids=[a['id'] for a in agents]
         if len(ids)!=len(set(ids)):raise ValueError('DUPLICATE_AGENT')
         p=state/'state.json';previous=json.loads(p.read_text()) if p.exists() else {}

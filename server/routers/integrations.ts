@@ -13,6 +13,7 @@ import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
+import { SOCIAL_ADAPTER_IDS } from "../../shared/social-adapters";
 
 type IntegrationRow = {
   id: number;
@@ -194,6 +195,42 @@ export const integrationsRouter = router({
       const proof=await probeCustomerCredential(credential);
       await exec(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted}`);
       return {...proof,syncVerified:false};
+    }),
+
+  disconnectSocial: enterpriseProcedure("integrations","integrations")
+    .input(z.object({ integrationId: z.enum(SOCIAL_ADAPTER_IDS) }).strict())
+    .mutation(async ({ ctx, input }) => {
+      requireIntegrationManager(ctx.user);
+      const tenantId = resolveTenantId(ctx.user);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE" });
+      return db.transaction(async tx => {
+        const rows = await tx.execute(sql`SELECT id FROM integration_registry
+          WHERE tenant_id=${tenantId} AND integration_type=${input.integrationId}
+          ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const row = rows.rows[0] as { id: number } | undefined;
+        if (!row)
+          return {
+            disconnected: false,
+            state: "NOT_CONNECTED" as const,
+            providerRevocationVerified: false as const,
+          };
+        await tx.execute(sql`UPDATE integration_registry
+          SET config=(COALESCE(config,'{}'::jsonb) - 'encryptedCredential' - 'credentialProvider' - 'providerIdentity'),
+              status='DISABLED', is_enabled=false, last_checked_at=NOW(),
+              last_check_result='DISCONNECTED_LOCAL', updated_at=NOW()
+          WHERE tenant_id=${tenantId} AND id=${row.id}`);
+        await tx.execute(sql`INSERT INTO audit_trail
+          (tenant_id,actor_id,action,entity_type,entity_id,new_value)
+          VALUES(${tenantId},${ctx.user.openId},'SOCIAL_CONNECTION_DISCONNECTED_LOCAL',
+            'integration',${input.integrationId},
+            '{"providerRevocationVerified":false,"outboundMessages":0}'::jsonb)`);
+        return {
+          disconnected: true,
+          state: "DISCONNECTED_LOCAL" as const,
+          providerRevocationVerified: false as const,
+        };
+      });
     }),
 
   listTemplates: enterpriseProcedure("integrations","integrations").query(async({ctx})=>{

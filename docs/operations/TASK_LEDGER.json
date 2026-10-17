@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T15:27:00.000Z",
+  "updated_at": "2026-10-17T18:05:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4049,6 +4049,56 @@
       "result": "One complete synthetic store journey is behavior-tested with authoritative quantity provenance; factory, farm, physical-device and production acceptance are not claimed.",
       "dependency": "HRI-004/HRI-009/HRI-010/HRI-012 and task-24 release gates.",
       "next_action": "Proceed to task 24 aggregation and release-gate evaluation; retain factory and farm journeys in the acceptance tail.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "financial_payments": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T24",
+      "idempotency_key": "hrb-24-task-20261017-t24",
+      "objective": "Aggregate tasks 1-23 and make a deterministic fail-closed release decision before any deployment.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; public HRB HTTPS",
+      "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
+      "round": 28,
+      "scheduled_task": 11,
+      "executed_task": 24,
+      "displaced_reason": "Resumed durable next_task=24 instead of replaying already-processed task 11.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "294f76035fc1c4a7b911724c5d947c453cf82089",
+      "candidate_sha": "07c08de95a64c806335572031484962c7d58fb05",
+      "updated_at": "2026-10-17T18:05:00.000Z",
+      "hypothesis": "A single deterministic gate evaluator can prevent accidental deployment when narrative status and actual receipts diverge.",
+      "attempts": [
+        "Fresh public runtime probe read /api/version and /ready.",
+        "Fresh GitHub inventory read PR state, exact-head workflow runs and reviews.",
+        "Added and tested a fail-closed release evaluator covering all mandatory pre/post-deploy gates.",
+        "Evaluated current evidence and stopped before deployment because eight pre-deploy gates failed."
+      ],
+      "completed_steps": [
+        "Added scripts/evaluate-task24-release.mjs.",
+        "Added nine release-decision regression cases and wired them into Canonical CI.",
+        "Recorded a machine-readable blocked release receipt.",
+        "Kept deployment, customer writes, messages and payments at zero."
+      ],
+      "blockers": [
+        "No exact-head CI run.",
+        "No independent review.",
+        "Live Tenant A/B and full RBAC acceptance are not proven.",
+        "Exact-head backup/restore and migrations/rollback are not proven.",
+        "Production-change preservation is unverified without HRB705 access.",
+        "Known P0 release identity remains open; live readiness is 503."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK24_RELEASE_DECISION_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/07c08de95a64c806335572031484962c7d58fb05",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "https://hrb.it.com/api/version",
+        "https://hrb.it.com/ready"
+      ],
+      "result": "Release decision is now executable and fail closed; current release is blocked and no deployment was started.",
+      "dependency": "Task 2; HRI-001/HRI-005/HRI-009/HRI-010; P0 release identity.",
+      "next_action": "Resume task 2 and produce isolated backup/restore proof while CI/review blockers are repaired.",
       "production_changed": false,
       "real_data_writes": 0,
       "financial_payments": 0

@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261017T1205+03",
   "round": 24,
   "acquired_at": "2026-10-17T09:05:00.000Z",
-  "heartbeat_at": "2026-10-17T09:05:00.000Z",
-  "lease_expires_at": "2026-10-17T11:05:00.000Z",
-  "expected_head": "6a62f11bc59b1f055f0aaa2bbbb25106727da5c8",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-17T09:45:00.000Z",
+  "lease_expires_at": "2026-10-17T09:45:00.000Z",
+  "expected_head": "19ff5c2a17efc3b4131a0a68a7ee636d7372c597",
+  "status": "RELEASED",
   "purpose": "Task 19 inspect and harden tenant-scoped store order, partial goods receipt, duplicate event and concurrent order boundaries with synthetic data only; preserve isolated financial-system ownership.",
-  "last_action": "Atomic lock acquired after verifying the prior lease was RELEASED and PR #13 owns isolated financial-system paths.",
-  "next_task": 19
+  "last_action": "Task-19 fail-closed commerce.order.v1 contract, tests, evidence and ledger persisted; mounted order inbox attempt reverted after central-router safety rejection; no payment, customer write or deployment.",
+  "next_task": 20
 }

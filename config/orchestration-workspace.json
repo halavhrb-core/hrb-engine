@@ -1,0 +1,35 @@
+{
+  "schema": "hrb.orchestration-workspace.v1",
+  "workspace_id": "hrb-core",
+  "coordinator": {
+    "id": "coordinator",
+    "count": 1,
+    "worker": "scripts/hrb-coordinator.py"
+  },
+  "components": [
+    {"sequence": 1, "id": "repository", "kind": "SOURCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/tree/work/hrb-24-e2e-20261014"},
+    {"sequence": 2, "id": "pull-request", "kind": "CHANGE_CONTROL", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/pull/76"},
+    {"sequence": 3, "id": "task-ledger", "kind": "EVIDENCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/TASK_LEDGER.json"},
+    {"sequence": 4, "id": "orchestrator-state", "kind": "QUEUE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/docs/operations/evidence/HRB_24_TASK_ORCHESTRATOR.json"},
+    {"sequence": 5, "id": "agent-registry", "kind": "CAPABILITY", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/config/source-bound-agents.json"},
+    {"sequence": 6, "id": "local-coordinator", "kind": "EXECUTION", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/scripts/hrb-coordinator.py"},
+    {"sequence": 7, "id": "ai-gateway", "kind": "AI_ASSISTANCE", "status": "LINKED", "link": "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/server/routers/aiOrchestrator.ts"},
+    {"sequence": 8, "id": "production", "kind": "RUNTIME", "status": "BLOCKED", "link": "https://hrb.it.com/api/version"}
+  ],
+  "specialists": [
+    {"agent_id": "platform-maintenance", "scope": "platform_operations", "reason": "DISTINCT_PERMISSION"},
+    {"agent_id": "accounting", "scope": "accounting", "reason": "DISTINCT_KNOWLEDGE"},
+    {"agent_id": "saudi-compliance", "scope": "saudi_compliance", "reason": "DISTINCT_KNOWLEDGE"},
+    {"agent_id": "integrations", "scope": "integrations", "reason": "DISTINCT_PERMISSION"},
+    {"agent_id": "tenant-context", "scope": "tenant_private_context", "reason": "DISTINCT_PERMISSION"},
+    {"agent_id": "quality-review", "scope": "quality", "reason": "DISTINCT_PERMISSION"}
+  ],
+  "policy": {
+    "target_agent_count": null,
+    "self_training": false,
+    "permission_expansion": false,
+    "evidence_memory": "APPEND_ONLY_HASH_CHAIN",
+    "independent_review": true,
+    "component_linking": "ONE_BY_ONE"
+  }
+}

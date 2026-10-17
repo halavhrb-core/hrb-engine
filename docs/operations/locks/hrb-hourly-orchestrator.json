@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261017T2305+03",
   "round": 30,
   "acquired_at": "2026-10-17T20:05:30.000Z",
-  "heartbeat_at": "2026-10-17T20:05:30.000Z",
-  "lease_expires_at": "2026-10-17T22:05:30.000Z",
+  "heartbeat_at": "2026-10-17T20:25:00.000Z",
+  "lease_expires_at": "2026-10-17T20:25:00.000Z",
   "expected_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
-  "status": "ACQUIRED",
-  "purpose": "Task 3 acceptance tail: add fail-closed validation for fresh host-bound HRB705 runtime inventory receipts.",
-  "last_action": "Acquired after verifying PR #76 head and released round-29 lock; no production or customer-data write.",
-  "next_task": 3
+  "status": "RELEASED",
+  "purpose": "Task 3 host-bound server receipt gate completed; live HRB705 receipt remains pending.",
+  "last_action": "Added strict receipt validation, passed 9/9 tests, recorded evidence and advanced next_task to 4; no production deployment or customer write.",
+  "next_task": 4,
+  "released_at": "2026-10-17T20:25:00.000Z"
 }

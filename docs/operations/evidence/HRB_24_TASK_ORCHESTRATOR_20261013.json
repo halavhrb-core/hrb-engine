@@ -195,7 +195,6 @@
       3,
       4,
       5,
-      6,
       9,
       10,
       11,
@@ -211,9 +210,10 @@
       21,
       22,
       23,
-      24
+      24,
+      6
     ],
-    "pending_reason": "All 24 packages are processed at least once; task 6 now has an exact-SHA disposable PostgreSQL receipt gate, but its database run/review and the other listed acceptance tails remain pending.",
+    "pending_reason": "All 24 packages are processed at least once. Task 6's remaining database/review acceptance is explicitly at the tail after three distinct attempts; execution resumes at task 9.",
     "current_candidate": {
       "task": 6,
       "sha": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
@@ -366,7 +366,15 @@
       }
     ],
     "known_p0": 1,
-    "production_deploy_allowed": false
+    "production_deploy_allowed": false,
+    "deferred_acceptance_tail": [
+      {
+        "task": 6,
+        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_AND_REVIEW",
+        "reason": "Three distinct paths exhausted: existing-suite inspection, disposable PostgreSQL integration, and exact-SHA CI receipt binding; no Actions run or reviewer is available.",
+        "resume_condition": "A successful exact-head tenant-isolation-receipt artifact plus independent PR review."
+      }
+    ]
   },
   "schedule": [
     {
@@ -1120,7 +1128,7 @@
   },
   "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
   "next_action": "Proceed to task 9 acceptance tail; return task 6 after exact-head PostgreSQL Actions artifact and independent review.",
-  "current_head": "da47087f5046ccd0fbb4fc0fdafd223def0cf76e",
+  "current_head": "aec04de1e7afc7fe47e534f4691d9002565b13c8",
   "round_history": [
     {
       "round": 2,

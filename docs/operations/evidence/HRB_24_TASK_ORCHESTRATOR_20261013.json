@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261017-T18",
-  "idempotency_key": "hrb-24-task-20261017-t18",
-  "generated_at": "2026-10-17T08:25:00.000Z",
+  "task_id": "HRB-24-TASK-20261017-T19",
+  "idempotency_key": "hrb-24-task-20261017-t19",
+  "generated_at": "2026-10-17T09:42:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 23,
-  "selected_task": 18,
-  "selected_local_hour": 11,
-  "objective": "Make Instagram, TikTok, Snapchat and Telegram adapters independent and fail-closed across handoff, identity, refresh, disconnect and publication.",
-  "start_head": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
+  "round": 24,
+  "selected_task": 19,
+  "selected_local_hour": 12,
+  "objective": "Harden Salla commerce order normalization and prove duplicate, partial-receipt and concurrency boundaries without overlapping the isolated financial-system executor or executing payments.",
+  "start_head": "6a62f11bc59b1f055f0aaa2bbbb25106727da5c8",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -113,18 +113,18 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "588d3b6baa4ec69591484f5439c259c75d917b6f",
-    "mechanism": "Atomic lock-file content SHA update acquired before repository mutation; lease will be released after durable task-18 evidence.",
-    "lease_owner": "codex-hourly-orchestrator-20261017T1105+03",
+    "acquisition_commit": "5a99dd195472e5bcd0321bd60b473ddcbfc1053e",
+    "mechanism": "Atomic lock-file content SHA update acquired before mutation; financial PR #13 was inspected and its platform/financial-system scope was excluded.",
+    "lease_owner": "codex-hourly-orchestrator-20261017T1205+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
       "status": "BACKOFF_HONORED_NO_CALL",
-      "reason": "Read-only connector backoff remained active; task 18 used repository/API evidence only and executed no workflow.",
+      "reason": "Read-only connector backoff remained active; task 19 used repository evidence only and executed no workflow.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 2,
+      "backoff_rounds_remaining": 1,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "BLOCKED_READ_PATHS_THIS_ROUND",
@@ -152,11 +152,12 @@
       16,
       17,
       18,
+      19,
       22
     ],
-    "next_task": 19,
-    "next_task_title": "التجارة والمحاسبة",
-    "next_expected_local_hour": 2,
+    "next_task": 20,
+    "next_task_title": "بوابة المحولات",
+    "next_expected_local_hour": 3,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -181,11 +182,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 18 now prevents false social connection/publication claims and supports tracked portal handoff plus local disconnect; live provider callbacks, scope reads, refresh and provider revocation remain at the acceptance tail.",
+    "pending_reason": "Task 19 now has a versioned fail-closed synthetic order contract and reuses proven partial-receipt controls; durable mounted order inbox, signed Salla webhook and accounting posting remain in the acceptance tail.",
     "current_candidate": {
-      "task": 18,
-      "sha": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
-      "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED"
+      "task": 19,
+      "sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
+      "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -271,6 +272,12 @@
         "scheduled_task": 4,
         "executed_task": 18,
         "reason": "Resumed durable next_task=18 instead of replaying already-processed scheduler package 4."
+      },
+      {
+        "round": 24,
+        "scheduled_task": 5,
+        "executed_task": 19,
+        "reason": "Resumed durable next_task=19 instead of replaying the already-processed identity package 5."
       }
     ],
     "known_p0": 1,
@@ -425,8 +432,10 @@
       "task_number": 19,
       "local_hour": 2,
       "title": "التجارة والمحاسبة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
+      "resume_from": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
+      "finding": "Salla identity remains sync-unverified; commerce.order.v1 now canonicalizes synthetic orders, detects duplicate/conflicting events and holds inventory/accounting/payment effects for review.",
+      "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json"
     },
     {
       "task_number": 20,
@@ -619,7 +628,8 @@
         15,
         16,
         18,
-        24
+        24,
+        19
       ],
       "alternative_tried": "Task 18 passed 9/9 exact-content checks; no workflow/check run was observed for candidate 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
     },
@@ -642,285 +652,309 @@
         15,
         16,
         18,
-        24
+        24,
+        19
       ],
       "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
+    },
+    {
+      "id": "HRI-011",
+      "status": "NEW",
+      "action": "Provide one authorized Salla test application/store, register the exact HRB callback, place the signing secret in the existing protected server path, and approve one synthetic order event with no real payment.",
+      "why_human": "Provider app ownership, OAuth consent and webhook secret issuance are human/provider-bound; automation cannot mint them or use an unapproved store.",
+      "location": "Salla Partners / app dashboard and HRB protected integration setup",
+      "official_url": "https://salla.partners/",
+      "tasks": [
+        19,
+        20,
+        24
+      ],
+      "alternative_tried": "Verified the existing read-only Salla identity probe, built a Salla-only synthetic order contract and reused existing partial-receipt concurrency evidence; no live webhook was claimed."
     }
   ],
-  "test_results": [
-    {
+  "test_results": {
+    "0": {
       "test": "Current canonical HEAD from PR #7",
       "result": "PASS",
       "value": "2712c7fdda82d95ddbd171ab38ad786704b66f5c"
     },
-    {
+    "1": {
       "test": "Production /api/version and /api/health",
       "result": "PASS",
       "value": "LIVE_SHA f9c4804b; health ok"
     },
-    {
+    "2": {
       "test": "Independent GitHub compare LIVE..HEAD",
       "result": "PASS",
       "value": "ahead_by=2, behind_by=0"
     },
-    {
+    "3": {
       "test": "Known exact-SHA Canonical/Security/Tenant jobs",
       "result": "PASS",
       "value": "runs 38315643454 and 38315643415"
     },
-    {
+    "4": {
       "test": "Deploy pathway",
       "result": "FAIL",
       "value": "run 38313853890 missing server host"
     },
-    {
+    "5": {
       "test": "State document JSON parse",
       "result": "PASS"
     },
-    {
+    "6": {
       "test": "Real customer writes",
       "result": "PASS",
       "value": 0
     },
-    {
+    "7": {
       "test": "Task 8 Playwright exact-SHA acceptance",
       "result": "PASS",
       "value": "run 38433865403; 34/34 passed including 4 mobile-webkit journeys"
     },
-    {
+    "8": {
       "test": "Task 8 canonical, security and tenant gates",
       "result": "PASS",
       "value": "runs 38433885412, 38433885500 and 38433885532"
     },
-    {
+    "9": {
       "test": "Physical iPhone/camera/sensor acceptance",
       "result": "BLOCKED",
       "value": "No authorized physical-device session was available"
     },
-    {
+    "10": {
       "test": "Task 12 local site map",
       "result": "UNVERIFIED",
       "value": "LocationsDashboard is a branch-list alias; no coverage/blind-spot model found"
     },
-    {
+    "11": {
       "test": "Content pipeline contract",
       "result": "PASS",
       "value": "11/11 native Node tests; unique ordered stages; critical path 810s <= 900s; only PUBLISH_DRAFT may have an external effect"
     },
-    {
+    "12": {
       "test": "Rendered generative video end to end",
       "result": "BLOCKED",
       "value": "No durable job engine, selected authorized video/voice provider, runtime benchmark or publish receipt"
     },
-    {
+    "13": {
       "test": "Content candidate exact-SHA GitHub CI",
       "result": "PASS",
       "value": "runs 38467789878, 38467789861, 38467790048, 38467789959 and 38467789879"
     },
-    {
+    "14": {
       "test": "Task 17 focused webhook/store tests",
       "result": "PASS",
       "value": "Challenge, HMAC, parser, replay, unmapped phone, outbound fail-closed, 8-way concurrent dedupe, tenant collision and ciphertext checks."
     },
-    {
+    "15": {
       "test": "Task 17 exact-SHA CI",
       "result": "PASS",
       "value": "220ad830; runs 38501254932, 38501255007, 38501254913, 38501254937, 38501254905, 38501254943."
     },
-    {
+    "16": {
       "test": "Live Meta callback and authorized test receipt",
       "result": "BLOCKED",
       "value": "HRI-008."
     },
-    {
+    "17": {
       "test": "Production deployment and LIVE_SHA parity",
       "result": "UNVERIFIED",
       "value": "No deployment; last historical live SHA f9c4804b26b51de636298621d96c6c96de7a24c0."
     },
-    {
+    "18": {
       "test": "Task 22 focused observability contracts",
       "result": "PASS",
       "value": "4 tests: W3C continuation, malformed/all-zero rejection, query/ID redaction, bounded latency/status/error metrics."
     },
-    {
+    "19": {
       "test": "Task 22 exact-SHA CI",
       "result": "PASS",
       "value": "SHA 2a829aca; six workflows passed."
     },
-    {
+    "20": {
       "test": "OpenTelemetry package assessment",
       "result": "PASS_NO_UPGRADE",
       "value": "No runtime OTel/prom-client package exists. Upstream stable JS SDK is 2.12.0 while Node instrumentation/log configuration still uses an experimental release line; no collector target/resource budget was proven."
     },
-    {
+    "21": {
       "test": "OTLP collector export and live owner dashboard",
       "result": "BLOCKED",
       "value": "No production collector endpoint, resource budget, retention acceptance or deployment receipt."
     },
-    {
+    "22": {
       "test": "n8n recovery probe",
       "result": "BLOCKED",
       "value": "One search_workflows call returned -32603; no workflow read or executed."
     },
-    {
+    "23": {
       "test": "Task 3 inventory generator contracts",
       "result": "PASS",
       "value": "3/3 including pnpm nested-key regression and secret/IP exclusion."
     },
-    {
+    "24": {
       "test": "Task 3 repository inventory and SPDX artifact",
       "result": "PASS",
       "value": "1,133 pnpm components; SPDX 2.3 contains 1,134 packages; artifact 11878751562."
     },
-    {
+    "25": {
       "test": "Task 3 production Node vulnerability audit",
       "result": "PASS",
       "value": "889 dependencies; info/low/moderate/high/critical all zero."
     },
-    {
+    "26": {
       "test": "Task 3 Python dependency audit",
       "result": "PASS",
       "value": "pip-audit passed in HRB Security CI run 38533083931."
     },
-    {
+    "27": {
       "test": "Task 3 container image vulnerability audit",
       "result": "UNVERIFIED",
       "value": "No scanner or live image set was available."
     },
-    {
+    "28": {
       "test": "Task 3 HRB705 CPU/RAM/GPU/disk/network/containers",
       "result": "BLOCKED",
       "value": "No verified safe host command channel; repository state was not substituted for live truth."
     },
-    {
+    "29": {
       "test": "Task 3 exact-SHA CI",
       "result": "PASS",
       "value": "Canonical 38533083873, Security/Tenant 38533084054, Security 38533083931, Execution Pulse 38533083838, Brand 38533083762."
     },
-    {
+    "30": {
       "test": "Task 4 persistent systemd timer contract",
       "result": "PASS",
       "value": "2/2 Node tests; both timers use one OnCalendar trigger, Persistent=true, oneshot services and nonblocking locks."
     },
-    {
+    "31": {
       "test": "Task 4 missed-run restart and idempotency",
       "result": "PASS",
       "value": "13/13 Python tests; dispatch sequence 2,2,0 after persisted next_due reset and fresh invocations."
     },
-    {
+    "32": {
       "test": "Task 4 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "run 38703466398 startup_failure before jobs; zero commit statuses and zero reviews."
     },
-    {
+    "33": {
       "test": "Task 4 live HRB705 restart receipt",
       "result": "BLOCKED",
       "value": "No authenticated server command channel; candidate not installed or claimed live."
     },
-    {
+    "34": {
       "test": "Task 5 account recovery browser/API contract",
       "result": "PASS",
       "value": "5/5 Node tests on exact GitHub contents prove /login mounts LoginPage and that the real component performs request, reset, same-origin credentials, duplicate-submit guard and bounded redirect. Provisional edit to unmounted Login.tsx was reverted."
     },
-    {
+    "35": {
       "test": "Task 5 independent security review",
       "result": "BLOCKED",
       "value": "PASS mounted-path correction; BLOCKED on atomic OTP consume, post-reset old-session invalidation and forgot-password timing equalization."
     },
-    {
+    "36": {
       "test": "Task 5 live Microsoft callback",
       "result": "BLOCKED",
       "value": "Fresh /ready reports microsoft_identity=ok (provider enabled and secret present), but no authorized interactive callback/owner mapping/logout-refresh receipt exists; HRI-003 remains."
     },
-    {
+    "37": {
       "test": "Task 6 tenant-admin and platform-owner boundary",
       "result": "PASS",
       "value": "adminProcedure now derives from tenantProcedure; global Microsoft/private-agent/platform-monitor routes remain platformOwnerProcedure; exact-content 6/6 PASS."
     },
-    {
+    "38": {
       "test": "Task 6 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "run 38774381798 startup_failure before jobs."
     },
-    {
+    "39": {
       "test": "Task 6 live PostgreSQL Tenant A/B",
       "result": "BLOCKED",
       "value": "No authorized HRB705 command channel or successful CI job; no real tenant write was attempted."
     },
-    {
+    "40": {
       "test": "Task 9 mounted smart-capture purpose and boundary contract",
       "result": "PASS",
       "value": "8/8 exact GitHub-content checks: route, explicit site-photo wording, image/session flow, QR non-implementation, admitted tenant procedures, tenant site/storage binding, CI wiring and repository test."
     },
-    {
+    "41": {
       "test": "Task 9 QR invite/read/expiry/single-use",
       "result": "BLOCKED_NOT_IMPLEMENTED",
       "value": "jsqr/qrcode packages exist but the mounted path has no runtime import or QR contract; no synthetic success claimed."
     },
-    {
+    "42": {
       "test": "Task 9 physical camera acceptance",
       "result": "BLOCKED",
       "value": "No authorized physical device session; HRI-004."
     },
-    {
+    "43": {
       "test": "Task 9 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "runs 38782274104 and 38782231382 both startup_failure before jobs; HRI-009 continues."
     },
-    {
+    "44": {
       "test": "Task 10 transient upload recovery",
       "result": "PASS",
       "value": "2/2 isolated Node tests covered network recovery, 503 recovery, permanent 403 no-retry and three-attempt exhaustion; both mounted Smart Capture upload paths reuse one signed key."
     },
-    {
+    "45": {
       "test": "Task 10 byte-range resume and video",
       "result": "BLOCKED_NOT_IMPLEMENTED",
       "value": "No tus/multipart runtime or durable upload-session state exists; no package was added and application-level retry is not labeled byte resume."
     },
-    {
+    "46": {
       "test": "Task 10 live MinIO upload/download",
       "result": "BLOCKED",
       "value": "No verified HRB705 command/storage channel; no real object or customer data was written."
     },
-    {
+    "47": {
       "test": "Task 10 exact-head GitHub Actions",
       "result": "BLOCKED",
       "value": "run 38790898931 startup_failure before jobs; HRI-009 continues."
     },
-    {
+    "48": {
       "test": "Task 14 local recording policy",
       "result": "PASS",
       "value": "5/5 deterministic Node tests; max 900 seconds, supported MIME choice, disabled mode, deterministic extension and error/stop race rejection."
     },
-    {
+    "49": {
       "test": "Task 14 server recording/playback/retention",
       "result": "BLOCKED_NOT_IMPLEMENTED",
       "value": "Capability explicitly reports serverStored=false, serverPlayback=false and retentionEnforcedByHrb=false; no false archive claim."
     },
-    {
+    "50": {
       "test": "Task 14 physical camera/iPhone and exact-head CI",
       "result": "BLOCKED",
       "value": "No authorized physical source; final receipt run 38877612099 startup_failure before jobs."
     },
-    {
+    "51": {
       "test": "Task 18 exact GitHub-content contract",
       "result": "PASS",
       "value": "9/9 after correcting one initial assertion; no outbound traffic."
     },
-    {
+    "52": {
       "test": "Task 18 exact-head CI/checks",
       "result": "UNVERIFIED",
       "value": "No workflow run or check-run observed yet for 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
     },
-    {
+    "53": {
       "test": "Task 18 live provider OAuth/callback",
       "result": "BLOCKED",
       "value": "Authorized provider apps/accounts and human consent unavailable; no credentials read."
+    },
+    "task_19": {
+      "exact_head": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
+      "dependency_free_verifier": "10/10 PASS",
+      "exact_github_content": "14/14 PASS",
+      "vitest_cases_added": 6,
+      "existing_postgresql_receipt_cases": "partial receipt, idempotent retry, concurrent exactly-once inventory match",
+      "workflow_runs": [],
+      "result": "LOCAL_AND_CONTENT_PASS_EXACT_HEAD_CI_UNVERIFIED"
     }
-  ],
-  "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider callback authorization and test each provider independently.",
-  "current_head": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+  },
+  "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 20 connector gateway; return task 19 after HRI-011 and a safe narrow central-router patch path are available.",
+  "current_head": "37240c4764e4fe5656becfd1103e16cb2d7f9918",
   "round_history": [
     {
       "round": 2,
@@ -1183,6 +1217,13 @@
       ],
       "dependency": "HRI-007/HRI-009/HRI-010 and authorized provider app/account credentials.",
       "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider callback authorization and test each provider independently."
+    },
+    {
+      "round": 24,
+      "task": 19,
+      "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
+      "candidate_sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0"
     }
   ],
   "content_workstream": {
@@ -1304,7 +1345,8 @@
       "test": "Live provider acceptance",
       "result": "BLOCKED",
       "value": "Instagram/TikTok/Snapchat callback/identity/scopes/refresh unavailable; Telegram live token untested."
-    }
+    },
+    "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json"
   ],
   "executionRounds": [
     {

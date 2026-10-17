@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261018T0203+03",
   "round": 33,
   "acquired_at": "2026-10-17T23:04:00.000Z",
-  "heartbeat_at": "2026-10-17T23:04:00.000Z",
-  "lease_expires_at": "2026-10-18T01:04:00.000Z",
-  "expected_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
-  "status": "ACTIVE",
-  "purpose": "Task 6 acceptance tail: exact-SHA PostgreSQL Tenant A/B isolation receipt and CI binding.",
-  "last_action": "Acquired after released Task 5 lock; no production or customer write.",
-  "next_task": 6
+  "heartbeat_at": "2026-10-17T23:12:00.000Z",
+  "lease_expires_at": "2026-10-17T23:12:00.000Z",
+  "expected_head": "4d0dd847d7b649a944f8c3cd2d115a896228dcc7",
+  "status": "RELEASED",
+  "purpose": "Task 6 exact-SHA disposable PostgreSQL Tenant A/B receipt gate implemented; DB execution and independent review remain pending.",
+  "last_action": "Added active-membership A/B CRUD/aggregate/RBAC/concurrency coverage, strict receipt validation and CI artifact binding; local validator 5/5 and syntax 2/2 passed; no deployment or customer write.",
+  "next_task": 9,
+  "released_at": "2026-10-17T23:12:00.000Z"
 }

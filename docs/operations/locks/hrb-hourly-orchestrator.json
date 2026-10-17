@@ -1,15 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261018-T06",
-  "owner": "codex-hourly-orchestrator-20261018T0203+03-tail",
-  "round": 33,
-  "acquired_at": "2026-10-17T23:12:00.000Z",
-  "heartbeat_at": "2026-10-17T23:13:00.000Z",
-  "lease_expires_at": "2026-10-17T23:13:00.000Z",
-  "expected_head": "7bd72b642305354297f7f5f9ae9ce2272f948a9b",
-  "status": "RELEASED",
-  "purpose": "Task 6 DB/review acceptance tail moved behind the remaining queue; next executable task is 9.",
-  "last_action": "Persisted task 6 at the acceptance tail after three distinct attempts; no code, deployment or customer write in the correction.",
-  "next_task": 9,
-  "released_at": "2026-10-17T23:13:00.000Z"
+  "task_id": "HRB-24-TASK-20261018-T09",
+  "owner": "codex-hourly-orchestrator-20261018T0256+03",
+  "round": 34,
+  "acquired_at": "2026-10-17T23:57:00.000Z",
+  "heartbeat_at": "2026-10-17T23:57:00.000Z",
+  "lease_expires_at": "2026-10-18T01:57:00.000Z",
+  "expected_head": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
+  "status": "ACTIVE",
+  "purpose": "Task 9 acceptance tail: implement a fail-closed QR invite/expiry/single-use contract without Maps or customer data.",
+  "last_action": "Acquired after released task 6 lock; no production or customer write.",
+  "next_task": 9
 }

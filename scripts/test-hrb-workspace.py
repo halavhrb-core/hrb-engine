@@ -1,0 +1,94 @@
+import importlib.util
+import json
+import pathlib
+import unittest
+
+spec = importlib.util.spec_from_file_location("hrb_workspace", pathlib.Path(__file__).with_name("hrb_workspace.py"))
+m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+
+
+class WorkspaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.root = pathlib.Path(__file__).parents[1]
+        cls.workspace = json.loads((cls.root / "config/orchestration-workspace.json").read_text())
+        cls.agents = {"agents": [
+            {"id": "coordinator", "domain": "coordinator"},
+            *[
+                {"id": item["agent_id"], "domain": item["scope"]}
+                for item in cls.workspace["specialists"]
+            ],
+        ]}
+
+    def test_one_workspace_and_one_coordinator(self):
+        result = m.validate_workspace(self.workspace, self.agents)
+        self.assertEqual(result["workspace_id"], "hrb-core")
+        self.assertEqual(result["coordinator_count"], 1)
+
+    def test_components_are_linked_one_by_one(self):
+        result = m.validate_workspace(self.workspace, self.agents)
+        self.assertEqual(result["component_count"], 8)
+        self.assertEqual([x["sequence"] for x in self.workspace["components"]], list(range(1, 9)))
+
+    def test_duplicate_component_is_rejected(self):
+        value = json.loads(json.dumps(self.workspace)); value["components"][1]["id"] = "repository"
+        with self.assertRaisesRegex(ValueError, "DUPLICATE_COMPONENT"):
+            m.validate_workspace(value, self.agents)
+
+    def test_specialists_require_a_real_boundary_not_a_count_target(self):
+        value = json.loads(json.dumps(self.workspace)); value["specialists"][0]["reason"] = "MORE_AGENTS"
+        with self.assertRaisesRegex(ValueError, "SPECIALIST_JUSTIFICATION_REQUIRED"):
+            m.validate_workspace(value, self.agents)
+        value = json.loads(json.dumps(self.workspace)); value["policy"]["target_agent_count"] = 29
+        with self.assertRaisesRegex(ValueError, "AGENT_COUNT_TARGET_DENIED"):
+            m.validate_workspace(value, self.agents)
+
+    def test_ai_is_advisory_and_cannot_expand_privilege_or_write(self):
+        with self.assertRaisesRegex(ValueError, "AI_ACTION_DENIED"):
+            m.route_work({"mode": "AI_ASSISTED", "action": "DEPLOY", "external_processing_approved": True})
+        routed = m.route_work({"mode": "AI_ASSISTED", "action": "ANALYZE", "external_processing_approved": True})
+        self.assertFalse(routed["business_execution"])
+        self.assertFalse(routed["permission_expansion"])
+
+    def test_ai_requires_explicit_external_processing_approval(self):
+        with self.assertRaisesRegex(ValueError, "AI_APPROVAL_REQUIRED"):
+            m.route_work({"mode": "AI_ASSISTED", "action": "ANALYZE"})
+
+    def test_queue_claim_is_priority_idempotent_and_owner_leased(self):
+        queue = [
+            {"idempotency_key": "b", "priority": 20, "status": "PENDING"},
+            {"idempotency_key": "a", "priority": 10, "status": "PENDING"},
+        ]
+        claimed, receipt = m.claim_work(queue, "owner-1", 1000, 60)
+        self.assertEqual(receipt["idempotency_key"], "a")
+        self.assertEqual(receipt["lease_owner"], "owner-1")
+        renewed = m.heartbeat_work(claimed, "a", "owner-1", 1020, 60)
+        self.assertEqual(renewed[1]["lease_expires_at"], 1080)
+        with self.assertRaisesRegex(ValueError, "LEASE_OWNER_OR_EXPIRY_MISMATCH"):
+            m.heartbeat_work(claimed, "a", "owner-2", 1020, 60)
+
+    def test_expired_lease_can_be_recovered_without_double_claim(self):
+        queue = [{"idempotency_key": "a", "priority": 1, "status": "PENDING", "lease_expires_at": 900}]
+        claimed, receipt = m.claim_work(queue, "owner-2", 1000, 60)
+        self.assertEqual(receipt["lease_owner"], "owner-2")
+        _, second = m.claim_work(claimed, "owner-3", 1020, 60)
+        self.assertIsNone(second)
+
+    def test_evidence_is_hash_chained_and_high_risk_needs_independent_review(self):
+        history = m.append_evidence([], {"task_id": "T21", "risk": "LOW", "status": "PASS"})
+        history = m.append_evidence(history, {"task_id": "T21", "risk": "HIGH", "status": "PASS", "independent_review_id": "review-1"})
+        self.assertEqual(history[1]["previous_digest"], history[0]["digest"])
+        with self.assertRaisesRegex(ValueError, "INDEPENDENT_REVIEW_REQUIRED"):
+            m.append_evidence(history, {"task_id": "T21", "risk": "HIGH", "status": "PASS"})
+
+    def test_inline_secret_and_self_training_are_rejected(self):
+        value = json.loads(json.dumps(self.workspace)); value["components"][0]["token"] = "bad"
+        with self.assertRaisesRegex(ValueError, "INLINE_SECRET_DENIED"):
+            m.validate_workspace(value, self.agents)
+        value = json.loads(json.dumps(self.workspace)); value["policy"]["self_training"] = True
+        with self.assertRaisesRegex(ValueError, "SELF_TRAINING_DENIED"):
+            m.validate_workspace(value, self.agents)
+
+
+if __name__ == "__main__":
+    unittest.main()

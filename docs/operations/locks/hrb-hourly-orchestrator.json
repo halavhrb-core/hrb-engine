@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261017T2201+03",
   "round": 29,
   "acquired_at": "2026-10-17T19:01:30.000Z",
-  "heartbeat_at": "2026-10-17T19:01:30.000Z",
-  "lease_expires_at": "2026-10-17T21:01:30.000Z",
+  "heartbeat_at": "2026-10-17T19:15:00.000Z",
+  "lease_expires_at": "2026-10-17T19:15:00.000Z",
   "expected_head": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
-  "status": "ACTIVE",
-  "purpose": "Task 2 bind backup and isolated restore evidence to an exact candidate SHA and fail closed on production targets.",
-  "last_action": "Lease acquired before repository writes; production database untouched.",
-  "next_task": 2
+  "status": "RELEASED",
+  "purpose": "Task 2 restore receipt contract completed; exact-head restore execution remains blocked.",
+  "last_action": "Added receipt validator, passed 7/7 tests, wired CI artifact and advanced next_task to 3.",
+  "next_task": 3,
+  "released_at": "2026-10-17T19:15:00.000Z"
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T18:05:00.000Z",
+  "updated_at": "2026-10-17T19:12:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4102,6 +4102,50 @@
       "production_changed": false,
       "real_data_writes": 0,
       "financial_payments": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T02",
+      "idempotency_key": "hrb-24-task-20261017-t02",
+      "objective": "Bind backup creation to an actual isolated restore receipt and a safe rollback plan.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
+      "round": 29,
+      "scheduled_task": 15,
+      "executed_task": 2,
+      "displaced_reason": "Resumed durable next_task=2 instead of replaying already-processed task 15.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
+      "candidate_sha": "9fe006441f57fda5a87b6371f76119546b5134ab",
+      "updated_at": "2026-10-17T19:12:00.000Z",
+      "hypothesis": "An exact-SHA, digest-bound restore receipt can prevent a backup file from being mistaken for a proven recovery.",
+      "attempts": [
+        "Inspected existing CI pg_dump/pg_restore and guarded deploy rollback behavior.",
+        "Added a receipt validator requiring an isolated database, matching digest/table counts, restored marker and restored integration tests.",
+        "Wired receipt generation, validation and artifact upload into the existing CI PostgreSQL job.",
+        "Ran 7/7 focused tests and verified four committed workflow bindings."
+      ],
+      "completed_steps": [
+        "Validator rejects same-database restore, digest mismatch, table loss, missing marker, invalid candidate and stale evidence.",
+        "Canonical CI will retain an exact-SHA restore receipt for 90 days.",
+        "Existing application-only rollback semantics remain explicit.",
+        "No production database or customer record was touched."
+      ],
+      "blockers": [
+        "No exact-head GitHub Actions run exists, so the actual disposable restore receipt has not been emitted.",
+        "Independent review is absent.",
+        "HRB705 protected execution path remains unavailable."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK02_BACKUP_RESTORE_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9fe006441f57fda5a87b6371f76119546b5134ab",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Restore evidence is now machine-verifiable, but task acceptance remains blocked until the exact-head PostgreSQL job actually restores and uploads the receipt.",
+      "dependency": "HRI-001/HRI-009/HRI-010 and one successful exact-head CI run.",
+      "next_action": "Proceed to task 3 acceptance tail; return task 2 after the exact-head receipt is published.",
+      "production_changed": false,
+      "real_data_writes": 0
     }
   ]
 }

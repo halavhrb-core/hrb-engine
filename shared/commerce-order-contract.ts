@@ -44,3 +44,34 @@ export function canonicalCommerceOrder(value: SyntheticCommerceOrder) {
 export function commerceOrderGrossTotal(value: SyntheticCommerceOrder) {
   return value.lines.reduce((sum, line) => sum + line.quantity * line.unitPrice, 0);
 }
+
+export type CommerceInboxDecision = "INSERT" | "DEDUPLICATE" | "CONFLICT";
+
+export function commerceOrderFingerprint(value: SyntheticCommerceOrder) {
+  return JSON.stringify(canonicalCommerceOrder(value));
+}
+
+export function decideCommerceInboxEvent(
+  existingFingerprint: string | null,
+  value: SyntheticCommerceOrder,
+): CommerceInboxDecision {
+  if (existingFingerprint === null) return "INSERT";
+  return existingFingerprint === commerceOrderFingerprint(value) ? "DEDUPLICATE" : "CONFLICT";
+}
+
+export function buildCommerceOrderReviewPlan(value: SyntheticCommerceOrder) {
+  const parsed = syntheticCommerceOrderSchema.parse(value);
+  return {
+    externalEventId: parsed.externalEventId,
+    externalOrderId: parsed.externalOrderId,
+    grossTotal: commerceOrderGrossTotal(parsed),
+    fingerprint: commerceOrderFingerprint(parsed),
+    state: "PENDING_REVIEW" as const,
+    inventoryState: "PENDING_REVIEW" as const,
+    accountingState: "PENDING_REVIEW" as const,
+    paymentState: "NOT_REQUESTED" as const,
+    providerIdentityState: "AUTH_VERIFIED_SYNC_UNTESTED" as const,
+    providerSyncVerified: false as const,
+    liveWebhookAccepted: false as const,
+  };
+}

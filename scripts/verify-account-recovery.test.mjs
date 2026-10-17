@@ -7,13 +7,19 @@ const loginPagePath = new URL("../client/src/pages/LoginPage.tsx", import.meta.u
 const authEntryPath = new URL("../client/src/lib/authEntry.ts", import.meta.url);
 const resetRoutePath = new URL("../server/_core/passwordLoginRoutes.ts", import.meta.url);
 const authRouterPath = new URL("../server/auth/router.ts", import.meta.url);
+const otpPath = new URL("../server/auth/otp.ts", import.meta.url);
+const sdkPath = new URL("../server/_core/sdk.ts", import.meta.url);
+const credentialPath = new URL("../server/_core/passwordCredential.ts", import.meta.url);
 
-const [app, loginPage, authEntry, resetRoute, authRouter] = await Promise.all([
+const [app, loginPage, authEntry, resetRoute, authRouter, otp, sdk, credential] = await Promise.all([
   readFile(appPath, "utf8"),
   readFile(loginPagePath, "utf8"),
   readFile(authEntryPath, "utf8"),
   readFile(resetRoutePath, "utf8"),
   readFile(authRouterPath, "utf8"),
+  readFile(otpPath, "utf8"),
+  readFile(sdkPath, "utf8"),
+  readFile(credentialPath, "utf8"),
 ]);
 
 test("the public /login route mounts the covered LoginPage component", () => {
@@ -42,6 +48,9 @@ test("the forgot-password route returns account-neutral status and copy", () => 
   assert.match(route, /status\(202\)/);
   assert.match(route, /إذا كان الحساب فعالاً فسيصلك رمز التحقق/);
   assert.match(route, /if \(rows\.length === 1\)[\s\S]*requestOtp\(email, "password_reset"/);
+  assert.match(route, /waitForNeutralForgotPasswordResponse\(startedAt\)/);
+  assert.match(route, /void requestOtp\([\s\S]*\.catch\(/);
+  assert.doesNotMatch(route, /await requestOtp\(email, "password_reset"/);
 });
 
 test("client validation matches the server reset contract", () => {
@@ -56,6 +65,24 @@ test("the server binds reset to the password-reset purpose and issues the canoni
   assert.match(resetRoute, /AND status = 'active'[\s\S]*LIMIT 2/);
   assert.match(resetRoute, /result\.rows\.length !== 1/);
   assert.match(resetRoute, /await setPassword\(user\.id, newPassword\)/);
+  assert.match(resetRoute, /await revokeAllUserSessions\(user\.id, req\.ip\)/);
   assert.match(resetRoute, /res\.cookie\(COOKIE_NAME, sessionToken/);
   assert.match(resetRoute, /redirectTo: activationReturn \?\? postLoginPathForIdentity\(identity\)/);
+});
+
+
+test("OTP verification consumes one code atomically under concurrent submissions", () => {
+  assert.match(otp, /WITH candidate AS \(/);
+  assert.match(otp, /FOR UPDATE SKIP LOCKED/);
+  assert.match(otp, /UPDATE otp_codes AS otp/);
+  assert.match(otp, /WHEN otp\.code_hash = \$\{codeHash\} THEN true/);
+  assert.match(otp, /RETURNING[\s\S]*matched[\s\S]*max_attempts/);
+  assert.doesNotMatch(otp, /const otpRecord = records\[0\]/);
+});
+
+test("canonical cookies are invalidated by password rotation", () => {
+  assert.match(sdk, /\.setIssuedAt\(\)/);
+  assert.match(sdk, /isCanonicalSessionCurrent\(user\.id, session\.issuedAt\)/);
+  assert.match(credential, /SELECT password_changed_at[\s\S]*FROM user_password_credentials/);
+  assert.match(credential, /Math\.floor\(changedAt \/ 1000\) <= issuedAtSeconds/);
 });

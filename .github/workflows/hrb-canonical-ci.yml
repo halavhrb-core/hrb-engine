@@ -272,8 +272,10 @@ jobs:
         with:
           node-version: "20"
           cache: pnpm
-      - name: Test the inventory generator
-        run: node --test scripts/collect-asset-inventory.test.mjs
+      - name: Test repository and live-host inventory contracts
+        run: |
+          node --test scripts/collect-asset-inventory.test.mjs
+          node --test scripts/verify-server-asset-receipt.test.mjs
       - name: Generate repository asset inventory and SPDX SBOM
         env:
           SOURCE_DATE_EPOCH: "1791964800"

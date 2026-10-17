@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T21:07:00.000Z",
+  "updated_at": "2026-10-17T22:20:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4236,6 +4236,62 @@
       "next_action": "Proceed to task 5 acceptance tail; return task 4 after the exact live restart receipt is retained.",
       "production_changed": false,
       "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T05",
+      "round": 32,
+      "scheduled_task": 18,
+      "displacement_reason": "Resumed durable next_task=5 instead of replaying already-processed task 18.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "3e5241dd81b553b20c56fa803f2380c1204f13a6",
+      "reason": "Mounted recovery worked but retained three documented security gaps: OTP race, surviving sessions and response-timing enumeration.",
+      "hypothesis": "Atomic OTP update, password-rotation-bound canonical cookies and response-path decoupling close the code tail without external credentials.",
+      "attempts": [
+        {
+          "layer": "model",
+          "action": "Inspect mounted route, OTP, session and SDK code.",
+          "result": "All three gaps confirmed."
+        },
+        {
+          "layer": "code",
+          "action": "Implement locking OTP update, session invalidation and neutral response delay.",
+          "result": "Bounded fail-closed changes committed."
+        },
+        {
+          "layer": "verification",
+          "action": "Run focused Node tests and TypeScript syntax checks.",
+          "result": "7/7 tests and 5/5 syntax checks passed."
+        },
+        {
+          "layer": "independent execution",
+          "action": "Query exact-head Actions and reviews.",
+          "result": "Zero runs/reviews; PostgreSQL concurrency and Microsoft callback remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/otp.ts",
+          "server/_core/passwordCredential.ts",
+          "server/_core/sdk.ts",
+          "server/_core/passwordLoginRoutes.ts",
+          "server/auth/router.ts",
+          "scripts/verify-account-recovery.test.mjs"
+        ],
+        "summary": "Atomic reset OTP, post-reset session invalidation and neutral forgot-password response timing."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+        "focused_tests": "7 passed, 0 failed; syntax 5 passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_IDENTITY_SECURITY_20261018.json",
+        "exact_head_ci": "No run observed"
+      },
+      "status": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED",
+      "dependency": "HRI-003/HRI-009/HRI-010.",
+      "next_action": "Proceed to task 6 acceptance tail; return after exact-head PostgreSQL CI/review and authorized Microsoft callback.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T22:20:00.000Z"
     }
   ]
 }

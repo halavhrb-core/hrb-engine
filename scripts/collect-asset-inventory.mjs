@@ -190,7 +190,8 @@ export function collectRuntimeSnapshot() {
     capacity: parts[4],
     mount: parts.slice(5).join(" "),
   })) : [];
-  const dockerRows = safeCommand("docker", ["ps", "--format", "{{json .}}"]);
+  const dockerVersion = safeCommand("docker", ["--version"]);
+  const dockerRows = dockerVersion ? safeCommand("docker", ["ps", "-a", "--format", "{{json .}}"]) : null;
   const containers = dockerRows ? dockerRows.split("\n").filter(Boolean).map(line => JSON.parse(line)).map(row => ({
     id: row.ID,
     image: row.Image,
@@ -198,8 +199,12 @@ export function collectRuntimeSnapshot() {
     state: row.State,
     status: row.Status,
   })) : [];
+  const runningContainers = containers.filter(container => container.state.toLowerCase() === "running").length;
   const gpuRows = safeCommand("nvidia-smi", ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]);
+  const gpu = gpuRows ? gpuRows.split("\n").filter(Boolean) : [];
   return {
+    source: "AUTHORIZED_HOST_RUNTIME_PROBE",
+    hostIdSha256: sha256(os.hostname()),
     observedAt: new Date().toISOString(),
     platform: os.platform(),
     architecture: os.arch(),
@@ -207,16 +212,23 @@ export function collectRuntimeSnapshot() {
     memory: { totalBytes: os.totalmem(), freeBytes: os.freemem() },
     networkInterfaces: interfaceSummary,
     disks,
-    gpu: gpuRows ? gpuRows.split("\n").filter(Boolean) : [],
+    gpu,
+    gpuProbe: { status: gpu.length > 0 ? "PASS" : "NOT_PRESENT" },
+    containerProbe: {
+      status: dockerVersion !== null && dockerRows !== null ? "PASS" : "UNAVAILABLE",
+      scope: "ALL",
+      total: containers.length,
+      running: runningContainers,
+    },
     tools: {
       node: process.version,
       python: safeCommand("python3", ["--version"]),
-      docker: safeCommand("docker", ["--version"]),
+      docker: dockerVersion,
       podman: safeCommand("podman", ["--version"]),
       ffmpeg: safeCommand("ffmpeg", ["-version"])?.split("\n")[0] ?? null,
     },
     containers,
-    privacy: "No environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
+    privacy: "Hostname is one-way SHA-256 hashed; no environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",
   };
 }
 

@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261017T1305+03",
   "round": 25,
   "acquired_at": "2026-10-17T10:05:00.000Z",
-  "heartbeat_at": "2026-10-17T13:12:00.000Z",
-  "lease_expires_at": "2026-10-17T14:12:00.000Z",
+  "heartbeat_at": "2026-10-17T13:15:00.000Z",
+  "lease_expires_at": "2026-10-17T13:15:00.000Z",
   "expected_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 20 inspect and harden a versioned, tenant-bound connector gateway contract for space, fleet, expert and service providers; Google Maps remains deferred.",
-  "last_action": "Lease reacquired only to persist fresh read-only /api/version and /ready evidence for task 20 closeout.",
+  "last_action": "Task-20 code, tests, live identity receipt, evidence, ledger and orchestrator state persisted; no provider call, deployment or customer-data write.",
   "next_task": 21
 }

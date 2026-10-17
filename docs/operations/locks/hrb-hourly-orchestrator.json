@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261017T2355+03",
   "round": 31,
   "acquired_at": "2026-10-17T20:55:40.000Z",
-  "heartbeat_at": "2026-10-17T20:55:40.000Z",
-  "lease_expires_at": "2026-10-17T22:55:40.000Z",
+  "heartbeat_at": "2026-10-17T21:12:00.000Z",
+  "lease_expires_at": "2026-10-17T21:12:00.000Z",
   "expected_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
-  "status": "ACQUIRED",
-  "purpose": "Task 4 acceptance tail: add a fail-closed exact-SHA HRB705 scheduler runtime receipt.",
-  "last_action": "Acquired after verifying the released round-30 lock and PR #76 head; no production write.",
-  "next_task": 4
+  "status": "RELEASED",
+  "purpose": "Task 4 live scheduler receipt gate completed; HRB705 restart receipt remains pending.",
+  "last_action": "Added strict restart receipt validation, passed 10/10 tests, recorded evidence and advanced next_task to 5; no production restart or customer write.",
+  "next_task": 5,
+  "released_at": "2026-10-17T21:12:00.000Z"
 }

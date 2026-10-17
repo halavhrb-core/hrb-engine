@@ -16,3 +16,10 @@ Public provider readiness says Google and Microsoft configured, Apple not config
 Existing exact-base Actions run 38790766988 failed before jobs (startup_failure; cause unverified). Fresh exact-candidate CI and the canonical backup/release/rollback gates remain required before a production success claim. Full external-provider operation, physical iPhone/DVR acceptance and intelligent autonomous business execution remain unverified. The legal case is outside this task.
 
 Evidence: ../evidence/HRB_PLATFORM_AUDIT_20261017.json
+
+## Final source publication and release result
+Code and acceptance evidence were fast-forward published to the canonical branch at 3c6323ecb094f870c503f4f8f54c2c930c6a7106. Fresh push run 39000540896 and direct Canonical CI run 39000596181 both conclude startup_failure with zero jobs. The underlying Actions startup cause is unverified. Production deployment was not attempted; public /api/version still reports the prior application SHA. Local successful tests do not become a remote CI receipt. Restore and all 34 browser tests finished successfully.
+
+GitHub also reports 967 open default-branch dependency alerts (28 critical, 362 high, 502 moderate, 75 low); a sample includes root Python requirements and duplicated/archived manifests. This is a different scope from the zero-finding current canonical Node audit. Active Python dependency exposure and default-branch alert triage remain open; main was not changed.
+
+Next: recover the exact-SHA Canonical CI startup, resolve applicable runtime Python/default-branch findings, rerun required gates and the approved canonical release/rollback procedure, then verify deployed SHA and health. Configure official email/Apple and provider authorization through secure owner flows; external delivery, camera/device and agent execution require actual receipts. Do not convert any catalog entry or configuration flag into a claimed live connection.

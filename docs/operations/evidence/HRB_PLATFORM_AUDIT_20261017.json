@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-17T03:53:02.954592+00:00",
+  "checked_at": "2026-10-17T03:57:09.568885+00:00",
   "base_sha": "586c5f1d2e02aec676d465b5471139b9e8e43aa3",
   "production_before": {
     "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -99,7 +99,7 @@
   },
   "real_customer_writes": 0,
   "production_changed": false,
-  "release_status": "LOCAL_GATES_PASS_EXACT_SHA_CI_AND_RELEASE_PENDING",
+  "release_status": "CANONICAL_CODE_PUBLISHED_PRODUCTION_BLOCKED_CI_STARTUP",
   "limits": [
     "Configured provider is not verified authorization or live synchronization",
     "No real iPhone, factory DVR or external message delivery was tested",
@@ -109,5 +109,43 @@
     "server/auth/otp.ts": "a5728d8482b8d4fdcb6209f82e617038ff7cabeaa8e5f1014c0a9a9ef691e05c",
     "server/auth/otp-concurrency.db.test.ts": "7341d130636963703133482fb8174e39dbdef601e7c2cea319fcb1ce1774c41d",
     "server/verified-subscriber.db.test.ts": "823fa5ca0a271fac37c70c8a279733b4d0634c5d8ac0f375001fe630eaf2ffa0"
+  },
+  "code_commit": "3c6323ecb094f870c503f4f8f54c2c930c6a7106",
+  "fresh_ci_attempts": [
+    {
+      "run_id": 39000540896,
+      "trigger": "push",
+      "conclusion": "startup_failure",
+      "jobs": 0
+    },
+    {
+      "run_id": 39000596181,
+      "trigger": "workflow_dispatch",
+      "name": "HRB Canonical CI",
+      "conclusion": "startup_failure",
+      "jobs": 0
+    }
+  ],
+  "default_branch_alerts": {
+    "source": "GitHub push warning and first 100 open Dependabot alerts",
+    "total_reported": 967,
+    "critical": 28,
+    "high": 362,
+    "moderate": 502,
+    "low": 75,
+    "scope": "Default branch includes root and archived Python/Node manifests; current canonical Node lockfile audit is separately zero. Active Python exposure unverified."
+  },
+  "host_log_digests": {
+    "baseline": "c322472dae84630a8bac734154f13bd65e7c4f9d53b69248a6354e61b8f1d4fb",
+    "final_regression": "2369838d841057cde4bc304151c80be957f77f0d323705494ce5204bc7098da2",
+    "subscriber": "6d18bbf16d84d5b79801326e3fac847bcae32b2f65a1624ffa2236b3b6a113a3",
+    "browser": "044522d39926ef3953d526de7cbfe84156f579969281685fc26fd97edc49753a",
+    "dependencies": "1ecb7fe2e5f0ec8f92ef730f9ef1e4d100544cd6ab5f3a0b4faa7164d68426d4",
+    "restore": "206b15ec63d21195896712e8a31c129bbae33a2690897cb2504d2366228bd755"
+  },
+  "production_after": {
+    "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonicalHead": "3c6323ecb094f870c503f4f8f54c2c930c6a7106",
+    "canonicalAligned": false
   }
 }

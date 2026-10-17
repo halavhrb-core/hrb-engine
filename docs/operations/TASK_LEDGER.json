@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T19:12:00.000Z",
+  "updated_at": "2026-10-17T20:20:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4144,6 +4144,51 @@
       "result": "Restore evidence is now machine-verifiable, but task acceptance remains blocked until the exact-head PostgreSQL job actually restores and uploads the receipt.",
       "dependency": "HRI-001/HRI-009/HRI-010 and one successful exact-head CI run.",
       "next_action": "Proceed to task 3 acceptance tail; return task 2 after the exact-head receipt is published.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T03",
+      "idempotency_key": "hrb-24-task-20261017-t03-acceptance-tail",
+      "objective": "Make live HRB705 asset inventory acceptance reject stale, partial, repository-only and manually reported runtime facts.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; HRB705 command path blocked",
+      "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+      "round": 30,
+      "scheduled_task": 16,
+      "executed_task": 3,
+      "displaced_reason": "Resumed durable next_task=3 instead of replaying already-processed task 16.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
+      "candidate_sha": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+      "updated_at": "2026-10-17T20:20:00.000Z",
+      "hypothesis": "A fresh, hashed-host-bound receipt with strict runtime and same-SHA SBOM invariants can close the acceptance ambiguity without exposing server identity or secrets.",
+      "attempts": [
+        "Read the existing repository inventory, generator and dated evidence; proved they do not establish current HRB705 truth.",
+        "Hardened the runtime generator and added the strict server receipt validator.",
+        "Ran 9/9 focused cases and exact-content privacy/scope checks.",
+        "Queried exact-head Actions as an independent execution path; zero runs were created."
+      ],
+      "completed_steps": [
+        "Hashed host identity replaces any raw hostname.",
+        "Docker inventory covers all containers and records verified total/running counts.",
+        "Unavailable Docker/GPU probes fail closed.",
+        "Receipt binds freshness, candidate SHA, lock digest, resource observations and SPDX to the same run.",
+        "No production system, customer record, message or payment was touched."
+      ],
+      "blockers": [
+        "No authorized HRB705 command receipt was available.",
+        "No exact-head GitHub Actions run exists.",
+        "Independent review is absent."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK03_SERVER_ASSET_RECEIPT_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The acceptance contract is executable and fail closed; live server inventory remains blocked until HRB705 itself emits a recent verified receipt.",
+      "dependency": "HRI-001/HRI-009/HRI-010 and an authorized HRB705 runtime probe.",
+      "next_action": "Proceed to task 4 acceptance tail; return task 3 when the host receipt can be generated and retained.",
       "production_changed": false,
       "real_data_writes": 0
     }

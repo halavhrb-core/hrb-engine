@@ -1,15 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261017-T03",
-  "owner": "codex-hourly-orchestrator-20261017T2305+03",
-  "round": 30,
-  "acquired_at": "2026-10-17T20:05:30.000Z",
-  "heartbeat_at": "2026-10-17T20:25:00.000Z",
-  "lease_expires_at": "2026-10-17T20:25:00.000Z",
-  "expected_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
-  "status": "RELEASED",
-  "purpose": "Task 3 host-bound server receipt gate completed; live HRB705 receipt remains pending.",
-  "last_action": "Added strict receipt validation, passed 9/9 tests, recorded evidence and advanced next_task to 4; no production deployment or customer write.",
-  "next_task": 4,
-  "released_at": "2026-10-17T20:25:00.000Z"
+  "task_id": "HRB-24-TASK-20261017-T04",
+  "owner": "codex-hourly-orchestrator-20261017T2355+03",
+  "round": 31,
+  "acquired_at": "2026-10-17T20:55:40.000Z",
+  "heartbeat_at": "2026-10-17T20:55:40.000Z",
+  "lease_expires_at": "2026-10-17T22:55:40.000Z",
+  "expected_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+  "status": "ACQUIRED",
+  "purpose": "Task 4 acceptance tail: add a fail-closed exact-SHA HRB705 scheduler runtime receipt.",
+  "last_action": "Acquired after verifying the released round-30 lock and PR #76 head; no production write.",
+  "next_task": 4
 }

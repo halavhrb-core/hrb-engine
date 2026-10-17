@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T23",
   "idempotency_key": "hrb-24-task-20261017-t23",
-  "generated_at": "2026-10-17T18:05:00.000Z",
+  "generated_at": "2026-10-17T19:12:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 28,
-  "selected_task": 24,
-  "selected_local_hour": 18,
-  "objective": "Aggregate tasks 1-23 and enforce a deterministic fail-closed release decision.",
-  "start_head": "294f76035fc1c4a7b911724c5d947c453cf82089",
+  "round": 29,
+  "selected_task": 2,
+  "selected_local_hour": 22,
+  "objective": "Bind backup and isolated restore evidence to the exact candidate SHA.",
+  "start_head": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
   "live_observation": {
     "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -125,7 +125,9 @@
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
-    "pr_76_mergeable": false
+    "pr_76_mergeable": false,
+    "task_2_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
+    "task_2_exact_head_runs": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -152,6 +154,7 @@
     ],
     "processed_tasks": [
       1,
+      2,
       3,
       4,
       5,
@@ -175,9 +178,9 @@
       23,
       24
     ],
-    "next_task": 2,
-    "next_task_title": "النسخ والاستعادة",
-    "next_expected_local_hour": 9,
+    "next_task": 3,
+    "next_task_title": "جرد أصول الخادم",
+    "next_expected_local_hour": 10,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -202,11 +205,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 24 correctly blocked release; task 2 is the only unprocessed package and is required for a fresh backup/restore receipt.",
+    "pending_reason": "All 24 packages are processed at least once; task 2 now has a strict receipt contract but actual exact-head restore remains in the acceptance tail.",
     "current_candidate": {
-      "task": 24,
-      "sha": "07c08de95a64c806335572031484962c7d58fb05",
-      "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED"
+      "task": 2,
+      "sha": "9fe006441f57fda5a87b6371f76119546b5134ab",
+      "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -322,6 +325,12 @@
         "scheduled_task": 11,
         "executed_task": 24,
         "reason": "Resumed durable next_task=24 instead of replaying already-processed task 11."
+      },
+      {
+        "round": 29,
+        "scheduled_task": 15,
+        "executed_task": 2,
+        "reason": "Resumed durable next_task=2 instead of replaying already-processed task 15."
       }
     ],
     "known_p0": 1,
@@ -339,8 +348,10 @@
       "task_number": 2,
       "local_hour": 9,
       "title": "النسخ والاستعادة",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
+      "resume_from": "9fe006441f57fda5a87b6371f76119546b5134ab",
+      "finding": "Backup acceptance now requires an exact-SHA isolated restore receipt; actual receipt awaits Actions execution.",
+      "evidence": "docs/operations/evidence/HRB_TASK02_BACKUP_RESTORE_20261017.json"
     },
     {
       "task_number": 3,
@@ -1040,11 +1051,17 @@
       "tests": "9 passed, 0 failed",
       "decision": "DEPLOY_BLOCKED",
       "failed_predeploy_gates": 8
+    },
+    "task_2_backup_restore_receipt": {
+      "head": "9fe006441f57fda5a87b6371f76119546b5134ab",
+      "tests": "7 passed, 0 failed",
+      "workflow_bindings": "4/4",
+      "actual_restore": "PENDING_ACTIONS_EXECUTION"
     }
   },
-  "status": "PASS_RELEASE_DECISION_AUTOMATED_DEPLOYMENT_BLOCKED",
-  "next_action": "Resume task 2: produce an isolated backup/restore receipt; do not deploy until exact-head CI, independent review, tenant/RBAC, rollback/preservation and P0=0 all pass.",
-  "current_head": "92a5344d0b734fd45313465e9c9086dab3064ee4",
+  "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
+  "next_action": "Proceed to task 3 acceptance tail; return task 2 when exact-head Actions publishes a valid isolated restore receipt.",
+  "current_head": "b5fc9e43bf4d834a8c6d7a726edabcb8f10f39ef",
   "round_history": [
     {
       "round": 2,
@@ -1348,6 +1365,23 @@
       ],
       "dependency": "Task 2, HRI-001/HRI-005/HRI-009/HRI-010 and P0=0.",
       "next_action": "Resume task 2 backup/restore proof."
+    },
+    {
+      "round": 29,
+      "task": 2,
+      "scheduled_task": 15,
+      "started_from": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
+      "code_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
+      "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK02_BACKUP_RESTORE_20261017.json",
+      "attempts": [
+        "Inspected real CI restore and deploy rollback paths.",
+        "Added strict receipt evaluator.",
+        "Wired exact-SHA receipt generation/validation/upload.",
+        "7/7 tests and 4/4 workflow bindings passed; actual Actions run absent."
+      ],
+      "dependency": "HRI-001/HRI-009/HRI-010 and exact-head CI.",
+      "next_action": "Proceed to task 3 acceptance tail."
     }
   ],
   "content_workstream": {
@@ -2073,6 +2107,59 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T18:05:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T02",
+      "round": 29,
+      "scheduled_task": 15,
+      "displacement_reason": "Resumed durable next_task=2 instead of replaying already-processed task 15.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
+      "reason": "The backup/restore gate lacked a durable exact-SHA receipt contract.",
+      "hypothesis": "Digest, isolation, restored marker/table count and restored tests can distinguish a real restore from a backup-only claim.",
+      "attempts": [
+        {
+          "layer": "existing path",
+          "action": "Inspect CI/deploy/rollback.",
+          "result": "Real disposable restore exists; durable receipt absent."
+        },
+        {
+          "layer": "contract",
+          "action": "Add receipt validator.",
+          "result": "Unsafe or incomplete receipts fail closed."
+        },
+        {
+          "layer": "CI",
+          "action": "Generate, verify and upload receipt.",
+          "result": "Existing job enhanced; no parallel pipeline."
+        },
+        {
+          "layer": "verification",
+          "action": "Run tests and inspect committed content.",
+          "result": "7/7 and 4/4 PASS; exact-head run absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Exact-SHA isolated restore receipt gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
+        "focused_tests": "7 passed, 0 failed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_BACKUP_RESTORE_20261017.json",
+        "exact_head_ci": "No run observed"
+      },
+      "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED",
+      "dependency": "HRI-001/HRI-009/HRI-010 and exact-head CI.",
+      "next_action": "Proceed to task 3 acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T19:12:00.000Z"
     }
   ]
 }

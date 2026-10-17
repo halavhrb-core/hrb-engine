@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T19",
   "idempotency_key": "hrb-24-task-20261017-t19",
-  "generated_at": "2026-10-17T09:42:00.000Z",
+  "generated_at": "2026-10-17T13:04:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 24,
-  "selected_task": 19,
-  "selected_local_hour": 12,
-  "objective": "Harden Salla commerce order normalization and prove duplicate, partial-receipt and concurrency boundaries without overlapping the isolated financial-system executor or executing payments.",
-  "start_head": "6a62f11bc59b1f055f0aaa2bbbb25106727da5c8",
+  "round": 25,
+  "selected_task": 20,
+  "selected_local_hour": 15,
+  "objective": "Create a provider-neutral, versioned and fail-closed connector gateway contract for space, fleet, expert and service providers while keeping Google Maps deferred.",
+  "start_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -122,12 +122,12 @@
   "connector_state": {
     "n8n": {
       "status": "BACKOFF_HONORED_NO_CALL",
-      "reason": "Read-only connector backoff remained active; task 19 used repository evidence only and executed no workflow.",
+      "reason": "The final cooldown round was honored; no connector call or workflow execution occurred. One read-only retry is permitted in the next round if still relevant.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 1,
-      "early_retry_condition": "configuration change or recovery notification"
+      "backoff_rounds_remaining": 0,
+      "early_retry_condition": "next round, configuration change, or recovery notification"
     },
-    "hrb705_command_channel": "BLOCKED_READ_PATHS_THIS_ROUND",
+    "hrb705_command_channel": "BLOCKED_NOT_USED_THIS_ROUND",
     "github": "PASS"
   },
   "resume": {
@@ -153,11 +153,12 @@
       17,
       18,
       19,
+      20,
       22
     ],
-    "next_task": 20,
-    "next_task_title": "بوابة المحولات",
-    "next_expected_local_hour": 3,
+    "next_task": 21,
+    "next_task_title": "تنظيم الوكلاء",
+    "next_expected_local_hour": 4,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -182,11 +183,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 19 now has a versioned fail-closed synthetic order contract and reuses proven partial-receipt controls; durable mounted order inbox, signed Salla webhook and accounting posting remain in the acceptance tail.",
+    "pending_reason": "Task 20 now has a behavior-tested fail-closed gateway contract; a provider-specific mounted adapter, authorized official account, signed live receipt, CI/review and deployment remain in the acceptance tail.",
     "current_candidate": {
-      "task": 19,
-      "sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
-      "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED"
+      "task": 20,
+      "sha": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+      "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -278,6 +279,12 @@
         "scheduled_task": 5,
         "executed_task": 19,
         "reason": "Resumed durable next_task=19 instead of replaying the already-processed identity package 5."
+      },
+      {
+        "round": 25,
+        "scheduled_task": 8,
+        "executed_task": 20,
+        "reason": "Resumed durable next_task=20 instead of replaying the already-processed mobile-acceptance package 8."
       }
     ],
     "known_p0": 1,
@@ -401,15 +408,17 @@
       "task_number": 15,
       "local_hour": 22,
       "title": "الحساسات والأحداث",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
+      "resume_from": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
+      "evidence": "docs/operations/evidence/HRB_TASK15_SENSOR_EVENTS_20261016.json"
     },
     {
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "DISPLACED_PENDING",
-      "resume_from": "00dab910acfaec1640b7acdab95d3ed228fd56b3"
+      "state": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
+      "resume_from": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+      "evidence": "docs/operations/evidence/HRB_TASK16_DEVICE_OUTAGE_REPLAY_20261016.json"
     },
     {
       "task_number": 17,
@@ -441,8 +450,10 @@
       "task_number": 20,
       "local_hour": 3,
       "title": "بوابة المحولات",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+      "resume_from": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+      "finding": "A single v1 manifest now fails closed across official protocol, public endpoint, tenant binding, permissions, signature, timeout, refresh, Retry-After, rate limits and distinct live-admission evidence; Google Maps remains deferred.",
+      "evidence": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json"
     },
     {
       "task_number": 21,
@@ -629,7 +640,8 @@
         16,
         18,
         24,
-        19
+        19,
+        20
       ],
       "alternative_tried": "Task 18 passed 9/9 exact-content checks; no workflow/check run was observed for candidate 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
     },
@@ -653,7 +665,8 @@
         16,
         18,
         24,
-        19
+        19,
+        20
       ],
       "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
     },
@@ -670,6 +683,20 @@
         24
       ],
       "alternative_tried": "Verified the existing read-only Salla identity probe, built a Salla-only synthetic order contract and reused existing partial-receipt concurrency evidence; no live webhook was claimed."
+    },
+    {
+      "id": "HRI-012",
+      "status": "NEW",
+      "action": "Name and authorize one official test provider for the space, fleet, expert or service gateway; provide its official API/protocol documentation and place its test credential in the existing protected HRB connector path.",
+      "why_human": "Provider account ownership, contract approval, credential issuance and live test authorization are human/provider-bound; automation cannot invent or purchase them.",
+      "location": "The selected provider developer/partner console and HRB protected integration setup.",
+      "official_url": null,
+      "tasks": [
+        20,
+        23,
+        24
+      ],
+      "alternative_tried": "Implemented and behavior-tested a provider-neutral synthetic admission contract with no provider call, secret, billing or live-data admission."
     }
   ],
   "test_results": {
@@ -950,11 +977,21 @@
       "existing_postgresql_receipt_cases": "partial receipt, idempotent retry, concurrent exactly-once inventory match",
       "workflow_runs": [],
       "result": "LOCAL_AND_CONTENT_PASS_EXACT_HEAD_CI_UNVERIFIED"
-    }
+    },
+    "task20_connector_gateway_source_contract": {
+      "passed": 11,
+      "failed": 0
+    },
+    "task20_connector_gateway_behavior": {
+      "passed": 10,
+      "failed": 0
+    },
+    "task20_vitest_cases_added": 10,
+    "task20_exact_head_ci": "NO_RUN_OBSERVED"
   },
-  "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 20 connector gateway; return task 19 after HRI-011 and a safe narrow central-router patch path are available.",
-  "current_head": "37240c4764e4fe5656becfd1103e16cb2d7f9918",
+  "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 21 agent organization; return task 20 after HRI-012 selects an official provider and the narrow adapter can be mounted and accepted.",
+  "current_head": "1d9248581685f85386512ea2d96097a7875fcfff",
   "round_history": [
     {
       "round": 2,
@@ -1224,6 +1261,22 @@
       "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
       "evidence": "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
       "candidate_sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0"
+    },
+    {
+      "round": 25,
+      "task": 20,
+      "scheduled_task": 8,
+      "started_from": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+      "code_candidate": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+      "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json",
+      "attempts": [
+        "Existing fabric trace: tenant/path choices were scoped and revisioned, but provider runtime controls were fragmented.",
+        "Versioned gateway contract: unified official protocol, endpoint, permissions, signature, timeout, OAuth refresh, Retry-After, rate limit and live-admission gates.",
+        "Behavior verification: 11/11 source checks and 10/10 runtime cases passed; no provider or customer operation occurred."
+      ],
+      "dependency": "HRI-001/HRI-009/HRI-010/HRI-012, one official provider contract and task-24 release gates.",
+      "next_action": "Proceed to task 21; return task 20 after one official provider is authorized."
     }
   ],
   "content_workstream": {
@@ -1726,6 +1779,56 @@
       "deployed": false,
       "outbound_messages_or_posts": 0,
       "recorded_at": "2026-10-17T08:25:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T20",
+      "round": 25,
+      "scheduled_task": 8,
+      "displacement_reason": "Resumed durable next_task=20 instead of replaying already-processed task 8.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+      "reason": "The mounted integration fabric lacked one versioned provider-runtime admission contract covering the complete security and resilience boundary.",
+      "hypothesis": "A provider-neutral manifest can make readiness deterministic without enabling a provider, storing inline credentials or admitting live data.",
+      "attempts": [
+        {
+          "layer": "existing fabric",
+          "action": "Inspect mounted router, dual-path fabric, catalog and operational readiness.",
+          "result": "Tenant/path isolation existed; runtime controls were fragmented."
+        },
+        {
+          "layer": "contract",
+          "action": "Add hrb.connector-gateway.v1 with fail-closed provider, endpoint, tenant, permission, signature, timeout, refresh, Retry-After, rate-limit and receipt rules.",
+          "result": "Valid synthetic configuration reaches READY_SYNTHETIC; unsafe manifests return stable blockers."
+        },
+        {
+          "layer": "tests",
+          "action": "Run source and behavioral tests against committed content.",
+          "result": "11/11 source checks and 10/10 runtime cases passed; ten Vitest cases added."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs"
+        ],
+        "summary": "Provider-neutral v1 connector admission contract with no live provider enablement."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+        "focused_tests": "21 passed, 0 failed across source and behavioral suites",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-001/HRI-009/HRI-010/HRI-012, one official provider contract and task-24 release gates.",
+      "next_action": "Proceed to task 21; return task 20 after one official provider is authorized.",
+      "production_write": false,
+      "deployed": false,
+      "provider_operations": 0,
+      "recorded_at": "2026-10-17T13:04:00.000Z"
     }
   ]
 }

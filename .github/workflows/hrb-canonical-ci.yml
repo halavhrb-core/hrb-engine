@@ -37,6 +37,7 @@ jobs:
           node --test scripts/evaluate-task24-release.test.mjs
           node --test scripts/verify-backup-restore-receipt.test.mjs
           node --test scripts/verify-local-scheduler.test.mjs
+          node --test scripts/verify-scheduler-runtime-receipt.test.mjs
           node --test scripts/verify-account-recovery.test.mjs
           node --test scripts/verify-tenant-rbac-boundaries.test.mjs
           node --test scripts/verify-smart-capture-purpose.test.mjs

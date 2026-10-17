@@ -9,6 +9,7 @@ export const CONNECTION_METADATA_PATHS = [
   "integrations.getSetup",
   "integrations.saveCredential",
   "integrations.verifyConnection",
+  "integrations.disconnectSocial",
   "integrations.listTemplates",
   "integrations.saveTemplate",
 ] as const;

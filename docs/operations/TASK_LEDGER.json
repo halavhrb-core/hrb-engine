@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T08:22:00.000Z",
+  "updated_at": "2026-10-17T09:40:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3860,6 +3860,47 @@
       "production_changed": false,
       "real_data_writes": 0,
       "outbound_messages_or_posts": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T19",
+      "idempotency_key": "hrb-24-task-20261017-t19",
+      "objective": "Harden the Salla commerce/accounting boundary using synthetic order, duplicate-event, partial-receipt and concurrency evidence without real payments.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_CONTRACT_EXISTING_PARTIAL_RECEIPT_CONTROLS_MOUNTED_ORDER_INBOX_LIVE_SALLA_ACCOUNTING_POSTING_AND_DEPLOYMENT_BLOCKED",
+      "round": 24,
+      "scheduled_task": 5,
+      "executed_task": 19,
+      "displaced_reason": "Resumed durable next_task=19 instead of replaying already-processed identity package 5.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "6a62f11bc59b1f055f0aaa2bbbb25106727da5c8",
+      "candidate_sha": "c4ed0af0605846f263ebaa3927fda369298d7bb0",
+      "updated_at": "2026-10-17T09:40:00.000Z",
+      "completed_steps": [
+        "Proved Salla authentication is identity-only and leaves synchronization unverified.",
+        "Confirmed existing PostgreSQL receipt path already covers idempotent partial receipt and exactly-once inventory matching.",
+        "Attempted mounted order inbox, then reverted unregistered route/migration files after GitHub rejected broad central-router replacement.",
+        "Added versioned commerce.order.v1 synthetic contract with stable canonical ordering and duplicate/conflict decisions.",
+        "Kept inventory and accounting pending review and payment not requested.",
+        "Passed 10/10 dependency-free verifier tests and 14/14 exact GitHub-content checks."
+      ],
+      "blockers": [
+        "Commerce order contract is not mounted or durably persisted.",
+        "Authorized Salla test app/store, callback and signature evidence are unavailable.",
+        "Exact-head CI and independent review are absent.",
+        "No production deployment occurred."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/c4ed0af0605846f263ebaa3927fda369298d7bb0",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "A deterministic Salla-only synthetic order contract now rejects duplicate SKUs, produces stable fingerprints, distinguishes duplicate from conflicting events and fails closed before inventory, accounting or payment side effects.",
+      "dependency": "HRI-009/HRI-010/HRI-011 plus a safe narrow central-router patch path.",
+      "next_action": "Proceed to task 20 connector gateway; return task 19 for durable signed webhook ingestion after Salla test authorization.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "financial_payments": 0
     }
   ]
 }

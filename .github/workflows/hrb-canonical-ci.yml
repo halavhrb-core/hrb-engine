@@ -40,6 +40,7 @@ jobs:
           node --test scripts/verify-scheduler-runtime-receipt.test.mjs
           node --test scripts/verify-account-recovery.test.mjs
           node --test scripts/verify-tenant-rbac-boundaries.test.mjs
+          node --test scripts/verify-tenant-isolation-receipt.test.mjs
           node --test scripts/verify-smart-capture-purpose.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
@@ -178,6 +179,21 @@ jobs:
         run: pnpm exec vitest run server/owner-admission.integration.test.ts
       - name: Synthetic owner renter live PostgreSQL gate
         run: pnpm exec vitest run server/owner-renter.integration.test.ts
+      - name: Tenant A/B membership, RBAC and CRUD isolation gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run server/tenant-isolation.postgres.integration.test.ts
+          node scripts/verify-tenant-isolation-receipt.mjs --write artifacts/tenant-isolation-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-tenant-isolation-receipt.mjs artifacts/tenant-isolation-receipt.json
+      - name: Upload exact-SHA tenant isolation receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tenant-isolation-receipt-${{ github.run_number }}
+          path: artifacts/tenant-isolation-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

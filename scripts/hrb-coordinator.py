@@ -12,6 +12,8 @@ import tempfile
 import time
 import urllib.request
 
+from hrb_workspace import validate_workspace
+
 MODEL_URL = 'http://127.0.0.1:18121/v1/chat/completions'
 
 def stamp():
@@ -81,6 +83,8 @@ def run(root,state,offline=False,planner=model_plan,audit_all=False):
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         registry=json.loads((root/'config/source-bound-agents.json').read_text())
         governance=json.loads((root/'config/source-governance.json').read_text())
+        workspace=json.loads((root/'config/orchestration-workspace.json').read_text())
+        workspace_receipt=validate_workspace(workspace,registry)
         agents=[a for a in registry['agents'] if a.get('enabled') and a['id']!='coordinator']
         ids=[a['id'] for a in agents]
         if len(ids)!=len(set(ids)):raise ValueError('DUPLICATE_AGENT')
@@ -123,6 +127,7 @@ def run(root,state,offline=False,planner=model_plan,audit_all=False):
                 model_status='UNAVAILABLE_OR_INVALID:'+type(exc).__name__
         data={'agent_id':'coordinator','observed_at':stamp(),'worker_sha256':hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest(),
               'registry_sha256':hashlib.sha256((root/'config/source-bound-agents.json').read_bytes()).hexdigest(),
+              'workspace':workspace_receipt,
               'specialist_count':len(agents),'maintenance_context':maintenance,'model_status':model_status,'model_candidate':candidate['id'] if candidate else None,
               'schedules':schedules,'observations':observations,'proposals':proposals,
               'dispatched_this_run':len(receipts),'automatic_tool_scope':['audit_registered_sources'],

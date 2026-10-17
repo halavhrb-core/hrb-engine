@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261016-T13",
-  "idempotency_key": "hrb-24-task-20261016-t13",
-  "generated_at": "2026-10-16T09:12:00.000Z",
+  "task_id": "HRB-24-TASK-20261017-T18",
+  "idempotency_key": "hrb-24-task-20261017-t18",
+  "generated_at": "2026-10-17T08:25:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 22,
-  "selected_task": 16,
-  "selected_local_hour": 13,
-  "objective": "Bind tenant devices to an authorized site and optional captured zone while separating declared protocol/capability metadata from verified probe evidence.",
-  "start_head": "178066fc305e31555fd8d754e1fc5b66e19a24df",
+  "round": 23,
+  "selected_task": 18,
+  "selected_local_hour": 11,
+  "objective": "Make Instagram, TikTok, Snapchat and Telegram adapters independent and fail-closed across handoff, identity, refresh, disconnect and publication.",
+  "start_head": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
   "live_observation": {
     "observed_at": "2026-10-15T12:50:00.000Z",
     "url": "https://hrb.it.com/api/version and /ready",
@@ -113,19 +113,18 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "ee7728a026de7a03813e747faeca4b1860b6697e",
-    "mechanism": "Atomic GitHub branch-head lease acquired before writes; all commits used expected-head updates; released after durable task-16 evidence.",
-    "lease_owner": "codex-hourly-orchestrator-20261016T1357+03",
+    "acquisition_commit": "588d3b6baa4ec69591484f5439c259c75d917b6f",
+    "mechanism": "Atomic lock-file content SHA update acquired before repository mutation; lease will be released after durable task-18 evidence.",
+    "lease_owner": "codex-hourly-orchestrator-20261017T1105+03",
     "heartbeat_required": true,
-    "release_required": false
+    "release_required": true
   },
   "connector_state": {
     "n8n": {
-      "status": "READ_ONLY_PROBE_FAILED_INTERNAL_ERROR",
-      "reason": "Backoff honored after task-12 read-only connector failure; no connector call and no workflow execution this round.",
+      "status": "BACKOFF_HONORED_NO_CALL",
+      "reason": "Read-only connector backoff remained active; task 18 used repository/API evidence only and executed no workflow.",
       "attempted_this_round": false,
-      "backoff_rounds_remaining": 3,
-      "next_probe_not_before_task": 17,
+      "backoff_rounds_remaining": 2,
       "early_retry_condition": "configuration change or recovery notification"
     },
     "hrb705_command_channel": "BLOCKED_READ_PATHS_THIS_ROUND",
@@ -152,11 +151,12 @@
       15,
       16,
       17,
+      18,
       22
     ],
-    "next_task": 18,
-    "next_task_title": "شبكات التواصل",
-    "next_expected_local_hour": 1,
+    "next_task": 19,
+    "next_task_title": "التجارة والمحاسبة",
+    "next_expected_local_hour": 2,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -181,11 +181,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 16 now has tested process-restart and reconnect replay semantics; physical power/UPS, real adapter reconnect and encrypted edge-volume acceptance remain at the queue tail.",
+    "pending_reason": "Task 18 now prevents false social connection/publication claims and supports tracked portal handoff plus local disconnect; live provider callbacks, scope reads, refresh and provider revocation remain at the acceptance tail.",
     "current_candidate": {
-      "task": 16,
-      "sha": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
-      "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED"
+      "task": 18,
+      "sha": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+      "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -265,6 +265,12 @@
         "scheduled_task": 6,
         "executed_task": 16,
         "reason": "Resumed durable next_task=16; task 17 was already processed and remains only in the acceptance return queue."
+      },
+      {
+        "round": 23,
+        "scheduled_task": 4,
+        "executed_task": 18,
+        "reason": "Resumed durable next_task=18 instead of replaying already-processed scheduler package 4."
       }
     ],
     "known_p0": 1,
@@ -410,8 +416,10 @@
       "task_number": 18,
       "local_hour": 1,
       "title": "شبكات التواصل",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+      "resume_from": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+      "finding": "Direct service links are explicitly not connections; portal handoffs are tracked, false connected labels fail closed, Telegram getMe is read-only, and all providers remain DRAFT_ONLY.",
+      "evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_ADAPTERS_20261017.json"
     },
     {
       "task_number": 19,
@@ -566,10 +574,10 @@
     },
     {
       "id": "HRI-007",
-      "status": "NEW",
-      "action": "Designate an authorized test social account plus the exact approved content and audience for the first publication receipt.",
-      "why_human": "Marketing publication needs account authorization and content/audience approval that automation cannot infer.",
-      "location": "HRB content review screen and the selected official channel authorization screen",
+      "status": "CONTINUING",
+      "action": "Provide one authorized test account/app per selected social provider, register the exact HRB callback/redirect URI, complete human OAuth consent, and separately approve exact test content plus audience before any publication.",
+      "why_human": "Provider app ownership, redirect registration, interactive consent and content/audience authorization are human-bound.",
+      "location": "HRB content review plus each selected provider developer/authorization console.",
       "official_url": "https://hrb.it.com/admin/platform/content",
       "tasks": [
         17,
@@ -577,7 +585,7 @@
         20,
         24
       ],
-      "alternative_tried": "Pipeline remains draft-only; no message, post or campaign was sent."
+      "alternative_tried": "Implemented tracked handoff, fail-closed identity/scope state, Telegram read-only getMe contract and draft-only publication; no post or message was sent."
     },
     {
       "id": "HRI-008",
@@ -610,14 +618,15 @@
         14,
         15,
         16,
+        18,
         24
       ],
-      "alternative_tried": "Task 16 passed 9/9 focused, 19/19 combined and 29/29 exact-content checks; run 38891083509 still ended startup_failure with zero jobs."
+      "alternative_tried": "Task 18 passed 9/9 exact-content checks; no workflow/check run was observed for candidate 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
     },
     {
       "id": "HRI-010",
       "status": "CONTINUING",
-      "action": "Submit an independent review on PR #76 after inspecting the scheduler timer and release-safety changes.",
+      "action": "Submit an independent review on PR #76, including social handoff/status/disconnect changes and the existing scheduler/release-safety work.",
       "why_human": "The implementing automation cannot self-approve the repository-policy review gate.",
       "location": "PR #76 → Files changed → Review changes",
       "official_url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
@@ -632,9 +641,10 @@
         14,
         15,
         16,
+        18,
         24
       ],
-      "alternative_tried": "PR #76 contains the offline spool/replay contract and tests; the implementing automation did not self-approve."
+      "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
     }
   ],
   "test_results": [
@@ -891,11 +901,26 @@
       "test": "Task 14 physical camera/iPhone and exact-head CI",
       "result": "BLOCKED",
       "value": "No authorized physical source; final receipt run 38877612099 startup_failure before jobs."
+    },
+    {
+      "test": "Task 18 exact GitHub-content contract",
+      "result": "PASS",
+      "value": "9/9 after correcting one initial assertion; no outbound traffic."
+    },
+    {
+      "test": "Task 18 exact-head CI/checks",
+      "result": "UNVERIFIED",
+      "value": "No workflow run or check-run observed yet for 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
+    },
+    {
+      "test": "Task 18 live provider OAuth/callback",
+      "result": "BLOCKED",
+      "value": "Authorized provider apps/accounts and human consent unavailable; no credentials read."
     }
   ],
-  "status": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
-  "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
-  "current_head": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
+  "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider callback authorization and test each provider independently.",
+  "current_head": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
   "round_history": [
     {
       "round": 2,
@@ -1142,6 +1167,22 @@
       ],
       "dependency": "Task 15 event contract; task 3 resource/storage budget; HRI-001/HRI-004/HRI-009/HRI-010; authorized adapter and encrypted edge volume.",
       "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover."
+    },
+    {
+      "round": 23,
+      "task": 18,
+      "scheduled_task": 4,
+      "started_from": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
+      "code_candidate": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+      "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK18_SOCIAL_ADAPTERS_20261017.json",
+      "attempts": [
+        "Mounted UI trace: direct provider URLs were not callbacks and provider-portal setup did not call beginConnection.",
+        "API/DB and lifecycle contract: tracked handoff, fail-closed connection state and tenant-scoped local secret deletion added.",
+        "Safety verification: initial 8/9 marker-count assertion corrected; final 9/9 exact-content checks passed."
+      ],
+      "dependency": "HRI-007/HRI-009/HRI-010 and authorized provider app/account credentials.",
+      "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider callback authorization and test each provider independently."
     }
   ],
   "content_workstream": {
@@ -1240,29 +1281,29 @@
   },
   "evidence": [
     {
-      "test": "Task 16 offline spool",
+      "test": "Task 18 social truth contract",
       "result": "PASS",
-      "value": "9/9 cases for restart, private mode, idempotency/conflict, concurrency, lease recovery, freshness and replay retry."
+      "value": "9/9 exact-content checks; 6 Vitest and 8 dependency-free cases committed."
     },
     {
-      "test": "Task 15+16 combined contract",
-      "result": "PASS",
-      "value": "19/19 Python cases and py_compile PASS."
+      "test": "Tracked provider handoff",
+      "result": "PASS_CODE",
+      "value": "Provider-portal setup now calls beginConnection; direct service links are labelled as not-a-connection."
     },
     {
-      "test": "Task 16 exact GitHub-content contract",
-      "result": "PASS",
-      "value": "29/29 checks at 46fcc7fafa119a34d38adf91b2bd3eb9f0415797."
+      "test": "Tenant-scoped local disconnect",
+      "result": "PASS_CODE",
+      "value": "Encrypted local credentials deleted under tenant-scoped row lock; provider revocation remains unverified."
     },
     {
-      "test": "Task 16 exact-head GitHub Actions",
+      "test": "Publication",
+      "result": "PASS_FAIL_CLOSED",
+      "value": "All four adapters DRAFT_ONLY; zero messages/posts."
+    },
+    {
+      "test": "Live provider acceptance",
       "result": "BLOCKED",
-      "value": "Run 38891083509 startup_failure; zero jobs started."
-    },
-    {
-      "test": "Task 16 physical outage/power acceptance",
-      "result": "BLOCKED",
-      "value": "No authorized edge adapter, physical power-loss environment or UPS receipt; no real event claimed."
+      "value": "Instagram/TikTok/Snapchat callback/identity/scopes/refresh unavailable; Telegram live token untested."
     }
   ],
   "executionRounds": [
@@ -1588,6 +1629,61 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-16T11:02:51.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T18",
+      "round": 23,
+      "scheduled_task": 4,
+      "displacement_reason": "Resumed durable next_task=18 instead of replaying scheduled task 4.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
+      "reason": "Direct service and provider-portal URLs had no tracked callback/identity proof, while the primary UI action skipped beginConnection for provider portals.",
+      "hypothesis": "A fail-closed adapter contract plus tracked handoff and local disconnect can close false-connection risk without credentials or publication.",
+      "attempts": [
+        {
+          "layer": "mounted UI/repository",
+          "action": "Trace catalog, dashboard, setup, probe and router.",
+          "result": "Direct service open was independent; only Telegram had read-only getMe; portal setup skipped beginConnection."
+        },
+        {
+          "layer": "contract/API/DB",
+          "action": "Add independent definitions, tracked handoff, false-connected suppression and tenant-scoped local disconnect.",
+          "result": "Code candidate saved; no provider secret or outbound request used."
+        },
+        {
+          "layer": "verification",
+          "action": "Run exact-content contract, correct marker-count test and rerun.",
+          "result": "Initial 8/9; final 9/9 PASS."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/social-adapters.ts",
+          "shared/social-adapters.test.ts",
+          "client/src/pages/integrations/IntegrationsDashboard.tsx",
+          "client/src/components/CustomerConnectionSetup.tsx",
+          "server/routers/integrations.ts",
+          "shared/connection-setup.ts",
+          "scripts/verify-social-adapters.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Tracked social handoff, fail-closed status, draft-only publishing and local disconnect."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+        "exact_content_checks": "9 passed, 0 failed after one corrected assertion",
+        "evidence_file": "docs/operations/evidence/HRB_TASK18_SOCIAL_ADAPTERS_20261017.json",
+        "exact_head_ci": "No run/check observed yet",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+      },
+      "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-007/HRI-009/HRI-010 and authorized provider app/account credentials.",
+      "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 after exact provider callback authorization and test each provider independently.",
+      "production_write": false,
+      "deployed": false,
+      "outbound_messages_or_posts": 0,
+      "recorded_at": "2026-10-17T08:25:00.000Z"
     }
   ]
 }

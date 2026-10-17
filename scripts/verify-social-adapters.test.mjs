@@ -19,7 +19,7 @@ test("keeps publishing draft-only for every adapter", () => {
 
 test("does not claim portal callbacks or identities", () => {
   assert.equal((social.match(/callbackRoute: null/g) ?? []).length, 4);
-  assert.equal((social.match(/accountIdentityProbe: "NOT_IMPLEMENTED"/g) ?? []).length, 3);
+  assert.equal((social.match(/accountIdentityProbe: "NOT_IMPLEMENTED"/g) ?? []).length, 4);
 });
 
 test("uses only Telegram read-only getMe identity verification", () => {

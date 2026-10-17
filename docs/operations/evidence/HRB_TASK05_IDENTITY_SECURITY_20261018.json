@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T05",
+  "round": 32,
+  "observed_at": "2026-10-17T22:18:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "3e5241dd81b553b20c56fa803f2380c1204f13a6",
+  "code_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+  "objective": "Close the documented account-recovery security tail without claiming an interactive Microsoft callback.",
+  "attempts": [
+    {
+      "layer": "mounted_route_and_session_model",
+      "hypothesis": "The reset route consumes OTP separately and the one-year canonical cookie has no password-rotation boundary.",
+      "action": "Inspected passwordLoginRoutes, otp, sessions, sdk and password credential paths.",
+      "result": "CONFIRMED: OTP read/update was multi-statement; refresh sessions were revocable, canonical JWT was stateless and had no iat check."
+    },
+    {
+      "layer": "database_and_session_hardening",
+      "hypothesis": "A locking UPDATE plus password_changed_at comparison can close concurrent reuse and canonical-cookie survival.",
+      "action": "Implemented FOR UPDATE SKIP LOCKED atomic OTP update, JWT iat, password-rotation validation and revokeAllUserSessions after reset.",
+      "result": "CODE_IMPLEMENTED_FAIL_CLOSED"
+    },
+    {
+      "layer": "enumeration_mitigation",
+      "hypothesis": "SMTP latency on the known-account path leaks account existence even with neutral copy.",
+      "action": "Detached OTP delivery from the HTTP response and enforced the same minimum response delay for known and unknown valid addresses.",
+      "result": "CODE_IMPLEMENTED_NEUTRAL_RESPONSE_PATH"
+    },
+    {
+      "layer": "verification",
+      "hypothesis": "The mounted route, atomic query, session invalidation and neutral response are all bound by the focused test.",
+      "action": "Ran node --test scripts/verify-account-recovery.test.mjs on exact fetched branch snapshots; syntax-checked five changed TypeScript files with Node strip-types.",
+      "result": "PASS_7_OF_7_AND_SYNTAX_5_OF_5"
+    },
+    {
+      "layer": "independent_ci_and_review",
+      "action": "Queried exact-head pull-request workflow runs and PR reviews.",
+      "result": "BLOCKED: zero workflow runs and zero reviews."
+    }
+  ],
+  "changes": [
+    "OTP verification now selects and updates one candidate in a single PostgreSQL statement using FOR UPDATE SKIP LOCKED.",
+    "Successful password reset revokes all server-backed sessions.",
+    "Canonical JWTs now carry iat and are rejected when they predate password_changed_at.",
+    "Forgot-password SMTP work no longer controls response latency; valid known and unknown addresses share the neutral delayed 202 path.",
+    "Focused recovery contract expanded from five to seven tests."
+  ],
+  "tests": {
+    "focused": {
+      "command": "node --test scripts/verify-account-recovery.test.mjs",
+      "passed": 7,
+      "failed": 0,
+      "execution": "Exact GitHub branch snapshots staged in an isolated scratch directory."
+    },
+    "syntax": {
+      "command": "node --experimental-strip-types --check <five changed TypeScript files>",
+      "passed": 5,
+      "failed": 0
+    },
+    "postgresql_concurrency": "NOT_EXECUTED_NO_DATABASE_IN_RUNTIME",
+    "exact_head_ci": "NO_RUN_OBSERVED",
+    "pr_reviews": 0
+  },
+  "status": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED",
+  "outcome": "Account-recovery hardening is committed and locally contract-tested; database concurrency, exact-head CI, review and authorized Microsoft callback remain acceptance gates.",
+  "deployment": {
+    "attempted": false,
+    "production_changed": false,
+    "customer_writes": 0
+  },
+  "dependencies": [
+    "HRI-003",
+    "HRI-009",
+    "HRI-010"
+  ],
+  "next_action": "Proceed to task 6 acceptance tail; return to task 5 after exact-head PostgreSQL CI/review and one authorized Microsoft callback."
+}

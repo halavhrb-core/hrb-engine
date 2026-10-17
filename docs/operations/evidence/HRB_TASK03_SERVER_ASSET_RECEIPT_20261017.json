@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T03",
+  "idempotency_key": "hrb-24-task-20261017-t03-acceptance-tail",
+  "round": 30,
+  "scheduled_task": 16,
+  "executed_task": 3,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "42774a2f900863f5c98f3feb8af582adb5346e24",
+  "lock": {
+    "acquisition_commit": "31922a7f9763083f4337b43d2b60d58cfcfff8d9",
+    "owner": "codex-hourly-orchestrator-20261017T2305+03",
+    "lease_expires_at": "2026-10-17T22:05:30.000Z",
+    "overlap": "PASS_NO_COMPETING_WRITE_PROVEN"
+  },
+  "candidate_sha": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
+  "finding": "The existing repository inventory and SPDX artifact are reproducible, but the optional runtime snapshot did not bind evidence to a privacy-safe host identity, enumerated only running containers, and could treat an unavailable GPU probe as no GPU. Historical or manually reported CPU/container counts could therefore not satisfy live HRB705 acceptance.",
+  "hypothesis": "A strict host-bound receipt contract plus fail-closed runtime collection can prevent stale, partial, manually reported or repository-only facts from being accepted as live HRB705 truth without requiring production access.",
+  "changes": [
+    {
+      "path": "scripts/collect-asset-inventory.mjs",
+      "change": "Hashes the host identity, marks the authorized runtime source, inventories all containers, records exact total/running aggregates and fails closed when Docker or GPU probing is unavailable; no hostname, IP, credential or environment value is emitted."
+    },
+    {
+      "path": "scripts/verify-server-asset-receipt.mjs",
+      "change": "Validates exact candidate SHA, freshness, host binding, CPU/RAM/disk/network invariants, complete unique container evidence, GPU probe state, canonical lock digest, observed resource-budget state and same-SHA SPDX linkage."
+    },
+    {
+      "path": "scripts/verify-server-asset-receipt.test.mjs",
+      "change": "Nine positive/negative cases including stale evidence, manual/repository-only numbers, missing host identity, container mismatch/duplicate, impossible memory, SBOM drift and unproven GPU."
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "change": "Runs both repository inventory and server receipt contract suites in the task-3 job."
+    }
+  ],
+  "attempts": [
+    {
+      "layer": "REPOSITORY",
+      "hypothesis": "Existing task-3 evidence may already prove current HRB705 state.",
+      "action": "Read the generator, tests and dated evidence at PR #76 head.",
+      "result": "FAIL_LIVE_ACCEPTANCE",
+      "reason": "Repository/SBOM evidence is valid but explicitly marks runtime as unverified; dated observations are not current host-bound receipts."
+    },
+    {
+      "layer": "CODE_AND_RECEIPT",
+      "hypothesis": "The current optional runtime generator can be made acceptance-grade without exposing secrets.",
+      "action": "Added hashed host identity, all-container enumeration, explicit probe states and strict receipt validation; ran nine focused tests.",
+      "result": "PASS_CODE",
+      "evidence": "9/9 tests passed; privacy-safe exact-content checks passed."
+    },
+    {
+      "layer": "CI_ALTERNATIVE",
+      "hypothesis": "GitHub Actions can independently execute the new exact-head contract.",
+      "action": "Queried workflow runs for exact candidate 9d5ca7357aa5b68907c2b95bb3ea309d91534408.",
+      "result": "BLOCKED",
+      "reason": "Zero workflow runs were created; no job-level receipt exists."
+    }
+  ],
+  "acceptance": {
+    "repository_inventory": "PASS_HISTORICAL",
+    "server_receipt_validator": "PASS_CODE",
+    "live_hrb705_receipt": "BLOCKED",
+    "exact_head_ci": "BLOCKED_ZERO_RUNS",
+    "independent_review": "BLOCKED_ZERO_REVIEWS",
+    "production_deployment": "NOT_EXECUTED",
+    "customer_writes": 0
+  },
+  "tests": {
+    "focused": {
+      "count": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "exact_content": {
+      "hashed_host_identity": true,
+      "docker_scope_all": true,
+      "gpu_probe_fail_closed": true,
+      "raw_hostname_absent": true,
+      "ci_wiring": true
+    },
+    "exact_head_workflow_runs": 0,
+    "pull_request_reviews": 0
+  },
+  "live": {
+    "status": "UNVERIFIED_THIS_ROUND",
+    "last_known_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "note": "No production call or deployment was made; last-known live identity is historical and is not asserted current."
+  },
+  "status": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
+  "dependency": [
+    "HRI-001",
+    "HRI-009",
+    "HRI-010",
+    "Authorized HRB705 command path"
+  ],
+  "next_action": "Restore the approved HRB705 command path, run pnpm asset:inventory -- --runtime at the pinned candidate SHA, then run node scripts/verify-server-asset-receipt.mjs artifacts/asset-inventory.json artifacts/sbom.spdx.json; retain the exact receipt and only then size the task-22 telemetry canary.",
+  "recorded_at": "2026-10-17T20:18:00.000Z"
+}

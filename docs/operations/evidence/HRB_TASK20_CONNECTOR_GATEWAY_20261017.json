@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T20",
   "round": 25,
-  "generated_at": "2026-10-17T10:28:00.000Z",
+  "generated_at": "2026-10-17T13:13:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
   "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
@@ -37,6 +37,11 @@
       "layer": "runtime and source verification",
       "action": "Ran the dependency-free source verifier and a Node 24 strip-types behavioral suite against the committed source.",
       "result": "11/11 source-contract checks and 10/10 behavioral cases passed. Ten Vitest cases were also added for canonical CI."
+    },
+    {
+      "layer": "fresh public runtime read",
+      "action": "Read /api/version and /ready in the public browser after repository closeout.",
+      "result": "The runtime remains bd02a9cd, ready=false and release_identity=degraded. Its embedded canonicalHead is 46557705, which also differs from the currently verified GitHub canonical head 0267dd26; no release was attempted."
     }
   ],
   "tests": {
@@ -66,7 +71,21 @@
     "The contract is not yet mounted into a provider-specific production adapter.",
     "No authorized official space/fleet/expert/service provider account, credentials or signed live test receipt is available.",
     "Exact-head GitHub Actions and independent review remain pending.",
-    "Production still requires the task-24 release gates and release-identity remediation."
+    "Fresh production readiness is false: running bd02a9cd does not match either the runtime-advertised canonicalHead 46557705 or the verified GitHub canonical head 0267dd26."
   ],
-  "next_action": "Proceed to task 21 agent organization. Return task 20 after one named official provider is authorized, mount the narrow adapter through this contract, run synthetic then live-receipt acceptance, and retain Google Maps as deferred."
+  "next_action": "Proceed to task 21 agent organization. Return task 20 after one named official provider is authorized, mount the narrow adapter through this contract, run synthetic then live-receipt acceptance, and retain Google Maps as deferred.",
+  "live_observation": {
+    "observed_at": "2026-10-17T13:11:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "github_canonical_head": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "canonical_aligned": false,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "maps_server": "closed"
+  }
 }

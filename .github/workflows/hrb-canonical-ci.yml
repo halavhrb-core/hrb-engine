@@ -35,6 +35,7 @@ jobs:
           node --test scripts/deploy-rollback.test.mjs
           node --test scripts/verify-public-release.test.mjs
           node --test scripts/evaluate-task24-release.test.mjs
+          node --test scripts/verify-backup-restore-receipt.test.mjs
           node --test scripts/verify-local-scheduler.test.mjs
           node --test scripts/verify-account-recovery.test.mjs
           node --test scripts/verify-tenant-rbac-boundaries.test.mjs
@@ -222,9 +223,39 @@ jobs:
           DATABASE_URL="$RESTORE_DATABASE_URL" \
             pnpm exec vitest run server/owner-renter.integration.test.ts
 
+          mkdir -p artifacts
+          backup_sha256=$(sha256sum "$backup_file" | awk '{print $1}')
+          observed_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
+          cat > artifacts/backup-restore-receipt.json <<JSON
+          {
+            "schemaVersion": 1,
+            "candidateSha": "$GITHUB_SHA",
+            "backupSha256": "$backup_sha256",
+            "restoredFromBackupSha256": "$backup_sha256",
+            "sourceDatabase": "hrb_test",
+            "restoreDatabase": "$restore_database",
+            "sourceTableCount": $source_table_count,
+            "restoredTableCount": $restored_table_count,
+            "restoredMarker": "$restored_marker",
+            "restoredIntegrationTests": "PASS",
+            "migrationsPlan": "UP_VERIFY_DOWN_PASS",
+            "rollbackPlan": "APPLICATION_ONLY_FORWARD_MIGRATIONS_RETAINED",
+            "observedAt": "$observed_at"
+          }
+          JSON
+          node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
+
           echo "BACKUP=PASS"
           echo "RESTORE=PASS"
           echo "RESTORE_TABLE_COUNT=$restored_table_count"
+      - name: Upload exact-SHA backup/restore receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backup-restore-receipt-${{ github.run_number }}
+          path: artifacts/backup-restore-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Production build
         run: pnpm build
 

@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261017-T02",
+  "round": 29,
+  "scheduled_task": 15,
+  "executed_task": 2,
+  "displacement_reason": "Resumed durable next_task=2 instead of replaying already-processed task 15.",
+  "observed_at": "2026-10-17T22:09:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "1b22c9468bc7c752ab2dce9d5767fdaa6e1b4154",
+  "candidate_sha": "9fe006441f57fda5a87b6371f76119546b5134ab",
+  "finding": "The existing CI performs a real isolated pg_dump/pg_restore and restored-database integration tests, but had no exact-SHA machine-verifiable receipt artifact.",
+  "attempts": [
+    {
+      "layer": "existing CI and deploy",
+      "action": "Inspected canonical CI, guarded deploy and rollback tests.",
+      "result": "CI restores into hrb_restore_test and tests the restored DB; production deploy takes pre-cutover backups and performs application-only rollback."
+    },
+    {
+      "layer": "receipt contract",
+      "action": "Added a strict backup/restore receipt evaluator.",
+      "result": "Requires exact candidate SHA, SHA-256 backup identity, isolated restore database, matching table counts, restored marker, restored integration tests, migration plan, rollback plan and recent observation."
+    },
+    {
+      "layer": "CI execution path",
+      "action": "Wired receipt creation, validation and artifact upload into the existing PostgreSQL gate.",
+      "result": "The next successful exact-head job will emit a 90-day receipt; no parallel pipeline was created."
+    },
+    {
+      "layer": "verification",
+      "action": "Ran focused tests and re-read committed GitHub content.",
+      "result": "7/7 behavior tests passed; all script/workflow markers present. Exact-head runs remain zero."
+    }
+  ],
+  "tests": {
+    "focused": "7 passed, 0 failed",
+    "source_binding": "4/4 workflow markers present"
+  },
+  "github": {
+    "pull_request": 76,
+    "draft": true,
+    "mergeable": false,
+    "exact_head_runs": 0,
+    "independent_reviews": 0
+  },
+  "acceptance": {
+    "backup_created_on_exact_head": "UNVERIFIED",
+    "isolated_restore_executed_on_exact_head": "UNVERIFIED",
+    "restore_receipt_contract": "PASS",
+    "restore_receipt_artifact": "PENDING_ACTIONS_EXECUTION",
+    "rollback_plan": "APPLICATION_ONLY_FORWARD_MIGRATIONS_RETAINED",
+    "status": "PASS_CODE_RECEIPT_VALIDATOR_ACTUAL_RESTORE_BLOCKED"
+  },
+  "production_changed": false,
+  "production_database_touched": false,
+  "real_data_writes": 0,
+  "dependency": "HRI-001/HRI-009/HRI-010 and one successful exact-head Canonical CI run.",
+  "next_action": "Proceed to task 3 acceptance tail; return task 2 immediately when Actions can execute the isolated restore and publish the receipt."
+}

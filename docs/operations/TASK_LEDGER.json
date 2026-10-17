@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T13:02:00.000Z",
+  "updated_at": "2026-10-17T14:34:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3956,6 +3956,54 @@
       "production_changed": false,
       "real_data_writes": 0,
       "provider_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T21",
+      "idempotency_key": "hrb-24-task-20261017-t21",
+      "objective": "Bind HRB work to one auditable workspace with one coordinator, justified capabilities, leased queue, append-only evidence and deterministic/AI separation.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 26,
+      "scheduled_task": 9,
+      "executed_task": 21,
+      "displaced_reason": "Resumed durable next_task=21 instead of replaying already-processed task 9.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "9ce8c206d7ba532e5821b3a8ea4cbd1194dfd29f",
+      "candidate_sha": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+      "updated_at": "2026-10-17T14:34:00.000Z",
+      "hypothesis": "An executable workspace contract can activate only justified specialists and prevent implicit permission expansion while reusing the existing coordinator.",
+      "attempts": [
+        "Inspected coordinator, agent registry, source governance and mounted owner AI gateway; one coordinator existed but all 28 enabled specialists were dispatched without a workspace admission contract.",
+        "Added one workspace with eight sequential component links and explicit fail-closed policy.",
+        "Bound dispatch to six specialists justified by distinct knowledge or permission and added deterministic/AI routing, leases/heartbeat and evidence-chain enforcement.",
+        "Ran 23 exact-content unit/integration cases plus an actual offline coordinator run; all passed and only six read-only specialist audits dispatched."
+      ],
+      "completed_steps": [
+        "Created hrb-core as the single auditable workspace and linked eight existing HRB components one by one.",
+        "Kept exactly one coordinator and removed registry-count-driven dispatch.",
+        "Activated six justified specialist scopes; retained the larger registry as inventory only.",
+        "Denied AI deploy, permission, financial, customer-write, message and publication actions.",
+        "Added idempotent priority queue leases, owner heartbeat and expired-lease recovery.",
+        "Added append-only hash-chained evidence with independent review required for high-risk receipts.",
+        "Wired tests into canonical CI and passed 23/23 exact GitHub-content tests."
+      ],
+      "blockers": [
+        "No exact-head GitHub Actions run is attached.",
+        "Independent review is absent.",
+        "Production release identity remains degraded and task-24 gates are not met.",
+        "External account/workspace migrations and secret movement were intentionally not performed."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK21_AGENT_ORCHESTRATION_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Existing HRB components are now inventoried in one internal workspace; one coordinator activates only six justified specialists and emits fail-closed queue/evidence controls. Not deployed.",
+      "dependency": "HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 23 because task 22 is already processed; return task 21 for exact-head CI, independent review and guarded deployment.",
+      "production_changed": false,
+      "real_data_writes": 0
     }
   ]
 }

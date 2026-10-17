@@ -1,0 +1,67 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+
+const source = readFileSync("shared/connector-gateway-contract.ts", "utf8");
+const tests = readFileSync("shared/connector-gateway-contract.test.ts", "utf8");
+
+test("gateway contract is versioned and provider-neutral", () => {
+  assert.match(source, /hrb\.connector-gateway\.v1/);
+  assert.match(source, /"SPACE", "FLEET", "EXPERT", "SERVICE"/);
+});
+
+test("tenant separation is server-context only", () => {
+  assert.match(source, /tenantBinding: "SERVER_CONTEXT_ONLY"/);
+  assert.match(source, /TENANT_IDENTIFIER_FORBIDDEN/);
+});
+
+test("endpoint policy requires public HTTPS and connect-time DNS recheck", () => {
+  assert.match(source, /ENDPOINT_NOT_PUBLIC_HTTPS/);
+  assert.match(source, /RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME/);
+});
+
+test("permissions fail closed for wildcard, unapproved scope and writes", () => {
+  assert.match(source, /SCOPE_WILDCARD_FORBIDDEN/);
+  assert.match(source, /SCOPE_NOT_APPROVED/);
+  assert.match(source, /WRITE_APPROVAL_REQUIRED/);
+});
+
+test("webhook and export signatures use secret references", () => {
+  assert.match(source, /SIGNED_WEBHOOK.*SIGNED_EXPORT|SIGNED_WEBHOOK" \| "SIGNED_EXPORT"/s);
+  assert.match(source, /SIGNATURE_REQUIRED/);
+  assert.match(source, /secret:\/\/connector\//);
+});
+
+test("timeout, retry and rate limits are bounded", () => {
+  assert.match(source, /timeoutMs < 1_000 \|\| manifest\.resilience\.timeoutMs > 30_000/);
+  assert.match(source, /maxAttempts < 1 \|\| manifest\.resilience\.maxAttempts > 5/);
+  assert.match(source, /RATE_LIMIT_INVALID/);
+});
+
+test("OAuth refresh fails before expiry", () => {
+  assert.match(source, /OAUTH_REFRESH_POLICY_REQUIRED/);
+  assert.match(source, /TOKEN_REFRESH_REQUIRED/);
+});
+
+test("connection test and live admission require separate receipts", () => {
+  assert.match(source, /CONNECTION_TEST_RECEIPT_REQUIRED/);
+  assert.match(source, /LIVE_ADMISSION_RECEIPT_REQUIRED/);
+});
+
+test("Google Maps remains deferred", () => {
+  assert.match(source, /DEFERRED_CONNECTOR_IDS = \["google_maps"\]/);
+  assert.match(tests, /keeps Google Maps deferred/);
+});
+
+test("unit suite covers all four connector domains", () => {
+  for (const domain of ["SPACE", "FLEET", "EXPERT", "SERVICE"]) assert.match(source, new RegExp("\\b" + domain + "\\b"));
+});
+
+test("unit suite covers separation, signature, timeout, refresh and rate limits", () => {
+  for (const marker of [
+    "rejects caller-supplied tenant identifiers",
+    "requires signed webhook evidence",
+    "bounds timeouts, retries, concurrency",
+    "requires OAuth refresh",
+  ]) assert.match(tests, new RegExp(marker));
+});

@@ -185,3 +185,39 @@ export async function setPassword(userId: number, plaintext: string): Promise<vo
           updated_at           = now()
   `);
 }
+
+
+/**
+ * Canonical cookies are signed but otherwise stateless. For users with a
+ * first-party password, reject any cookie issued before the latest password
+ * rotation. Accounts without a password credential keep their OAuth behavior.
+ */
+export async function isCanonicalSessionCurrent(
+  userId: number,
+  issuedAtSeconds: number | undefined,
+): Promise<boolean> {
+  const database = await db.getDb();
+  if (!database) return false;
+
+  const result = await database.execute(sql`
+    SELECT password_changed_at
+    FROM user_password_credentials
+    WHERE user_id = ${userId}
+    LIMIT 1
+  `);
+  const row = result.rows[0] as
+    | { password_changed_at: Date | string | null }
+    | undefined;
+
+  if (!row || !row.password_changed_at) return true;
+  if (!Number.isSafeInteger(issuedAtSeconds) || (issuedAtSeconds ?? 0) <= 0) {
+    return false;
+  }
+
+  const changedAt = new Date(row.password_changed_at).getTime();
+  if (!Number.isFinite(changedAt)) return false;
+
+  // JWT iat has one-second precision; compare in the same unit so a newly
+  // minted cookie is not rejected when password_changed_at includes millis.
+  return Math.floor(changedAt / 1000) <= issuedAtSeconds!;
+}

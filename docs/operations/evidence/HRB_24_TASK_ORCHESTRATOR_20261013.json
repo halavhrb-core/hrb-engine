@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261018-T01",
-  "idempotency_key": "hrb-24-task-20261018-t01",
-  "generated_at": "2026-10-17T22:22:00.000Z",
+  "task_id": "HRB-24-TASK-20261018-T06",
+  "idempotency_key": "hrb-24-task-20261018-t06-postgresql-isolation-receipt",
+  "generated_at": "2026-10-17T23:11:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 32,
-  "selected_task": 5,
-  "selected_local_hour": 1,
-  "objective": "Close the account-recovery security tail while keeping interactive Microsoft acceptance fail-closed.",
-  "start_head": "3e5241dd81b553b20c56fa803f2380c1204f13a6",
+  "round": 33,
+  "selected_task": 6,
+  "selected_local_hour": 2,
+  "objective": "Make Tenant A/B membership, RBAC, CRUD, aggregate and concurrency isolation executable on disposable PostgreSQL and bind the receipt to the exact candidate SHA.",
+  "start_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
   "live_observation": {
     "checked_at": "2026-10-17T18:02:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "186d0e22af72d10e16f063c481420cd8fed2e225",
+    "pr_76_head_at_gate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -133,13 +133,15 @@
     "task_4_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
-    "task_5_exact_head_runs": 0
+    "task_5_exact_head_runs": 0,
+    "task_6_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+    "task_6_exact_head_runs": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "7c17c2a481102d75181ab8138675f09f70057449",
+    "acquisition_commit": "a1e13426a79a39451686536ca641a0230fe4def0",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T0100+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T0203+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -151,7 +153,7 @@
       "backoff_rounds_remaining": 0,
       "early_retry_condition": "connector restoration or configuration change"
     },
-    "hrb705_command_channel": "NOT_USED_TASK5_CODE_ONLY",
+    "hrb705_command_channel": "NOT_USED_TASK6_DISPOSABLE_CI_GATE_ONLY",
     "github": "PASS"
   },
   "resume": {
@@ -184,9 +186,9 @@
       23,
       24
     ],
-    "next_task": 6,
-    "next_task_title": "tenant/RBAC والفروع",
-    "next_expected_local_hour": 13,
+    "next_task": 9,
+    "next_task_title": "QR/Smart Capture",
+    "next_expected_local_hour": 16,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -211,11 +213,11 @@
       23,
       24
     ],
-    "pending_reason": "All 24 packages are processed at least once; task 5 code security tail is closed, but exact-head PostgreSQL CI/review and the authorized Microsoft callback remain pending.",
+    "pending_reason": "All 24 packages are processed at least once; task 6 now has an exact-SHA disposable PostgreSQL receipt gate, but its database run/review and the other listed acceptance tails remain pending.",
     "current_candidate": {
-      "task": 5,
-      "sha": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
-      "status": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED"
+      "task": 6,
+      "sha": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -355,6 +357,12 @@
         "scheduled_task": 18,
         "executed_task": 5,
         "reason": "Resumed durable next_task=5 instead of replaying the already-processed social-adapters package 18."
+      },
+      {
+        "round": 33,
+        "scheduled_task": 19,
+        "executed_task": 6,
+        "reason": "Resumed durable next_task=6 instead of replaying already-processed commerce/accounting task 19."
       }
     ],
     "known_p0": 1,
@@ -408,9 +416,9 @@
       "task_number": 6,
       "local_hour": 13,
       "title": "العزل والصلاحيات",
-      "state": "PASS_CODE_BOUNDARY_LIVE_TENANT_AB_BLOCKED",
-      "resume_from": "a3416f4814a66a7315686a071633bdab0af1e151",
-      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_RBAC_20261015.json"
+      "state": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+      "resume_from": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ISOLATION_RECEIPT_20261018.json"
     },
     {
       "task_number": 7,
@@ -1099,11 +1107,20 @@
       "live_hrb705_receipt": "BLOCKED_NO_AUTHORIZED_COMMAND_OR_RESTART_WINDOW",
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0
+    },
+    "task_6_postgresql_receipt_gate": {
+      "head": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "validator": "5/5 PASS",
+      "syntax": "2/2 PASS",
+      "exact_content": "4/4 files and 5/5 CI anchors PASS",
+      "postgresql_execution": "BLOCKED_NO_LOCAL_POSTGRESQL_AND_NO_ACTIONS_RUN",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0
     }
   },
-  "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
-  "next_action": "Proceed to task 5 acceptance tail; return task 4 when HRB705 can emit and retain a verified restart receipt.",
-  "current_head": "2148dde5a42c960f867cc94756893f13662cc4f5",
+  "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+  "next_action": "Proceed to task 9 acceptance tail; return task 6 after exact-head PostgreSQL Actions artifact and independent review.",
+  "current_head": "da47087f5046ccd0fbb4fc0fdafd223def0cf76e",
   "round_history": [
     {
       "round": 2,
@@ -1458,6 +1475,23 @@
       ],
       "dependency": "HRI-001/HRI-009/HRI-010 and approved HRB705 restart window.",
       "next_action": "Proceed to task 5 acceptance tail."
+    },
+    {
+      "round": 33,
+      "task": 6,
+      "scheduled_task": 19,
+      "started_from": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
+      "code_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "evidence_commit": "bce6e81771dace3f4e5a0338b393a69d9a69756b",
+      "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ISOLATION_RECEIPT_20261018.json",
+      "attempts": [
+        "Inspected existing source/in-memory isolation tests and PostgreSQL CI patterns; the exact-SHA Tenant A/B receipt was absent.",
+        "Added active-membership-derived synthetic tenants and mounted vehicles CRUD/aggregate/RBAC/concurrency coverage.",
+        "Added strict receipt validation, five fail-closed tests and CI artifact wiring; exact-head Actions/reviews are still zero."
+      ],
+      "dependency": "HRI-009/HRI-010.",
+      "next_action": "Proceed to task 9; return task 6 after the PostgreSQL artifact and independent review."
     }
   ],
   "content_workstream": {
@@ -2345,6 +2379,55 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T21:09:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T06",
+      "round": 33,
+      "scheduled_task": 19,
+      "displacement_reason": "Resumed durable next_task=6 instead of replaying already-processed task 19.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
+      "reason": "The remaining task-6 criterion had no executing exact-SHA PostgreSQL Tenant A/B receipt.",
+      "hypothesis": "A synthetic disposable DB suite plus strict receipt admission makes the proof gap deterministic.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect current tests and CI.",
+          "result": "No exact-SHA task-6 DB receipt existed."
+        },
+        {
+          "layer": "implementation",
+          "action": "Add active-membership A/B mounted-router test and strict receipt.",
+          "result": "Code committed without customer or production writes."
+        },
+        {
+          "layer": "verification",
+          "action": "Run local validator/syntax and inspect Actions/reviews.",
+          "result": "5/5 + 2/2 PASS; zero Actions runs and zero reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/tenant-isolation.postgres.integration.test.ts",
+          "scripts/verify-tenant-isolation-receipt.mjs",
+          "scripts/verify-tenant-isolation-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Exact-SHA disposable PostgreSQL tenant isolation gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+        "focused_tests": "5 validator tests and 2 syntax checks passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_TENANT_ISOLATION_RECEIPT_20261018.json",
+        "exact_head_ci": "No run observed"
+      },
+      "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+      "dependency": "HRI-009/HRI-010.",
+      "next_action": "Proceed to task 9 and return after DB artifact/review.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T23:11:00.000Z"
     }
   ]
 }

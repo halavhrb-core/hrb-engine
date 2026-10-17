@@ -1,15 +1,14 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261017-T21",
-  "owner": "codex-hourly-orchestrator-20261017T1657+03",
-  "round": 26,
-  "acquired_at": "2026-10-17T13:57:00.000Z",
-  "heartbeat_at": "2026-10-17T14:42:00.000Z",
-  "lease_expires_at": "2026-10-17T14:42:00.000Z",
-  "expected_head": "f4756662a0cfccc9b99ff628223896cf4dec7711",
-  "status": "RELEASED",
-  "purpose": "Task 21 completed in code and evidence; CI, independent review and deployment remain blocked.",
-  "last_action": "Linked eight HRB components into one internal workspace, restricted active dispatch to six justified specialists, passed 23 tests, advanced next task to 23; no deployment or customer-data write.",
-  "next_task": 23,
-  "released_at": "2026-10-17T14:42:00.000Z"
+  "task_id": "HRB-24-TASK-20261017-T23",
+  "owner": "codex-hourly-orchestrator-20261017T1757+03",
+  "round": 27,
+  "acquired_at": "2026-10-17T14:57:00.000Z",
+  "heartbeat_at": "2026-10-17T14:57:00.000Z",
+  "lease_expires_at": "2026-10-17T16:57:00.000Z",
+  "expected_head": "bd08ddc7df7c88f0be98a39d69425ba15b50e8e7",
+  "status": "HELD",
+  "purpose": "Task 23: prove one available sector journey with synthetic data and explicit camera/receiver/code/scale evidence boundaries; no visual estimate becomes final quantity.",
+  "last_action": "Acquired after verifying task-21 lease released, durable next_task=23, zero exact-head runs and zero reviews.",
+  "next_task": 23
 }

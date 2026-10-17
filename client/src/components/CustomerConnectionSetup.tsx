@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { trpc } from "@/lib/trpc";
 import type { IntegrationCatalogEntry } from "@shared/integration-catalog";
+import { getSocialAdapter } from "@shared/social-adapters";
 
 type SetupProps = {
   entry: IntegrationCatalogEntry;
@@ -116,12 +117,19 @@ function StandardConnectionSetup({
       void utils.integrations.connectionCenter.invalidate();
     },
   });
+  const disconnectSocial = trpc.integrations.disconnectSocial.useMutation({
+    onSuccess: () => {
+      void setup.refetch();
+      void utils.integrations.connectionCenter.invalidate();
+    },
+  });
   const verify = trpc.integrations.verifyConnection.useMutation({
     onSuccess: () => {
       void setup.refetch();
       void utils.integrations.connectionCenter.invalidate();
     },
   });
+  const socialAdapter = getSocialAdapter(entry.id);
   const [sourceAlias, setSourceAlias] = useState("");
   const [productVersion, setVersion] = useState("");
   const [purpose, setPurpose] = useState<
@@ -164,6 +172,30 @@ function StandardConnectionSetup({
         </button>
       </div>
       <p className="text-sm leading-7 text-slate-600">{entry.prerequisiteAr}</p>
+      {socialAdapter && (
+        <div className="space-y-2 rounded-xl border border-violet-100 bg-violet-50 p-4 text-sm leading-6 text-violet-950">
+          <p className="font-bold">عقد المحول المستقل: {socialAdapter.id}</p>
+          <p>
+            {socialAdapter.authorizationMode === "BOT_TOKEN"
+              ? "يتحقق HRB من هوية البوت بقراءة getMe فقط؛ لا يرسل رسالة."
+              : "فتح بوابة المزود لا يثبت callback أو هوية الحساب أو الصلاحيات."}
+          </p>
+          <p>المحتوى يبقى مسودة فقط؛ لا نشر تسويقي دون تفويض المحتوى والجمهور.</p>
+          {!catalogOnly && setup.data?.status && setup.data.status !== "NOT_CONFIGURED" && (
+            <button
+              type="button"
+              disabled={disconnectSocial.isPending}
+              onClick={() => disconnectSocial.mutate({ integrationId: socialAdapter.id })}
+              className="rounded-xl border border-red-200 bg-white px-4 py-2 font-bold text-red-700 disabled:opacity-50"
+            >
+              {disconnectSocial.isPending ? "جارٍ الفصل…" : "فصل محلي آمن"}
+            </button>
+          )}
+          {disconnectSocial.isSuccess && (
+            <p role="status">حُذفت أسرار HRB المحلية وعُطلت القناة. إلغاء التفويض لدى المزود يحتاج إثباتًا مستقلًا.</p>
+          )}
+        </div>
+      )}
       {entry.id === "salla" && (
         <div className="space-y-3 rounded-xl border border-blue-100 bg-blue-50 p-4">
           <a
@@ -193,7 +225,7 @@ function StandardConnectionSetup({
         <div className="space-y-2 rounded-xl border border-blue-100 bg-blue-50 p-4">
           <a href={entry.startUrl} target="_blank" rel="noopener noreferrer"
             className="inline-flex min-h-11 items-center rounded-xl border px-4 py-3 font-bold text-blue-700">
-            فتح إعدادات {entry.nameAr} لدى المزود
+            فتح إعدادات المزود فقط — ليس ربطًا
           </a>
           <p role="status" className="text-sm leading-7">
             فتح الخدمة أو حفظ هذا الإعداد لا يثبت الاتصال. التفويض والنشر والرد الآلي يحتاج كل منها اختبارًا فعليًا للحساب.

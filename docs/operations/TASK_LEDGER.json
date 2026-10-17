@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-16T11:02:51.000Z",
+  "updated_at": "2026-10-17T08:22:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3818,6 +3818,48 @@
       "next_action": "Skip already-processed task 17 and proceed to task 18 social adapters. Return task 16 for one authorized physical disconnect/reconnect and safe power-loss/UPS acceptance after its dependencies recover.",
       "production_changed": false,
       "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T18",
+      "idempotency_key": "hrb-24-task-20261017-t18",
+      "objective": "Make Instagram, TikTok, Snapchat and Telegram adapters truthful and independent across handoff, identity, refresh, disconnect and publication state.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_SOCIAL_TRUTH_HANDOFF_AND_LOCAL_DISCONNECT_LIVE_OAUTH_SCOPE_REFRESH_PROVIDER_REVOCATION_AND_DEPLOYMENT_BLOCKED",
+      "round": 23,
+      "scheduled_task": 4,
+      "executed_task": 18,
+      "displaced_reason": "Resumed durable next_task=18 instead of replaying scheduled task 4.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
+      "candidate_sha": "75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+      "updated_at": "2026-10-17T08:22:00.000Z",
+      "completed_steps": [
+        "Traced mounted direct-service and provider-portal paths and proved they were not OAuth callbacks.",
+        "Added four independent fail-closed adapter lifecycle definitions.",
+        "Recorded provider-portal handoffs while suppressing false connected labels.",
+        "Added tenant-scoped local disconnect that deletes encrypted HRB credentials without claiming provider revocation.",
+        "Kept publication DRAFT_ONLY and sent no message or post.",
+        "Passed 9/9 final exact-content checks after correcting one test assertion."
+      ],
+      "blockers": [
+        "Instagram/TikTok/Snapchat callback, identity, granted-scope and refresh implementations require authorized provider apps and test accounts.",
+        "Telegram live getMe verification requires an authorized protected bot token.",
+        "Provider-side revocation is not proven by local deletion.",
+        "No exact-head workflow/check run was observed yet; PR #76 has no independent review and reports mergeable=false.",
+        "Production deployment and live UI acceptance remain blocked."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK18_SOCIAL_ADAPTERS_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Repository code now distinguishes service-opening from connection, records portal handoff, refuses false connected/publish claims and supports tenant-scoped local disconnect; no live provider OAuth or publication is claimed.",
+      "dependency": "HRI-007/HRI-009/HRI-010 and authorized provider app/account credentials.",
+      "next_action": "Proceed to task 19 commerce/accounting coordination; return task 18 provider by provider after exact callback authorization.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "outbound_messages_or_posts": 0
     }
   ]
 }

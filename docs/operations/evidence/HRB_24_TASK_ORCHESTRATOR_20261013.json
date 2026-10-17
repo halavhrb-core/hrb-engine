@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261017-T19",
-  "idempotency_key": "hrb-24-task-20261017-t19",
-  "generated_at": "2026-10-17T13:14:00.000Z",
+  "task_id": "HRB-24-TASK-20261017-T21",
+  "idempotency_key": "hrb-24-task-20261017-t21",
+  "generated_at": "2026-10-17T14:37:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 25,
-  "selected_task": 20,
-  "selected_local_hour": 15,
-  "objective": "Create a provider-neutral, versioned and fail-closed connector gateway contract for space, fleet, expert and service providers while keeping Google Maps deferred.",
-  "start_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+  "round": 26,
+  "selected_task": 21,
+  "selected_local_hour": 16,
+  "objective": "Bind existing HRB work to one auditable workspace with one coordinator, justified capabilities, leased queue and append-only evidence.",
+  "start_head": "9ce8c206d7ba532e5821b3a8ea4cbd1194dfd29f",
   "live_observation": {
     "checked_at": "2026-10-17T13:11:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -110,23 +110,28 @@
         38853990841
       ],
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
+    },
+    "task_21_exact_head_ci": {
+      "head": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+      "runs": [],
+      "result": "NO_RUN_OBSERVED"
     }
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "5a99dd195472e5bcd0321bd60b473ddcbfc1053e",
-    "mechanism": "Atomic lock-file content SHA update acquired before mutation; financial PR #13 was inspected and its platform/financial-system scope was excluded.",
-    "lease_owner": "codex-hourly-orchestrator-20261017T1205+03",
+    "acquisition_commit": "bf5ad61434e6a066dbfcf132ea87a07a4714bc81",
+    "mechanism": "Atomic content-SHA lease acquired before writes; one existing coordinator was reused and external resources remained read-only.",
+    "lease_owner": "codex-hourly-orchestrator-20261017T1657+03",
     "heartbeat_required": true,
     "release_required": true
   },
   "connector_state": {
     "n8n": {
-      "status": "BACKOFF_HONORED_NO_CALL",
-      "reason": "The final cooldown round was honored; no connector call or workflow execution occurred. One read-only retry is permitted in the next round if still relevant.",
+      "status": "UNAVAILABLE_IN_CURRENT_TOOL_REGISTRY_NO_CALL",
+      "reason": "No n8n connector is exposed in the current tool registry; no workflow definition was read or executed.",
       "attempted_this_round": false,
       "backoff_rounds_remaining": 0,
-      "early_retry_condition": "next round, configuration change, or recovery notification"
+      "early_retry_condition": "connector restoration or configuration change"
     },
     "hrb705_command_channel": "BLOCKED_NOT_USED_THIS_ROUND",
     "github": "PASS"
@@ -155,11 +160,12 @@
       18,
       19,
       20,
+      21,
       22
     ],
-    "next_task": 21,
-    "next_task_title": "تنظيم الوكلاء",
-    "next_expected_local_hour": 4,
+    "next_task": 23,
+    "next_task_title": "إثبات قيمة القطاعات",
+    "next_expected_local_hour": 6,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
@@ -184,11 +190,11 @@
       23,
       24
     ],
-    "pending_reason": "Task 20 now has a behavior-tested fail-closed gateway contract; a provider-specific mounted adapter, authorized official account, signed live receipt, CI/review and deployment remain in the acceptance tail.",
+    "pending_reason": "Task 21 now has one tested internal workspace/coordinator contract; exact-head CI, independent review and production deployment remain in the acceptance tail.",
     "current_candidate": {
-      "task": 20,
-      "sha": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
-      "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED"
+      "task": 21,
+      "sha": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+      "status": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -286,6 +292,12 @@
         "scheduled_task": 8,
         "executed_task": 20,
         "reason": "Resumed durable next_task=20 instead of replaying the already-processed mobile-acceptance package 8."
+      },
+      {
+        "round": 26,
+        "scheduled_task": 9,
+        "executed_task": 21,
+        "reason": "Resumed durable next_task=21 instead of replaying already-processed task 9."
       }
     ],
     "known_p0": 1,
@@ -460,8 +472,10 @@
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PENDING",
-      "resume_from": null
+      "state": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+      "finding": "One hrb-core workspace now links eight components in sequence; the existing single coordinator activates six justified specialists, separates deterministic/AI work, leases queue ownership and hash-chains evidence.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_AGENT_ORCHESTRATION_20261017.json"
     },
     {
       "task_number": 22,
@@ -640,9 +654,10 @@
         15,
         16,
         18,
-        24,
         19,
-        20
+        20,
+        21,
+        24
       ],
       "alternative_tried": "Task 18 passed 9/9 exact-content checks; no workflow/check run was observed for candidate 75b0d85c9bcb9e5a78a5c8f75e2dec04a2e740c2."
     },
@@ -665,9 +680,10 @@
         15,
         16,
         18,
-        24,
         19,
-        20
+        20,
+        21,
+        24
       ],
       "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
     },
@@ -1832,6 +1848,66 @@
       "deployed": false,
       "provider_operations": 0,
       "recorded_at": "2026-10-17T13:04:00.000Z"
+    }
+  ],
+  "task_runs": [
+    {
+      "task_id": "HRB-24-TASK-20261017-T21",
+      "round": 26,
+      "scheduled_task": 9,
+      "displacement_reason": "Resumed durable next_task=21 instead of replaying already-processed task 9.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "9ce8c206d7ba532e5821b3a8ea4cbd1194dfd29f",
+      "reason": "The coordinator dispatched all enabled registry entries and lacked a single workspace/capability/queue/evidence contract.",
+      "hypothesis": "One fail-closed workspace contract can activate only justified specialists while retaining deterministic automation and advisory AI separation.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect coordinator, registry, governance and AI gateway.",
+          "result": "One coordinator; 28 enabled specialists dispatched from registry membership alone."
+        },
+        {
+          "layer": "workspace",
+          "action": "Add one sequential component registry and policy contract.",
+          "result": "Eight component links validate; duplicate/secret/self-training/count-target inputs fail closed."
+        },
+        {
+          "layer": "execution",
+          "action": "Bind dispatch to six justified specialties and add leases, heartbeat, AI-denied actions and evidence chain.",
+          "result": "Offline run dispatched six read-only audits with model skipped."
+        },
+        {
+          "layer": "verification",
+          "action": "Run exact GitHub-content tests and actual coordinator.",
+          "result": "23/23 tests passed; exit 0."
+        }
+      ],
+      "change": {
+        "files": [
+          "config/orchestration-workspace.json",
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py",
+          "scripts/hrb-coordinator.py",
+          "scripts/test-hrb-coordinator.py",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "One workspace, one coordinator, justified specialist dispatch, leased queue and append-only evidence."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+        "focused_tests": "23 passed, 0 failed",
+        "coordinator_run": "6 justified specialists, 6 read-only dispatches, model OFFLINE_SKIPPED",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_AGENT_ORCHESTRATION_20261017.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last fresh observation, not re-probed this round)"
+      },
+      "status": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 23; return task 21 for CI, review and deployment.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-17T14:37:00.000Z"
     }
   ]
 }

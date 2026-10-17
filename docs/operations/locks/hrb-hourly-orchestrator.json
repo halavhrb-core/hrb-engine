@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261018T0100+03",
   "round": 32,
   "acquired_at": "2026-10-17T22:02:00.000Z",
-  "heartbeat_at": "2026-10-17T22:02:00.000Z",
-  "lease_expires_at": "2026-10-18T00:02:00.000Z",
-  "expected_head": "3e5241dd81b553b20c56fa803f2380c1204f13a6",
-  "status": "ACTIVE",
-  "purpose": "Task 5 identity recovery hardening: atomic OTP consumption, session revocation, and neutral forgot-password response timing.",
-  "last_action": "Acquired after released Task 4 lock; no production write.",
-  "next_task": 5
+  "heartbeat_at": "2026-10-17T22:24:00.000Z",
+  "lease_expires_at": "2026-10-17T22:24:00.000Z",
+  "expected_head": "bd2bc7b509c57afa529f41eab797a7a1bf206888",
+  "status": "RELEASED",
+  "purpose": "Task 5 identity recovery security tail implemented; PostgreSQL CI and live Microsoft callback remain pending.",
+  "last_action": "Added atomic OTP consumption, password-rotation session invalidation and neutral forgot-password timing; 7/7 focused tests and 5/5 syntax checks passed; no deployment or customer write.",
+  "next_task": 6,
+  "released_at": "2026-10-17T22:24:00.000Z"
 }

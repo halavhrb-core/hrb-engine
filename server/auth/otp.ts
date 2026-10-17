@@ -1,6 +1,6 @@
 import crypto from "crypto";
 import { recordAuditEvent } from "./auditRecorder";
-import { and, desc, eq, gt } from "drizzle-orm";
+import { and, eq, gt, sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { otpCodes } from "../../drizzle/schema";
 
@@ -130,67 +130,76 @@ export async function verifyOtp(
 
   const codeHash = hmacCode(code);
 
-  // Find the latest unused, unexpired OTP for this email
-  const records = await db
-    .select()
-    .from(otpCodes)
-    .where(
-      and(
-        eq(otpCodes.email, email),
-        eq(otpCodes.purpose, purpose),
-        eq(otpCodes.used, false),
-        gt(otpCodes.expiresAt, new Date())
-      )
+  // Select and consume in one PostgreSQL statement. FOR UPDATE SKIP LOCKED
+  // ensures two concurrent submissions cannot both authorize with one code.
+  // Wrong submissions increment the bounded counter in that same statement.
+  const result = await db.execute(sql`
+    WITH candidate AS (
+      SELECT id
+      FROM otp_codes
+      WHERE lower(email) = ${email.toLowerCase()}
+        AND purpose = ${purpose}
+        AND used = false
+        AND expires_at > now()
+        AND attempts < max_attempts
+      ORDER BY created_at DESC
+      LIMIT 1
+      FOR UPDATE SKIP LOCKED
     )
-    .orderBy(desc(otpCodes.createdAt))
-    .limit(1);
+    UPDATE otp_codes AS otp
+    SET attempts = otp.attempts + 1,
+        used = CASE
+          WHEN otp.code_hash = ${codeHash} THEN true
+          WHEN otp.attempts + 1 >= otp.max_attempts THEN true
+          ELSE false
+        END
+    FROM candidate
+    WHERE otp.id = candidate.id
+    RETURNING
+      otp.id,
+      (otp.code_hash = ${codeHash}) AS matched,
+      otp.attempts,
+      otp.max_attempts
+  `);
 
-  if (records.length === 0) {
+  const row = result.rows[0] as
+    | { id: number; matched: boolean; attempts: number | string; max_attempts: number | string }
+    | undefined;
+
+  if (!row) {
     await recordAuditEvent({
       action: "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email, purpose, reason: "no_valid_otp" },
+      metadata: { email, purpose, reason: "no_valid_otp_or_concurrent_consumption" },
       auditStatus: "failure",
     });
     return { valid: false, message: "رمز التحقق منتهي الصلاحية أو غير صالح" };
   }
 
-  const otpRecord = records[0];
-
-  // Check attempts
-  if (otpRecord.attempts >= otpRecord.maxAttempts) {
-    await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
+  const attempts = Number(row.attempts);
+  const maxAttempts = Number(row.max_attempts);
+  if (!row.matched) {
+    const exhausted = attempts >= maxAttempts;
     await recordAuditEvent({
-      action: "otp_max_attempts",
+      action: exhausted ? "otp_max_attempts" : "otp_verify_failed",
       entityType: "otp",
       ipAddress,
-      metadata: { email },
-      auditStatus: "blocked",
+      metadata: {
+        email,
+        purpose,
+        reason: exhausted ? "max_attempts" : "wrong_code",
+        attempt: attempts,
+      },
+      auditStatus: exhausted ? "blocked" : "failure",
     });
-    return { valid: false, message: "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد" };
+    return {
+      valid: false,
+      message: exhausted
+        ? "تم تجاوز الحد الأقصى للمحاولات. يرجى طلب رمز جديد"
+        : "رمز التحقق غير صحيح",
+    };
   }
-
-  // Increment attempts
-  await db
-    .update(otpCodes)
-    .set({ attempts: otpRecord.attempts + 1 })
-    .where(eq(otpCodes.id, otpRecord.id));
-
-  // Verify hash
-  if (otpRecord.codeHash !== codeHash) {
-    await recordAuditEvent({
-      action: "otp_verify_failed",
-      entityType: "otp",
-      ipAddress,
-      metadata: { email, purpose, reason: "wrong_code", attempt: otpRecord.attempts + 1 },
-      auditStatus: "failure",
-    });
-    return { valid: false, message: "رمز التحقق غير صحيح" };
-  }
-
-  // Mark as used
-  await db.update(otpCodes).set({ used: true }).where(eq(otpCodes.id, otpRecord.id));
 
   await recordAuditEvent({
     action: "otp_verified",

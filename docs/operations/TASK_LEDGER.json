@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T22:20:00.000Z",
+  "updated_at": "2026-10-17T23:10:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4292,6 +4292,50 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T22:20:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T06",
+      "idempotency_key": "hrb-24-task-20261018-t06-postgresql-isolation-receipt",
+      "objective": "Make the remaining task-6 Tenant A/B PostgreSQL acceptance criterion executable and exact-SHA receipted.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL through Canonical CI",
+      "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+      "round": 33,
+      "scheduled_task": 19,
+      "executed_task": 6,
+      "displaced_reason": "Resumed durable next_task=6 instead of replaying already-processed commerce/accounting task 19.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
+      "candidate_sha": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "evidence_commit": "bce6e81771dace3f4e5a0338b393a69d9a69756b",
+      "updated_at": "2026-10-17T23:10:00.000Z",
+      "hypothesis": "A disposable live-PostgreSQL test plus a fail-closed SHA-bound receipt closes the proof gap without customer data.",
+      "attempts": [
+        "Inspected existing task-6 source/in-memory tests and the current PostgreSQL CI pattern.",
+        "Added a mounted-router A/B test over active memberships and real vehicles CRUD/aggregate/RBAC/concurrency paths.",
+        "Added a strict exact-SHA receipt validator and CI artifact binding; queried Actions/reviews."
+      ],
+      "completed_steps": [
+        "Two runtime-generated synthetic tenants and active membership derivation are required.",
+        "Same-tenant CRUD, cross-tenant read/update/delete, aggregate isolation, non-admin denial and concurrent mutations are covered.",
+        "Receipt generation occurs only after Vitest succeeds and rejects wrong SHA, non-synthetic scope, production contact or a failed gate.",
+        "Local validator 5/5 and syntax 2/2 passed; exact GitHub content and five CI anchors verified."
+      ],
+      "blockers": [
+        "No local psql, Docker or DATABASE_URL; the PostgreSQL suite was not executed locally.",
+        "No exact-head GitHub Actions run exists for the candidate.",
+        "No independent PR review."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK06_TENANT_ISOLATION_RECEIPT_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The missing Tenant A/B database proof is now an executable exact-SHA gate, but task 6 remains pending until Actions produces the PostgreSQL receipt and a reviewer approves it.",
+      "dependency": "HRI-009/HRI-010.",
+      "next_action": "Proceed to task 9 acceptance tail; return after exact-head PostgreSQL artifact and independent review.",
+      "production_changed": false,
+      "real_data_writes": 0
     }
   ]
 }

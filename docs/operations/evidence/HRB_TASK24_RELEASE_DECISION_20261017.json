@@ -5,7 +5,7 @@
   "scheduled_task": 11,
   "executed_task": 24,
   "displacement_reason": "Resumed durable next_task=24 instead of replaying already-processed task 11.",
-  "observed_at": "2026-10-17T18:02:00+03:00",
+  "observed_at": "2026-10-17T21:02:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
   "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",

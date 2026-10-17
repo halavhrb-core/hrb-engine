@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261018T0203+03-tail",
   "round": 33,
   "acquired_at": "2026-10-17T23:12:00.000Z",
-  "heartbeat_at": "2026-10-17T23:12:00.000Z",
-  "lease_expires_at": "2026-10-18T00:12:00.000Z",
-  "expected_head": "aab01a2ea17059a4cc6d85883e8df346e473f21f",
-  "status": "ACTIVE",
-  "purpose": "Atomically move the blocked task-6 DB/review acceptance tail behind the remaining acceptance queue.",
-  "last_action": "Reacquired only for queue-state correction; no code, production or customer write.",
-  "next_task": 9
+  "heartbeat_at": "2026-10-17T23:13:00.000Z",
+  "lease_expires_at": "2026-10-17T23:13:00.000Z",
+  "expected_head": "7bd72b642305354297f7f5f9ae9ce2272f948a9b",
+  "status": "RELEASED",
+  "purpose": "Task 6 DB/review acceptance tail moved behind the remaining queue; next executable task is 9.",
+  "last_action": "Persisted task 6 at the acceptance tail after three distinct attempts; no code, deployment or customer write in the correction.",
+  "next_task": 9,
+  "released_at": "2026-10-17T23:13:00.000Z"
 }

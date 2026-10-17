@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T20:20:00.000Z",
+  "updated_at": "2026-10-17T21:07:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4189,6 +4189,51 @@
       "result": "The acceptance contract is executable and fail closed; live server inventory remains blocked until HRB705 itself emits a recent verified receipt.",
       "dependency": "HRI-001/HRI-009/HRI-010 and an authorized HRB705 runtime probe.",
       "next_action": "Proceed to task 4 acceptance tail; return task 3 when the host receipt can be generated and retained.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T04",
+      "idempotency_key": "hrb-24-task-20261017-t04-acceptance-tail",
+      "objective": "Require a fresh exact-SHA HRB705 receipt before accepting the persistent local scheduler as live after restart.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; HRB705 command path blocked",
+      "status": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
+      "round": 31,
+      "scheduled_task": 16,
+      "executed_task": 4,
+      "displaced_reason": "Resumed durable next_task=4 instead of replaying already-processed task 16.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "1d641a37c0ee58d50dc16c49d2545a9539739fab",
+      "candidate_sha": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "updated_at": "2026-10-17T21:07:00.000Z",
+      "hypothesis": "Installed-unit digests, host/restart identity, ordered catch-up and state/overlap evidence distinguish a real restart acceptance from static files.",
+      "attempts": [
+        "Inspected existing systemd/static and restart-state evidence; it did not prove live HRB705 operation.",
+        "Added a strict scheduler runtime receipt validator and ten tests.",
+        "Verified exact committed content and CI wiring.",
+        "Queried exact-head Actions and reviews; both remain zero."
+      ],
+      "completed_steps": [
+        "Exact candidate and hashed host/restart identity required.",
+        "Both timer/service pairs must be enabled, active, persistent and digest-bound.",
+        "Exactly one catch-up with zero duplicate/overlap and durable state continuity required.",
+        "Raw hostname/IP/environment/credential fields fail closed.",
+        "No production unit or customer data was touched."
+      ],
+      "blockers": [
+        "No authorized HRB705 command path or approved restart receipt.",
+        "No exact-head GitHub Actions run.",
+        "No independent review."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/2e93f3afdd248818edbc1fd4348142598cf5a462",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Live scheduler acceptance is now machine-verifiable but remains blocked until HRB705 produces the restart receipt.",
+      "dependency": "HRI-001/HRI-009/HRI-010 and an approved HRB705 maintenance/restart window.",
+      "next_action": "Proceed to task 5 acceptance tail; return task 4 after the exact live restart receipt is retained.",
       "production_changed": false,
       "real_data_writes": 0
     }

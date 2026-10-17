@@ -31,6 +31,14 @@ function getIp(req: Request): string {
 
 const REFRESH_COOKIE_NAME = "hrb_refresh_token";
 const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const FORGOT_PASSWORD_RESPONSE_DELAY_MS = 750;
+
+async function waitForNeutralForgotPasswordResponse(startedAt: number): Promise<void> {
+  const remaining = FORGOT_PASSWORD_RESPONSE_DELAY_MS - (Date.now() - startedAt);
+  if (remaining > 0) {
+    await new Promise<void>((resolve) => setTimeout(resolve, remaining));
+  }
+}
 
 function isSecureRequest(req: Request): boolean {
   const forwarded = req.headers["x-forwarded-proto"];
@@ -566,6 +574,7 @@ authRouter.get("/stats", async (req: Request, res: Response) => {
 });
 
 authRouter.post("/forgot-password", async (req: Request, res: Response) => {
+  const startedAt = Date.now();
   try {
     const email = normalizeEmail(req.body?.email);
     if (!email)
@@ -577,8 +586,16 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
       .from(users)
       .where(and(eq(users.email, email), eq(users.status, "active")))
       .limit(1);
-    if (rows.length === 1)
-      await requestOtp(email, "password_reset", getIp(req));
+
+    // Delivery continues outside the response path. Both known and unknown
+    // addresses therefore receive the same neutral response after the same
+    // minimum delay; SMTP latency cannot become an account-enumeration oracle.
+    if (rows.length === 1) {
+      void requestOtp(email, "password_reset", getIp(req)).catch(() => {
+        console.error("[Auth] Password reset delivery failed; details redacted");
+      });
+    }
+    await waitForNeutralForgotPasswordResponse(startedAt);
     return res
       .status(202)
       .json({
@@ -586,6 +603,7 @@ authRouter.post("/forgot-password", async (req: Request, res: Response) => {
         message: "إذا كان الحساب فعالاً فسيصلك رمز التحقق",
       });
   } catch {
+    await waitForNeutralForgotPasswordResponse(startedAt);
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });

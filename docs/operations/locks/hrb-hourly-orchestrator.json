@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261017T1105+03",
   "round": 23,
   "acquired_at": "2026-10-17T08:05:00.000Z",
-  "heartbeat_at": "2026-10-17T08:05:00.000Z",
-  "lease_expires_at": "2026-10-17T10:05:00.000Z",
-  "expected_head": "bc76ffb7a3aa5b959a91a75daf552ae5b5dbcfee",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-17T08:30:00.000Z",
+  "lease_expires_at": "2026-10-17T08:30:00.000Z",
+  "expected_head": "fab7167dbb3e807242fd2274084f30e3423531d9",
+  "status": "RELEASED",
   "purpose": "Task 18 inspect and harden independent Instagram, TikTok, Snapchat and Telegram connection lifecycles without publishing content or exposing secrets.",
-  "last_action": "Atomic lease acquired from the released task-16 lock before repository mutation.",
-  "next_task": 18
+  "last_action": "Task-18 code, tests and durable evidence persisted; final exact-content contract 9/9 PASS; no provider OAuth, publication, deployment or customer write.",
+  "next_task": 19
 }

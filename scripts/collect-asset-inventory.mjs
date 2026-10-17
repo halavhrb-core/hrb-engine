@@ -200,7 +200,8 @@ export function collectRuntimeSnapshot() {
     status: row.Status,
   })) : [];
   const runningContainers = containers.filter(container => container.state.toLowerCase() === "running").length;
-  const gpuRows = safeCommand("nvidia-smi", ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]);
+  const nvidiaSmiVersion = safeCommand("nvidia-smi", ["--version"]);
+  const gpuRows = nvidiaSmiVersion ? safeCommand("nvidia-smi", ["--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"]) : null;
   const gpu = gpuRows ? gpuRows.split("\n").filter(Boolean) : [];
   return {
     source: "AUTHORIZED_HOST_RUNTIME_PROBE",
@@ -213,7 +214,7 @@ export function collectRuntimeSnapshot() {
     networkInterfaces: interfaceSummary,
     disks,
     gpu,
-    gpuProbe: { status: gpu.length > 0 ? "PASS" : "NOT_PRESENT" },
+    gpuProbe: { status: gpu.length > 0 ? "PASS" : nvidiaSmiVersion ? "NOT_PRESENT" : "UNAVAILABLE" },
     containerProbe: {
       status: dockerVersion !== null && dockerRows !== null ? "PASS" : "UNAVAILABLE",
       scope: "ALL",
@@ -226,6 +227,7 @@ export function collectRuntimeSnapshot() {
       docker: dockerVersion,
       podman: safeCommand("podman", ["--version"]),
       ffmpeg: safeCommand("ffmpeg", ["-version"])?.split("\n")[0] ?? null,
+      nvidiaSmi: nvidiaSmiVersion,
     },
     containers,
     privacy: "Hostname is one-way SHA-256 hashed; no environment values, command lines, IP addresses, credentials, or mounted-file contents are collected.",

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261017-T19",
   "idempotency_key": "hrb-24-task-20261017-t19",
-  "generated_at": "2026-10-17T13:04:00.000Z",
+  "generated_at": "2026-10-17T13:14:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
   "round": 25,
@@ -11,19 +11,20 @@
   "objective": "Create a provider-neutral, versioned and fail-closed connector gateway contract for space, fleet, expert and service providers while keeping Google Maps deferred.",
   "start_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
   "live_observation": {
-    "observed_at": "2026-10-15T12:50:00.000Z",
-    "url": "https://hrb.it.com/api/version and /ready",
-    "status": "P0_RELEASE_IDENTITY_DEGRADED",
+    "checked_at": "2026-10-17T13:11:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "canonical_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "github_canonical_head": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
     "canonical_aligned": false,
-    "health_http": 200,
-    "ready_http": 503,
+    "readiness_http_status": 503,
+    "ready": false,
     "release_identity": "degraded",
     "database": "ok",
     "microsoft_identity": "ok",
-    "microsoft_detail": "provider enabled and secret present",
-    "evidence_method": "Direct HTTPS GET; search/open connector failed Internal Error before direct probe succeeded."
+    "maps_server": "closed",
+    "source": "Fresh read-only public browser"
   },
   "github_inventory": {
     "permissions": [
@@ -991,7 +992,7 @@
   },
   "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
   "next_action": "Proceed to task 21 agent organization; return task 20 after HRI-012 selects an official provider and the narrow adapter can be mounted and accepted.",
-  "current_head": "1d9248581685f85386512ea2d96097a7875fcfff",
+  "current_head": "b173a9031e03d930e91970323b1a28c576a833a5",
   "round_history": [
     {
       "round": 2,
@@ -1273,7 +1274,8 @@
       "attempts": [
         "Existing fabric trace: tenant/path choices were scoped and revisioned, but provider runtime controls were fragmented.",
         "Versioned gateway contract: unified official protocol, endpoint, permissions, signature, timeout, OAuth refresh, Retry-After, rate limit and live-admission gates.",
-        "Behavior verification: 11/11 source checks and 10/10 runtime cases passed; no provider or customer operation occurred."
+        "Behavior verification: 11/11 source checks and 10/10 runtime cases passed; no provider or customer operation occurred.",
+        "Fresh live identity read: runtime bd02a9cd remains not ready; release_identity degraded and embedded canonicalHead 46557705 differs from verified GitHub canonical 0267dd26."
       ],
       "dependency": "HRI-001/HRI-009/HRI-010/HRI-012, one official provider contract and task-24 release gates.",
       "next_action": "Proceed to task 21; return task 20 after one official provider is authorized."
@@ -1820,7 +1822,8 @@
         "focused_tests": "21 passed, 0 failed across source and behavioral suites",
         "evidence_file": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json",
         "exact_head_ci": "No run observed",
-        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (last proven, not reverified)"
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde (fresh 2026-10-17T13:11Z)",
+        "readiness": "503 ready=false; release_identity=degraded; runtime canonicalHead=4655770512b57bd99213c95e80e6d7fa3d4fa633"
       },
       "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
       "dependency": "HRI-001/HRI-009/HRI-010/HRI-012, one official provider contract and task-24 release gates.",

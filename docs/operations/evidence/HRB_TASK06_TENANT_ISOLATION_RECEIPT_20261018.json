@@ -1,0 +1,91 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T06",
+  "round": 33,
+  "scheduled_task": 19,
+  "selected_task": 6,
+  "title": "PostgreSQL Tenant A/B isolation receipt gate",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
+  "code_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+  "recorded_at": "2026-10-17T23:10:00.000Z",
+  "reason": "Task 6 had a central tenant-admin boundary contract but its remaining criterion—real PostgreSQL Tenant A/B CRUD, aggregate, RBAC and concurrency denial—had no exact-SHA executing receipt.",
+  "hypothesis": "A disposable PostgreSQL integration that derives tenancy from active membership rows, calls the mounted vehicles router and emits a SHA-bound artifact only after Vitest succeeds can make the remaining acceptance criterion machine-verifiable without touching customer data.",
+  "attempts": [
+    {
+      "layer": "existing-test and CI inventory",
+      "command": "Inspect security.tenant.test.ts, hrb-acceptance.test.ts, owner PostgreSQL integrations and Canonical CI.",
+      "result": "Existing task-6 checks were source or in-memory contracts; owner-renter covered one cross-tenant foreign-id denial but did not emit an exact-SHA tenant CRUD/RBAC receipt."
+    },
+    {
+      "layer": "independent live-DB test design",
+      "command": "Add server/tenant-isolation.postgres.integration.test.ts over tenants, users, tenant_memberships and vehicles.",
+      "result": "The test provisions two runtime-generated synthetic tenants, derives both contexts from active membership rows, covers same-tenant create/read/update/delete, cross-tenant read/update/delete, aggregate isolation, non-admin denial and concurrent mutation isolation; teardown removes only its synthetic fixtures."
+    },
+    {
+      "layer": "receipt and CI admission",
+      "command": "Add strict receipt validator/tests and wire Vitest → write receipt → exact GITHUB_SHA validation → artifact upload in HRB Canonical CI.",
+      "result": "Local dependency-free validator passed 5/5 and Node syntax checks passed. The PostgreSQL suite could not execute locally because psql, Docker and DATABASE_URL are absent; exact-head Actions returned zero runs and PR reviews returned zero."
+    }
+  ],
+  "changes": [
+    "server/tenant-isolation.postgres.integration.test.ts",
+    "scripts/verify-tenant-isolation-receipt.mjs",
+    "scripts/verify-tenant-isolation-receipt.test.mjs",
+    ".github/workflows/hrb-canonical-ci.yml"
+  ],
+  "acceptance": {
+    "active_membership_resolution": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "same_tenant_crud": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "cross_tenant_read_update_delete": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "aggregate_isolation": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "non_admin_delete": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "concurrent_mutation_isolation": "IMPLEMENTED_AWAITING_POSTGRESQL_RUN",
+    "exact_sha_receipt": "IMPLEMENTED_AWAITING_ACTIONS"
+  },
+  "tests": {
+    "local_receipt_validator": {
+      "command": "node --test scripts/verify-tenant-isolation-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "local_syntax": {
+      "command": "node --experimental-strip-types --check server/tenant-isolation.postgres.integration.test.ts && node --check scripts/verify-tenant-isolation-receipt.mjs",
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_github_content": {
+      "files": 4,
+      "status": "PASS",
+      "workflow_anchors": 5
+    },
+    "postgresql_integration": {
+      "command": "pnpm exec vitest run server/tenant-isolation.postgres.integration.test.ts",
+      "status": "BLOCKED_NO_LOCAL_POSTGRESQL_AND_ZERO_ACTIONS_RUNS"
+    },
+    "github_actions": {
+      "candidate_sha": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+      "runs": 0,
+      "status": "BLOCKED"
+    },
+    "independent_review": {
+      "count": 0,
+      "status": "BLOCKED"
+    }
+  },
+  "safety": {
+    "disposable_database_required": "hrb_test",
+    "synthetic_only": true,
+    "production_changed": false,
+    "real_customer_writes": 0,
+    "deployed": false
+  },
+  "dependencies": [
+    "HRI-009 GitHub Actions startup/execution",
+    "HRI-010 independent PR review"
+  ],
+  "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
+  "next_action": "Proceed to task 9 acceptance tail. Return task 6 after the exact candidate executes the PostgreSQL gate and retains tenant-isolation-receipt.json, then require independent review before deployment."
+}

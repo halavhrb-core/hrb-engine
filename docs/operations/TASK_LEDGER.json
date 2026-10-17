@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T09:40:00.000Z",
+  "updated_at": "2026-10-17T13:02:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3901,6 +3901,61 @@
       "production_changed": false,
       "real_data_writes": 0,
       "financial_payments": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261017-T20",
+      "idempotency_key": "hrb-24-task-20261017-t20",
+      "objective": "Create a versioned fail-closed connector gateway contract for space, fleet, expert and service providers, with connection tests, permissions, signatures, timeouts, refresh, rate limits and tenant separation.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
+      "round": 25,
+      "scheduled_task": 8,
+      "displaced_to_task": 20,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "875f681952f3ec8a0987b7b36ede4cef57da81a7",
+      "candidate_sha": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
+      "evidence_commit": "c9c7a4238dd5d0781c8c39efd641785feaf00367",
+      "source_pr": 76,
+      "updated_at": "2026-10-17T13:02:00.000Z",
+      "heartbeat_at": "2026-10-17T13:02:00.000Z",
+      "hypothesis": "One provider-neutral manifest can make adapter readiness deterministic without minting credentials, enabling providers, admitting live data or coupling tenant identity to caller input.",
+      "attempts": [
+        "Inspected the mounted integration router, dual-path fabric, catalog and GPS/insurance readiness guard; tenant/path isolation existed but runtime controls were fragmented.",
+        "Added hrb.connector-gateway.v1 with server-context-only tenant binding, public HTTPS plus connect-time DNS recheck, scope/write approval, signature and secret references, bounded resilience, OAuth refresh and separate connection/live receipts.",
+        "Ran 11 dependency-free source checks and 10 behavioral Node cases; all passed. Added 10 Vitest cases for canonical CI."
+      ],
+      "completed_steps": [
+        "Defined versioned provider-neutral contracts for SPACE, FLEET, EXPERT and SERVICE domains.",
+        "Rejected private/local endpoints, URL credentials, caller tenant identifiers and inline secrets.",
+        "Required approved non-wildcard scopes, explicit write approval, signed webhook/export inputs and secret references.",
+        "Bounded timeout, retry count, Retry-After handling, request/window limits and concurrency.",
+        "Required OAuth refresh policy plus recent connection receipt; live admission uses a distinct receipt.",
+        "Kept Google Maps explicitly deferred and performed zero provider or customer operations."
+      ],
+      "blockers": [
+        "No provider-specific adapter is mounted through the new contract yet.",
+        "No authorized official space/fleet/expert/service provider account and signed live receipt is available.",
+        "No exact-head Actions run is attached and independent review is absent.",
+        "Production release identity remains degraded and task-24 gates are not met."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/56f22fc1b8d486838e9e8efe82931817f69abe7a",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "remaining_steps": [
+        "Select one official provider and mount its narrow adapter through hrb.connector-gateway.v1.",
+        "Run synthetic connection and permission/signature/rate-limit cases, then issue a signed live verification receipt only after authorization.",
+        "Run exact-head CI, independent review and task-24 guarded deployment.",
+        "Keep Google Maps deferred until separately authorized."
+      ],
+      "result": "The reusable connector admission contract is committed and behavior-tested; no live provider, deployment, external write or customer data was touched.",
+      "dependency": "HRI-001/HRI-009/HRI-010/HRI-012 plus an official provider contract and task-24 release gates.",
+      "next_action": "Proceed to task 21; return task 20 after one named official provider is authorized.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "provider_operations": 0
     }
   ]
 }

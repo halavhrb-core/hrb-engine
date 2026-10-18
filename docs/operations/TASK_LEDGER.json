@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T23:10:00.000Z",
+  "updated_at": "2026-10-18T02:03:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4334,6 +4334,53 @@
       "result": "The missing Tenant A/B database proof is now an executable exact-SHA gate, but task 6 remains pending until Actions produces the PostgreSQL receipt and a reviewer approves it.",
       "dependency": "HRI-009/HRI-010.",
       "next_action": "Proceed to task 9 acceptance tail; return after exact-head PostgreSQL artifact and independent review.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T09",
+      "idempotency_key": "hrb-24-task-20261018-t09-qr-invite-single-use",
+      "objective": "Implement a tenant-bound expiring single-use Smart Capture QR invitation without mislabeling the site-photography camera as a scanner.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL through Canonical CI",
+      "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 34,
+      "scheduled_task": 21,
+      "executed_task": 9,
+      "displaced_reason": "Resumed durable next_task=9 instead of replaying already-processed agent-orchestration task 21.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
+      "candidate_sha": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "evidence_commit": "adbd847e3460180c863c0888be29ffee7236e07c",
+      "updated_at": "2026-10-18T02:03:00.000Z",
+      "hypothesis": "An opaque hashed token bound to one tenant session, bounded expiry and one atomic redemption can make QR handoff safe without public anonymous access.",
+      "attempts": [
+        "Inspected the mounted Smart Capture page/router, prior task-9 evidence, business passport token pattern and migration/deploy gates.",
+        "Added migration 0073, admin issuance, revocation and atomic same-tenant single-use redemption with no plaintext token storage.",
+        "Mounted QR rendering/redemption, removed the token from the URL after success, added PostgreSQL/source gates and queried Actions/reviews."
+      ],
+      "completed_steps": [
+        "32-byte base64url bearer is stored only as SHA-256.",
+        "Database foreign key binds invite tenant/session and terminal-state checks forbid redeem plus revoke.",
+        "Atomic UPDATE rejects replay, expiry, revocation, cross-tenant access and completed sessions.",
+        "Mounted owner UI renders a QR and signed-in same-tenant members redeem it on /smart-capture.",
+        "Focused source tests 10/10 and TypeScript syntax checks 2/2 passed."
+      ],
+      "blockers": [
+        "No authorized local PostgreSQL; the five-case database test awaits Canonical CI.",
+        "No exact-head GitHub Actions run for 8e5a59f1.",
+        "No independent PR review.",
+        "No authorized physical phone QR acceptance.",
+        "Production release identity remains degraded."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK09_QR_INVITES_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The QR invitation runtime now exists on the branch with expiry and single-use boundaries; database, device, review and production acceptance remain blocked.",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 10; return task 9 after exact-head PostgreSQL artifact, independent review and one authorized physical QR redemption/replay test.",
       "production_changed": false,
       "real_data_writes": 0
     }

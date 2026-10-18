@@ -2,28 +2,28 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261018-T06",
   "idempotency_key": "hrb-24-task-20261018-t06-postgresql-isolation-receipt",
-  "generated_at": "2026-10-18T02:03:00.000Z",
+  "generated_at": "2026-10-18T03:14:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 34,
-  "selected_task": 9,
-  "selected_local_hour": 4,
-  "objective": "Make Tenant A/B membership, RBAC, CRUD, aggregate and concurrency isolation executable on disposable PostgreSQL and bind the receipt to the exact candidate SHA.",
-  "start_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
+  "round": 35,
+  "selected_task": 10,
+  "selected_local_hour": 5,
+  "objective": "Add durable tenant-bound multipart image resumability to the mounted spatial Smart Capture path while keeping baseline/video/live acceptance explicit.",
+  "start_head": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
   "live_observation": {
-    "checked_at": "2026-10-17T18:02:00.000Z",
+    "checked_at": "2026-10-18T03:11:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
-    "github_canonical_head": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+    "github_pr_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
     "canonical_aligned": false,
     "readiness_http_status": 503,
     "ready": false,
     "release_identity": "degraded",
     "database": "ok",
-    "microsoft_identity": "ok",
-    "maps_server": "closed",
+    "health_ok": true,
     "source": "Fresh read-only public browser"
   },
   "github_inventory": {
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
+    "pr_76_head_at_gate": "3a196340f8de40f7d08cab80411990d8d63a3455",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -135,7 +135,10 @@
     "task_5_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
     "task_5_exact_head_runs": 0,
     "task_6_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
-    "task_6_exact_head_runs": 0
+    "task_6_exact_head_runs": 0,
+    "task_10_multipart_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+    "task_10_multipart_exact_head_runs": 0,
+    "task_10_multipart_reviews": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -153,7 +156,7 @@
       "backoff_rounds_remaining": 0,
       "early_retry_condition": "connector restoration or configuration change"
     },
-    "hrb705_command_channel": "NOT_USED_TASK6_DISPOSABLE_CI_GATE_ONLY",
+    "hrb705_command_channel": "NOT_USED_TASK10_BRANCH_AND_CI_GATE_ONLY",
     "github": "PASS"
   },
   "resume": {
@@ -186,16 +189,15 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "Resumable media upload",
-    "next_expected_local_hour": 17,
+    "next_task": 11,
+    "next_task_title": "Calibrated measurement provenance",
+    "next_expected_local_hour": 18,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      10,
       11,
       12,
       13,
@@ -211,13 +213,14 @@
       23,
       24,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "All 24 packages are processed. Task 9 now has a mounted QR contract but its database/device/review acceptance is at the tail; execution resumes at task 10.",
+    "pending_reason": "All 24 packages are processed. Task 10 now has mounted spatial multipart resume but baseline/video/database/storage/device/review acceptance is at the tail; execution resumes at task 11.",
     "current_candidate": {
-      "task": 9,
-      "sha": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
-      "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 10,
+      "sha": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -385,6 +388,12 @@
         "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_DEVICE_AND_REVIEW",
         "reason": "Repository, database/server and mounted-UI paths were implemented and source-tested; no Actions job, reviewer or physical phone session is available.",
         "resume_condition": "Successful exact-head QR invite PostgreSQL test, independent PR review and one same-tenant physical QR redeem/replay acceptance."
+      },
+      {
+        "task": 10,
+        "status": "BLOCKED_BASELINE_VIDEO_POSTGRESQL_MINIO_DEVICE_CI_AND_REVIEW",
+        "reason": "Inventory, implementation and verification paths were exhausted safely: mounted spatial multipart code and focused tests pass, but no authorized PostgreSQL/MinIO/device execution, exact-head Actions run or reviewer is available.",
+        "resume_condition": "Successful exact-head PostgreSQL and live MinIO interruption/resume/download receipts, physical mobile acceptance and independent PR review."
       }
     ]
   },
@@ -469,9 +478,10 @@
       "task_number": 10,
       "local_hour": 17,
       "title": "رفع الوسائط",
-      "state": "PASS_SHORT_IMAGE_RETRY_BYTE_RESUME_VIDEO_LIVE_STORAGE_BLOCKED",
-      "resume_from": "50a13325f1d6787e1790697fb5e31a5d3b654d24",
-      "evidence": "docs/operations/evidence/HRB_TASK10_RESILIENT_UPLOAD_20261015.json"
+      "state": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_RESUME_20261018.json",
+      "finding": "The mounted spatial image path now uses server-owned S3 multipart sessions and resumes provider-confirmed parts; baseline/video and live database/storage/device acceptance remain open."
     },
     {
       "task_number": 11,
@@ -1146,11 +1156,24 @@
       "physical_device": "BLOCKED",
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0
+    },
+    "task_10_multipart_resume_gate": {
+      "head": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "source_contract": "10/10 PASS",
+      "client_runtime": "3/3 PASS",
+      "typescript_syntax": "3/3 PASS",
+      "shell_syntax": "2/2 PASS",
+      "postgresql_execution": "BLOCKED_NO_AUTHORIZED_LOCAL_DB_AND_NO_ACTIONS_RUN",
+      "live_minio": "BLOCKED_NO_VERIFIED_HRB705_STORAGE_CHANNEL",
+      "physical_device": "BLOCKED",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0,
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10 acceptance tail; task 9 is at the end of the queue pending PostgreSQL CI, review and physical QR acceptance.",
-  "current_head": "bda55cb966c27146a9f9727ed8e33d3e3102df58",
+  "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; task 10 is at the end of the acceptance queue pending PostgreSQL, live MinIO, physical mobile, exact-head CI and independent review.",
+  "current_head": "c776f1f6e4be167bdb660cd27069e59f1c498354",
   "round_history": [
     {
       "round": 2,
@@ -1539,6 +1562,23 @@
       ],
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 10; return task 9 after blocked acceptance evidence."
+    },
+    {
+      "round": 35,
+      "task": 10,
+      "scheduled_task": 22,
+      "started_from": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
+      "code_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "evidence_commit": "42d119d1e452a49d020b2f18241886a1efe7db38",
+      "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_RESUME_20261018.json",
+      "attempts": [
+        "Proved the existing mounted paths retained no byte/part progress.",
+        "Added tenant/actor/session-bound S3 multipart state and mounted spatial resume.",
+        "Ran 10/10 source, 3/3 runtime, syntax checks and risk assessment; DB/MinIO/device/CI/review remain blocked."
+      ],
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 11; return task 10 after blocked acceptance evidence."
     }
   ],
   "content_workstream": {
@@ -2531,6 +2571,65 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T02:03:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T10",
+      "round": 35,
+      "scheduled_task": 22,
+      "displacement_reason": "Resumed durable next_task=10 instead of replaying already-processed observability task 22.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
+      "reason": "The existing control retried the entire image and could not retain completed bytes/parts.",
+      "hypothesis": "Server-owned S3 multipart sessions can resume verified parts without exposing provider upload identifiers.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Trace mounted upload paths and storage boundary.",
+          "result": "Whole-object retry only; no durable multipart state."
+        },
+        {
+          "layer": "implementation",
+          "action": "Add migration 0074, S3 operations, admitted procedures and spatial client resume.",
+          "result": "Branch-only multipart resume committed with no production/customer write."
+        },
+        {
+          "layer": "verification",
+          "action": "Test reload, confirmed-part skip, cleanup/finalization controls and inspect Actions/reviews.",
+          "result": "10/10 + 3/3 + syntax PASS; no DB/MinIO/device/CI/review evidence."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "client/src/lib/resumableMultipartUpload.test.ts",
+          "client/src/lib/resumableMultipartUpload.ts",
+          "client/src/pages/SmartCapturePage.tsx",
+          "drizzle/0074_smart_capture_multipart_uploads.sql",
+          "scripts/assert-latest-canonical-schema.sh",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/verify-resumable-multipart.test.mjs",
+          "server/routers/smartCaptureSpatial.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/storage.ts"
+        ],
+        "summary": "Mounted spatial S3-compatible multipart resume with durable tenant-bound sessions and cleanup."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+        "focused_tests": "10 source + 3 client runtime + 3 TypeScript syntax + 2 shell syntax passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_RESUME_20261018.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 11 and return after DB/storage/device/CI/review receipts.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T03:14:00.000Z"
     }
   ]
 }

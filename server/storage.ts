@@ -72,11 +72,16 @@
  */
 import crypto from "node:crypto";
 import {
+  AbortMultipartUploadCommand,
+  CompleteMultipartUploadCommand,
+  CreateMultipartUploadCommand,
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListPartsCommand,
   PutObjectCommand,
   S3Client,
+  UploadPartCommand,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -179,6 +184,7 @@ function publicUrlFor(key: string): string {
  */
 const PRESIGNED_UPLOAD_TTL_SECONDS = 900;
 const PRESIGNED_DOWNLOAD_TTL_SECONDS = 300;
+const SMART_CAPTURE_MULTIPART_SESSION_TTL_SECONDS = 24 * 60 * 60;
 
 /** Server-side upload, for bytes this server already holds. */
 export async function storagePut(
@@ -308,6 +314,159 @@ export async function createPresignedUpload(
     expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS,
   };
 }
+
+export interface MultipartUploadRequest {
+  key: string;
+  contentType: string;
+}
+
+export interface MultipartUploadResult {
+  key: string;
+  providerUploadId: string;
+  expiresInSeconds: number;
+}
+
+export interface MultipartUploadedPart {
+  partNumber: number;
+  eTag: string;
+  size: number;
+}
+
+// Starts a native S3-compatible multipart upload. The provider upload ID stays
+// server-side; clients receive only a short-lived URL for one bounded part.
+export async function createMultipartUpload(
+  request: MultipartUploadRequest,
+): Promise<MultipartUploadResult> {
+  const { client, bucket } = getStorageConfig();
+  const key = appendHashSuffix(normalizeKey(request.key));
+  const created = await client.send(
+    new CreateMultipartUploadCommand({
+      Bucket: bucket,
+      Key: key,
+      ContentType: request.contentType,
+    }),
+  );
+  if (!created.UploadId) {
+    throw new Error("STORAGE_MULTIPART_UPLOAD_ID_MISSING");
+  }
+  return {
+    key,
+    providerUploadId: created.UploadId,
+    expiresInSeconds: SMART_CAPTURE_MULTIPART_SESSION_TTL_SECONDS,
+  };
+}
+
+export async function createPresignedMultipartPart(input: {
+  key: string;
+  providerUploadId: string;
+  partNumber: number;
+}): Promise<{ uploadUrl: string; expiresInSeconds: number }> {
+  const { client, bucket } = getStorageConfig();
+  const key = normalizeKey(input.key);
+  if (
+    !input.providerUploadId ||
+    !Number.isInteger(input.partNumber) ||
+    input.partNumber < 1 ||
+    input.partNumber > 10000
+  ) {
+    throw new Error("STORAGE_MULTIPART_PART_INVALID");
+  }
+  const uploadUrl = await getSignedUrl(
+    client,
+    new UploadPartCommand({
+      Bucket: bucket,
+      Key: key,
+      UploadId: input.providerUploadId,
+      PartNumber: input.partNumber,
+    }),
+    { expiresIn: PRESIGNED_UPLOAD_TTL_SECONDS },
+  );
+  return {
+    uploadUrl,
+    expiresInSeconds: PRESIGNED_UPLOAD_TTL_SECONDS,
+  };
+}
+
+export async function listMultipartUploadParts(input: {
+  key: string;
+  providerUploadId: string;
+}): Promise<MultipartUploadedPart[]> {
+  const { client, bucket } = getStorageConfig();
+  const key = normalizeKey(input.key);
+  const parts: MultipartUploadedPart[] = [];
+  let marker: string | undefined;
+  do {
+    const page = await client.send(
+      new ListPartsCommand({
+        Bucket: bucket,
+        Key: key,
+        UploadId: input.providerUploadId,
+        ...(marker ? { PartNumberMarker: marker } : {}),
+      }),
+    );
+    for (const part of page.Parts ?? []) {
+      if (
+        part.PartNumber == null ||
+        !part.ETag ||
+        part.Size == null
+      ) {
+        throw new Error("STORAGE_MULTIPART_PART_METADATA_INCOMPLETE");
+      }
+      parts.push({
+        partNumber: part.PartNumber,
+        eTag: part.ETag,
+        size: part.Size,
+      });
+    }
+    marker = page.IsTruncated
+      ? String(page.NextPartNumberMarker ?? "")
+      : undefined;
+    if (page.IsTruncated && !marker) {
+      throw new Error("STORAGE_MULTIPART_PAGINATION_INVALID");
+    }
+  } while (marker);
+  return parts;
+}
+
+export async function completeMultipartUpload(input: {
+  key: string;
+  providerUploadId: string;
+  parts: Array<{ partNumber: number; eTag: string }>;
+}): Promise<void> {
+  const { client, bucket } = getStorageConfig();
+  const key = normalizeKey(input.key);
+  if (input.parts.length < 1 || input.parts.length > 10000) {
+    throw new Error("STORAGE_MULTIPART_PARTS_REQUIRED");
+  }
+  await client.send(
+    new CompleteMultipartUploadCommand({
+      Bucket: bucket,
+      Key: key,
+      UploadId: input.providerUploadId,
+      MultipartUpload: {
+        Parts: input.parts.map(part => ({
+          PartNumber: part.partNumber,
+          ETag: part.eTag,
+        })),
+      },
+    }),
+  );
+}
+
+export async function abortMultipartUpload(input: {
+  key: string;
+  providerUploadId: string;
+}): Promise<void> {
+  const { client, bucket } = getStorageConfig();
+  await client.send(
+    new AbortMultipartUploadCommand({
+      Bucket: bucket,
+      Key: normalizeKey(input.key),
+      UploadId: input.providerUploadId,
+    }),
+  );
+}
+
 
 /** Issues a presigned GET URL for a direct download. */
 export async function createPresignedDownload(relKey: string): Promise<string> {

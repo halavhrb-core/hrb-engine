@@ -20,6 +20,7 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { beginCapture } from "@/domain/captureStartup";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
 import { uploadWithRetry } from "@/lib/resilientUpload";
+import { uploadResumableMultipart } from "@/lib/resumableMultipartUpload";
 
 type TargetType =
   | "factory"
@@ -196,7 +197,14 @@ function ZonePanel({
       await onChanged();
     },
   });
-  const presign = trpc.smartCaptureSpatial.presignTask.useMutation();
+  const beginMultipart =
+    trpc.smartCaptureSpatial.beginMultipartTask.useMutation();
+  const resumeMultipart =
+    trpc.smartCaptureSpatial.resumeMultipartTask.useMutation();
+  const presignMultipartPart =
+    trpc.smartCaptureSpatial.presignMultipartPart.useMutation();
+  const completeMultipart =
+    trpc.smartCaptureSpatial.completeMultipartTask.useMutation();
   const confirm = trpc.smartCaptureSpatial.confirmTask.useMutation();
   const remove = trpc.smartCaptureSpatial.removeZone.useMutation({
     async onSuccess() {
@@ -234,25 +242,30 @@ function ZonePanel({
     }
     setUploadingTask(task.taskId);
     try {
-      const signed = await presign.mutateAsync({
-        sessionId,
-        zoneId: zone.zoneId,
-        taskId: task.taskId,
-        contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
-        contentLength: file.size,
+      const completed = await uploadResumableMultipart({
+        file,
+        checkpointKey:
+          `hrb:smart-capture-upload:${sessionId}:${zone.zoneId}:${task.taskId}`,
+        begin: () =>
+          beginMultipart.mutateAsync({
+            sessionId,
+            zoneId: zone.zoneId,
+            taskId: task.taskId,
+            contentType: file.type as "image/jpeg" | "image/png" | "image/webp",
+            contentLength: file.size,
+          }),
+        resume: uploadSessionId =>
+          resumeMultipart.mutateAsync({ uploadSessionId }),
+        presignPart: (uploadSessionId, partNumber) =>
+          presignMultipartPart.mutateAsync({ uploadSessionId, partNumber }),
+        complete: uploadSessionId =>
+          completeMultipart.mutateAsync({ uploadSessionId }),
       });
-      await uploadWithRetry(() =>
-        fetch(signed.uploadUrl, {
-          method: "PUT",
-          headers: signed.requiredHeaders,
-          body: file,
-        }),
-      );
       const validated = await confirm.mutateAsync({
         sessionId,
         zoneId: zone.zoneId,
         taskId: task.taskId,
-        storageKey: signed.storageKey,
+        storageKey: completed.storageKey,
         externalProcessingApproved: true,
       });
       if (!validated.accepted) {

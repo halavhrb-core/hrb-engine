@@ -156,5 +156,10 @@ assert_eq DEVICE_ZONE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not
 assert_eq SMART_CAPTURE_INVITE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='smart_capture_invites';"
 assert_eq SMART_CAPTURE_INVITE_CONSTRAINTS 5 "select count(*) from pg_constraint where conrelid='smart_capture_invites'::regclass and conname in ('smart_capture_invites_tenant_session_fk','smart_capture_invites_expiry_ck','smart_capture_invites_redeemed_actor_ck','smart_capture_invites_revoked_actor_ck','smart_capture_invites_terminal_state_ck');"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0073\n'
+# 0074: tenant/actor-bound native multipart upload resume sessions.
+assert_eq SMART_CAPTURE_MULTIPART_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='smart_capture_upload_sessions';"
+assert_eq SMART_CAPTURE_MULTIPART_CONSTRAINTS 4 "select count(*) from pg_constraint where conrelid='smart_capture_upload_sessions'::regclass and conname in ('smart_capture_upload_sessions_session_fk','smart_capture_upload_sessions_lifecycle_ck','smart_capture_upload_sessions_expiry_ck','smart_capture_upload_sessions_tenant_key_ck');"
+assert_eq SMART_CAPTURE_MULTIPART_ACTIVE_TASK_UQ 1 "select count(*) from pg_indexes where schemaname='public' and indexname='smart_capture_upload_sessions_active_task_uq' and indexdef like 'CREATE UNIQUE INDEX%';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0074\n'
 

@@ -13,6 +13,7 @@ import {
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { hrbChatCompletion } from "../_core/aiProviderAdapter";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import { createSmartCaptureMultipartUploadService } from "../smartCaptureMultipartUpload";
 import {
   calculateMeasurementAccuracy,
   calculateRectangularAreaM2,
@@ -21,6 +22,7 @@ import {
 } from "../../shared/measurementAccuracy";
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const multipartUploads = createSmartCaptureMultipartUploadService();
 
 type ZoneSeed = {
   floorNo: number;
@@ -844,6 +846,74 @@ export const smartCaptureSpatialRouter = router({
         ...(await refreshReadiness(ctx.tenantId, input.sessionId)),
       };
     }),
+
+  beginMultipartTask: admittedTenantProcedure
+    .input(
+      z.object({
+        sessionId: z.string().uuid(),
+        zoneId: z.string().uuid(),
+        taskId: z.string().uuid(),
+        contentType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        contentLength: z.number().int().positive().max(8 * 1024 * 1024),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      multipartUploads.begin({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        captureSessionId: input.sessionId,
+        zoneId: input.zoneId,
+        taskId: input.taskId,
+        contentType: input.contentType,
+        contentLength: input.contentLength,
+      }),
+    ),
+
+  resumeMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.resume({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
+
+  presignMultipartPart: admittedTenantProcedure
+    .input(
+      z.object({
+        uploadSessionId: z.string().uuid(),
+        partNumber: z.number().int().min(1).max(10000),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      multipartUploads.presignPart({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+        partNumber: input.partNumber,
+      }),
+    ),
+
+  completeMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.complete({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
+
+  abortMultipartTask: admittedTenantProcedure
+    .input(z.object({ uploadSessionId: z.string().uuid() }))
+    .mutation(({ ctx, input }) =>
+      multipartUploads.abort({
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        uploadSessionId: input.uploadSessionId,
+      }),
+    ),
 
   presignTask: admittedTenantProcedure
     .input(

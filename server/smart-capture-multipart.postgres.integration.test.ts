@@ -1,0 +1,255 @@
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { sql } from "drizzle-orm";
+
+import { getDb } from "./db";
+import {
+  createSmartCaptureMultipartUploadService,
+  SMART_CAPTURE_MULTIPART_PART_SIZE,
+  type MultipartStorageAdapter,
+  type MultipartStoragePart,
+} from "./smartCaptureMultipartUpload";
+
+const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
+type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+
+describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
+  const suffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
+  const tenantA = `scm-a-${suffix}`.slice(0, 63);
+  const tenantB = `scm-b-${suffix}`.slice(0, 63);
+  const captureSessionId = randomUUID();
+  const zoneId = randomUUID();
+  const taskId = randomUUID();
+  const uploads = new Map<string, MultipartStoragePart[]>();
+  const aborted: string[] = [];
+  let db: Database | null = null;
+
+  const fakeStorage: MultipartStorageAdapter = {
+    async begin(input) {
+      const providerUploadId = randomUUID();
+      uploads.set(providerUploadId, []);
+      return { key: `${input.key}_multipart.jpg`, providerUploadId };
+    },
+    async presignPart(input) {
+      return {
+        uploadUrl: `https://storage.invalid/${input.providerUploadId}/${input.partNumber}`,
+        expiresInSeconds: 900,
+      };
+    },
+    async listParts(input) {
+      return uploads.get(input.providerUploadId) ?? [];
+    },
+    async complete() {},
+    async abort(input) {
+      aborted.push(input.providerUploadId);
+    },
+    async verify(input) {
+      return {
+        contentType: "image/jpeg",
+        size: input.expectedSize,
+      };
+    },
+  };
+  const service = createSmartCaptureMultipartUploadService(fakeStorage);
+
+  const database = (): Database => {
+    if (!db) throw new Error("PostgreSQL fixture is not initialized");
+    return db;
+  };
+
+  beforeAll(async () => {
+    db = await getDb();
+    if (!db) throw new Error("DATABASE_URL is set but PostgreSQL is unavailable");
+    await database().execute(sql`
+      INSERT INTO tenants (id, name, plan, is_active)
+      VALUES
+        (${tenantA}, 'Multipart A', 'starter', true),
+        (${tenantB}, 'Multipart B', 'starter', true)
+    `);
+    await database().execute(sql`
+      INSERT INTO smart_capture_sessions (
+        session_id, tenant_id, title, target_type, status, capture_plan,
+        required_count, completed_count, completion_percent, created_by_user_id
+      )
+      VALUES (
+        ${captureSessionId}::uuid, ${tenantA}, 'Synthetic multipart session',
+        'site', 'IN_PROGRESS', '[]'::jsonb, 1, 0, 0, 1
+      )
+    `);
+    await database().execute(sql`
+      INSERT INTO smart_capture_zones (
+        zone_id, tenant_id, session_id, floor_no, zone_type, name_ar,
+        indoor, criticality, requires_dimensions
+      )
+      VALUES (
+        ${zoneId}::uuid, ${tenantA}, ${captureSessionId}::uuid, 0,
+        'site', 'Synthetic zone', false, 'NORMAL', false
+      )
+    `);
+    await database().execute(sql`
+      INSERT INTO smart_capture_spatial_tasks (
+        task_id, tenant_id, session_id, zone_id, task_key, category,
+        label_ar, instruction_ar, required
+      )
+      VALUES (
+        ${taskId}::uuid, ${tenantA}, ${captureSessionId}::uuid,
+        ${zoneId}::uuid, 'overview', 'OVERVIEW',
+        'Synthetic task', 'Synthetic instruction', true
+      )
+    `);
+  });
+
+  afterAll(async () => {
+    if (!db) return;
+    await database().execute(sql`
+      DELETE FROM smart_capture_upload_sessions
+      WHERE tenant_id IN (${tenantA}, ${tenantB})
+    `);
+    await database().execute(sql`
+      DELETE FROM smart_capture_spatial_tasks
+      WHERE tenant_id IN (${tenantA}, ${tenantB})
+    `);
+    await database().execute(sql`
+      DELETE FROM smart_capture_zones
+      WHERE tenant_id IN (${tenantA}, ${tenantB})
+    `);
+    await database().execute(sql`
+      DELETE FROM smart_capture_sessions
+      WHERE tenant_id IN (${tenantA}, ${tenantB})
+    `);
+    await database().execute(sql`
+      DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})
+    `);
+  });
+
+  it("binds a durable session to tenant, actor, task and tenant storage prefix", async () => {
+    const opened = await service.begin({
+      tenantId: tenantA,
+      userId: 101,
+      captureSessionId,
+      zoneId,
+      taskId,
+      contentType: "image/jpeg",
+      contentLength: SMART_CAPTURE_MULTIPART_PART_SIZE + 7,
+    });
+    expect(opened.totalParts).toBe(2);
+    expect(opened.storageKey).toMatch(
+      new RegExp(`^tenants/${tenantA}/smart-capture/`),
+    );
+    const row = await database().execute(sql`
+      SELECT tenant_id, created_by_user_id, task_id, provider_upload_id, status
+      FROM smart_capture_upload_sessions
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    expect(row.rows[0]).toMatchObject({
+      tenant_id: tenantA,
+      created_by_user_id: 101,
+      task_id: taskId,
+      status: "CREATED",
+    });
+    expect(String((row.rows[0] as any).provider_upload_id)).not.toBe("");
+  });
+
+  it("resumes by listing provider parts and never reissues a completed part", async () => {
+    const row = await database().execute(sql`
+      SELECT upload_session_id, provider_upload_id
+      FROM smart_capture_upload_sessions
+      WHERE tenant_id = ${tenantA} AND created_by_user_id = 101
+      LIMIT 1
+    `);
+    const current = row.rows[0] as any;
+    uploads.set(String(current.provider_upload_id), [
+      {
+        partNumber: 1,
+        eTag: "etag-1",
+        size: SMART_CAPTURE_MULTIPART_PART_SIZE,
+      },
+    ]);
+    const resumed = await service.resume({
+      tenantId: tenantA,
+      userId: 101,
+      uploadSessionId: String(current.upload_session_id),
+    });
+    expect(resumed.uploadedParts.map(part => part.partNumber)).toEqual([1]);
+    expect(resumed.uploadedBytes).toBe(SMART_CAPTURE_MULTIPART_PART_SIZE);
+  });
+
+  it("does not reveal an upload across tenant or actor boundaries", async () => {
+    const row = await database().execute(sql`
+      SELECT upload_session_id
+      FROM smart_capture_upload_sessions
+      WHERE tenant_id = ${tenantA} AND created_by_user_id = 101
+      LIMIT 1
+    `);
+    const uploadSessionId = String((row.rows[0] as any).upload_session_id);
+    await expect(
+      service.resume({ tenantId: tenantB, userId: 101, uploadSessionId }),
+    ).rejects.toThrow("SMART_CAPTURE_UPLOAD_SESSION_NOT_FOUND");
+    await expect(
+      service.resume({ tenantId: tenantA, userId: 102, uploadSessionId }),
+    ).rejects.toThrow("SMART_CAPTURE_UPLOAD_SESSION_NOT_FOUND");
+  });
+
+  it("allows only one concurrent finalizer", async () => {
+    const row = await database().execute(sql`
+      SELECT upload_session_id, provider_upload_id
+      FROM smart_capture_upload_sessions
+      WHERE tenant_id = ${tenantA} AND created_by_user_id = 101
+      LIMIT 1
+    `);
+    const current = row.rows[0] as any;
+    uploads.set(String(current.provider_upload_id), [
+      {
+        partNumber: 1,
+        eTag: "etag-1",
+        size: SMART_CAPTURE_MULTIPART_PART_SIZE,
+      },
+      { partNumber: 2, eTag: "etag-2", size: 7 },
+    ]);
+    const results = await Promise.allSettled([
+      service.complete({
+        tenantId: tenantA,
+        userId: 101,
+        uploadSessionId: String(current.upload_session_id),
+      }),
+      service.complete({
+        tenantId: tenantA,
+        userId: 101,
+        uploadSessionId: String(current.upload_session_id),
+      }),
+    ]);
+    expect(results.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
+  });
+
+  it("expires stale sessions, aborts provider state and clears pending task data", async () => {
+    const opened = await service.begin({
+      tenantId: tenantA,
+      userId: 103,
+      captureSessionId,
+      zoneId,
+      taskId,
+      contentType: "image/jpeg",
+      contentLength: 1024,
+    });
+    await database().execute(sql`
+      UPDATE smart_capture_upload_sessions
+      SET expires_at = now() - interval '1 minute'
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    await expect(
+      service.resume({
+        tenantId: tenantA,
+        userId: 103,
+        uploadSessionId: opened.uploadSessionId,
+      }),
+    ).rejects.toThrow("SMART_CAPTURE_UPLOAD_SESSION_EXPIRED");
+    const status = await database().execute(sql`
+      SELECT status
+      FROM smart_capture_upload_sessions
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    expect((status.rows[0] as any).status).toBe("EXPIRED");
+    expect(aborted).toContainEqual(expect.any(String));
+  });
+});

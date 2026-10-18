@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261018-T06",
-  "idempotency_key": "hrb-24-task-20261018-t06-postgresql-isolation-receipt",
-  "generated_at": "2026-10-18T03:14:00.000Z",
+  "task_id": "HRB-24-TASK-20261018-T11",
+  "idempotency_key": "hrb-24-task-20261018-t11-postgresql-measurement-receipt",
+  "generated_at": "2026-10-18T09:13:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 35,
-  "selected_task": 10,
-  "selected_local_hour": 5,
-  "objective": "Add durable tenant-bound multipart image resumability to the mounted spatial Smart Capture path while keeping baseline/video/live acceptance explicit.",
-  "start_head": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
+  "round": 36,
+  "selected_task": 11,
+  "selected_local_hour": 11,
+  "objective": "Make calibrated Smart Capture measurement persistence, exact reopen, tolerance enforcement and tenant isolation executable against disposable PostgreSQL with an exact-SHA receipt.",
+  "start_head": "b9f7711465080c9e01896a61950d331e8c213dfa",
   "live_observation": {
-    "checked_at": "2026-10-18T03:11:00.000Z",
+    "checked_at": "2026-10-18T09:08:07.000Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -24,7 +24,7 @@
     "release_identity": "degraded",
     "database": "ok",
     "health_ok": true,
-    "source": "Fresh read-only public browser"
+    "source": "Fresh read-only HTTPS curl"
   },
   "github_inventory": {
     "permissions": [
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+    "pr_76_head_at_gate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -138,13 +138,16 @@
     "task_6_exact_head_runs": 0,
     "task_10_multipart_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
     "task_10_multipart_exact_head_runs": 0,
-    "task_10_multipart_reviews": 0
+    "task_10_multipart_reviews": 0,
+    "task_11_postgresql_candidate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+    "task_11_postgresql_exact_head_runs": 0,
+    "task_11_postgresql_reviews": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "a1e13426a79a39451686536ca641a0230fe4def0",
+    "acquisition_commit": "b9f7711465080c9e01896a61950d331e8c213dfa",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T0203+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T1159+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -189,16 +192,15 @@
       23,
       24
     ],
-    "next_task": 11,
-    "next_task_title": "Calibrated measurement provenance",
-    "next_expected_local_hour": 18,
+    "next_task": 12,
+    "next_task_title": "Tenant-scoped local site map acceptance",
+    "next_expected_local_hour": 19,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      11,
       12,
       13,
       14,
@@ -214,13 +216,14 @@
       24,
       6,
       9,
-      10
+      10,
+      11
     ],
-    "pending_reason": "All 24 packages are processed. Task 10 now has mounted spatial multipart resume but baseline/video/database/storage/device/review acceptance is at the tail; execution resumes at task 11.",
+    "pending_reason": "All 24 packages are processed. Task 11 now has an executable exact-SHA PostgreSQL receipt contract but database, physical-device, review and deployment acceptance remain at the tail; execution resumes at task 12.",
     "current_candidate": {
-      "task": 10,
-      "sha": "3a196340f8de40f7d08cab80411990d8d63a3455",
-      "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 11,
+      "sha": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -372,6 +375,12 @@
         "scheduled_task": 21,
         "executed_task": 9,
         "reason": "Resumed durable next_task=9 instead of replaying already-processed task 21."
+      },
+      {
+        "round": 36,
+        "scheduled_task": 4,
+        "executed_task": 11,
+        "reason": "Resumed durable next_task=11 instead of replaying already-processed scheduler task 4."
       }
     ],
     "known_p0": 1,
@@ -394,6 +403,12 @@
         "status": "BLOCKED_BASELINE_VIDEO_POSTGRESQL_MINIO_DEVICE_CI_AND_REVIEW",
         "reason": "Inventory, implementation and verification paths were exhausted safely: mounted spatial multipart code and focused tests pass, but no authorized PostgreSQL/MinIO/device execution, exact-head Actions run or reviewer is available.",
         "resume_condition": "Successful exact-head PostgreSQL and live MinIO interruption/resume/download receipts, physical mobile acceptance and independent PR review."
+      },
+      {
+        "task": 11,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Source inventory, mounted-router integration and immutable-risk review were completed; local PostgreSQL, physical AR/LiDAR, exact-head Actions and independent review were unavailable.",
+        "resume_condition": "Successful exact-head measurement receipt artifact, independent PR review, one authorized physical reference comparison and task-24 release gates."
       }
     ]
   },
@@ -487,9 +502,10 @@
       "task_number": 11,
       "local_hour": 18,
       "title": "المقاسات والمساحة",
-      "state": "PASS_CODE_REFERENCE_ERROR_PERSISTENCE_LIVE_DEVICE_BLOCKED",
-      "resume_from": "1b35e430eb920cfadc634f487aca7e2ba0c7bfad",
-      "evidence": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_CALIBRATION_20261016.json"
+      "state": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+      "evidence": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json",
+      "finding": "A mounted-router two-tenant PostgreSQL suite and exact-SHA receipt now cover calibrated save/reopen, >5% rejection, missing reference and cross-tenant read/write. Execution evidence remains blocked."
     },
     {
       "task_number": 12,
@@ -790,7 +806,8 @@
         20,
         21,
         23,
-        24
+        24,
+        11
       ],
       "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
     },
@@ -1169,11 +1186,23 @@
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0,
       "risk_recommendation": "hold_for_evidence"
+    },
+    "task_11_postgresql_measurement_receipt": {
+      "head": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+      "validator": "5/5 PASS",
+      "typescript_syntax": "PASS",
+      "javascript_syntax": "PASS",
+      "workflow_anchors": "6/6 PASS",
+      "postgresql_execution": "BLOCKED_NO_AUTHORIZED_LOCAL_DATABASE_AND_NO_ACTIONS_RUN",
+      "physical_reference": "BLOCKED",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0,
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 11; task 10 is at the end of the acceptance queue pending PostgreSQL, live MinIO, physical mobile, exact-head CI and independent review.",
-  "current_head": "c776f1f6e4be167bdb660cd27069e59f1c498354",
+  "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 12; task 11 is at the end of the acceptance queue pending exact-head PostgreSQL, physical AR/LiDAR reference, independent review and guarded deployment.",
+  "current_head": "1bc93e58cd88ccf4979617ec935b2042701da90f",
   "round_history": [
     {
       "round": 2,
@@ -1579,6 +1608,23 @@
       ],
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 11; return task 10 after blocked acceptance evidence."
+    },
+    {
+      "round": 36,
+      "task": 11,
+      "scheduled_task": 4,
+      "started_from": "b9f7711465080c9e01896a61950d331e8c213dfa",
+      "code_candidate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+      "evidence_commit": "db3ae76a3d5efc9b1bbe34961df3516a009cac7c",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json",
+      "attempts": [
+        "Identified the source-only database proof gap.",
+        "Added the mounted-router two-tenant PostgreSQL suite and SHA-bound receipt/CI artifact.",
+        "Risk review found and fixed parameterized multi-statement fixture SQL; all local checks were rerun."
+      ],
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 12; return task 11 after blocked evidence."
     }
   ],
   "content_workstream": {
@@ -1701,7 +1747,13 @@
       "result": "BLOCKED",
       "value": "Instagram/TikTok/Snapchat callback/identity/scopes/refresh unavailable; Telegram live token untested."
     },
-    "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json"
+    "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
+    {
+      "test": "Task 11 exact-SHA PostgreSQL measurement receipt contract",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical reference, exact-head CI and independent review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json"
+    }
   ],
   "executionRounds": [
     {
@@ -2630,6 +2682,57 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T03:14:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T11",
+      "round": 36,
+      "scheduled_task": 4,
+      "displacement_reason": "Resumed durable next_task=11 instead of replaying already-processed scheduler task 4.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "b9f7711465080c9e01896a61950d331e8c213dfa",
+      "reason": "Task 11 formulas and source contracts existed, but calibrated persistence/reopen and Tenant A/B isolation lacked an executable database receipt.",
+      "hypothesis": "A synthetic two-tenant mounted-router PostgreSQL test and exact-SHA receipt can close the proof gap without customer data.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect mounted router, prior evidence and CI patterns.",
+          "result": "Confirmed source-only proof."
+        },
+        {
+          "layer": "implementation",
+          "action": "Add PostgreSQL suite, receipt validator and Canonical CI artifact.",
+          "result": "Branch-only contract committed; validator 5/5 and syntax PASS."
+        },
+        {
+          "layer": "risk_and_repair",
+          "action": "Assess immutable patch and challenge database protocol boundary.",
+          "result": "Found and fixed parameterized multi-statement fixture SQL; rerun passed."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "server/smart-capture-measurement.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-measurement-receipt.mjs",
+          "scripts/verify-smart-capture-measurement-receipt.test.mjs"
+        ],
+        "summary": "Exact-SHA synthetic PostgreSQL measurement save/reopen/tolerance/isolation receipt."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+        "focused_tests": "5 validator tests + TypeScript/JavaScript syntax passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 12 and return after DB/device/CI/review receipts.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T09:13:00.000Z"
     }
   ]
 }

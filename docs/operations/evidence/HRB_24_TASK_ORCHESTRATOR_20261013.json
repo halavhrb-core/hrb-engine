@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261018-T11",
-  "idempotency_key": "hrb-24-task-20261018-t11-postgresql-measurement-receipt",
-  "generated_at": "2026-10-18T09:13:00.000Z",
+  "task_id": "HRB-24-TASK-20261018-T12",
+  "idempotency_key": "hrb-24-task-20261018-t12-postgresql-site-map-receipt",
+  "generated_at": "2026-10-18T10:06:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 36,
-  "selected_task": 11,
-  "selected_local_hour": 11,
-  "objective": "Make calibrated Smart Capture measurement persistence, exact reopen, tolerance enforcement and tenant isolation executable against disposable PostgreSQL with an exact-SHA receipt.",
-  "start_head": "b9f7711465080c9e01896a61950d331e8c213dfa",
+  "round": 37,
+  "selected_task": 12,
+  "selected_local_hour": 12,
+  "objective": "Execute the mounted tenant-scoped local site-map projection against disposable PostgreSQL and retain an exact-SHA receipt without Google Maps.",
+  "start_head": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
   "live_observation": {
-    "checked_at": "2026-10-18T09:08:07.000Z",
+    "checked_at": "2026-10-18T10:00:30.000Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+    "pr_76_head_at_gate": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -141,13 +141,16 @@
     "task_10_multipart_reviews": 0,
     "task_11_postgresql_candidate": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
     "task_11_postgresql_exact_head_runs": 0,
-    "task_11_postgresql_reviews": 0
+    "task_11_postgresql_reviews": 0,
+    "task_12_postgresql_candidate": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+    "task_12_postgresql_exact_head_runs": 0,
+    "task_12_postgresql_reviews": 0
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "b9f7711465080c9e01896a61950d331e8c213dfa",
+    "acquisition_commit": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T1159+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T1258+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -192,16 +195,15 @@
       23,
       24
     ],
-    "next_task": 12,
-    "next_task_title": "Tenant-scoped local site map acceptance",
-    "next_expected_local_hour": 19,
+    "next_task": 13,
+    "next_task_title": "Tenant/site/zone device inventory acceptance",
+    "next_expected_local_hour": 20,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      12,
       13,
       14,
       15,
@@ -217,13 +219,14 @@
       6,
       9,
       10,
-      11
+      11,
+      12
     ],
-    "pending_reason": "All 24 packages are processed. Task 11 now has an executable exact-SHA PostgreSQL receipt contract but database, physical-device, review and deployment acceptance remain at the tail; execution resumes at task 12.",
+    "pending_reason": "All 24 packages are processed. Task 12 now has an executable exact-SHA PostgreSQL site-map receipt contract but database, mobile/site, review and deployment acceptance remain at the tail; execution resumes at task 13.",
     "current_candidate": {
-      "task": 11,
-      "sha": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
-      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 12,
+      "sha": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -381,6 +384,12 @@
         "scheduled_task": 4,
         "executed_task": 11,
         "reason": "Resumed durable next_task=11 instead of replaying already-processed scheduler task 4."
+      },
+      {
+        "round": 37,
+        "scheduled_task": 5,
+        "executed_task": 12,
+        "reason": "Resumed durable next_task=12 instead of replaying already-processed identity task 5."
       }
     ],
     "known_p0": 1,
@@ -409,6 +418,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Source inventory, mounted-router integration and immutable-risk review were completed; local PostgreSQL, physical AR/LiDAR, exact-head Actions and independent review were unavailable.",
         "resume_condition": "Successful exact-head measurement receipt artifact, independent PR review, one authorized physical reference comparison and task-24 release gates."
+      },
+      {
+        "task": 12,
+        "status": "BLOCKED_POSTGRESQL_MOBILE_PHYSICAL_SITE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Mounted-query inspection, positive two-tenant integration and immutable-risk review were completed; local PostgreSQL, physical site/mobile, exact-head Actions and independent review were unavailable.",
+        "resume_condition": "Successful exact-head tenant-site-map receipt artifact, independent PR review, one authorized physical-site/mobile comparison and task-24 release gates."
       }
     ]
   },
@@ -511,10 +526,10 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "PASS_CODE_TENANT_SCOPED_LOCAL_MAP_LIVE_DATA_AND_DEVICE_ACCEPTANCE_BLOCKED",
-      "resume_from": "291875fae45f76ed83c91c72748c8bba81aa4618",
-      "finding": "The mounted locations page now projects latest branch-linked spatial evidence and real registered devices, while keeping measurement and visibility provenance explicit.",
-      "evidence": "docs/operations/evidence/HRB_TASK12_LOCAL_SITE_MAP_20261016.json"
+      "state": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+      "finding": "The mounted PostgreSQL projection now has a positive two-tenant exact-SHA contract covering latest-session selection, stale-session exclusion, reopen, access/blind-spot/device evidence and B-only isolation. DB/mobile/review remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json"
     },
     {
       "task_number": 13,
@@ -807,7 +822,8 @@
         21,
         23,
         24,
-        11
+        11,
+        12
       ],
       "alternative_tried": "Task 18 code and evidence are committed; the implementing automation did not self-approve."
     },
@@ -1198,11 +1214,24 @@
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0,
       "risk_recommendation": "hold_for_evidence"
+    },
+    "task_12_postgresql_site_map_receipt": {
+      "head": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+      "validator": "5/5 PASS",
+      "typescript_syntax": "PASS",
+      "javascript_syntax": "PASS",
+      "workflow_anchors": "6/6 PASS",
+      "postgresql_execution": "BLOCKED_NO_AUTHORIZED_LOCAL_DATABASE_AND_NO_ACTIONS_RUN",
+      "mobile_physical_site": "BLOCKED",
+      "google_maps_used": false,
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0,
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 12; task 11 is at the end of the acceptance queue pending exact-head PostgreSQL, physical AR/LiDAR reference, independent review and guarded deployment.",
-  "current_head": "1bc93e58cd88ccf4979617ec935b2042701da90f",
+  "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 13; task 12 is at the end of the acceptance queue pending exact-head PostgreSQL, physical-site/mobile evidence, independent review and guarded deployment.",
+  "current_head": "6396579980001e00fbeccb60ec29cba435a3db8d",
   "round_history": [
     {
       "round": 2,
@@ -1625,6 +1654,23 @@
       ],
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 12; return task 11 after blocked evidence."
+    },
+    {
+      "round": 37,
+      "task": 12,
+      "scheduled_task": 5,
+      "started_from": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
+      "code_candidate": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+      "evidence_commit": "3e6a6fc2c37ba93fd257bd8756ee95ee7c213c31",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json",
+      "attempts": [
+        "Proved prior acceptance stopped at the pure model.",
+        "Added mounted-query PostgreSQL test and SHA-bound receipt/CI artifact.",
+        "Risk review replaced empty Tenant B assertion with positive B-only projection and reran checks."
+      ],
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 13; return task 12 after blocked evidence."
     }
   ],
   "content_workstream": {
@@ -1753,6 +1799,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical reference, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json"
+    },
+    {
+      "test": "Task 12 exact-SHA PostgreSQL tenant site-map receipt contract",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical site/mobile, exact-head CI and independent review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json"
     }
   ],
   "executionRounds": [
@@ -2733,6 +2785,57 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T09:13:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T12",
+      "round": 37,
+      "scheduled_task": 5,
+      "displacement_reason": "Resumed durable next_task=12 instead of replaying already-processed identity task 5.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
+      "reason": "Task 12 pure-model tests did not execute latest-session, reopen and Tenant A/B projection through PostgreSQL.",
+      "hypothesis": "A positive two-tenant mounted-query test and exact-SHA receipt can close the proof gap without customer data or Google Maps.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect siteMap query, prior evidence and existing DB tests.",
+          "result": "Confirmed pure-model-only acceptance."
+        },
+        {
+          "layer": "implementation",
+          "action": "Add PostgreSQL suite, receipt validator and Canonical CI artifact.",
+          "result": "Branch-only contract committed; validator 5/5 and syntax PASS."
+        },
+        {
+          "layer": "risk_and_repair",
+          "action": "Challenge empty Tenant B isolation assertion.",
+          "result": "Added real B site/session/zone and B-only projection; checks reran successfully."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "server/site-map.postgres.integration.test.ts",
+          "scripts/verify-site-map-receipt.mjs",
+          "scripts/verify-site-map-receipt.test.mjs"
+        ],
+        "summary": "Exact-SHA synthetic PostgreSQL local site-map latest-session/reopen/isolation receipt."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+        "focused_tests": "5 validator tests + TypeScript/JavaScript syntax passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 13 and return after DB/mobile-site/CI/review receipts.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T10:06:00.000Z"
     }
   ]
 }

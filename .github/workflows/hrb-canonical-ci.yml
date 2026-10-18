@@ -47,6 +47,7 @@ jobs:
           node --test scripts/verify-site-map-receipt.test.mjs
           node --test scripts/verify-device-inventory-receipt.test.mjs
           node --test scripts/verify-site-recording-archive-receipt.test.mjs
+          node --test scripts/verify-sensor-inbox-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
@@ -267,6 +268,25 @@ jobs:
         with:
           name: site-recording-archive-receipt-${{ github.run_number }}
           path: artifacts/site-recording-archive-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant/device sensor-event inbox PostgreSQL gate
+        run: |
+          set -euo pipefail
+          python3 -m pip install -r hrb/bridges/nats/requirements.txt
+          (
+            cd hrb/bridges/nats
+            HRB_SENSOR_INBOX_POSTGRES_TEST=1 python3 -m unittest -v test_sensor_inbox_postgres.py
+          )
+          node scripts/verify-sensor-inbox-receipt.mjs --write artifacts/sensor-inbox-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-sensor-inbox-receipt.mjs artifacts/sensor-inbox-receipt.json
+      - name: Upload exact-SHA sensor-event inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sensor-inbox-receipt-${{ github.run_number }}
+          path: artifacts/sensor-inbox-receipt.json
           if-no-files-found: error
           retention-days: 90
       - name: Unit and integration tests

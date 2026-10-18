@@ -2,7 +2,7 @@
 import os, asyncio, signal, orjson, time
 import nats
 from nats.js.api import StreamConfig, RetentionPolicy
-from sensor_inbox import SensorEventInbox
+from sensor_inbox import SensorEventInbox, publish_admitted_event
 from sensor_events import (
     DLQ_SUBJECT,
     INGRESS_SUBJECT,
@@ -54,15 +54,10 @@ async def main():
                 expected_tenant_id=tenant_id,
                 expected_device_id=device_id,
             )
-            admission = await inbox.admit(event)
-            if admission.state != "PUBLISHED":
-                await inbox.mark_publish_attempt(event)
-                await js.publish(
-                    OUTPUT_SUBJECT,
-                    orjson.dumps(event),
-                    headers={"Nats-Msg-Id": event["event_id"]},
-                )
-                await inbox.mark_published(event)
+            async def publish(subject, normalized, headers):
+                return await js.publish(subject, orjson.dumps(normalized), headers=headers)
+
+            await publish_admitted_event(inbox, event, publish)
             await msg.ack()
         except SensorEventError as exc:
             # Never mirror the raw device payload into the DLQ.

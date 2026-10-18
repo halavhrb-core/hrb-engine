@@ -26,7 +26,7 @@ const base = {
     blindSpotProjected: "PASS",
     registeredDeviceProjected: "PASS",
     reopenExact: "PASS",
-    crossTenantProjectionEmpty: "PASS",
+    crossTenantProjectionIsolated: "PASS",
   },
   observedAt: "2026-10-18T09:30:00.000Z",
 };
@@ -45,10 +45,10 @@ test("rejects another candidate SHA", () => {
 test("rejects missing latest-session or tenant-isolation proof", () => {
   const receipt = structuredClone(base);
   receipt.gates.latestSessionSelected = "FAIL";
-  receipt.gates.crossTenantProjectionEmpty = undefined;
+  receipt.gates.crossTenantProjectionIsolated = undefined;
   assert.throws(
     () => validateSiteMapReceipt(receipt, sha),
-    /latestSessionSelected.*crossTenantProjectionEmpty|crossTenantProjectionEmpty.*latestSessionSelected/,
+    /latestSessionSelected.*crossTenantProjectionIsolated|crossTenantProjectionIsolated.*latestSessionSelected/,
   );
 });
 

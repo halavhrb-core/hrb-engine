@@ -281,32 +281,23 @@ export const siteRecordingArchiveRouter = router({
       const db = await requireDb();
       const claimed = await db.transaction(async tx => {
         const rows = await tx.execute(sql`
-          SELECT id,storage_key
-          FROM site_live_recordings
-          WHERE tenant_id=${ctx.tenantId}
-            AND status IN ('AVAILABLE','DELETE_FAILED')
-            AND retention_expires_at<=now()
-          ORDER BY retention_expires_at
-          LIMIT ${input.limit}
-          FOR UPDATE SKIP LOCKED
-        `);
-        if (rows.rows.length) {
-          await tx.execute(sql`
-            UPDATE site_live_recordings
-            SET status='DELETING'
+          WITH picked AS (
+            SELECT id
+            FROM site_live_recordings
             WHERE tenant_id=${ctx.tenantId}
-              AND id IN (
-                SELECT id
-                FROM site_live_recordings
-                WHERE tenant_id=${ctx.tenantId}
-                  AND status IN ('AVAILABLE','DELETE_FAILED')
-                  AND retention_expires_at<=now()
-                ORDER BY retention_expires_at
-                LIMIT ${input.limit}
-                FOR UPDATE SKIP LOCKED
-              )
-          `);
-        }
+              AND status IN ('AVAILABLE','DELETE_FAILED')
+              AND retention_expires_at<=now()
+            ORDER BY retention_expires_at
+            LIMIT ${input.limit}
+            FOR UPDATE SKIP LOCKED
+          )
+          UPDATE site_live_recordings AS recording
+          SET status='DELETING'
+          FROM picked
+          WHERE recording.tenant_id=${ctx.tenantId}
+            AND recording.id=picked.id
+          RETURNING recording.id,recording.storage_key
+        `);
         return rows.rows as Array<{ id: string; storage_key: string }>;
       });
 

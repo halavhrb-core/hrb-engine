@@ -45,6 +45,7 @@ jobs:
           node --test scripts/verify-resumable-multipart.test.mjs
           node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
           node --test scripts/verify-site-map-receipt.test.mjs
+          node --test scripts/verify-device-inventory-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
@@ -233,6 +234,22 @@ jobs:
         with:
           name: tenant-site-map-receipt-${{ github.run_number }}
           path: artifacts/tenant-site-map-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant/site/zone device inventory PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/deviceInventoryModel.test.ts
+          pnpm exec vitest run server/device-inventory.postgres.integration.test.ts
+          node scripts/verify-device-inventory-receipt.mjs --write artifacts/tenant-device-inventory-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-device-inventory-receipt.mjs artifacts/tenant-device-inventory-receipt.json
+      - name: Upload exact-SHA tenant device inventory receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tenant-device-inventory-receipt-${{ github.run_number }}
+          path: artifacts/tenant-device-inventory-receipt.json
           if-no-files-found: error
           retention-days: 90
       - name: Unit and integration tests

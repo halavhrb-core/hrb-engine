@@ -4,11 +4,17 @@
   "owner": "codex-hourly-orchestrator-20261018T2302+03",
   "round": 40,
   "acquired_at": "2026-10-18T20:03:00.000Z",
-  "heartbeat_at": "2026-10-18T20:03:00.000Z",
-  "lease_expires_at": "2026-10-18T21:03:00.000Z",
+  "heartbeat_at": "2026-10-18T20:15:00.000Z",
+  "lease_expires_at": "2026-10-18T20:15:00.000Z",
   "expected_head": "877c23fb340e28dc5c0795254452283df49eb6ef",
-  "status": "ACTIVE",
-  "purpose": "Task 15 acceptance tail: registered-device admission and persistent long-horizon sensor-event inbox deduplication.",
-  "last_action": "Acquired after released task 14 record; no production, physical-device or customer-data operation.",
-  "next_task": 15
+  "status": "RELEASED",
+  "purpose": "Task 15 acceptance tail recorded; lock released for task 16.",
+  "last_action": "Committed registered-device PostgreSQL sensor inbox candidate a2801ea, evidence 60eaf5b, ledger dddc953 and orchestrator 692f3db; no deployment, physical-device or customer-data write.",
+  "next_task": 16,
+  "final_candidate": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+  "evidence_commit": "60eaf5b04857a5a0e3bae003912b52064ebefef7",
+  "ledger_commit": "dddc953d41d4dfe5049acde12457765d4dfa25f0",
+  "orchestrator_commit": "692f3db7cf7301fcd22782b408c3e5f88ca110ff",
+  "record_head": "692f3db7cf7301fcd22782b408c3e5f88ca110ff",
+  "released_at": "2026-10-18T20:15:00.000Z"
 }

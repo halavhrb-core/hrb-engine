@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261018-T13",
   "idempotency_key": "hrb-24-task-20261018-t13-postgresql-device-inventory-receipt",
-  "generated_at": "2026-10-18T15:16:00.000Z",
+  "generated_at": "2026-10-18T19:25:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 38,
-  "selected_task": 13,
-  "selected_local_hour": 18,
-  "objective": "Execute mounted tenant/site/zone device inventory acceptance against disposable PostgreSQL and retain an exact-SHA receipt without physical device contact.",
-  "start_head": "58b77e9c10ca61f4c126e7c49a120ca934b2180b",
+  "round": 39,
+  "selected_task": 14,
+  "selected_local_hour": 22,
+  "objective": "Close the task-14 local-only gap with a tenant-isolated bounded server recording archive lifecycle and exact-SHA PostgreSQL receipt contract.",
+  "start_head": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
   "live_observation": {
     "checked_at": "2026-10-18T15:08:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -151,9 +151,9 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "58b77e9c10ca61f4c126e7c49a120ca934b2180b",
+    "acquisition_commit": "e71cf9105ed1f68b54de73e67f071265d696fd4a",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T1759+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T1901+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -198,16 +198,15 @@
       23,
       24
     ],
-    "next_task": 14,
-    "next_task_title": "Local recording and server archive acceptance",
-    "next_expected_local_hour": 21,
+    "next_task": 15,
+    "next_task_title": "Sensor-event fabric acceptance",
+    "next_expected_local_hour": 22,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      14,
       15,
       16,
       17,
@@ -223,13 +222,14 @@
       10,
       11,
       12,
-      13
+      13,
+      14
     ],
-    "pending_reason": "All 24 packages are processed. Task 13 now has an executable exact-SHA PostgreSQL device-inventory receipt contract but database, physical-device, review and deployment acceptance remain at the tail; execution resumes at task 14.",
+    "pending_reason": "All 24 packages are processed. Task 14 now has a tenant-isolated server archive lifecycle and exact-SHA PostgreSQL receipt contract, but runtime storage, client, scheduler, device, review and deployment evidence remain at the tail; execution resumes at task 15.",
     "current_candidate": {
-      "task": 13,
-      "sha": "a3ed399a1ae86c213633641dd24ec05badd88a49",
-      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 14,
+      "sha": "4540f8685af3303612da977d3c09868f9fae4bcd",
+      "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -399,6 +399,12 @@
         "scheduled_task": 6,
         "executed_task": 13,
         "reason": "Resumed durable next_task=13 instead of replaying already-processed tenant-isolation task 6."
+      },
+      {
+        "round": 39,
+        "scheduled_task": 15,
+        "executed_task": 14,
+        "reason": "Resumed durable next_task=14 instead of replaying already-processed sensor-event package 15."
       }
     ],
     "known_p0": 1,
@@ -439,6 +445,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Mounted-path inspection, positive two-tenant integration, exact-SHA receipt binding and immutable-risk review were completed; local PostgreSQL, physical device, exact-head Actions and independent review were unavailable.",
         "resume_condition": "Successful exact-head tenant-device-inventory receipt artifact, independent PR review, one authorized physical ONVIF/RTSP probe and task-24 release gates."
+      },
+      {
+        "task": 14,
+        "status": "BLOCKED_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Mounted-path inventory, server archive implementation, deterministic verification and immutable-risk review were completed; no PostgreSQL/MinIO runtime, client archive UI, automatic purge schedule, physical device, exact-head Actions run or independent review was available.",
+        "resume_condition": "Successful exact-head PostgreSQL receipt, disposable MinIO upload/finalize/playback/delete/expiry lifecycle, mounted client UI, scheduled purge, physical-device acceptance, independent review and task-24 release gates."
       }
     ]
   },
@@ -559,10 +571,10 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PASS_CODE_LOCAL_RECORDING_BOUNDED_AND_ERROR_RACE_FAIL_CLOSED_SERVER_ARCHIVE_AND_PHYSICAL_ACCEPTANCE_BLOCKED",
-      "resume_from": "3018c68c4068dc5eb615bb116bc9164b949ba651",
-      "finding": "Existing WebRTC remains tenant/user scoped; viewer recording is bounded to 15 minutes, error/stop races fail closed, and the path is explicitly local-only with no HRB server archive, playback or retention enforcement.",
-      "evidence": "docs/operations/evidence/HRB_TASK14_STREAM_RECORDING_20261016.json"
+      "state": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "4540f8685af3303612da977d3c09868f9fae4bcd",
+      "finding": "A tenant/user/link-bound server archive contract now verifies content type and exact size before playback, rejects expired/non-AVAILABLE rows and atomically claims expiry cleanup; PostgreSQL, MinIO, client UI, automatic scheduler, device, review and deployment evidence remain open.",
+      "evidence": "docs/operations/evidence/HRB_TASK14_SERVER_RECORDING_ARCHIVE_20261018.json"
     },
     {
       "task_number": 15,
@@ -1255,11 +1267,30 @@
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0,
       "risk_recommendation": "hold_for_evidence"
+    },
+    "task_14_server_recording_archive_gate": {
+      "candidate_sha": "4540f8685af3303612da977d3c09868f9fae4bcd",
+      "receipt_validator": "5 passed, 0 failed",
+      "source_contract": "10 passed, 0 failed",
+      "typescript_syntax": "2 files PASS",
+      "shell_syntax": "2 files PASS",
+      "workflow_yaml": "PASS",
+      "initial_failure": "Future observedAt fixture rejected; corrected and rerun passed.",
+      "security_repair": "Split select/update expiry claim replaced by one CTE UPDATE RETURNING with FOR UPDATE SKIP LOCKED.",
+      "immutable_patch_sha256": "5644d55e32330a64f126aca07c36b7df4424b7b2b2ca9a482d04a6d34d0497be",
+      "exact_head_ci": "No run observed",
+      "independent_reviews": 0,
+      "postgresql": "BLOCKED",
+      "minio": "BLOCKED",
+      "client_ui": "BLOCKED_NOT_IMPLEMENTED",
+      "scheduled_purge": "BLOCKED_NOT_IMPLEMENTED",
+      "physical_device": "BLOCKED",
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 14; task 13 is at the end of the acceptance queue pending exact-head PostgreSQL, physical-device evidence, independent review and guarded deployment.",
-  "current_head": "7ae80615c3dbef392e60e137c7124fa0bdb218ee",
+  "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 15; task 14 is at the end of the acceptance queue pending PostgreSQL, MinIO, mounted client upload/playback, scheduled purge, physical-device evidence, exact-head CI, independent review and guarded deployment.",
+  "current_head": "7de8deb01d949e90cd474902d7c9f70a7a49122c",
   "round_history": [
     {
       "round": 2,
@@ -1716,6 +1747,23 @@
       ],
       "dependency": "HRI-004/HRI-009/HRI-010, task-14 streaming and task-24 release gates.",
       "next_action": "Proceed to task 14; return task 13 after blocked evidence."
+    },
+    {
+      "round": 39,
+      "task": 14,
+      "scheduled_task": 15,
+      "started_from": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
+      "code_candidate": "4540f8685af3303612da977d3c09868f9fae4bcd",
+      "evidence_commit": "fc1afc631dd92713931f59ea9ecb858be72c1f7b",
+      "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK14_SERVER_RECORDING_ARCHIVE_20261018.json",
+      "attempts": [
+        "Confirmed the mounted recorder remained local-only.",
+        "Implemented tenant-isolated bounded server archive lifecycle and exact-SHA DB receipt contract.",
+        "Repaired receipt time and atomic expiry-claim risks, then reran deterministic checks."
+      ],
+      "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task-10 storage, task-4 scheduler and task-24 release gates.",
+      "next_action": "Proceed to task 15; return task 14 after blocked runtime/UI/device/review evidence."
     }
   ],
   "content_workstream": {
@@ -2938,6 +2986,60 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T15:16:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T14",
+      "round": 39,
+      "scheduled_task": 15,
+      "displacement_reason": "Resumed durable next_task=14 instead of replaying already-processed sensor-event package 15.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
+      "reason": "The mounted 15-minute recorder downloaded locally and had no server archive, verified playback lifecycle or managed retention.",
+      "hypothesis": "The existing tenant S3 boundary can safely support a verified bounded archive without inventing an external DVR connector.",
+      "attempts": [
+        {
+          "layer": "mounted_path_inventory",
+          "action": "Trace MediaRecorder, live-link router and previous evidence.",
+          "result": "Confirmed truthful local-only download and missing server lifecycle."
+        },
+        {
+          "layer": "server_archive_implementation",
+          "action": "Add migration, mounted router, tenant/user/link admission, bounded upload, verified finalize, playback, delete and expiry purge.",
+          "result": "Branch-only contract committed without production, customer or physical-device writes."
+        },
+        {
+          "layer": "verification_and_risk_repair",
+          "action": "Run receipt/source/syntax/YAML checks and immutable patch risk review.",
+          "result": "5/5 + 10/10 and syntax/YAML passed after timestamp fixture and atomic purge-claim repairs."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "drizzle/0075_site_live_recordings.sql",
+          "scripts/assert-latest-canonical-schema.sh",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/verify-site-recording-archive-receipt.mjs",
+          "scripts/verify-site-recording-archive-receipt.test.mjs",
+          "server/routers.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "server/site-recording-archive.postgres.integration.test.ts"
+        ],
+        "summary": "Tenant-isolated bounded server recording archive lifecycle and exact-SHA PostgreSQL receipt contract."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4540f8685af3303612da977d3c09868f9fae4bcd",
+        "focused_tests": "5 validator + 10 source + 2 TypeScript syntax + 2 shell syntax + workflow YAML passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_SERVER_RECORDING_ARCHIVE_20261018.json",
+        "exact_head_ci": "No run observed"
+      },
+      "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task-10 storage, task-4 scheduler and task-24 release gates.",
+      "next_action": "Proceed to task 15 and return after runtime storage, UI, scheduler, physical-device, CI and review receipts.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T19:25:00.000Z"
     }
   ]
 }

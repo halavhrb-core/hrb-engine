@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server as TcpServer } from "node:net";
 import type { Server } from "node:http";
 import pg from "pg";
@@ -121,4 +121,58 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const rows = await pool.query("SELECT count(*)::int AS count FROM users WHERE email=$1", [a.email]);
     expect(rows.rows[0].count).toBe(1);
   });
+  async function requestPrefill(account: Account, identifierType: "QR" | "BARCODE", identifier: string) {
+    const response = await post(
+      "/api/trpc/businessOnboarding.requestBusinessPrefill",
+      superjson.serialize({ identifierType, identifier }),
+      account.cookie,
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    return superjson.deserialize(payload.result.data) as {
+      requestId: string; status: string; reused: boolean; externalLookupPerformed: boolean;
+    };
+  }
+
+  it("coalesces six concurrent prefill retries into one tenant record and one audit event", async () => {
+    const identifier = `${prefix}-same-qr`;
+    const requests = await Promise.all(Array.from({ length: 6 }, () => requestPrefill(a, "QR", identifier)));
+    const ids = new Set(requests.map(item => item.requestId));
+    expect(ids.size).toBe(1);
+    expect(requests.filter(item => !item.reused)).toHaveLength(1);
+    expect(requests.every(item => item.status === "PREFILL_PENDING_CONFIRMATION" && !item.externalLookupPerformed)).toBe(true);
+    const requestId = requests[0].requestId;
+    const identifierHash = createHash("sha256").update(identifier).digest("hex");
+    const records = await pool.query(
+      "SELECT request_id::text AS request_id FROM business_prefill_requests WHERE tenant_id=$1 AND identifier_type=$2 AND identifier_hash=$3",
+      [a.tenantId, "QR", identifierHash],
+    );
+    expect(records.rows.map(row => row.request_id)).toEqual([requestId]);
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='BUSINESS_PREFILL_REQUESTED' AND subject_ref=$2",
+      [a.tenantId, requestId],
+    );
+    expect(audits.rows[0].total).toBe(1);
+  });
+
+  it("keeps prefill requests isolated by tenant and type, and permits retry after rejection", async () => {
+    const identifier = `${prefix}-shared-input`;
+    const tenantA = await requestPrefill(a, "QR", identifier);
+    const tenantB = await requestPrefill(b, "QR", identifier);
+    const barcodeA = await requestPrefill(a, "BARCODE", identifier);
+    expect(new Set([tenantA.requestId, tenantB.requestId, barcodeA.requestId]).size).toBe(3);
+    const repeat = await requestPrefill(a, "QR", identifier);
+    expect(repeat.requestId).toBe(tenantA.requestId);
+    expect(repeat.reused).toBe(true);
+    await pool.query(
+      "UPDATE business_prefill_requests SET status='REJECTED' WHERE request_id=$1 AND tenant_id=$2",
+      [tenantA.requestId, a.tenantId],
+    );
+    const renewed = await requestPrefill(a, "QR", identifier);
+    expect(renewed.reused).toBe(false);
+    expect(renewed.requestId).not.toBe(tenantA.requestId);
+    expect(renewed.requestId).not.toBe(tenantB.requestId);
+    expect(renewed.requestId).not.toBe(barcodeA.requestId);
+  });
+
 });

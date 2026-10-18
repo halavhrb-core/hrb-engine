@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import * as QRCode from "qrcode";
 import {
   Boxes,
   Camera,
@@ -563,6 +564,14 @@ export default function SmartCapturePage() {
     }
   }, [allowedTargetOptions, targetType]);
   const [sessionId, setSessionId] = useState<string | null>(null);
+  const inviteToken = useMemo(
+    () => new URLSearchParams(window.location.search).get("invite"),
+    [],
+  );
+  const inviteRedemptionStarted = useRef(false);
+  const [inviteError, setInviteError] = useState<string | null>(null);
+  const [inviteQrDataUrl, setInviteQrDataUrl] = useState<string | null>(null);
+  const [inviteExpiresAt, setInviteExpiresAt] = useState<string | null>(null);
   useEffect(() => {
     try {
       const requested = new URLSearchParams(window.location.search).get("sessionId");
@@ -583,6 +592,43 @@ export default function SmartCapturePage() {
     onSuccess(data) {
       setSessionId(data.sessionId);
       try { if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId); } catch { /* Session remains usable without local storage. */ }
+    },
+  });
+
+  const redeemInvite = trpc.smartCapture.redeemInvite.useMutation();
+  useEffect(() => {
+    if (!inviteToken || !user || inviteRedemptionStarted.current) return;
+    inviteRedemptionStarted.current = true;
+    setInviteError(null);
+    void redeemInvite.mutateAsync({ token: inviteToken }).then((data) => {
+      setSessionId(data.sessionId);
+      try {
+        if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId);
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("invite");
+        window.history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+      } catch {
+        // The redeemed server session remains valid if browser history/storage is unavailable.
+      }
+    }).catch(() => {
+      setInviteError("رابط QR غير صالح أو منتهي أو سبق استخدامه.");
+    });
+  }, [inviteToken, redeemInvite, sessionKey, user]);
+
+  const issueInvite = trpc.smartCapture.issueInvite.useMutation({
+    async onSuccess(data) {
+      const absoluteUrl = new URL(data.qrPath, window.location.origin).toString();
+      const qr = await QRCode.toDataURL(absoluteUrl, {
+        errorCorrectionLevel: "M",
+        margin: 2,
+        width: 320,
+      });
+      setInviteQrDataUrl(qr);
+      setInviteExpiresAt(String(data.expiresAt));
+      setInviteError(null);
+    },
+    onError() {
+      setInviteError("تعذر إنشاء دعوة QR. يلزم حساب مدير وجلسة تصوير نشطة.");
     },
   });
 
@@ -703,7 +749,8 @@ export default function SmartCapturePage() {
         </div>
         <div className="space-y-5 rounded-2xl border p-5">
           <div role="status" className="rounded-xl border p-4 text-sm">
-            {readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "يمكنك فتح كاميرا الجوال واختيار صورة. الحفظ والتحليل يحتاجان إكمال الخدمات أدناه."}
+            {redeemInvite.isPending ? "جارٍ التحقق من دعوة QR…" : readiness.isLoading ? "جارٍ التحقق من جاهزية التصوير…" : readiness.isError ? "تعذر التحقق من الجاهزية. أعد المحاولة." : readiness.data && readiness.data.capture.startAllowed ? "التصوير جاهز. أدخل اسم الموقع ثم افتح الكاميرا." : "يمكنك فتح كاميرا الجوال واختيار صورة. الحفظ والتحليل يحتاجان إكمال الخدمات أدناه."}
+            {inviteError && <p role="alert" className="mt-2 text-destructive">{inviteError}</p>}
             {readiness.data && !readiness.data.capture.storageConfigured && <p className="mt-2">تخزين الصور الآمن غير مفعّل على الخادم. يلزم إكمال تهيئته قبل بدء الجولة.</p>}
             {readiness.data && !readiness.data.admission.allowed && <a className="mt-2 block underline" href="/activation">مراجعة متطلبات حفظ بيانات المؤسسة</a>}
           </div>
@@ -754,7 +801,7 @@ export default function SmartCapturePage() {
           </button>
           <button type="button" disabled={starting || start.isPending || !user}
             onClick={() => { setStartError(null); libraryPhoto.current?.click(); }} className="w-full rounded-xl border px-4 py-3 font-semibold disabled:opacity-50">اختيار صورة من ذاكرة الجوال</button>
-          <p className="text-sm text-muted-foreground">هذا المسار لتحليل صور الموقع، وليس لقراءة QR أو الباركود. ابدأ بصورة المدخل والواجهة كاملة. اختيار الصورة محلي؛ حفظها وبدء الجولة يحتاجان جاهزية التخزين.</p>
+          <p className="text-sm text-muted-foreground">كاميرا التصوير هنا لا تقرأ QR أو الباركود. دعوة QR تُفتح من كاميرا الهاتف كرابط آمن، ثم تُستهلك مرة واحدة. ابدأ بصورة المدخل والواجهة كاملة.</p>
           <input ref={firstPhoto} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className="hidden"
             onChange={async (event) => {
               const file = event.target.files?.[0];
@@ -859,6 +906,42 @@ export default function SmartCapturePage() {
             }
           />
         </div>
+        {user?.role === "admin" && (
+          <section className="mt-5 space-y-3 border-t pt-4">
+            <div>
+              <h2 className="font-semibold">دعوة QR للجلسة</h2>
+              <p className="text-sm text-muted-foreground">
+                صالحة 15 دقيقة ولمرة واحدة، وتعمل فقط بعد دخول عضو من المؤسسة نفسها.
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={issueInvite.isPending}
+              onClick={() => {
+                setInviteQrDataUrl(null);
+                setInviteError(null);
+                issueInvite.mutate({ sessionId: baseline.data.session.sessionId, expiresInMinutes: 15 });
+              }}
+              className="rounded-xl border px-4 py-2 font-semibold disabled:opacity-50"
+            >
+              {issueInvite.isPending ? "جارٍ إنشاء الدعوة…" : "إنشاء QR لمرة واحدة"}
+            </button>
+            {inviteQrDataUrl && (
+              <div className="space-y-2">
+                <img
+                  src={inviteQrDataUrl}
+                  alt="رمز QR لدعوة جلسة التصوير"
+                  className="h-64 w-64 rounded-xl border bg-white p-2"
+                />
+                <p className="text-xs text-muted-foreground">
+                  تنتهي: {inviteExpiresAt ? new Date(inviteExpiresAt).toLocaleString("ar-SA") : "—"}
+                </p>
+              </div>
+            )}
+            {inviteError && <p role="alert" className="text-sm text-destructive">{inviteError}</p>}
+          </section>
+        )}
+
       </div>
 
       {!discovered && (

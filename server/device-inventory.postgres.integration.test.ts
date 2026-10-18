@@ -280,20 +280,13 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
       FROM information_schema.columns
       WHERE table_schema='public' AND table_name='tenant_devices'
     `);
-    const columns = new Set(schema.rows.map(row => String(row.column_name)));
-    for (const forbidden of [
-      "host",
-      "hostname",
-      "ip",
-      "port",
-      "stream_url",
-      "username",
-      "password",
-      "credential",
-      "credentials",
-      "secret",
-    ]) {
-      expect(columns.has(forbidden)).toBe(false);
-    }
+    const columns = schema.rows.map(row => String(row.column_name));
+    const forbiddenEndpointOrCredentialColumn =
+      /(^|_)(host(name)?|ip(_address)?|port|stream(_url)?|user(name)?|pass(word)?|credentials?|secrets?)(_|$)/;
+    expect(
+      columns.filter(column =>
+        forbiddenEndpointOrCredentialColumn.test(column.toLowerCase()),
+      ),
+    ).toEqual([]);
   });
 });

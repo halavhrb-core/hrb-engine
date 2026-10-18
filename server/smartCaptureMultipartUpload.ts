@@ -18,6 +18,12 @@ export const SMART_CAPTURE_MULTIPART_TTL_HOURS = 24;
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACTIVE_STATUSES = ["CREATED", "UPLOADING"] as const;
+const EXPIRABLE_STATUSES = [
+  "CREATED",
+  "UPLOADING",
+  "FINALIZING",
+  "ABORTING",
+] as const;
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -185,7 +191,7 @@ export function createSmartCaptureMultipartUploadService(
       UPDATE smart_capture_upload_sessions
       SET status = 'EXPIRED', updated_at = now()
       WHERE upload_session_id = ${row.upload_session_id}::uuid
-        AND status IN ('CREATED', 'UPLOADING')
+        AND status IN ('CREATED', 'UPLOADING', 'FINALIZING', 'ABORTING')
       RETURNING provider_upload_id, storage_key
     `);
     const claimed = expired.rows[0] as
@@ -219,7 +225,9 @@ export function createSmartCaptureMultipartUploadService(
     const expiresAt = new Date(found.row.expires_at).getTime();
     if (
       expiresAt <= Date.now() &&
-      ACTIVE_STATUSES.includes(found.row.status as (typeof ACTIVE_STATUSES)[number])
+      EXPIRABLE_STATUSES.includes(
+        found.row.status as (typeof EXPIRABLE_STATUSES)[number],
+      )
     ) {
       return expireRow(found.db, found.row);
     }
@@ -619,7 +627,7 @@ export function createSmartCaptureMultipartUploadService(
         SELECT upload_session_id
         FROM smart_capture_upload_sessions
         WHERE tenant_id = ${input.tenantId}
-          AND status IN ('CREATED', 'UPLOADING')
+          AND status IN ('CREATED', 'UPLOADING', 'FINALIZING', 'ABORTING')
           AND expires_at <= now()
         ORDER BY expires_at ASC
         FOR UPDATE SKIP LOCKED

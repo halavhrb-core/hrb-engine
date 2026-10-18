@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-18 isolated onboarding candidate (NOT ACCEPTED)
+
+Independent onboarding UI/API runtime and build inventory implemented. Build, scoped TypeScript and 17 loopback HTTP checks pass; four PostgreSQL/session tests remain skipped locally. No publication or transfer. See checkpoints/2026-10-18-phase1-isolation-candidate.md.
+
 # Latest checkpoint: 2026-10-17 platform audit and OTP repair candidate
 
 Actual host access recovered. Live production is bd02a9cde with canonicalAligned=false. Real PostgreSQL regressions exposed missing OTP consumption timestamps and concurrent attempt/consumption races; the candidate repairs these and identity-scopes failed-delivery invalidation. Six OTP and two verified-subscriber acceptance tests pass; 1301 final regression tests excluding the unchanged volume case, typecheck/build, 24 static release contracts and dependency audit pass. Baseline volume exercised 25000 synthetic records. Synthetic backup/restore passes. All 34 browser cases pass across three engines and mobile WebKit. Code/evidence published at 3c6323ecb. Both fresh push and direct Canonical CI stop at startup_failure before jobs; production was not changed. Default-branch Python/archived-manifest alerts require separate triage. Email OTP and Apple are unconfigured in public readiness; Google/Microsoft configured does not prove authorization. Local n8n health passes; cloud and live business execution remain unverified. No real-customer write or production change. See checkpoints/2026-10-17-platform-audit.md.

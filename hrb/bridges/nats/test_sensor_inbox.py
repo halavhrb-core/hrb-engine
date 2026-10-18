@@ -1,7 +1,7 @@
 import unittest
 
 from sensor_events import SensorEventError
-from sensor_inbox import existing_admission
+from sensor_inbox import InboxAdmission, existing_admission, publish_admitted_event
 
 
 EVENT = {
@@ -43,6 +43,47 @@ class SensorInboxDecisionTest(unittest.TestCase):
     def test_missing_conflict_row_is_infrastructure_failure(self):
         with self.assertRaisesRegex(RuntimeError, "INBOX_CONFLICT_ROW_MISSING"):
             existing_admission(None, EVENT)
+
+
+class PublishAdmissionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_output_message_id_is_namespaced_away_from_ingress(self):
+        class Inbox:
+            async def admit(self, event):
+                return InboxAdmission("INSERTED", event["event_id"])
+
+            async def mark_publish_attempt(self, event):
+                return None
+
+            async def mark_published(self, event):
+                return None
+
+        calls = []
+
+        async def publish(subject, event, headers):
+            calls.append((subject, event, headers))
+
+        self.assertTrue(await publish_admitted_event(Inbox(), EVENT, publish))
+        self.assertEqual(
+            calls[0][2]["Nats-Msg-Id"],
+            "sensor-output.v1:" + EVENT["event_id"],
+        )
+        self.assertNotEqual(calls[0][2]["Nats-Msg-Id"], EVENT["event_id"])
+
+    async def test_published_event_is_suppressed_without_publish_attempt(self):
+        class Inbox:
+            async def admit(self, event):
+                return InboxAdmission("PUBLISHED", event["event_id"])
+
+            async def mark_publish_attempt(self, event):
+                raise AssertionError("must not retry")
+
+            async def mark_published(self, event):
+                raise AssertionError("must not remark")
+
+        async def publish(*_args):
+            raise AssertionError("must not publish")
+
+        self.assertFalse(await publish_admitted_event(Inbox(), EVENT, publish))
 
 
 if __name__ == "__main__":

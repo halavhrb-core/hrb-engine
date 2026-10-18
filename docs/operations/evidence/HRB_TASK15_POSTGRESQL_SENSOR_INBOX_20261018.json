@@ -1,0 +1,179 @@
+{
+  "task_id": "HRB-24-TASK-20261018-T15",
+  "idempotency_key": "hrb-24-task-20261018-t15-postgresql-sensor-inbox",
+  "round": 40,
+  "scheduled_task": 16,
+  "executed_task": 15,
+  "displacement_reason": "Resumed durable next_task=15 instead of replaying already-processed outage/reconnect package 16.",
+  "objective": "Bind accepted sensor events to an active registered tenant device and persist event identity beyond the JetStream duplicate window before normalized publication.",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "canonical_sha": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+  "start_head": "877c23fb340e28dc5c0795254452283df49eb6ef",
+  "lock_commit": "397752211183e8506b5914dd91c30802988fa949",
+  "candidate_sha": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+  "immutable_patch": {
+    "base": "397752211183e8506b5914dd91c30802988fa949",
+    "head": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+    "status": "ahead",
+    "commits": 14,
+    "changed_files": 14,
+    "artifact_format": "git diff --no-index over provider-fetched base/head blobs",
+    "patch_sha256": "3984b60f5d64cd71bcc6406ca3d724cf6173af594ef78856ff33b86067ba7e76",
+    "patch_bytes": 33120
+  },
+  "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "attempts": [
+    {
+      "layer": "existing event fabric",
+      "hypothesis": "The existing subject binding and Nats-Msg-Id might already provide registered-device admission and long-horizon deduplication.",
+      "action": "Inspected the mounted coordinator, sensor contract, task-13 inventory and task-16 offline spool.",
+      "result": "Subject/payload binding existed, but no tenant_devices lookup or central persistent inbox existed; JetStream dedupe was window-bounded."
+    },
+    {
+      "layer": "persistent admission and dedupe",
+      "hypothesis": "A PostgreSQL inbox keyed by tenant/event can fail closed on unknown devices and suppress successful redelivery after restart.",
+      "action": "Added migration 0076, active tenant/device/site/optional-zone admission, conflict detection, pending retry, published suppression and exact-SHA CI receipt.",
+      "result": "Branch-only implementation committed without production, broker, physical-device or customer-data contact."
+    },
+    {
+      "layer": "isolated verification and risk repair",
+      "hypothesis": "Focused tests and immutable patch review can reveal deterministic identity or packaging failures before runtime.",
+      "action": "Ran 16 Python cases plus five receipt cases, syntax/YAML/source assertions, then reviewed the immutable range.",
+      "result": "Repaired a time-dependent event digest and a Docker import failure by excluding delivery metadata from identity and packaging both runtime modules; reruns passed."
+    }
+  ],
+  "changes": [
+    "Migration 0076 creates a tenant/event primary-key inbox with registered-device/site enforcement and pending/device timeline indexes.",
+    "The bridge persists and admits an event before normalized publication, retries a pending row, and suppresses an already-published duplicate.",
+    "Reusing one event_id for another device or immutable payload fails closed.",
+    "The identity digest excludes received_at and delayed so a legitimate redelivery remains stable.",
+    "The bridge fails startup without a PostgreSQL URL instead of silently bypassing admission.",
+    "The container now packages sensor_events.py and sensor_inbox.py with coordinator.py.",
+    "Canonical CI installs the pinned asyncpg driver, executes the disposable PostgreSQL suite, validates an exact-SHA receipt and uploads a 90-day artifact.",
+    "Safe deployment and latest-schema assertions include migration 0076."
+  ],
+  "tests": {
+    "isolated_python": {
+      "command": "python3 -m unittest discover -s . -p 'test_*.py' -v",
+      "passed": 16,
+      "failed": 0,
+      "skipped_postgresql": 3
+    },
+    "receipt_validator": {
+      "command": "node --test scripts/verify-sensor-inbox-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "syntax": {
+      "python_files": 6,
+      "shell_files": 2,
+      "workflow_yaml": "PASS"
+    },
+    "source_contract": {
+      "passed": 11,
+      "failed": 0
+    },
+    "postgres_execution": {
+      "result": "BLOCKED",
+      "reason": "No local psql, Docker, DATABASE_URL or exact-head Actions run; three PostgreSQL cases skipped fail-closed."
+    },
+    "nats_execution": {
+      "result": "BLOCKED",
+      "reason": "No authorized disposable/live NATS and bridge runtime channel."
+    }
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": {
+      "rating": "high",
+      "evidence": "The patch changes shared event ingress, persistent tenant/device state, a migration and runtime packaging."
+    },
+    "regression_likelihood": {
+      "rating": "moderate",
+      "evidence": "Two source-visible faults were repaired and deterministic checks pass, but PostgreSQL/NATS/runtime behavior is not executed."
+    },
+    "regression_protection": {
+      "rating": "partial",
+      "evidence": "Changed-path unit and receipt tests pass; PostgreSQL cases, container start and exact-head CI remain unexecuted."
+    },
+    "recoverability": {
+      "rating": "managed",
+      "evidence": "The bridge can be stopped or application code reverted, but migration 0076 and inbox rows require coordinated forward-compatible handling."
+    },
+    "confidence": {
+      "rating": "moderate",
+      "evidence": "The immutable 14-file range and callers are bound; provider runtime and operational retention remain unobserved."
+    },
+    "strongest_counterexamples": [
+      {
+        "boundary": "tenant/device admission",
+        "counterexample": "A tenant publishes a valid envelope for another tenant's registered device or wrong site.",
+        "control": "Subject binding plus tenant_devices lookup and DB trigger require the same tenant, UUID, active device, branch and optional zone."
+      },
+      {
+        "boundary": "long-horizon deduplication",
+        "counterexample": "The same event_id is replayed after JetStream's duplicate window or after bridge restart.",
+        "control": "PostgreSQL primary key (tenant_id,event_id) reopens PUBLISHED and suppresses republish; a changed device or payload is rejected."
+      },
+      {
+        "boundary": "delivery retry",
+        "counterexample": "A process fails after inbox insertion but before publish.",
+        "control": "The row remains PENDING; redelivery retries with the same Nats-Msg-Id and only marks published after broker publish returns."
+      },
+      {
+        "boundary": "runtime packaging",
+        "counterexample": "The container starts without imported sensor modules.",
+        "control": "Dockerfile copies coordinator.py, sensor_events.py and sensor_inbox.py; source assertion passes, but a real image build is still required."
+      }
+    ],
+    "auto_merge_exclusions": [
+      "persistent migration",
+      "shared event ingress",
+      "database credential boundary",
+      "container packaging",
+      "no PostgreSQL/NATS execution",
+      "no exact-head CI",
+      "no independent review"
+    ]
+  },
+  "blockers": [
+    "Exact-head GitHub Actions runs: zero.",
+    "Independent PR reviews: zero.",
+    "Disposable PostgreSQL integration: not executed.",
+    "NATS publish/redelivery and container startup: not executed.",
+    "No authorized MQTT/Modbus/ONVIF physical event.",
+    "Operational inbox retention/purge policy is not yet approved or exercised.",
+    "Safe production release gates remain open."
+  ],
+  "acceptance": {
+    "registered_device_source_contract": "PASS",
+    "persistent_inbox_source_contract": "PASS",
+    "redelivery_stable_identity": "PASS",
+    "runtime_packaging_source_contract": "PASS",
+    "exact_sha_receipt_validator": "PASS",
+    "postgresql_runtime": "BLOCKED",
+    "nats_runtime": "BLOCKED",
+    "physical_sensor": "BLOCKED",
+    "exact_head_ci": "NO_RUN_OBSERVED",
+    "independent_reviews": 0,
+    "production": "NOT_DEPLOYED",
+    "customer_data_writes": 0
+  },
+  "evidence_links": [
+    "https://github.com/halavhrb-core/hrb-engine/commit/a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/drizzle/0076_sensor_event_inbox.sql",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/hrb/bridges/nats/sensor_inbox.py",
+    "https://github.com/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/hrb/bridges/nats/test_sensor_inbox_postgres.py",
+    "https://github.com/halavhrb-core/hrb-engine/actions/workflows/hrb-canonical-ci.yml",
+    "https://github.com/halavhrb-core/hrb-engine/pull/76"
+  ],
+  "dependency": "Task 13 device inventory, task 16 offline replay, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+  "next_action": "Proceed to task 16. Return task 15 after exact-head PostgreSQL/NATS/container receipts, approved retention policy, one authorized timestamped physical event and independent review.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "google_maps_used": false,
+  "updated_at": "2026-10-18T20:28:00.000Z"
+}

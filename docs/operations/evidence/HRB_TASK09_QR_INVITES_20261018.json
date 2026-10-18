@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T09",
+  "recorded_at": "2026-10-18T02:02:15.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "start_head": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
+  "code_candidate": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+  "objective": "Add a truthful mounted Smart Capture QR invitation with tenant/session binding, bounded expiry, hashed bearer storage and atomic single-use redemption; keep the image camera distinct from an in-page QR scanner.",
+  "diagnosis": {
+    "previous_state": "The mounted Smart Capture path was site photography only. qrcode/jsqr were installed but no QR runtime, entity binding, expiry or single-use contract existed.",
+    "reused_pattern": "Reviewed business_passports and the existing site-live invite precedent; reused the hashed-token pattern but kept this invitation scoped to Smart Capture rather than conflating unrelated entities.",
+    "selected_contract": "An authenticated tenant administrator issues a 32-byte opaque token for one active tenant session. A signed-in member of the same tenant may redeem it once within 5-60 minutes."
+  },
+  "attempts": [
+    {
+      "layer": "inventory_and_alternatives",
+      "action": "Trace mounted page/router, existing passport token path, migration/deploy gates and prior task-9 evidence.",
+      "result": "No usable Smart Capture QR runtime existed; business passport issued a token but did not bind or atomically consume a capture invite."
+    },
+    {
+      "layer": "database_and_server",
+      "action": "Add migration 0073, SHA-256-only bearer storage, tenant/session FK, admin issuance, revocation and one-statement atomic redemption.",
+      "result": "Code committed; replay, expiry, revocation, cross-tenant access and completed-session redemption fail closed by contract."
+    },
+    {
+      "layer": "mounted_UI_and_verification",
+      "action": "Render QR with qrcode, redeem on /smart-capture, remove token from browser URL after use, wire PostgreSQL CI/deploy/schema gates and run focused tests.",
+      "result": "10/10 source tests and 2/2 TypeScript syntax checks passed. Exact-head Actions and reviews remain zero; live PostgreSQL and physical QR device acceptance were not claimed."
+    }
+  ],
+  "changes": [
+    "drizzle/0073_smart_capture_qr_invites.sql",
+    "server/smartCaptureInviteStore.ts",
+    "server/smart-capture-invite.postgres.integration.test.ts",
+    "server/routers/smartCapture.ts",
+    "client/src/pages/SmartCapturePage.tsx",
+    "scripts/verify-smart-capture-purpose.test.mjs",
+    "scripts/assert-latest-canonical-schema.sh",
+    "scripts/deploy-canonical-safe.sh",
+    ".github/workflows/hrb-canonical-ci.yml"
+  ],
+  "security_contract": {
+    "token_entropy": "32 random bytes encoded base64url",
+    "persisted_secret": "SHA-256 digest only",
+    "issuance": "admitted tenant plus admin role; active non-completed session",
+    "redemption": "admitted tenant; same tenant; one atomic UPDATE winner; unexpired; unrevoked; non-completed session",
+    "browser_hygiene": "invite query parameter removed with history.replaceState after successful redemption",
+    "maps": "DEFERRED_NOT_TOUCHED",
+    "production_customer_writes": 0
+  },
+  "tests": {
+    "focused_source": {
+      "result": "PASS",
+      "passed": 10,
+      "total": 10,
+      "command": "node --test scripts/verify-smart-capture-purpose.test.mjs"
+    },
+    "typescript_syntax": {
+      "result": "PASS",
+      "passed": 2,
+      "total": 2,
+      "command": "node --experimental-strip-types --check server/smartCaptureInviteStore.ts && node --experimental-strip-types --check server/smart-capture-invite.postgres.integration.test.ts"
+    },
+    "postgresql_integration": {
+      "result": "BLOCKED",
+      "planned_cases": 5,
+      "reason": "No authorized local PostgreSQL/DATABASE_URL; Canonical CI has not started jobs."
+    },
+    "exact_head_ci": {
+      "result": "BLOCKED",
+      "head": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "runs": 0
+    },
+    "independent_review": {
+      "result": "BLOCKED",
+      "reviews": 0
+    },
+    "physical_qr_device": {
+      "result": "BLOCKED",
+      "reason": "No authorized physical iPhone/device session; no emulation was substituted."
+    }
+  },
+  "live_observation": {
+    "observed_at": "2026-10-18T02:01:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "ready_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "health_ok": true
+  },
+  "deployment": {
+    "performed": false,
+    "production_accepted": false,
+    "reason": "Exact-head PostgreSQL CI, independent review, release identity, backup/restore and rollback gates remain unresolved."
+  },
+  "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependencies": [
+    "HRI-004 physical QR/device acceptance",
+    "HRI-009 GitHub Actions job startup",
+    "HRI-010 independent PR #76 review",
+    "Task 24 safe release gates"
+  ],
+  "next_action": "Move task 9 to the acceptance tail and proceed to task 10. Return after exact-head PostgreSQL artifact, independent review and one authorized same-tenant physical QR redemption/replay test."
+}

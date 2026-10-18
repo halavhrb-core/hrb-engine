@@ -204,6 +204,35 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     const { siteOperationsRouter } = await import("./routers/siteOperations");
     const reopened = await siteOperationsRouter.createCaller(context(tenantA)).siteMap();
     expect(reopened).toEqual(first);
-    expect(await callerB.siteMap()).toEqual([]);
+
+    const otherSite = await callerB.saveSite({
+      code: "SITE-MAP-B",
+      name: "Synthetic site map B",
+      profile: { type: "branch" },
+    });
+    const captureB = smartCaptureRouter.createCaller(context(tenantB));
+    const sessionB = await captureB.start({
+      siteId: otherSite.id,
+      title: "Tenant B capture",
+      targetType: "branch",
+    });
+    const zoneB = randomUUID();
+    await db.execute(sql`
+      INSERT INTO smart_capture_zones(
+        zone_id,tenant_id,session_id,floor_no,zone_type,name_ar,
+        measurement_confirmed,coverage_percent,audit_status
+      ) VALUES(
+        ${zoneB}::uuid,${tenantB},${sessionB.sessionId}::uuid,0,'OFFICE',
+        'موقع المستأجر ب',false,0,'NOT_RUN'
+      )
+    `);
+    const otherProjection = await callerB.siteMap();
+    expect(otherProjection).toHaveLength(1);
+    expect(otherProjection[0]).toMatchObject({
+      id: otherSite.id,
+      session: { sessionId: sessionB.sessionId },
+      summary: { zoneCount: 1 },
+    });
+    expect(otherProjection.some(candidate => candidate.id === site.id)).toBe(false);
   });
 });

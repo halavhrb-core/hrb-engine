@@ -2,12 +2,12 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261018-T06",
   "idempotency_key": "hrb-24-task-20261018-t06-postgresql-isolation-receipt",
-  "generated_at": "2026-10-17T23:11:00.000Z",
+  "generated_at": "2026-10-18T02:03:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 33,
-  "selected_task": 6,
-  "selected_local_hour": 2,
+  "round": 34,
+  "selected_task": 9,
+  "selected_local_hour": 4,
   "objective": "Make Tenant A/B membership, RBAC, CRUD, aggregate and concurrency isolation executable on disposable PostgreSQL and bind the receipt to the exact candidate SHA.",
   "start_head": "7889a6cb37e9709a7d23c6ee767e97a51fc72404",
   "live_observation": {
@@ -186,16 +186,15 @@
       23,
       24
     ],
-    "next_task": 9,
-    "next_task_title": "QR/Smart Capture",
-    "next_expected_local_hour": 16,
+    "next_task": 10,
+    "next_task_title": "Resumable media upload",
+    "next_expected_local_hour": 17,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      9,
       10,
       11,
       12,
@@ -211,13 +210,14 @@
       22,
       23,
       24,
-      6
+      6,
+      9
     ],
-    "pending_reason": "All 24 packages are processed at least once. Task 6's remaining database/review acceptance is explicitly at the tail after three distinct attempts; execution resumes at task 9.",
+    "pending_reason": "All 24 packages are processed. Task 9 now has a mounted QR contract but its database/device/review acceptance is at the tail; execution resumes at task 10.",
     "current_candidate": {
-      "task": 6,
-      "sha": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
-      "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED"
+      "task": 9,
+      "sha": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -363,6 +363,12 @@
         "scheduled_task": 19,
         "executed_task": 6,
         "reason": "Resumed durable next_task=6 instead of replaying already-processed commerce/accounting task 19."
+      },
+      {
+        "round": 34,
+        "scheduled_task": 21,
+        "executed_task": 9,
+        "reason": "Resumed durable next_task=9 instead of replaying already-processed task 21."
       }
     ],
     "known_p0": 1,
@@ -373,6 +379,12 @@
         "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_AND_REVIEW",
         "reason": "Three distinct paths exhausted: existing-suite inspection, disposable PostgreSQL integration, and exact-SHA CI receipt binding; no Actions run or reviewer is available.",
         "resume_condition": "A successful exact-head tenant-isolation-receipt artifact plus independent PR review."
+      },
+      {
+        "task": 9,
+        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_DEVICE_AND_REVIEW",
+        "reason": "Repository, database/server and mounted-UI paths were implemented and source-tested; no Actions job, reviewer or physical phone session is available.",
+        "resume_condition": "Successful exact-head QR invite PostgreSQL test, independent PR review and one same-tenant physical QR redeem/replay acceptance."
       }
     ]
   },
@@ -448,9 +460,10 @@
       "task_number": 9,
       "local_hour": 16,
       "title": "الرمز والمسح الذكي",
-      "state": "PASS_PURPOSE_AND_TENANT_CONTRACT_QR_RUNTIME_NOT_IMPLEMENTED_DEVICE_ACCEPTANCE_BLOCKED",
-      "resume_from": "25fcade0e67623f7b0d286d58e61f6d417c9b374",
-      "evidence": "docs/operations/evidence/HRB_TASK09_SMART_CAPTURE_PURPOSE_20261015.json"
+      "state": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_INVITES_20261018.json",
+      "finding": "A mounted QR invite now binds one active tenant session, stores only a digest, expires in 5-60 minutes and has one atomic redemption; live DB/device/review acceptance remains open."
     },
     {
       "task_number": 10,
@@ -1124,11 +1137,20 @@
       "postgresql_execution": "BLOCKED_NO_LOCAL_POSTGRESQL_AND_NO_ACTIONS_RUN",
       "exact_head_ci": "NO_RUN_OBSERVED",
       "independent_reviews": 0
+    },
+    "task_9_qr_invite_gate": {
+      "head": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "source": "10/10 PASS",
+      "typescript_syntax": "2/2 PASS",
+      "postgresql_execution": "BLOCKED_NO_LOCAL_POSTGRESQL_AND_NO_ACTIONS_RUN",
+      "physical_device": "BLOCKED",
+      "exact_head_ci": "NO_RUN_OBSERVED",
+      "independent_reviews": 0
     }
   },
-  "status": "PASS_CODE_POSTGRESQL_RECEIPT_CONTRACT_EXACT_HEAD_DB_AND_REVIEW_BLOCKED",
-  "next_action": "Proceed to task 9 acceptance tail; return task 6 after exact-head PostgreSQL Actions artifact and independent review.",
-  "current_head": "aec04de1e7afc7fe47e534f4691d9002565b13c8",
+  "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 10 acceptance tail; task 9 is at the end of the queue pending PostgreSQL CI, review and physical QR acceptance.",
+  "current_head": "bda55cb966c27146a9f9727ed8e33d3e3102df58",
   "round_history": [
     {
       "round": 2,
@@ -1500,6 +1522,23 @@
       ],
       "dependency": "HRI-009/HRI-010.",
       "next_action": "Proceed to task 9; return task 6 after the PostgreSQL artifact and independent review."
+    },
+    {
+      "round": 34,
+      "task": 9,
+      "scheduled_task": 21,
+      "started_from": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
+      "code_candidate": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+      "evidence_commit": "adbd847e3460180c863c0888be29ffee7236e07c",
+      "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_INVITES_20261018.json",
+      "attempts": [
+        "Inspected the current Smart Capture and existing token/invite patterns; no safe QR runtime existed.",
+        "Implemented migration, admin issue/revoke and atomic same-tenant single-use redemption.",
+        "Mounted QR rendering/redemption and ran 10/10 source plus 2/2 syntax checks; DB/device/CI/review remain blocked."
+      ],
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 10; return task 9 after blocked acceptance evidence."
     }
   ],
   "content_workstream": {
@@ -2436,6 +2475,62 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-17T23:11:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T09",
+      "round": 34,
+      "scheduled_task": 21,
+      "displacement_reason": "Resumed durable next_task=9 instead of replaying already-processed agent-orchestration task 21.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
+      "reason": "The mounted page truthfully exposed site photography, but no Smart Capture QR entity, expiry or one-time consumption runtime existed.",
+      "hypothesis": "A tenant/session-bound opaque token with bounded expiry and one atomic redemption can provide a safe QR handoff without anonymous access.",
+      "attempts": [
+        {
+          "layer": "inventory_and_alternatives",
+          "action": "Inspect mounted page/router, business-passport tokens, site invite precedent and deployment gates.",
+          "result": "No reusable Smart Capture redemption contract existed; unrelated passports were not conflated."
+        },
+        {
+          "layer": "database_and_server",
+          "action": "Add migration 0073, digest-only storage, admin issuance/revocation and atomic same-tenant redemption.",
+          "result": "Replay, expiry, revocation, cross-tenant and completed-session cases fail closed by contract."
+        },
+        {
+          "layer": "mounted_UI_and_verification",
+          "action": "Render QR, consume on /smart-capture, remove URL token, wire CI/deploy gates and run focused checks.",
+          "result": "10/10 source and 2/2 syntax passed; zero Actions runs/reviews, so PostgreSQL/device acceptance remains blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "drizzle/0073_smart_capture_qr_invites.sql",
+          "server/smartCaptureInviteStore.ts",
+          "server/smart-capture-invite.postgres.integration.test.ts",
+          "server/routers/smartCapture.ts",
+          "client/src/pages/SmartCapturePage.tsx",
+          "scripts/verify-smart-capture-purpose.test.mjs",
+          "scripts/assert-latest-canonical-schema.sh",
+          "scripts/deploy-canonical-safe.sh",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Mounted, expiring, tenant-bound, atomic single-use Smart Capture QR invitation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+        "focused_tests": "10 source tests and 2 TypeScript syntax checks passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_INVITES_20261018.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 10; return task 9 after PostgreSQL artifact, independent review and physical QR redemption/replay.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T02:03:00.000Z"
     }
   ]
 }

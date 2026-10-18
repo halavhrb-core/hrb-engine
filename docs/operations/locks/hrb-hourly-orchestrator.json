@@ -4,11 +4,17 @@
   "owner": "codex-hourly-orchestrator-20261018T1901+03",
   "round": 39,
   "acquired_at": "2026-10-18T16:03:00.000Z",
-  "heartbeat_at": "2026-10-18T16:03:00.000Z",
-  "lease_expires_at": "2026-10-18T17:03:00.000Z",
+  "heartbeat_at": "2026-10-18T19:28:00.000Z",
+  "lease_expires_at": "2026-10-18T19:28:00.000Z",
   "expected_head": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
-  "status": "ACTIVE",
-  "purpose": "Task 14 acceptance tail: tenant-isolated server recording archive lifecycle, exact-SHA PostgreSQL receipt, fail-closed playback and expiry cleanup.",
-  "last_action": "Acquired after released task 13 record; no production, device or customer-data operation.",
-  "next_task": 14
+  "status": "RELEASED",
+  "purpose": "Task 14 acceptance tail recorded; lock released for task 15.",
+  "last_action": "Committed server archive code candidate 4540f868, evidence fc1afc6, ledger 7de8deb and orchestrator cde1a01; no deployment or customer-data write.",
+  "next_task": 15,
+  "final_candidate": "4540f8685af3303612da977d3c09868f9fae4bcd",
+  "evidence_commit": "fc1afc631dd92713931f59ea9ecb858be72c1f7b",
+  "ledger_commit": "7de8deb01d949e90cd474902d7c9f70a7a49122c",
+  "orchestrator_commit": "cde1a01ae8d19da0ea44f658abc99e74c2a705aa",
+  "record_head": "cde1a01ae8d19da0ea44f658abc99e74c2a705aa",
+  "released_at": "2026-10-18T19:28:00.000Z"
 }

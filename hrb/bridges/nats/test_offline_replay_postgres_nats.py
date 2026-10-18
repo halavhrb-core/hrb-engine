@@ -26,7 +26,7 @@ RECEIPT_FILES = [
 RECEIPT_GATES = [
     "offlineRetryRecorded", "sqliteRestartRecovered", "jetStreamIngressAccepted",
     "registeredDeviceAdmitted", "normalizedOutputPublished", "outputMessageIdNamespaced",
-    "postPublishCrashRecovered", "postgresqlDuplicateSuppressed",
+    "edgePostIngressPublishCrashRecovered", "postgresqlDuplicateSuppressed",
     "secondNormalizedOutputSuppressed", "localSpoolDelivered",
 ]
 
@@ -121,7 +121,10 @@ class OfflineReplayPostgresNatsTest(unittest.IsolatedAsyncioTestCase):
             duplicate_window=1.0,
         ))
         self.outputs = asyncio.Queue()
-        self.output_sub = await self.nc.subscribe(OUTPUT_SUBJECT, cb=lambda msg: self.outputs.put_nowait(msg))
+        async def output_handler(msg):
+            await self.outputs.put(msg)
+
+        self.output_sub = await self.nc.subscribe(OUTPUT_SUBJECT, cb=output_handler)
         self.handler_calls = 0
         self.handler_failures = []
 

@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261018-T12",
+  "idempotency_key": "hrb-24-task-20261018-t12-postgresql-site-map-receipt",
+  "round": 37,
+  "generated_at": "2026-10-18T10:02:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "canonical_base": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "round_start_head": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
+  "code_candidate": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+  "objective": "Execute the mounted tenant-scoped local site-map projection against disposable PostgreSQL, bind the evidence to the exact candidate SHA and keep Google Maps outside the acceptance path.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The remaining task-12 gap is the database adapter rather than the already-tested pure model.",
+      "action": "Inspected the mounted siteOperations.siteMap query, prior task-12 evidence, existing site-operations PostgreSQL suite and Canonical CI.",
+      "result": "The pure model had 4/4 tests, but latest-session selection, stale-session exclusion, reload and tenant isolation were not executed through the mounted query."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A two-tenant synthetic fixture can prove the real projection without physical devices or customer data.",
+      "action": "Added server/site-map.postgres.integration.test.ts, a strict receipt validator with five tests and Canonical CI artifact wiring.",
+      "result": "Validator 5/5 and TypeScript/JavaScript syntax passed; PostgreSQL execution remains pending."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "An empty Tenant B assertion can produce a weak false-positive isolation proof.",
+      "action": "Risk review created a real Tenant B site, capture session and zone, then required B to see exactly its own projection and never Tenant A. Receipt gate renamed to crossTenantProjectionIsolated.",
+      "result": "The source-visible evidence weakness was repaired and all local checks passed again."
+    }
+  ],
+  "change": {
+    "files": [
+      ".github/workflows/hrb-canonical-ci.yml",
+      "server/site-map.postgres.integration.test.ts",
+      "scripts/verify-site-map-receipt.mjs",
+      "scripts/verify-site-map-receipt.test.mjs"
+    ],
+    "semantics": [
+      "Uses two runtime-generated tenants with verified registration, active subscription and approved legal admission.",
+      "Calls the actual mounted siteOperations.siteMap procedure.",
+      "Creates an older and a latest branch-linked capture session and proves only the latest session is projected.",
+      "Preserves measured and not-measured states, verified access evidence, blind spots and registered device inventory.",
+      "A fresh caller reopens exactly the same projection.",
+      "Tenant B has positive data and sees only its own site, session and zone.",
+      "Google Maps is not used and engineering scale is not claimed."
+    ]
+  },
+  "verification": {
+    "local": [
+      {
+        "command": "node --test scripts/verify-site-map-receipt.test.mjs",
+        "result": "PASS",
+        "passed": 5,
+        "failed": 0
+      },
+      {
+        "command": "node --check scripts/verify-site-map-receipt.mjs",
+        "result": "PASS"
+      },
+      {
+        "command": "node --experimental-strip-types --check server/site-map.postgres.integration.test.ts",
+        "result": "PASS"
+      },
+      {
+        "command": "workflow anchor inspection",
+        "result": "PASS",
+        "anchors": 6
+      }
+    ],
+    "postgresql_suite": "NOT_RUN_NO_AUTHORIZED_LOCAL_DATABASE",
+    "exact_head_actions_runs": 0,
+    "independent_reviews": 0
+  },
+  "immutable_patch": {
+    "source_type": "normalized deterministic diff of immutable GitHub base/head contents",
+    "base": "43b4f357cee6d655f384f3dcb2e9dc4f732a3b99",
+    "head": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
+    "commits": 7,
+    "files": 4,
+    "patch_sha256": "421ac99a68309a933d0af35afb0c10af72c0150bf83c3c89ac9b3edd59f67095",
+    "patch_bytes": 19061
+  },
+  "risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact": "moderate",
+    "likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "auto_merge_exclusions": [
+      "The new PostgreSQL fixture has not executed.",
+      "No exact-head workflow run exists.",
+      "No independent review exists.",
+      "No authorized mobile/physical-site comparison exists."
+    ],
+    "boundary_challenges": [
+      {
+        "boundary": "tenant isolation",
+        "counterexample": "Tenant B could receive Tenant A rows or a test could pass because B is broken and empty.",
+        "control": "Tenant-scoped SQL plus a positive Tenant B site/session/zone assertion and explicit absence of Tenant A site."
+      },
+      {
+        "boundary": "latest session",
+        "counterexample": "Zones from an older capture could be mixed into the current schematic.",
+        "control": "Two sessions for one branch, forced timestamp order and explicit older-zone exclusion."
+      },
+      {
+        "boundary": "receipt truth",
+        "counterexample": "A receipt could be written without the database assertions.",
+        "control": "The Canonical CI shell uses set -euo pipefail, runs Vitest before writing, then validates exact SHA and suite digest; exact-head Actions evidence is still required."
+      },
+      {
+        "boundary": "fixture safety",
+        "counterexample": "The suite could contact production rows.",
+        "control": "Exact database name hrb_test, generated tenant IDs, syntheticOnly=true, productionDataTouched=false and cleanup."
+      }
+    ],
+    "status_quo_risk": "Without this gate, task 12 can appear accepted from pure-model tests even if the mounted PostgreSQL query mixes sessions or tenants."
+  },
+  "production_observation": {
+    "checked_at": "2026-10-18T10:00:30.000Z",
+    "version": {
+      "http_status": 200,
+      "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "canonicalHead": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "canonicalAligned": false
+    },
+    "readiness": {
+      "http_status": 503,
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok"
+    },
+    "health": {
+      "http_status": 200,
+      "ok": true
+    },
+    "production_changed": false
+  },
+  "blockers": [
+    "Canonical CI has not executed the PostgreSQL suite at 6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a.",
+    "Independent PR review is absent.",
+    "Authorized mobile and physical-site comparison is absent.",
+    "Release identity remains degraded; no deployment is authorized."
+  ],
+  "result": "Branch-only exact-SHA PostgreSQL acceptance contract created for the local site map; database, device, review and deployment acceptance remain blocked.",
+  "next_action": "Proceed to task 13. Return task 12 at the end of the acceptance queue after exact-head PostgreSQL artifact, independent review and physical-site/mobile evidence.",
+  "production_changed": false,
+  "customer_data_writes": 0,
+  "provider_operations": 0
+}

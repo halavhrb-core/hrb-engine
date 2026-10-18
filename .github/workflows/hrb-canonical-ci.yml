@@ -44,6 +44,7 @@ jobs:
           node --test scripts/verify-smart-capture-purpose.test.mjs
           node --test scripts/verify-resumable-multipart.test.mjs
           node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
+          node --test scripts/verify-site-map-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
@@ -216,6 +217,22 @@ jobs:
         with:
           name: smart-capture-measurement-receipt-${{ github.run_number }}
           path: artifacts/smart-capture-measurement-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Tenant-scoped local site-map PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/siteMapModel.test.ts
+          pnpm exec vitest run server/site-map.postgres.integration.test.ts
+          node scripts/verify-site-map-receipt.mjs --write artifacts/tenant-site-map-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-site-map-receipt.mjs artifacts/tenant-site-map-receipt.json
+      - name: Upload exact-SHA tenant site-map receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tenant-site-map-receipt-${{ github.run_number }}
+          path: artifacts/tenant-site-map-receipt.json
           if-no-files-found: error
           retention-days: 90
       - name: Unit and integration tests

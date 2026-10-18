@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T19:22:00.000Z",
+  "updated_at": "2026-10-18T20:30:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4632,6 +4632,57 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task-10 storage evidence, task-4 scheduler runtime and task-24 release gates.",
       "next_action": "Proceed to task 15; return task 14 after exact-head PostgreSQL, disposable MinIO lifecycle, mounted client flow, scheduled purge, physical-device acceptance and independent review.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T15",
+      "idempotency_key": "hrb-24-task-20261018-t15-postgresql-sensor-inbox",
+      "objective": "Bind sensor ingress to active registered tenant devices and persist event identity beyond the broker duplicate window.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL and NATS through Canonical CI",
+      "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 40,
+      "scheduled_task": 16,
+      "executed_task": 15,
+      "displaced_reason": "Resumed durable next_task=15 instead of replaying already-processed outage/reconnect package 16.",
+      "base_sha": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "start_head": "877c23fb340e28dc5c0795254452283df49eb6ef",
+      "candidate_sha": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+      "evidence_commit": "60eaf5b04857a5a0e3bae003912b52064ebefef7",
+      "updated_at": "2026-10-18T20:30:00.000Z",
+      "hypothesis": "A tenant/event PostgreSQL inbox can enforce registered-device/site admission and durable dedupe before normalized NATS publication.",
+      "attempts": [
+        "Inspected the mounted bridge, task-13 device inventory and task-16 spool; found no registered-device lookup or central persistent dedupe.",
+        "Added migration 0076, inbox admission, conflict detection, pending retry, published suppression and exact-SHA CI receipt.",
+        "Ran focused tests and immutable risk review; repaired a redelivery-unstable digest and missing Docker runtime modules, then reran checks."
+      ],
+      "completed_steps": [
+        "Active tenant/device/site and optional zone are checked before inbox insertion.",
+        "Primary key tenant/event suppresses long-horizon published duplicates and rejects changed device/payload reuse.",
+        "Pending rows retry after process loss; publication is marked only after NATS publish returns.",
+        "Event identity excludes delivery-time fields so redelivery remains stable.",
+        "Container packages coordinator, sensor contract and inbox modules.",
+        "Migration, safe deployment, schema assertions and exact-SHA CI artifact are wired.",
+        "Local Python 16/16, receipt 5/5, source 11/11, syntax and YAML checks passed."
+      ],
+      "blockers": [
+        "No exact-head GitHub Actions run or independent review.",
+        "Disposable PostgreSQL and NATS runtime tests did not execute.",
+        "No container build/start receipt.",
+        "No authorized physical MQTT/Modbus/ONVIF event.",
+        "Inbox retention/purge policy is not approved or exercised.",
+        "Production release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK15_POSTGRESQL_SENSOR_INBOX_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The branch now has registered-device admission and a durable long-horizon sensor-event inbox contract; PostgreSQL, NATS, container, physical-device, review and deployment evidence remain blocked.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Task 13 device inventory, task 16 offline replay, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 16; return task 15 after exact-head PostgreSQL/NATS/container receipts, retention policy, one authorized physical event and independent review.",
       "production_changed": false,
       "real_data_writes": 0
     }

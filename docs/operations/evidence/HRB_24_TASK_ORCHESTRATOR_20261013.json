@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261018-T13",
   "idempotency_key": "hrb-24-task-20261018-t13-postgresql-device-inventory-receipt",
-  "generated_at": "2026-10-18T19:25:00.000Z",
+  "generated_at": "2026-10-18T20:33:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 39,
-  "selected_task": 14,
-  "selected_local_hour": 22,
-  "objective": "Close the task-14 local-only gap with a tenant-isolated bounded server recording archive lifecycle and exact-SHA PostgreSQL receipt contract.",
-  "start_head": "6416f193772bbf4cafbbc8b954bd29c5646b7ead",
+  "round": 40,
+  "selected_task": 15,
+  "selected_local_hour": 23,
+  "objective": "Close task-15 registered-device and long-horizon deduplication gaps with a tenant-bound PostgreSQL sensor-event inbox.",
+  "start_head": "877c23fb340e28dc5c0795254452283df49eb6ef",
   "live_observation": {
     "checked_at": "2026-10-18T15:08:00.000Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -151,9 +151,9 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "e71cf9105ed1f68b54de73e67f071265d696fd4a",
+    "acquisition_commit": "397752211183e8506b5914dd91c30802988fa949",
     "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T1901+03",
+    "lease_owner": "codex-hourly-orchestrator-20261018T2302+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -198,16 +198,15 @@
       23,
       24
     ],
-    "next_task": 15,
-    "next_task_title": "Sensor-event fabric acceptance",
-    "next_expected_local_hour": 22,
+    "next_task": 16,
+    "next_task_title": "Outage, reconnect and replay acceptance",
+    "next_expected_local_hour": 23,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      15,
       16,
       17,
       18,
@@ -223,13 +222,14 @@
       11,
       12,
       13,
-      14
+      14,
+      15
     ],
-    "pending_reason": "All 24 packages are processed. Task 14 now has a tenant-isolated server archive lifecycle and exact-SHA PostgreSQL receipt contract, but runtime storage, client, scheduler, device, review and deployment evidence remain at the tail; execution resumes at task 15.",
+    "pending_reason": "All 24 packages are processed. Task 15 now has registered-device admission and a long-horizon PostgreSQL inbox contract, but runtime broker/database/container/device/review/deployment evidence remains at the tail; execution resumes at task 16.",
     "current_candidate": {
-      "task": 14,
-      "sha": "4540f8685af3303612da977d3c09868f9fae4bcd",
-      "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 15,
+      "sha": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+      "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -405,6 +405,12 @@
         "scheduled_task": 15,
         "executed_task": 14,
         "reason": "Resumed durable next_task=14 instead of replaying already-processed sensor-event package 15."
+      },
+      {
+        "round": 40,
+        "scheduled_task": 16,
+        "executed_task": 15,
+        "reason": "Resumed durable next_task=15 instead of replaying already-processed outage/reconnect package 16."
       }
     ],
     "known_p0": 1,
@@ -451,6 +457,12 @@
         "status": "BLOCKED_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Mounted-path inventory, server archive implementation, deterministic verification and immutable-risk review were completed; no PostgreSQL/MinIO runtime, client archive UI, automatic purge schedule, physical device, exact-head Actions run or independent review was available.",
         "resume_condition": "Successful exact-head PostgreSQL receipt, disposable MinIO upload/finalize/playback/delete/expiry lifecycle, mounted client UI, scheduled purge, physical-device acceptance, independent review and task-24 release gates."
+      },
+      {
+        "task": 15,
+        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Existing-fabric inspection, persistent inbox implementation and immutable-risk review were completed; no PostgreSQL/NATS runtime, container start, approved retention, physical event, exact-head Actions run or independent review was available.",
+        "resume_condition": "Successful exact-head PostgreSQL inbox artifact, disposable NATS redelivery/container receipt, approved retention exercise, one authorized timestamped physical event, independent review and task-24 release gates."
       }
     ]
   },
@@ -580,9 +592,10 @@
       "task_number": 15,
       "local_hour": 22,
       "title": "الحساسات والأحداث",
-      "state": "PASS_CODE_SENSOR_EVENT_CONTRACT_TENANT_DEVICE_SUBJECT_BOUND_PHYSICAL_EVENT_AND_PERSISTENT_INBOX_BLOCKED",
-      "resume_from": "f0a8553125ff13fcaf595b84aecd67cd765070b6",
-      "evidence": "docs/operations/evidence/HRB_TASK15_SENSOR_EVENTS_20261016.json"
+      "state": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+      "evidence": "docs/operations/evidence/HRB_TASK15_POSTGRESQL_SENSOR_INBOX_20261018.json",
+      "finding": "Sensor ingress now persists through an active tenant/device/site-bound PostgreSQL inbox before publication, retries PENDING rows and suppresses PUBLISHED duplicates; PostgreSQL/NATS/container/retention/device/review/deployment evidence remains open."
     },
     {
       "task_number": 16,
@@ -1286,11 +1299,30 @@
       "scheduled_purge": "BLOCKED_NOT_IMPLEMENTED",
       "physical_device": "BLOCKED",
       "risk_recommendation": "hold_for_evidence"
+    },
+    "task_15_postgresql_sensor_inbox": {
+      "candidate_sha": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+      "python": "16 passed, 0 failed; 3 PostgreSQL cases skipped",
+      "receipt_validator": "5 passed, 0 failed",
+      "source_contract": "11 passed, 0 failed",
+      "syntax": "6 Python files, 2 shell files and workflow YAML PASS",
+      "risk_repairs": [
+        "delivery-time fields removed from event identity digest",
+        "Docker image now packages both imported sensor modules"
+      ],
+      "immutable_patch_sha256": "3984b60f5d64cd71bcc6406ca3d724cf6173af594ef78856ff33b86067ba7e76",
+      "exact_head_ci": "No run observed",
+      "independent_reviews": 0,
+      "postgresql": "BLOCKED",
+      "nats": "BLOCKED",
+      "container_start": "BLOCKED",
+      "physical_device": "BLOCKED",
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 15; task 14 is at the end of the acceptance queue pending PostgreSQL, MinIO, mounted client upload/playback, scheduled purge, physical-device evidence, exact-head CI, independent review and guarded deployment.",
-  "current_head": "7de8deb01d949e90cd474902d7c9f70a7a49122c",
+  "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 16; task 15 is at the acceptance tail pending PostgreSQL, NATS, container, retention, physical-device, exact-head CI, review and guarded deployment.",
+  "current_head": "dddc953d41d4dfe5049acde12457765d4dfa25f0",
   "round_history": [
     {
       "round": 2,
@@ -1764,6 +1796,23 @@
       ],
       "dependency": "HRI-001/HRI-004/HRI-009/HRI-010, task-10 storage, task-4 scheduler and task-24 release gates.",
       "next_action": "Proceed to task 15; return task 14 after blocked runtime/UI/device/review evidence."
+    },
+    {
+      "round": 40,
+      "task": 15,
+      "scheduled_task": 16,
+      "started_from": "877c23fb340e28dc5c0795254452283df49eb6ef",
+      "code_candidate": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+      "evidence_commit": "60eaf5b04857a5a0e3bae003912b52064ebefef7",
+      "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK15_POSTGRESQL_SENSOR_INBOX_20261018.json",
+      "attempts": [
+        "Confirmed subject binding lacked registered-device admission and persistent dedupe.",
+        "Added tenant/device/site-bound inbox and exact-SHA DB receipt contract.",
+        "Risk review repaired unstable identity digest and missing Docker runtime modules."
+      ],
+      "dependency": "Task 13 device inventory, task 16 offline replay, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 16; return task 15 after blocked runtime/device/review evidence."
     }
   ],
   "content_workstream": {
@@ -3040,6 +3089,65 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T19:25:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T15",
+      "round": 40,
+      "scheduled_task": 16,
+      "displacement_reason": "Resumed durable next_task=15 instead of replaying already-processed outage/reconnect package 16.",
+      "base_sha": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "pr_head_before": "877c23fb340e28dc5c0795254452283df49eb6ef",
+      "reason": "The existing bridge had subject validation but no active registered-device lookup or central long-horizon inbox.",
+      "hypothesis": "A tenant/event PostgreSQL inbox can persist admission and dedupe before normalized NATS publication.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect bridge, device inventory and offline spool.",
+          "result": "Found window-bounded broker dedupe and no registered-device DB lookup."
+        },
+        {
+          "layer": "implementation",
+          "action": "Add migration 0076, inbox lifecycle, coordinator integration and CI receipt.",
+          "result": "Branch-only contract committed with no production or physical contact."
+        },
+        {
+          "layer": "verification_and_risk_repair",
+          "action": "Run focused checks and review immutable patch.",
+          "result": "16/16 + 5/5 + 11/11 passed; fixed unstable digest and missing Docker imports."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "drizzle/0076_sensor_event_inbox.sql",
+          "hrb/bridges/nats/Dockerfile",
+          "hrb/bridges/nats/coordinator.py",
+          "hrb/bridges/nats/requirements.txt",
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/sensor_inbox.py",
+          "hrb/bridges/nats/test_sensor_events.py",
+          "hrb/bridges/nats/test_sensor_inbox.py",
+          "hrb/bridges/nats/test_sensor_inbox_postgres.py",
+          "scripts/assert-latest-canonical-schema.sh",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/verify-sensor-inbox-receipt.mjs",
+          "scripts/verify-sensor-inbox-receipt.test.mjs"
+        ],
+        "summary": "Registered-device-admitted persistent PostgreSQL sensor-event inbox and exact-SHA receipt contract."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
+        "focused_tests": "16 Python + 5 validator + 11 source assertions plus syntax/YAML passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_POSTGRESQL_SENSOR_INBOX_20261018.json",
+        "exact_head_ci": "No run observed"
+      },
+      "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Task 13 device inventory, task 16 offline replay, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 16 and return after runtime/container/device/CI/review receipts.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-18T20:33:00.000Z"
     }
   ]
 }

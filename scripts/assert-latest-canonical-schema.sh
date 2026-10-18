@@ -152,5 +152,9 @@ assert_eq DEVICE_INVENTORY_EVIDENCE_COLUMNS 6 "select count(*) from information_
 assert_eq DEVICE_INVENTORY_TRUTH_CONSTRAINTS 5 "select count(*) from pg_constraint where conname in ('tenant_devices_capabilities_array_ck','tenant_devices_capability_source_ck','tenant_devices_protocol_status_ck','tenant_devices_protocol_time_ck','tenant_devices_zone_tenant_fk');"
 assert_eq DEVICE_ZONE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='tenant_devices_zone_scope_trg' and tgrelid='public.tenant_devices'::regclass;"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0072\n'
+# 0073: tenant-bound, expiring, single-use Smart Capture QR invitations.
+assert_eq SMART_CAPTURE_INVITE_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='smart_capture_invites';"
+assert_eq SMART_CAPTURE_INVITE_CONSTRAINTS 5 "select count(*) from pg_constraint where conrelid='smart_capture_invites'::regclass and conname in ('smart_capture_invites_tenant_session_fk','smart_capture_invites_expiry_ck','smart_capture_invites_redeemed_actor_ck','smart_capture_invites_revoked_actor_ck','smart_capture_invites_terminal_state_ck');"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0073\n'
 

@@ -4,13 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261018T0556+03",
   "round": 35,
   "acquired_at": "2026-10-18T02:57:00.000Z",
-  "heartbeat_at": "2026-10-18T02:57:00.000Z",
-  "lease_expires_at": "2026-10-18T03:57:00.000Z",
+  "heartbeat_at": "2026-10-18T03:16:00.000Z",
+  "lease_expires_at": "2026-10-18T03:16:00.000Z",
   "expected_head": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "purpose": "Task 10 acceptance tail: implement durable tenant-bound multipart media upload sessions with resume, expiry, abort and CI evidence; no production or customer writes.",
-  "last_action": "Acquired after verifying the prior lease was RELEASED and PR head matched 4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d.",
-  "next_task": 10,
-  "final_candidate": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
-  "record_head": "1165afc2b064166a5d401bdc180ed4d12f177cf9"
+  "last_action": "Task 10 branch implementation and evidence recorded; risk decision hold_for_evidence; no deployment or customer write.",
+  "next_task": 11,
+  "final_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
+  "record_head": "fa5dc195b1d7c66a98f0abc109978f7f7ded176e",
+  "released_at": "2026-10-18T03:16:00.000Z",
+  "evidence_commit": "42d119d1e452a49d020b2f18241886a1efe7db38",
+  "ledger_commit": "c776f1f6e4be167bdb660cd27069e59f1c498354"
 }

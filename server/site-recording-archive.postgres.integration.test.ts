@@ -123,13 +123,14 @@ suite("tenant recording archive PostgreSQL acceptance", () => {
         INSERT INTO site_live_recordings(
           id,tenant_id,link_id,branch_id,recorded_by,storage_key,content_type,
           declared_size_bytes,duration_seconds,retention_days,status,verified_at,
-          retention_expires_at
+          created_at,retention_expires_at
         ) VALUES(
           ${id}::uuid,${tenantId},${link}::uuid,${siteIds.get(tenantId)!},
           ${userIds.get(tenantId)!},
           ${`tenants/${tenantId}/site-recordings/${link}/${id}.webm`},
           'video/webm',4096,12,7,'AVAILABLE',now(),
-          ${expired ? sql`now()-interval '1 minute'` : sql`now()+interval '7 days'`}
+          ${expired ? sql`now()-interval '8 days'` : sql`now()`},
+          ${expired ? sql`now()-interval '1 day'` : sql`now()+interval '7 days'`}
         )
       `);
     };

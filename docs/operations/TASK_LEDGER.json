@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T03:13:00.000Z",
+  "updated_at": "2026-10-18T09:11:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4430,6 +4430,54 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 11; return task 10 after exact-head PostgreSQL/MinIO/mobile evidence and independent review.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T11",
+      "idempotency_key": "hrb-24-task-20261018-t11-postgresql-measurement-receipt",
+      "objective": "Make calibrated Smart Capture measurement save/reopen, tolerance and tenant isolation executable against disposable PostgreSQL with an exact-SHA receipt.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL through Canonical CI",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_MEASUREMENT_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 36,
+      "scheduled_task": 4,
+      "executed_task": 11,
+      "displaced_reason": "Resumed durable next_task=11 instead of replaying already-processed scheduler task 4.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "b9f7711465080c9e01896a61950d331e8c213dfa",
+      "candidate_sha": "e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+      "evidence_commit": "db3ae76a3d5efc9b1bbe34961df3516a009cac7c",
+      "updated_at": "2026-10-18T09:11:00.000Z",
+      "hypothesis": "A disposable two-tenant mounted-router PostgreSQL test and exact-SHA receipt can close the source-only save/reopen/isolation proof gap without customer data.",
+      "attempts": [
+        "Inspected the mounted router, prior measurement evidence and CI pattern; identified that arithmetic/source tests did not execute database persistence.",
+        "Added the two-tenant mounted-router PostgreSQL suite, fail-closed exact-SHA receipt validator and Canonical CI artifact wiring.",
+        "Risk review found a parameterized multi-statement PostgreSQL protocol hazard; split fixture writes and reran the validator and syntax checks."
+      ],
+      "completed_steps": [
+        "Calibrated AR save and exact reopen evidence use the actual mounted router.",
+        "Above-5-percent error and missing LiDAR reference fail closed without replacing accepted evidence.",
+        "Cross-tenant read and write are rejected in the synthetic fixture.",
+        "Receipt binds hrb_test, candidate SHA, suite digest, two generated tenants and nine required gates.",
+        "Local validator 5/5 and two syntax checks passed; immutable patch risk assessed hold_for_evidence."
+      ],
+      "blockers": [
+        "No authorized local PostgreSQL; the suite awaits Canonical CI.",
+        "No exact-head GitHub Actions run for e41523b33d6791d10033a850b7c3ba6d40cd66dc.",
+        "No independent PR review.",
+        "No authorized physical AR/LiDAR reference comparison.",
+        "Production release identity remains degraded."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/e41523b33d6791d10033a850b7c3ba6d40cd66dc",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The branch now has an executable exact-SHA PostgreSQL measurement receipt gate; live database, device, review and deployment acceptance remain blocked.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 12; return task 11 after exact-head PostgreSQL artifact, independent review and physical reference evidence.",
       "production_changed": false,
       "real_data_writes": 0
     }

@@ -17,6 +17,10 @@ import {
 } from "../storage";
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import {
+  consumeSmartCaptureInvite,
+  hashSmartCaptureInviteToken,
+} from "../smartCaptureInviteStore";
 
 const TARGET_TYPES = [
   "factory",
@@ -278,6 +282,18 @@ function confidenceFrom(analysis: Record<string, unknown>): number | null {
   return Math.min(1, Math.max(0, raw));
 }
 
+function requireSmartCaptureInviteIssuer(ctx: {
+  user: { id: number; role?: string } | null | undefined;
+}) {
+  if (!ctx.user || ctx.user.role !== "admin") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "SMART_CAPTURE_INVITE_ADMIN_REQUIRED",
+    });
+  }
+  return ctx.user;
+}
+
 export const smartCaptureRouter = router({
   readiness: tenantProcedure.query(async ({ ctx }) => {
     const db = await requireDb();
@@ -401,6 +417,116 @@ export const smartCaptureRouter = router({
       updatedAt: row.updated_at,
     };
   }),
+
+  issueInvite: admittedTenantProcedure
+    .input(
+      z.object({
+        sessionId: z.string().uuid(),
+        expiresInMinutes: z.number().int().min(5).max(60).default(15),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireSmartCaptureInviteIssuer(ctx);
+      const db = await requireDb();
+      const inviteId = crypto.randomUUID();
+      const token = crypto.randomBytes(32).toString("base64url");
+      const tokenHash = hashSmartCaptureInviteToken(token);
+      const inserted = await db.transaction(async tx => {
+        const session = await tx.execute(sql`
+          SELECT session_id
+          FROM smart_capture_sessions
+          WHERE tenant_id = ${ctx.tenantId}
+            AND session_id = ${input.sessionId}::uuid
+            AND status <> 'COMPLETED'
+          FOR SHARE
+        `);
+        if (!session.rows[0]) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "SMART_CAPTURE_INVITE_SESSION_NOT_ACTIVE",
+          });
+        }
+        const result = await tx.execute(sql`
+          INSERT INTO smart_capture_invites (
+            invite_id,
+            tenant_id,
+            session_id,
+            token_hash,
+            expires_at,
+            issued_by_user_id
+          )
+          VALUES (
+            ${inviteId}::uuid,
+            ${ctx.tenantId},
+            ${input.sessionId}::uuid,
+            ${tokenHash},
+            now() + (${input.expiresInMinutes} * interval '1 minute'),
+            ${actor.id}
+          )
+          RETURNING expires_at
+        `);
+        return result.rows[0] as { expires_at: Date | string };
+      });
+      return {
+        inviteId,
+        oneTimeToken: token,
+        qrPath: `/smart-capture?invite=${encodeURIComponent(token)}`,
+        expiresAt: inserted.expires_at,
+        expiresInMinutes: input.expiresInMinutes,
+        singleUse: true as const,
+      };
+    }),
+
+  redeemInvite: admittedTenantProcedure
+    .input(
+      z.object({
+        token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const consumed = await consumeSmartCaptureInvite(await requireDb(), {
+        tenantId: ctx.tenantId,
+        userId: Number(ctx.user.id),
+        token: input.token,
+      });
+      if (!consumed) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_INVITE_INVALID_EXPIRED_OR_USED",
+        });
+      }
+      return {
+        inviteId: consumed.inviteId,
+        sessionId: consumed.sessionId,
+        expiresAt: consumed.expiresAt,
+        redeemedAt: consumed.redeemedAt,
+      };
+    }),
+
+  revokeInvite: admittedTenantProcedure
+    .input(z.object({ inviteId: z.string().uuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireSmartCaptureInviteIssuer(ctx);
+      const db = await requireDb();
+      const changed = await db.execute(sql`
+        UPDATE smart_capture_invites
+        SET revoked_at = now(),
+            revoked_by_user_id = ${actor.id}
+        WHERE tenant_id = ${ctx.tenantId}
+          AND invite_id = ${input.inviteId}::uuid
+          AND redeemed_at IS NULL
+          AND revoked_at IS NULL
+          AND expires_at > now()
+        RETURNING invite_id
+      `);
+      if (!changed.rows[0]) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_INVITE_NOT_ACTIVE",
+        });
+      }
+      return { inviteId: input.inviteId, state: "REVOKED" as const };
+    }),
 
   start: admittedTenantProcedure
     .input(

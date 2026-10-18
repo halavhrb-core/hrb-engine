@@ -4,11 +4,13 @@
   "owner": "codex-hourly-orchestrator-20261018T0256+03",
   "round": 34,
   "acquired_at": "2026-10-17T23:57:00.000Z",
-  "heartbeat_at": "2026-10-18T01:58:00.000Z",
-  "lease_expires_at": "2026-10-18T03:58:00.000Z",
+  "heartbeat_at": "2026-10-18T02:05:00.000Z",
+  "lease_expires_at": "2026-10-18T02:05:00.000Z",
   "expected_head": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 9 acceptance tail: implement a fail-closed QR invite/expiry/single-use contract without Maps or customer data.",
-  "last_action": "Reviewed mounted Smart Capture, existing business-passport token pattern, migration gate and QR product boundary; implementing tenant-bound atomic one-time invitation.",
-  "next_task": 9
+  "last_action": "Task 9 QR invite contract committed and focused-tested; PostgreSQL/device/CI/review acceptance moved to queue tail. No production or customer write.",
+  "next_task": 10,
+  "final_candidate": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
+  "record_head": "1165afc2b064166a5d401bdc180ed4d12f177cf9"
 }

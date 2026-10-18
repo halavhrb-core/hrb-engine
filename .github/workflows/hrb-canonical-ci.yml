@@ -43,6 +43,7 @@ jobs:
           node --test scripts/verify-tenant-isolation-receipt.test.mjs
           node --test scripts/verify-smart-capture-purpose.test.mjs
           node --test scripts/verify-resumable-multipart.test.mjs
+          node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
@@ -201,6 +202,22 @@ jobs:
         run: |
           pnpm exec vitest run client/src/lib/resumableMultipartUpload.test.ts
           pnpm exec vitest run server/smart-capture-multipart.postgres.integration.test.ts
+      - name: Smart Capture calibrated measurement PostgreSQL gate
+        run: |
+          set -euo pipefail
+          pnpm exec vitest run shared/measurementAccuracy.test.ts
+          pnpm exec vitest run server/smart-capture-measurement.postgres.integration.test.ts
+          node scripts/verify-smart-capture-measurement-receipt.mjs --write artifacts/smart-capture-measurement-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-smart-capture-measurement-receipt.mjs artifacts/smart-capture-measurement-receipt.json
+      - name: Upload exact-SHA Smart Capture measurement receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-capture-measurement-receipt-${{ github.run_number }}
+          path: artifacts/smart-capture-measurement-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

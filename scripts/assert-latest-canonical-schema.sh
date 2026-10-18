@@ -166,5 +166,11 @@ assert_eq SITE_RECORDING_ARCHIVE_TABLE 1 "select count(*) from information_schem
 assert_eq SITE_RECORDING_ARCHIVE_CONSTRAINTS 6 "select count(*) from pg_constraint where conrelid='site_live_recordings'::regclass and conname in ('site_live_recordings_link_fk','site_live_recordings_branch_fk','site_live_recordings_tenant_key_ck','site_live_recordings_lifecycle_ck','site_live_recordings_expiry_ck','site_live_recordings_pkey');"
 assert_eq SITE_RECORDING_RETENTION_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='site_live_recordings_retention_idx';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0075\n'
+# 0076: tenant/device-admitted persistent sensor event inbox.
+assert_eq SENSOR_EVENT_INBOX_TABLE 1 "select count(*) from information_schema.tables where table_schema='public' and table_name='sensor_event_inbox';"
+assert_eq SENSOR_EVENT_INBOX_CONSTRAINTS 7 "select count(*) from pg_constraint where conrelid='sensor_event_inbox'::regclass and conname in ('sensor_event_inbox_pkey','sensor_event_inbox_digest_ck','sensor_event_inbox_event_type_ck','sensor_event_inbox_protocol_ck','sensor_event_inbox_quality_ck','sensor_event_inbox_attempts_ck','sensor_event_inbox_published_attempt_ck');"
+assert_eq SENSOR_EVENT_DEVICE_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='sensor_event_device_scope_trg' and tgrelid='public.sensor_event_inbox'::regclass;"
+assert_eq SENSOR_EVENT_PENDING_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='sensor_event_inbox_pending_idx';"
+
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0076\n'
 

@@ -84,6 +84,11 @@ def raw_payload_digest(payload: bytes) -> str:
     return hashlib.sha256(payload).hexdigest()
 
 
+def sensor_output_message_id(event_id: str) -> str:
+    """Namespace normalized output IDs away from ingress IDs in the shared stream."""
+    return f"sensor-output.v1:{_uuid(event_id, 'event_id')}"
+
+
 def sensor_subject_scope(subject: str) -> tuple[str, str]:
     parts = subject.split(".")
     if len(parts) != 5 or parts[:3] != ["hrb_ingress", "sensor", "v1"]:

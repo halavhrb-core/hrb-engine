@@ -90,6 +90,15 @@ class SensorEventContractTest(unittest.TestCase):
         with self.assertRaisesRegex(SensorEventError, "INVALID_INGRESS_SUBJECT"):
             sensor_subject_scope("hrb_ingress.sensor.v1")
 
+    def test_payload_digest_is_stable_across_redelivery_time(self):
+        first = normalize_sensor_event(event(), now=NOW)
+        later = normalize_sensor_event(
+            event(),
+            now=datetime(2026, 10, 16, 10, 4, tzinfo=timezone.utc),
+        )
+        self.assertNotEqual(first["received_at"], later["received_at"])
+        self.assertEqual(first["payload_sha256"], later["payload_sha256"])
+
     def test_dlq_receipt_does_not_echo_raw_payload(self):
         raw = b'{"secret":"must-not-leak"}'
         receipt = validation_receipt(raw, SensorEventError("INVALID_JSON"))
@@ -99,3 +108,4 @@ class SensorEventContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

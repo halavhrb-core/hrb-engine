@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T02:03:00.000Z",
+  "updated_at": "2026-10-18T03:13:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4381,6 +4381,55 @@
       "result": "The QR invitation runtime now exists on the branch with expiry and single-use boundaries; database, device, review and production acceptance remain blocked.",
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 10; return task 9 after exact-head PostgreSQL artifact, independent review and one authorized physical QR redemption/replay test.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T10",
+      "idempotency_key": "hrb-24-task-20261018-t10-multipart-resume",
+      "objective": "Add durable tenant-bound multipart image resumability to the mounted spatial Smart Capture path.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL and S3-compatible storage through Canonical CI",
+      "status": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 35,
+      "scheduled_task": 22,
+      "executed_task": 10,
+      "displaced_reason": "Resumed durable next_task=10 instead of replaying already-processed observability task 22.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "4c4f5c8f8b399c6dc181804a91c4e3d7730f7c0d",
+      "candidate_sha": "3a196340f8de40f7d08cab80411990d8d63a3455",
+      "evidence_commit": "42d119d1e452a49d020b2f18241886a1efe7db38",
+      "updated_at": "2026-10-18T03:13:00.000Z",
+      "hypothesis": "A server-owned S3 multipart session can retain confirmed image parts across interruption without exposing provider upload identifiers.",
+      "attempts": [
+        "Traced both mounted upload paths and proved the existing control was whole-object retry only.",
+        "Added migration 0074, server-owned multipart state, S3 operations, admitted procedures and a mounted spatial resumable client.",
+        "Added source/runtime/PostgreSQL gates, repaired stalled finalizing/aborting cleanup and queried exact-head CI/reviews."
+      ],
+      "completed_steps": [
+        "Provider upload id remains server-side and part URLs expire after 15 minutes.",
+        "Sessions bind tenant, actor, capture session, zone/task, storage key, type, size and part geometry.",
+        "Provider-confirmed parts resume after reload and concurrent completion is one-winner.",
+        "Expired active/finalizing/aborting sessions are claimed with row locking and provider abort is attempted.",
+        "10/10 source, 3/3 client runtime, 3 TypeScript syntax and 2 shell syntax checks passed."
+      ],
+      "blockers": [
+        "No authorized local PostgreSQL; five-case database suite awaits Canonical CI.",
+        "No verified HRB705/MinIO interruption-resume-download receipt.",
+        "No physical mobile acceptance.",
+        "No exact-head Actions run and no independent PR review.",
+        "Baseline Smart Capture remains whole-object retry and video resume is not implemented.",
+        "Production release identity remains degraded."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK10_MULTIPART_RESUME_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/3a196340f8de40f7d08cab80411990d8d63a3455",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The mounted spatial image path now has branch-only multipart resume; remaining acceptance is held for PostgreSQL, live storage, device, exact-head CI and independent review.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 11; return task 10 after exact-head PostgreSQL/MinIO/mobile evidence and independent review.",
       "production_changed": false,
       "real_data_writes": 0
     }

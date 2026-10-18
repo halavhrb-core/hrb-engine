@@ -13,7 +13,7 @@ const FILES = [
 const GATES = [
   "offlineRetryRecorded", "sqliteRestartRecovered", "jetStreamIngressAccepted",
   "registeredDeviceAdmitted", "normalizedOutputPublished", "outputMessageIdNamespaced",
-  "postPublishCrashRecovered", "postgresqlDuplicateSuppressed",
+  "edgePostIngressPublishCrashRecovered", "postgresqlDuplicateSuppressed",
   "secondNormalizedOutputSuppressed", "localSpoolDelivered",
 ];
 const SHA_RE = /^[0-9a-f]{40}$/;
@@ -27,6 +27,7 @@ export function validateOfflineReplayReceipt(receipt, expectedSha = process.env.
   if (expectedSha && receipt?.candidateSha !== expectedSha) errors.push("candidateSha mismatch");
   if (receipt?.database !== "hrb_test") errors.push("database must be hrb_test");
   if (receipt?.broker !== "DISPOSABLE_NATS_JETSTREAM") errors.push("invalid broker");
+  if (JSON.stringify(receipt?.manifestFiles) !== JSON.stringify(FILES)) errors.push("manifestFiles mismatch");
   if (!HASH_RE.test(receipt?.manifestSha256 ?? "")) errors.push("invalid manifestSha256");
   if (receipt?.syntheticOnly !== true) errors.push("syntheticOnly must be true");
   if (receipt?.productionDataTouched !== false) errors.push("productionDataTouched must be false");

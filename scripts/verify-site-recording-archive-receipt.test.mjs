@@ -29,7 +29,7 @@ const base = {
     lifecycleConstraintsEnforced: "PASS",
     freshCallerReopenExact: "PASS",
   },
-  observedAt: "2026-10-18T16:20:00.000Z",
+  observedAt: "2026-10-18T15:30:00.000Z",
 };
 
 test("accepts an exact-SHA synthetic PostgreSQL recording archive receipt", () => {

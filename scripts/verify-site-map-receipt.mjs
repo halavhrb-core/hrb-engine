@@ -14,7 +14,7 @@ const REQUIRED_GATES = [
   "blindSpotProjected",
   "registeredDeviceProjected",
   "reopenExact",
-  "crossTenantProjectionEmpty",
+  "crossTenantProjectionIsolated",
 ];
 const SHA_RE = /^[0-9a-f]{40}$/;
 const HASH_RE = /^[0-9a-f]{64}$/;

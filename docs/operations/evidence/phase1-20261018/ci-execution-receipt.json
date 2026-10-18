@@ -1,0 +1,20 @@
+{
+  "sourceSha": "0afb28447b67669510231768f2625d792d0d3edb",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/78",
+  "recordedAt": "2026-10-18T03:21:40.141Z",
+  "ci": {
+    "run": 39093310539,
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/39093310539",
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "checkRuns": 0,
+    "underlyingCause": "NOT_EXPOSED_BY_API"
+  },
+  "executionChannel": {
+    "remoteCallsLeftPct": 0,
+    "serverFailureProven": false
+  },
+  "accepted": false,
+  "deployed": false,
+  "transferred": false
+}

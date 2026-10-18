@@ -289,6 +289,38 @@ jobs:
           path: artifacts/sensor-inbox-receipt.json
           if-no-files-found: error
           retention-days: 90
+      - name: Disposable NATS and PostgreSQL outage replay gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-offline-replay-receipt.test.mjs
+          docker run -d --rm --name hrb-task16-nats -p 4222:4222 \
+            nats:2.10.24-alpine -js --user hrb --pass hrb_ci
+          cleanup() {
+            docker logs hrb-task16-nats || true
+            docker stop hrb-task16-nats >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          (
+            cd hrb/bridges/nats
+            HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 \
+            HRB_OFFLINE_REPLAY_RECEIPT="$GITHUB_WORKSPACE/artifacts/offline-replay-receipt.json" \
+            NATS_TEST_URL=nats://127.0.0.1:4222 \
+            NATS_TEST_USER=hrb \
+            NATS_TEST_PASSWORD=hrb_ci \
+            python3 -m unittest -v test_offline_replay_postgres_nats.py
+          )
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-offline-replay-receipt.mjs artifacts/offline-replay-receipt.json
+          cleanup
+          trap - EXIT
+      - name: Upload exact-SHA offline replay receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: offline-replay-receipt-${{ github.run_number }}
+          path: artifacts/offline-replay-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

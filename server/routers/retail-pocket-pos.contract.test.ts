@@ -53,6 +53,18 @@ describe("HRB Pocket POS continuity contract", () => {
     expect(visualControl).toContain('z.enum(["MOBILE_CAMERA","KEYBOARD_WEDGE_SCANNER","MANUAL"])');
   });
 
+  it("keeps rapid repeat barcode scans distinct and camera view stable", () => {
+    expect(pos).toContain("const activeScan = scanQueue[0]");
+    expect(pos).toContain("id: ++nextScanId.current");
+    expect(pos).toContain("enqueuePOSScan(current, attempt)");
+    expect(pos).toContain("completePOSScan(current, activeScan.id)");
+    expect(pos).toContain("scanQueue.length > 0");
+    expect(pos).toContain("تجاوز هذا الرمز");
+    expect(scanner).toContain('if (source === "MOBILE_CAMERA")');
+    expect(scanner).toContain('code !== visibleCode');
+    expect(scanner).toContain("suppressRepeatedCameraFrame");
+  });
+
   it("queues only failed sales locally and replays them with the original idempotency reference", () => {
     expect(pos).toContain("emergencySaleQueueKey");
     expect(pos).toContain("enqueueEmergencySale");

@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261018T0256+03",
   "round": 34,
   "acquired_at": "2026-10-17T23:57:00.000Z",
-  "heartbeat_at": "2026-10-17T23:57:00.000Z",
-  "lease_expires_at": "2026-10-18T01:57:00.000Z",
+  "heartbeat_at": "2026-10-18T01:58:00.000Z",
+  "lease_expires_at": "2026-10-18T03:58:00.000Z",
   "expected_head": "f7869eaa079c09d7c3d4f6ac4ea55193b52419a2",
   "status": "ACTIVE",
   "purpose": "Task 9 acceptance tail: implement a fail-closed QR invite/expiry/single-use contract without Maps or customer data.",
-  "last_action": "Acquired after released task 6 lock; no production or customer write.",
+  "last_action": "Reviewed mounted Smart Capture, existing business-passport token pattern, migration gate and QR product boundary; implementing tenant-bound atomic one-time invitation.",
   "next_task": 9
 }

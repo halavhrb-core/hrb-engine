@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import os
 import tempfile
@@ -15,6 +16,51 @@ from sensor_inbox import SensorEventInbox, publish_admitted_event
 
 
 RUN_INTEGRATION = os.environ.get("HRB_OFFLINE_REPLAY_INTEGRATION_TEST") == "1"
+RECEIPT_FILES = [
+    "hrb/bridges/nats/offline_spool.py",
+    "hrb/bridges/nats/sensor_events.py",
+    "hrb/bridges/nats/sensor_inbox.py",
+    "hrb/bridges/nats/coordinator.py",
+    "hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+]
+RECEIPT_GATES = [
+    "offlineRetryRecorded", "sqliteRestartRecovered", "jetStreamIngressAccepted",
+    "registeredDeviceAdmitted", "normalizedOutputPublished", "outputMessageIdNamespaced",
+    "postPublishCrashRecovered", "postgresqlDuplicateSuppressed",
+    "secondNormalizedOutputSuppressed", "localSpoolDelivered",
+]
+
+
+def write_pass_receipt(path: str) -> None:
+    """Called only after the integration assertions complete successfully."""
+    candidate_sha = os.environ.get("GITHUB_SHA", "")
+    if len(candidate_sha) != 40 or any(ch not in "0123456789abcdef" for ch in candidate_sha):
+        raise RuntimeError("GITHUB_SHA must be an exact lowercase SHA")
+    repository_root = Path(__file__).resolve().parents[3]
+    digest = hashlib.sha256()
+    for relative in RECEIPT_FILES:
+        digest.update(relative.encode())
+        digest.update(b"\0")
+        digest.update((repository_root / relative).read_bytes())
+        digest.update(b"\0")
+    receipt = {
+        "schemaVersion": 1,
+        "receiptType": "CI_POSTGRESQL_NATS_OFFLINE_REPLAY",
+        "candidateSha": candidate_sha,
+        "database": "hrb_test",
+        "broker": "DISPOSABLE_NATS_JETSTREAM",
+        "manifestFiles": RECEIPT_FILES,
+        "manifestSha256": digest.hexdigest(),
+        "testCommand": "HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 python3 -m unittest -v test_offline_replay_postgres_nats.py",
+        "syntheticOnly": True,
+        "productionDataTouched": False,
+        "physicalDeviceContacted": False,
+        "gates": {gate: "PASS" for gate in RECEIPT_GATES},
+        "observedAt": datetime.now(timezone.utc).isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+    }
+    receipt_path = Path(path)
+    receipt_path.parent.mkdir(parents=True, exist_ok=True)
+    receipt_path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
 
 
 @unittest.skipUnless(RUN_INTEGRATION, "set HRB_OFFLINE_REPLAY_INTEGRATION_TEST=1 in disposable CI")
@@ -202,6 +248,8 @@ class OfflineReplayPostgresNatsTest(unittest.IsolatedAsyncioTestCase):
         state = self.spool.state(self.event_id)
         self.assertEqual(state["state"], "DELIVERED")
         self.assertEqual(state["attempts"], 3)
+        if receipt_path := os.environ.get("HRB_OFFLINE_REPLAY_RECEIPT"):
+            write_pass_receipt(receipt_path)
 
 
 if __name__ == "__main__":

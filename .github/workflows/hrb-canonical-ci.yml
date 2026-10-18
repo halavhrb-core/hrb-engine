@@ -194,6 +194,8 @@ jobs:
           path: artifacts/tenant-isolation-receipt.json
           if-no-files-found: error
           retention-days: 90
+      - name: Smart Capture QR invite expiry and single-use gate
+        run: pnpm exec vitest run server/smart-capture-invite.postgres.integration.test.ts
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

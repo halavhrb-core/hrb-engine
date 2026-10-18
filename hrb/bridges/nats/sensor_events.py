@@ -175,7 +175,9 @@ def normalize_sensor_event(
         normalized["quality_reason"] = quality_reason.strip()
     if event.get("correlation_id") is not None:
         normalized["correlation_id"] = _uuid(event["correlation_id"], "correlation_id")
-    normalized["payload_sha256"] = _canonical_digest(normalized)
+    # Delivery metadata changes on redelivery and must not change event identity.
+    immutable_payload = {key: value for key, value in normalized.items() if key not in {"received_at", "delayed"}}
+    normalized["payload_sha256"] = _canonical_digest(immutable_payload)
     return normalized
 
 
@@ -185,3 +187,4 @@ def validation_receipt(payload: bytes, error: SensorEventError) -> dict[str, str
         "raw_sha256": raw_payload_digest(payload),
         "schema_version": SCHEMA_VERSION,
     }
+

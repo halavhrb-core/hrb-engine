@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Awaitable, Callable
 
-from sensor_events import SensorEventError
+from sensor_events import OUTPUT_SUBJECT, SensorEventError, sensor_output_message_id
 
 
 @dataclass(frozen=True)
@@ -120,3 +120,25 @@ class SensorEventInbox:
         )
         if result != "UPDATE 1":
             raise RuntimeError("SENSOR_INBOX_PUBLISH_NOT_RECORDED")
+
+
+Publisher = Callable[[str, dict[str, Any], dict[str, str]], Awaitable[Any]]
+
+
+async def publish_admitted_event(
+    inbox: SensorEventInbox,
+    event: dict[str, Any],
+    publish: Publisher,
+) -> bool:
+    """Publish once after DB admission; return False for an already-published event."""
+    admission = await inbox.admit(event)
+    if admission.state == "PUBLISHED":
+        return False
+    await inbox.mark_publish_attempt(event)
+    await publish(
+        OUTPUT_SUBJECT,
+        event,
+        {"Nats-Msg-Id": sensor_output_message_id(event["event_id"])},
+    )
+    await inbox.mark_published(event)
+    return True

@@ -94,17 +94,23 @@ describeDb("SMART_CAPTURE_MEASUREMENT — live PostgreSQL", () => {
         (${openIdB}, ${tenantB}, 'owner', 'active')
     `);
     for (const tenantId of [tenantA, tenantB]) {
+      // Keep each parameterized statement independent. PostgreSQL's extended
+      // query protocol rejects multiple commands in one prepared statement.
       await database().execute(sql`
         INSERT INTO tenant_registrations (
           tenant_id, legal_name, verification_status, verified_at, verified_by
         ) VALUES (
           ${tenantId}, 'Synthetic Measurement Tenant', 'VERIFIED', NOW(), 'ci'
-        );
+        )
+      `);
+      await database().execute(sql`
         INSERT INTO tenant_subscriptions (
           tenant_id, plan_code, status, activated_at
         ) VALUES (
           ${tenantId}, 'CI_SYNTHETIC', 'ACTIVE', NOW()
-        );
+        )
+      `);
+      await database().execute(sql`
         INSERT INTO legal_data_admissions (
           tenant_id, status, isolation_revision, privacy_notice_version,
           dpa_version, retention_policy_version, incident_response_version,

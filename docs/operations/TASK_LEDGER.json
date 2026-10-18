@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T10:04:00.000Z",
+  "updated_at": "2026-10-18T15:14:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4528,6 +4528,56 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 13; return task 12 after exact-head PostgreSQL artifact, independent review and physical-site/mobile evidence.",
+      "production_changed": false,
+      "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261018-T13",
+      "idempotency_key": "hrb-24-task-20261018-t13-postgresql-device-inventory-receipt",
+      "objective": "Make tenant/site/zone device inventory acceptance executable against disposable PostgreSQL with positive A/B isolation and an exact-SHA receipt.",
+      "assigned_executor": "Codex/GitHub Actions",
+      "connector": "GitHub; PostgreSQL through Canonical CI",
+      "status": "PASS_CODE_EXACT_SHA_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 38,
+      "scheduled_task": 6,
+      "executed_task": 13,
+      "displaced_reason": "Resumed durable next_task=13 instead of replaying already-processed tenant-isolation task 6.",
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "start_head": "58b77e9c10ca61f4c126e7c49a120ca934b2180b",
+      "candidate_sha": "a3ed399a1ae86c213633641dd24ec05badd88a49",
+      "evidence_commit": "e3b36283b61b2310e5e62a0f02dcf4dc3d7a533c",
+      "updated_at": "2026-10-18T15:14:00.000Z",
+      "hypothesis": "A positive two-tenant mounted-router fixture can prove zone/site/tenant boundaries and truthful protocol declaration without production or live device contact.",
+      "attempts": [
+        "Inspected migration 0072, the mounted router/model, broad database test and CI; found no dedicated exact-SHA receipt.",
+        "Added a generated positive A/B PostgreSQL suite, fail-closed receipt validator and 90-day CI artifact.",
+        "Immutable-risk review found literal-only forbidden-column matching; broadened it to endpoint/credential name variants and reran local checks."
+      ],
+      "completed_steps": [
+        "Actual mounted siteOperations saveSite/registerDevice/listDevices paths are exercised.",
+        "Tenant A and Tenant B each hold a positive device/zone projection and never observe the other device.",
+        "API and database boundaries reject wrong-site and cross-tenant zones.",
+        "Declared ONVIF/RTSP remains UNVERIFIED; capabilities normalize deterministically.",
+        "Fresh callers reopen exact inventories and schema constraints reject false verification/non-array capabilities.",
+        "Receipt binds hrb_test, exact SHA, suite digest and eleven gates while proving no production/device contact.",
+        "Local validator 5/5 plus JavaScript and TypeScript syntax checks passed."
+      ],
+      "blockers": [
+        "No authorized local PostgreSQL; the suite awaits Canonical CI.",
+        "No exact-head GitHub Actions run for a3ed399a1ae86c213633641dd24ec05badd88a49.",
+        "No independent PR review.",
+        "No authorized physical ONVIF/RTSP probe.",
+        "Production release identity remains degraded."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK13_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_20261018.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a3ed399a1ae86c213633641dd24ec05badd88a49",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The branch now has an executable exact-SHA PostgreSQL device-inventory acceptance gate; database, physical-device, review and deployment evidence remain blocked.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "HRI-004/HRI-009/HRI-010, task-14 streaming acceptance and task-24 release gates.",
+      "next_action": "Proceed to task 14; return task 13 after exact-head PostgreSQL artifact, independent review and one authorized physical device probe.",
       "production_changed": false,
       "real_data_writes": 0
     }

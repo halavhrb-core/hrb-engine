@@ -2,6 +2,7 @@
 import os, asyncio, signal, orjson, time
 import nats
 from nats.js.api import StreamConfig, RetentionPolicy
+from sensor_inbox import SensorEventInbox
 from sensor_events import (
     DLQ_SUBJECT,
     INGRESS_SUBJECT,
@@ -15,6 +16,7 @@ from sensor_events import (
 NATS_URL  = os.environ.get("NATS_URL", "nats://nats:4222")
 NATS_USER = os.environ.get("NATS_USER", "hrb")
 NATS_PASS = open(os.environ["NATS_PASSWORD_FILE"]).read().strip()
+DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 STREAMS = [
     StreamConfig(name="HRB_AUDIT",  subjects=["hrb_audit.>"],  retention=RetentionPolicy.LIMITS, max_age=30*86400),
@@ -26,6 +28,7 @@ async def main():
     nc = await nats.connect(NATS_URL, user=NATS_USER, password=NATS_PASS,
                             reconnect_time_wait=2, max_reconnect_attempts=-1)
     js = nc.jetstream()
+    inbox = await SensorEventInbox.create(DATABASE_URL)
     for sc in STREAMS:
         try:    await js.add_stream(sc)
         except Exception: await js.update_stream(sc)
@@ -51,11 +54,15 @@ async def main():
                 expected_tenant_id=tenant_id,
                 expected_device_id=device_id,
             )
-            await js.publish(
-                OUTPUT_SUBJECT,
-                orjson.dumps(event),
-                headers={"Nats-Msg-Id": event["event_id"]},
-            )
+            admission = await inbox.admit(event)
+            if admission.state != "PUBLISHED":
+                await inbox.mark_publish_attempt(event)
+                await js.publish(
+                    OUTPUT_SUBJECT,
+                    orjson.dumps(event),
+                    headers={"Nats-Msg-Id": event["event_id"]},
+                )
+                await inbox.mark_published(event)
             await msg.ack()
         except SensorEventError as exc:
             # Never mirror the raw device payload into the DLQ.
@@ -75,6 +82,7 @@ async def main():
     for s in (signal.SIGINT, signal.SIGTERM):
         loop.add_signal_handler(s, stop.set)
     await stop.wait()
+    await inbox.close()
     await nc.drain()
 
 # ── APPENDIX A — replay helper (callable from ops_room over NATS request) ──
@@ -96,3 +104,4 @@ async def serve_replay(nc):
 
 if __name__ == "__main__":
     asyncio.run(main())
+

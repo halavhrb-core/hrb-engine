@@ -294,23 +294,67 @@ export const businessOnboardingRouter = router({
       };
     }),
 
-  /** The raw identifier is deliberately never persisted in this prefill request. */
+  /**
+   * An active prefill request is idempotent per tenant, type and identifier.
+   * Only the hash is stored. A transaction-scoped PostgreSQL advisory lock
+   * serializes concurrent retries before checking or creating a request.
+   */
   requestBusinessPrefill: tenantProcedure
     .input(z.object({ identifierType: z.enum(prefillMethods), identifier: z.string().trim().min(2).max(256) }))
     .mutation(async ({ ctx, input }) => {
       const actor = requireTenantAdmin(ctx);
       const db = await dbOrThrow();
-      const requestId = randomUUID();
-      await db.execute(sql`
-        INSERT INTO business_prefill_requests
-          (request_id, tenant_id, identifier_type, identifier_hash, source_method, requested_by)
-        VALUES
-          (${requestId}, ${ctx.tenantId}, ${input.identifierType}, ${hash(input.identifier)}, ${input.identifierType}, ${actor.id})
-      `);
-      await audit(ctx.tenantId, actor.id, "BUSINESS_PREFILL_REQUESTED", "PREFILL_REQUEST", requestId, {
-        identifierType: input.identifierType, sourceState: "PREFILL_PENDING_CONFIRMATION",
+      const identifierHash = hash(input.identifier);
+      return db.transaction(async (tx) => {
+        await tx.execute(sql`
+          SELECT pg_advisory_xact_lock(
+            hashtext(${ctx.tenantId}),
+            hashtext(${input.identifierType + ":" + identifierHash})
+          )
+        `);
+        const previous = await tx.execute(sql`
+          SELECT request_id, status
+          FROM business_prefill_requests
+          WHERE tenant_id = ${ctx.tenantId}
+            AND identifier_type = ${input.identifierType}
+            AND identifier_hash = ${identifierHash}
+            AND status IN ('PREFILL_PENDING_CONFIRMATION', 'SOURCE_PENDING', 'PREFILLED', 'CONFIRMED')
+          ORDER BY created_at DESC
+          LIMIT 1
+        `);
+        const found = previous.rows[0] as { request_id?: unknown; status?: unknown } | undefined;
+        if (found?.request_id) {
+          return {
+            requestId: String(found.request_id),
+            status: String(found.status),
+            externalLookupPerformed: false,
+            reused: true,
+          };
+        }
+
+        const requestId = randomUUID();
+        await tx.execute(sql`
+          INSERT INTO business_prefill_requests
+            (request_id, tenant_id, identifier_type, identifier_hash, source_method, requested_by)
+          VALUES
+            (${requestId}, ${ctx.tenantId}, ${input.identifierType}, ${identifierHash}, ${input.identifierType}, ${actor.id})
+        `);
+        // Keep the first request and its audit event atomic. Retries add neither.
+        await tx.execute(sql`
+          INSERT INTO business_onboarding_audit_log
+            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+          VALUES
+            (${ctx.tenantId}, 'BUSINESS_PREFILL_REQUESTED', ${actor.id}, ${randomUUID()},
+             'PREFILL_REQUEST', ${requestId},
+             ${JSON.stringify({ identifierType: input.identifierType, sourceState: "PREFILL_PENDING_CONFIRMATION" })}::jsonb)
+        `);
+        return {
+          requestId,
+          status: "PREFILL_PENDING_CONFIRMATION" as const,
+          externalLookupPerformed: false,
+          reused: false,
+        };
       });
-      return { requestId, status: "PREFILL_PENDING_CONFIRMATION" as const, externalLookupPerformed: false };
     }),
 
   listRoleTemplates: tenantProcedure.query(async ({ ctx }) => {

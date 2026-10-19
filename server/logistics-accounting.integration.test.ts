@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { User } from "../drizzle/schema";
 import type { TrpcContext } from "./_core/context";
 import { getDb } from "./db";
-import { appRouter } from "./routers";
+import { logisticsAccountingRouter } from "./routers/logisticsAccounting";
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 const databaseUrl = process.env.DATABASE_URL ?? "";
@@ -18,7 +18,7 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
   let partA = 0;
   let partB = 0;
   let overflowPart = 0;
-  let callerA: ReturnType<typeof appRouter.createCaller>;
+  let callerA: ReturnType<typeof logisticsAccountingRouter.createCaller>;
   let firstKey = "";
 
   function actor(id: number, tenantId: string): User {
@@ -73,8 +73,8 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
         VALUES (${tenantId},${tenantId},'VERIFIED',now(),'integration-test','{}'::jsonb)
       `);
       await db.execute(sql`
-        INSERT INTO tenant_subscriptions(tenant_id,plan_code,status,activated_at,auto_renew)
-        VALUES (${tenantId},'FULL_PLATFORM','ACTIVE',now(),false)
+        INSERT INTO tenant_subscriptions(tenant_id,status,activated_at)
+        VALUES (${tenantId},'ACTIVE',now())
       `);
       await db.execute(sql`
         INSERT INTO legal_data_admissions
@@ -107,7 +107,7 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
     `);
     overflowPart = Number(overflow.rows[0].id);
 
-    callerA = appRouter.createCaller(context(actor(9801, tenantA)) as never);
+    callerA = logisticsAccountingRouter.createCaller(context(actor(9801, tenantA)) as never);
   }, 60_000);
 
   afterAll(async () => {
@@ -137,8 +137,8 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
       notes: "isolated integration test",
     };
     const [a, b] = await Promise.all([
-      callerA.logisticsAccounting.processPartsTransaction(input),
-      callerA.logisticsAccounting.processPartsTransaction(input),
+      callerA.processPartsTransaction(input),
+      callerA.processPartsTransaction(input),
     ]);
 
     expect(a.journalEntry.id).toBe(b.journalEntry.id);
@@ -164,7 +164,7 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
   });
 
   it("rejects a changed request under the same idempotency key without another effect", async () => {
-    await expect(callerA.logisticsAccounting.processPartsTransaction({
+    await expect(callerA.processPartsTransaction({
       partId: partA,
       quantity: 2,
       reason: "MAINTENANCE",
@@ -179,7 +179,7 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
   });
 
   it("cannot read or mutate a part owned by another tenant", async () => {
-    await expect(callerA.logisticsAccounting.processPartsTransaction({
+    await expect(callerA.processPartsTransaction({
       partId: partB,
       quantity: 1,
       reason: "DISPATCH",
@@ -194,7 +194,7 @@ suite("logistics accounting — atomicity, idempotency and tenant isolation", ()
 
   it("rolls the stock decrement back when the downstream journal write fails", async () => {
     const key = randomUUID();
-    await expect(callerA.logisticsAccounting.processPartsTransaction({
+    await expect(callerA.processPartsTransaction({
       partId: overflowPart,
       quantity: 1_000_000,
       reason: "DAMAGE",

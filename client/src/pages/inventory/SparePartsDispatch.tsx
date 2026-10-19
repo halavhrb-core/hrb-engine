@@ -23,12 +23,18 @@ export default function SparePartsDispatch() {
   const utils = trpc.useUtils();
   const opStatus = useOperationStatus();
 
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [form, setForm] = useState({
     partId: 0,
     quantity: 1,
     reason: "MAINTENANCE" as "MAINTENANCE" | "DISPATCH" | "SALE" | "DAMAGE",
     notes: "",
   });
+
+  const changeForm = (next: typeof form) => {
+    setForm(next);
+    setIdempotencyKey(crypto.randomUUID());
+  };
 
   const parts = trpc.spareParts.list.useQuery({ page: 1, limit: 200, search: "" });
   const dispatch = trpc.logisticsAccounting.processPartsTransaction.useMutation({
@@ -43,6 +49,7 @@ export default function SparePartsDispatch() {
       utils.logisticsAccounting.getLinkedTransactions.invalidate();
       utils.spareParts.list.invalidate();
       setForm({ partId: 0, quantity: 1, reason: "MAINTENANCE", notes: "" });
+      setIdempotencyKey(crypto.randomUUID());
     },
     onError: (err: any) => {
       opStatus.failOperation(err.message || "فشل في صرف القطعة");
@@ -65,7 +72,7 @@ export default function SparePartsDispatch() {
           <label className="text-sm font-medium text-white">القطعة</label>
           <select
             value={form.partId}
-            onChange={(e) => setForm({ ...form, partId: Number(e.target.value) })}
+            onChange={(e) => changeForm({ ...form, partId: Number(e.target.value) })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none"
             style={INPUT_STYLE}
           >
@@ -104,7 +111,7 @@ export default function SparePartsDispatch() {
             min={1}
             max={selectedPart?.quantity || 999}
             value={form.quantity}
-            onChange={(e) => setForm({ ...form, quantity: Number(e.target.value) })}
+            onChange={(e) => changeForm({ ...form, quantity: Number(e.target.value) })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none"
             style={INPUT_STYLE}
           />
@@ -117,7 +124,7 @@ export default function SparePartsDispatch() {
             {REASONS.map((r) => (
               <button
                 key={r.value}
-                onClick={() => setForm({ ...form, reason: r.value })}
+                onClick={() => changeForm({ ...form, reason: r.value })}
                 className="rounded-xl px-3 py-3 text-sm font-medium transition-all text-center"
                 style={{
                   background: form.reason === r.value ? "oklch(0.42 0.22 264 / 0.3)" : "oklch(0.13 0.03 255)",
@@ -137,7 +144,7 @@ export default function SparePartsDispatch() {
           <label className="text-sm font-medium text-white">ملاحظات (اختياري)</label>
           <textarea
             value={form.notes}
-            onChange={(e) => setForm({ ...form, notes: e.target.value })}
+            onChange={(e) => changeForm({ ...form, notes: e.target.value })}
             className="w-full rounded-xl px-4 py-3 text-sm outline-none resize-none h-20"
             style={INPUT_STYLE}
             placeholder="مثال: صيانة شاحنة رقم 5..."
@@ -165,6 +172,7 @@ export default function SparePartsDispatch() {
             partId: form.partId,
             quantity: form.quantity,
             reason: form.reason,
+            idempotencyKey,
             notes: form.notes || undefined,
           })}
           disabled={!form.partId || form.quantity < 1 || dispatch.isPending}

@@ -1,0 +1,71 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "requirement_id": "HRB-EVOLUTION-20261018-01",
+  "checked_at": "2026-10-19T19:11:11Z",
+  "status": "NOT_ACCEPTED",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_sha": "06ecdb94416ec110c948912e972459797ae8628a",
+  "changes": {
+    "exact_tenant_receipt_query": true,
+    "tenant_admin_gate": true,
+    "raw_identifier_selected": false,
+    "identifier_hash_selected": false,
+    "exact_client_reconciliation": true,
+    "review_queue_preserved": true,
+    "stock_movement_created": false,
+    "accounting_entry_created": false
+  },
+  "blobs": {
+    "receipt_mapper": "2f9b19099c640285f4aec248d0527f607acf77ed",
+    "business_router": "9718d7142b577170272508f8517fee335247a3ce",
+    "onboarding_router": "ee8159f8ca76bbf8e9022ae03d9a6c253754cd57",
+    "client": "d514eaf6f2dbed9d5f1a2f90aa10a30ba8fba4c1",
+    "db_test": "480072cfeac676672d0bd49ccf80dee0b7cdb577",
+    "pure_test": "3f02830c6fcdb193e30d39d60b83f7011253e3d8"
+  },
+  "tests": {
+    "pure_receipt_mapper": {
+      "command": "node --experimental-strip-types --test scripts/onboarding-prefill-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "remote_structural_contract": {
+      "passed": 12,
+      "failed": 0
+    },
+    "postgres_http": {
+      "present": true,
+      "executed": false
+    },
+    "typescript": {
+      "executed": false
+    },
+    "scoped_build": {
+      "executed": false
+    },
+    "browser_trpc": {
+      "executed": false
+    }
+  },
+  "github_actions": {
+    "exact_head_runs": 0,
+    "exact_head_check_runs": 0,
+    "prior_run_id": 39299596321,
+    "prior_head": "bfbf8cf7576a9852a192e9bb20e3f6ac78157c77",
+    "prior_conclusion": "startup_failure",
+    "prior_jobs": 0
+  },
+  "customer_value": "A resumed browser receipt is reconciled against its exact tenant-owned server record, so an older valid receipt no longer stays ambiguous merely because it fell outside the latest 100 review rows.",
+  "blockers": [
+    "Disposable PostgreSQL, TypeScript/build and browser/TRPC acceptance did not execute because GitHub created no run/check for the exact code head."
+  ],
+  "next_step": "Restore Actions job creation and execute the existing isolated onboarding acceptance job on the exact head before any first stock movement.",
+  "production_changed": false,
+  "customer_data_reads": 0,
+  "customer_data_writes": 0,
+  "inventory_movements": 0,
+  "accounting_entries": 0,
+  "external_messages": 0,
+  "deployed": false
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T15:11:09.950Z",
+  "updated_at": "2026-10-19T19:11:11Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "ONBOARDING_LOCAL_SERVER_RECEIPT_RECONCILIATION_PURE_CONTRACT_PASS_ACTIONS_POSTGRESQL_BROWSER_BLOCKED",
+          "status": "ONBOARDING_EXACT_TENANT_RECEIPT_PURE_AND_STRUCTURAL_PASS_ACTIONS_POSTGRESQL_BROWSER_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3721,9 +3721,17 @@
             "Reconciled request ID, identifier type, item name and approved label color before persisting current server status/result_reference",
             "Cleared conflicting stale local receipts, kept records missing from the bounded 100-row server list explicitly unverified, and never created a replacement request",
             "Validated exact confirmation-field storage readback and discarded malformed persisted receipts",
-            "Validated the combined draft, scan and server-receipt reconciliation contract with eighteen passing pure cases"
+            "Validated the combined draft, scan and server-receipt reconciliation contract with eighteen passing pure cases",
+            "Added one exact tenant-admin receipt read keyed by requestId; the SQL selects neither raw identifier nor identifier hash",
+            "Mapped only valid UUID/type/status/item-draft/canonical item-reference rows and failed closed for corrupt or foreign receipts",
+            "Changed local receipt reconciliation to use the exact server read instead of absence from the bounded 100-row review queue",
+            "Refreshed exact receipt state after owner review and canonical zero-quantity item creation",
+            "Expanded PostgreSQL HTTP acceptance for same-tenant exact readback, cross-tenant null, and post-creation result_reference",
+            "Validated five pure mapper contracts and twelve exact-head structural checks"
           ],
           "remaining_steps": [
+            "Execute exact-head TypeScript, scoped build and browser/TRPC acceptance after Actions can create jobs",
+            "Execute the exact-receipt PostgreSQL HTTP cases for same-tenant, foreign-tenant and post-item readback",
             "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
             "Execute exact-head frozen-lock typecheck, onboarding tests and build after CI job startup is available",
             "Execute development preview/HMR and physical phone camera acceptance over approved HTTPS",
@@ -3761,7 +3769,8 @@
             "Exact code-head Actions run 39283024625 for 66ae017364395ab6b18ba5f1a89d755b404cab2d ended BuildFailed/startup_failure with zero jobs; no PostgreSQL, typecheck, build, browser, or camera acceptance executed",
             "Repository Actions last succeeded at run 38595258397 on 2026-10-14; the first observed startup_failure was run 38696455770 on 2026-10-15 with zero jobs, and the intervening commit changed only docs/operations/locks/hrb-hourly-orchestrator.json, not a workflow. The exact repository/org policy, billing, or service cause remains unavailable to this connector",
             "Exact code-head Actions run 39291675183 for 877a682034b69d3d743dd3f3d1c9dfd1173783c0 ended BuildFailed/startup_failure with zero jobs; TypeScript/build, browser QR/image decode, physical camera accuracy, and PostgreSQL acceptance did not execute",
-            "Exact code-head Actions run 39299283209 for 8fc4de070ee34f98bc7b953424858ef8ff040b4d ended BuildFailed/startup_failure with zero jobs; PostgreSQL, TypeScript/build and browser integration did not execute"
+            "Exact code-head Actions run 39299283209 for 8fc4de070ee34f98bc7b953424858ef8ff040b4d ended BuildFailed/startup_failure with zero jobs; PostgreSQL, TypeScript/build and browser integration did not execute",
+            "No GitHub Actions run or check run existed for exact code head 06ecdb94416ec110c948912e972459797ae8628a at 2026-10-19T19:11:11Z; the prior branch run 39299596321 on bfbf8cf7576a9852a192e9bb20e3f6ac78157c77 ended BuildFailed/startup_failure with zero jobs"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3795,14 +3804,18 @@
             "docs/operations/checkpoints/2026-10-19-onboarding-server-receipt-reconciliation.md",
             "docs/operations/evidence/phase1-20261019/onboarding-server-receipt-reconciliation.json",
             "https://github.com/halavhrb-core/hrb-engine/commit/8fc4de070ee34f98bc7b953424858ef8ff040b4d",
-            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39299283209"
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39299283209",
+            "docs/operations/checkpoints/2026-10-19-onboarding-exact-receipt-readback.md",
+            "docs/operations/evidence/phase1-20261019/onboarding-exact-receipt-readback.json",
+            "https://github.com/halavhrb-core/hrb-engine/commit/06ecdb94416ec110c948912e972459797ae8628a",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39299596321"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "8fc4de070ee34f98bc7b953424858ef8ff040b4d",
-          "updated_at": "2026-10-19T18:03:30.779Z"
+          "code_head": "06ecdb94416ec110c948912e972459797ae8628a",
+          "updated_at": "2026-10-19T19:11:11Z"
         }
       ]
     }

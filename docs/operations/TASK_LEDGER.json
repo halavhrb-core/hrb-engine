@@ -3708,8 +3708,8 @@
             "Six PostgreSQL tests skipped; local npm validation toolchain is not frozen pnpm CI",
             "GitHub Actions run 39215156539 ended startup_failure before any job executed",
             "Updated PostgreSQL item-draft acceptance cases are present but not executed in this run",
-            "No GitHub Actions run existed for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 when recorded",
-            "Canonical inventory.createItem requires SKU and lacks onboarding request provenance/idempotency; direct connection is intentionally blocked"
+            "Canonical inventory.createItem requires SKU and lacks onboarding request provenance/idempotency; direct connection is intentionally blocked",
+            "GitHub Actions run 39221738380 for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 ended startup_failure before any job executed"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",

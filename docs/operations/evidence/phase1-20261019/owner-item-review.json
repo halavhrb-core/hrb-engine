@@ -69,8 +69,11 @@
       ]
     },
     "exactHeadCI": {
-      "runsFound": 0,
-      "status": "NOT_RUN"
+      "runsFound": 1,
+      "status": "STARTUP_FAILURE_BEFORE_JOB",
+      "runIds": [
+        39221738380
+      ]
     }
   },
   "integrationFinding": {

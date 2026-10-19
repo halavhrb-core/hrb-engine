@@ -16,7 +16,7 @@
 - Executed locally: `node --experimental-strip-types --test scripts/onboarding-prefill-review.test.mjs`.
 - Result: 4 tests, 4 PASS, 0 FAIL. Covered first approval and replay, first rejection and replay, missing-draft denial, opposite terminal conflict, and source-pending denial.
 - Expanded the disposable PostgreSQL suite to cover list isolation between two tenants, cross-tenant review denial, persisted reviewer/time, and exactly one approval audit. **These database cases were not executed** because no disposable PostgreSQL channel is available.
-- GitHub Actions had not produced a run for exact head `13ed35fb188e07c7d10aadb8a1a856d9a7174a41` when this evidence was recorded. This is not a CI pass.
+- GitHub Actions run [39221738380](https://github.com/halavhrb-core/hrb-engine/actions/runs/39221738380) for exact code head `13ed35fb188e07c7d10aadb8a1a856d9a7174a41` ended `startup_failure` before any job executed. This is not a test failure and not a CI pass.
 
 ## Integration boundary found
 

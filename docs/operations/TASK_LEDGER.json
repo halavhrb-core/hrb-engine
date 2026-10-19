@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T20:30:00.000Z",
+  "updated_at": "2026-10-19T01:12:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4685,6 +4685,58 @@
       "next_action": "Proceed to task 16; return task 15 after exact-head PostgreSQL/NATS/container receipts, retention policy, one authorized physical event and independent review.",
       "production_changed": false,
       "real_data_writes": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261019-T16",
+      "round": 41,
+      "scheduled_task": 16,
+      "reason": "The existing offline spool and PostgreSQL inbox were not accepted together, and ingress/output reused one stream-level Nats-Msg-Id.",
+      "hypothesis": "A disposable SQLite→JetStream→PostgreSQL replay gate plus distinct output identity can expose and prevent lost normalized events.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect spool, bridge, inbox, stream subjects and runtimes.",
+          "result": "Found same-stream message-ID collision and no integrated receipt."
+        },
+        {
+          "layer": "implementation",
+          "action": "Namespace normalized message ID, centralize publish lifecycle and add disposable PostgreSQL/NATS replay test.",
+          "result": "Branch-only gate committed; no production/customer/physical-device contact."
+        },
+        {
+          "layer": "verification_and_risk_repair",
+          "action": "Run focused tests and assess immutable patch.",
+          "result": "24 Python + 5 validator + syntax PASS; repaired async callback, gate naming and exact manifest binding."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "hrb/bridges/nats/coordinator.py",
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/sensor_inbox.py",
+          "hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+          "hrb/bridges/nats/test_sensor_inbox.py",
+          "scripts/verify-offline-replay-receipt.mjs",
+          "scripts/verify-offline-replay-receipt.test.mjs"
+        ],
+        "summary": "Distinct normalized JetStream identity and exact-SHA disposable offline replay gate across SQLite, PostgreSQL and NATS."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "664902132dfd2cf13736747c66a86e7036400009",
+        "focused_tests": "24 Python + 5 receipt validator + Python syntax passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json",
+        "exact_head_ci": "No run observed",
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "503 ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Task 3 storage, task 13 device inventory, task 15 inbox, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 17; return after exact-head PostgreSQL/NATS artifact, independent review and authorized physical reconnect/power acceptance.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-19T01:12:00.000Z"
     }
   ]
 }

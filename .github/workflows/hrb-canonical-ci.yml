@@ -10,6 +10,7 @@ on:
     branches:
       - main
       - hrb-phase3-orchestration
+      - work/phase1-onboarding-20261018
   workflow_dispatch:
 
 permissions:
@@ -33,8 +34,11 @@ jobs:
         run: |
           node --test scripts/verify-workflow-startup.test.mjs
           node --test scripts/deploy-rollback.test.mjs
+          node --test scripts/verify-onboarding-ci-contract.test.mjs
       - name: Validate every workflow definition
-        run: node scripts/verify-workflow-startup.mjs
+        run: |
+          node scripts/verify-workflow-startup.mjs
+          node scripts/verify-onboarding-ci-contract.mjs
 
   platform-identity:
     name: HRB platform identity is canonical
@@ -217,6 +221,61 @@ jobs:
       - name: Production build
         run: pnpm build
 
+
+  onboarding-acceptance:
+    name: Phase-one onboarding PostgreSQL acceptance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hrb
+          POSTGRES_PASSWORD: hrb_ci
+          POSTGRES_DB: hrb_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready --username=hrb --dbname=hrb_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
+      HRB_ONBOARDING_ENV: isolated_preview
+      JWT_SECRET: ci-only-synthetic-session-secret-32-chars
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+      - name: Install frozen dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Provision disposable PostgreSQL schema
+        env:
+          HRB_TEST_DB_NAME: hrb_test
+          HRB_TEST_DB_USER: hrb
+          HRB_TEST_DB_PASSWORD: hrb_ci
+          HRB_TEST_DB_HOST: 127.0.0.1
+          HRB_TEST_DB_PORT: "5432"
+        run: ./scripts/provision-test-database.sh
+      - name: Typecheck the extracted onboarding surface
+        run: pnpm check:onboarding
+      - name: Verify registration, resumable draft, owner review and canonical item receipt
+        run: pnpm test:onboarding
+      - name: Build the isolated onboarding preview
+        run: pnpm build:onboarding
+      - name: Upload scoped build manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: onboarding-acceptance-${{ github.run_number }}
+          path: dist-onboarding/acceptance-manifest.json
+          if-no-files-found: warn
+          retention-days: 30
+
   asset-inventory:
     name: Reproducible SBOM and production dependency audit
     runs-on: ubuntu-latest
@@ -252,3 +311,4 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
+

@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-19 tax-liability posted-ledger read view (NOT ACCEPTED)
+
+PR79 replaces the TaxZakat placeholder and false backend-connected claim with a tenant-scoped read of explicitly classified tax-liability accounts and posted-journal balances. Names and generic liability categories do not qualify; malformed balances remain unknown. Four pure contracts pass and exact blob readback matches 135141de3a35370e3238c1e889f12f799cb6df86. Exact-head Actions run 39260515095 ended startup_failure with zero jobs. VAT input/output reconciliation, returns, zakat calculation, PostgreSQL acceptance and typecheck/build remain unverified. No ZATCA transmission, legal-file edit, deployment or customer-data change. See checkpoints/2026-10-19-accounting-tax-ledger-read-view.md.
+
 # Latest checkpoint: 2026-10-19 fixed-asset posted-ledger read view (NOT ACCEPTED)
 
 PR79 replaces the FixedAssets placeholder and false backend-connected claim with a tenant-scoped read of explicitly classified fixed-asset accounts and posted-journal balances. Names and generic asset categories do not qualify; malformed balances remain unknown. Four pure contracts pass and exact blob readback matches f133ca5c2d1d640c5243e025cdf36631d98458f5. Exact-head Actions run 39250174303 ended startup_failure with zero jobs. Individual asset register, depreciation schedule, PostgreSQL acceptance and typecheck/build remain unverified. No deployment or customer-data change. See checkpoints/2026-10-19-accounting-fixed-asset-read-view.md.

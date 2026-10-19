@@ -365,7 +365,7 @@ export const retailPurchaseWorkflowRouter = router({
     return (await db.execute(sql`
       SELECT
         p.payment_request_id, p.supplier_invoice_ref, p.amount::text AS amount,
-        p.status, p.created_at, r.receipt_number, q.request_number,
+        p.status, p.created_at, r.receipt_number, q.request_number, q.currency,
         s.name AS supplier_name
       FROM retail_payment_requests p
       JOIN retail_goods_receipts r

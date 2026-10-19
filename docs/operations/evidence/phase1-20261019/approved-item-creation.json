@@ -1,0 +1,79 @@
+{
+  "recordedAt": "2026-10-19",
+  "taskId": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "codeHead": "57cddaec2334b03ff662657741d343bf7340a318",
+  "change": "APPROVED_PREFILL_TO_EXACTLY_ONCE_ZERO_QUANTITY_INVENTORY_ITEM",
+  "sourceFiles": [
+    "server/onboarding/prefillInventory.ts",
+    "server/routers/inventory.ts",
+    "server/routers/businessOnboarding.ts",
+    "server/onboarding/router.ts",
+    "client/src/onboarding/main.tsx",
+    "scripts/onboarding-prefill-inventory.test.mjs",
+    "server/onboarding/enrollment.db.test.ts",
+    "package.json",
+    "scripts/build-onboarding.mjs"
+  ],
+  "behavior": {
+    "tenantScope": "server-session tenant predicate on prefill lock, item insert/readback, receipt update, and audit",
+    "authorization": "existing legal-data-admission + inventory module/RBAC gate, plus tenant admin",
+    "skuSource": "explicit owner input",
+    "itemStore": "canonical inventory_items",
+    "idempotency": "existing prefill result_reference stores inventory-item:<id>; same request/SKU reuses",
+    "failClosed": [
+      "changed SKU",
+      "malformed receipt",
+      "missing tenant item readback",
+      "unapproved draft",
+      "foreign tenant"
+    ],
+    "approvedLabelColors": [
+      "DARK_PINK",
+      "BLUE",
+      "YELLOW"
+    ],
+    "inferredBarcodeFields": [],
+    "initialQuantity": 0,
+    "stockMovementCreated": false,
+    "accountingEntryCreated": false
+  },
+  "tests": {
+    "executed": [
+      {
+        "command": "node --experimental-strip-types --test scripts/onboarding-prefill-inventory.test.mjs",
+        "passed": 5,
+        "failed": 0,
+        "status": "PASS"
+      }
+    ],
+    "database": {
+      "updated": true,
+      "executed": false,
+      "status": "PENDING_DISPOSABLE_POSTGRESQL",
+      "coverage": [
+        "six concurrent calls -> one item and one creation audit",
+        "zero quantity readback",
+        "no inventory movement",
+        "same-SKU replay",
+        "changed-SKU conflict",
+        "foreign-tenant denial"
+      ]
+    },
+    "exactHeadCI": {
+      "runsFound": 1,
+      "status": "STARTUP_FAILURE_BEFORE_JOB",
+      "runIds": [
+        39227778241
+      ],
+      "jobs": 0
+    }
+  },
+  "customerValue": "An approved scan becomes one reusable tenant item without duplicate inventory, invented barcode facts, or accidental stock/accounting effects.",
+  "productionChanged": false,
+  "customerDataWrites": 0,
+  "outboundMessages": 0,
+  "deployed": false,
+  "accepted": false,
+  "next": "Execute disposable PostgreSQL acceptance; then add and prove the first explicit inventory movement/readback boundary."
+}

@@ -2,16 +2,16 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261018-T13",
   "idempotency_key": "hrb-24-task-20261018-t13-postgresql-device-inventory-receipt",
-  "generated_at": "2026-10-18T20:33:00.000Z",
+  "generated_at": "2026-10-19T01:15:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "hrb-phase3-orchestration",
-  "round": 40,
-  "selected_task": 15,
+  "round": 41,
+  "selected_task": 16,
   "selected_local_hour": 23,
-  "objective": "Close task-15 registered-device and long-horizon deduplication gaps with a tenant-bound PostgreSQL sensor-event inbox.",
-  "start_head": "877c23fb340e28dc5c0795254452283df49eb6ef",
+  "objective": "Close the task-16 acceptance tail with a disposable SQLite, PostgreSQL and NATS replay gate and eliminate same-stream message-ID collision.",
+  "start_head": "4634599d87171d2276be7202de2fab1beed52a58",
   "live_observation": {
-    "checked_at": "2026-10-18T15:08:00.000Z",
+    "checked_at": "2026-10-19T01:07:36.000Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -24,6 +24,8 @@
     "release_identity": "degraded",
     "database": "ok",
     "health_ok": true,
+    "robots_result": "200 text/html SPA fallback",
+    "sitemap_result": "200 text/html SPA fallback",
     "source": "Fresh read-only HTTPS curl"
   },
   "github_inventory": {
@@ -121,7 +123,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "a3ed399a1ae86c213633641dd24ec05badd88a49",
+    "pr_76_head_at_gate": "664902132dfd2cf13736747c66a86e7036400009",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -151,9 +153,10 @@
   },
   "non_overlap": {
     "lock_path": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "acquisition_commit": "397752211183e8506b5914dd91c30802988fa949",
-    "mechanism": "Atomic content-SHA lease with owner and expiry acquired before writes.",
-    "lease_owner": "codex-hourly-orchestrator-20261018T2302+03",
+    "acquisition_commit": "7094228426ce828f26567a20e9307cb06e5aae21",
+    "renewal_commit": "0217e32a6d70808beacb1ba743e19d5b7f4684fc",
+    "mechanism": "Atomic content-SHA lease with unchanged owner and expiry renewed before record writes.",
+    "lease_owner": "codex-hourly-orchestrator-20261019T0003+03",
     "heartbeat_required": true,
     "release_required": true
   },
@@ -198,16 +201,15 @@
       23,
       24
     ],
-    "next_task": 16,
-    "next_task_title": "Outage, reconnect and replay acceptance",
-    "next_expected_local_hour": 23,
+    "next_task": 17,
+    "next_task_title": "Messaging and webhook acceptance",
+    "next_expected_local_hour": 0,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      16,
       17,
       18,
       19,
@@ -223,13 +225,14 @@
       12,
       13,
       14,
-      15
+      15,
+      16
     ],
-    "pending_reason": "All 24 packages are processed. Task 15 now has registered-device admission and a long-horizon PostgreSQL inbox contract, but runtime broker/database/container/device/review/deployment evidence remains at the tail; execution resumes at task 16.",
+    "pending_reason": "All 24 packages are processed. Task 16 now has a code-level disposable replay gate and a fix for stream-level message-ID collision, but PostgreSQL/NATS runtime, physical device/power, exact-head CI, review and deployment evidence remain at the tail; execution resumes at task 17.",
     "current_candidate": {
-      "task": 15,
-      "sha": "a2801ea925bd655e2b7c3c7f28a43be9bed3f3a0",
-      "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 16,
+      "sha": "664902132dfd2cf13736747c66a86e7036400009",
+      "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -463,6 +466,12 @@
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Existing-fabric inspection, persistent inbox implementation and immutable-risk review were completed; no PostgreSQL/NATS runtime, container start, approved retention, physical event, exact-head Actions run or independent review was available.",
         "resume_condition": "Successful exact-head PostgreSQL inbox artifact, disposable NATS redelivery/container receipt, approved retention exercise, one authorized timestamped physical event, independent review and task-24 release gates."
+      },
+      {
+        "task": 16,
+        "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Existing-path inspection, disposable integration implementation and immutable risk review were completed; no executable PostgreSQL/NATS runtime, physical adapter/power test, exact-head Actions run or independent review was available.",
+        "resume_condition": "Successful exact-head disposable replay artifact, independent PR review, one authorized physical disconnect/reconnect and approved power-loss/encrypted-volume acceptance."
       }
     ]
   },
@@ -601,9 +610,10 @@
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "PASS_CODE_DURABLE_OFFLINE_REPLAY_RESTART_CONCURRENCY_STALE_LIVE_PHYSICAL_POWER_AND_ADAPTER_INTEGRATION_BLOCKED",
-      "resume_from": "46fcc7fafa119a34d38adf91b2bd3eb9f0415797",
-      "evidence": "docs/operations/evidence/HRB_TASK16_DEVICE_OUTAGE_REPLAY_20261016.json"
+      "state": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "664902132dfd2cf13736747c66a86e7036400009",
+      "evidence": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json",
+      "finding": "Normalized output now has a distinct stream message ID and a disposable SQLite→NATS→PostgreSQL replay contract; runtime, device, power, review and release evidence remain blocked."
     },
     {
       "task_number": 17,
@@ -1318,11 +1328,29 @@
       "container_start": "BLOCKED",
       "physical_device": "BLOCKED",
       "risk_recommendation": "hold_for_evidence"
+    },
+    "task_16_postgresql_nats_replay": {
+      "candidate_sha": "664902132dfd2cf13736747c66a86e7036400009",
+      "python": "24 passed, 0 failed",
+      "receipt_validator": "5 passed, 0 failed",
+      "syntax": "Python compile PASS",
+      "risk_repairs": [
+        "normalized output message ID namespaced away from ingress",
+        "NATS output callback changed to awaited async handler",
+        "receipt bound to exact eight-file manifest"
+      ],
+      "immutable_patch_sha256": "e85268d1dff1fe53fabf8d90edc5b568a620ea3a53412c455ea1c8e88d12c280",
+      "postgresql_nats": "BLOCKED_NO_LOCAL_RUNTIME_AND_NO_ACTIONS_RUN",
+      "physical_device": "BLOCKED",
+      "power_loss_and_encrypted_volume": "BLOCKED",
+      "exact_head_ci": "No run observed",
+      "independent_reviews": 0,
+      "risk_recommendation": "hold_for_evidence"
     }
   },
-  "status": "PASS_CODE_REGISTERED_DEVICE_POSTGRESQL_INBOX_LONG_HORIZON_DEDUP_CONTRACT_DB_NATS_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 16; task 15 is at the acceptance tail pending PostgreSQL, NATS, container, retention, physical-device, exact-head CI, review and guarded deployment.",
-  "current_head": "dddc953d41d4dfe5049acde12457765d4dfa25f0",
+  "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 17; task 16 is at the acceptance tail pending PostgreSQL/NATS runtime, physical device/power/volume, exact-head CI, review and guarded deployment.",
+  "current_head": "eace1fd775236d92759cc7f2ac5ea3a7ed9468bd",
   "round_history": [
     {
       "round": 2,
@@ -1813,6 +1841,23 @@
       ],
       "dependency": "Task 13 device inventory, task 16 offline replay, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
       "next_action": "Proceed to task 16; return task 15 after blocked runtime/device/review evidence."
+    },
+    {
+      "round": 41,
+      "task": 16,
+      "scheduled_task": 16,
+      "started_from": "4634599d87171d2276be7202de2fab1beed52a58",
+      "code_candidate": "664902132dfd2cf13736747c66a86e7036400009",
+      "evidence_commit": "60f478a2cf6c645b194548d1d6dcbd32c326609d",
+      "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json",
+      "attempts": [
+        "Found same-stream Nats-Msg-Id collision and missing integrated runtime proof.",
+        "Added distinct output identity and disposable SQLite/PostgreSQL/NATS replay gate.",
+        "Repaired async callback and receipt binding risks; focused tests passed."
+      ],
+      "dependency": "Task 3 storage, task 13 device inventory, task 15 inbox, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 17; return task 16 after blocked runtime/device/power/review evidence."
     }
   ],
   "content_workstream": {
@@ -1953,6 +1998,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical device, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK13_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_20261018.json"
+    },
+    {
+      "test": "Task 16 integrated offline replay contract",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "24 Python and 5 receipt-validator tests plus syntax passed; PostgreSQL/NATS runtime, physical adapter/power, exact-head CI and independent review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json"
     }
   ],
   "executionRounds": [
@@ -3148,6 +3199,59 @@
       "production_write": false,
       "deployed": false,
       "recorded_at": "2026-10-18T20:33:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261019-T16",
+      "round": 41,
+      "scheduled_task": 16,
+      "reason": "The SQLite spool and PostgreSQL inbox lacked one executed acceptance path, and ingress/output reused one stream-level Nats-Msg-Id.",
+      "hypothesis": "A disposable SQLite→JetStream→PostgreSQL replay gate with distinct output identity can prevent silent normalized-event suppression.",
+      "attempts": [
+        {
+          "layer": "inventory",
+          "action": "Inspect spool, coordinator, inbox, stream subjects and local runtimes.",
+          "result": "Found same-stream message-ID collision and no integrated runtime receipt."
+        },
+        {
+          "layer": "implementation",
+          "action": "Namespace normalized output identity, centralize admitted publish and add disposable PostgreSQL/NATS replay gate.",
+          "result": "Branch-only candidate committed without production, customer or physical-device contact."
+        },
+        {
+          "layer": "verification_and_risk_repair",
+          "action": "Run focused tests and review immutable patch.",
+          "result": "24 Python + 5 validator + syntax PASS; fixed async callback, crash-gate naming and exact manifest binding."
+        }
+      ],
+      "change": {
+        "files": [
+          ".github/workflows/hrb-canonical-ci.yml",
+          "hrb/bridges/nats/coordinator.py",
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/sensor_inbox.py",
+          "hrb/bridges/nats/test_offline_replay_postgres_nats.py",
+          "hrb/bridges/nats/test_sensor_inbox.py",
+          "scripts/verify-offline-replay-receipt.mjs",
+          "scripts/verify-offline-replay-receipt.test.mjs"
+        ],
+        "summary": "Distinct normalized JetStream identity and exact-SHA disposable offline replay gate across SQLite, PostgreSQL and NATS."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "664902132dfd2cf13736747c66a86e7036400009",
+        "focused_tests": "24 Python + 5 receipt validator + Python syntax passed",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json",
+        "exact_head_ci": "No run observed",
+        "independent_reviews": 0,
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "503 ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Task 3 storage, task 13 device inventory, task 15 inbox, HRI-001/HRI-004/HRI-009/HRI-010 and task-24 release gates.",
+      "next_action": "Proceed to task 17; return after exact-head PostgreSQL/NATS artifact, independent review and authorized physical reconnect/power acceptance.",
+      "production_write": false,
+      "deployed": false,
+      "recorded_at": "2026-10-19T01:15:00.000Z"
     }
   ]
 }

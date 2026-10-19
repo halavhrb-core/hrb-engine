@@ -1,0 +1,48 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "checked_at": "2026-10-19T18:03:30.779Z",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_sha": "8fc4de070ee34f98bc7b953424858ef8ff040b4d",
+  "change_scope": [
+    "local receipt starts unverified",
+    "tenant-safe server-list reconciliation",
+    "status and result-reference readback",
+    "conflict invalidation",
+    "bounded-list absence remains unverified",
+    "exact confirmation persistence validation"
+  ],
+  "server_source": "existing businessOnboarding.listPrefillReviewQueue; tenant-admin scoped; raw identifiers/hashes omitted; LIMIT 100",
+  "test": {
+    "command": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs",
+    "passed": 18,
+    "failed": 0,
+    "exit_code": 0,
+    "new_cases": 5,
+    "scope": "pure synthetic draft, scan-policy and receipt-reconciliation contracts"
+  },
+  "source_readback": {
+    "draft_blob": "2caf7bd8923497bdd060d37b56b6825a1659aa98",
+    "ui_blob": "8bc56dd5d50ab322c631f3db6b368e9f91e6ddc9",
+    "test_blob": "c1b869c79c50105a55174b7dbe95ecee50c07632"
+  },
+  "actions": {
+    "run_id": 39299283209,
+    "conclusion": "startup_failure",
+    "jobs": 0
+  },
+  "unverified": [
+    "PostgreSQL tenant/concurrency acceptance",
+    "TypeScript and build",
+    "browser/TRPC readback integration"
+  ],
+  "production_changed": false,
+  "customer_data_reads": 0,
+  "customer_data_writes": 0,
+  "inventory_movements": 0,
+  "accounting_entries": 0,
+  "outbound_messages": 0,
+  "deployed": false,
+  "blocker": "GitHub Actions still creates no job; no database or browser receipt readback executed.",
+  "next_step": "Restore Actions startup, then execute exact-head PostgreSQL/typecheck/build/browser acceptance before the first inventory movement.",
+  "customer_value": "The customer sees whether a saved local receipt actually matches the current tenant server record, instead of trusting stale browser storage."
+}

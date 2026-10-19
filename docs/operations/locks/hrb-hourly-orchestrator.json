@@ -4,11 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261019T0455+03",
   "round": 42,
   "acquired_at": "2026-10-19T01:56:06.602Z",
-  "heartbeat_at": "2026-10-19T01:56:06.602Z",
-  "lease_expires_at": "2026-10-19T02:56:06.602Z",
-  "expected_head": "71332b0a0cdc268b24a7784684d10b70661c3da2",
-  "status": "ACTIVE",
+  "heartbeat_at": "2026-10-19T02:06:46.061Z",
+  "lease_expires_at": "2026-10-19T02:06:46.061Z",
+  "expected_head": "6c7c1493ca44488b7c71a88dc462abbc94b3de55",
+  "status": "RELEASED",
   "purpose": "Task 17 acceptance tail: synthetic signed messaging webhook, durable idempotency and fail-closed outbound proof without live Meta traffic.",
-  "last_action": "Acquired after released task 16 record; no production, outbound message or customer-data operation.",
-  "next_task": 17
+  "last_action": "Recorded task-17 WABA+phone tenant binding, conflicting replay rejection and exact-SHA PostgreSQL receipt contract; no production, Meta API, customer-data or outbound-message operation.",
+  "next_task": 18,
+  "released_at": "2026-10-19T02:06:46.061Z",
+  "code_candidate": "28799aa2ee799126de72d8db3d12d103750b1611",
+  "evidence_commit": "4fecc1920039e6499e3ea736740ae782f62ff105",
+  "ledger_commit": "930582037e39911078ea6129a89bc72188a066e4",
+  "final_record_commit": "6c7c1493ca44488b7c71a88dc462abbc94b3de55"
 }

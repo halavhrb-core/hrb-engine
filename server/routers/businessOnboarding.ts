@@ -19,6 +19,11 @@ const sourceMethods = [
   "POS", "ACCOUNTING", "BACKUP", "PASSPORT", "MANUAL", "DOCUMENT", "GPS_IOT", "CAMERA_NVR",
 ] as const;
 const prefillMethods = ["QR", "BARCODE", "COMMERCIAL_REGISTRATION", "DOCUMENT", "OFFICIAL_CONNECTOR", "MANUAL"] as const;
+const labelColors = ["DARK_PINK", "BLUE", "YELLOW"] as const;
+const itemDraftSchema = z.object({
+  displayName: z.string().trim().min(2).max(160),
+  labelColor: z.enum(labelColors),
+});
 const credentialTypes = [
   "COMMERCIAL_REGISTRATION", "MUNICIPAL_LICENSE", "VAT", "IQAMA", "WORK_PERMIT",
   "DRIVING_LICENSE", "HEALTH_CERTIFICATE", "VEHICLE_REGISTRATION", "INSURANCE",
@@ -296,11 +301,19 @@ export const businessOnboardingRouter = router({
 
   /**
    * An active prefill request is idempotent per tenant, type and identifier.
-   * Only the hash is stored. A transaction-scoped PostgreSQL advisory lock
-   * serializes concurrent retries before checking or creating a request.
+   * The raw identifier is never persisted. The proposed item label is attached
+   * to the existing immutable onboarding audit event, not a second item store.
    */
   requestBusinessPrefill: tenantProcedure
-    .input(z.object({ identifierType: z.enum(prefillMethods), identifier: z.string().trim().min(2).max(256) }))
+    .input(z.object({
+      identifierType: z.enum(prefillMethods),
+      identifier: z.string().trim().min(2).max(2048),
+      itemDraft: itemDraftSchema.optional(),
+    }).superRefine((input, ctx) => {
+      if (input.identifierType !== "QR" && input.identifier.length > 256) {
+        ctx.addIssue({ code: "too_big", maximum: 256, origin: "string", inclusive: true, path: ["identifier"], message: "BARCODE_IDENTIFIER_TOO_LONG" });
+      }
+    }))
     .mutation(async ({ ctx, input }) => {
       const actor = requireTenantAdmin(ctx);
       const db = await dbOrThrow();
@@ -313,20 +326,38 @@ export const businessOnboardingRouter = router({
           )
         `);
         const previous = await tx.execute(sql`
-          SELECT request_id, status
-          FROM business_prefill_requests
-          WHERE tenant_id = ${ctx.tenantId}
-            AND identifier_type = ${input.identifierType}
-            AND identifier_hash = ${identifierHash}
-            AND status IN ('PREFILL_PENDING_CONFIRMATION', 'SOURCE_PENDING', 'PREFILLED', 'CONFIRMED')
-          ORDER BY created_at DESC
+          SELECT p.request_id, p.status, a.detail -> 'itemDraft' AS item_draft
+          FROM business_prefill_requests p
+          LEFT JOIN LATERAL (
+            SELECT detail
+            FROM business_onboarding_audit_log
+            WHERE tenant_id = ${ctx.tenantId}
+              AND action = 'BUSINESS_PREFILL_REQUESTED'
+              AND subject_ref = p.request_id::text
+            ORDER BY id ASC
+            LIMIT 1
+          ) a ON true
+          WHERE p.tenant_id = ${ctx.tenantId}
+            AND p.identifier_type = ${input.identifierType}
+            AND p.identifier_hash = ${identifierHash}
+            AND p.status IN ('PREFILL_PENDING_CONFIRMATION', 'SOURCE_PENDING', 'PREFILLED', 'CONFIRMED')
+          ORDER BY p.created_at DESC
           LIMIT 1
         `);
-        const found = previous.rows[0] as { request_id?: unknown; status?: unknown } | undefined;
+        const found = previous.rows[0] as { request_id?: unknown; status?: unknown; item_draft?: unknown } | undefined;
         if (found?.request_id) {
+          const parsed = itemDraftSchema.safeParse(found.item_draft);
+          const storedItemDraft = parsed.success ? parsed.data : null;
+          if (input.itemDraft && (!storedItemDraft ||
+              storedItemDraft.displayName !== input.itemDraft.displayName ||
+              storedItemDraft.labelColor !== input.itemDraft.labelColor)) {
+            throw new TRPCError({ code: "CONFLICT", message: "PREFILL_ITEM_DRAFT_CONFLICT" });
+          }
           return {
             requestId: String(found.request_id),
             status: String(found.status),
+            itemDraft: storedItemDraft,
+            serverConfirmed: true as const,
             externalLookupPerformed: false,
             reused: true,
           };
@@ -339,18 +370,24 @@ export const businessOnboardingRouter = router({
           VALUES
             (${requestId}, ${ctx.tenantId}, ${input.identifierType}, ${identifierHash}, ${input.identifierType}, ${actor.id})
         `);
-        // Keep the first request and its audit event atomic. Retries add neither.
+        // Keep the first request and its item-draft evidence atomic. Retries add neither.
         await tx.execute(sql`
           INSERT INTO business_onboarding_audit_log
             (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
           VALUES
             (${ctx.tenantId}, 'BUSINESS_PREFILL_REQUESTED', ${actor.id}, ${randomUUID()},
              'PREFILL_REQUEST', ${requestId},
-             ${JSON.stringify({ identifierType: input.identifierType, sourceState: "PREFILL_PENDING_CONFIRMATION" })}::jsonb)
+             ${JSON.stringify({
+               identifierType: input.identifierType,
+               sourceState: "PREFILL_PENDING_CONFIRMATION",
+               itemDraft: input.itemDraft ?? null,
+             })}::jsonb)
         `);
         return {
           requestId,
           status: "PREFILL_PENDING_CONFIRMATION" as const,
+          itemDraft: input.itemDraft ?? null,
+          serverConfirmed: true as const,
           externalLookupPerformed: false,
           reused: false,
         };

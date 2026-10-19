@@ -1,0 +1,56 @@
+{
+  "recordedAt": "2026-10-19T10:06:00Z",
+  "taskId": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "scope": "DAILY_OPERATIONS_ACCOUNTING_READ_VIEW",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "codeHead": "926117746ecd7a4f2a51d9ff489a4ce3988dcd06",
+  "change": "REPLACE_BANK_PLACEHOLDER_WITH_VERIFIED_POSTED_LEDGER_READ_VIEW",
+  "sourceFiles": [
+    "client/src/pages/accounting/BankAccounts.tsx",
+    "shared/accounting-bank-account.ts",
+    "scripts/accounting-bank-account.test.mjs",
+    "package.json"
+  ],
+  "behavior": {
+    "tenantScope": "existing accountingProcedure and server-session tenant",
+    "source": "accounting.getAccounts asset accounts; balances from posted journal lines",
+    "classification": "explicit bank/cash category only; no account-name inference",
+    "missingValuePolicy": "unknown remains em dash; real zero preserved",
+    "bankConnectorPresent": false,
+    "statementIngestionPresent": false,
+    "reconciliationPresent": false,
+    "schemaChanged": false
+  },
+  "tests": {
+    "executed": [
+      {
+        "command": "node --experimental-strip-types --test scripts/accounting-bank-account.test.mjs",
+        "passed": 4,
+        "failed": 0,
+        "status": "PASS"
+      }
+    ],
+    "typescript": {
+      "executed": false,
+      "status": "BLOCKED_TYPESCRIPT_PACKAGE_ABSENT_NO_DOWNLOAD"
+    },
+    "exactHeadCI": {
+      "runId": 39235646328,
+      "status": "STARTUP_FAILURE_BEFORE_JOB",
+      "path": "BuildFailed",
+      "jobs": 0
+    }
+  },
+  "dependencyBlocker": {
+    "code": "APPROVED_ITEM_POSTGRESQL_ACCEPTANCE_PENDING",
+    "effect": "first inventory movement and downstream accounting remain blocked"
+  },
+  "customerValue": "The accountant now sees only posted, tenant-scoped bank/cash balances that are actually classifiable, while missing evidence is not shown as zero and unbuilt reconciliation is not advertised as connected.",
+  "productionChanged": false,
+  "customerDataReads": 0,
+  "customerDataWrites": 0,
+  "outboundMessages": 0,
+  "deployed": false,
+  "accepted": false,
+  "next": "Restore exact-head CI and disposable PostgreSQL acceptance; then design the native tenant-scoped bank reconciliation contract."
+}

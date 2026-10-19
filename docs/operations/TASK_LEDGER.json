@@ -3650,7 +3650,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-19",
+      "updated_at": "2026-10-19T10:06:00.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "OWNER_ITEM_REVIEW_CODED_LOCAL_CONTRACT_PASS_DB_CI_BLOCKED",
+          "status": "APPROVED_ITEM_AND_VERIFIED_BANK_READ_VIEW_CODED_LOCAL_CONTRACT_PASS_DB_CI_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3691,15 +3691,22 @@
             "Added tenant-admin owner-review queue without returning raw identifiers or identifier hashes",
             "Added row-locked tenant-scoped approve/reject transition with same-decision replay and conflicting-decision denial",
             "Added isolated onboarding UI for owner approval/rejection without inventory, stock or accounting effects",
-            "Validated four pure review-transition contracts; expanded two-tenant PostgreSQL acceptance but did not execute it"
+            "Validated four pure review-transition contracts; expanded two-tenant PostgreSQL acceptance but did not execute it",
+            "Added canonical exactly-once inventory item creation from one approved prefill with explicit SKU and durable result_reference receipt",
+            "Validated five pure item-creation contracts; expanded concurrent two-tenant PostgreSQL acceptance but did not execute it",
+            "Replaced the bank-page placeholder with real read-only posted-ledger balances for accounts explicitly categorized as bank/cash",
+            "Removed the false Backend-connected claim and preserved missing/malformed balances as unknown instead of zero",
+            "Validated four pure bank-account classification and strict balance parsing contracts"
           ],
           "remaining_steps": [
             "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
             "Execute exact-head frozen-lock typecheck, onboarding tests and build after CI job startup is available",
-            "Add or reuse canonical exactly-once item creation with explicit SKU mapping and approved-request provenance, then verify tenant readback",
             "Execute development preview/HMR and physical phone camera acceptance over approved HTTPS",
             "Extract daily-operation entry/API dependency closure only after the approved-record-to-item boundary is accepted",
-            "Verify approved HRB transfer destination and source/deployed identity"
+            "Verify approved HRB transfer destination and source/deployed identity",
+            "Execute the approved-item PostgreSQL concurrency/isolation/readback acceptance before adding the first stock movement",
+            "Implement bank account master data, statement ingestion and reconciliation only through a tested tenant-scoped contract; the current page is read-only",
+            "Keep accounting posting and reports downstream of accepted inventory movements and verified journal evidence"
           ],
           "blockers": [
             "Desktop Commander reports device_count=0 and remote_calls_left_pct=0",
@@ -3709,7 +3716,10 @@
             "GitHub Actions run 39215156539 ended startup_failure before any job executed",
             "Updated PostgreSQL item-draft acceptance cases are present but not executed in this run",
             "Canonical inventory.createItem requires SKU and lacks onboarding request provenance/idempotency; direct connection is intentionally blocked",
-            "GitHub Actions run 39221738380 for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 ended startup_failure before any job executed"
+            "GitHub Actions run 39221738380 for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 ended startup_failure before any job executed",
+            "GitHub Actions run 39227778241 for item-creation code and run 39235646328 for the bank read view both ended startup_failure with path BuildFailed and zero jobs",
+            "The BuildFailed workflow path has no readable workflow definition, so it was not re-run under the rule requiring definition/effect inspection first",
+            "Bank statement ingestion and reconciliation APIs/storage do not exist in the inspected source; the new page deliberately does not claim them"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3717,13 +3727,18 @@
             "docs/operations/checkpoints/2026-10-19-onboarding-scan-item-draft.md",
             "docs/operations/evidence/phase1-20261019/scan-item-draft.json",
             "docs/operations/checkpoints/2026-10-19-onboarding-owner-item-review.md",
-            "docs/operations/evidence/phase1-20261019/owner-item-review.json"
+            "docs/operations/evidence/phase1-20261019/owner-item-review.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-approved-item-creation.md",
+            "docs/operations/evidence/phase1-20261019/approved-item-creation.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-bank-read-view.md",
+            "docs/operations/evidence/phase1-20261019/accounting-bank-read-view.json"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "13ed35fb188e07c7d10aadb8a1a856d9a7174a41"
+          "code_head": "926117746ecd7a4f2a51d9ff489a4ce3988dcd06",
+          "updated_at": "2026-10-19T10:06:00.000Z"
         }
       ]
     }

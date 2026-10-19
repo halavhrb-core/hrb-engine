@@ -1062,3 +1062,13 @@ Regression: 877 non-DB tests passed; two stale migration receipt assertions upda
 ## Agent missions canonical release — 2026-10-06
 Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe deploy. Typecheck/build PASS; 178 test files and 1051 tests PASS without skips using disposable PostgreSQL. Exact public bundle and deployed SHA match; backend/frontend active, public root/login 200 and isolation 401. Backup and receipt: docs/operations/evidence/AGENT_RELEASE_20261006.json. All 15 source audits passed for 29 profiles; this does not prove live model execution. Local n8n health is 200 but inventory has zero workflows/executions, and configured AI webhook returns 404. Cloud connector -32603 continues to block Gemini identity, publication and handoff verification. Microsoft credential and Google server Maps probes remain degraded. Existing dirty /opt/hrb-engine changes were preserved and excluded.
 
+
+
+## Receivables due-date truth — local code gate — 2026-10-19
+
+- Code head `5fe921f23cf0a3f541ac5c169484c3f4d6b38f4e` removes the false fallback from a missing invoice due date to its creation date. Undated invoices remain in an explicit `unknown` aging bucket.
+- Strict amount parsing preserves verified zero and keeps missing or malformed values unknown; an unverified row no longer produces a falsely complete aggregate.
+- Local isolated contract: **5/5 PASS**. Exact GitHub readback matched all five changed code blobs.
+- GitHub Actions `39269034970` ended `startup_failure` with zero jobs. PostgreSQL, exact-head typecheck and build remain unexecuted.
+- Currency remains a blocked contract: invoices have no currency column while payments do. No conversion or multi-currency accuracy is claimed.
+- No production deployment, customer-data access, payment, external message or government connection occurred.

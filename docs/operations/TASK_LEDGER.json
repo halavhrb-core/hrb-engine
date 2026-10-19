@@ -3650,7 +3650,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-19T13:33:00.000Z",
+      "updated_at": "2026-10-19T14:31:00.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "APPROVED_ITEM_ACCOUNTING_LEDGER_READ_TRUTH_CODED_LOCAL_CONTRACT_PASS_DB_CI_BLOCKED",
+          "status": "APPROVED_ITEM_ACCOUNTING_RECEIVABLE_DUE_DATE_TRUTH_CODED_LOCAL_CONTRACT_PASS_DB_CI_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3702,7 +3702,9 @@
             "Replaced the fixed-assets placeholder with a tenant-scoped posted-ledger read for explicitly classified fixed-asset accounts",
             "Validated four fixed-asset classification and strict balance contracts without inventing an asset register or depreciation",
             "Replaced the TaxZakat placeholder with a tenant-scoped posted-ledger read for explicitly classified tax-liability accounts",
-            "Validated four tax-liability classification and strict balance contracts without claiming returns, zakat calculation or ZATCA transmission"
+            "Validated four tax-liability classification and strict balance contracts without claiming returns, zakat calculation or ZATCA transmission",
+            "Stopped substituting invoice creation date for a missing receivable due date; undated invoices remain explicitly unclassified",
+            "Added strict receivable amount parsing so missing, malformed and negative values do not become zero; validated five pure contracts"
           ],
           "remaining_steps": [
             "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
@@ -3716,7 +3718,9 @@
             "Implement complete supplier payable ledger, due dates, aging, settlement and journal reconciliation only from verified posted evidence",
             "Execute tenant-isolated PostgreSQL supplier-payment read acceptance and exact-head typecheck/build",
             "Design and PostgreSQL-test the canonical individual asset register, depreciation schedule, transfer/disposal lifecycle and journal reconciliation",
-            "Design and PostgreSQL-test VAT input/output reconciliation, filing periods, adjustments, return generation and zakat calculation behind a separate ZATCA transmission gate"
+            "Design and PostgreSQL-test VAT input/output reconciliation, filing periods, adjustments, return generation and zakat calculation behind a separate ZATCA transmission gate",
+            "Add an explicit canonical invoice currency and reconcile only same-currency payments before claiming multi-currency receivables accuracy",
+            "Execute tenant-isolated PostgreSQL acceptance for dated and undated receivables and exact-head typecheck/build"
           ],
           "blockers": [
             "Desktop Commander reports device_count=0 and remote_calls_left_pct=0",
@@ -3732,7 +3736,9 @@
             "Bank statement ingestion and reconciliation APIs/storage do not exist in the inspected source; the new page deliberately does not claim them",
             "GitHub Actions run 39241532190 for payable currency truth ended startup_failure with zero jobs",
             "GitHub Actions run 39250174303 for the fixed-asset read view ended startup_failure with zero jobs",
-            "GitHub Actions run 39260515095 for the tax-liability read view ended startup_failure with zero jobs"
+            "GitHub Actions run 39260515095 for the tax-liability read view ended startup_failure with zero jobs",
+            "Invoices have no currency column while payments do; multi-currency receivable settlement remains unverified and was not inferred",
+            "GitHub Actions run 39269034970 for receivable due-date truth ended startup_failure with zero jobs"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3750,14 +3756,16 @@
             "docs/operations/checkpoints/2026-10-19-accounting-fixed-asset-read-view.md",
             "docs/operations/evidence/phase1-20261019/accounting-fixed-asset-read-view.json",
             "docs/operations/checkpoints/2026-10-19-accounting-tax-ledger-read-view.md",
-            "docs/operations/evidence/phase1-20261019/accounting-tax-ledger-read-view.json"
+            "docs/operations/evidence/phase1-20261019/accounting-tax-ledger-read-view.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-receivables-due-date-truth.md",
+            "docs/operations/evidence/phase1-20261019/accounting-receivables-due-date-truth.json"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "135141de3a35370e3238c1e889f12f799cb6df86",
-          "updated_at": "2026-10-19T13:33:00.000Z"
+          "code_head": "5fe921f23cf0a3f541ac5c169484c3f4d6b38f4e",
+          "updated_at": "2026-10-19T14:31:00.000Z"
         }
       ]
     }

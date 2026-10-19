@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T03:57:09.568885+00:00",
+  "updated_at": "2026-10-18T03:20:10.388Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3645,6 +3645,32 @@
       "outbound_messages": 0,
       "dependency": "Task 3, OTLP collector/exporter, HRI-005 and release gates.",
       "next_action": "Complete task 3 server resource inventory, then size a self-hosted OpenTelemetry Collector and add an OTLP exporter behind configuration; verify the owner control-plane metrics live before any release claim."
+    },
+    {
+      "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+      "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
+      "status": "CODE_BUILT_HTTP_TESTED_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-18T03:20:10.388Z",
+      "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
+      "branch": "work/phase1-onboarding-20261018",
+      "completed_steps": [
+        "Independent client/server entry points and route allowlist",
+        "Reduced runtime dependencies and SHA256 inventory",
+        "Build, scoped TypeScript and 17 actual HTTP checks"
+      ],
+      "blockers": [
+        "PostgreSQL migration closure and four session/SMTP tests pending",
+        "External OAuth/email and physical camera acceptance pending",
+        "Prefill idempotency, clean build and deployed SHA parity pending"
+      ],
+      "evidence_links": [
+        "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
+        "docs/operations/evidence/phase1-20261018/isolation-candidate.json"
+      ],
+      "production_changed": false,
+      "real_data_writes": 0,
+      "accepted": false,
+      "transferred": false
     }
   ]
 }

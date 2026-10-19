@@ -1,0 +1,306 @@
+{
+  "recordedAt": "2026-10-18T03:20:10.388Z",
+  "baseSha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
+  "build": {
+    "scope": "REGISTRATION_AND_INITIAL_SETUP",
+    "sourceSha": "UNCOMMITTED",
+    "builtAt": "2026-10-18T03:19:05.669Z",
+    "sourceFiles": [
+      {
+        "path": "client/onboarding.html",
+        "sha256": "31ff9ffd1f19312aa392a6ee877479d65c0a5ebfa553e3a9ac24c0bfba5e1a48"
+      },
+      {
+        "path": "client/src/lib/authEntry.ts",
+        "sha256": "890d604a83a1f41c170e90dcda08d7cf264ba7bfe3a8cac14a3ef14558a54fce"
+      },
+      {
+        "path": "client/src/lib/marketingEntry.ts",
+        "sha256": "fb5642d826de6e4eaec9ae9d3ce3a4125d1469487b5bf412a1134d8bcbcfd2d9"
+      },
+      {
+        "path": "client/src/lib/nativeRuntime.ts",
+        "sha256": "8c4be8b4bf4e24570903df0348539e816df87b34c5201fc2f9acfd3056875bad"
+      },
+      {
+        "path": "client/src/onboarding/CameraScan.tsx",
+        "sha256": "4e13013b86ab3ebe781fd54bd16151e7c990b2865b569d3bf079d451217a33c2"
+      },
+      {
+        "path": "client/src/onboarding/main.tsx",
+        "sha256": "4ca6e0bae72fd8dfd01cc705a32a45f10e58a14103ac73c024a0749ee1e3144a"
+      },
+      {
+        "path": "client/src/onboarding/style.css",
+        "sha256": "7d4a0a95226618a50f16415aa832c857e8212d707ac164f224f1696ec921c380"
+      },
+      {
+        "path": "client/src/onboarding/trpc.ts",
+        "sha256": "410bf2564b7d81af2532f965028b6dfd3f706dc5c976d0733da8f055fc76e02a"
+      },
+      {
+        "path": "client/src/pages/LoginPage.tsx",
+        "sha256": "53598c3ce341bd7c2d52f3ddf99532e4901d1b5932901ad0511c298ddd41e7aa"
+      },
+      {
+        "path": "config/onboarding-runtime-lock.json",
+        "sha256": "53bcaf314715d222675b5d2c23ae60ddb659d9d041244a46985b8855ca332e4c"
+      },
+      {
+        "path": "drizzle/schema.ts",
+        "sha256": "91876b32f4c32be29efe7356685bd8356aef3bad861254c1b6e776c3afe2e3ce"
+      },
+      {
+        "path": "scripts/build-onboarding.mjs",
+        "sha256": "4019f6f05e2ecd1854ebd1093f1ce61df8152cdcecc5c967af33b876c7c0bf9d"
+      },
+      {
+        "path": "server/_core/aiExecutionContext.ts",
+        "sha256": "145c9ace2d70311df904fbe4c5d7680673c33d9d923a10df79a1fc51fe56a968"
+      },
+      {
+        "path": "server/_core/context.ts",
+        "sha256": "79552507d7ece6b646defdb274cd9a36db0354e961468ed6a12c5475b5b76985"
+      },
+      {
+        "path": "server/_core/cookies.ts",
+        "sha256": "b61df03f452f132396a196f27c8fa8a6cb963447e47aa0322d27df689452cb9b"
+      },
+      {
+        "path": "server/_core/env.ts",
+        "sha256": "9fa8592ae70257c4792b319b8d37f51aa9699ccad3f489152a9a2c07417c2cab"
+      },
+      {
+        "path": "server/_core/errorHandler.ts",
+        "sha256": "f6d861ed75140e692fc65db40d2bf95ea64f820c0bffd710671f1a7db9a56b8e"
+      },
+      {
+        "path": "server/_core/googleSignupRoutes.ts",
+        "sha256": "14224f52376b329eb96c5a05798ac96133dbc0bbeff5cd62ea808cb3914e0e33"
+      },
+      {
+        "path": "server/_core/legalDataAdmission.ts",
+        "sha256": "5d3e84975c1da7a1a20e68283127b1b9f9572cc9764bce23867fa100d7237646"
+      },
+      {
+        "path": "server/_core/microsoftOAuth.ts",
+        "sha256": "d37164cef7a25bb1123058ad99c4734a63cb625a8267dedbb10300dd1487c511"
+      },
+      {
+        "path": "server/_core/microsoftOAuthPolicy.ts",
+        "sha256": "e4516f61b59554e91cf008239b2a9decbd9cc5db4e67d0be1b0aedb94fcd53b4"
+      },
+      {
+        "path": "server/_core/observability.ts",
+        "sha256": "37f2bcc4f02cc0147421283436026616e19d6078b4b91817fdcefa0334d81f75"
+      },
+      {
+        "path": "server/_core/passwordCredential.ts",
+        "sha256": "8cb9a22795c025b7cd6c52bfdacd21d32aff3d76f08dcc02f51ee91f75f6a770"
+      },
+      {
+        "path": "server/_core/passwordLoginRoutes.ts",
+        "sha256": "39dfe8b120506ab38f9efba69d7a59e41de77ccb541103a781541d9bbd1eeff5"
+      },
+      {
+        "path": "server/_core/sdk.ts",
+        "sha256": "e00aa0ef3617fb6fb9d65f0550cf10fe5767b46b6938c335c8bf6ec000f9f9a2"
+      },
+      {
+        "path": "server/_core/subscriberProvisioning.ts",
+        "sha256": "13fa482f8f6d624e4a1e90a9c73769b1c6ee11d69e631df4d6a5192c1bf91eae"
+      },
+      {
+        "path": "server/_core/subscriptionSignupRoutes.ts",
+        "sha256": "e1b6dda625a564dca20c8478d39b9a6eb0598727439298a6bb218b4dd17d2684"
+      },
+      {
+        "path": "server/_core/tenant.ts",
+        "sha256": "e03139d2e01c16f05866f56a217c0882bbfb6abe93320e701e3d6b3e4085e0ec"
+      },
+      {
+        "path": "server/_core/tenantMembership.ts",
+        "sha256": "94ae1e8e7adb89bdadd155d0ccf38ab34ad51c78a62c8fea75cdda1f2cbc31de"
+      },
+      {
+        "path": "server/_core/trpc.ts",
+        "sha256": "3b477a42afa1065a619352ae9d6ba3f88d04509e57f5aa4a9d1e0497c931f4ff"
+      },
+      {
+        "path": "server/_core/types/manusTypes.ts",
+        "sha256": "d073995b792a4376177bf7270cbcf3a670d4e72efb8eb6a83ecb55043cc729c3"
+      },
+      {
+        "path": "server/auth/auditRecorder.ts",
+        "sha256": "e3fb45c55f7847a85f3b39177f308fd9b6a84cbe330f44f4814838a282f16ab5"
+      },
+      {
+        "path": "server/auth/enterpriseAccess.ts",
+        "sha256": "78263ed270caeede2274aea10700497b3e23e16b49dacbfbb9e91a75f4408fbb"
+      },
+      {
+        "path": "server/auth/oauth-adapters.ts",
+        "sha256": "a9c40d8bb7dac9dbb85010c7156eda87bc636d8c7661bcbfcb449a0df6d227c8"
+      },
+      {
+        "path": "server/auth/otp.ts",
+        "sha256": "a5728d8482b8d4fdcb6209f82e617038ff7cabeaa8e5f1014c0a9a9ef691e05c"
+      },
+      {
+        "path": "server/auth/platformOwner.ts",
+        "sha256": "a9f2602596120ee937af60f9514de892be5f30d43e3abae6c604060be4496503"
+      },
+      {
+        "path": "server/auth/platformSupport.ts",
+        "sha256": "538a8a85256017111abc2cf636ff67ad843776b0787e02987cbd39c2a13bff60"
+      },
+      {
+        "path": "server/auth/rbac.ts",
+        "sha256": "295a2fd7b9f5780e6c4dc36159ebfbdfbd804521b3de7226169defb9da7705d2"
+      },
+      {
+        "path": "server/auth/router.ts",
+        "sha256": "4437d5a067e327f697f30ff5e3aab228cf3d8a11c2f74855deb226a3dd0abac9"
+      },
+      {
+        "path": "server/auth/sessions.ts",
+        "sha256": "ef45a829b57dff2daae5b59fe4c85b90f3bc95c84d6b20eac9e67185bf120a52"
+      },
+      {
+        "path": "server/auth/tenantActivity.ts",
+        "sha256": "00054c45d44850f3d47e09e732d408d723b2381f3fb91a0215c6750475a48ba1"
+      },
+      {
+        "path": "server/db.ts",
+        "sha256": "bfa1080b10b45ffa57f1e34a1cd1ccbf100afa465642e4954c35471af6a0fcd8"
+      },
+      {
+        "path": "server/onboarding/app.test.ts",
+        "sha256": "3723e290d3fa60926a1981e6a6b2c2122e5c8320362b8b3148b9032d81895c1c"
+      },
+      {
+        "path": "server/onboarding/app.ts",
+        "sha256": "0c04d0ef184178ef84f3249e90d42b7fed4528022bc6ea89a983dbfe888bbad9"
+      },
+      {
+        "path": "server/onboarding/enrollment.db.test.ts",
+        "sha256": "7d06284bdcf01269eaefb46c8b8040cbfbeafff24517f6dc58e637f098789a49"
+      },
+      {
+        "path": "server/onboarding/router.ts",
+        "sha256": "c1e427a53d75a1371b283081a13c81e942363beffdd95e728a889d5c5d46eaac"
+      },
+      {
+        "path": "server/onboarding/start.ts",
+        "sha256": "88b6a8fd2a47a92cf1891cb51acaf6e1cee85bdf5d204697c282bdd8b70ce8ca"
+      },
+      {
+        "path": "server/routers/businessOnboarding.ts",
+        "sha256": "b8ff8aeb59bf79a707f136847ff02af1b2cdf77a2cbf69581d84f522474d264b"
+      },
+      {
+        "path": "shared/_core/errors.ts",
+        "sha256": "52bee7d152045eaa009083e26a4cbc21d413c80b0403a23c4b5572141dec942a"
+      },
+      {
+        "path": "shared/connection-setup.ts",
+        "sha256": "68ad722843e0bbf5efae0476eb404bf53a519215904ffdcd2a6f1fcb80caa681"
+      },
+      {
+        "path": "shared/const.ts",
+        "sha256": "60bd96779bb420f7d0e1cb8a14cd6cbb60e49cc1c2f34429825e377b5a209963"
+      },
+      {
+        "path": "shared/enterprise-modules.ts",
+        "sha256": "d4abce98d7fb07be27fdbdb3d32659ba945dc397db7ba9b4d802b3e708262d44"
+      },
+      {
+        "path": "shared/platform-owner-routes.ts",
+        "sha256": "7136f5e6a07e37e82bcb904f2494fdfddb3c8800af728e591acbae6772cacf01"
+      },
+      {
+        "path": "tsconfig.json",
+        "sha256": "8d9aeff734342b46e4300b58ced6cd435d9a538a7fabe1647098bf00822d925f"
+      },
+      {
+        "path": "tsconfig.onboarding.json",
+        "sha256": "71fb3d15a69da9a3edee0c5d80a5daada998b063f7700842c3451584c74c0d0e"
+      },
+      {
+        "path": "vite.onboarding.config.ts",
+        "sha256": "862bb586bfcac69ec7a5d571c593e3dfebaea92954379b2ddd05fa4e3151f3ea"
+      },
+      {
+        "path": "vitest.onboarding.config.ts",
+        "sha256": "c1a5f74899ed36275044ec6f9b8d6d7ec4d0591661d4152ef411c0b84be4bcde"
+      }
+    ],
+    "artifacts": [
+      {
+        "path": "client-inputs.json",
+        "sha256": "6229884871a6517f0edbe085adb41555ca3801aa2f1e46a02a9687400896128a"
+      },
+      {
+        "path": "package-lock.json",
+        "sha256": "53bcaf314715d222675b5d2c23ae60ddb659d9d041244a46985b8855ca332e4c"
+      },
+      {
+        "path": "package.json",
+        "sha256": "0fa5aeee1718aa468bddaa3e23ec8aed29962efe17248c69ae64278bd8c7c97e"
+      },
+      {
+        "path": "public/assets/onboarding-DQgNjMQn.js",
+        "sha256": "f398b831645249ec5845e42bc2f9a9a1b7ff44a2f5ebaa6b2bede1bf6f2c600b"
+      },
+      {
+        "path": "public/assets/onboarding-TTBgn3nF.css",
+        "sha256": "92113ca5db9e4ad5c205ab4b8e8a298f3860fb577306e6a26fafe759f6634267"
+      },
+      {
+        "path": "public/onboarding.html",
+        "sha256": "42706da9797fadb8f6e3417e3e12a45b73935114cf48a1e18d94e3498b11617f"
+      },
+      {
+        "path": "server-inputs.json",
+        "sha256": "475c893842ca3c6c590b1fdb4a22ce517bd5607c58ccd3e44eeb9b58dc37d51c"
+      },
+      {
+        "path": "server.mjs",
+        "sha256": "591a3593d4c36f377f2976a892e96636ec7511d1034f46d1e94e6ae9bc06a1b8"
+      }
+    ],
+    "excludedRuntimeInputs": [
+      "server/routers.ts",
+      "server/_core/index.ts",
+      "server/evidence/worker.ts",
+      "client/src/App.tsx",
+      "client/src/components/InstitutionOperations.tsx",
+      "client/src/pages/SubscriberDashboard.tsx",
+      "client/src/pages/ActivationJourneyPage.tsx"
+    ],
+    "acceptance": "NOT_ACCEPTED",
+    "databaseMigrationClosureVerified": false,
+    "dependencyLockVerified": false,
+    "physicalCameraVerified": false,
+    "providerAcceptanceVerified": false
+  },
+  "checks": {
+    "http": {
+      "passed": 17,
+      "exitCode": 0
+    },
+    "postgresql": {
+      "skipped": 4,
+      "passed": 0
+    },
+    "typescript": {
+      "exitCode": 0
+    },
+    "priorFiveSuites": {
+      "passed": 34,
+      "rerun": false
+    }
+  },
+  "productionChanged": false,
+  "accepted": false
+}

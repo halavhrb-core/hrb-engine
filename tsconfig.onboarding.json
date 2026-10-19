@@ -1,0 +1,13 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["server/onboarding/**/*.ts", "client/src/onboarding/**/*.tsx", "client/src/onboarding/**/*.ts"],
+  "exclude": ["node_modules", "dist-onboarding", "**/*.test.ts"],
+  "compilerOptions": {
+    "incremental": false,
+    "paths": {
+      "@/lib/trpc": ["./client/src/onboarding/trpc.ts"],
+      "@/*": ["./client/src/*"],
+      "@shared/*": ["./shared/*"]
+    }
+  }
+}

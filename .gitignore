@@ -32,3 +32,5 @@ credentials*
 /.ssh/
 /hrb-n8n-ssh/
 /hrb-access-backup-*/
+
+/dist-onboarding/

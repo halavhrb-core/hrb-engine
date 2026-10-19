@@ -29,6 +29,8 @@ function Setup() {
   const journey = trpc.businessOnboarding.journey.useQuery(undefined, { enabled: Boolean(activeSession) });
   const submit = trpc.businessOnboarding.submitBusinessIdentity.useMutation();
   const prefill = trpc.businessOnboarding.requestBusinessPrefill.useMutation();
+  const reviewQueue = trpc.businessOnboarding.listPrefillReviewQueue.useQuery(undefined, { enabled: Boolean(activeSession) });
+  const reviewPrefill = trpc.businessOnboarding.reviewPrefillItemDraft.useMutation();
   const logout = trpc.auth.logout.useMutation();
   const [legalName, setLegalName] = useState("");
   const [registration, setRegistration] = useState("");
@@ -38,6 +40,7 @@ function Setup() {
   const [labelColor, setLabelColor] = useState<LabelColor>("DARK_PINK");
   const [draft, setDraft] = useState<ScanDraft | null>(null);
   const [notice, setNotice] = useState("");
+  const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!activeSession) return;
@@ -102,6 +105,20 @@ function Setup() {
     } catch { setNotice("تعذر تأكيد المسودة أو اختلفت عن طلب سابق للرمز نفسه. لم يُنشأ طلب بديل تلقائيًا."); }
   };
 
+  const decideItemDraft = async (requestId: string, decision: "APPROVE" | "REJECT") => {
+    setNotice("");
+    try {
+      const reason = reviewReasons[requestId]?.trim();
+      const result = await reviewPrefill.mutateAsync({
+        requestId, decision, ...(decision === "REJECT" && reason ? { reason } : {}),
+      });
+      await reviewQueue.refetch();
+      setNotice(`سُجل قرار المالك للطلب ${result.requestId}${result.reused ? " دون أثر مكرر" : ""}. لم يُنشأ صنف أو حركة مخزون أو قيد مالي.`);
+    } catch {
+      setNotice("تعذر تسجيل قرار المالك. قد تكون المسودة غير جاهزة أو سبق اتخاذ قرار مختلف.");
+    }
+  };
+
   const discardLocal = () => {
     discardScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
     setDraft(null); setIdentifier(""); setItemName(""); setLabelColor("DARK_PINK");
@@ -121,6 +138,16 @@ function Setup() {
         <div className="actions"><button disabled={currentIdentifier.length < 2 || currentItemName.length < 2} onClick={saveLocalDraft}>حفظ المسودة محليًا</button><button disabled={prefill.isPending || !draftMatchesCurrent} onClick={() => void saveScan()}>تأكيد خادمي واحد</button>{draft && <button className="secondary" onClick={discardLocal}>حذف المسودة المحلية</button>}</div>
       </section>
     </div><div><section><h2>هوية المؤسسة</h2><label>الاسم النظامي<input value={legalName} placeholder={identity?.legal_name || identity?.tenant_name || "اسم المؤسسة"} onChange={event => setLegalName(event.target.value)} maxLength={256}/></label><label>السجل التجاري، إن توفر<input value={registration} onChange={event => setRegistration(event.target.value)} inputMode="numeric" maxLength={32}/></label><button disabled={submit.isPending || journey.isLoading || journey.isError} onClick={() => void saveIdentity()}>حفظ وإرسال للمراجعة</button></section>
+      <section><h2>مراجعة المالك لمسودات العناصر</h2>
+        {reviewQueue.isLoading ? <p>جارٍ استرجاع المسودات…</p> : reviewQueue.isError ? <><p role="alert">تعذر استرجاع مسودات هذه المؤسسة.</p><button onClick={() => void reviewQueue.refetch()}>إعادة المحاولة</button></> :
+          reviewQueue.data?.length ? reviewQueue.data.map(item => <article key={item.requestId}>
+            <h3>{item.itemDraft?.displayName || "مسودة بلا تعريف صالح"}</h3>
+            <p>{item.identifierType} · {item.itemDraft ? colorLabels[item.itemDraft.labelColor] : "لون غير متاح"} · {item.status}</p>
+            {["PREFILL_PENDING_CONFIRMATION", "PREFILLED"].includes(item.status) && <><label>سبب الرفض، عند الحاجة<input value={reviewReasons[item.requestId] || ""} maxLength={500} onChange={event => setReviewReasons(current => ({ ...current, [item.requestId]: event.target.value }))}/></label>
+              <div className="actions"><button disabled={reviewPrefill.isPending || !item.itemDraft} onClick={() => void decideItemDraft(item.requestId, "APPROVE")}>اعتماد المسودة</button><button className="secondary" disabled={reviewPrefill.isPending || (reviewReasons[item.requestId]?.trim().length || 0) < 3} onClick={() => void decideItemDraft(item.requestId, "REJECT")}>رفض المسودة</button></div></>}
+          </article>) : <p>لا توجد مسودات عناصر للمراجعة.</p>}
+        <p>الاعتماد هنا يثبت قرار المالك على المسودة فقط؛ إنشاء الصنف والحركة والمحاسبة تبقى بوابات مستقلة.</p>
+      </section>
       <section><h2>حالة التجهيز</h2>{journey.isError ? <><p role="alert">تعذر استرجاع حالة المؤسسة.</p><button onClick={() => void journey.refetch()}>إعادة المحاولة</button></> : journey.isLoading ? <p>جارٍ استرجاع البيانات…</p> : <><p>حالة الهوية: {identity?.verification_status || "لم تُرسل"}</p><p>بيانات التشغيل: {journey.data?.realDataAllowed ? "مسموحة وفق صلاحيات المؤسسة" : "مقفلة حتى استيفاء متطلبات الاعتماد"}</p><p>الربط بالأجهزة والمزودين: يحتاج اختبارًا وتفويضًا لكل خدمة؛ لا تعني قراءة الرمز نجاح الربط.</p></>}</section>
     </div></div>{notice && <p className="notice" role="status">{notice}</p>}
   </main>;

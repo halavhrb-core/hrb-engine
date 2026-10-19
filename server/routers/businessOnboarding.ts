@@ -12,6 +12,11 @@ import {
 } from "../_core/trpc";
 import { evaluateLegalDataAdmission } from "../_core/legalDataAdmission";
 import { getDb } from "../db";
+import {
+  PrefillReviewTransitionError,
+  prefillReviewDecisions,
+  resolvePrefillReviewTransition,
+} from "../onboarding/prefillReview";
 
 const TRIAL_DAYS = 30;
 const sourceMethods = [
@@ -388,6 +393,150 @@ export const businessOnboardingRouter = router({
           serverConfirmed: true as const,
           externalLookupPerformed: false,
           reused: false,
+        };
+      });
+    }),
+
+
+  /** Lists only review-safe item evidence for the signed-in tenant. Raw identifiers and hashes are omitted. */
+  listPrefillReviewQueue: tenantProcedure.query(async ({ ctx }) => {
+    requireTenantAdmin(ctx);
+    const db = await dbOrThrow();
+    const result = await db.execute(sql`
+      SELECT p.request_id, p.identifier_type, p.status, p.created_at, p.confirmed_at,
+             a.detail -> 'itemDraft' AS item_draft
+      FROM business_prefill_requests p
+      JOIN LATERAL (
+        SELECT detail
+        FROM business_onboarding_audit_log
+        WHERE tenant_id = ${ctx.tenantId}
+          AND action = 'BUSINESS_PREFILL_REQUESTED'
+          AND subject_ref = p.request_id::text
+        ORDER BY id ASC
+        LIMIT 1
+      ) a ON true
+      WHERE p.tenant_id = ${ctx.tenantId}
+        AND a.detail -> 'itemDraft' IS NOT NULL
+      ORDER BY
+        CASE p.status WHEN 'PREFILL_PENDING_CONFIRMATION' THEN 0 WHEN 'PREFILLED' THEN 1 ELSE 2 END,
+        p.created_at DESC
+      LIMIT 100
+    `);
+    return result.rows.map(row => {
+      const item = row as {
+        request_id?: unknown; identifier_type?: unknown; status?: unknown;
+        item_draft?: unknown; created_at?: unknown; confirmed_at?: unknown;
+      };
+      const parsed = itemDraftSchema.safeParse(item.item_draft);
+      return {
+        requestId: String(item.request_id),
+        identifierType: String(item.identifier_type),
+        status: String(item.status),
+        itemDraft: parsed.success ? parsed.data : null,
+        createdAt: item.created_at ?? null,
+        reviewedAt: item.confirmed_at ?? null,
+      };
+    });
+  }),
+
+  /**
+   * Records one tenant-owner decision for an existing item draft. The row lock makes
+   * concurrent equal decisions reusable and conflicting terminal decisions fail.
+   * This does not create an inventory item, stock movement, or accounting entry.
+   */
+  reviewPrefillItemDraft: tenantProcedure
+    .input(z.object({
+      requestId: z.string().uuid(),
+      decision: z.enum(prefillReviewDecisions),
+      reason: z.string().trim().min(3).max(500).optional(),
+    }).superRefine((value, ctx) => {
+      if (value.decision === "REJECT" && !value.reason) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["reason"], message: "PREFILL_REJECTION_REASON_REQUIRED" });
+      }
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const actor = requireTenantAdmin(ctx);
+      const db = await dbOrThrow();
+      return db.transaction(async tx => {
+        const locked = await tx.execute(sql`
+          SELECT request_id, status, confirmed_at
+          FROM business_prefill_requests
+          WHERE tenant_id = ${ctx.tenantId} AND request_id = ${input.requestId}::uuid
+          FOR UPDATE
+        `);
+        const request = locked.rows[0] as {
+          request_id?: unknown; status?: unknown; confirmed_at?: unknown;
+        } | undefined;
+        if (!request?.request_id) {
+          throw new TRPCError({ code: "NOT_FOUND", message: "PREFILL_REQUEST_NOT_FOUND" });
+        }
+
+        const evidence = await tx.execute(sql`
+          SELECT detail -> 'itemDraft' AS item_draft
+          FROM business_onboarding_audit_log
+          WHERE tenant_id = ${ctx.tenantId}
+            AND action = 'BUSINESS_PREFILL_REQUESTED'
+            AND subject_ref = ${input.requestId}
+          ORDER BY id ASC
+          LIMIT 1
+        `);
+        const rawDraft = (evidence.rows[0] as { item_draft?: unknown } | undefined)?.item_draft;
+        const parsedDraft = itemDraftSchema.safeParse(rawDraft);
+        const itemDraft = parsedDraft.success ? parsedDraft.data : null;
+        let transition;
+        try {
+          transition = resolvePrefillReviewTransition(String(request.status), input.decision, Boolean(itemDraft));
+        } catch (error) {
+          if (error instanceof PrefillReviewTransitionError) {
+            throw new TRPCError({
+              code: error.code === "PREFILL_REVIEW_CONFLICT" ? "CONFLICT" : "PRECONDITION_FAILED",
+              message: error.code,
+            });
+          }
+          throw error;
+        }
+
+        if (transition.reused) {
+          return {
+            requestId: input.requestId,
+            status: transition.nextStatus,
+            itemDraft,
+            reviewedAt: request.confirmed_at ?? null,
+            reused: true,
+            inventoryItemCreated: false,
+          };
+        }
+
+        const updated = await tx.execute(sql`
+          UPDATE business_prefill_requests
+          SET status = ${transition.nextStatus},
+              confirmed_by = CASE WHEN ${transition.nextStatus} = 'CONFIRMED' THEN ${actor.id} ELSE NULL END,
+              confirmed_at = CASE WHEN ${transition.nextStatus} = 'CONFIRMED' THEN now() ELSE NULL END,
+              updated_at = now()
+          WHERE tenant_id = ${ctx.tenantId} AND request_id = ${input.requestId}::uuid
+          RETURNING confirmed_at
+        `);
+        await tx.execute(sql`
+          INSERT INTO business_onboarding_audit_log
+            (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+          VALUES
+            (${ctx.tenantId},
+             ${input.decision === "APPROVE" ? "PREFILL_ITEM_DRAFT_APPROVED" : "PREFILL_ITEM_DRAFT_REJECTED"},
+             ${actor.id}, ${randomUUID()}, 'PREFILL_REQUEST', ${input.requestId},
+             ${JSON.stringify({
+               decision: input.decision,
+               reason: input.reason ?? null,
+               itemDraft,
+               inventoryItemCreated: false,
+             })}::jsonb)
+        `);
+        return {
+          requestId: input.requestId,
+          status: transition.nextStatus,
+          itemDraft,
+          reviewedAt: (updated.rows[0] as { confirmed_at?: unknown } | undefined)?.confirmed_at ?? null,
+          reused: false,
+          inventoryItemCreated: false,
         };
       });
     }),

@@ -36,6 +36,7 @@ for (const input of [...serverInputs, ...clientInputs]) {
 const buildSupport = [
   "client/onboarding.html", "server/onboarding/dev.ts", "server/onboarding/config.ts",
   "scripts/onboarding-config.test.mjs", "scripts/onboarding-scan-draft.test.mjs",
+  "scripts/onboarding-prefill-review.test.mjs", "server/onboarding/prefillReview.ts",
   "server/_core/types/manusTypes.ts", "tsconfig.json", "tsconfig.onboarding.json",
   "vite.onboarding.config.ts", "vitest.onboarding.config.ts",
   "scripts/build-onboarding.mjs", "server/onboarding/app.test.ts",

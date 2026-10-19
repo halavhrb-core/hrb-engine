@@ -196,5 +196,47 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(renewed.requestId).not.toBe(tenantB.requestId);
     expect(renewed.requestId).not.toBe(barcodeA.requestId);
   });
+  async function reviewPrefill(
+    account: Account,
+    requestId: string,
+    decision: "APPROVE" | "REJECT",
+    reason?: string,
+  ) {
+    const response = await post(
+      "/api/trpc/businessOnboarding.reviewPrefillItemDraft",
+      superjson.serialize({ requestId, decision, ...(reason ? { reason } : {}) }),
+      account.cookie,
+    );
+    const payload = await response.json();
+    return { response, data: response.ok ? superjson.deserialize(payload.result.data) as {
+      requestId: string; status: string; reused: boolean; inventoryItemCreated: boolean;
+    } : null };
+  }
+
+  it("keeps owner item-draft review tenant-scoped and records one terminal decision", async () => {
+    const request = await requestPrefill(a, "QR", `${prefix}-owner-review`, {
+      displayName: "Owner review item", labelColor: "YELLOW",
+    });
+    const foreign = await reviewPrefill(b, request.requestId, "APPROVE");
+    expect(foreign.response.status).toBe(404);
+
+    const first = await reviewPrefill(a, request.requestId, "APPROVE");
+    const replay = await reviewPrefill(a, request.requestId, "APPROVE");
+    expect(first.response.status).toBe(200);
+    expect(first.data).toMatchObject({ status: "CONFIRMED", reused: false, inventoryItemCreated: false });
+    expect(replay.data).toMatchObject({ status: "CONFIRMED", reused: true, inventoryItemCreated: false });
+
+    const record = await pool.query(
+      "SELECT status, confirmed_by IS NOT NULL AS actor_recorded, confirmed_at IS NOT NULL AS reviewed_at_recorded FROM business_prefill_requests WHERE tenant_id=$1 AND request_id=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(record.rows[0]).toMatchObject({ status: "CONFIRMED", actor_recorded: true, reviewed_at_recorded: true });
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='PREFILL_ITEM_DRAFT_APPROVED' AND subject_ref=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(audits.rows[0].total).toBe(1);
+  });
+
 
 });

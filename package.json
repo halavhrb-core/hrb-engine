@@ -15,6 +15,7 @@
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:accounting-bank-view": "node --experimental-strip-types --test scripts/accounting-bank-account.test.mjs",
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",

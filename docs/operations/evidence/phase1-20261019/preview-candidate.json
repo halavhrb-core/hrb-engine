@@ -1,0 +1,121 @@
+{
+  "recordedAt": "2026-10-19",
+  "baseSha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "requestedScope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS",
+  "implementedDelta": "Registration development entry, shared configuration/custom-port origin fix, explicit source export support",
+  "sourceFiles": [
+    {
+      "path": "server/onboarding/config.ts",
+      "sha256": "255a7ec0b6ec823d32c13e7f0c9dcec18d684d1dd07d0cd841727906828ffe6d"
+    },
+    {
+      "path": "server/onboarding/dev.ts",
+      "sha256": "75ef2f7602690039543aa96894c27ae871e10aa23c3bb2b3dbb1627675f657cc"
+    },
+    {
+      "path": "server/onboarding/start.ts",
+      "sha256": "d1796b713783094cce2d133bd99e46d6cc17426290c7322e6155e9b66201a25f"
+    },
+    {
+      "path": "scripts/onboarding-config.test.mjs",
+      "sha256": "992e2a0ec9da516798da3572f4fac1dd2fae6e5372102203c365d2216a3c5c18"
+    },
+    {
+      "path": "scripts/build-onboarding.mjs",
+      "sha256": "2c9b0394114b7b19f7a4ec77235c45d63184758d653e55f152a24cee30a171c1"
+    },
+    {
+      "path": "package.json",
+      "sha256": "ce08b0d958f88946d659d906fe64955049244a898a360b0a4863cef4984aee05"
+    }
+  ],
+  "checks": {
+    "config": {
+      "passed": 7,
+      "failed": 0,
+      "exitCode": 0
+    },
+    "http": {
+      "passed": 17,
+      "failed": 0,
+      "exitCode": 0
+    },
+    "postgresql": {
+      "passed": 0,
+      "skipped": 6,
+      "reason": "Disposable PostgreSQL not configured"
+    },
+    "typecheck": {
+      "exitCode": 0
+    },
+    "build": {
+      "exitCode": 0,
+      "sourceSha": "UNCOMMITTED",
+      "serverInputs": 40,
+      "clientInputs": 9
+    },
+    "livePreview": {
+      "status": "BLOCKED",
+      "error": "tsx IPC listen EPERM /tmp/tsx-0/2.pipe",
+      "bypassAttempted": false
+    },
+    "hmr": "UNVERIFIED",
+    "fullDailyOperations": "NOT_IMPLEMENTED_IN_THIS_CANDIDATE",
+    "frozenLockCI": "NOT_EXECUTED"
+  },
+  "toolchain": {
+    "node": "24.19.0",
+    "typescript": "5.9.3",
+    "vite": "7.1.7",
+    "vitest": "3.2.7",
+    "tsx": "4.23.15",
+    "packageInstall": "Separate validation-only npm install --ignore-scripts; not canonical frozen pnpm lock"
+  },
+  "buildArtifacts": [
+    {
+      "path": "client-inputs.json",
+      "sha256": "6229884871a6517f0edbe085adb41555ca3801aa2f1e46a02a9687400896128a"
+    },
+    {
+      "path": "package-lock.json",
+      "sha256": "7d57f6687c9adb76a3845b1c1fb249827917b42a46867e126602715520aa81f9"
+    },
+    {
+      "path": "package.json",
+      "sha256": "0fa5aeee1718aa468bddaa3e23ec8aed29962efe17248c69ae64278bd8c7c97e"
+    },
+    {
+      "path": "public/assets/onboarding-8F6hQbD7.js",
+      "sha256": "e1c23472776def831c2be4eedb641ebf4b145cff6b1df19b6375e8b5bcc50b0f"
+    },
+    {
+      "path": "public/assets/onboarding-EZJ0-r6F.css",
+      "sha256": "52308510b19fc091b13b174e6e9bb0260e60e72bbeaa7b0321ddef25907096c1"
+    },
+    {
+      "path": "public/onboarding.html",
+      "sha256": "8562ce3bdf6bca6a1876d4ff2a8f921099e7250548141262a4669116a9e23925"
+    },
+    {
+      "path": "server-inputs.json",
+      "sha256": "21c710eef20107e237611a58cf213ac26d9ff747c2601c7c8a4f3d3c6d0cf8d0"
+    },
+    {
+      "path": "server.mjs",
+      "sha256": "1c91ea4836a7b47681f9980d11495faf29a725e838e766ed1fb09e7ee6aaae33"
+    }
+  ],
+  "automation": {
+    "id": "6a99d199880081919e026278482b8139",
+    "updated": true,
+    "enabled": true,
+    "timezone": "Asia/Riyadh",
+    "schedule": "BEGIN:VEVENT\nDTSTART;TZID=Asia/Riyadh:20261019T100000\nRRULE:FREQ=HOURLY\nEND:VEVENT",
+    "futureRunVerified": false
+  },
+  "productionChanged": false,
+  "realDataWrites": 0,
+  "accepted": false,
+  "transferred": false
+}

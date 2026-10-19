@@ -1,3 +1,35 @@
+# Latest checkpoint: 2026-10-19 tax-liability posted-ledger read view (NOT ACCEPTED)
+
+PR79 replaces the TaxZakat placeholder and false backend-connected claim with a tenant-scoped read of explicitly classified tax-liability accounts and posted-journal balances. Names and generic liability categories do not qualify; malformed balances remain unknown. Four pure contracts pass and exact blob readback matches 135141de3a35370e3238c1e889f12f799cb6df86. Exact-head Actions run 39260515095 ended startup_failure with zero jobs. VAT input/output reconciliation, returns, zakat calculation, PostgreSQL acceptance and typecheck/build remain unverified. No ZATCA transmission, legal-file edit, deployment or customer-data change. See checkpoints/2026-10-19-accounting-tax-ledger-read-view.md.
+
+# Latest checkpoint: 2026-10-19 fixed-asset posted-ledger read view (NOT ACCEPTED)
+
+PR79 replaces the FixedAssets placeholder and false backend-connected claim with a tenant-scoped read of explicitly classified fixed-asset accounts and posted-journal balances. Names and generic asset categories do not qualify; malformed balances remain unknown. Four pure contracts pass and exact blob readback matches f133ca5c2d1d640c5243e025cdf36631d98458f5. Exact-head Actions run 39250174303 ended startup_failure with zero jobs. Individual asset register, depreciation schedule, PostgreSQL acceptance and typecheck/build remain unverified. No deployment or customer-data change. See checkpoints/2026-10-19-accounting-fixed-asset-read-view.md.
+
+# Latest checkpoint: 2026-10-19 supplier payable currency-truth read fix (NOT ACCEPTED)
+
+PR79 now carries the stored purchase-request currency into the tenant-scoped supplier payment read. The Payables page no longer labels every amount as SAR and no longer turns missing or malformed amounts into zero. Four pure contracts pass and exact blob readback matches commit ece94fbb1d2c2e369dc76b4dd2a59c7610b95798. Exact-head Actions run 39241532190 ended startup_failure with zero jobs; PostgreSQL, typecheck/build and complete AP aging/settlement remain unverified. No payment, bank/ZATCA connection, deployment or customer-data change. See checkpoints/2026-10-19-accounting-payable-currency-truth.md.
+
+# Latest checkpoint: 2026-10-19 verified accounting bank read view (NOT ACCEPTED)
+
+PR79 replaces the misleading BankAccounts placeholder with a real read-only view over tenant-scoped accounting.getAccounts asset data. Only accounts explicitly categorized as bank/cash are displayed, and balances come from posted journal lines. Missing, blank, boolean or malformed balances remain unknown instead of becoming zero. The screen states that bank statement ingestion and reconciliation are not connected. Four pure contracts pass. Exact code-head Actions run 39235646328 ended startup_failure with path BuildFailed and zero jobs; TypeScript/build remain unverified. No schema, connector, deployment or customer-data change. See checkpoints/2026-10-19-accounting-bank-read-view.md.
+
+# Latest checkpoint: 2026-10-19 approved draft to exactly-once inventory item candidate (NOT ACCEPTED)
+
+PR79 now consumes one owner-approved scanned-item draft into the canonical tenant inventory through the existing legal-data-admission and inventory-module gate. The owner supplies the SKU; the item starts at zero quantity and zero prices. The existing prefill `result_reference` is the durable receipt: the same request/SKU reuses the item, while a changed SKU, malformed/missing receipt readback, or another tenant fails closed. No stock movement or accounting entry is created. Five pure contract tests pass; the expanded concurrent two-tenant PostgreSQL case is present but not executed. Exact code-head Actions run 39227778241 ended startup_failure before any job. No production or customer-data change. See checkpoints/2026-10-19-onboarding-approved-item-creation.md.
+
+# Latest checkpoint: 2026-10-19 owner review for scanned item drafts (NOT ACCEPTED)
+
+PR79 now contains a tenant-admin review queue and one transactional approve/reject decision for the existing scan item draft. Raw identifiers and hashes are not returned. A repeated equal terminal decision is reused without a second audit; a conflicting terminal decision fails closed. The isolated UI exposes both decisions and explicitly creates no inventory, stock, or accounting effect. Four pure transition tests pass; the expanded two-tenant PostgreSQL cases are present but not executed. Exact code-head Actions run 39221738380 ended startup_failure before any job. Canonical item creation remains blocked until SKU mapping and exactly-once request provenance are defined and database-tested. No production or customer-data change. See checkpoints/2026-10-19-onboarding-owner-item-review.md.
+
+# Latest checkpoint: 2026-10-19 scan-to-item draft candidate (NOT ACCEPTED)
+
+Existing PR79 now requires a tenant/user-scoped resumable local item draft before one atomic server confirmation. The existing prefill request and audit transaction store the proposed item name and approved label color without a new table; identical retries reuse one request and conflicting active drafts fail closed. Four isolated draft contracts pass. PostgreSQL acceptance cases were updated but not executed; GitHub Actions 39215156539 stopped at startup_failure before a job. GS1 Digital Link 1.7.0 is preserved as opaque QR input without AI/expiry inference. No Embedded Signup implementation/version was found, so the Meta v2 deprecation does not yet prove HRB impact. No deployment or real-data access. See checkpoints/2026-10-19-onboarding-scan-item-draft.md.
+
+# Latest checkpoint: 2026-10-19 isolated development preview candidate (NOT ACCEPTED)
+
+Scope now requested by the owner: smart registration/initial setup AND daily operations only; the daily-operation extraction is still pending, not mounted by this change. Existing PR79 resumed. Added a same-origin Vite middleware dev entry, fixed custom-port default-origin mismatch, and explicitly included development/HTML files in the source export. Seven configuration tests, 17 HTTP checks, scoped TypeScript and standalone build pass locally. Six PostgreSQL tests skipped. Live development launch blocked by tsx IPC EPERM; physical camera, external providers, frozen-lock CI and transfer remain unverified. Existing hourly automation updated without duplication. No production change or completed transfer. See checkpoints/2026-10-19-onboarding-live-preview-candidate.md.
+
 # Latest checkpoint: 2026-10-18 isolated onboarding candidate (NOT ACCEPTED)
 
 Independent onboarding UI/API runtime and build inventory implemented. Build, scoped TypeScript and 17 loopback HTTP checks pass; four PostgreSQL/session tests remain skipped locally. No publication or transfer. See checkpoints/2026-10-18-phase1-isolation-candidate.md.
@@ -1030,3 +1062,22 @@ Regression: 877 non-DB tests passed; two stale migration receipt assertions upda
 ## Agent missions canonical release — 2026-10-06
 Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe deploy. Typecheck/build PASS; 178 test files and 1051 tests PASS without skips using disposable PostgreSQL. Exact public bundle and deployed SHA match; backend/frontend active, public root/login 200 and isolation 401. Backup and receipt: docs/operations/evidence/AGENT_RELEASE_20261006.json. All 15 source audits passed for 29 profiles; this does not prove live model execution. Local n8n health is 200 but inventory has zero workflows/executions, and configured AI webhook returns 404. Cloud connector -32603 continues to block Gemini identity, publication and handoff verification. Microsoft credential and Google server Maps probes remain degraded. Existing dirty /opt/hrb-engine changes were preserved and excluded.
 
+
+
+## Receivables due-date truth — local code gate — 2026-10-19
+
+- Code head `5fe921f23cf0a3f541ac5c169484c3f4d6b38f4e` removes the false fallback from a missing invoice due date to its creation date. Undated invoices remain in an explicit `unknown` aging bucket.
+- Strict amount parsing preserves verified zero and keeps missing or malformed values unknown; an unverified row no longer produces a falsely complete aggregate.
+- Local isolated contract: **5/5 PASS**. Exact GitHub readback matched all five changed code blobs.
+- GitHub Actions `39269034970` ended `startup_failure` with zero jobs. PostgreSQL, exact-head typecheck and build remain unexecuted.
+- Currency remains a blocked contract: invoices have no currency column while payments do. No conversion or multi-currency accuracy is claimed.
+- No production deployment, customer-data access, payment, external message or government connection occurred.
+
+
+## Onboarding PostgreSQL CI gate — 2026-10-19
+
+- PR #78 CI head `ab791628ca1d5c5a7c279686a7a0842dc56b0296` and PR #79 CI head `6749bfc94cfaa13349e760a3853558cfdb2c485e` add one explicit disposable PostgreSQL 16 acceptance job for the existing registration → resumable draft → owner review → canonical item receipt path.
+- The gate runs frozen install, schema provisioning, `check:onboarding`, the nine-case onboarding suite, and `build:onboarding`; it has no secret, SSH, deploy, customer-data, or external-send step.
+- Local static proof: 6/6 CI-contract tests and 13/13 workflow-definition validations pass. This proves the gate definition, not the database behavior.
+- Run `39274818088` remained `BuildFailed/startup_failure` with zero jobs and used the old PR #79 base snapshot; a post-base synchronization run is required before PostgreSQL acceptance can be claimed.
+- No production deployment or inventory movement occurred.

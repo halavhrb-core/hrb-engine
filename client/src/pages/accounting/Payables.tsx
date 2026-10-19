@@ -1,4 +1,13 @@
 import { trpc } from "@/lib/trpc";
+import {
+  parseVerifiedCurrency,
+  parseVerifiedPayableAmount,
+} from "@shared/accounting-payables";
+
+const money = new Intl.NumberFormat("ar-SA", {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
 
 export default function Payables() {
   const query = trpc.retailPurchaseWorkflow.listPaymentRequests.useQuery(undefined, { retry: 1 });
@@ -42,17 +51,23 @@ export default function Payables() {
               </tr>
             </thead>
             <tbody>
-              {rows.map((row: any) => (
-                <tr key={row.payment_request_id} className="border-t">
-                  <td className="p-3 font-medium">{row.supplier_name ?? "مورد غير محدد"}</td>
-                  <td className="p-3">{row.supplier_invoice_ref}</td>
-                  <td className="p-3">{row.request_number}</td>
-                  <td className="p-3">{row.receipt_number}</td>
-                  <td className="p-3 font-bold">{Number(row.amount ?? 0).toLocaleString("ar-SA")} ر.س</td>
-                  <td className="p-3">{row.status}</td>
-                  <td className="p-3">{row.created_at ? new Date(row.created_at).toLocaleDateString("ar-SA") : "—"}</td>
-                </tr>
-              ))}
+              {rows.map(row => {
+                const amount = parseVerifiedPayableAmount(row.amount);
+                const currency = parseVerifiedCurrency(row.currency);
+                return (
+                  <tr key={row.payment_request_id} className="border-t">
+                    <td className="p-3 font-medium">{row.supplier_name ?? "مورد غير محدد"}</td>
+                    <td className="p-3">{row.supplier_invoice_ref}</td>
+                    <td className="p-3">{row.request_number}</td>
+                    <td className="p-3">{row.receipt_number}</td>
+                    <td className="p-3 font-bold">
+                      {amount === null || currency === null ? "—" : `${money.format(amount)} ${currency}`}
+                    </td>
+                    <td className="p-3">{row.status}</td>
+                    <td className="p-3">{row.created_at ? new Date(row.created_at).toLocaleDateString("ar-SA") : "—"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         ) : null}

@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "recorded_at": "2026-10-19T14:31:00.000Z",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_head": "5fe921f23cf0a3f541ac5c169484c3f4d6b38f4e",
+  "change": [
+    "Removed creation-date fallback for missing invoice due dates",
+    "Added explicit unknown aging bucket for undated invoices",
+    "Added strict receivable amount parsing; missing or malformed values remain unknown",
+    "Surfaced incomplete totals in the existing receivables UI"
+  ],
+  "test": {
+    "command": "node --experimental-strip-types --test scripts/accounting-receivables.test.mjs",
+    "passed": 5,
+    "failed": 0,
+    "postgresql": false
+  },
+  "readback": {
+    "matched": true,
+    "blobs": {
+      "helper": "aeee14bfe895c68965aa26ecaae2a5f0411efb07",
+      "test": "1a580a92bcb25bb026c339723ac22e505a6a08b3",
+      "router": "17334dc3ca4716e4f0def5652095b491f68424ec",
+      "ui": "fa07ba038f3724f3f9d2fd92986e17946a9e703f",
+      "package": "cf376820763905a049283704b91abcc9cade35ed"
+    }
+  },
+  "github_actions": {
+    "run_id": 39269034970,
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "rerun": false
+  },
+  "status": "CODE_AND_PURE_TEST_PASS_DB_CI_BLOCKED_NOT_ACCEPTED",
+  "blocker": [
+    "PostgreSQL acceptance and exact-head typecheck/build did not run",
+    "Invoice currency is absent while payment currency exists; multi-currency settlement is unverified",
+    "CI created zero jobs"
+  ],
+  "next_step": "Run tenant-isolated PostgreSQL acceptance, then establish explicit invoice currency and same-currency payment reconciliation before multi-currency claims.",
+  "customer_value": "Prevents undated invoices from being falsely reported as overdue and prevents unknown receivable amounts from appearing as zero.",
+  "production_changed": false,
+  "real_customer_reads": 0,
+  "real_customer_writes": 0,
+  "outbound_messages": 0,
+  "deployed": false,
+  "accepted": false
+}

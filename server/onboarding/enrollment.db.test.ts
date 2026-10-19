@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server as TcpServer } from "node:net";
 import type { Server } from "node:http";
 import pg from "pg";
@@ -121,4 +121,215 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const rows = await pool.query("SELECT count(*)::int AS count FROM users WHERE email=$1", [a.email]);
     expect(rows.rows[0].count).toBe(1);
   });
+  async function requestPrefill(
+    account: Account,
+    identifierType: "QR" | "BARCODE",
+    identifier: string,
+    itemDraft = { displayName: `Synthetic item ${identifier.slice(-24)}`, labelColor: "BLUE" as const },
+  ) {
+    const response = await post(
+      "/api/trpc/businessOnboarding.requestBusinessPrefill",
+      superjson.serialize({ identifierType, identifier, itemDraft }),
+      account.cookie,
+    );
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    return superjson.deserialize(payload.result.data) as {
+      requestId: string; status: string; reused: boolean; externalLookupPerformed: boolean;
+      serverConfirmed: boolean; itemDraft: { displayName: string; labelColor: "DARK_PINK" | "BLUE" | "YELLOW" } | null;
+    };
+  }
+
+  it("coalesces six concurrent prefill retries into one tenant record and one audit event", async () => {
+    const identifier = `${prefix}-same-qr`;
+    const requests = await Promise.all(Array.from({ length: 6 }, () => requestPrefill(a, "QR", identifier)));
+    const ids = new Set(requests.map(item => item.requestId));
+    expect(ids.size).toBe(1);
+    expect(requests.filter(item => !item.reused)).toHaveLength(1);
+    expect(requests.every(item => item.status === "PREFILL_PENDING_CONFIRMATION" && item.serverConfirmed && item.itemDraft?.labelColor === "BLUE" && !item.externalLookupPerformed)).toBe(true);
+    const requestId = requests[0].requestId;
+    const identifierHash = createHash("sha256").update(identifier).digest("hex");
+    const records = await pool.query(
+      "SELECT request_id::text AS request_id FROM business_prefill_requests WHERE tenant_id=$1 AND identifier_type=$2 AND identifier_hash=$3",
+      [a.tenantId, "QR", identifierHash],
+    );
+    expect(records.rows.map(row => row.request_id)).toEqual([requestId]);
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total, min(detail #>> '{itemDraft,labelColor}') AS label_color FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='BUSINESS_PREFILL_REQUESTED' AND subject_ref=$2",
+      [a.tenantId, requestId],
+    );
+    expect(audits.rows[0]).toMatchObject({ total: 1, label_color: "BLUE" });
+  });
+
+  it("rejects a changed item definition for the same active identifier instead of creating a second effect", async () => {
+    const identifier = `${prefix}-conflicting-item`;
+    const first = await requestPrefill(a, "QR", identifier, { displayName: "First item", labelColor: "DARK_PINK" });
+    const response = await post(
+      "/api/trpc/businessOnboarding.requestBusinessPrefill",
+      superjson.serialize({ identifierType: "QR", identifier, itemDraft: { displayName: "Changed item", labelColor: "YELLOW" } }),
+      a.cookie,
+    );
+    expect(response.status).toBe(409);
+    const rows = await pool.query(
+      "SELECT count(*)::int AS total FROM business_prefill_requests WHERE tenant_id=$1 AND request_id=$2",
+      [a.tenantId, first.requestId],
+    );
+    expect(rows.rows[0].total).toBe(1);
+  });
+
+  it("keeps prefill requests isolated by tenant and type, and permits retry after rejection", async () => {
+    const identifier = `${prefix}-shared-input`;
+    const tenantA = await requestPrefill(a, "QR", identifier);
+    const tenantB = await requestPrefill(b, "QR", identifier);
+    const barcodeA = await requestPrefill(a, "BARCODE", identifier);
+    expect(new Set([tenantA.requestId, tenantB.requestId, barcodeA.requestId]).size).toBe(3);
+    const repeat = await requestPrefill(a, "QR", identifier);
+    expect(repeat.requestId).toBe(tenantA.requestId);
+    expect(repeat.reused).toBe(true);
+    await pool.query(
+      "UPDATE business_prefill_requests SET status='REJECTED' WHERE request_id=$1 AND tenant_id=$2",
+      [tenantA.requestId, a.tenantId],
+    );
+    const renewed = await requestPrefill(a, "QR", identifier);
+    expect(renewed.reused).toBe(false);
+    expect(renewed.requestId).not.toBe(tenantA.requestId);
+    expect(renewed.requestId).not.toBe(tenantB.requestId);
+    expect(renewed.requestId).not.toBe(barcodeA.requestId);
+  });
+  async function prefillReviewQueue(account: Account) {
+    const response = await fetch(`${origin}/api/trpc/businessOnboarding.listPrefillReviewQueue`, {
+      headers: { cookie: account.cookie },
+    });
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    return superjson.deserialize(payload.result.data) as Array<{
+      requestId: string; status: string; identifierType: string;
+      itemDraft: { displayName: string; labelColor: string } | null;
+    }>;
+  }
+
+  async function reviewPrefill(
+    account: Account,
+    requestId: string,
+    decision: "APPROVE" | "REJECT",
+    reason?: string,
+  ) {
+    const response = await post(
+      "/api/trpc/businessOnboarding.reviewPrefillItemDraft",
+      superjson.serialize({ requestId, decision, ...(reason ? { reason } : {}) }),
+      account.cookie,
+    );
+    const payload = await response.json();
+    return { response, data: response.ok ? superjson.deserialize(payload.result.data) as {
+      requestId: string; status: string; reused: boolean; inventoryItemCreated: boolean;
+    } : null };
+  }
+
+  it("keeps owner item-draft review tenant-scoped and records one terminal decision", async () => {
+    const request = await requestPrefill(a, "QR", `${prefix}-owner-review`, {
+      displayName: "Owner review item", labelColor: "YELLOW",
+    });
+    const otherTenant = await requestPrefill(b, "QR", `${prefix}-owner-review`, {
+      displayName: "Other tenant item", labelColor: "BLUE",
+    });
+    const queueA = await prefillReviewQueue(a);
+    const queueB = await prefillReviewQueue(b);
+    expect(queueA.some(item => item.requestId === request.requestId)).toBe(true);
+    expect(queueA.some(item => item.requestId === otherTenant.requestId)).toBe(false);
+    expect(queueB.some(item => item.requestId === otherTenant.requestId)).toBe(true);
+    expect(queueB.some(item => item.requestId === request.requestId)).toBe(false);
+    expect(JSON.stringify(queueA)).not.toContain(`${prefix}-owner-review`);
+
+    const foreign = await reviewPrefill(b, request.requestId, "APPROVE");
+    expect(foreign.response.status).toBe(404);
+
+    const first = await reviewPrefill(a, request.requestId, "APPROVE");
+    const replay = await reviewPrefill(a, request.requestId, "APPROVE");
+    expect(first.response.status).toBe(200);
+    expect(first.data).toMatchObject({ status: "CONFIRMED", reused: false, inventoryItemCreated: false });
+    expect(replay.data).toMatchObject({ status: "CONFIRMED", reused: true, inventoryItemCreated: false });
+
+    const record = await pool.query(
+      "SELECT status, confirmed_by IS NOT NULL AS actor_recorded, confirmed_at IS NOT NULL AS reviewed_at_recorded FROM business_prefill_requests WHERE tenant_id=$1 AND request_id=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(record.rows[0]).toMatchObject({ status: "CONFIRMED", actor_recorded: true, reviewed_at_recorded: true });
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='PREFILL_ITEM_DRAFT_APPROVED' AND subject_ref=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(audits.rows[0].total).toBe(1);
+  });
+
+  async function admitInventory(account: Account) {
+    await pool.query("UPDATE tenant_registrations SET verification_status='VERIFIED', verified_at=now() WHERE tenant_id=$1", [account.tenantId]);
+    await pool.query(`
+      UPDATE legal_data_admissions
+      SET status='APPROVED', privacy_notice_version='synthetic-v1', dpa_version='synthetic-v1',
+          retention_policy_version='synthetic-v1', incident_response_version='synthetic-v1',
+          isolation_revision='synthetic-test', data_residency_reviewed=true, approved_at=now()
+      WHERE tenant_id=$1
+    `, [account.tenantId]);
+    await pool.query(`
+      INSERT INTO tenant_subscriptions (tenant_id,plan_code,status,activated_at,auto_renew)
+      VALUES ($1,'SYNTHETIC_TEST','ACTIVE',now(),false)
+      ON CONFLICT (tenant_id) DO UPDATE SET status='ACTIVE', activated_at=now(), updated_at=now()
+    `, [account.tenantId]);
+  }
+
+  async function createItemFromPrefill(account: Account, requestId: string, sku: string) {
+    const response = await post(
+      "/api/trpc/inventory.createItemFromApprovedPrefill",
+      superjson.serialize({ requestId, sku }),
+      account.cookie,
+    );
+    const payload = await response.json();
+    return { response, data: response.ok ? superjson.deserialize(payload.result.data) as {
+      requestId: string; itemId: number; sku: string; quantity: string; resultReference: string;
+      reused: boolean; stockMovementCreated: boolean; accountingEntryCreated: boolean;
+    } : null };
+  }
+
+  it("creates one zero-quantity tenant item from one approved draft and reuses its receipt", async () => {
+    await admitInventory(a); await admitInventory(b);
+    const request = await requestPrefill(a, "QR", `${prefix}-approved-item`, {
+      displayName: "Approved inventory item", labelColor: "DARK_PINK",
+    });
+    expect((await reviewPrefill(a, request.requestId, "APPROVE")).response.status).toBe(200);
+
+    const attempts = await Promise.all(Array.from({ length: 6 }, () =>
+      createItemFromPrefill(a, request.requestId, `${prefix}-SKU`),
+    ));
+    expect(attempts.every(item => item.response.status === 200)).toBe(true);
+    expect(attempts.filter(item => !item.data?.reused)).toHaveLength(1);
+    expect(new Set(attempts.map(item => item.data?.itemId)).size).toBe(1);
+    expect(attempts.every(item => item.data?.quantity === "0.000" &&
+      item.data.stockMovementCreated === false && item.data.accountingEntryCreated === false)).toBe(true);
+
+    const itemId = attempts[0].data!.itemId;
+    const item = await pool.query(
+      "SELECT id,sku,name,quantity::text AS quantity FROM inventory_items WHERE tenant_id=$1 AND id=$2",
+      [a.tenantId, itemId],
+    );
+    expect(item.rows).toEqual([{
+      id: itemId, sku: `${prefix}-SKU`, name: "Approved inventory item", quantity: "0.000",
+    }]);
+    const movement = await pool.query(
+      "SELECT count(*)::int AS total FROM inventory_movements WHERE tenant_id=$1 AND item_id=$2",
+      [a.tenantId, itemId],
+    );
+    expect(movement.rows[0].total).toBe(0);
+    const audit = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='PREFILL_INVENTORY_ITEM_CREATED' AND subject_ref=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(audit.rows[0].total).toBe(1);
+
+    const changedSku = await createItemFromPrefill(a, request.requestId, `${prefix}-CHANGED`);
+    expect(changedSku.response.status).toBe(409);
+    const foreign = await createItemFromPrefill(b, request.requestId, `${prefix}-SKU`);
+    expect(foreign.response.status).toBe(404);
+  });
+
+
 });

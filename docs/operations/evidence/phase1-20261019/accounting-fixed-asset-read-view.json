@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "request_id": "HRB-EVOLUTION-20261018-01-ACCOUNTING-FIXED-ASSET-READ-F133CA5C",
+  "recorded_at": "2026-10-19T12:12:00.000Z",
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_commit": "f133ca5c2d1d640c5243e025cdf36631d98458f5",
+  "change": [
+    "Replaced the misleading FixedAssets backend-connected placeholder",
+    "Read tenant-scoped posted-ledger balances through the existing accounting account query",
+    "Accepted only canonical code 1210 or explicit fixed-asset categories",
+    "Kept missing and malformed balances unknown instead of zero"
+  ],
+  "source_readback": {
+    "client/src/pages/accounting/FixedAssets.tsx": "a216473e36155bf0267c4fa9744b348db2d331c3",
+    "shared/accounting-fixed-assets.ts": "1214a75529cb0e94b1ba26b80957054754d82821",
+    "scripts/accounting-fixed-assets.test.mjs": "04590ca60f393fbac1cefbcd8c13b396395fac43",
+    "package.json": "9d073ce862212ebc5cc2016650ff778745a6813f"
+  },
+  "test": {
+    "command": "node --experimental-strip-types --test scripts/accounting-fixed-assets.test.mjs",
+    "passed": 4,
+    "failed": 0,
+    "mode": "isolated pure contract",
+    "postgres": false,
+    "customer_data": false
+  },
+  "github_actions": {
+    "run_id": 39250174303,
+    "status": "completed",
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "rerun": false
+  },
+  "status": "CODE_AND_PURE_TEST_PASS_DB_CI_BLOCKED_NOT_ACCEPTED",
+  "blockers": [
+    "Exact-head CI did not start a job",
+    "No individual fixed-asset register or depreciation schedule exists in the inspected canonical source",
+    "PostgreSQL runtime acceptance was not executed"
+  ],
+  "next_step": "Run exact-head frozen-lock typecheck/build and tenant-isolated PostgreSQL read acceptance when CI jobs start; then design the canonical asset/depreciation tables and posted-ledger reconciliation before any write.",
+  "customer_value": "Removes a false backend claim and lets the owner see only fixed-asset balances supported by posted entries while clearly separating the missing asset register and depreciation.",
+  "production_changed": false,
+  "real_data_writes": 0,
+  "external_connections": 0
+}

@@ -68,7 +68,8 @@ export function CameraScan({ onRead }: { onRead(value: string, type: "QR" | "BAR
             if (ticket !== generation.current) return;
             if (value) {
               stop();
-              if (value.length > 256) { setMessage("الرمز أطول من الحد المسموح. لم يُحفظ ولم يُفتح أي رابط."); return; }
+              const maxLength = type === "QR" ? 2048 : 256;
+              if (value.length > maxLength) { setMessage("الرمز أطول من الحد المسموح لهذا النوع. لم يُحفظ ولم يُفتح أي رابط."); return; }
               if (last.current === value) { setMessage("هذا الرمز تمت قراءته بالفعل. لم يُنشأ سجل آخر."); return; }
               last.current = value;
               onRead(value, type);

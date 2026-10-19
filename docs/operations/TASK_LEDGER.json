@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T03:20:10.388Z",
+  "updated_at": "2026-10-19T15:06:13.347Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3649,8 +3649,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "CODE_BUILT_HTTP_TESTED_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-18T03:20:10.388Z",
+      "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
+      "updated_at": "2026-10-19T15:06:13.347Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3670,7 +3670,107 @@
       "production_changed": false,
       "real_data_writes": 0,
       "accepted": false,
-      "transferred": false
+      "transferred": false,
+      "continuations": [
+        {
+          "date": "2026-10-19",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
+          "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
+          "status": "ONBOARDING_POSTGRESQL_CI_GATE_CODED_LOCAL_CONTRACT_PASS_RUNTIME_RECEIPT_PENDING",
+          "completed_steps": [
+            "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
+            "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
+            "Fixed default public origin to follow configured PORT",
+            "Validated configuration with seven passing tests; TypeScript, build and 17 HTTP tests pass locally",
+            "Made HTML/dev/test source inclusion explicit; retained historical evidence that HTML was already captured automatically",
+            "Added tenant/user-scoped resumable local item draft before server confirmation",
+            "Preserved approved DARK_PINK, BLUE and YELLOW label colors in the existing onboarding audit transaction",
+            "Retained one tenant/type/hash request under concurrent retry and reject changed active item drafts",
+            "Validated four isolated local-draft contracts including GS1-shaped QR URI handling",
+            "Added tenant-admin owner-review queue without returning raw identifiers or identifier hashes",
+            "Added row-locked tenant-scoped approve/reject transition with same-decision replay and conflicting-decision denial",
+            "Added isolated onboarding UI for owner approval/rejection without inventory, stock or accounting effects",
+            "Validated four pure review-transition contracts; expanded two-tenant PostgreSQL acceptance but did not execute it",
+            "Added canonical exactly-once inventory item creation from one approved prefill with explicit SKU and durable result_reference receipt",
+            "Validated five pure item-creation contracts; expanded concurrent two-tenant PostgreSQL acceptance but did not execute it",
+            "Replaced the bank-page placeholder with real read-only posted-ledger balances for accounts explicitly categorized as bank/cash",
+            "Removed the false Backend-connected claim and preserved missing/malformed balances as unknown instead of zero",
+            "Validated four pure bank-account classification and strict balance parsing contracts",
+            "Returned the stored purchase-request currency in the existing tenant-scoped supplier payment-request read",
+            "Removed hardcoded SAR and missing-to-zero coercion from Payables; validated four strict amount/currency contracts",
+            "Replaced the fixed-assets placeholder with a tenant-scoped posted-ledger read for explicitly classified fixed-asset accounts",
+            "Validated four fixed-asset classification and strict balance contracts without inventing an asset register or depreciation",
+            "Replaced the TaxZakat placeholder with a tenant-scoped posted-ledger read for explicitly classified tax-liability accounts",
+            "Validated four tax-liability classification and strict balance contracts without claiming returns, zakat calculation or ZATCA transmission",
+            "Stopped substituting invoice creation date for a missing receivable due date; undated invoices remain explicitly unclassified",
+            "Added strict receivable amount parsing so missing, malformed and negative values do not become zero; validated five pure contracts",
+            "Added an explicit canonical PostgreSQL 16 onboarding acceptance job on PR #78 and PR #79, with frozen install, disposable schema provisioning, scoped typecheck, nine-case onboarding test suite, scoped build, and a six-case no-secret/no-deploy CI contract"
+          ],
+          "remaining_steps": [
+            "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
+            "Execute exact-head frozen-lock typecheck, onboarding tests and build after CI job startup is available",
+            "Execute development preview/HMR and physical phone camera acceptance over approved HTTPS",
+            "Extract daily-operation entry/API dependency closure only after the approved-record-to-item boundary is accepted",
+            "Verify approved HRB transfer destination and source/deployed identity",
+            "Execute the approved-item PostgreSQL concurrency/isolation/readback acceptance before adding the first stock movement",
+            "Implement bank account master data, statement ingestion and reconciliation only through a tested tenant-scoped contract; the current page is read-only",
+            "Keep accounting posting and reports downstream of accepted inventory movements and verified journal evidence",
+            "Implement complete supplier payable ledger, due dates, aging, settlement and journal reconciliation only from verified posted evidence",
+            "Execute tenant-isolated PostgreSQL supplier-payment read acceptance and exact-head typecheck/build",
+            "Design and PostgreSQL-test the canonical individual asset register, depreciation schedule, transfer/disposal lifecycle and journal reconciliation",
+            "Design and PostgreSQL-test VAT input/output reconciliation, filing periods, adjustments, return generation and zakat calculation behind a separate ZATCA transmission gate",
+            "Add an explicit canonical invoice currency and reconcile only same-currency payments before claiming multi-currency receivables accuracy",
+            "Execute tenant-isolated PostgreSQL acceptance for dated and undated receivables and exact-head typecheck/build"
+          ],
+          "blockers": [
+            "Desktop Commander reports device_count=0 and remote_calls_left_pct=0",
+            "tsx CLI launch cannot bind /tmp/tsx-0/2.pipe (EPERM); no bypass attempted",
+            "Two newest Replit projects report home-node protection/مرسى, not an HRB migration destination",
+            "Six PostgreSQL tests skipped; local npm validation toolchain is not frozen pnpm CI",
+            "GitHub Actions run 39215156539 ended startup_failure before any job executed",
+            "Updated PostgreSQL item-draft acceptance cases are present but not executed in this run",
+            "Canonical inventory.createItem requires SKU and lacks onboarding request provenance/idempotency; direct connection is intentionally blocked",
+            "GitHub Actions run 39221738380 for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 ended startup_failure before any job executed",
+            "GitHub Actions run 39227778241 for item-creation code and run 39235646328 for the bank read view both ended startup_failure with path BuildFailed and zero jobs",
+            "The BuildFailed workflow path has no readable workflow definition, so it was not re-run under the rule requiring definition/effect inspection first",
+            "Bank statement ingestion and reconciliation APIs/storage do not exist in the inspected source; the new page deliberately does not claim them",
+            "GitHub Actions run 39241532190 for payable currency truth ended startup_failure with zero jobs",
+            "GitHub Actions run 39250174303 for the fixed-asset read view ended startup_failure with zero jobs",
+            "GitHub Actions run 39260515095 for the tax-liability read view ended startup_failure with zero jobs",
+            "Invoices have no currency column while payments do; multi-currency receivable settlement remains unverified and was not inferred",
+            "GitHub Actions run 39269034970 for receivable due-date truth ended startup_failure with zero jobs",
+            "Automatic run 39274818088 for CI code head 6749bfc94cfaa13349e760a3853558cfdb2c485e still ended BuildFailed/startup_failure with zero jobs; its event used the old PR #79 base a39cb2ec46fa69c6d293cc4289e112116e01a8bf, so a post-base synchronization receipt is still required"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
+            "docs/operations/evidence/phase1-20261019/preview-candidate.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-scan-item-draft.md",
+            "docs/operations/evidence/phase1-20261019/scan-item-draft.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-owner-item-review.md",
+            "docs/operations/evidence/phase1-20261019/owner-item-review.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-approved-item-creation.md",
+            "docs/operations/evidence/phase1-20261019/approved-item-creation.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-bank-read-view.md",
+            "docs/operations/evidence/phase1-20261019/accounting-bank-read-view.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-payable-currency-truth.md",
+            "docs/operations/evidence/phase1-20261019/accounting-payable-currency-truth.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-fixed-asset-read-view.md",
+            "docs/operations/evidence/phase1-20261019/accounting-fixed-asset-read-view.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-tax-ledger-read-view.md",
+            "docs/operations/evidence/phase1-20261019/accounting-tax-ledger-read-view.json",
+            "docs/operations/checkpoints/2026-10-19-accounting-receivables-due-date-truth.md",
+            "docs/operations/evidence/phase1-20261019/accounting-receivables-due-date-truth.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-postgresql-ci-gate.md"
+          ],
+          "hourly_automation_id": "6a99d199880081919e026278482b8139",
+          "accepted": false,
+          "transferred": false,
+          "production_changed": false,
+          "code_head": "6749bfc94cfaa13349e760a3853558cfdb2c485e",
+          "updated_at": "2026-10-19T15:06:13.347Z"
+        }
+      ]
     }
   ]
 }

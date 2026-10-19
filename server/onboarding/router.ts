@@ -1,11 +1,14 @@
 import { router, publicProcedure } from "../_core/trpc";
 import { businessOnboardingRouter } from "../routers/businessOnboarding";
+import { inventoryRouter } from "../routers/inventory";
 import { COOKIE_NAME } from "../../shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 
-// A separate router, not a filtered mount of the full appRouter. Daily routers
-// and owner review/admission powers are never imported into this entry point.
+// A separate router, not a filtered mount of the full appRouter. Only the
+// explicit approved-draft inventory consumer is imported; movements, accounting
+// and every other daily procedure remain outside this entry point.
 const setup = businessOnboardingRouter._def.procedures;
+const inventory = inventoryRouter._def.procedures;
 export const onboardingRouter = router({
   auth: router({
     me: publicProcedure.query(({ ctx }) => ctx.user ? {
@@ -23,11 +26,16 @@ export const onboardingRouter = router({
       url: "/api/auth/oauth/microsoft",
     })),
   }),
+  inventory: router({
+    createItemFromApprovedPrefill: inventory.createItemFromApprovedPrefill,
+  }),
   businessOnboarding: router({
     entryPolicy: setup.entryPolicy,
     journey: setup.journey,
     submitBusinessIdentity: setup.submitBusinessIdentity,
     requestBusinessPrefill: setup.requestBusinessPrefill,
+    listPrefillReviewQueue: setup.listPrefillReviewQueue,
+    reviewPrefillItemDraft: setup.reviewPrefillItemDraft,
     listRoleTemplates: setup.listRoleTemplates,
     seedRoleTemplates: setup.seedRoleTemplates,
     listSourceMirrors: setup.listSourceMirrors,

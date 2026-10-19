@@ -4,15 +4,22 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "dev:onboarding": "tsx watch server/onboarding/dev.ts",
+    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs",
     "build:onboarding": "node scripts/build-onboarding.mjs",
     "check:onboarding": "tsc -p tsconfig.onboarding.json --noEmit",
-    "test:onboarding": "vitest run --config vitest.onboarding.config.ts",
+    "test:onboarding": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs scripts/onboarding-prefill-review.test.mjs scripts/onboarding-prefill-inventory.test.mjs && vitest run --config vitest.onboarding.config.ts",
     "dev": "NODE_ENV=development tsx watch server/_core/index.ts",
     "build": "vite build && esbuild server/_core/index.ts --platform=node --packages=external --bundle --format=esm --outdir=dist && node scripts/build-smart-edge.mjs",
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc --noEmit",
     "format": "prettier --write .",
     "test": "vitest run",
+    "test:accounting-bank-view": "node --experimental-strip-types --test scripts/accounting-bank-account.test.mjs",
+    "test:accounting-payables-read": "node --experimental-strip-types --test scripts/accounting-payables.test.mjs",
+    "test:accounting-fixed-assets-read": "node --experimental-strip-types --test scripts/accounting-fixed-assets.test.mjs",
+    "test:accounting-tax-ledger-read": "node --experimental-strip-types --test scripts/accounting-tax-ledger.test.mjs",
+    "test:accounting-receivables-truth": "node --experimental-strip-types --test scripts/accounting-receivables.test.mjs",
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",
@@ -187,4 +194,3 @@
     }
   }
 }
-

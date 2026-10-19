@@ -321,6 +321,24 @@ jobs:
           path: artifacts/offline-replay-receipt.json
           if-no-files-found: error
           retention-days: 90
+      - name: Disposable PostgreSQL WhatsApp inbox gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-whatsapp-inbox-receipt.test.mjs
+          HRB_WHATSAPP_INBOX_POSTGRES_TEST=1 \
+          HRB_WHATSAPP_INBOX_RECEIPT="$GITHUB_WORKSPACE/artifacts/whatsapp-inbox-receipt.json" \
+          HRB_SECRET_ENCRYPTION_KEY=1111111111111111111111111111111111111111111111111111111111111111 \
+            pnpm exec vitest run server/integrations/whatsappStore.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-whatsapp-inbox-receipt.mjs artifacts/whatsapp-inbox-receipt.json
+      - name: Upload exact-SHA WhatsApp inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: whatsapp-inbox-receipt-${{ github.run_number }}
+          path: artifacts/whatsapp-inbox-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

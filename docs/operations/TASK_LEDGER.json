@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T15:06:13.347Z",
+  "updated_at": "2026-10-19T15:11:09.950Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3650,7 +3650,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-19T15:06:13.347Z",
+      "updated_at": "2026-10-19T15:11:09.950Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "ONBOARDING_POSTGRESQL_CI_GATE_CODED_LOCAL_CONTRACT_PASS_RUNTIME_RECEIPT_PENDING",
+          "status": "ONBOARDING_POSTGRESQL_CI_GATE_CODED_LOCAL_CONTRACT_PASS_ACTIONS_STARTUP_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3705,7 +3705,8 @@
             "Validated four tax-liability classification and strict balance contracts without claiming returns, zakat calculation or ZATCA transmission",
             "Stopped substituting invoice creation date for a missing receivable due date; undated invoices remain explicitly unclassified",
             "Added strict receivable amount parsing so missing, malformed and negative values do not become zero; validated five pure contracts",
-            "Added an explicit canonical PostgreSQL 16 onboarding acceptance job on PR #78 and PR #79, with frozen install, disposable schema provisioning, scoped typecheck, nine-case onboarding test suite, scoped build, and a six-case no-secret/no-deploy CI contract"
+            "Added an explicit canonical PostgreSQL 16 onboarding acceptance job on PR #78 and PR #79, with frozen install, disposable schema provisioning, scoped typecheck, nine-case onboarding test suite, scoped build, and a six-case no-secret/no-deploy CI contract",
+            "Added a push trigger restricted to audit/phase1-prefill-idempotency-20261018 so the existing canonical onboarding gate does not depend on the stale stacked-PR base snapshot; seven local CI-contract cases pass"
           ],
           "remaining_steps": [
             "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
@@ -3740,7 +3741,8 @@
             "GitHub Actions run 39260515095 for the tax-liability read view ended startup_failure with zero jobs",
             "Invoices have no currency column while payments do; multi-currency receivable settlement remains unverified and was not inferred",
             "GitHub Actions run 39269034970 for receivable due-date truth ended startup_failure with zero jobs",
-            "Automatic run 39274818088 for CI code head 6749bfc94cfaa13349e760a3853558cfdb2c485e still ended BuildFailed/startup_failure with zero jobs; its event used the old PR #79 base a39cb2ec46fa69c6d293cc4289e112116e01a8bf, so a post-base synchronization receipt is still required"
+            "Automatic run 39274818088 for CI code head 6749bfc94cfaa13349e760a3853558cfdb2c485e still ended BuildFailed/startup_failure with zero jobs; its event used the old PR #79 base a39cb2ec46fa69c6d293cc4289e112116e01a8bf, so a post-base synchronization receipt is still required",
+            "GitHub Actions push run 39275573463 for exact code head 678a027d23f2b5b20605f5c670ca26961b8778ab ended BuildFailed/startup_failure with zero jobs; no runner, PostgreSQL, typecheck, onboarding tests, or scoped build executed"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3761,14 +3763,15 @@
             "docs/operations/evidence/phase1-20261019/accounting-tax-ledger-read-view.json",
             "docs/operations/checkpoints/2026-10-19-accounting-receivables-due-date-truth.md",
             "docs/operations/evidence/phase1-20261019/accounting-receivables-due-date-truth.json",
-            "docs/operations/checkpoints/2026-10-19-onboarding-postgresql-ci-gate.md"
+            "docs/operations/checkpoints/2026-10-19-onboarding-postgresql-ci-gate.md",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39275573463"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "6749bfc94cfaa13349e760a3853558cfdb2c485e",
-          "updated_at": "2026-10-19T15:06:13.347Z"
+          "code_head": "678a027d23f2b5b20605f5c670ca26961b8778ab",
+          "updated_at": "2026-10-19T15:11:09.950Z"
         }
       ]
     }

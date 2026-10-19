@@ -1081,3 +1081,6 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Local static proof: 6/6 CI-contract tests and 13/13 workflow-definition validations pass. This proves the gate definition, not the database behavior.
 - Run `39274818088` remained `BuildFailed/startup_failure` with zero jobs and used the old PR #79 base snapshot; a post-base synchronization run is required before PostgreSQL acceptance can be claimed.
 - No production deployment or inventory movement occurred.
+
+- A branch-restricted push trigger was added at code head `678a027d23f2b5b20605f5c670ca26961b8778ab`; the CI contract is now 7/7 PASS locally.
+- Exact push run `39275573463` still ended `BuildFailed/startup_failure` with zero jobs. This is definitive evidence that no runner or PostgreSQL acceptance command started; the remaining blocker is GitHub Actions startup outside the job definition.

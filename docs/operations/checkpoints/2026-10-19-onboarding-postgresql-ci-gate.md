@@ -20,4 +20,8 @@ Task: `HRB-PHASE1-ONBOARDING-EXTRACTION-20261018`
 
 The job uses only a GitHub-hosted runner, frozen dependencies, a disposable local PostgreSQL service, synthetic SMTP/session data, and a scoped build. It has no secrets, SSH, deployment, external-message, or production-database step.
 
-The next PR #79 synchronization after the base update must produce a named `HRB Canonical CI` run with the `Phase-one onboarding PostgreSQL acceptance` job. No inventory movement may be added until that job and its test/build sequence pass.
+Because the pull-request event continued to use its earlier base snapshot, commit `678a027d23f2b5b20605f5c670ca26961b8778ab` added a push trigger restricted to the existing audit branch. The seven-case contract now also rejects removal of that trigger.
+
+GitHub received the matching `push` event as run [39275573463](https://github.com/halavhrb-core/hrb-engine/actions/runs/39275573463), but returned `BuildFailed/startup_failure` before creating any job. This isolates the remaining blocker above repository YAML/job execution: the named acceptance job did not start, no runner was allocated, and PostgreSQL/typecheck/tests/build were not executed.
+
+No inventory movement may be added until repository Actions execution is restored and this exact gate completes successfully.

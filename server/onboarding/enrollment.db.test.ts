@@ -121,16 +121,22 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const rows = await pool.query("SELECT count(*)::int AS count FROM users WHERE email=$1", [a.email]);
     expect(rows.rows[0].count).toBe(1);
   });
-  async function requestPrefill(account: Account, identifierType: "QR" | "BARCODE", identifier: string) {
+  async function requestPrefill(
+    account: Account,
+    identifierType: "QR" | "BARCODE",
+    identifier: string,
+    itemDraft = { displayName: `Synthetic item ${identifier.slice(-24)}`, labelColor: "BLUE" as const },
+  ) {
     const response = await post(
       "/api/trpc/businessOnboarding.requestBusinessPrefill",
-      superjson.serialize({ identifierType, identifier }),
+      superjson.serialize({ identifierType, identifier, itemDraft }),
       account.cookie,
     );
     expect(response.status).toBe(200);
     const payload = await response.json();
     return superjson.deserialize(payload.result.data) as {
       requestId: string; status: string; reused: boolean; externalLookupPerformed: boolean;
+      serverConfirmed: boolean; itemDraft: { displayName: string; labelColor: "DARK_PINK" | "BLUE" | "YELLOW" } | null;
     };
   }
 
@@ -140,7 +146,7 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const ids = new Set(requests.map(item => item.requestId));
     expect(ids.size).toBe(1);
     expect(requests.filter(item => !item.reused)).toHaveLength(1);
-    expect(requests.every(item => item.status === "PREFILL_PENDING_CONFIRMATION" && !item.externalLookupPerformed)).toBe(true);
+    expect(requests.every(item => item.status === "PREFILL_PENDING_CONFIRMATION" && item.serverConfirmed && item.itemDraft?.labelColor === "BLUE" && !item.externalLookupPerformed)).toBe(true);
     const requestId = requests[0].requestId;
     const identifierHash = createHash("sha256").update(identifier).digest("hex");
     const records = await pool.query(
@@ -149,10 +155,26 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     );
     expect(records.rows.map(row => row.request_id)).toEqual([requestId]);
     const audits = await pool.query(
-      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='BUSINESS_PREFILL_REQUESTED' AND subject_ref=$2",
+      "SELECT count(*)::int AS total, min(detail #>> '{itemDraft,labelColor}') AS label_color FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='BUSINESS_PREFILL_REQUESTED' AND subject_ref=$2",
       [a.tenantId, requestId],
     );
-    expect(audits.rows[0].total).toBe(1);
+    expect(audits.rows[0]).toMatchObject({ total: 1, label_color: "BLUE" });
+  });
+
+  it("rejects a changed item definition for the same active identifier instead of creating a second effect", async () => {
+    const identifier = `${prefix}-conflicting-item`;
+    const first = await requestPrefill(a, "QR", identifier, { displayName: "First item", labelColor: "DARK_PINK" });
+    const response = await post(
+      "/api/trpc/businessOnboarding.requestBusinessPrefill",
+      superjson.serialize({ identifierType: "QR", identifier, itemDraft: { displayName: "Changed item", labelColor: "YELLOW" } }),
+      a.cookie,
+    );
+    expect(response.status).toBe(409);
+    const rows = await pool.query(
+      "SELECT count(*)::int AS total FROM business_prefill_requests WHERE tenant_id=$1 AND request_id=$2",
+      [a.tenantId, first.requestId],
+    );
+    expect(rows.rows[0].total).toBe(1);
   });
 
   it("keeps prefill requests isolated by tenant and type, and permits retry after rejection", async () => {

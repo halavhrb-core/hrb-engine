@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-17T03:57:09.568885+00:00",
+  "updated_at": "2026-10-19T06:53:39.685Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3397,7 +3397,31 @@
       "real_customer_writes": 0,
       "deployed_sha": "990db164f1aab0bec5aaeba76be26fed4142553d",
       "verified_at": "2026-10-12T12:02:31.062754Z",
-      "canonical_ci_run": 38245080722
+      "canonical_ci_run": 38245080722,
+      "continuations": [
+        {
+          "date": "2026-10-19",
+          "idempotency_key": "hrb-merchant-advisor-policy-20261019",
+          "scope": "Merchant request topic recognition and integration-first advisory policy; no new execution command or permanent label endpoint",
+          "status": "LOCAL_POLICY_TESTS_PASS_FULL_CI_AND_DEPLOYMENT_PENDING",
+          "base_sha": "7bc65c2f092daae69ec05238d5f1d077327e978d",
+          "tests": {
+            "node_policy_smoke": "29/29 PASS on Node 24.19.0",
+            "typescript_syntax": "4 files parsed; not typecheck",
+            "vitest_router_behavior": "6 new cases written; not executed",
+            "full_typecheck_build_database": "NOT_RUN"
+          },
+          "automation_id": "6a99d199880081919e026278482b8139",
+          "production_changed": false,
+          "real_customer_writes": 0,
+          "evidence": "docs/operations/evidence/MERCHANT_ADVISOR_POLICY_20261019.json",
+          "remaining_steps": [
+            "Run full canonical typecheck/build and existing/new Vitest router/consent tests when execution is available.",
+            "Implement permanent item labels through existing authorized entity APIs; do not reuse transient invitations.",
+            "Verify authenticated merchant interaction and deploy only after applicable release gates and authorization."
+          ]
+        }
+      ]
     },
     {
       "task_id": "HRB-24-TASK-20261013-T08",

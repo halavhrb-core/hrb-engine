@@ -1,0 +1,37 @@
+{
+  "checked_date": "2026-10-19",
+  "base_sha": "7bc65c2f092daae69ec05238d5f1d077327e978d",
+  "scope": "Merchant request topic recognition and integration-first advisory policy; no new execution command or permanent label endpoint",
+  "tests": {
+    "node_policy_smoke": "29/29 PASS on Node 24.19.0",
+    "typescript_syntax": "4 files parsed; not typecheck",
+    "vitest_router_behavior": "6 new cases written; not executed",
+    "full_typecheck_build_database": "NOT_RUN"
+  },
+  "dependencies_added": 0,
+  "new_commands": 0,
+  "api_authorization_changed": false,
+  "production_changed": false,
+  "real_customer_writes": 0,
+  "live_version_observed": {
+    "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonicalHeadReportedByServer": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonicalAligned": false
+  },
+  "latest_ci_observed": {
+    "run_id": 39210065869,
+    "head_sha": "7bc65c2f092daae69ec05238d5f1d077327e978d",
+    "conclusion": "startup_failure"
+  },
+  "automation": {
+    "id": "6a99d199880081919e026278482b8139",
+    "schedule": "FREQ=HOURLY",
+    "timezone": "Asia/Riyadh",
+    "enabled": true
+  },
+  "remaining_steps": [
+    "Run full canonical typecheck/build and existing/new Vitest router/consent tests when execution is available.",
+    "Implement permanent item labels through existing authorized entity APIs; do not reuse transient invitations.",
+    "Verify authenticated merchant interaction and deploy only after applicable release gates and authorization."
+  ]
+}

@@ -4,11 +4,17 @@
   "owner": "codex-hourly-orchestrator-20261019T0003+03",
   "round": 41,
   "acquired_at": "2026-10-18T21:04:00.000Z",
-  "heartbeat_at": "2026-10-19T01:05:56.000Z",
-  "lease_expires_at": "2026-10-19T02:05:56.000Z",
+  "heartbeat_at": "2026-10-19T01:11:20.673Z",
+  "lease_expires_at": "2026-10-19T01:11:20.673Z",
   "expected_head": "664902132dfd2cf13736747c66a86e7036400009",
-  "status": "ACTIVE",
-  "purpose": "Task 16 acceptance tail: outage, reconnect and replay receipt across SQLite spool, PostgreSQL inbox and NATS.",
-  "last_action": "Renewed unchanged owner after expiry; risk-review repairs complete at candidate 6649021; no production, physical-device or customer-data operation.",
-  "next_task": 16
+  "status": "RELEASED",
+  "purpose": "Task 16 integrated outage/replay gate recorded; lock released for task 17.",
+  "last_action": "Committed NATS message-id collision fix and disposable SQLite/PostgreSQL/NATS replay gate candidate 6649021, evidence 60f478a, ledger 9126b55 and orchestrator 2ac421d; no deployment, physical-device or customer-data write.",
+  "next_task": 17,
+  "final_candidate": "664902132dfd2cf13736747c66a86e7036400009",
+  "evidence_commit": "60f478a2cf6c645b194548d1d6dcbd32c326609d",
+  "ledger_commit": "9126b55b7133e561244f1ca21be5163d767f8834",
+  "orchestrator_commit": "2ac421d747e4d8e2087110edde9339004697b4aa",
+  "record_head": "2ac421d747e4d8e2087110edde9339004697b4aa",
+  "released_at": "2026-10-19T01:11:20.673Z"
 }

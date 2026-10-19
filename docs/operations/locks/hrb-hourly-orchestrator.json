@@ -4,11 +4,11 @@
   "owner": "codex-hourly-orchestrator-20261019T0003+03",
   "round": 41,
   "acquired_at": "2026-10-18T21:04:00.000Z",
-  "heartbeat_at": "2026-10-18T21:04:00.000Z",
-  "lease_expires_at": "2026-10-18T22:04:00.000Z",
-  "expected_head": "4634599d87171d2276be7202de2fab1beed52a58",
+  "heartbeat_at": "2026-10-19T01:05:56.000Z",
+  "lease_expires_at": "2026-10-19T02:05:56.000Z",
+  "expected_head": "664902132dfd2cf13736747c66a86e7036400009",
   "status": "ACTIVE",
   "purpose": "Task 16 acceptance tail: outage, reconnect and replay receipt across SQLite spool, PostgreSQL inbox and NATS.",
-  "last_action": "Acquired after released task 15 record; no production, physical-device or customer-data operation.",
+  "last_action": "Renewed unchanged owner after expiry; risk-review repairs complete at candidate 6649021; no production, physical-device or customer-data operation.",
   "next_task": 16
 }

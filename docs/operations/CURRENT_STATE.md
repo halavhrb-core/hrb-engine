@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-19 fixed-asset posted-ledger read view (NOT ACCEPTED)
+
+PR79 replaces the FixedAssets placeholder and false backend-connected claim with a tenant-scoped read of explicitly classified fixed-asset accounts and posted-journal balances. Names and generic asset categories do not qualify; malformed balances remain unknown. Four pure contracts pass and exact blob readback matches f133ca5c2d1d640c5243e025cdf36631d98458f5. Exact-head Actions run 39250174303 ended startup_failure with zero jobs. Individual asset register, depreciation schedule, PostgreSQL acceptance and typecheck/build remain unverified. No deployment or customer-data change. See checkpoints/2026-10-19-accounting-fixed-asset-read-view.md.
+
 # Latest checkpoint: 2026-10-19 supplier payable currency-truth read fix (NOT ACCEPTED)
 
 PR79 now carries the stored purchase-request currency into the tenant-scoped supplier payment read. The Payables page no longer labels every amount as SAR and no longer turns missing or malformed amounts into zero. Four pure contracts pass and exact blob readback matches commit ece94fbb1d2c2e369dc76b4dd2a59c7610b95798. Exact-head Actions run 39241532190 ended startup_failure with zero jobs; PostgreSQL, typecheck/build and complete AP aging/settlement remain unverified. No payment, bank/ZATCA connection, deployment or customer-data change. See checkpoints/2026-10-19-accounting-payable-currency-truth.md.

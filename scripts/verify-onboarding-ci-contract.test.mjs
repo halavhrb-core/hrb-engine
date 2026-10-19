@@ -1,0 +1,58 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const verifier = fileURLToPath(new URL("./verify-onboarding-ci-contract.mjs", import.meta.url));
+
+function validWorkflow() {
+  return `on:
+  pull_request:
+    branches:
+      - work/phase1-onboarding-20261018
+jobs:
+  onboarding-acceptance:
+    services:
+      postgres:
+        image: postgres:16
+    env:
+      DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
+    steps:
+      - run: ./scripts/provision-test-database.sh
+      - run: pnpm check:onboarding
+      - run: pnpm test:onboarding
+      - run: pnpm build:onboarding
+`;
+}
+
+function verify(source) {
+  const directory = mkdtempSync(path.join(tmpdir(), "hrb-onboarding-ci-"));
+  const workflow = path.join(directory, "workflow.yml");
+  writeFileSync(workflow, source);
+  try {
+    const result = spawnSync(process.execPath, [verifier, workflow], { encoding: "utf8" });
+    if (result.status !== 0) throw new Error(result.stderr || result.stdout || "VERIFIER_FAILED");
+    return result.stdout;
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+}
+
+test("accepts the isolated PostgreSQL onboarding gate", () => {
+  assert.match(verify(validWorkflow()), /ONBOARDING_CI_CONTRACT=PASS/);
+});
+
+for (const [name, mutation, expected] of [
+  ["missing base trigger", source => source.replace("      - work/phase1-onboarding-20261018\n", ""), "ONBOARDING_PR_BASE_TRIGGER_MISSING"],
+  ["missing PostgreSQL service", source => source.replace("image: postgres:16", "image: redis:7"), "ONBOARDING_POSTGRES_SERVICE_MISSING"],
+  ["wrong command order", source => source.replace("      - run: pnpm check:onboarding\n      - run: pnpm test:onboarding", "      - run: pnpm test:onboarding\n      - run: pnpm check:onboarding"), "ONBOARDING_GATE_ORDER_INVALID"],
+  ["secret-bearing gate", source => source.replace("    steps:\n", "    env:\n      TOKEN: ${{ secrets.HRB_TOKEN }}\n    steps:\n"), "ONBOARDING_GATE_MUST_NOT_USE_SECRETS"],
+  ["external command", source => source.replace("      - run: pnpm build:onboarding", "      - run: curl https://example.invalid\n      - run: pnpm build:onboarding"), "ONBOARDING_GATE_HAS_EXTERNAL_OR_DEPLOY_STEP"],
+]) {
+  test(`rejects ${name}`, () => {
+    assert.throws(() => verify(mutation(validWorkflow())), new RegExp(expected));
+  });
+}

@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "SCAN_ITEM_DRAFT_ATOMIC_CONFIRMATION_CODED_LOCAL_TEST_PASS_DB_CI_BLOCKED",
+          "status": "OWNER_ITEM_REVIEW_CODED_LOCAL_CONTRACT_PASS_DB_CI_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3687,14 +3687,18 @@
             "Added tenant/user-scoped resumable local item draft before server confirmation",
             "Preserved approved DARK_PINK, BLUE and YELLOW label colors in the existing onboarding audit transaction",
             "Retained one tenant/type/hash request under concurrent retry and reject changed active item drafts",
-            "Validated four isolated local-draft contracts including GS1-shaped QR URI handling"
+            "Validated four isolated local-draft contracts including GS1-shaped QR URI handling",
+            "Added tenant-admin owner-review queue without returning raw identifiers or identifier hashes",
+            "Added row-locked tenant-scoped approve/reject transition with same-decision replay and conflicting-decision denial",
+            "Added isolated onboarding UI for owner approval/rejection without inventory, stock or accounting effects",
+            "Validated four pure review-transition contracts; expanded two-tenant PostgreSQL acceptance but did not execute it"
           ],
           "remaining_steps": [
-            "Execute updated PostgreSQL enrollment/idempotency/item-draft cases against a disposable database with migrations",
-            "Execute exact-head frozen-lock typecheck, onboarding test and build after CI job startup is available",
+            "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
+            "Execute exact-head frozen-lock typecheck, onboarding tests and build after CI job startup is available",
+            "Add or reuse canonical exactly-once item creation with explicit SKU mapping and approved-request provenance, then verify tenant readback",
             "Execute development preview/HMR and physical phone camera acceptance over approved HTTPS",
-            "Connect confirmed drafts to the canonical owner-review/item creation path only after acceptance; no inventory/financial effect yet",
-            "Extract daily-operation entry/API dependency closure with a distinct route boundary and shared canonical identity",
+            "Extract daily-operation entry/API dependency closure only after the approved-record-to-item boundary is accepted",
             "Verify approved HRB transfer destination and source/deployed identity"
           ],
           "blockers": [
@@ -3703,19 +3707,23 @@
             "Two newest Replit projects report home-node protection/مرسى, not an HRB migration destination",
             "Six PostgreSQL tests skipped; local npm validation toolchain is not frozen pnpm CI",
             "GitHub Actions run 39215156539 ended startup_failure before any job executed",
-            "Updated PostgreSQL item-draft acceptance cases are present but not executed in this run"
+            "Updated PostgreSQL item-draft acceptance cases are present but not executed in this run",
+            "No GitHub Actions run existed for exact code head 13ed35fb188e07c7d10aadb8a1a856d9a7174a41 when recorded",
+            "Canonical inventory.createItem requires SKU and lacks onboarding request provenance/idempotency; direct connection is intentionally blocked"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
             "docs/operations/evidence/phase1-20261019/preview-candidate.json",
             "docs/operations/checkpoints/2026-10-19-onboarding-scan-item-draft.md",
-            "docs/operations/evidence/phase1-20261019/scan-item-draft.json"
+            "docs/operations/evidence/phase1-20261019/scan-item-draft.json",
+            "docs/operations/checkpoints/2026-10-19-onboarding-owner-item-review.md",
+            "docs/operations/evidence/phase1-20261019/owner-item-review.json"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "0d4e79816c9f5f84ab9ba58b1be1d9837d971c2c"
+          "code_head": "13ed35fb188e07c7d10aadb8a1a856d9a7174a41"
         }
       ]
     }

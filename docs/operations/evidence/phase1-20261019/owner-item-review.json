@@ -1,0 +1,88 @@
+{
+  "recordedAt": "2026-10-19",
+  "taskId": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "codeHead": "13ed35fb188e07c7d10aadb8a1a856d9a7174a41",
+  "change": "TENANT_SAFE_OWNER_ITEM_DRAFT_REVIEW",
+  "sourceFiles": [
+    {
+      "path": "server/onboarding/prefillReview.ts",
+      "blobSha": "7ac3e27ffd6614c097ace40cee34a9dd395d47e9"
+    },
+    {
+      "path": "server/routers/businessOnboarding.ts",
+      "blobSha": "6d4e258223803f885be43fd1a24139e68b1cdb36"
+    },
+    {
+      "path": "server/onboarding/router.ts",
+      "blobSha": "cd312b3e11ffd0274bfd15a5cb3c3c5d55dc498b"
+    },
+    {
+      "path": "client/src/onboarding/main.tsx",
+      "blobSha": "7a7687adbfd2250862ff5655b5f4b2a212e76a7e"
+    },
+    {
+      "path": "scripts/onboarding-prefill-review.test.mjs",
+      "blobSha": "093f2fae85e3d58efcec419a688d074091827f66"
+    },
+    {
+      "path": "server/onboarding/enrollment.db.test.ts",
+      "blobSha": "0dc23c9e50be379f0235830e84ff29c477d92536"
+    },
+    {
+      "path": "package.json",
+      "blobSha": "1d1a94918e374a23474c38499ddbeb6a0167e419"
+    },
+    {
+      "path": "scripts/build-onboarding.mjs",
+      "blobSha": "ade17c994d5b3ed313d0e3a418bf9404fbd3f693"
+    }
+  ],
+  "behavior": {
+    "tenantScope": "server-session tenant predicate on list, row lock, update, and audit",
+    "authorization": "tenant admin required",
+    "returnedIdentifierData": "NONE",
+    "idempotency": "same terminal decision is reused; opposite terminal decision conflicts",
+    "audit": "one transactional terminal-decision audit on first decision only",
+    "inventoryItemCreated": false,
+    "stockMovementCreated": false,
+    "accountingEntryCreated": false
+  },
+  "tests": {
+    "executed": [
+      {
+        "command": "node --experimental-strip-types --test scripts/onboarding-prefill-review.test.mjs",
+        "passed": 4,
+        "failed": 0,
+        "status": "PASS"
+      }
+    ],
+    "database": {
+      "updated": true,
+      "executed": false,
+      "status": "PENDING_DISPOSABLE_POSTGRESQL",
+      "coverage": [
+        "two-tenant queue isolation",
+        "cross-tenant review denial",
+        "one terminal approval audit",
+        "reviewer/time persistence"
+      ]
+    },
+    "exactHeadCI": {
+      "runsFound": 0,
+      "status": "NOT_RUN"
+    }
+  },
+  "integrationFinding": {
+    "route": "inventory.createItem",
+    "gap": "requires SKU and has no onboarding request provenance/idempotency key",
+    "decision": "do not connect approved draft until canonical exactly-once item creation is defined and database-tested"
+  },
+  "customerValue": "The owner can review a scanned item definition without leaking another institution's draft or accidentally creating inventory twice.",
+  "productionChanged": false,
+  "customerDataWrites": 0,
+  "outboundMessages": 0,
+  "deployed": false,
+  "accepted": false,
+  "next": "Prove database behavior, then implement canonical exactly-once item creation from one approved request."
+}

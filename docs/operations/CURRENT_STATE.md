@@ -1072,3 +1072,12 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - GitHub Actions `39269034970` ended `startup_failure` with zero jobs. PostgreSQL, exact-head typecheck and build remain unexecuted.
 - Currency remains a blocked contract: invoices have no currency column while payments do. No conversion or multi-currency accuracy is claimed.
 - No production deployment, customer-data access, payment, external message or government connection occurred.
+
+
+## Onboarding PostgreSQL CI gate — 2026-10-19
+
+- PR #78 CI head `ab791628ca1d5c5a7c279686a7a0842dc56b0296` and PR #79 CI head `6749bfc94cfaa13349e760a3853558cfdb2c485e` add one explicit disposable PostgreSQL 16 acceptance job for the existing registration → resumable draft → owner review → canonical item receipt path.
+- The gate runs frozen install, schema provisioning, `check:onboarding`, the nine-case onboarding suite, and `build:onboarding`; it has no secret, SSH, deploy, customer-data, or external-send step.
+- Local static proof: 6/6 CI-contract tests and 13/13 workflow-definition validations pass. This proves the gate definition, not the database behavior.
+- Run `39274818088` remained `BuildFailed/startup_failure` with zero jobs and used the old PR #79 base snapshot; a post-base synchronization run is required before PostgreSQL acceptance can be claimed.
+- No production deployment or inventory movement occurred.

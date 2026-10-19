@@ -4,9 +4,9 @@
  */
 import { createHash } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { z } from "zod";
-import { journalEntries, journalLines, sparePartMovements } from "../../drizzle/schema";
+import { journalEntries, journalLines, sparePartMovements, spareParts } from "../../drizzle/schema";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 
@@ -300,27 +300,22 @@ export const logisticsAccountingRouter = router({
     .query(async ({ input, ctx }) => {
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
-      const movements = await db.execute(sql`
-        SELECT *
-        FROM spare_part_movements
-        WHERE tenant_id=${ctx.tenantId}
-        ORDER BY created_at DESC
-        LIMIT ${input.limit} OFFSET ${input.offset}
-      `);
-      return { movements: movements.rows, total: movements.rows.length };
+      const movements = await db.select().from(sparePartMovements)
+        .where(eq(sparePartMovements.tenantId, ctx.tenantId))
+        .orderBy(sql`${sparePartMovements.createdAt} DESC`)
+        .limit(input.limit)
+        .offset(input.offset);
+      return { movements, total: movements.length };
     }),
 
   getInventoryValue: logisticsAccountingProcedure.query(async ({ ctx }) => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "قاعدة البيانات غير متاحة" });
-    const result = await db.execute(sql`
-      SELECT
-        COALESCE(SUM(quantity * cost_price), 0) AS "totalValue",
-        COALESCE(SUM(quantity), 0)::int AS "totalItems",
-        COUNT(*)::int AS "uniqueParts"
-      FROM spare_parts
-      WHERE tenant_id=${ctx.tenantId}
-    `);
-    return result.rows[0] ?? { totalValue: "0", totalItems: 0, uniqueParts: 0 };
+    const result = await db.select({
+      totalValue: sql<string>`COALESCE(SUM(${spareParts.quantity} * ${spareParts.costPrice}), 0)`,
+      totalItems: sql<number>`COALESCE(SUM(${spareParts.quantity}), 0)`,
+      uniqueParts: sql<number>`COUNT(*)`,
+    }).from(spareParts).where(eq(spareParts.tenantId, ctx.tenantId));
+    return result[0] ?? { totalValue: "0", totalItems: 0, uniqueParts: 0 };
   }),
 });

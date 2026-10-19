@@ -6,6 +6,7 @@ on:
     branches:
       - hrb-phase3-orchestration
       - "integrate/**"
+      - audit/phase1-prefill-idempotency-20261018
   pull_request:
     branches:
       - main

@@ -10,6 +10,9 @@ const verifier = fileURLToPath(new URL("./verify-onboarding-ci-contract.mjs", im
 
 function validWorkflow() {
   return `on:
+  push:
+    branches:
+      - audit/phase1-prefill-idempotency-20261018
   pull_request:
     branches:
       - work/phase1-onboarding-20261018
@@ -47,6 +50,7 @@ test("accepts the isolated PostgreSQL onboarding gate", () => {
 
 for (const [name, mutation, expected] of [
   ["missing base trigger", source => source.replace("      - work/phase1-onboarding-20261018\n", ""), "ONBOARDING_PR_BASE_TRIGGER_MISSING"],
+  ["missing audit push trigger", source => source.replace("      - audit/phase1-prefill-idempotency-20261018\n", ""), "ONBOARDING_AUDIT_PUSH_TRIGGER_MISSING"],
   ["missing PostgreSQL service", source => source.replace("image: postgres:16", "image: redis:7"), "ONBOARDING_POSTGRES_SERVICE_MISSING"],
   ["wrong command order", source => source.replace("      - run: pnpm check:onboarding\n      - run: pnpm test:onboarding", "      - run: pnpm test:onboarding\n      - run: pnpm check:onboarding"), "ONBOARDING_GATE_ORDER_INVALID"],
   ["secret-bearing gate", source => source.replace("    steps:\n", "    env:\n      TOKEN: ${{ secrets.HRB_TOKEN }}\n    steps:\n"), "ONBOARDING_GATE_MUST_NOT_USE_SECRETS"],

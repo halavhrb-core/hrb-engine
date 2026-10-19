@@ -15,6 +15,10 @@ requireText(
   "- work/phase1-onboarding-20261018",
   "ONBOARDING_PR_BASE_TRIGGER_MISSING",
 );
+requireText(
+  "- audit/phase1-prefill-idempotency-20261018",
+  "ONBOARDING_AUDIT_PUSH_TRIGGER_MISSING",
+);
 
 const start = workflow.indexOf("\n  onboarding-acceptance:\n");
 if (start < 0) throw new Error("ONBOARDING_ACCEPTANCE_JOB_MISSING");

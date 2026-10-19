@@ -25,6 +25,7 @@ import "./style.css";
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson })] });
 const colorLabels: Record<LabelColor, string> = { DARK_PINK: "وردي غامق", BLUE: "أزرق", YELLOW: "أصفر" };
+const EMPTY_REQUEST_ID = "00000000-0000-4000-8000-000000000000";
 
 function Setup() {
   const session = trpc.auth.me.useQuery();
@@ -47,6 +48,10 @@ function Setup() {
   const [notice, setNotice] = useState("");
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
+  const exactReceipt = trpc.businessOnboarding.getPrefillReceipt.useQuery(
+    { requestId: draft?.confirmation?.requestId ?? EMPTY_REQUEST_ID },
+    { enabled: Boolean(activeSession && draft?.confirmation), retry: false },
+  );
 
   useEffect(() => {
     if (!activeSession) return;
@@ -65,19 +70,20 @@ function Setup() {
       setReceiptReadback(current => current === "CONFLICT" ? current : "NO_RECEIPT");
       return;
     }
-    if (reviewQueue.isLoading) { setReceiptReadback("PENDING"); return; }
-    if (reviewQueue.isError || !reviewQueue.data) { setReceiptReadback("ERROR"); return; }
-    const result = reconcileScanDraftReceipt(draft, reviewQueue.data);
+    if (exactReceipt.isLoading || exactReceipt.isFetching) { setReceiptReadback("PENDING"); return; }
+    if (exactReceipt.isError) { setReceiptReadback("ERROR"); return; }
+    const result = reconcileScanDraftReceipt(draft, exactReceipt.data ? [exactReceipt.data] : []);
     setReceiptReadback(result.state);
     if (result.draft !== draft) {
       const restored = saveScanDraftWithReadback(window.localStorage, result.draft);
       setDraft(restored);
     }
     if (result.state === "MATCHED") setNotice(`طابق الخادم إيصال الطلب ${draft.confirmation.requestId} وحالته الحالية.`);
-    if (result.state === "MISSING") setNotice("لم يظهر الإيصال المحلي ضمن آخر 100 سجل مراجعة خادمي؛ بقي غير متحقق ولم يُنشأ طلب بديل.");
+    if (result.state === "MISSING") setNotice("لم يجد الخادم هذا الإيصال بالمعرف الدقيق داخل المؤسسة؛ بقي غير متحقق ولم يُنشأ طلب بديل.");
     if (result.state === "CONFLICT") setNotice("اختلف تعريف الإيصال المحلي عن سجل الخادم؛ أُلغي التأكيد المحلي ويلزم حفظ ومراجعة صريحة.");
-  }, [reviewQueue.data, reviewQueue.isLoading, reviewQueue.isError, draft?.confirmation?.requestId,
-    draft?.confirmation?.status, draft?.confirmation?.resultReference, draft?.confirmation?.verifiedAt]);
+  }, [exactReceipt.data, exactReceipt.isLoading, exactReceipt.isFetching, exactReceipt.isError,
+    draft?.confirmation?.requestId, draft?.confirmation?.status,
+    draft?.confirmation?.resultReference, draft?.confirmation?.verifiedAt]);
 
   useEffect(() => {
     if (!activeSession) return;
@@ -161,6 +167,7 @@ function Setup() {
         requestId, decision, ...(decision === "REJECT" && reason ? { reason } : {}),
       });
       await reviewQueue.refetch();
+      if (draft?.confirmation?.requestId === requestId) await exactReceipt.refetch();
       setNotice(`سُجل قرار المالك للطلب ${result.requestId}${result.reused ? " دون أثر مكرر" : ""}. لم يُنشأ صنف أو حركة مخزون أو قيد مالي.`);
     } catch {
       setNotice("تعذر تسجيل قرار المالك. قد تكون المسودة غير جاهزة أو سبق اتخاذ قرار مختلف.");
@@ -173,6 +180,7 @@ function Setup() {
       const sku = itemSkus[requestId]?.trim() || "";
       const result = await createInventoryItem.mutateAsync({ requestId, sku });
       await reviewQueue.refetch();
+      if (draft?.confirmation?.requestId === requestId) await exactReceipt.refetch();
       setNotice(`أُنشئ الصنف ${result.sku} بكمية صفر${result.reused ? " دون أثر مكرر" : ""}. لم تُنشأ حركة مخزون أو قيد محاسبي.`);
     } catch {
       setNotice("تعذر إنشاء الصنف. يلزم اعتماد المسودة، SKU فريد، وفتح بوابة بيانات التشغيل للمؤسسة.");
@@ -202,7 +210,7 @@ function Setup() {
           <p>{draft.confirmation
             ? receiptReadback === "MATCHED"
               ? `إيصال مطابق للخادم: ${draft.confirmation.requestId} · ${draft.confirmation.status}${draft.confirmation.resultReference ? ` · ${draft.confirmation.resultReference}` : ""}`
-              : receiptReadback === "MISSING" ? "الإيصال المحلي غير ظاهر في القراءة الخادمية الحالية."
+              : receiptReadback === "MISSING" ? "لم يجد الخادم الإيصال المحلي بالمعرف الدقيق داخل هذه المؤسسة."
                 : receiptReadback === "ERROR" ? "تعذرت القراءة الراجعة من الخادم."
                   : "جارٍ التحقق من الإيصال المحلي مع الخادم…"
             : receiptReadback === "CONFLICT" ? "أُلغي إيصال محلي متعارض مع سجل الخادم." : "لم تُؤكد خادميًا بعد."}</p>

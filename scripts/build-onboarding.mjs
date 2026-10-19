@@ -38,6 +38,7 @@ const buildSupport = [
   "scripts/onboarding-config.test.mjs", "scripts/onboarding-scan-draft.test.mjs",
   "scripts/onboarding-prefill-review.test.mjs", "server/onboarding/prefillReview.ts",
   "scripts/onboarding-prefill-inventory.test.mjs", "server/onboarding/prefillInventory.ts",
+  "scripts/onboarding-prefill-receipt.test.mjs", "server/onboarding/prefillReceipt.ts",
   "server/_core/types/manusTypes.ts", "tsconfig.json", "tsconfig.onboarding.json",
   "vite.onboarding.config.ts", "vitest.onboarding.config.ts",
   "scripts/build-onboarding.mjs", "server/onboarding/app.test.ts",

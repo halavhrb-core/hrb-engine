@@ -34,6 +34,7 @@ export const onboardingRouter = router({
     journey: setup.journey,
     submitBusinessIdentity: setup.submitBusinessIdentity,
     requestBusinessPrefill: setup.requestBusinessPrefill,
+    getPrefillReceipt: setup.getPrefillReceipt,
     listPrefillReviewQueue: setup.listPrefillReviewQueue,
     reviewPrefillItemDraft: setup.reviewPrefillItemDraft,
     listRoleTemplates: setup.listRoleTemplates,

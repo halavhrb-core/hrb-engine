@@ -208,6 +208,19 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     }>;
   }
 
+  async function prefillReceipt(account: Account, requestId: string) {
+    const input = encodeURIComponent(JSON.stringify(superjson.serialize({ requestId })));
+    const response = await fetch(`${origin}/api/trpc/businessOnboarding.getPrefillReceipt?input=${input}`, {
+      headers: { cookie: account.cookie },
+    });
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    return superjson.deserialize(payload.result.data) as null | {
+      requestId: string; status: string; identifierType: string; resultReference: string | null;
+      itemDraft: { displayName: string; labelColor: string };
+    };
+  }
+
   async function reviewPrefill(
     account: Account,
     requestId: string,
@@ -239,6 +252,18 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(queueB.some(item => item.requestId === otherTenant.requestId)).toBe(true);
     expect(queueB.some(item => item.requestId === request.requestId)).toBe(false);
     expect(JSON.stringify(queueA)).not.toContain(`${prefix}-owner-review`);
+
+    const exactOwn = await prefillReceipt(a, request.requestId);
+    const exactForeign = await prefillReceipt(b, request.requestId);
+    expect(exactOwn).toMatchObject({
+      requestId: request.requestId,
+      status: "PREFILL_PENDING_CONFIRMATION",
+      identifierType: "QR",
+      resultReference: null,
+      itemDraft: { displayName: "Owner review item", labelColor: "YELLOW" },
+    });
+    expect(exactForeign).toBeNull();
+    expect(JSON.stringify(exactOwn)).not.toContain(`${prefix}-owner-review`);
 
     const foreign = await reviewPrefill(b, request.requestId, "APPROVE");
     expect(foreign.response.status).toBe(404);
@@ -307,6 +332,13 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
       item.data.stockMovementCreated === false && item.data.accountingEntryCreated === false)).toBe(true);
 
     const itemId = attempts[0].data!.itemId;
+    expect(await prefillReceipt(a, request.requestId)).toMatchObject({
+      requestId: request.requestId,
+      status: "CONFIRMED",
+      resultReference: `inventory-item:${itemId}`,
+      itemDraft: { displayName: "Approved inventory item", labelColor: "DARK_PINK" },
+    });
+    expect(await prefillReceipt(b, request.requestId)).toBeNull();
     const item = await pool.query(
       "SELECT id,sku,name,quantity::text AS quantity FROM inventory_items WHERE tenant_id=$1 AND id=$2",
       [a.tenantId, itemId],

@@ -18,6 +18,7 @@ import {
   resolvePrefillReviewTransition,
 } from "../onboarding/prefillReview";
 import { PREFILL_LABEL_COLORS } from "../onboarding/prefillInventory";
+import { toReviewSafePrefillReceipt } from "../onboarding/prefillReceipt.ts";
 
 const TRIAL_DAYS = 30;
 const sourceMethods = [
@@ -398,7 +399,36 @@ export const businessOnboardingRouter = router({
     }),
 
 
-  /** Lists only review-safe item evidence for the signed-in tenant. Raw identifiers and hashes are omitted. */
+  /**
+   * Reads one exact review-safe receipt for the signed-in tenant. Raw identifiers
+   * and hashes are neither selected nor returned. A foreign or corrupt row is null.
+   */
+  getPrefillReceipt: tenantProcedure
+    .input(z.object({ requestId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      requireTenantAdmin(ctx);
+      const db = await dbOrThrow();
+      const result = await db.execute(sql`
+        SELECT p.request_id, p.identifier_type, p.status, p.result_reference, p.created_at, p.confirmed_at,
+               a.detail -> 'itemDraft' AS item_draft
+        FROM business_prefill_requests p
+        JOIN LATERAL (
+          SELECT detail
+          FROM business_onboarding_audit_log
+          WHERE tenant_id = ${ctx.tenantId}
+            AND action = 'BUSINESS_PREFILL_REQUESTED'
+            AND subject_ref = p.request_id::text
+          ORDER BY id ASC
+          LIMIT 1
+        ) a ON true
+        WHERE p.tenant_id = ${ctx.tenantId}
+          AND p.request_id = ${input.requestId}::uuid
+        LIMIT 1
+      `);
+      return toReviewSafePrefillReceipt(result.rows[0] ?? null);
+    }),
+
+  /** Lists the bounded owner queue; exact local-receipt reconciliation uses getPrefillReceipt. */
   listPrefillReviewQueue: tenantProcedure.query(async ({ ctx }) => {
     requireTenantAdmin(ctx);
     const db = await dbOrThrow();
@@ -422,21 +452,9 @@ export const businessOnboardingRouter = router({
         p.created_at DESC
       LIMIT 100
     `);
-    return result.rows.map(row => {
-      const item = row as {
-        request_id?: unknown; identifier_type?: unknown; status?: unknown; result_reference?: unknown;
-        item_draft?: unknown; created_at?: unknown; confirmed_at?: unknown;
-      };
-      const parsed = itemDraftSchema.safeParse(item.item_draft);
-      return {
-        requestId: String(item.request_id),
-        identifierType: String(item.identifier_type),
-        status: String(item.status),
-        resultReference: item.result_reference == null ? null : String(item.result_reference),
-        itemDraft: parsed.success ? parsed.data : null,
-        createdAt: item.created_at ?? null,
-        reviewedAt: item.confirmed_at ?? null,
-      };
+    return result.rows.flatMap(row => {
+      const receipt = toReviewSafePrefillReceipt(row);
+      return receipt ? [receipt] : [];
     });
   }),
 

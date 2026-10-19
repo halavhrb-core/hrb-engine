@@ -1,0 +1,48 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "checked_at": "2026-10-19T16:08:38.658Z",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_sha": "66ae017364395ab6b18ba5f1a89d755b404cab2d",
+  "change_scope": [
+    "stable local draft revision",
+    "verified save/readback",
+    "server receipt invalidation on edit",
+    "selected-item preview",
+    "same-scope cross-tab refresh"
+  ],
+  "approved_label_colors": [
+    "DARK_PINK",
+    "BLUE",
+    "YELLOW"
+  ],
+  "test": {
+    "command": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs",
+    "passed": 7,
+    "failed": 0,
+    "exit_code": 0,
+    "scope": "pure synthetic local-storage contract"
+  },
+  "actions": {
+    "exact_head_run": 39283024625,
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "last_successful_canonical_run": 38595258397,
+    "first_observed_startup_failure_run": 38696455770,
+    "exact_root_cause": "UNAVAILABLE"
+  },
+  "unverified": [
+    "PostgreSQL acceptance",
+    "frozen-lock typecheck and build",
+    "browser storage/HMR",
+    "physical camera"
+  ],
+  "production_changed": false,
+  "customer_data_writes": 0,
+  "inventory_movements": 0,
+  "accounting_entries": 0,
+  "outbound_messages": 0,
+  "deployed": false,
+  "blocker": "GitHub Actions creates no job; repository/org administrator access is required to identify and restore startup.",
+  "next_step": "Restore Actions job startup, then execute exact-head PostgreSQL/typecheck/build and browser/physical-camera acceptance before any first inventory movement.",
+  "customer_value": "A user sees and resumes the exact saved item draft, while edits cannot silently reuse an obsolete server confirmation."
+}

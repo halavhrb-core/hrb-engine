@@ -4,11 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261019T0600+03",
   "round": 43,
   "acquired_at": "2026-10-19T03:01:56.173Z",
-  "heartbeat_at": "2026-10-19T03:01:56.173Z",
+  "heartbeat_at": "2026-10-19T07:38:42.610Z",
   "lease_expires_at": "2026-10-19T04:01:56.173Z",
   "expected_head": "0f5018c9afdb590fe0a7a29014382056a0c506bb",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 18 acceptance tail: verify tenant-scoped social handoff/disconnect/reconnect lifecycle without provider contact or publication.",
-  "last_action": "Acquired after released task-17 record; no production, provider, customer-data or outbound-content operation.",
-  "next_task": 18
+  "last_action": "Task 18 branch-only lifecycle repair, exact-SHA PostgreSQL receipt contract, evidence, ledger and orchestrator records committed. No production/provider/customer/outbound operation.",
+  "next_task": 19,
+  "released_at": "2026-10-19T07:38:42.610Z",
+  "code_candidate": "8ef3e84270439197dffb6f146025fc6807eafcfd",
+  "evidence_commit": "0edd9449e7ce137a0338443609f2bac17841e527",
+  "ledger_commit": "973e893c9b078eda391437278e1baf0cb9890bee",
+  "final_record_commit": "0eec449595421cc38277018d1d5994ca53483262"
 }

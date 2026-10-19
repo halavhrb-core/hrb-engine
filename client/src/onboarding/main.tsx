@@ -25,7 +25,8 @@ const colorLabels: Record<LabelColor, string> = { DARK_PINK: "وردي غامق"
 
 function Setup() {
   const session = trpc.auth.me.useQuery();
-  const journey = trpc.businessOnboarding.journey.useQuery(undefined, { enabled: Boolean(session.data) });
+  const activeSession = session.data;
+  const journey = trpc.businessOnboarding.journey.useQuery(undefined, { enabled: Boolean(activeSession) });
   const submit = trpc.businessOnboarding.submitBusinessIdentity.useMutation();
   const prefill = trpc.businessOnboarding.requestBusinessPrefill.useMutation();
   const logout = trpc.auth.logout.useMutation();
@@ -39,19 +40,19 @@ function Setup() {
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
-    if (!session.data) return;
-    const saved = loadScanDraft(window.localStorage, session.data.tenantId, session.data.email);
+    if (!activeSession) return;
+    const saved = loadScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
     if (!saved) return;
     setDraft(saved); setIdentifier(saved.identifier); setIdentifierType(saved.identifierType);
     setItemName(saved.itemName); setLabelColor(saved.labelColor);
     setNotice(saved.confirmation
       ? `استؤنفت مسودة محلية سبق أن أكدها الخادم بالطلب ${saved.confirmation.requestId}.`
       : "استؤنفت مسودة العنصر المحلية. راجعها قبل التأكيد الخادمي.");
-  }, [session.data?.tenantId, session.data?.email]);
+  }, [activeSession?.tenantId, activeSession?.email]);
 
   if (session.isLoading) return <main className="setup"><p role="status">جارٍ التحقق من الجلسة…</p></main>;
   if (session.isError) return <main className="setup"><h1>تعذر التحقق من الجلسة</h1><button onClick={() => void session.refetch()}>إعادة المحاولة</button></main>;
-  if (!session.data) return <LoginPage/>;
+  if (!activeSession) return <LoginPage/>;
 
   const identity = journey.data?.identity as { legal_name?: string; tenant_name?: string; verification_status?: string } | undefined;
   const currentItemName = itemName.trim();
@@ -73,7 +74,7 @@ function Setup() {
     setNotice("");
     try {
       const saved = createScanDraft({
-        tenantId: session.data.tenantId, ownerKey: session.data.email, identifierType,
+        tenantId: activeSession.tenantId, ownerKey: activeSession.email, identifierType,
         identifier: currentIdentifier, itemName: currentItemName, labelColor,
       }, new Date(), draft?.draftId);
       saveScanDraft(window.localStorage, saved); setDraft(saved);
@@ -102,13 +103,13 @@ function Setup() {
   };
 
   const discardLocal = () => {
-    discardScanDraft(window.localStorage, session.data.tenantId, session.data.email);
+    discardScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
     setDraft(null); setIdentifier(""); setItemName(""); setLabelColor("DARK_PINK");
     setNotice("حُذفت المسودة المحلية فقط. لم يتغير أي طلب خادمي سابق.");
   };
 
   return <main className="setup" dir="rtl">
-    <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{session.data.name} · {session.data.email}</p></div><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button></header>
+    <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{activeSession.name} · {activeSession.email}</p></div><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button></header>
     <aside className="notice">نسخة تجهيز مستقلة. التشغيل اليومي غير متاح هنا. اعتماد البيانات والاتصالات له خطوات تحقق منفصلة.</aside>
     <div className="setup-grid"><div><CameraScan onRead={(value, type) => { setIdentifier(value); setIdentifierType(type); setNotice("تمت القراءة محليًا. أكمل تعريف العنصر واحفظ المسودة قبل التأكيد الخادمي."); }}/>
       <section><h2>تعريف العنصر من الملصق</h2>

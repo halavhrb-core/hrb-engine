@@ -17,6 +17,7 @@
     "test": "vitest run",
     "test:accounting-bank-view": "node --experimental-strip-types --test scripts/accounting-bank-account.test.mjs",
     "test:accounting-payables-read": "node --experimental-strip-types --test scripts/accounting-payables.test.mjs",
+    "test:accounting-fixed-assets-read": "node --experimental-strip-types --test scripts/accounting-fixed-assets.test.mjs",
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",

@@ -7,12 +7,13 @@ import LoginPage from "../pages/LoginPage";
 import { trpc } from "./trpc";
 import { CameraScan } from "./CameraScan";
 import {
-  createScanDraft,
   discardScanDraft,
   identifierLimit,
   LABEL_COLORS,
   loadScanDraft,
-  saveScanDraft,
+  saveScanDraftWithReadback,
+  scanDraftKey,
+  updateScanDraft,
   type IdentifierType,
   type LabelColor,
   type ScanDraft,
@@ -55,6 +56,25 @@ function Setup() {
       : "استؤنفت مسودة العنصر المحلية. راجعها قبل التأكيد الخادمي.");
   }, [activeSession?.tenantId, activeSession?.email]);
 
+  useEffect(() => {
+    if (!activeSession) return;
+    const key = scanDraftKey(activeSession.tenantId, activeSession.email);
+    const synchronize = (event: StorageEvent) => {
+      if (event.storageArea !== window.localStorage || event.key !== key) return;
+      const saved = loadScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
+      if (!saved) {
+        setDraft(null);
+        setNotice("حُذفت المسودة من تبويب آخر لنفس المستخدم والمؤسسة.");
+        return;
+      }
+      setDraft(saved); setIdentifier(saved.identifier); setIdentifierType(saved.identifierType);
+      setItemName(saved.itemName); setLabelColor(saved.labelColor);
+      setNotice(`تحدثت المعاينة من حفظ آخر للمسودة المحلية، الإصدار ${saved.revision}.`);
+    };
+    window.addEventListener("storage", synchronize);
+    return () => window.removeEventListener("storage", synchronize);
+  }, [activeSession?.tenantId, activeSession?.email]);
+
   if (session.isLoading) return <main className="setup"><p role="status">جارٍ التحقق من الجلسة…</p></main>;
   if (session.isError) return <main className="setup"><h1>تعذر التحقق من الجلسة</h1><button onClick={() => void session.refetch()}>إعادة المحاولة</button></main>;
   if (!activeSession) return <LoginPage/>;
@@ -78,12 +98,12 @@ function Setup() {
   const saveLocalDraft = () => {
     setNotice("");
     try {
-      const saved = createScanDraft({
+      const saved = updateScanDraft(draft, {
         tenantId: activeSession.tenantId, ownerKey: activeSession.email, identifierType,
         identifier: currentIdentifier, itemName: currentItemName, labelColor,
-      }, new Date(), draft?.draftId);
-      saveScanDraft(window.localStorage, saved); setDraft(saved);
-      setNotice("حُفظت مسودة العنصر محليًا لهذا المستخدم وهذه المؤسسة فقط. لم يُنشأ صنف أو حركة مخزون.");
+      });
+      const restored = saveScanDraftWithReadback(window.localStorage, saved); setDraft(restored);
+      setNotice(`حُفظت المسودة محليًا وقُرئت راجعًا بنجاح، الإصدار ${restored.revision}. لم يُنشأ صنف أو حركة مخزون.`);
     } catch { setNotice("أكمل اسم العنصر والرمز ضمن الحدود المسموحة قبل حفظ المسودة."); }
   };
 
@@ -99,10 +119,10 @@ function Setup() {
         throw new Error("SERVER_CONFIRMATION_MISMATCH");
       }
       const confirmed: ScanDraft = {
-        ...draft, updatedAt: new Date().toISOString(),
+        ...draft, revision: draft.revision + 1, updatedAt: new Date().toISOString(),
         confirmation: { requestId: result.requestId, status: result.status, confirmedAt: new Date().toISOString() },
       };
-      saveScanDraft(window.localStorage, confirmed); setDraft(confirmed);
+      const restored = saveScanDraftWithReadback(window.localStorage, confirmed); setDraft(restored);
       setNotice(`أكد الخادم الطلب ${result.requestId}${result.reused ? " دون إنشاء أثر مكرر" : ""}. حُفظ تعريف العنصر ولون الملصق في سجل التدقيق، ولم يُنشأ صنف تشغيلي بعد.`);
     } catch { setNotice("تعذر تأكيد المسودة أو اختلفت عن طلب سابق للرمز نفسه. لم يُنشأ طلب بديل تلقائيًا."); }
   };
@@ -149,6 +169,11 @@ function Setup() {
         <label>اسم العنصر المقترح<input value={itemName} maxLength={160} onChange={event => setItemName(event.target.value)} placeholder="اسم واضح يراجعه المالك"/></label>
         <label>لون الملصق<select value={labelColor} onChange={event => setLabelColor(event.target.value as LabelColor)}>{LABEL_COLORS.map(color => <option key={color} value={color}>{colorLabels[color]}</option>)}</select></label>
         <p>قراءة الرمز لا تثبت اسم المصنع أو التاريخ أو الدفعة أو الكمية. يدعم الحقل URI طويلًا في QR، لكنه لا يفسر حقول GS1 تلقائيًا.</p>
+        {draft && <article aria-label="معاينة آخر مسودة محفوظة"><h3>معاينة آخر حفظ</h3>
+          <p>{draft.itemName} · {draft.identifierType} · {colorLabels[draft.labelColor]}</p>
+          <p>الإصدار المحلي {draft.revision} · آخر حفظ <time dateTime={draft.updatedAt}>{new Date(draft.updatedAt).toLocaleString("ar-SA")}</time></p>
+          <p>{draft.confirmation ? `تأكيد الخادم: ${draft.confirmation.requestId}` : "لم تُؤكد خادميًا بعد."}</p>
+        </article>}
         <div className="actions"><button disabled={currentIdentifier.length < 2 || currentItemName.length < 2} onClick={saveLocalDraft}>حفظ المسودة محليًا</button><button disabled={prefill.isPending || !draftMatchesCurrent} onClick={() => void saveScan()}>تأكيد خادمي واحد</button>{draft && <button className="secondary" onClick={discardLocal}>حذف المسودة المحلية</button>}</div>
       </section>
     </div><div><section><h2>هوية المؤسسة</h2><label>الاسم النظامي<input value={legalName} placeholder={identity?.legal_name || identity?.tenant_name || "اسم المؤسسة"} onChange={event => setLegalName(event.target.value)} maxLength={256}/></label><label>السجل التجاري، إن توفر<input value={registration} onChange={event => setRegistration(event.target.value)} inputMode="numeric" maxLength={32}/></label><button disabled={submit.isPending || journey.isLoading || journey.isError} onClick={() => void saveIdentity()}>حفظ وإرسال للمراجعة</button></section>
@@ -168,3 +193,4 @@ function Setup() {
   </main>;
 }
 createRoot(document.getElementById("root")!).render(<trpc.Provider client={client} queryClient={queryClient}><QueryClientProvider client={queryClient}><Setup/></QueryClientProvider></trpc.Provider>);
+

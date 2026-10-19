@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createScanDraft, discardScanDraft, loadScanDraft, saveScanDraft, scanDraftKey } from "../client/src/onboarding/scanDraft.ts";
+import { createScanDraft, discardScanDraft, loadScanDraft, saveScanDraft, saveScanDraftWithReadback, scanDraftKey, updateScanDraft } from "../client/src/onboarding/scanDraft.ts";
 
 class MemoryStore {
   values = new Map();
@@ -11,7 +11,7 @@ class MemoryStore {
 
 const source = {
   tenantId: "tenant-a", ownerKey: "Owner@Example.invalid", identifierType: "QR",
-  identifier: "https://id.gs1.org/01/09506000134352/10/LOT-2026", itemName: "عبوة اختبار", labelColor: "DARK_PINK",
+  identifier: "https://id.gs1.org/01/09506000134352/10/LOT-2026", itemName: "عبوة اختبار", labelColor: "DARK_PINK", revision: 1,
 };
 
 test("persists and resumes a GS1 Digital Link candidate only in its tenant/user scope", () => {
@@ -41,3 +41,28 @@ test("drops corrupt local data and supports an explicit discard", () => {
   const draft = createScanDraft(source, undefined, "draft-2"); saveScanDraft(store, draft); discardScanDraft(store, draft.tenantId, draft.ownerKey);
   assert.equal(loadScanDraft(store, draft.tenantId, draft.ownerKey), null);
 });
+
+test("updates one resumable draft revision and verifies the storage readback", () => {
+  const store = new MemoryStore();
+  const first = createScanDraft(source, new Date("2026-10-19T07:00:00Z"), "draft-revision");
+  const saved = saveScanDraftWithReadback(store, first);
+  const updated = updateScanDraft(saved, { ...source, itemName: "عبوة محدثة" }, new Date("2026-10-19T07:05:00Z"));
+  assert.equal(updated.draftId, first.draftId);
+  assert.equal(updated.revision, 2);
+  assert.equal(saveScanDraftWithReadback(store, updated).itemName, "عبوة محدثة");
+});
+
+test("preserves confirmation only for unchanged content and clears it after an edit", () => {
+  const confirmed = {
+    ...createScanDraft(source, undefined, "draft-confirmed"),
+    confirmation: { requestId: "request-1", status: "PREFILLED", confirmedAt: "2026-10-19T07:00:00Z" },
+  };
+  assert.equal(updateScanDraft(confirmed, source).confirmation?.requestId, "request-1");
+  assert.equal(updateScanDraft(confirmed, { ...source, labelColor: "BLUE" }).confirmation, undefined);
+});
+
+test("fails closed when local storage does not persist the exact draft", () => {
+  const broken = { getItem() { return null; }, setItem() {}, removeItem() {} };
+  assert.throws(() => saveScanDraftWithReadback(broken, createScanDraft(source)), /LOCAL_DRAFT_READBACK_MISMATCH/);
+});
+

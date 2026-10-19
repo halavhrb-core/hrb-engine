@@ -11,11 +11,13 @@ import {
   identifierLimit,
   LABEL_COLORS,
   loadScanDraft,
+  reconcileScanDraftReceipt,
   saveScanDraftWithReadback,
   scanDraftKey,
   updateScanDraft,
   type IdentifierType,
   type LabelColor,
+  type ReceiptReadbackState,
   type ScanDraft,
 } from "./scanDraft";
 import "./style.css";
@@ -41,6 +43,7 @@ function Setup() {
   const [itemName, setItemName] = useState("");
   const [labelColor, setLabelColor] = useState<LabelColor>("DARK_PINK");
   const [draft, setDraft] = useState<ScanDraft | null>(null);
+  const [receiptReadback, setReceiptReadback] = useState<ReceiptReadbackState | "PENDING" | "ERROR">("NO_RECEIPT");
   const [notice, setNotice] = useState("");
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
@@ -51,10 +54,30 @@ function Setup() {
     if (!saved) return;
     setDraft(saved); setIdentifier(saved.identifier); setIdentifierType(saved.identifierType);
     setItemName(saved.itemName); setLabelColor(saved.labelColor);
+    setReceiptReadback(saved.confirmation ? "PENDING" : "NO_RECEIPT");
     setNotice(saved.confirmation
-      ? `استؤنفت مسودة محلية سبق أن أكدها الخادم بالطلب ${saved.confirmation.requestId}.`
+      ? `استؤنفت مسودة بإيصال محلي للطلب ${saved.confirmation.requestId}. جارٍ مطابقته مع الخادم.`
       : "استؤنفت مسودة العنصر المحلية. راجعها قبل التأكيد الخادمي.");
   }, [activeSession?.tenantId, activeSession?.email]);
+
+  useEffect(() => {
+    if (!draft?.confirmation) {
+      setReceiptReadback(current => current === "CONFLICT" ? current : "NO_RECEIPT");
+      return;
+    }
+    if (reviewQueue.isLoading) { setReceiptReadback("PENDING"); return; }
+    if (reviewQueue.isError || !reviewQueue.data) { setReceiptReadback("ERROR"); return; }
+    const result = reconcileScanDraftReceipt(draft, reviewQueue.data);
+    setReceiptReadback(result.state);
+    if (result.draft !== draft) {
+      const restored = saveScanDraftWithReadback(window.localStorage, result.draft);
+      setDraft(restored);
+    }
+    if (result.state === "MATCHED") setNotice(`طابق الخادم إيصال الطلب ${draft.confirmation.requestId} وحالته الحالية.`);
+    if (result.state === "MISSING") setNotice("لم يظهر الإيصال المحلي ضمن آخر 100 سجل مراجعة خادمي؛ بقي غير متحقق ولم يُنشأ طلب بديل.");
+    if (result.state === "CONFLICT") setNotice("اختلف تعريف الإيصال المحلي عن سجل الخادم؛ أُلغي التأكيد المحلي ويلزم حفظ ومراجعة صريحة.");
+  }, [reviewQueue.data, reviewQueue.isLoading, reviewQueue.isError, draft?.confirmation?.requestId,
+    draft?.confirmation?.status, draft?.confirmation?.resultReference, draft?.confirmation?.verifiedAt]);
 
   useEffect(() => {
     if (!activeSession) return;
@@ -103,6 +126,7 @@ function Setup() {
         identifier: currentIdentifier, itemName: currentItemName, labelColor,
       });
       const restored = saveScanDraftWithReadback(window.localStorage, saved); setDraft(restored);
+      setReceiptReadback(restored.confirmation ? "PENDING" : "NO_RECEIPT");
       setNotice(`حُفظت المسودة محليًا وقُرئت راجعًا بنجاح، الإصدار ${restored.revision}. لم يُنشأ صنف أو حركة مخزون.`);
     } catch { setNotice("أكمل اسم العنصر والرمز ضمن الحدود المسموحة قبل حفظ المسودة."); }
   };
@@ -123,6 +147,8 @@ function Setup() {
         confirmation: { requestId: result.requestId, status: result.status, confirmedAt: new Date().toISOString() },
       };
       const restored = saveScanDraftWithReadback(window.localStorage, confirmed); setDraft(restored);
+      setReceiptReadback("PENDING");
+      await reviewQueue.refetch();
       setNotice(`أكد الخادم الطلب ${result.requestId}${result.reused ? " دون إنشاء أثر مكرر" : ""}. حُفظ تعريف العنصر ولون الملصق في سجل التدقيق، ولم يُنشأ صنف تشغيلي بعد.`);
     } catch { setNotice("تعذر تأكيد المسودة أو اختلفت عن طلب سابق للرمز نفسه. لم يُنشأ طلب بديل تلقائيًا."); }
   };
@@ -156,6 +182,7 @@ function Setup() {
   const discardLocal = () => {
     discardScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
     setDraft(null); setIdentifier(""); setItemName(""); setLabelColor("DARK_PINK");
+    setReceiptReadback("NO_RECEIPT");
     setNotice("حُذفت المسودة المحلية فقط. لم يتغير أي طلب خادمي سابق.");
   };
 
@@ -172,7 +199,13 @@ function Setup() {
         {draft && <article aria-label="معاينة آخر مسودة محفوظة"><h3>معاينة آخر حفظ</h3>
           <p>{draft.itemName} · {draft.identifierType} · {colorLabels[draft.labelColor]}</p>
           <p>الإصدار المحلي {draft.revision} · آخر حفظ <time dateTime={draft.updatedAt}>{new Date(draft.updatedAt).toLocaleString("ar-SA")}</time></p>
-          <p>{draft.confirmation ? `تأكيد الخادم: ${draft.confirmation.requestId}` : "لم تُؤكد خادميًا بعد."}</p>
+          <p>{draft.confirmation
+            ? receiptReadback === "MATCHED"
+              ? `إيصال مطابق للخادم: ${draft.confirmation.requestId} · ${draft.confirmation.status}${draft.confirmation.resultReference ? ` · ${draft.confirmation.resultReference}` : ""}`
+              : receiptReadback === "MISSING" ? "الإيصال المحلي غير ظاهر في القراءة الخادمية الحالية."
+                : receiptReadback === "ERROR" ? "تعذرت القراءة الراجعة من الخادم."
+                  : "جارٍ التحقق من الإيصال المحلي مع الخادم…"
+            : receiptReadback === "CONFLICT" ? "أُلغي إيصال محلي متعارض مع سجل الخادم." : "لم تُؤكد خادميًا بعد."}</p>
         </article>}
         <div className="actions"><button disabled={currentIdentifier.length < 2 || currentItemName.length < 2} onClick={saveLocalDraft}>حفظ المسودة محليًا</button><button disabled={prefill.isPending || !draftMatchesCurrent} onClick={() => void saveScan()}>تأكيد خادمي واحد</button>{draft && <button className="secondary" onClick={discardLocal}>حذف المسودة المحلية</button>}</div>
       </section>

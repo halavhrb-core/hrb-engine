@@ -13,8 +13,24 @@ export type ScanDraft = {
   itemName: string;
   labelColor: LabelColor;
   updatedAt: string;
-  confirmation?: { requestId: string; status: string; confirmedAt: string };
+  confirmation?: {
+    requestId: string;
+    status: string;
+    confirmedAt: string;
+    verifiedAt?: string;
+    resultReference?: string;
+  };
 };
+
+export type ReviewSafePrefill = {
+  requestId: string;
+  identifierType: string;
+  status: string;
+  resultReference?: string | null;
+  itemDraft: { displayName: string; labelColor: LabelColor } | null;
+};
+
+export type ReceiptReadbackState = "NO_RECEIPT" | "MATCHED" | "MISSING" | "CONFLICT";
 
 type LocalStore = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 type ScanDraftInput = Omit<ScanDraft, "version" | "draftId" | "updatedAt" | "revision"> & { revision?: number };
@@ -61,7 +77,7 @@ export function saveScanDraftWithReadback(store: LocalStore, draft: ScanDraft): 
   if (!restored || restored.draftId !== draft.draftId || restored.revision !== draft.revision ||
       restored.identifierType !== draft.identifierType || restored.identifier !== draft.identifier ||
       restored.itemName !== draft.itemName || restored.labelColor !== draft.labelColor ||
-      restored.confirmation?.requestId !== draft.confirmation?.requestId) {
+      JSON.stringify(restored.confirmation) !== JSON.stringify(draft.confirmation)) {
     throw new Error("LOCAL_DRAFT_READBACK_MISMATCH");
   }
   return restored;
@@ -79,11 +95,56 @@ export function loadScanDraft(store: LocalStore, tenantId: string, ownerKey: str
         typeof value.itemName !== "string" || value.itemName.length < 2 || value.itemName.length > 160 ||
         !LABEL_COLORS.includes(value.labelColor as LabelColor)) throw new Error("INVALID_SCAN_DRAFT");
     const revision = Number.isInteger(value.revision) && Number(value.revision) > 0 ? Number(value.revision) : 1;
-    return { ...value, revision } as ScanDraft;
+    const rawConfirmation = value.confirmation;
+    let confirmation: ScanDraft["confirmation"];
+    if (rawConfirmation !== undefined) {
+      if (!rawConfirmation || typeof rawConfirmation.requestId !== "string" || !rawConfirmation.requestId ||
+          typeof rawConfirmation.status !== "string" || !rawConfirmation.status ||
+          typeof rawConfirmation.confirmedAt !== "string" || !rawConfirmation.confirmedAt ||
+          (rawConfirmation.verifiedAt !== undefined && (typeof rawConfirmation.verifiedAt !== "string" || !rawConfirmation.verifiedAt)) ||
+          (rawConfirmation.resultReference !== undefined && (typeof rawConfirmation.resultReference !== "string" || !rawConfirmation.resultReference))) {
+        throw new Error("INVALID_SCAN_DRAFT_CONFIRMATION");
+      }
+      confirmation = rawConfirmation;
+    }
+    const { confirmation: _storedConfirmation, ...base } = value;
+    return { ...base, revision, ...(confirmation ? { confirmation } : {}) } as ScanDraft;
   } catch {
     store.removeItem(key);
     return null;
   }
+}
+
+export function reconcileScanDraftReceipt(
+  draft: ScanDraft,
+  records: ReviewSafePrefill[],
+  now = new Date(),
+): { draft: ScanDraft; state: ReceiptReadbackState } {
+  const receipt = draft.confirmation;
+  if (!receipt) return { draft, state: "NO_RECEIPT" };
+  const record = records.find(item => item.requestId === receipt.requestId);
+  if (!record) return { draft, state: "MISSING" };
+  const matches = record.identifierType === draft.identifierType && Boolean(record.itemDraft) &&
+    record.itemDraft?.displayName === draft.itemName && record.itemDraft?.labelColor === draft.labelColor &&
+    typeof record.status === "string" && record.status.length > 0;
+  if (!matches) {
+    return {
+      draft: { ...draft, revision: draft.revision + 1, updatedAt: now.toISOString(), confirmation: undefined },
+      state: "CONFLICT",
+    };
+  }
+  const resultReference = record.resultReference || undefined;
+  const changed = receipt.status !== record.status || receipt.resultReference !== resultReference || !receipt.verifiedAt;
+  if (!changed) return { draft, state: "MATCHED" };
+  return {
+    draft: {
+      ...draft,
+      revision: draft.revision + 1,
+      updatedAt: now.toISOString(),
+      confirmation: { ...receipt, status: record.status, resultReference, verifiedAt: now.toISOString() },
+    },
+    state: "MATCHED",
+  };
 }
 
 export function discardScanDraft(store: LocalStore, tenantId: string, ownerKey: string): void {

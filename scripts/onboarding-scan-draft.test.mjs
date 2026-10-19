@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createScanDraft, discardScanDraft, loadScanDraft, saveScanDraft, saveScanDraftWithReadback, scanDraftKey, updateScanDraft } from "../client/src/onboarding/scanDraft.ts";
+import { createScanDraft, discardScanDraft, loadScanDraft, reconcileScanDraftReceipt, saveScanDraft, saveScanDraftWithReadback, scanDraftKey, updateScanDraft } from "../client/src/onboarding/scanDraft.ts";
 import { normalizeScanCandidate, ScanConsensus, scanImageRejection, scanTypeFromFormat } from "../client/src/onboarding/scanPolicy.ts";
 
 class MemoryStore {
@@ -111,5 +111,63 @@ test("resets camera consensus on a different value or type", () => {
 
 test("rejects an invalid consensus threshold", () => {
   assert.throws(() => new ScanConsensus(0), /INVALID_SCAN_CONSENSUS/);
+});
+
+test("matches a local receipt to the tenant-safe server record and advances status", () => {
+  const confirmed = {
+    ...createScanDraft(source, new Date("2026-10-19T17:00:00Z"), "draft-readback"),
+    confirmation: { requestId: "request-1", status: "PREFILL_PENDING_CONFIRMATION", confirmedAt: "2026-10-19T17:00:00Z" },
+  };
+  const result = reconcileScanDraftReceipt(confirmed, [{
+    requestId: "request-1", identifierType: "QR", status: "CONFIRMED", resultReference: "inventory-item:item-1",
+    itemDraft: { displayName: source.itemName, labelColor: "DARK_PINK" },
+  }], new Date("2026-10-19T17:05:00Z"));
+  assert.equal(result.state, "MATCHED");
+  assert.equal(result.draft.revision, 2);
+  assert.equal(result.draft.confirmation?.status, "CONFIRMED");
+  assert.equal(result.draft.confirmation?.resultReference, "inventory-item:item-1");
+  assert.equal(result.draft.confirmation?.verifiedAt, "2026-10-19T17:05:00.000Z");
+});
+
+test("does not churn a previously matched receipt", () => {
+  const confirmed = {
+    ...createScanDraft(source, new Date("2026-10-19T17:00:00Z"), "draft-stable"),
+    confirmation: { requestId: "request-2", status: "CONFIRMED", confirmedAt: "2026-10-19T17:00:00Z", verifiedAt: "2026-10-19T17:01:00Z" },
+  };
+  const result = reconcileScanDraftReceipt(confirmed, [{
+    requestId: "request-2", identifierType: "QR", status: "CONFIRMED", itemDraft: { displayName: source.itemName, labelColor: "DARK_PINK" },
+  }], new Date("2026-10-19T17:10:00Z"));
+  assert.equal(result.state, "MATCHED");
+  assert.equal(result.draft, confirmed);
+});
+
+test("keeps a missing receipt unverified because the server list is bounded", () => {
+  const confirmed = {
+    ...createScanDraft(source, undefined, "draft-missing"),
+    confirmation: { requestId: "request-old", status: "PREFILLED", confirmedAt: "2026-10-19T17:00:00Z" },
+  };
+  const result = reconcileScanDraftReceipt(confirmed, []);
+  assert.equal(result.state, "MISSING");
+  assert.equal(result.draft, confirmed);
+});
+
+test("clears a conflicting local receipt instead of trusting stale content", () => {
+  const confirmed = {
+    ...createScanDraft(source, undefined, "draft-conflict"),
+    confirmation: { requestId: "request-3", status: "PREFILLED", confirmedAt: "2026-10-19T17:00:00Z" },
+  };
+  const result = reconcileScanDraftReceipt(confirmed, [{
+    requestId: "request-3", identifierType: "QR", status: "CONFIRMED", itemDraft: { displayName: "عنصر مختلف", labelColor: "BLUE" },
+  }], new Date("2026-10-19T17:15:00Z"));
+  assert.equal(result.state, "CONFLICT");
+  assert.equal(result.draft.confirmation, undefined);
+  assert.equal(result.draft.revision, 2);
+});
+
+test("rejects a malformed persisted server receipt", () => {
+  const store = new MemoryStore();
+  const draft = createScanDraft(source, undefined, "draft-malformed-receipt");
+  store.setItem(scanDraftKey(draft.tenantId, draft.ownerKey), JSON.stringify({ ...draft, confirmation: { requestId: "", status: "", confirmedAt: "" } }));
+  assert.equal(loadScanDraft(store, draft.tenantId, draft.ownerKey), null);
 });
 

@@ -339,6 +339,23 @@ jobs:
           path: artifacts/whatsapp-inbox-receipt.json
           if-no-files-found: error
           retention-days: 90
+      - name: Disposable PostgreSQL social lifecycle gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-social-lifecycle-receipt.test.mjs
+          HRB_SOCIAL_LIFECYCLE_POSTGRES_TEST=1 \
+          HRB_SOCIAL_LIFECYCLE_RECEIPT="$GITHUB_WORKSPACE/artifacts/social-lifecycle-receipt.json" \
+            pnpm exec vitest run server/social-adapter-lifecycle.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-social-lifecycle-receipt.mjs artifacts/social-lifecycle-receipt.json
+      - name: Upload exact-SHA social lifecycle receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: social-lifecycle-receipt-${{ github.run_number }}
+          path: artifacts/social-lifecycle-receipt.json
+          if-no-files-found: error
+          retention-days: 90
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate

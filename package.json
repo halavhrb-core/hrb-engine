@@ -19,6 +19,7 @@
     "test:accounting-payables-read": "node --experimental-strip-types --test scripts/accounting-payables.test.mjs",
     "test:accounting-fixed-assets-read": "node --experimental-strip-types --test scripts/accounting-fixed-assets.test.mjs",
     "test:accounting-tax-ledger-read": "node --experimental-strip-types --test scripts/accounting-tax-ledger.test.mjs",
+    "test:accounting-receivables-truth": "node --experimental-strip-types --test scripts/accounting-receivables.test.mjs",
     "brand:check": "node scripts/normalize-hrb-branding.mjs --check",
     "brand:fix": "node scripts/normalize-hrb-branding.mjs --write",
     "audit:capabilities": "node scripts/generate-role-route-capability-matrix.mjs",

@@ -4,6 +4,10 @@ import { sql } from "drizzle-orm";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { resolveTenantId } from "./_helpers";
+import {
+  summarizeReceivableAmounts,
+  type ReceivableAgingBucket,
+} from "../../shared/accounting-receivables";
 
 const accountingProcedure = admittedEnterpriseProcedure("accounting", "accounting");
 type Row = Record<string, unknown>;
@@ -30,7 +34,7 @@ export const accountingBaselineRouter = router({
   receivablesAging: accountingProcedure.input(z.object({ asOf: accountingDate.optional() }).optional()).query(async ({ ctx, input }) => {
     const tenantId = resolveTenantId(ctx.user);
     const asOf = input?.asOf ?? new Date().toISOString().slice(0, 10);
-    const detail = await rows<{ invoiceId:number; invoiceNumber:string; customerId:number|null; customerName:string|null; dueDate:string; grossAmount:string; paidAmount:string; outstandingAmount:string; daysPastDue:number; bucket:string }>(sql`
+    const detail = await rows<{ invoiceId:number; invoiceNumber:string; customerId:number|null; customerName:string|null; dueDate:string|null; grossAmount:string; paidAmount:string; outstandingAmount:string; daysPastDue:number|null; bucket:ReceivableAgingBucket }>(sql`
       WITH paid AS (
         SELECT p.invoice_id, COALESCE(SUM(p.amount::numeric),0) AS paid_amount
         FROM payments p
@@ -39,11 +43,12 @@ export const accountingBaselineRouter = router({
         GROUP BY p.invoice_id
       ), base AS (
         SELECT i.id AS invoice_id, i.invoicenumber AS invoice_number, i.customerid AS customer_id,
-               c.name AS customer_name, COALESCE(i.duedate::date,i.createdat::date) AS due_date,
+               c.name AS customer_name, i.duedate::date AS due_date,
                (i.amount::numeric+COALESCE(i.tax::numeric,0)) AS gross_amount,
                COALESCE(paid.paid_amount,0) AS paid_amount,
                GREATEST((i.amount::numeric+COALESCE(i.tax::numeric,0))-COALESCE(paid.paid_amount,0),0) AS outstanding_amount,
-               (${asOf}::date-COALESCE(i.duedate::date,i.createdat::date))::int AS days_past_due
+               CASE WHEN i.duedate IS NULL THEN NULL
+                 ELSE (${asOf}::date-i.duedate::date)::int END AS days_past_due
         FROM invoices i
         LEFT JOIN customers c ON c.id=i.customerid AND c.tenant_id=i.tenant_id
         LEFT JOIN paid ON paid.invoice_id=i.id
@@ -52,13 +57,11 @@ export const accountingBaselineRouter = router({
       SELECT invoice_id AS "invoiceId", invoice_number AS "invoiceNumber", customer_id AS "customerId",
              customer_name AS "customerName", due_date::text AS "dueDate", gross_amount AS "grossAmount",
              paid_amount AS "paidAmount", outstanding_amount AS "outstandingAmount", days_past_due AS "daysPastDue",
-             CASE WHEN days_past_due<=0 THEN 'current' WHEN days_past_due<=30 THEN '1_30' WHEN days_past_due<=60 THEN '31_60' WHEN days_past_due<=90 THEN '61_90' ELSE '91_plus' END AS bucket
+             CASE WHEN days_past_due IS NULL THEN 'unknown' WHEN days_past_due<=0 THEN 'current' WHEN days_past_due<=30 THEN '1_30' WHEN days_past_due<=60 THEN '31_60' WHEN days_past_due<=90 THEN '61_90' ELSE '91_plus' END AS bucket
       FROM base WHERE outstanding_amount>0 ORDER BY days_past_due DESC, invoice_id
     `);
-    const buckets: Record<string, number> = { current:0, "1_30":0, "31_60":0, "61_90":0, "91_plus":0 };
-    let totalOutstanding=0;
-    for (const item of detail) { const amount=Number(item.outstandingAmount??0); totalOutstanding+=amount; buckets[item.bucket]=(buckets[item.bucket]??0)+amount; }
-    return { asOf, totalOutstanding, buckets, invoices: detail };
+    const summary = summarizeReceivableAmounts(detail);
+    return { asOf, ...summary, invoices: detail };
   }),
 
   customerSubledger: accountingProcedure.input(z.object({ customerId:z.number().int().positive(), dateFrom:accountingDate.optional(), dateTo:accountingDate.optional() })).query(async ({ ctx, input }) => {

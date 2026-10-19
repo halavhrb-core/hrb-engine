@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { parseVerifiedReceivableAmount } from "../../../../shared/accounting-receivables";
 
-const money = (value: unknown) =>
-  new Intl.NumberFormat("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(value ?? 0));
+const moneyFormatter = new Intl.NumberFormat("ar-SA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (value: unknown) => {
+  const amount = parseVerifiedReceivableAmount(value);
+  return amount === null ? "—" : moneyFormatter.format(amount);
+};
 
 const labels: Record<string, string> = {
   current: "غير متأخر",
@@ -10,6 +14,7 @@ const labels: Record<string, string> = {
   "31_60": "من 31 إلى 60 يومًا",
   "61_90": "من 61 إلى 90 يومًا",
   "91_plus": "أكثر من 90 يومًا",
+  unknown: "غير مصنف — تاريخ الاستحقاق مفقود",
 };
 
 export default function Receivables() {
@@ -23,7 +28,7 @@ export default function Receivables() {
         <div>
           <h1 className="text-2xl font-bold">العملاء والمدينون</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            المبالغ المتبقية محسوبة من فواتير المؤسسة والمدفوعات المسجلة فعليًا.
+            المبالغ المتبقية محسوبة من فواتير المؤسسة والمدفوعات المسجلة فعليًا؛ غياب تاريخ الاستحقاق لا يُحوّل الفاتورة إلى متأخرة.
           </p>
         </div>
         <label className="text-sm font-medium">
@@ -46,6 +51,7 @@ export default function Receivables() {
           <section className="rounded-xl border bg-card p-4">
             <p className="text-sm text-muted-foreground">إجمالي المبالغ المستحقة</p>
             <p className="mt-2 text-2xl font-bold">{money(data.totalOutstanding)} ر.س</p>
+            {!data.amountsComplete ? <p className="mt-2 text-xs text-amber-700">الإجمالي غير مكتمل لوجود مبلغ غير متحقق.</p> : null}
           </section>
 
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -81,8 +87,8 @@ export default function Receivables() {
                       <td className="p-3">{money(row.grossAmount)}</td>
                       <td className="p-3">{money(row.paidAmount)}</td>
                       <td className="p-3 font-bold">{money(row.outstandingAmount)}</td>
-                      <td className="p-3">{row.dueDate}</td>
-                      <td className="p-3">{row.daysPastDue > 0 ? String(row.daysPastDue) + " يوم" : "غير متأخر"}</td>
+                      <td className="p-3">{row.dueDate ?? "غير محدد"}</td>
+                      <td className="p-3">{row.daysPastDue === null ? "غير مصنف" : row.daysPastDue > 0 ? String(row.daysPastDue) + " يوم" : "غير متأخر"}</td>
                     </tr>
                   ))}
                 </tbody>

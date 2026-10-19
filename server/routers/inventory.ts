@@ -1,8 +1,16 @@
+import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
+import {
+  PrefillInventoryTransitionError,
+  decidePrefillInventoryCreation,
+  inventoryItemIdFromResultReference,
+  inventoryItemResultReference,
+  isStoredPrefillItemDraft,
+} from "../onboarding/prefillInventory";
 
 async function query<T>(statement: ReturnType<typeof sql>): Promise<T[]> {
   const db = await getDb();
@@ -118,6 +126,160 @@ export const inventoryRouter = router({
       throw new TRPCError({ code: "NOT_FOUND", message: "WAREHOUSE_NOT_FOUND_IN_TENANT" });
     }
     return result[0];
+  }),
+
+  /**
+   * Consumes one owner-approved onboarding draft into the canonical inventory table.
+   * The existing prefill result_reference is the durable one-effect receipt.
+   * Initial quantity/prices are zero; no movement or accounting record is created.
+   */
+  createItemFromApprovedPrefill: inventoryProcedure.input(z.object({
+    requestId: z.string().uuid(),
+    sku: z.string().trim().min(1).max(64),
+    category: z.string().trim().max(64).optional(),
+    unit: z.string().trim().min(1).max(32).default("piece"),
+  })).mutation(async ({ ctx, input }) => {
+    if (!ctx.user || ctx.user.role !== "admin") {
+      throw new TRPCError({ code: "FORBIDDEN", message: "BUSINESS_ADMIN_REQUIRED" });
+    }
+    const db = await getDb();
+    if (!db) throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: "DATABASE_UNAVAILABLE" });
+    return db.transaction(async tx => {
+      const locked = await tx.execute(sql`
+        SELECT request_id, status, result_reference
+        FROM business_prefill_requests
+        WHERE tenant_id=${ctx.tenantId} AND request_id=${input.requestId}::uuid
+        FOR UPDATE
+      `);
+      const request = locked.rows[0] as {
+        request_id?: unknown; status?: unknown; result_reference?: unknown;
+      } | undefined;
+      if (!request?.request_id) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "PREFILL_REQUEST_NOT_FOUND" });
+      }
+      const evidence = await tx.execute(sql`
+        SELECT detail -> 'itemDraft' AS item_draft
+        FROM business_onboarding_audit_log
+        WHERE tenant_id=${ctx.tenantId}
+          AND action='BUSINESS_PREFILL_REQUESTED'
+          AND subject_ref=${input.requestId}
+        ORDER BY id ASC
+        LIMIT 1
+      `);
+      const rawDraft = (evidence.rows[0] as { item_draft?: unknown } | undefined)?.item_draft;
+      const itemDraft = isStoredPrefillItemDraft(rawDraft) ? {
+        displayName: rawDraft.displayName.trim(),
+        labelColor: rawDraft.labelColor,
+      } : null;
+      const resultReference = request.result_reference == null ? null : String(request.result_reference);
+      let referencedItemId: number | null = null;
+      try {
+        referencedItemId = inventoryItemIdFromResultReference(resultReference);
+      } catch (error) {
+        if (error instanceof PrefillInventoryTransitionError) {
+          throw new TRPCError({ code: "CONFLICT", message: error.code });
+        }
+        throw error;
+      }
+      let existingItem: { id: number; sku: string | null; name: string; quantity: unknown } | null = null;
+      if (referencedItemId !== null) {
+        const existing = await tx.execute(sql`
+          SELECT id, sku, name, quantity
+          FROM inventory_items
+          WHERE tenant_id=${ctx.tenantId} AND id=${referencedItemId}
+          LIMIT 1
+        `);
+        existingItem = existing.rows[0] as typeof existingItem;
+      }
+      let plan;
+      try {
+        plan = decidePrefillInventoryCreation({
+          status: String(request.status),
+          hasItemDraft: Boolean(itemDraft),
+          resultReference,
+          requestedSku: input.sku,
+          existingItem,
+        });
+      } catch (error) {
+        if (error instanceof PrefillInventoryTransitionError) {
+          throw new TRPCError({
+            code: error.code === "PREFILL_ITEM_CREATION_CONFLICT" ||
+              error.code === "PREFILL_ITEM_RESULT_REFERENCE_INVALID" ? "CONFLICT" : "PRECONDITION_FAILED",
+            message: error.code,
+          });
+        }
+        throw error;
+      }
+      if (plan.action === "REUSE" && existingItem) {
+        return {
+          requestId: input.requestId,
+          itemId: existingItem.id,
+          sku: existingItem.sku,
+          name: existingItem.name,
+          quantity: String(existingItem.quantity),
+          resultReference,
+          reused: true,
+          stockMovementCreated: false,
+          accountingEntryCreated: false,
+        };
+      }
+
+      const inserted = await tx.execute(sql`
+        INSERT INTO inventory_items
+          (tenant_id, sku, name, category, unit, quantity, min_quantity, reorder_point, unit_cost, sell_price, vat_rate)
+        VALUES
+          (${ctx.tenantId}, ${input.sku}, ${itemDraft!.displayName}, ${input.category ?? null},
+           ${input.unit}, 0, 0, 0, 0, 0, 15)
+        ON CONFLICT (tenant_id, sku) WHERE sku IS NOT NULL DO NOTHING
+        RETURNING id, sku, name, quantity
+      `);
+      const item = inserted.rows[0] as {
+        id?: unknown; sku?: unknown; name?: unknown; quantity?: unknown;
+      } | undefined;
+      if (!item?.id) {
+        throw new TRPCError({ code: "CONFLICT", message: "INVENTORY_SKU_ALREADY_EXISTS" });
+      }
+      const itemId = Number(item.id);
+      const newReference = inventoryItemResultReference(itemId);
+      const attached = await tx.execute(sql`
+        UPDATE business_prefill_requests
+        SET result_reference=${newReference}, updated_at=now()
+        WHERE tenant_id=${ctx.tenantId}
+          AND request_id=${input.requestId}::uuid
+          AND result_reference IS NULL
+        RETURNING request_id
+      `);
+      if (attached.rows.length !== 1) {
+        throw new TRPCError({ code: "CONFLICT", message: "PREFILL_ITEM_RESULT_ALREADY_ATTACHED" });
+      }
+      await tx.execute(sql`
+        INSERT INTO business_onboarding_audit_log
+          (tenant_id, action, actor_id, correlation_id, subject_type, subject_ref, detail)
+        VALUES
+          (${ctx.tenantId}, 'PREFILL_INVENTORY_ITEM_CREATED', ${ctx.user.id}, ${randomUUID()},
+           'PREFILL_REQUEST', ${input.requestId},
+           ${JSON.stringify({
+             itemId,
+             sku: input.sku,
+             itemDraft,
+             resultReference: newReference,
+             quantity: 0,
+             stockMovementCreated: false,
+             accountingEntryCreated: false,
+           })}::jsonb)
+      `);
+      return {
+        requestId: input.requestId,
+        itemId,
+        sku: String(item.sku),
+        name: String(item.name),
+        quantity: String(item.quantity),
+        resultReference: newReference,
+        reused: false,
+        stockMovementCreated: false,
+        accountingEntryCreated: false,
+      };
+    });
   }),
 
   summary: inventoryProcedure.query(async ({ ctx }) => {

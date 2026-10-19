@@ -17,6 +17,7 @@ import {
   prefillReviewDecisions,
   resolvePrefillReviewTransition,
 } from "../onboarding/prefillReview";
+import { PREFILL_LABEL_COLORS } from "../onboarding/prefillInventory";
 
 const TRIAL_DAYS = 30;
 const sourceMethods = [
@@ -24,10 +25,9 @@ const sourceMethods = [
   "POS", "ACCOUNTING", "BACKUP", "PASSPORT", "MANUAL", "DOCUMENT", "GPS_IOT", "CAMERA_NVR",
 ] as const;
 const prefillMethods = ["QR", "BARCODE", "COMMERCIAL_REGISTRATION", "DOCUMENT", "OFFICIAL_CONNECTOR", "MANUAL"] as const;
-const labelColors = ["DARK_PINK", "BLUE", "YELLOW"] as const;
 const itemDraftSchema = z.object({
   displayName: z.string().trim().min(2).max(160),
-  labelColor: z.enum(labelColors),
+  labelColor: z.enum(PREFILL_LABEL_COLORS),
 });
 const credentialTypes = [
   "COMMERCIAL_REGISTRATION", "MUNICIPAL_LICENSE", "VAT", "IQAMA", "WORK_PERMIT",
@@ -403,7 +403,7 @@ export const businessOnboardingRouter = router({
     requireTenantAdmin(ctx);
     const db = await dbOrThrow();
     const result = await db.execute(sql`
-      SELECT p.request_id, p.identifier_type, p.status, p.created_at, p.confirmed_at,
+      SELECT p.request_id, p.identifier_type, p.status, p.result_reference, p.created_at, p.confirmed_at,
              a.detail -> 'itemDraft' AS item_draft
       FROM business_prefill_requests p
       JOIN LATERAL (
@@ -424,7 +424,7 @@ export const businessOnboardingRouter = router({
     `);
     return result.rows.map(row => {
       const item = row as {
-        request_id?: unknown; identifier_type?: unknown; status?: unknown;
+        request_id?: unknown; identifier_type?: unknown; status?: unknown; result_reference?: unknown;
         item_draft?: unknown; created_at?: unknown; confirmed_at?: unknown;
       };
       const parsed = itemDraftSchema.safeParse(item.item_draft);
@@ -432,6 +432,7 @@ export const businessOnboardingRouter = router({
         requestId: String(item.request_id),
         identifierType: String(item.identifier_type),
         status: String(item.status),
+        resultReference: item.result_reference == null ? null : String(item.result_reference),
         itemDraft: parsed.success ? parsed.data : null,
         createdAt: item.created_at ?? null,
         reviewedAt: item.confirmed_at ?? null,

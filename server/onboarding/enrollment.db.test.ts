@@ -261,5 +261,75 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(audits.rows[0].total).toBe(1);
   });
 
+  async function admitInventory(account: Account) {
+    await pool.query("UPDATE tenant_registrations SET verification_status='VERIFIED', verified_at=now() WHERE tenant_id=$1", [account.tenantId]);
+    await pool.query(`
+      UPDATE legal_data_admissions
+      SET status='APPROVED', privacy_notice_version='synthetic-v1', dpa_version='synthetic-v1',
+          retention_policy_version='synthetic-v1', incident_response_version='synthetic-v1',
+          isolation_revision='synthetic-test', data_residency_reviewed=true, approved_at=now()
+      WHERE tenant_id=$1
+    `, [account.tenantId]);
+    await pool.query(`
+      INSERT INTO tenant_subscriptions (tenant_id,plan_code,status,activated_at,auto_renew)
+      VALUES ($1,'SYNTHETIC_TEST','ACTIVE',now(),false)
+      ON CONFLICT (tenant_id) DO UPDATE SET status='ACTIVE', activated_at=now(), updated_at=now()
+    `, [account.tenantId]);
+  }
+
+  async function createItemFromPrefill(account: Account, requestId: string, sku: string) {
+    const response = await post(
+      "/api/trpc/inventory.createItemFromApprovedPrefill",
+      superjson.serialize({ requestId, sku }),
+      account.cookie,
+    );
+    const payload = await response.json();
+    return { response, data: response.ok ? superjson.deserialize(payload.result.data) as {
+      requestId: string; itemId: number; sku: string; quantity: string; resultReference: string;
+      reused: boolean; stockMovementCreated: boolean; accountingEntryCreated: boolean;
+    } : null };
+  }
+
+  it("creates one zero-quantity tenant item from one approved draft and reuses its receipt", async () => {
+    await admitInventory(a); await admitInventory(b);
+    const request = await requestPrefill(a, "QR", `${prefix}-approved-item`, {
+      displayName: "Approved inventory item", labelColor: "DARK_PINK",
+    });
+    expect((await reviewPrefill(a, request.requestId, "APPROVE")).response.status).toBe(200);
+
+    const attempts = await Promise.all(Array.from({ length: 6 }, () =>
+      createItemFromPrefill(a, request.requestId, `${prefix}-SKU`),
+    ));
+    expect(attempts.every(item => item.response.status === 200)).toBe(true);
+    expect(attempts.filter(item => !item.data?.reused)).toHaveLength(1);
+    expect(new Set(attempts.map(item => item.data?.itemId)).size).toBe(1);
+    expect(attempts.every(item => item.data?.quantity === "0.000" &&
+      item.data.stockMovementCreated === false && item.data.accountingEntryCreated === false)).toBe(true);
+
+    const itemId = attempts[0].data!.itemId;
+    const item = await pool.query(
+      "SELECT id,sku,name,quantity::text AS quantity FROM inventory_items WHERE tenant_id=$1 AND id=$2",
+      [a.tenantId, itemId],
+    );
+    expect(item.rows).toEqual([{
+      id: itemId, sku: `${prefix}-SKU`, name: "Approved inventory item", quantity: "0.000",
+    }]);
+    const movement = await pool.query(
+      "SELECT count(*)::int AS total FROM inventory_movements WHERE tenant_id=$1 AND item_id=$2",
+      [a.tenantId, itemId],
+    );
+    expect(movement.rows[0].total).toBe(0);
+    const audit = await pool.query(
+      "SELECT count(*)::int AS total FROM business_onboarding_audit_log WHERE tenant_id=$1 AND action='PREFILL_INVENTORY_ITEM_CREATED' AND subject_ref=$2",
+      [a.tenantId, request.requestId],
+    );
+    expect(audit.rows[0].total).toBe(1);
+
+    const changedSku = await createItemFromPrefill(a, request.requestId, `${prefix}-CHANGED`);
+    expect(changedSku.response.status).toBe(409);
+    const foreign = await createItemFromPrefill(b, request.requestId, `${prefix}-SKU`);
+    expect(foreign.response.status).toBe(404);
+  });
+
 
 });

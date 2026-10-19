@@ -31,6 +31,7 @@ function Setup() {
   const prefill = trpc.businessOnboarding.requestBusinessPrefill.useMutation();
   const reviewQueue = trpc.businessOnboarding.listPrefillReviewQueue.useQuery(undefined, { enabled: Boolean(activeSession) });
   const reviewPrefill = trpc.businessOnboarding.reviewPrefillItemDraft.useMutation();
+  const createInventoryItem = trpc.inventory.createItemFromApprovedPrefill.useMutation();
   const logout = trpc.auth.logout.useMutation();
   const [legalName, setLegalName] = useState("");
   const [registration, setRegistration] = useState("");
@@ -41,6 +42,7 @@ function Setup() {
   const [draft, setDraft] = useState<ScanDraft | null>(null);
   const [notice, setNotice] = useState("");
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
+  const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
 
   useEffect(() => {
     if (!activeSession) return;
@@ -119,6 +121,18 @@ function Setup() {
     }
   };
 
+  const createApprovedInventoryItem = async (requestId: string) => {
+    setNotice("");
+    try {
+      const sku = itemSkus[requestId]?.trim() || "";
+      const result = await createInventoryItem.mutateAsync({ requestId, sku });
+      await reviewQueue.refetch();
+      setNotice(`أُنشئ الصنف ${result.sku} بكمية صفر${result.reused ? " دون أثر مكرر" : ""}. لم تُنشأ حركة مخزون أو قيد محاسبي.`);
+    } catch {
+      setNotice("تعذر إنشاء الصنف. يلزم اعتماد المسودة، SKU فريد، وفتح بوابة بيانات التشغيل للمؤسسة.");
+    }
+  };
+
   const discardLocal = () => {
     discardScanDraft(window.localStorage, activeSession.tenantId, activeSession.email);
     setDraft(null); setIdentifier(""); setItemName(""); setLabelColor("DARK_PINK");
@@ -145,6 +159,7 @@ function Setup() {
             <p>{item.identifierType} · {item.itemDraft ? colorLabels[item.itemDraft.labelColor] : "لون غير متاح"} · {item.status}</p>
             {["PREFILL_PENDING_CONFIRMATION", "PREFILLED"].includes(item.status) && <><label>سبب الرفض، عند الحاجة<input value={reviewReasons[item.requestId] || ""} maxLength={500} onChange={event => setReviewReasons(current => ({ ...current, [item.requestId]: event.target.value }))}/></label>
               <div className="actions"><button disabled={reviewPrefill.isPending || !item.itemDraft} onClick={() => void decideItemDraft(item.requestId, "APPROVE")}>اعتماد المسودة</button><button className="secondary" disabled={reviewPrefill.isPending || (reviewReasons[item.requestId]?.trim().length || 0) < 3} onClick={() => void decideItemDraft(item.requestId, "REJECT")}>رفض المسودة</button></div></>}
+            {item.status === "CONFIRMED" && <>{item.resultReference ? <p>تم ربط المسودة بالصنف {item.resultReference}.</p> : <><label>SKU يحدده المالك<input value={itemSkus[item.requestId] || ""} maxLength={64} onChange={event => setItemSkus(current => ({ ...current, [item.requestId]: event.target.value }))}/></label><button disabled={createInventoryItem.isPending || (itemSkus[item.requestId]?.trim().length || 0) < 1} onClick={() => void createApprovedInventoryItem(item.requestId)}>إنشاء صنف بكمية صفر</button></>}</>}
           </article>) : <p>لا توجد مسودات عناصر للمراجعة.</p>}
         <p>الاعتماد هنا يثبت قرار المالك على المسودة فقط؛ إنشاء الصنف والحركة والمحاسبة تبقى بوابات مستقلة.</p>
       </section>

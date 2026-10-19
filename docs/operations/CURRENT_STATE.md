@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-19 supplier payable currency-truth read fix (NOT ACCEPTED)
+
+PR79 now carries the stored purchase-request currency into the tenant-scoped supplier payment read. The Payables page no longer labels every amount as SAR and no longer turns missing or malformed amounts into zero. Four pure contracts pass and exact blob readback matches commit ece94fbb1d2c2e369dc76b4dd2a59c7610b95798. Exact-head Actions run 39241532190 ended startup_failure with zero jobs; PostgreSQL, typecheck/build and complete AP aging/settlement remain unverified. No payment, bank/ZATCA connection, deployment or customer-data change. See checkpoints/2026-10-19-accounting-payable-currency-truth.md.
+
 # Latest checkpoint: 2026-10-19 verified accounting bank read view (NOT ACCEPTED)
 
 PR79 replaces the misleading BankAccounts placeholder with a real read-only view over tenant-scoped accounting.getAccounts asset data. Only accounts explicitly categorized as bank/cash are displayed, and balances come from posted journal lines. Missing, blank, boolean or malformed balances remain unknown instead of becoming zero. The screen states that bank statement ingestion and reconciliation are not connected. Four pure contracts pass. Exact code-head Actions run 39235646328 ended startup_failure with path BuildFailed and zero jobs; TypeScript/build remain unverified. No schema, connector, deployment or customer-data change. See checkpoints/2026-10-19-accounting-bank-read-view.md.

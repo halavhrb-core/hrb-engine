@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createScanDraft, discardScanDraft, loadScanDraft, saveScanDraft, saveScanDraftWithReadback, scanDraftKey, updateScanDraft } from "../client/src/onboarding/scanDraft.ts";
+import { normalizeScanCandidate, ScanConsensus, scanImageRejection, scanTypeFromFormat } from "../client/src/onboarding/scanPolicy.ts";
 
 class MemoryStore {
   values = new Map();
@@ -64,5 +65,51 @@ test("preserves confirmation only for unchanged content and clears it after an e
 test("fails closed when local storage does not persist the exact draft", () => {
   const broken = { getItem() { return null; }, setItem() {}, removeItem() {} };
   assert.throws(() => saveScanDraftWithReadback(broken, createScanDraft(source)), /LOCAL_DRAFT_READBACK_MISMATCH/);
+});
+
+test("maps only explicitly supported detector formats", () => {
+  assert.equal(scanTypeFromFormat("qr_code"), "QR");
+  for (const format of ["ean_13", "ean_8", "code_128", "code_39", "upc_a", "upc_e"]) assert.equal(scanTypeFromFormat(format), "BARCODE");
+  assert.equal(scanTypeFromFormat("aztec"), null);
+  assert.equal(scanTypeFromFormat(undefined), null);
+});
+
+test("normalizes a candidate without interpreting GS1 fields", () => {
+  assert.deepEqual(normalizeScanCandidate("  https://id.gs1.org/01/09506000134352/10/LOT-2026  ", "QR"), {
+    value: "https://id.gs1.org/01/09506000134352/10/LOT-2026", type: "QR",
+  });
+  assert.throws(() => normalizeScanCandidate(" ", "QR"), /INVALID_SCAN_CANDIDATE/);
+  assert.throws(() => normalizeScanCandidate("1".repeat(257), "BARCODE"), /INVALID_SCAN_CANDIDATE/);
+});
+
+test("accepts only bounded local image inputs", () => {
+  assert.equal(scanImageRejection({ type: "image/jpeg", size: 1024 }), null);
+  assert.equal(scanImageRejection({ type: "image/png", size: 1024 }), null);
+  assert.equal(scanImageRejection({ type: "image/webp", size: 1024 }), null);
+  assert.equal(scanImageRejection({ type: "image/svg+xml", size: 1024 }), "UNSUPPORTED_IMAGE_TYPE");
+  assert.equal(scanImageRejection({ type: "image/jpeg", size: 0 }), "IMAGE_TOO_LARGE");
+  assert.equal(scanImageRejection({ type: "image/jpeg", size: 12 * 1024 * 1024 + 1 }), "IMAGE_TOO_LARGE");
+});
+
+test("requires two identical camera candidates before acceptance", () => {
+  const policy = new ScanConsensus(2);
+  const first = { value: "09506000134352", type: "BARCODE" };
+  assert.equal(policy.accept(first), null);
+  assert.deepEqual(policy.accept(first), first);
+});
+
+test("resets camera consensus on a different value or type", () => {
+  const policy = new ScanConsensus(2);
+  const qr = { value: "same-value", type: "QR" };
+  const barcode = { value: "same-value", type: "BARCODE" };
+  assert.equal(policy.accept(qr), null);
+  assert.equal(policy.accept(barcode), null);
+  assert.deepEqual(policy.accept(barcode), barcode);
+  policy.reset();
+  assert.equal(policy.accept(barcode), null);
+});
+
+test("rejects an invalid consensus threshold", () => {
+  assert.throws(() => new ScanConsensus(0), /INVALID_SCAN_CONSENSUS/);
 });
 

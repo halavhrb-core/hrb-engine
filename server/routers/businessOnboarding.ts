@@ -416,7 +416,7 @@ export const businessOnboardingRouter = router({
         LIMIT 1
       ) a ON true
       WHERE p.tenant_id = ${ctx.tenantId}
-        AND a.detail -> 'itemDraft' IS NOT NULL
+        AND jsonb_typeof(a.detail -> 'itemDraft') = 'object'
       ORDER BY
         CASE p.status WHEN 'PREFILL_PENDING_CONFIRMATION' THEN 0 WHEN 'PREFILLED' THEN 1 ELSE 2 END,
         p.created_at DESC

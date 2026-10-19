@@ -196,6 +196,18 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(renewed.requestId).not.toBe(tenantB.requestId);
     expect(renewed.requestId).not.toBe(barcodeA.requestId);
   });
+  async function prefillReviewQueue(account: Account) {
+    const response = await fetch(`${origin}/api/trpc/businessOnboarding.listPrefillReviewQueue`, {
+      headers: { cookie: account.cookie },
+    });
+    expect(response.status).toBe(200);
+    const payload = await response.json();
+    return superjson.deserialize(payload.result.data) as Array<{
+      requestId: string; status: string; identifierType: string;
+      itemDraft: { displayName: string; labelColor: string } | null;
+    }>;
+  }
+
   async function reviewPrefill(
     account: Account,
     requestId: string,
@@ -217,6 +229,17 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const request = await requestPrefill(a, "QR", `${prefix}-owner-review`, {
       displayName: "Owner review item", labelColor: "YELLOW",
     });
+    const otherTenant = await requestPrefill(b, "QR", `${prefix}-owner-review`, {
+      displayName: "Other tenant item", labelColor: "BLUE",
+    });
+    const queueA = await prefillReviewQueue(a);
+    const queueB = await prefillReviewQueue(b);
+    expect(queueA.some(item => item.requestId === request.requestId)).toBe(true);
+    expect(queueA.some(item => item.requestId === otherTenant.requestId)).toBe(false);
+    expect(queueB.some(item => item.requestId === otherTenant.requestId)).toBe(true);
+    expect(queueB.some(item => item.requestId === request.requestId)).toBe(false);
+    expect(JSON.stringify(queueA)).not.toContain(`${prefix}-owner-review`);
+
     const foreign = await reviewPrefill(b, request.requestId, "APPROVE");
     expect(foreign.response.status).toBe(404);
 

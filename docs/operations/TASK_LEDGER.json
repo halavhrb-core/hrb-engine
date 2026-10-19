@@ -3677,7 +3677,7 @@
           "branch": "audit/phase1-prefill-idempotency-20261018",
           "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
           "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
-          "status": "ONBOARDING_LOCAL_DRAFT_READBACK_PREVIEW_CODED_PURE_TEST_PASS_POSTGRESQL_CI_BLOCKED",
+          "status": "ONBOARDING_LOCAL_CAMERA_IMAGE_SCAN_POLICY_PASS_ACTIONS_POSTGRESQL_BROWSER_BLOCKED",
           "completed_steps": [
             "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
             "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
@@ -3711,7 +3711,12 @@
             "Added exact local-storage write/readback verification before reporting a successful save",
             "Preserved a server confirmation only for unchanged content and cleared it after any item, identifier, type, or label-color edit",
             "Added a selected-item saved preview and same-scope cross-tab refresh while retaining DARK_PINK, BLUE and YELLOW",
-            "Validated seven pure local-draft contracts including scope isolation, legacy revision normalization, readback failure, confirmation invalidation, and opaque GS1-shaped QR input"
+            "Validated seven pure local-draft contracts including scope isolation, legacy revision normalization, readback failure, confirmation invalidation, and opaque GS1-shaped QR input",
+            "Extended the existing onboarding scanner with a bounded local JPEG/PNG/WebP image path; no second scan engine or dependency was added",
+            "Required two consecutive identical camera candidates before acceptance and reset consensus on value/type changes",
+            "Rejected unsupported detector formats, empty/oversized images, over-limit candidates, and duplicate scan results before draft save",
+            "Kept QR content opaque without opening links or inferring GTIN dates/lots, and kept audio disabled on camera acquisition",
+            "Validated the combined draft and scan policy with thirteen passing pure contracts"
           ],
           "remaining_steps": [
             "Execute the updated onboarding PostgreSQL suite with migrations, including two-tenant owner-review isolation and single-audit checks",
@@ -3749,7 +3754,8 @@
             "Automatic run 39274818088 for CI code head 6749bfc94cfaa13349e760a3853558cfdb2c485e still ended BuildFailed/startup_failure with zero jobs; its event used the old PR #79 base a39cb2ec46fa69c6d293cc4289e112116e01a8bf, so a post-base synchronization receipt is still required",
             "GitHub Actions push run 39275573463 for exact code head 678a027d23f2b5b20605f5c670ca26961b8778ab ended BuildFailed/startup_failure with zero jobs; no runner, PostgreSQL, typecheck, onboarding tests, or scoped build executed",
             "Exact code-head Actions run 39283024625 for 66ae017364395ab6b18ba5f1a89d755b404cab2d ended BuildFailed/startup_failure with zero jobs; no PostgreSQL, typecheck, build, browser, or camera acceptance executed",
-            "Repository Actions last succeeded at run 38595258397 on 2026-10-14; the first observed startup_failure was run 38696455770 on 2026-10-15 with zero jobs, and the intervening commit changed only docs/operations/locks/hrb-hourly-orchestrator.json, not a workflow. The exact repository/org policy, billing, or service cause remains unavailable to this connector"
+            "Repository Actions last succeeded at run 38595258397 on 2026-10-14; the first observed startup_failure was run 38696455770 on 2026-10-15 with zero jobs, and the intervening commit changed only docs/operations/locks/hrb-hourly-orchestrator.json, not a workflow. The exact repository/org policy, billing, or service cause remains unavailable to this connector",
+            "Exact code-head Actions run 39291675183 for 877a682034b69d3d743dd3f3d1c9dfd1173783c0 ended BuildFailed/startup_failure with zero jobs; TypeScript/build, browser QR/image decode, physical camera accuracy, and PostgreSQL acceptance did not execute"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3775,14 +3781,18 @@
             "docs/operations/checkpoints/2026-10-19-onboarding-draft-readback-preview.md",
             "docs/operations/evidence/phase1-20261019/onboarding-draft-readback-preview.json",
             "https://github.com/halavhrb-core/hrb-engine/commit/66ae017364395ab6b18ba5f1a89d755b404cab2d",
-            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39283024625"
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39283024625",
+            "docs/operations/checkpoints/2026-10-19-onboarding-camera-image-scan.md",
+            "docs/operations/evidence/phase1-20261019/onboarding-camera-image-scan.json",
+            "https://github.com/halavhrb-core/hrb-engine/commit/877a682034b69d3d743dd3f3d1c9dfd1173783c0",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39291675183"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
-          "code_head": "66ae017364395ab6b18ba5f1a89d755b404cab2d",
-          "updated_at": "2026-10-19T16:08:38.658Z"
+          "code_head": "877a682034b69d3d743dd3f3d1c9dfd1173783c0",
+          "updated_at": "2026-10-19T17:10:04.850Z"
         }
       ]
     }

@@ -1,0 +1,54 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "checked_at": "2026-10-19T17:10:04.850Z",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_sha": "877a682034b69d3d743dd3f3d1c9dfd1173783c0",
+  "change_scope": [
+    "existing camera two-hit consensus",
+    "bounded local image input",
+    "explicit format and length validation",
+    "duplicate suppression",
+    "no upload or URL opening"
+  ],
+  "existing_components_reused": [
+    "BarcodeDetector",
+    "jsQR",
+    "CameraScan",
+    "scan draft"
+  ],
+  "test": {
+    "command": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs",
+    "passed": 13,
+    "failed": 0,
+    "exit_code": 0,
+    "scope": "pure synthetic draft and scan-policy contracts"
+  },
+  "source_readback": {
+    "camera_blob": "6dd26bfa0bcc2e9dab67276118b1ea4b5dcbb949",
+    "policy_blob": "487beb6c7722e33cd8aae90f4b96e74f9ce68b6b",
+    "test_blob": "28c1c4af2d6e59b1b5b07073fa5e8ee35c28c7f7"
+  },
+  "actions": {
+    "run_id": 39291675183,
+    "conclusion": "startup_failure",
+    "jobs": 0
+  },
+  "unverified": [
+    "TypeScript and build",
+    "browser image decode",
+    "physical camera scan accuracy",
+    "linear barcode device coverage",
+    "PostgreSQL acceptance"
+  ],
+  "production_changed": false,
+  "customer_data_reads": 0,
+  "customer_data_writes": 0,
+  "uploads": 0,
+  "inventory_movements": 0,
+  "accounting_entries": 0,
+  "outbound_messages": 0,
+  "deployed": false,
+  "blocker": "GitHub Actions still creates no job; the browser/hardware matrix and PostgreSQL gate cannot be accepted from pure policy tests.",
+  "next_step": "Restore Actions startup, execute exact-head typecheck/build/PostgreSQL, then run controlled browser fixtures and approved HTTPS physical-phone camera tests.",
+  "customer_value": "The customer can use the existing camera or a local label image with fewer accidental reads and a clear manual fallback, without sending the image outside the device."
+}

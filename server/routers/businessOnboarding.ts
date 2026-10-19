@@ -309,10 +309,8 @@ export const businessOnboardingRouter = router({
       identifierType: z.enum(prefillMethods),
       identifier: z.string().trim().min(2).max(2048),
       itemDraft: itemDraftSchema.optional(),
-    }).superRefine((input, ctx) => {
-      if (input.identifierType !== "QR" && input.identifier.length > 256) {
-        ctx.addIssue({ code: "too_big", maximum: 256, origin: "string", inclusive: true, path: ["identifier"], message: "BARCODE_IDENTIFIER_TOO_LONG" });
-      }
+    }).refine(input => input.identifierType === "QR" || input.identifier.length <= 256, {
+      path: ["identifier"], message: "BARCODE_IDENTIFIER_TOO_LONG",
     }))
     .mutation(async ({ ctx, input }) => {
       const actor = requireTenantAdmin(ctx);

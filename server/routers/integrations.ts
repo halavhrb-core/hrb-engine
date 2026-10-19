@@ -112,10 +112,20 @@ export const integrationsRouter = router({
       await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
       const found = await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
       const existing = found.rows[0] as {id:number;status:string}|undefined;
-      // Reopening setup must never disable or overwrite an existing connection.
+      // Reopening an already verified connection must not downgrade it. A local
+      // disconnect (or legacy NOT_CONFIGURED row), however, must be re-armed
+      // durably; returning AWAITING_AUTHORIZATION while leaving DISABLED in the
+      // registry makes the next screen falsely report that setup never started.
       if (!existing) await tx.execute(sql`INSERT INTO integration_registry
         (tenant_id,name,integration_type,status,config,last_checked_at,last_check_result,is_enabled)
         VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION','{}'::jsonb,NOW(),'AWAITING_AUTH',false)`);
+      else await tx.execute(sql`UPDATE integration_registry
+        SET config=(COALESCE(config,'{}'::jsonb)
+              - 'encryptedCredential' - 'credentialProvider' - 'providerIdentity'),
+            status='AWAITING_AUTHORIZATION', is_enabled=false,
+            last_checked_at=NOW(), last_check_result='AWAITING_AUTH', updated_at=NOW()
+        WHERE tenant_id=${tenantId} AND id=${existing.id}
+          AND status IN ('DISABLED','NOT_CONFIGURED','disabled','not_configured')`);
       await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value)
         VALUES(${tenantId},${ctx.user.openId},'INTEGRATION_CONNECTION_REQUESTED','integration',${entry.id},${JSON.stringify({mode:entry.connectionMode})}::jsonb)`);
     });

@@ -29,7 +29,7 @@ This continuation removes the known bounded-list ambiguity from the existing sca
 
 ## Unverified gates
 
-The PostgreSQL cases were added but not executed. TypeScript, frozen-lock build and browser/TRPC acceptance were not executed. At 2026-10-19T19:11:11Z, GitHub exposed zero Actions runs and zero check runs for the exact code head. The immediately prior branch run [39299596321](https://github.com/halavhrb-core/hrb-engine/actions/runs/39299596321) ended `startup_failure` with zero jobs. Therefore this is code and contract evidence only, not database, browser, deployment or production acceptance.
+The PostgreSQL cases were added but not executed. TypeScript, frozen-lock build and browser/TRPC acceptance were not executed. Exact code-head Actions run [39308822284](https://github.com/halavhrb-core/hrb-engine/actions/runs/39308822284) appeared after the initial check and ended `startup_failure` with zero jobs and zero check runs. Therefore this is code and contract evidence only, not database, browser, deployment or production acceptance.
 
 ## Next step
 

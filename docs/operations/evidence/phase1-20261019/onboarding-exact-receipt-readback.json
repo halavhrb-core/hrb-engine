@@ -1,7 +1,7 @@
 {
   "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
   "requirement_id": "HRB-EVOLUTION-20261018-01",
-  "checked_at": "2026-10-19T19:11:11Z",
+  "checked_at": "2026-10-19T19:13:09Z",
   "status": "NOT_ACCEPTED",
   "branch": "audit/phase1-prefill-idempotency-20261018",
   "code_sha": "06ecdb94416ec110c948912e972459797ae8628a",
@@ -49,16 +49,16 @@
     }
   },
   "github_actions": {
-    "exact_head_runs": 0,
+    "exact_head_runs": 1,
     "exact_head_check_runs": 0,
-    "prior_run_id": 39299596321,
-    "prior_head": "bfbf8cf7576a9852a192e9bb20e3f6ac78157c77",
-    "prior_conclusion": "startup_failure",
-    "prior_jobs": 0
+    "exact_run_id": 39308822284,
+    "exact_head": "06ecdb94416ec110c948912e972459797ae8628a",
+    "exact_conclusion": "startup_failure",
+    "exact_jobs": 0
   },
   "customer_value": "A resumed browser receipt is reconciled against its exact tenant-owned server record, so an older valid receipt no longer stays ambiguous merely because it fell outside the latest 100 review rows.",
   "blockers": [
-    "Disposable PostgreSQL, TypeScript/build and browser/TRPC acceptance did not execute because GitHub created no run/check for the exact code head."
+    "Exact-head Actions run 39308822284 ended startup_failure with zero jobs; disposable PostgreSQL, TypeScript/build and browser/TRPC acceptance did not execute."
   ],
   "next_step": "Restore Actions job creation and execute the existing isolated onboarding acceptance job on the exact head before any first stock movement.",
   "production_changed": false,

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T19:11:11Z",
+  "updated_at": "2026-10-19T19:13:09Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3770,7 +3770,7 @@
             "Repository Actions last succeeded at run 38595258397 on 2026-10-14; the first observed startup_failure was run 38696455770 on 2026-10-15 with zero jobs, and the intervening commit changed only docs/operations/locks/hrb-hourly-orchestrator.json, not a workflow. The exact repository/org policy, billing, or service cause remains unavailable to this connector",
             "Exact code-head Actions run 39291675183 for 877a682034b69d3d743dd3f3d1c9dfd1173783c0 ended BuildFailed/startup_failure with zero jobs; TypeScript/build, browser QR/image decode, physical camera accuracy, and PostgreSQL acceptance did not execute",
             "Exact code-head Actions run 39299283209 for 8fc4de070ee34f98bc7b953424858ef8ff040b4d ended BuildFailed/startup_failure with zero jobs; PostgreSQL, TypeScript/build and browser integration did not execute",
-            "No GitHub Actions run or check run existed for exact code head 06ecdb94416ec110c948912e972459797ae8628a at 2026-10-19T19:11:11Z; the prior branch run 39299596321 on bfbf8cf7576a9852a192e9bb20e3f6ac78157c77 ended BuildFailed/startup_failure with zero jobs"
+            "Exact code-head Actions run 39308822284 for 06ecdb94416ec110c948912e972459797ae8628a ended BuildFailed/startup_failure with zero jobs and zero check runs; PostgreSQL, TypeScript/build and browser/TRPC acceptance did not execute"
           ],
           "evidence_links": [
             "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
@@ -3808,14 +3808,15 @@
             "docs/operations/checkpoints/2026-10-19-onboarding-exact-receipt-readback.md",
             "docs/operations/evidence/phase1-20261019/onboarding-exact-receipt-readback.json",
             "https://github.com/halavhrb-core/hrb-engine/commit/06ecdb94416ec110c948912e972459797ae8628a",
-            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39299596321"
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39299596321",
+            "https://github.com/halavhrb-core/hrb-engine/actions/runs/39308822284"
           ],
           "hourly_automation_id": "6a99d199880081919e026278482b8139",
           "accepted": false,
           "transferred": false,
           "production_changed": false,
           "code_head": "06ecdb94416ec110c948912e972459797ae8628a",
-          "updated_at": "2026-10-19T19:11:11Z"
+          "updated_at": "2026-10-19T19:13:09Z"
         }
       ]
     }

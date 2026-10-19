@@ -34,6 +34,8 @@ for (const input of [...serverInputs, ...clientInputs]) {
   if (input.startsWith("../") || path.isAbsolute(input)) throw new Error("SOURCE_PATH_OUTSIDE_PROJECT");
 }
 const buildSupport = [
+  "client/onboarding.html", "server/onboarding/dev.ts", "server/onboarding/config.ts",
+  "scripts/onboarding-config.test.mjs",
   "server/_core/types/manusTypes.ts", "tsconfig.json", "tsconfig.onboarding.json",
   "vite.onboarding.config.ts", "vitest.onboarding.config.ts",
   "scripts/build-onboarding.mjs", "server/onboarding/app.test.ts",
@@ -73,10 +75,10 @@ for (const file of sourceInputs) {
   mkdirSync(path.dirname(target), { recursive: true }); copyFileSync(path.join(root, file), target);
 }
 const sourcePackageNames = [...runtimePackages, "react", "react-dom", "@tanstack/react-query", "@trpc/client", "@trpc/react-query", "lucide-react", "jsqr"];
-const sourceDevNames = ["@types/node", "@types/express", "@types/cookie-parser", "@types/pg", "@types/react", "@types/react-dom", "@vitejs/plugin-react", "@tailwindcss/vite", "tailwindcss", "esbuild", "vite", "vitest", "typescript"];
+const sourceDevNames = ["@types/node", "@types/express", "@types/cookie-parser", "@types/pg", "@types/react", "@types/react-dom", "@vitejs/plugin-react", "@tailwindcss/vite", "tailwindcss", "esbuild", "vite", "vitest", "typescript", "tsx"];
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
-  scripts: { build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts" },
+  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs" },
   dependencies: Object.fromEntries([...new Set(sourcePackageNames)].sort().map(name => [name, originalPackage.dependencies[name]])),
   devDependencies: Object.fromEntries(sourceDevNames.map(name => [name, originalPackage.devDependencies[name]])),
 }, null, 2));
@@ -88,3 +90,4 @@ writeFileSync(path.join(output, "acceptance-manifest.json"), JSON.stringify({
   physicalCameraVerified: false, providerAcceptanceVerified: false,
 }, null, 2));
 console.log(JSON.stringify({ sourceSha, serverSourceFiles: serverInputs.length, clientSourceFiles: clientInputs.length, runtimeDependencies: [...runtimePackages].sort(), acceptance: "NOT_ACCEPTED" }));
+

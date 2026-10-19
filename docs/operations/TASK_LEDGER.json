@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-18T03:20:10.388Z",
+  "updated_at": "2026-10-19",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3649,8 +3649,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "CODE_BUILT_HTTP_TESTED_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-18T03:20:10.388Z",
+      "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
+      "updated_at": "2026-10-19",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3670,7 +3670,44 @@
       "production_changed": false,
       "real_data_writes": 0,
       "accepted": false,
-      "transferred": false
+      "transferred": false,
+      "continuations": [
+        {
+          "date": "2026-10-19",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "1ff0fd09e2f0f295bde351ff1655eb31cef8f599",
+          "requested_scope": "SMART_REGISTRATION_INITIAL_SETUP_AND_DAILY_OPERATIONS_ONLY",
+          "status": "CONFIG_HTTP_TYPECHECK_BUILD_PASS_LIVE_PREVIEW_AND_TRANSFER_BLOCKED",
+          "completed_steps": [
+            "Extended existing hourly automation without duplication; current priority covers setup and daily operations",
+            "Added isolated Vite middleware development entry with same-origin API and HMR; no production Vite dependency",
+            "Fixed default public origin to follow configured PORT",
+            "Validated configuration with seven passing tests; TypeScript, build and 17 HTTP tests pass locally",
+            "Made HTML/dev/test source inclusion explicit; retained historical evidence that HTML was already captured automatically"
+          ],
+          "remaining_steps": [
+            "Execute six PostgreSQL enrollment/idempotency tests against a disposable database with migrations",
+            "Execute development preview/HMR in an environment permitting tsx IPC; current launch returned EPERM",
+            "Extract daily-operation entry/API dependency closure from existing source, with a distinct route boundary and shared canonical identity",
+            "Complete scan-to-operation-to-persistence/report acceptance and real phone camera/provider acceptance",
+            "Verify clean frozen-lock build, source/deployed identity and approved HRB transfer destination"
+          ],
+          "blockers": [
+            "Desktop Commander reports device_count=0 and remote_calls_left_pct=0",
+            "tsx CLI launch cannot bind /tmp/tsx-0/2.pipe (EPERM); no bypass attempted",
+            "Two newest Replit projects report home-node protection/مرسى, not an HRB migration destination",
+            "Six PostgreSQL tests skipped; local npm validation toolchain is not frozen pnpm CI"
+          ],
+          "evidence_links": [
+            "docs/operations/checkpoints/2026-10-19-onboarding-live-preview-candidate.md",
+            "docs/operations/evidence/phase1-20261019/preview-candidate.json"
+          ],
+          "hourly_automation_id": "6a99d199880081919e026278482b8139",
+          "accepted": false,
+          "transferred": false,
+          "production_changed": false
+        }
+      ]
     }
   ]
 }

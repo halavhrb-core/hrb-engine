@@ -1,3 +1,7 @@
+# Latest checkpoint: 2026-10-19 isolated development preview candidate (NOT ACCEPTED)
+
+Scope now requested by the owner: smart registration/initial setup AND daily operations only; the daily-operation extraction is still pending, not mounted by this change. Existing PR79 resumed. Added a same-origin Vite middleware dev entry, fixed custom-port default-origin mismatch, and explicitly included development/HTML files in the source export. Seven configuration tests, 17 HTTP checks, scoped TypeScript and standalone build pass locally. Six PostgreSQL tests skipped. Live development launch blocked by tsx IPC EPERM; physical camera, external providers, frozen-lock CI and transfer remain unverified. Existing hourly automation updated without duplication. No production change or completed transfer. See checkpoints/2026-10-19-onboarding-live-preview-candidate.md.
+
 # Latest checkpoint: 2026-10-18 isolated onboarding candidate (NOT ACCEPTED)
 
 Independent onboarding UI/API runtime and build inventory implemented. Build, scoped TypeScript and 17 loopback HTTP checks pass; four PostgreSQL/session tests remain skipped locally. No publication or transfer. See checkpoints/2026-10-18-phase1-isolation-candidate.md.

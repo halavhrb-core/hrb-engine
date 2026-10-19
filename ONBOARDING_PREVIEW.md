@@ -17,3 +17,14 @@ The local bundle reports UNCOMMITTED because the snapshot is not a clean Git che
 Still required: isolated PostgreSQL schema/migration closure; real two-institution session tests; actual provider email/OAuth acceptance; browser and physical camera scanning; server-side prefill retry/idempotency validation; clean-commit build and external preview SHA parity. A configured OAuth provider does not prove successful authorization. A green device indicator does not prove Desktop Commander command quota is available.
 
 No production change, customer-data write, completed deployment, acceptance or transfer is claimed.
+
+## Development preview candidate — 2026-10-19
+
+After installing the canonical dependencies and configuring the same isolated database/session/origin settings, `pnpm dev:onboarding` starts the restricted API and Vite middleware on the same loopback port (default 3401). Client edits use Vite HMR; server edits are watched by tsx. This keeps Vite out of the production bundle. With a custom PORT and no explicit public origin, the browser origin now follows the listener port.
+
+The exported source now explicitly includes the HTML entry, development entry, configuration checks and tsx dependency. The earlier historical build did include HTML automatically through Vite's module inventory; an earlier suspicion of a missing HTML artifact was not confirmed.
+
+Validation in this session: seven configuration tests PASS; scoped TypeScript PASS; 17 HTTP tests PASS; six PostgreSQL tests SKIPPED; standalone build PASS using a separate npm validation toolchain (Vite 7.1.7, Vitest 3.2.7, TypeScript 5.9.3), not frozen-lock pnpm CI. Live `tsx` startup returned EPERM when opening its IPC socket; HMR and a visible running preview are NOT VERIFIED. No bypass or deployment occurred.
+
+The owner now requests smart registration AND daily operations only. This change prepares registration development; it does not mount the operational routers or claim the expanded scope is complete. Daily-operation extraction and end-to-end storage/accounting acceptance remain in the existing task ledger. The two newest Replit apps were identified as home-node protection/مرسى, so neither was used as an HRB transfer destination.
+

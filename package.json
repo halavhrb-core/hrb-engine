@@ -4,6 +4,8 @@
   "type": "module",
   "license": "MIT",
   "scripts": {
+    "dev:onboarding": "tsx watch server/onboarding/dev.ts",
+    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs",
     "build:onboarding": "node scripts/build-onboarding.mjs",
     "check:onboarding": "tsc -p tsconfig.onboarding.json --noEmit",
     "test:onboarding": "vitest run --config vitest.onboarding.config.ts",
@@ -187,4 +189,5 @@
     }
   }
 }
+
 

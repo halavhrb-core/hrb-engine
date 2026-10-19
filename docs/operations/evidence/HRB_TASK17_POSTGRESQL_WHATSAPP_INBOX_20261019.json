@@ -1,0 +1,200 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261019-T17",
+  "round": 42,
+  "recorded_at": "2026-10-19T02:04:47.377Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "lock": {
+    "acquisition_commit": "8e83956ff5b60833f843e13e19fc7e59aa5fc677",
+    "owner": "codex-hourly-orchestrator-20261019T0455+03",
+    "expected_head_at_acquisition": "71332b0a0cdc268b24a7784684d10b70661c3da2"
+  },
+  "code_candidate": "28799aa2ee799126de72d8db3d12d103750b1611",
+  "immutable_patch": {
+    "source_type": "ordered_commit_diffs",
+    "base": "8e83956ff5b60833f843e13e19fc7e59aa5fc677",
+    "head": "28799aa2ee799126de72d8db3d12d103750b1611",
+    "commits": [
+      "7dfb10e8f7e2ced38b433328a7b53e4c74510c36",
+      "441f5becc76b88847676be222b3d5b7d76cb6705",
+      "2e5316be32f7ef84d3e76e2ed2e7ad0e98dd0822",
+      "084bf0acc7a1386bcdc8d1e696bd1453483f0b9b",
+      "28799aa2ee799126de72d8db3d12d103750b1611"
+    ],
+    "utf8_bytes": 17637,
+    "sha256": "43b82f804e8ed5d90687a868f283947eaecce3fb03d05a27acb660c4c5c3e1b8",
+    "changed_files": [
+      ".github/workflows/hrb-canonical-ci.yml",
+      "scripts/verify-whatsapp-inbox-receipt.mjs",
+      "scripts/verify-whatsapp-inbox-receipt.test.mjs",
+      "server/integrations/whatsappStore.postgres.integration.test.ts",
+      "server/integrations/whatsappStore.ts"
+    ]
+  },
+  "reason": "The signed webhook path persisted by phone_number_id alone and treated reuse of a tenant event ID with changed immutable content as a benign duplicate.",
+  "hypothesis": "Binding account lookup to both phone_number_id and waba_id, then comparing immutable normalized event fields on conflict, closes cross-WABA admission and conflicting replay ambiguity.",
+  "attempts": [
+    {
+      "layer": "existing_path_and_contract",
+      "action": "Inspected webhook parsing/signature, migration, tenant account mapping, encrypted store, inbox router and prior task-17 evidence.",
+      "result": "Found two source-visible gaps: phone-only tenant mapping and silent conflicting event-ID reuse."
+    },
+    {
+      "layer": "implementation",
+      "action": "Added compound WABA+phone lookup, exact-event conflict detection, a two-positive-tenant PostgreSQL suite, an exact-SHA receipt validator and Canonical CI artifact upload.",
+      "result": "Five branch-only commits saved; no production, Meta API or outbound messaging operation occurred."
+    },
+    {
+      "layer": "verification_and_risk",
+      "action": "Ran validator tests, TypeScript syntax, workflow YAML parsing, source assertions, immutable patch risk review and checked GitHub exact-head runs/reviews.",
+      "result": "Validator 5/5, two TypeScript syntax checks and YAML passed; PostgreSQL runtime was unavailable locally, exact-head Actions runs=0 and reviews=0, so acceptance remains held."
+    }
+  ],
+  "change": {
+    "summary": "Fail-closed WABA+phone tenant admission and conflicting replay rejection for the encrypted WhatsApp webhook inbox.",
+    "production_roots": [
+      "server/integrations/whatsappWebhook.ts -> persistWhatsAppWebhookEvents",
+      "server/integrations/whatsappStore.ts -> whatsapp_business_accounts / whatsapp_webhook_events",
+      "server/routers/whatsappInbox.ts -> listWhatsAppInbox"
+    ],
+    "migration_changed": false,
+    "outbound_adapter_changed": false
+  },
+  "tests": {
+    "receipt_validator": {
+      "command": "node --test scripts/verify-whatsapp-inbox-receipt.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "typescript_syntax": {
+      "commands": [
+        "node --experimental-strip-types --check server/integrations/whatsappStore.ts",
+        "node --experimental-strip-types --check server/integrations/whatsappStore.postgres.integration.test.ts"
+      ],
+      "passed": 2,
+      "failed": 0
+    },
+    "workflow_yaml": {
+      "parser": "python yaml.safe_load",
+      "result": "PASS"
+    },
+    "postgresql_integration": {
+      "result": "BLOCKED_NOT_EXECUTED_LOCALLY",
+      "reason": "DATABASE_URL absent and neither psql nor docker is available in the isolated runtime.",
+      "exact_ci_contract": "HRB_WHATSAPP_INBOX_POSTGRES_TEST=1 on disposable hrb_test with exact GITHUB_SHA receipt."
+    },
+    "github_exact_head": {
+      "sha": "28799aa2ee799126de72d8db3d12d103750b1611",
+      "workflow_runs": 0,
+      "independent_reviews": 0
+    }
+  },
+  "acceptance_contract": {
+    "database": "hrb_test",
+    "synthetic_only": true,
+    "positive_tenants": 2,
+    "gates": [
+      "activePhoneAndWabaAccepted",
+      "wrongWabaRejected",
+      "positiveTenantAInbox",
+      "positiveTenantBInbox",
+      "crossTenantReadIsolation",
+      "exactReplayDeduplicated",
+      "conflictingReplayRejected",
+      "contentEncryptedAtRest",
+      "decryptedInboxExact"
+    ],
+    "production_data_touched": false,
+    "meta_api_contacted": false,
+    "outbound_messages": 0
+  },
+  "patch_risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "high",
+    "regression_likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "managed",
+    "confidence": "moderate",
+    "strict_auto_merge_exclusions": [
+      "Persistent tenant-scoped state boundary is affected.",
+      "Changed PostgreSQL behavior has not run at the exact head.",
+      "Exact-head CI and independent review are absent.",
+      "Live Meta callback and authorized recipient acceptance are absent."
+    ],
+    "boundaries": [
+      {
+        "boundary": "tenant admission",
+        "invariant": "A signed event is admitted only when phone_number_id and waba_id identify the same active account.",
+        "strongest_counterexample": "Validly signed payload reuses Tenant A phone with Tenant B WABA.",
+        "legitimate_control": "Compound active-account lookup on both identifiers.",
+        "result": "SUPPORTED_BY_SOURCE_AND_PENDING_POSTGRESQL_EXECUTION"
+      },
+      {
+        "boundary": "idempotent replay",
+        "invariant": "Only an identical normalized event may deduplicate under the same tenant/event ID.",
+        "strongest_counterexample": "Same event ID arrives with changed message content or immutable routing fields.",
+        "legitimate_control": "Stored immutable fields and decrypted content are compared; mismatch throws WHATSAPP_EVENT_CONFLICT.",
+        "result": "SUPPORTED_BY_SOURCE_AND_PENDING_POSTGRESQL_EXECUTION"
+      },
+      {
+        "boundary": "confidential persistence",
+        "invariant": "Message content is encrypted at rest and tenant reads cannot cross scope.",
+        "strongest_counterexample": "Tenant B inbox exposes Tenant A plaintext or row.",
+        "legitimate_control": "Existing encryption plus tenant-filtered read; two-positive-tenant test asserts ciphertext and cross-read denial.",
+        "result": "PARTIAL_UNTIL_EXACT_HEAD_POSTGRESQL_RECEIPT"
+      }
+    ],
+    "status_quo_risk": "Without the patch, phone-only mapping can accept a mismatched WABA identity and conflicting event reuse can be silently hidden."
+  },
+  "live_observation": {
+    "observed_at": "2026-10-19T02:03:00Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head_reported_by_runtime": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "health_url": "https://hrb.it.com/api/health",
+    "health_ok": true,
+    "readiness_url": "https://hrb.it.com/ready",
+    "ready": false,
+    "degraded_dependency": "release_identity",
+    "robots": {
+      "url": "https://hrb.it.com/robots.txt",
+      "content_type": "text/html",
+      "result": "SPA_FALLBACK_NOT_PUBLIC_TEXT_ASSET"
+    },
+    "sitemap": {
+      "url": "https://hrb.it.com/sitemap.xml",
+      "content_type": "text/html",
+      "result": "SPA_FALLBACK_NOT_PUBLIC_XML_ASSET"
+    }
+  },
+  "blockers": [
+    {
+      "id": "TASK17-DB-CI",
+      "status": "TAIL",
+      "reason": "The exact-head PostgreSQL acceptance suite has not executed because GitHub Actions has no run and the local isolated runtime has no database.",
+      "action_url": "https://github.com/halavhrb-core/hrb-engine/actions"
+    },
+    {
+      "id": "TASK17-REVIEW",
+      "status": "TAIL",
+      "reason": "Independent review is required and absent.",
+      "action_url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files"
+    },
+    {
+      "id": "HRI-008",
+      "status": "TAIL",
+      "reason": "Meta Business ownership, callback registration, protected WABA/phone secrets and exact recipient/content authorization require a human administrator.",
+      "action_url": "https://business.facebook.com/"
+    }
+  ],
+  "status": "PASS_CODE_WABA_PHONE_BOUND_CONFLICT_REJECTING_POSTGRESQL_RECEIPT_CONTRACT_DB_META_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "deployed": false,
+  "production_write": false,
+  "real_customer_data_writes": 0,
+  "outbound_messages": 0,
+  "next_task": 18
+}

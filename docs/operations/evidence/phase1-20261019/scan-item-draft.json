@@ -1,0 +1,59 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "evidence_key": "hrb-phase1-scan-item-draft-atomic-confirmation-20261019",
+  "date": "2026-10-19",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "code_head": "0d4e79816c9f5f84ab9ba58b1be1d9837d971c2c",
+  "change": {
+    "local_draft": "tenant-and-user-scoped resumable browser draft",
+    "server_confirmation": "existing business_prefill_requests transaction plus existing immutable audit log",
+    "duplicate_policy": "same tenant/type/hash and same item draft reuses one request; changed active draft conflicts",
+    "approved_label_colors": [
+      "DARK_PINK",
+      "BLUE",
+      "YELLOW"
+    ],
+    "raw_identifier_persisted_server_side": false,
+    "new_database_table": false,
+    "new_library": false
+  },
+  "sources": [
+    {
+      "name": "GS1 Digital Link URI Syntax 1.7.0",
+      "url": "https://ref.gs1.org/standards/digital-link/uri-syntax/1.7.0/",
+      "published": "2026-08-07"
+    },
+    {
+      "name": "Meta WhatsApp Embedded Signup versions",
+      "url": "https://developers.facebook.com/documentation/business-messaging/whatsapp/embedded-signup/versions",
+      "observed": "2026-10-19"
+    }
+  ],
+  "tests": [
+    {
+      "command": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs",
+      "status": "PASS",
+      "passed": 4,
+      "failed": 0
+    },
+    {
+      "command": "updated PostgreSQL onboarding acceptance cases",
+      "status": "NOT_RUN",
+      "reason": "disposable PostgreSQL execution channel unavailable"
+    },
+    {
+      "receipt": "GitHub Actions 39215156539",
+      "status": "STARTUP_FAILURE_BEFORE_JOB"
+    }
+  ],
+  "whatsapp_audit": {
+    "embedded_signup_markers_found": false,
+    "hrb_impact_established": false,
+    "integration_changed": false
+  },
+  "production_changed": false,
+  "real_customer_data_reads": 0,
+  "real_customer_data_writes": 0,
+  "deployed": false,
+  "accepted": false
+}

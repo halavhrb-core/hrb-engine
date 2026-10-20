@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T07:37:05.821Z",
+  "updated_at": "2026-10-20T07:12:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4843,6 +4843,57 @@
       "provider_api_contacted": false,
       "outbound_messages_or_posts": 0,
       "recorded_at": "2026-10-19T07:37:05.821Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T19",
+      "idempotency_key": "hrb-24-task-20261020-t19-postgresql-commerce-inbox",
+      "objective": "Mount and verify a tenant-scoped durable synthetic commerce order inbox without provider contact, accounting posting, inventory movement, payment attempt or customer-data writes.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub; public HRB HTTPS",
+      "status": "CODE_MOUNTED_POSTGRESQL_CI_REVIEW_SALLA_DEPLOY_BLOCKED",
+      "round": 44,
+      "scheduled_task": 19,
+      "base_sha": "b3e82f7bc13104a389e777f26fb8c2051a3ca57b",
+      "acquisition_sha": "3bc72b49e583e6622edea34cbc2da838a2eab03d",
+      "candidate_sha": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
+      "evidence_commit": "a0ca0fdc1692bed3358d8602739813a40d48e2db",
+      "updated_at": "2026-10-20T07:12:00.000Z",
+      "completed_steps": [
+        "Created additive commerce_order_inbox migration with tenant+connection+event uniqueness and independent same-tenant Salla/actor trigger.",
+        "Mounted one integrations-admitted commerceOrders router backed by transactional staging, exact replay dedupe and conflicting replay rejection.",
+        "Constrained inventory/accounting to PENDING_REVIEW, payment to NOT_REQUESTED and source to SYNTHETIC; zero provider or financial side effects.",
+        "Added two-tenant/two-connection disposable PostgreSQL acceptance and strict exact-SHA receipt validator.",
+        "Passed 5/5 local validator tests, TypeScript test syntax and 18/18 exact GitHub-content controls.",
+        "Assessed immutable code range as hold_for_evidence because PostgreSQL CI and independent review have not run."
+      ],
+      "blockers": [
+        "No local psql, Docker or DATABASE_URL; PostgreSQL acceptance could not execute locally.",
+        "GitHub reports zero workflow runs/statuses for exact code head 3d2252c1.",
+        "Independent review count remains zero.",
+        "Authorized Salla test app/store and signed callback receipt are unavailable.",
+        "Production readiness remains degraded and no deployment was attempted."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK19_POSTGRESQL_COMMERCE_INBOX_20261020.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "https://hrb.it.com/api/version",
+        "https://hrb.it.com/ready"
+      ],
+      "remaining_steps": [
+        "Run exact-SHA Canonical CI PostgreSQL gate and validate/upload commerce-inbox receipt.",
+        "Obtain independent review of the migration, mount and tenant boundary.",
+        "Use an authorized Salla test store/app to prove one signed synthetic callback only after human OAuth/secret provisioning.",
+        "Publish only through task 24 guarded backup/migration/rollback/release gates."
+      ],
+      "result": "Mounted review-only synthetic commerce inbox is committed on the PR branch; not PostgreSQL-executed, reviewed, deployed or connected to live Salla.",
+      "next_action": "Resume task 20 connector gateway acceptance; return task 19 at the acceptance tail after CI/review and authorized Salla evidence.",
+      "production_changed": false,
+      "real_data_writes": 0,
+      "provider_operations": 0,
+      "accounting_postings": 0,
+      "inventory_movements": 0,
+      "payment_attempts": 0
     }
   ]
 }

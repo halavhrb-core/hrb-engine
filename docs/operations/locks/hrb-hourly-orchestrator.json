@@ -4,11 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261020T0956+03",
   "round": 44,
   "acquired_at": "2026-10-20T06:57:12.528Z",
-  "heartbeat_at": "2026-10-20T06:57:12.528Z",
-  "lease_expires_at": "2026-10-20T07:57:12.529Z",
+  "heartbeat_at": "2026-10-20T07:16:00.000Z",
+  "lease_expires_at": "2026-10-20T07:16:00.000Z",
   "expected_head": "b3e82f7bc13104a389e777f26fb8c2051a3ca57b",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 19 acceptance tail: mount and verify a tenant-scoped durable commerce order inbox without accounting posting, payment capture, provider contact or customer writes.",
-  "last_action": "Acquired after released task-18 record; no production, provider, customer-data or financial-posting operation.",
-  "next_task": 19
+  "last_action": "Task 19 review-only commerce inbox code, exact-SHA PostgreSQL receipt contract, evidence, ledger and round-44 orchestrator state recorded; no production/provider/customer/financial write.",
+  "next_task": 20,
+  "last_recorded_head": "c6ff8c4fa4cda0f26ac621b76e08613293be9d9d"
 }

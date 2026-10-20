@@ -54,12 +54,12 @@ if [ "$3" = fetch ]; then exit "$GIT_FETCH_EXIT"; fi
 if [ "$3" = rev-parse ]; then printf '%s\\n' 0267dd263af43f75e1b3daf3aa3513a920a30ce1; exit 0; fi
 exit 91
 `, { mode: 0o700 });
-  const script = "set -Eeuo pipefail\\n" + refreshCanonicalRef + "\\nrefresh_canonical_ref\\n";
+  const script = "set -Eeuo pipefail\n" + refreshCanonicalRef + "\nrefresh_canonical_ref\n";
   const result = spawnSync("bash", ["-c", script], { encoding: "utf8", env: {
     ...process.env, PATH: bin + ":" + process.env.PATH, REPO: repo,
     BRANCH: "hrb-phase3-orchestration", GIT_CALL_LOG: log, GIT_FETCH_EXIT: fetchExit,
   } });
-  return { result, calls: readFileSync(log, "utf8").trim().split("\\n") };
+  return { result, calls: readFileSync(log, "utf8").trim().split("\n") };
 }
 
 test("refreshes origin before resolving the canonical release", () => {

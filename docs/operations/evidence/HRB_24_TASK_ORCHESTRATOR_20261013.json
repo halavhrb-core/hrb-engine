@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261020-T22-R2",
-  "idempotency_key": "hrb-24-task-20261020-t22-r2-loopback-otlp",
-  "generated_at": "2026-10-20T13:06:44.158Z",
+  "task_id": "HRB-24-TASK-20261020-T23-R2",
+  "idempotency_key": "hrb-24-task-20261020-t23-r2-manufacturing-value",
+  "generated_at": "2026-10-20T17:06:03.035Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 47,
-  "selected_task": 22,
-  "selected_local_hour": 16,
-  "objective": "Export privacy-safe aggregate observability metrics to a self-hosted loopback OTLP collector with fail-closed endpoint and runtime bounds.",
-  "start_head": "194b97eb378c8ae01a56e44632c5f95fba797d56",
+  "round": 48,
+  "selected_task": 23,
+  "selected_local_hour": 20,
+  "objective": "Extend the existing synthetic retail value proof with a tenant-bound manufacturing material-to-quality-to-finished-inventory contract, without live operations or financial effects.",
+  "start_head": "876449a5021279561695232a31b48ca0171dc023",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -24,7 +24,12 @@
     "release_identity": "degraded",
     "database": "ok",
     "microsoft_identity": "ok",
-    "maps_server": "closed"
+    "maps_server": "closed",
+    "latest_probe": {
+      "checked_at": "2026-10-20T17:06:03.035Z",
+      "result": "PUBLIC_WEB_TOOL_COULD_NOT_RETRIEVE_ENDPOINTS",
+      "production_claimed_changed": false
+    }
   },
   "github_inventory": {
     "permissions": [
@@ -121,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+    "pr_76_head_at_gate": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -165,26 +170,35 @@
       "head": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
       "runs": [],
       "result": "NO_RUN_OR_STATUS_OBSERVED"
+    },
+    "pr_76_exact_head_statuses": 0,
+    "task_23_manufacturing_exact_head_ci": {
+      "head": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+      "runs": [],
+      "result": "NO_RUN_OR_STATUS_OBSERVED"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261020T1600+03",
-    "acquired_commit": "e3b27485a28d19575a4afab663d5b03101af9a3a",
-    "expected_head": "194b97eb378c8ae01a56e44632c5f95fba797d56",
+    "owner": "codex-hourly-orchestrator-20261020T1658+03",
+    "acquired_commit": "fdb64b71e9600e9a481a4d92fbb8f4d7fb3464ce",
+    "expected_head": "876449a5021279561695232a31b48ca0171dc023",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0
   },
   "connector_state": {
-    "contract": "hrb.connector-gateway.v1",
-    "server_mount": "integrations.evaluateSyntheticConnector",
-    "tenant_binding": "SERVER_CONTEXT_ONLY",
-    "admission_mode": "SYNTHETIC_ONLY",
+    "contract": "hrb.sector-value-proof.v1",
+    "sectors_proved_synthetic": [
+      "RETAIL",
+      "MANUFACTURING"
+    ],
+    "manufacturing_mount": "UNMOUNTED_CONTRACT_ONLY",
+    "agriculture": "UNACCEPTED",
     "provider_contacted": false,
     "persisted": false,
-    "live_admission_authorized": false,
+    "physical_evidence": false,
     "google_maps": "DEFERRED"
   },
   "resume": {
@@ -217,16 +231,15 @@
       23,
       24
     ],
-    "next_task": 23,
-    "next_task_title": "E2E and release preparation",
-    "next_expected_local_hour": 17,
+    "next_task": 24,
+    "next_task_title": "التجميع والنشر والتدخلات",
+    "next_expected_local_hour": 7,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      23,
       24,
       6,
       9,
@@ -242,13 +255,14 @@
       19,
       20,
       21,
-      22
+      22,
+      23
     ],
-    "pending_reason": "Task 22 now has a tested loopback-only OTLP transport and named CI gate; exact-head CI, review, HRB705 collector/retention/dashboard and deployment remain at the acceptance tail. Execution resumes at task 23.",
+    "pending_reason": "Task 23 now has retail and manufacturing synthetic proof contracts; mounted factory, agriculture, physical evidence, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 24.",
     "current_candidate": {
-      "task": 22,
-      "sha": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
-      "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED"
+      "task": 23,
+      "sha": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+      "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -507,6 +521,12 @@
         "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct verification paths were exhausted: local dependency-free and syntax checks passed; frozen offline dependency installation lacked mirror metadata; exact-head GitHub Actions/status/review were empty. No authorized provider account/live receipt exists.",
         "resume_condition": "One authorized named official provider, exact-head green behavioral CI, independent review, a signed live receipt and task-24 controlled-release gates; Google Maps remains deferred."
+      },
+      {
+        "task": 23,
+        "status": "BLOCKED_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: prior-sector inventory, bounded manufacturing contract, and isolated behavior/exact-content verification. No mounted factory consumer, agriculture proof, physical factory evidence, exact-head Actions run or independent review is available.",
+        "resume_condition": "Mount and test one tenant-isolated factory journey, add bounded agriculture proof, capture authorized physical batch/scale evidence, obtain exact-head green CI and independent review, then pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -713,10 +733,10 @@
       "task_number": 23,
       "local_hour": 6,
       "title": "إثبات قيمة القطاعات",
-      "state": "PASS_RETAIL_SYNTHETIC_VALUE_PROOF_MANUFACTURING_AGRICULTURE_PHYSICAL_AND_DEPLOYMENT_BLOCKED",
-      "resume_from": "1cd53605328f19f6c18727a1b493004d211cd6aa",
-      "finding": "The retail journey now binds order, purchase, receiver, receipt and inventory. Codes/camera identify context only; final quantity requires an integer count or calibrated net weight.",
-      "evidence": "docs/operations/evidence/HRB_TASK23_SECTOR_VALUE_20261017.json"
+      "state": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+      "finding": "Retail and manufacturing now have deterministic synthetic proofs. Manufacturing binds material issue, batch, quality release, rejects and finished inventory; agriculture, mounted runtime and physical acceptance remain open.",
+      "evidence": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json"
     },
     {
       "task_number": 24,
@@ -730,40 +750,38 @@
   ],
   "interventions": [
     {
-      "layer": "direct exact-head verification",
-      "action": "Run both dependency-free connector verifiers and Node 24 syntax checks.",
-      "result": "16/16 verifier cases and 3/3 syntax checks passed."
+      "layer": "existing sector inventory",
+      "action": "Inspect the retail contract, task-23 evidence and factory/farm routes.",
+      "result": "Retail already had a deterministic proof; manufacturing and agriculture remained explicitly unaccepted, and screens alone were not value evidence."
     },
     {
-      "layer": "locked offline dependency runtime",
-      "action": "Run pnpm install --offline --frozen-lockfile to execute Zod/Vitest behavior.",
-      "result": "Blocked before install because @antfu/install-pkg metadata is missing from the local mirror."
+      "layer": "bounded manufacturing contract",
+      "action": "Bind material issue, production batch, BOM/operator, quality release, reject disposition and finished inventory under server-context tenant identity.",
+      "result": "Over-issue, cross-tenant use, duplicate lots, visual final quantities, missing reject disposition and pre-quality inventory fail closed."
     },
     {
-      "layer": "repository CI alternative",
-      "action": "Commit behavioral Vitest tests and canonical CI gates, then inspect exact-head runs/status/reviews.",
-      "result": "Gates committed; zero runs, statuses and reviews observed."
+      "layer": "isolated exact-content verification",
+      "action": "Run the dependency-free TypeScript suite, syntax check and compare tested files to exact branch blobs.",
+      "result": "9/9 tests and syntax passed; remote blobs exactly match and Canonical CI invokes the suite. Exact-head Actions/reviews remain empty."
     }
   ],
   "test_results": {
-    "dependency_free": {
-      "passed": 16,
+    "dependency_free_behavior": {
+      "passed": 9,
       "failed": 0
     },
-    "typescript_syntax": {
-      "passed": 3,
-      "failed": 0
-    },
-    "vitest_cases_added": 4,
-    "vitest_runtime": "BLOCKED_LOCAL_OFFLINE_MIRROR",
+    "typescript_syntax": "PASS",
+    "exact_branch_content": "PASS",
+    "canonical_ci_wiring": "PASS_EXISTING_COMMAND",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
-    "risk_recommendation": "hold_for_evidence"
+    "risk_recommendation": "hold_for_evidence",
+    "patch_sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9"
   },
-  "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 23; return task 22 after exact-head CI, independent review, HRB705 collector evidence and controlled deployment.",
-  "current_head": "b0f4eb0b5e3114155fb4c55a064a6beb078de35d",
+  "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 24; return task 23 after a mounted factory journey, authorized physical evidence, agriculture proof, exact-head CI, independent review and controlled release.",
+  "current_head": "69f939159f49a260e8b22f048683bb607de89fcb",
   "round_history": [
     {
       "round": 2,
@@ -1373,6 +1391,23 @@
       ],
       "dependency": "HRB705 loopback collector/retention/dashboard receipt, exact-head CI, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 23; return task 22 at the acceptance tail for CI, review, HRB705 collector evidence and controlled deployment."
+    },
+    {
+      "round": 48,
+      "task": 23,
+      "scheduled_task": 23,
+      "started_from": "876449a5021279561695232a31b48ca0171dc023",
+      "code_candidate": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+      "evidence_commit": "f5bdeb3634a35ebea9c6ed7cd950fea0dfaaa7e8",
+      "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json",
+      "attempts": [
+        "Confirmed retail was already covered while manufacturing and agriculture remained unaccepted.",
+        "Added tenant-bound material/batch/quality/reject/finished-inventory rules with fail-closed quantities.",
+        "Passed 9/9 local behavior tests plus syntax/exact-content checks; exact-head CI and review remain absent."
+      ],
+      "dependency": "Mounted factory flow, authorized physical batch/scale evidence, agriculture proof, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 24; return task 23 after a mounted factory journey, authorized physical evidence, agriculture proof, exact-head CI, independent review and controlled release."
     }
   ],
   "content_workstream": {
@@ -1555,6 +1590,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5/5 local transport/privacy/failure tests passed including an actual isolated /v1/metrics POST; no HRB705 collector receipt.",
       "artifact": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json"
+    },
+    {
+      "test": "Task 23 synthetic manufacturing value proof",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "9/9 local behavior tests plus syntax and exact branch-content checks passed; mounted runtime, agriculture, physical evidence, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json"
     }
   ],
   "executionRounds": [
@@ -3367,6 +3408,55 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-20T13:06:44.158Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T23-R2",
+      "round": 48,
+      "scheduled_task": 23,
+      "reason": "The earlier sector proof covered retail only; manufacturing had no contract binding material issue, batch, quality release, rejects and finished inventory.",
+      "hypothesis": "A tenant-bound synthetic manufacturing contract can prove bounded quantity and quality invariants without operational, customer-data or financial side effects.",
+      "attempts": [
+        {
+          "layer": "existing sector inventory",
+          "action": "Inspect the retail contract, task-23 evidence and factory/farm routes.",
+          "result": "Retail already had a deterministic proof; manufacturing and agriculture remained explicitly unaccepted, and screens alone were not value evidence."
+        },
+        {
+          "layer": "bounded manufacturing contract",
+          "action": "Bind material issue, production batch, BOM/operator, quality release, reject disposition and finished inventory under server-context tenant identity.",
+          "result": "Over-issue, cross-tenant use, duplicate lots, visual final quantities, missing reject disposition and pre-quality inventory fail closed."
+        },
+        {
+          "layer": "isolated exact-content verification",
+          "action": "Run the dependency-free TypeScript suite, syntax check and compare tested files to exact branch blobs.",
+          "result": "9/9 tests and syntax passed; remote blobs exactly match and Canonical CI invokes the suite. Exact-head Actions/reviews remain empty."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/sector-value-proof.ts",
+          "scripts/verify-sector-value-proof.test.mjs"
+        ],
+        "summary": "Add manufacturing material-to-finished-inventory proof while preserving retail pending-visual semantics."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+        "patch_sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9",
+        "focused_tests": "9/9 Node tests + TypeScript syntax + exact branch-content/CI wiring",
+        "evidence_file": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json",
+        "evidence_commit": "f5bdeb3634a35ebea9c6ed7cd950fea0dfaaa7e8",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0
+      },
+      "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Mounted factory flow, authorized physical batch/scale evidence, agriculture proof, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 24; return task 23 after a mounted factory journey, authorized physical evidence, agriculture proof, exact-head CI, independent review and controlled release.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T17:06:03.035Z"
     }
   ]
 }

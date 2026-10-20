@@ -1,5 +1,9 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { assessBackupRestoreReceipt } from "./verify-backup-restore-receipt.mjs";
 
 const NOW = Date.parse("2026-10-20T19:10:00.000Z");
@@ -29,6 +33,23 @@ describe("backup/restore receipt", () => {
   it("accepts a recent exact-SHA isolated structured restore proof", () => {
     assert.equal(assessBackupRestoreReceipt(valid, options).pass, true);
   });
+  it("CLI fails closed without or with mismatched expected SHA", () => {
+    const root = mkdtempSync(join(tmpdir(), "hrb-backup-receipt-"));
+    const receipt = join(root, "receipt.json");
+    writeFileSync(receipt, JSON.stringify(valid));
+    const script = new URL("./verify-backup-restore-receipt.mjs", import.meta.url);
+    const run = expectedCandidateSha => spawnSync(process.execPath, [script, receipt], {
+      encoding: "utf8",
+      env: {
+        ...process.env,
+        EXPECTED_CANDIDATE_SHA: expectedCandidateSha,
+      },
+    });
+    assert.equal(run(undefined).status, 1);
+    assert.equal(run("c".repeat(40)).status, 1);
+    assert.equal(run(SHA).status, 0);
+  });
+
   for (const [name, patch, optionPatch, failure] of [
     ["missing expected head", {}, { expectedCandidateSha: undefined }, "expectedCandidateSha"],
     ["candidate mismatch", { candidateSha: "c".repeat(40) }, {}, "exactCandidateSha"],

@@ -11,5 +11,5 @@
   "last_action": "Receipt schema v2, exact-head binding and structured dump/list attestation added; 13/13 tests, syntax and workflow YAML passed; actual PostgreSQL CI, review and deployment remain blocked.",
   "next_task": 3,
   "expected_head": "aa397322ec1ed551edae4731b52fb9bffea0c730",
-  "last_recorded_head": "ac191ad40b98396f35f2e3430218b3db29debe43"
+  "last_recorded_head": "023d104bebd6c7ae6c59e0f578e0a183dacdb3f9"
 }

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T23-R2",
+  "round": 48,
+  "scheduled_task": 23,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "2dd226977407854a0151f4a394ced4dfcce41fda",
+  "code_candidate": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+  "selected_sector": "MANUFACTURING",
+  "reason": "Retail already had a synthetic proof. Manufacturing remained unproved, with no contract binding material issue, batch, quality release and finished inventory.",
+  "hypothesis": "A bounded synthetic manufacturing proof can reject over-issue, visual final quantities, duplicate lots, unaccounted rejects and inventory before quality approval without creating operational or financial side effects.",
+  "attempts": [
+    {
+      "layer": "existing sector inventory",
+      "action": "Review the existing retail proof, sector routes and prior task-23 evidence.",
+      "result": "Retail was already covered; manufacturing and agriculture remained explicitly unaccepted, and factory/farm screens alone were not value evidence."
+    },
+    {
+      "layer": "manufacturing contract",
+      "action": "Extend hrb.sector-value-proof.v1 with a tenant-bound synthetic manufacturing batch.",
+      "result": "Material lots, planned/issued quantities, BOM, operator, batch, quality release, reject disposition and finished inventory are now bound; visual quantities and premature inventory fail closed."
+    },
+    {
+      "layer": "isolated verification",
+      "action": "Run the dependency-free Node TypeScript suite and exact branch-content checks.",
+      "result": "9/9 behavioral tests passed; TypeScript syntax passed; exact remote source/test blobs match the tested files and the existing Canonical CI command invokes the suite."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/sector-value-proof.ts",
+      "scripts/verify-sector-value-proof.test.mjs"
+    ],
+    "summary": "Add a synthetic manufacturing material→batch→quality→finished-inventory value proof while preserving the prior retail pending-visual behavior."
+  },
+  "verification": {
+    "behavioral_tests": {
+      "passed": 9,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs"
+    },
+    "typescript_syntax": "PASS",
+    "exact_branch_content": "PASS",
+    "ci_wiring": "PASS_EXISTING_COMMAND",
+    "exact_head_actions": "NO_RUN_OBSERVED",
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "production_probe": "UNAVAILABLE_TO_PUBLIC_WEB_TOOL",
+    "production_changed": false,
+    "deployed": false,
+    "real_data_writes": 0,
+    "customer_data_writes": 0,
+    "accounting_postings": 0,
+    "payment_attempts": 0
+  },
+  "patch_assessment": {
+    "artifact": "ordered GitHub commit-diff payload for 2dd226977407854a0151f4a394ced4dfcce41fda..4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+    "sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9",
+    "bytes": 18222,
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "moderate",
+    "regression_likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "rationale": "The contract can affect sector acceptance evidence but has no mounted production caller in this patch. Focused tests passed locally, while exact-head CI, independent review and physical factory evidence are absent."
+  },
+  "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "This proves a synthetic contract only; no production order, material issue, quality record or inventory movement was persisted.",
+    "The patch adds no mounted production API or UI flow.",
+    "A physical factory batch, approved scale/calibration receipt, exact-head CI and independent review remain unavailable.",
+    "Agriculture irrigation, energy and maintenance value proof remains unaccepted.",
+    "Production state could not be freshly retrieved through the public web tool, so no live-state claim is made."
+  ],
+  "next_action": "Proceed to task 24 aggregation; keep task 23 at the acceptance tail for agriculture, mounted factory flow, physical evidence, exact-head CI, independent review and controlled release.",
+  "recorded_at": "2026-10-20T14:08:04.157Z"
+}

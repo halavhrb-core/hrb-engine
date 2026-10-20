@@ -4,6 +4,15 @@ export type QuantitySource =
   | "CALIBRATED_SCALE"
   | "VISUAL_ESTIMATE";
 
+export type ScaleEvidence = {
+  deviceRef: string;
+  calibrationReceiptRef: string;
+  measuredAt: string;
+  grossKg: number;
+  tareKg: number;
+  netKg: number;
+};
+
 export type RetailJourneyLine = {
   sku: string;
   unit: "piece" | "box" | "pack" | "kg" | "liter";
@@ -14,14 +23,7 @@ export type RetailJourneyLine = {
   quantitySource: QuantitySource;
   identityCode?: string;
   cameraEvidenceRef?: string;
-  scaleEvidence?: {
-    deviceRef: string;
-    calibrationReceiptRef: string;
-    measuredAt: string;
-    grossKg: number;
-    tareKg: number;
-    netKg: number;
-  };
+  scaleEvidence?: ScaleEvidence;
 };
 
 export type SyntheticRetailValueJourney = {
@@ -52,6 +54,64 @@ export type RetailValueProof = {
   customerDataWritten: false;
 };
 
+export type ManufacturingMaterialLine = {
+  sku: string;
+  lotRef: string;
+  unit: "piece" | "box" | "pack" | "kg";
+  plannedQuantity: number;
+  issuedQuantity: number;
+  quantitySource: QuantitySource;
+  identityCode?: string;
+  scaleEvidence?: ScaleEvidence;
+};
+
+export type ManufacturingOutputLine = {
+  sku: string;
+  batchRef: string;
+  unit: "piece" | "box" | "pack" | "kg";
+  plannedQuantity: number;
+  goodQuantity: number;
+  rejectedQuantity: number;
+  quantitySource: QuantitySource;
+  inventoryQuantity: number;
+  identityCode?: string;
+  scaleEvidence?: ScaleEvidence;
+  rejectDispositionRef?: string;
+};
+
+export type SyntheticManufacturingValueJourney = {
+  contractVersion: "hrb.sector-value-proof.v1";
+  sector: "MANUFACTURING";
+  synthetic: true;
+  tenantRef: string;
+  factoryRef: string;
+  productionOrderRef: string;
+  materialIssueRef: string;
+  productionBatchRef: string;
+  billOfMaterialsRef: string;
+  issuedByRef: string;
+  qualityReleaseRef: string;
+  outputInventoryMovementRef: string;
+  idempotencyKey: string;
+  qualityApproved: boolean;
+  inventoryApplied: boolean;
+  materials: ManufacturingMaterialLine[];
+  outputs: ManufacturingOutputLine[];
+};
+
+export type ManufacturingValueProof = {
+  status: "PROVED_SYNTHETIC" | "PENDING_QUALITY" | "PENDING_INVENTORY";
+  sector: "MANUFACTURING";
+  stages: readonly ["MATERIAL_ISSUE", "PRODUCTION_BATCH", "QUALITY_RELEASE", "FINISHED_INVENTORY"];
+  authoritativeMaterialLines: number;
+  authoritativeOutputLines: number;
+  rejectedOutputLines: number;
+  visualEstimateAcceptedAsFinal: false;
+  accountingPosted: false;
+  externalPayment: false;
+  customerDataWritten: false;
+};
+
 export class SectorValueProofError extends Error {
   readonly code: string;
 
@@ -71,9 +131,12 @@ function positive(value: number, code: string) {
   if (!Number.isFinite(value) || value <= 0) throw new SectorValueProofError(code);
 }
 
-function validateScale(line: RetailJourneyLine) {
-  const evidence = line.scaleEvidence;
-  if (!evidence || line.unit !== "kg") {
+function nonNegative(value: number, code: string) {
+  if (!Number.isFinite(value) || value < 0) throw new SectorValueProofError(code);
+}
+
+function validateScale(unit: string, quantity: number, evidence: ScaleEvidence | undefined) {
+  if (!evidence || unit !== "kg") {
     throw new SectorValueProofError("CALIBRATED_SCALE_EVIDENCE_REQUIRED");
   }
   requiredRef(evidence.deviceRef, "SCALE_DEVICE_REQUIRED");
@@ -86,9 +149,31 @@ function validateScale(line: RetailJourneyLine) {
     throw new SectorValueProofError("SCALE_TARE_INVALID");
   }
   const calculatedNet = evidence.grossKg - evidence.tareKg;
-  if (Math.abs(calculatedNet - evidence.netKg) > 0.001 || Math.abs(evidence.netKg - line.receivedQuantity) > 0.001) {
+  if (Math.abs(calculatedNet - evidence.netKg) > 0.001 || Math.abs(evidence.netKg - quantity) > 0.001) {
     throw new SectorValueProofError("SCALE_NET_QUANTITY_MISMATCH");
   }
+}
+
+function validateAuthoritativeQuantity(
+  source: QuantitySource,
+  unit: string,
+  quantity: number,
+  identityCode: string | undefined,
+  scaleEvidence: ScaleEvidence | undefined,
+) {
+  if (source === "VISUAL_ESTIMATE") {
+    throw new SectorValueProofError("VISUAL_ESTIMATE_NOT_FINAL_QUANTITY");
+  }
+  if (source === "CALIBRATED_SCALE") {
+    validateScale(unit, quantity, scaleEvidence);
+    return;
+  }
+  if (source === "BARCODE_COUNT") {
+    requiredRef(identityCode, "BARCODE_IDENTITY_REQUIRED");
+  } else if (source !== "COUNTED") {
+    throw new SectorValueProofError("QUANTITY_SOURCE_INVALID");
+  }
+  if (!Number.isInteger(quantity)) throw new SectorValueProofError("COUNTED_QUANTITY_MUST_BE_INTEGER");
 }
 
 export function proveSyntheticRetailJourney(
@@ -136,7 +221,7 @@ export function proveSyntheticRetailJourney(
     if (line.quantitySource === "VISUAL_ESTIMATE") {
       if (journey.inventoryApplied) throw new SectorValueProofError("VISUAL_ESTIMATE_NOT_FINAL_QUANTITY");
     } else if (line.quantitySource === "CALIBRATED_SCALE") {
-      validateScale(line);
+      validateScale(line.unit, line.receivedQuantity, line.scaleEvidence);
     } else if (line.quantitySource === "BARCODE_COUNT") {
       requiredRef(line.identityCode, "BARCODE_IDENTITY_REQUIRED");
       if (!Number.isInteger(line.receivedQuantity)) throw new SectorValueProofError("BARCODE_COUNT_MUST_BE_INTEGER");
@@ -160,6 +245,106 @@ export function proveSyntheticRetailJourney(
     cameraEvidenceLines,
     codeIdentityLines,
     visualEstimateAcceptedAsFinal: false,
+    externalPayment: false,
+    customerDataWritten: false,
+  };
+}
+
+export function proveSyntheticManufacturingJourney(
+  contextTenantRef: string,
+  journey: SyntheticManufacturingValueJourney,
+): ManufacturingValueProof {
+  if (journey.contractVersion !== "hrb.sector-value-proof.v1" || journey.sector !== "MANUFACTURING" || journey.synthetic !== true) {
+    throw new SectorValueProofError("INVALID_SYNTHETIC_CONTRACT");
+  }
+  requiredRef(contextTenantRef, "TENANT_CONTEXT_REQUIRED");
+  if (journey.tenantRef !== contextTenantRef) throw new SectorValueProofError("TENANT_SCOPE_MISMATCH");
+  for (const [value, code] of [
+    [journey.factoryRef, "FACTORY_REF_REQUIRED"],
+    [journey.productionOrderRef, "PRODUCTION_ORDER_REF_REQUIRED"],
+    [journey.materialIssueRef, "MATERIAL_ISSUE_REF_REQUIRED"],
+    [journey.productionBatchRef, "PRODUCTION_BATCH_REF_REQUIRED"],
+    [journey.billOfMaterialsRef, "BOM_REF_REQUIRED"],
+    [journey.issuedByRef, "ISSUED_BY_REF_REQUIRED"],
+    [journey.qualityReleaseRef, "QUALITY_RELEASE_REF_REQUIRED"],
+    [journey.outputInventoryMovementRef, "OUTPUT_INVENTORY_REF_REQUIRED"],
+    [journey.idempotencyKey, "IDEMPOTENCY_KEY_REQUIRED"],
+  ] as const) requiredRef(value, code);
+  if (!Array.isArray(journey.materials) || journey.materials.length < 1 || journey.materials.length > 200) {
+    throw new SectorValueProofError("MATERIAL_LINES_REQUIRED");
+  }
+  if (!Array.isArray(journey.outputs) || journey.outputs.length < 1 || journey.outputs.length > 200) {
+    throw new SectorValueProofError("OUTPUT_LINES_REQUIRED");
+  }
+
+  const materialLots = new Set<string>();
+  for (const line of journey.materials) {
+    requiredRef(line.sku, "MATERIAL_SKU_REQUIRED");
+    requiredRef(line.lotRef, "MATERIAL_LOT_REQUIRED");
+    const lotKey = `${line.sku}\u0000${line.lotRef}`;
+    if (materialLots.has(lotKey)) throw new SectorValueProofError("DUPLICATE_MATERIAL_LOT");
+    materialLots.add(lotKey);
+    positive(line.plannedQuantity, "MATERIAL_PLAN_INVALID");
+    positive(line.issuedQuantity, "MATERIAL_ISSUE_INVALID");
+    if (line.issuedQuantity > line.plannedQuantity) throw new SectorValueProofError("MATERIAL_ISSUE_EXCEEDS_PLAN");
+    validateAuthoritativeQuantity(
+      line.quantitySource,
+      line.unit,
+      line.issuedQuantity,
+      line.identityCode,
+      line.scaleEvidence,
+    );
+  }
+
+  const outputBatches = new Set<string>();
+  let rejectedOutputLines = 0;
+  for (const line of journey.outputs) {
+    requiredRef(line.sku, "OUTPUT_SKU_REQUIRED");
+    requiredRef(line.batchRef, "OUTPUT_BATCH_REQUIRED");
+    const batchKey = `${line.sku}\u0000${line.batchRef}`;
+    if (outputBatches.has(batchKey)) throw new SectorValueProofError("DUPLICATE_OUTPUT_BATCH");
+    outputBatches.add(batchKey);
+    positive(line.plannedQuantity, "OUTPUT_PLAN_INVALID");
+    positive(line.goodQuantity, "GOOD_OUTPUT_INVALID");
+    nonNegative(line.rejectedQuantity, "REJECTED_OUTPUT_INVALID");
+    if (line.goodQuantity + line.rejectedQuantity > line.plannedQuantity + 0.001) {
+      throw new SectorValueProofError("OUTPUT_EXCEEDS_PLAN");
+    }
+    if (line.rejectedQuantity > 0) {
+      requiredRef(line.rejectDispositionRef, "REJECT_DISPOSITION_REQUIRED");
+      rejectedOutputLines += 1;
+    }
+    validateAuthoritativeQuantity(
+      line.quantitySource,
+      line.unit,
+      line.goodQuantity,
+      line.identityCode,
+      line.scaleEvidence,
+    );
+    if (journey.inventoryApplied && Math.abs(line.inventoryQuantity - line.goodQuantity) > 0.001) {
+      throw new SectorValueProofError("FINISHED_INVENTORY_QUANTITY_MISMATCH");
+    }
+    if (!journey.inventoryApplied && line.inventoryQuantity !== 0) {
+      throw new SectorValueProofError("FINISHED_INVENTORY_NOT_APPLIED_MUST_BE_ZERO");
+    }
+  }
+  if (journey.inventoryApplied && !journey.qualityApproved) {
+    throw new SectorValueProofError("QUALITY_APPROVAL_REQUIRED_BEFORE_INVENTORY");
+  }
+
+  return {
+    status: !journey.qualityApproved
+      ? "PENDING_QUALITY"
+      : journey.inventoryApplied
+        ? "PROVED_SYNTHETIC"
+        : "PENDING_INVENTORY",
+    sector: "MANUFACTURING",
+    stages: ["MATERIAL_ISSUE", "PRODUCTION_BATCH", "QUALITY_RELEASE", "FINISHED_INVENTORY"],
+    authoritativeMaterialLines: journey.materials.length,
+    authoritativeOutputLines: journey.outputs.length,
+    rejectedOutputLines,
+    visualEstimateAcceptedAsFinal: false,
+    accountingPosted: false,
     externalPayment: false,
     customerDataWritten: false,
   };

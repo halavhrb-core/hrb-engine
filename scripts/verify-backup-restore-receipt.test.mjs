@@ -36,7 +36,10 @@ describe("backup/restore receipt", () => {
   it("CLI fails closed without or with mismatched expected SHA", () => {
     const root = mkdtempSync(join(tmpdir(), "hrb-backup-receipt-"));
     const receipt = join(root, "receipt.json");
-    writeFileSync(receipt, JSON.stringify(valid));
+    writeFileSync(receipt, JSON.stringify({
+      ...valid,
+      observedAt: new Date().toISOString(),
+    }));
     const script = new URL("./verify-backup-restore-receipt.mjs", import.meta.url);
     const run = expectedCandidateSha => spawnSync(process.execPath, [script, receipt], {
       encoding: "utf8",

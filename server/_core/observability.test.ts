@@ -1,10 +1,13 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
+  buildOtlpMetricsPayload,
   createServerTraceContext,
+  exportOtlpMetricsOnce,
   getObservabilitySnapshot,
   normalizeObservabilityPath,
   parseTraceparent,
   recordCompletedRequest,
+  resolveOtlpMetricsUrl,
   resetObservabilityForTests,
 } from "./observability";
 
@@ -68,4 +71,71 @@ describe("HRB observability", () => {
       averageDurationMs: 20,
     });
   });
+
+  it("permits only a loopback OTLP metrics collector", () => {
+    expect(resolveOtlpMetricsUrl(undefined)).toBeNull();
+    expect(resolveOtlpMetricsUrl("http://127.0.0.1:4318")).toBe(
+      "http://127.0.0.1:4318/v1/metrics",
+    );
+    expect(resolveOtlpMetricsUrl("http://localhost:4318/v1/metrics")).toBe(
+      "http://localhost:4318/v1/metrics",
+    );
+    expect(resolveOtlpMetricsUrl("http://[::1]:4318")).toBe(
+      "http://[::1]:4318/v1/metrics",
+    );
+    expect(() => resolveOtlpMetricsUrl("https://collector.example.com")).toThrow(
+      "OTLP_ENDPOINT_NOT_LOOPBACK",
+    );
+    expect(() => resolveOtlpMetricsUrl("http://user:pass@127.0.0.1:4318")).toThrow(
+      "OTLP_ENDPOINT_NOT_LOOPBACK",
+    );
+  });
+
+  it("builds aggregate OTLP JSON without routes or tenant data", () => {
+    recordCompletedRequest({ route: "/api/orders/:id", statusCode: 503, durationMs: 30 });
+    const payload = buildOtlpMetricsPayload(
+      getObservabilitySnapshot(),
+      "1770000000000000000",
+    );
+    const serialized = JSON.stringify(payload);
+    expect(serialized).toContain("http.server.request.count");
+    expect(serialized).toContain("1770000000000000000");
+    expect(serialized).not.toContain("/api/orders");
+    expect(serialized).not.toContain("tenant");
+  });
+
+  it("exports once with a bounded OTLP HTTP request", async () => {
+    recordCompletedRequest({ route: "/api/orders/:id", statusCode: 200, durationMs: 10 });
+    const calls: Array<{ input: string; init: RequestInit }> = [];
+    const result = await exportOtlpMetricsOnce({
+      endpoint: "http://127.0.0.1:4318",
+      timeUnixNano: "1770000000000000000",
+      fetchImpl: async (input, init) => {
+        calls.push({ input, init });
+        return { ok: true, status: 200 };
+      },
+    });
+    expect(result).toBe("EXPORTED");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].input).toBe("http://127.0.0.1:4318/v1/metrics");
+    expect(calls[0].init.method).toBe("POST");
+    expect(calls[0].init.headers).toEqual({ "content-type": "application/json" });
+  });
+
+  it("fails closed on collector rejection and invalid timeout", async () => {
+    await expect(
+      exportOtlpMetricsOnce({
+        endpoint: "http://127.0.0.1:4318",
+        fetchImpl: async () => ({ ok: false, status: 503 }),
+      }),
+    ).rejects.toThrow("OTLP_EXPORT_HTTP_503");
+    await expect(
+      exportOtlpMetricsOnce({
+        endpoint: "http://127.0.0.1:4318",
+        timeoutMs: 0,
+        fetchImpl: async () => ({ ok: true, status: 200 }),
+      }),
+    ).rejects.toThrow("OTLP_TIMEOUT_INVALID");
+  });
 });
+

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261020-T23-R2",
-  "idempotency_key": "hrb-24-task-20261020-t23-r2-manufacturing-value",
-  "generated_at": "2026-10-20T17:06:03.035Z",
+  "task_id": "HRB-24-TASK-20261021-T04-R3",
+  "idempotency_key": "hrb-24-task-20261021-t04-r3-exact-scheduler-bindings",
+  "generated_at": "2026-10-20T23:20:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 51,
-  "selected_task": 3,
-  "selected_local_hour": 22,
-  "objective": "Bind task-3 live asset acceptance to the exact expected commit and independently approved HRB705 host digest.",
-  "start_head": "cbd04d8327bea295749c8e9435aed1a805b536f8",
+  "round": 52,
+  "selected_task": 4,
+  "selected_local_hour": 2,
+  "objective": "Bind scheduler runtime acceptance to the exact expected candidate, approved HRB705 host and reviewed installed timer/service contents.",
+  "start_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
+    "pr_76_head_at_gate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -135,7 +135,7 @@
     "task_2_exact_head_runs": 0,
     "task_3_candidate": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
     "task_3_exact_head_runs": 0,
-    "task_4_candidate": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+    "task_4_candidate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
     "task_5_exact_head_runs": 0,
@@ -176,13 +176,15 @@
       "head": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
       "runs": [],
       "result": "NO_RUN_OR_STATUS_OBSERVED"
-    }
+    },
+    "task_4_exact_head_statuses": 0,
+    "task_4_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261020T1658+03",
-    "acquired_commit": "fdb64b71e9600e9a481a4d92fbb8f4d7fb3464ce",
-    "expected_head": "876449a5021279561695232a31b48ca0171dc023",
+    "owner": "codex-hourly-orchestrator-20261021T0201+03",
+    "acquired_commit": "1d5cb3d0c44a2cf9e628c86a520e56d4ca09bbcb",
+    "expected_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -231,12 +233,11 @@
       23,
       24
     ],
-    "next_task": 4,
-    "next_task_title": "المجدول المستقل",
-    "next_expected_local_hour": 7,
-    "oldest_pending_task": 4,
+    "next_task": 5,
+    "next_task_title": "Microsoft والتسجيل والاسترداد",
+    "next_expected_local_hour": 8,
+    "oldest_pending_task": 5,
     "pending_tasks": [
-      4,
       5,
       6,
       9,
@@ -256,13 +257,14 @@
       23,
       24,
       2,
-      3
+      3,
+      4
     ],
-    "pending_reason": "Task 3 commit/host receipt spoofing is closed in candidate code; live HRB705 runtime/SBOM, exact-head CI and review remain at the acceptance tail. Execution resumes at task 4.",
+    "pending_reason": "Task 4 receipt spoofing by alternate commit, host or installed systemd units is closed in candidate code; live HRB705 restart/catch-up, exact-head CI and review remain at the acceptance tail. Execution resumes at task 5.",
     "current_candidate": {
-      "task": 3,
-      "sha": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
-      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED"
+      "task": 4,
+      "sha": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+      "status": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -545,6 +547,12 @@
         "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior receipt inspection, external commit/host binding implementation, and CLI/exact-head repository verification. No authorized live HRB705 receipt, Actions run or reviewer exists.",
         "resume_condition": "Recent exact-head HRB705 runtime/SBOM receipt using the approved host digest, green Canonical CI, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 4,
+        "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: prior receipt inspection, fail-closed candidate/host/unit binding implementation, and direct/CLI/exact-content verification. No authorized live HRB705 restart receipt, Actions run/status or reviewer exists.",
+        "resume_condition": "Fresh HRB705 restart/catch-up receipt bound to the approved host and exact repository unit digests, green exact-head Canonical CI, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -583,10 +591,10 @@
       "task_number": 4,
       "local_hour": 11,
       "title": "المجدول المستقل",
-      "state": "PASS_CODE_LIVE_SCHEDULER_RESTART_RECEIPT_BLOCKED",
-      "resume_from": "2e93f3afdd248818edbc1fd4348142598cf5a462",
+      "state": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "resume_from": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
       "evidence": "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
-      "finding": "Live acceptance now requires exact-SHA installed-unit digests, enabled/active state, a proven restart and exactly one catch-up with zero overlap/state loss."
+      "finding": "Runtime scheduler receipts now require independently expected candidate, approved host and exact reviewed timer/service digests; live HRB705 restart/catch-up, CI and review remain blocked."
     },
     {
       "task_number": 5,

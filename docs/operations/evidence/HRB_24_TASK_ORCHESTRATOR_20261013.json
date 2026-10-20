@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261020-T21-R2",
-  "idempotency_key": "hrb-24-task-20261020-t21-r2-workspace-link-integrity",
-  "generated_at": "2026-10-20T12:09:49.187Z",
+  "task_id": "HRB-24-TASK-20261020-T22-R2",
+  "idempotency_key": "hrb-24-task-20261020-t22-r2-loopback-otlp",
+  "generated_at": "2026-10-20T13:06:44.158Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 46,
-  "selected_task": 21,
-  "selected_local_hour": 15,
-  "objective": "Repair and fail-closed verify every repository file link in the single HRB workspace before coordinator dispatch.",
-  "start_head": "287f47814a1b7274d9ee7384af719207cb00a039",
+  "round": 47,
+  "selected_task": 22,
+  "selected_local_hour": 16,
+  "objective": "Export privacy-safe aggregate observability metrics to a self-hosted loopback OTLP collector with fail-closed endpoint and runtime bounds.",
+  "start_head": "194b97eb378c8ae01a56e44632c5f95fba797d56",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -121,7 +121,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+    "pr_76_head_at_gate": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -160,17 +160,22 @@
     "task_20_server_mount_candidate": "922d200dff3a57eba33a1c5724992caa5c61ade0",
     "task_20_exact_head_runs": 0,
     "task_20_exact_head_statuses": 0,
-    "task_20_reviews": 0
+    "task_20_reviews": 0,
+    "task_22_exact_head_ci": {
+      "head": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+      "runs": [],
+      "result": "NO_RUN_OR_STATUS_OBSERVED"
+    }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261020T1501+03",
-    "acquired_commit": "7345a92c198d900ad169f37a7a30abd248ac8f7a",
-    "expected_head": "287f47814a1b7274d9ee7384af719207cb00a039",
+    "owner": "codex-hourly-orchestrator-20261020T1600+03",
+    "acquired_commit": "e3b27485a28d19575a4afab663d5b03101af9a3a",
+    "expected_head": "194b97eb378c8ae01a56e44632c5f95fba797d56",
     "production_writes": 0,
-    "external_agent_runs": 0,
     "customer_data_writes": 0,
-    "financial_operations": 0
+    "financial_operations": 0,
+    "outbound_messages": 0
   },
   "connector_state": {
     "contract": "hrb.connector-gateway.v1",
@@ -212,16 +217,15 @@
       23,
       24
     ],
-    "next_task": 22,
-    "next_task_title": "Observability acceptance",
-    "next_expected_local_hour": 16,
+    "next_task": 23,
+    "next_task_title": "E2E and release preparation",
+    "next_expected_local_hour": 17,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      22,
       23,
       24,
       6,
@@ -237,13 +241,14 @@
       18,
       19,
       20,
-      21
+      21,
+      22
     ],
-    "pending_reason": "Task 21 now fail-closed verifies five exact-branch workspace file links and hashes before dispatch; exact-head CI, independent review and deployment remain at the acceptance tail. Execution resumes at task 22.",
+    "pending_reason": "Task 22 now has a tested loopback-only OTLP transport and named CI gate; exact-head CI, review, HRB705 collector/retention/dashboard and deployment remain at the acceptance tail. Execution resumes at task 23.",
     "current_candidate": {
-      "task": 21,
-      "sha": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
-      "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 22,
+      "sha": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+      "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -699,9 +704,10 @@
       "task_number": 22,
       "local_hour": 5,
       "title": "المراقبة والتحديثات",
-      "state": "FOUNDATION_CI_PASS_OTLP_EXPORT_AND_LIVE_ACCEPTANCE_PENDING",
-      "resume_from": "2a829aca28be96ea54293d58761fbd0240be6a7a",
-      "evidence": "docs/operations/evidence/HRB_TASK22_OBSERVABILITY_20261014.json"
+      "state": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "resume_from": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+      "evidence": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json",
+      "finding": "Aggregate metrics now export only to a loopback OTLP collector with bounded timeout/interval and owner-visible state; live collector, retention, dashboard, CI/review and deployment remain blocked."
     },
     {
       "task_number": 23,
@@ -755,9 +761,9 @@
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 22; return task 21 after exact-head CI, independent review and controlled deployment.",
-  "current_head": "a51a8c4c9a18810c1a1c778ab802a7314523674d",
+  "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 23; return task 22 after exact-head CI, independent review, HRB705 collector evidence and controlled deployment.",
+  "current_head": "b0f4eb0b5e3114155fb4c55a064a6beb078de35d",
   "round_history": [
     {
       "round": 2,
@@ -1350,6 +1356,23 @@
       ],
       "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 22; return task 21 at the acceptance tail for CI, review and controlled deployment."
+    },
+    {
+      "round": 47,
+      "task": 22,
+      "scheduled_task": 22,
+      "started_from": "194b97eb378c8ae01a56e44632c5f95fba797d56",
+      "code_candidate": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+      "evidence_commit": "e4b949e1e74d72cacccfa9cf3fab29e4c060c07a",
+      "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json",
+      "attempts": [
+        "Confirmed current W3C/request metrics were process-local with no exporter or collector path.",
+        "Added a dependency-free loopback-only OTLP JSON exporter with privacy, timeout, interval and overlap bounds; five local tests pass including a real isolated HTTP collector.",
+        "Added a named Canonical CI gate; exact-head runs/statuses/reviews remain absent and live HRB705 collector evidence is unavailable."
+      ],
+      "dependency": "HRB705 loopback collector/retention/dashboard receipt, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail for CI, review, HRB705 collector evidence and controlled deployment."
     }
   ],
   "content_workstream": {
@@ -1526,6 +1549,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "26/26 tests and actual offline coordinator PASS; five exact-branch files hashed before six read-only dispatches.",
       "artifact": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json"
+    },
+    {
+      "test": "Task 22 loopback OTLP exporter",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "5/5 local transport/privacy/failure tests passed including an actual isolated /v1/metrics POST; no HRB705 collector receipt.",
+      "artifact": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json"
     }
   ],
   "executionRounds": [
@@ -2133,6 +2162,68 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T12:09:49.187Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T22-R2",
+      "round": 47,
+      "scheduled_task": 22,
+      "displacement_reason": null,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "194b97eb378c8ae01a56e44632c5f95fba797d56",
+      "reason": "Task 22 metrics were bounded and owner-visible but process-local; there was no OTLP exporter, collector transport proof or exact named CI gate.",
+      "hypothesis": "A dependency-free OTLP/HTTP JSON exporter restricted to loopback can hand aggregate metrics to a self-hosted collector without tenant data, route values, credentials, arbitrary egress or broad package upgrades.",
+      "attempts": [
+        {
+          "layer": "runtime inventory",
+          "action": "Inspect the mounted middleware, owner control-plane snapshot, dependency manifest and canonical workflow.",
+          "result": "Confirmed W3C correlation and in-memory request metrics exist, but no exporter or collector path is started."
+        },
+        {
+          "layer": "bounded exporter",
+          "action": "Add OTLP JSON aggregate metrics, loopback-only endpoint validation, timeout/interval bounds, non-overlapping periodic export and owner-visible exporter state.",
+          "result": "Remote hosts, URL credentials, query/fragment values, invalid timeouts and collector rejection fail closed; payload omits routes and tenant data."
+        },
+        {
+          "layer": "isolated transport verification",
+          "action": "Run five Node tests including a real ephemeral 127.0.0.1 HTTP collector, plus TypeScript syntax and workflow YAML parsing.",
+          "result": "5/5 transport/privacy/failure tests passed; one actual POST reached /v1/metrics with aggregate hrb-engine metrics. Syntax and YAML passed."
+        },
+        {
+          "layer": "repository gates",
+          "action": "Add a named Vitest gate to Canonical CI and inspect exact-head runs/status/reviews.",
+          "result": "Gate is committed; no exact-head run, status or independent review was observed."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts",
+          "server/_core/index.ts",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Start an opt-in loopback-only OTLP metrics exporter with aggregate privacy-safe payload, bounded timeout/interval, overlap suppression, owner-visible state and a named CI gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+        "patch_sha256": "49c46c4267325e4967375127e2e352f523ee9b940ead29e44a15c2157d6be17e",
+        "focused_tests": "5/5 Node tests + TypeScript syntax + YAML parse",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json",
+        "evidence_commit": "e4b949e1e74d72cacccfa9cf3fab29e4c060c07a",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "last_verified_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "last_verified_readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "HRB705 loopback collector/retention/dashboard receipt, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail for CI, review, HRB705 collector evidence and controlled deployment.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-20T13:06:44.158Z"
     }
   ],
   "task_runs": [
@@ -3222,6 +3313,60 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T12:09:49.187Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T22-R2",
+      "round": 47,
+      "scheduled_task": 22,
+      "reason": "Task 22 metrics were bounded and owner-visible but process-local; there was no OTLP exporter, collector transport proof or exact named CI gate.",
+      "hypothesis": "A dependency-free OTLP/HTTP JSON exporter restricted to loopback can hand aggregate metrics to a self-hosted collector without tenant data, route values, credentials, arbitrary egress or broad package upgrades.",
+      "attempts": [
+        {
+          "layer": "runtime inventory",
+          "action": "Inspect the mounted middleware, owner control-plane snapshot, dependency manifest and canonical workflow.",
+          "result": "Confirmed W3C correlation and in-memory request metrics exist, but no exporter or collector path is started."
+        },
+        {
+          "layer": "bounded exporter",
+          "action": "Add OTLP JSON aggregate metrics, loopback-only endpoint validation, timeout/interval bounds, non-overlapping periodic export and owner-visible exporter state.",
+          "result": "Remote hosts, URL credentials, query/fragment values, invalid timeouts and collector rejection fail closed; payload omits routes and tenant data."
+        },
+        {
+          "layer": "isolated transport verification",
+          "action": "Run five Node tests including a real ephemeral 127.0.0.1 HTTP collector, plus TypeScript syntax and workflow YAML parsing.",
+          "result": "5/5 transport/privacy/failure tests passed; one actual POST reached /v1/metrics with aggregate hrb-engine metrics. Syntax and YAML passed."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts",
+          "server/_core/index.ts",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Start an opt-in loopback-only OTLP metrics exporter with aggregate privacy-safe payload, bounded timeout/interval, overlap suppression, owner-visible state and a named CI gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
+        "patch_sha256": "49c46c4267325e4967375127e2e352f523ee9b940ead29e44a15c2157d6be17e",
+        "focused_tests": "5/5 Node tests + TypeScript syntax + YAML parse",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json",
+        "evidence_commit": "e4b949e1e74d72cacccfa9cf3fab29e4c060c07a",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "last_verified_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "last_verified_readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "HRB705 loopback collector/retention/dashboard receipt, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the acceptance tail for CI, review, HRB705 collector evidence and controlled deployment.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-20T13:06:44.158Z"
     }
   ]
 }

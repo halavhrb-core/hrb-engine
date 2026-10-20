@@ -77,3 +77,18 @@ test("fails closed when the canonical ref cannot be refreshed", () => {
   assert.match(calls[0], / fetch /);
   assert.doesNotMatch(calls[0], /rev-parse/);
 });
+
+
+test("canonical deployment applies and verifies migration 0077", () => {
+  const schemaSource = readFileSync(new URL("./assert-latest-canonical-schema.sh", import.meta.url), "utf8");
+  const previous = source.indexOf("drizzle/0076_sensor_event_inbox.sql");
+  const latest = source.indexOf("drizzle/0077_commerce_order_inbox.sql");
+  assert.ok(previous >= 0 && latest > previous, "0077 must follow 0076 in the production migration manifest");
+  assert.equal((source.match(/LATEST_SCHEMA_THROUGH=0077/g) ?? []).length, 2);
+  assert.doesNotMatch(source, /LATEST_SCHEMA_THROUGH=0075/);
+  assert.match(schemaSource, /COMMERCE_ORDER_INBOX_TABLE/);
+  assert.match(schemaSource, /COMMERCE_ORDER_INBOX_CONSTRAINTS 9/);
+  assert.match(schemaSource, /COMMERCE_ORDER_INBOX_SCOPE_TRIGGER/);
+  assert.match(schemaSource, /COMMERCE_ORDER_INBOX_REVIEW_INDEX/);
+  assert.match(schemaSource, /LATEST_SCHEMA_THROUGH=0077/);
+});

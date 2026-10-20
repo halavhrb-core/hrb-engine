@@ -3,13 +3,13 @@
   "task_id": "HRB-24-TASK-20261020-T21-R2",
   "owner": "codex-hourly-orchestrator-20261020T1501+03",
   "round": 46,
-  "acquired_at": "2026-10-20T12:04:43.912Z",
-  "heartbeat_at": "2026-10-20T12:04:43.912Z",
-  "lease_expires_at": "2026-10-20T12:19:43.912Z",
+  "acquired_at": "2026-10-20T12:09:49.187Z",
+  "heartbeat_at": "2026-10-20T12:11:58.583Z",
+  "lease_expires_at": "2026-10-20T12:11:58.583Z",
   "expected_head": "287f47814a1b7274d9ee7384af719207cb00a039",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 21 acceptance tail: repair and verify immutable local workspace component links and evidence integrity without external agents, provider contact, secrets, customer writes, financial scope or deployment.",
-  "last_action": "Acquired from released round 45 lock; inspecting the one-workspace coordinator evidence boundary.",
-  "next_task": 21,
-  "last_recorded_head": "287f47814a1b7274d9ee7384af719207cb00a039"
+  "last_action": "Task 21 dead workspace link repaired; exact-branch in-root file existence and SHA-256 receipts verified by 26 tests and an actual offline coordinator cycle. Evidence, ledger and round 46 state recorded.",
+  "next_task": 22,
+  "last_recorded_head": "ea31d7e868279b7728feb13c381189f45b1972ea"
 }

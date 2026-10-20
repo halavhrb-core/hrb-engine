@@ -28,7 +28,10 @@ import {
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
-import { hrbObservabilityMiddleware } from "./observability";
+import {
+  hrbObservabilityMiddleware,
+  startOtlpMetricsExporter,
+} from "./observability";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise((resolve) => {
@@ -48,6 +51,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function startServer() {
   const app = express();
   const server = createServer(app);
+  const stopOtlpMetricsExporter = startOtlpMetricsExporter();
 
   // Establish one W3C-compatible trace/correlation context before every API,
   // webhook and UI route without reading or buffering the request body.
@@ -125,7 +129,10 @@ async function startServer() {
   server.listen(port, () => {
     console.log(`HRB server listening on http://localhost:${port}/`);
     const stopEvidenceWorker = startEvidenceWorker();
-    server.once("close", stopEvidenceWorker);
+    server.once("close", () => {
+      stopEvidenceWorker();
+      stopOtlpMetricsExporter();
+    });
   });
 }
 
@@ -135,4 +142,5 @@ startServer().catch((error) => {
   console.error(`HRB server failed to start [${correlationId}]`);
   process.exitCode = 1;
 });
+
 

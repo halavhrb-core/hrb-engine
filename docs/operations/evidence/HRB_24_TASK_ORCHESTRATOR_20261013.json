@@ -5,11 +5,11 @@
   "generated_at": "2026-10-20T17:06:03.035Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 50,
-  "selected_task": 2,
+  "round": 51,
+  "selected_task": 3,
   "selected_local_hour": 22,
-  "objective": "Bind task-2 backup/restore acceptance to the exact expected candidate SHA and a non-empty structured PostgreSQL dump.",
-  "start_head": "b22cf81b1905bafc4df999ea74c7c71ee794ce99",
+  "objective": "Bind task-3 live asset acceptance to the exact expected commit and independently approved HRB705 host digest.",
+  "start_head": "cbd04d8327bea295749c8e9435aed1a805b536f8",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -231,12 +231,11 @@
       23,
       24
     ],
-    "next_task": 3,
-    "next_task_title": "جرد أصول الخادم",
+    "next_task": 4,
+    "next_task_title": "المجدول المستقل",
     "next_expected_local_hour": 7,
-    "oldest_pending_task": 3,
+    "oldest_pending_task": 4,
     "pending_tasks": [
-      3,
       4,
       5,
       6,
@@ -256,13 +255,14 @@
       22,
       23,
       24,
-      2
+      2,
+      3
     ],
-    "pending_reason": "Task 2 receipt integrity is closed in candidate code; exact-head PostgreSQL execution/artifact, review and release gates remain at the acceptance tail. Execution resumes at task 3.",
+    "pending_reason": "Task 3 commit/host receipt spoofing is closed in candidate code; live HRB705 runtime/SBOM, exact-head CI and review remain at the acceptance tail. Execution resumes at task 4.",
     "current_candidate": {
-      "task": 2,
-      "sha": "aa397322ec1ed551edae4731b52fb9bffea0c730",
-      "status": "PASS_CODE_EXACT_SHA_STRUCTURED_BACKUP_RESTORE_RECEIPT_ACTUAL_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 3,
+      "sha": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -539,6 +539,12 @@
         "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: existing receipt/workflow inspection, fail-closed exact-head plus structured-dump implementation, and CLI/source/YAML verification. No exact-head Actions run, PostgreSQL artifact or independent review exists.",
         "resume_condition": "Successful exact-head Canonical CI with verified pg_dump/pg_restore receipt and artifact, independent PR review and task-24 guarded release gates."
+      },
+      {
+        "task": 3,
+        "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: prior receipt inspection, external commit/host binding implementation, and CLI/exact-head repository verification. No authorized live HRB705 receipt, Actions run or reviewer exists.",
+        "resume_condition": "Recent exact-head HRB705 runtime/SBOM receipt using the approved host digest, green Canonical CI, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -568,10 +574,10 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "PASS_CODE_LIVE_HRB705_RECEIPT_BLOCKED",
-      "resume_from": "9d5ca7357aa5b68907c2b95bb3ea309d91534408",
-      "evidence": "docs/operations/evidence/HRB_TASK03_SERVER_ASSET_RECEIPT_20261017.json",
-      "finding": "Live acceptance now requires a recent hashed-host receipt with complete Docker/GPU probe states and same-SHA lock/SBOM binding; no HRB705 receipt was available."
+      "state": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "resume_from": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+      "evidence": "docs/operations/evidence/HRB_TASK03_EXACT_HOST_ASSET_RECEIPT_20261020.json",
+      "finding": "Asset receipt validation now requires exact external commit and approved host bindings; current HRB705 runtime facts, CI and review remain blocked."
     },
     {
       "task_number": 4,
@@ -791,9 +797,9 @@
     "risk_recommendation": "hold_for_evidence",
     "patch_sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9"
   },
-  "status": "PASS_CODE_EXACT_SHA_STRUCTURED_BACKUP_RESTORE_RECEIPT_ACTUAL_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 3; return task 2 after exact-head PostgreSQL CI, artifact validation and independent review.",
-  "current_head": "aa397322ec1ed551edae4731b52fb9bffea0c730",
+  "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+  "next_action": "Proceed to task 4; return task 3 after live HRB705, exact-head CI and independent review evidence.",
+  "current_head": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
   "round_history": [
     {
       "round": 2,
@@ -1454,6 +1460,23 @@
       ],
       "dependency": "Exact-head Canonical CI PostgreSQL receipt/artifact, independent review and task-24 guarded release acceptance.",
       "next_action": "Proceed to task 3; return task 2 after the blocked evidence is available."
+    },
+    {
+      "round": 51,
+      "task": 3,
+      "scheduled_task": 3,
+      "started_from": "cbd04d8327bea295749c8e9435aed1a805b536f8",
+      "code_candidate": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+      "evidence_commit": "a11c4ef76f58d42033d26365cc8398e699a395b6",
+      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK03_EXACT_HOST_ASSET_RECEIPT_20261020.json",
+      "attempts": [
+        "Proved prior candidate and host hashes were format-checked but not externally bound.",
+        "Required exact EXPECTED_CANDIDATE_SHA and EXPECTED_HOST_ID_SHA256 equality.",
+        "Passed 14/14 direct/CLI tests and syntax; exact-head CI/status/review remain absent."
+      ],
+      "dependency": "Authorized HRB705 runtime/SBOM receipt, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 after blocked evidence becomes available."
     }
   ],
   "content_workstream": {
@@ -2360,6 +2383,55 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T19:07:15.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T03-R2",
+      "round": 51,
+      "scheduled_task": 3,
+      "reason": "The asset validator accepted any syntactically valid commit and host digest rather than externally approved values.",
+      "hypothesis": "Independent expected commit and host bindings can reject stale or wrong-host receipts without exposing hostname or secrets.",
+      "attempts": [
+        {
+          "layer": "existing receipt inspection",
+          "action": "Inspect generator, validator, tests and prior evidence.",
+          "result": "Candidate and host hashes were only syntax checked."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require EXPECTED_CANDIDATE_SHA and EXPECTED_HOST_ID_SHA256 exact equality.",
+          "result": "Missing or mismatched external bindings now fail before runtime facts are accepted."
+        },
+        {
+          "layer": "CLI and exact-head verification",
+          "action": "Run syntax and 14 direct/child-process cases; inspect Actions, statuses and reviews.",
+          "result": "14/14 and syntax PASS; zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind server inventory acceptance to the exact expected commit and independently approved host digest."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+        "focused_tests": "14/14 Node tests + JavaScript syntax",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_EXACT_HOST_ASSET_RECEIPT_20261020.json",
+        "evidence_commit": "a11c4ef76f58d42033d26365cc8398e699a395b6",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_hrb705_receipt": "Not available"
+      },
+      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "dependency": "Authorized HRB705 runtime/SBOM receipt, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 after blocked evidence becomes available.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T19:58:10.000Z"
     }
   ],
   "task_runs": [
@@ -3650,6 +3722,55 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T19:07:15.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T03-R2",
+      "round": 51,
+      "scheduled_task": 3,
+      "reason": "The asset validator accepted any syntactically valid commit and host digest rather than externally approved values.",
+      "hypothesis": "Independent expected commit and host bindings can reject stale or wrong-host receipts without exposing hostname or secrets.",
+      "attempts": [
+        {
+          "layer": "existing receipt inspection",
+          "action": "Inspect generator, validator, tests and prior evidence.",
+          "result": "Candidate and host hashes were only syntax checked."
+        },
+        {
+          "layer": "fail-closed repair",
+          "action": "Require EXPECTED_CANDIDATE_SHA and EXPECTED_HOST_ID_SHA256 exact equality.",
+          "result": "Missing or mismatched external bindings now fail before runtime facts are accepted."
+        },
+        {
+          "layer": "CLI and exact-head verification",
+          "action": "Run syntax and 14 direct/child-process cases; inspect Actions, statuses and reviews.",
+          "result": "14/14 and syntax PASS; zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind server inventory acceptance to the exact expected commit and independently approved host digest."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+        "focused_tests": "14/14 Node tests + JavaScript syntax",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_EXACT_HOST_ASSET_RECEIPT_20261020.json",
+        "evidence_commit": "a11c4ef76f58d42033d26365cc8398e699a395b6",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_hrb705_receipt": "Not available"
+      },
+      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "dependency": "Authorized HRB705 runtime/SBOM receipt, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 after blocked evidence becomes available.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T19:58:10.000Z"
     }
   ]
 }

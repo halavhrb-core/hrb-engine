@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { assessBackupRestoreReceipt } from "./verify-backup-restore-receipt.mjs";
 
 const NOW = Date.parse("2026-10-20T19:10:00.000Z");
@@ -40,7 +41,7 @@ describe("backup/restore receipt", () => {
       ...valid,
       observedAt: new Date().toISOString(),
     }));
-    const script = new URL("./verify-backup-restore-receipt.mjs", import.meta.url);
+    const script = fileURLToPath(new URL("./verify-backup-restore-receipt.mjs", import.meta.url));
     const run = expectedCandidateSha => spawnSync(process.execPath, [script, receipt], {
       encoding: "utf8",
       env: {

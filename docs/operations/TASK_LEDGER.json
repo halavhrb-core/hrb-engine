@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-20T19:58:10.000Z",
+  "updated_at": "2026-10-20T23:18:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5232,6 +5232,49 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Authorized HRB705 runtime collection with approved host digest, exact-head CI, independent review and task-24 guarded release.",
       "next_action": "Proceed to task 4; return task 3 at the acceptance tail after live HRB705/CI/review evidence.",
+      "production_changed": false,
+      "deployed": false,
+      "real_data_writes": 0,
+      "financial_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T04-R3",
+      "idempotency_key": "hrb-24-task-20261021-t04-r3-exact-scheduler-bindings",
+      "objective": "Bind live scheduler acceptance to the independently expected candidate, approved HRB705 host and reviewed installed systemd unit contents.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "round": 52,
+      "scheduled_task": 4,
+      "base_sha": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
+      "candidate_sha": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+      "evidence_commit": "d8f00d4a67eb4b290906f266fbe87e1036922e93",
+      "updated_at": "2026-10-20T23:18:00.000Z",
+      "attempts": [
+        "Inspected prior scheduler evidence and proved candidate, host and installed unit digests were only syntax checked.",
+        "Required exact external candidate/host bindings plus repository-derived timer/service digests.",
+        "Passed 16/16 direct and CLI cases plus syntax and exact GitHub-content comparison; exact-head Actions/status/reviews remain zero."
+      ],
+      "completed_steps": [
+        "Valid-looking receipts from another commit or host now fail closed.",
+        "Installed timer/service content must match four independently supplied reviewed digests.",
+        "CLI refuses to validate if any external binding is absent.",
+        "Raw hostname, IP, environment and credential fields remain forbidden."
+      ],
+      "blockers": [
+        "No authorized HRB705 maintenance restart or fresh runtime receipt was available.",
+        "Exact code candidate has zero workflow runs/statuses and PR #76 has zero independent reviews.",
+        "Task-24 controlled-release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK04_EXACT_SCHEDULER_BINDINGS_20261021.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Candidate code now binds scheduler receipts to the exact reviewed source and approved host; no live HRB705 restart/catch-up is claimed.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Approved HRB705 maintenance window and command path, fresh exact-bound restart/catch-up receipt, exact-head CI, independent review and task-24 gates.",
+      "next_action": "Proceed to task 5; return task 4 at the acceptance tail after live HRB705/CI/review evidence.",
       "production_changed": false,
       "deployed": false,
       "real_data_writes": 0,

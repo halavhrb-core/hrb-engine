@@ -14,6 +14,10 @@ import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/in
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
 import { SOCIAL_ADAPTER_IDS } from "../../shared/social-adapters";
+import {
+  connectorGatewaySyntheticInputSchema,
+  evaluateSyntheticConnectorGateway,
+} from "../integrations/connectorGatewayAdmission";
 
 type IntegrationRow = {
   id: number;
@@ -78,6 +82,17 @@ function requireIntegrationManager(user: { id: number; role: string }) {
 export const integrationsRouter = router({
   serviceCenter: enterpriseProcedure("integrations", "integrations").query(({ctx}) => getFabricServices(ctx.user)),
   selectServicePath: enterpriseProcedure("integrations", "integrations").input(pathSelectionSchema).mutation(({ctx,input}) => { requireIntegrationManager(ctx.user); return selectFabricPath(ctx.user,input); }),
+  /**
+   * Evaluates a caller-supplied provider manifest without contacting or enabling
+   * the provider. Tenant identity and live admission are server-owned fields.
+   */
+  evaluateSyntheticConnector: admittedEnterpriseProcedure("integrations", "integrations")
+    .input(connectorGatewaySyntheticInputSchema)
+    .query(({ ctx, input }) => {
+      requireIntegrationManager(ctx.user);
+      resolveTenantId(ctx.user);
+      return evaluateSyntheticConnectorGateway(input);
+    }),
   /** Non-secret integration catalogue and this tenant's persisted connection state. */
   catalog: platformOwnerProcedure.query(() => ({ catalog: INTEGRATION_CATALOG })),
 

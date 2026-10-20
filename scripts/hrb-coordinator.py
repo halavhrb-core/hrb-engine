@@ -12,7 +12,7 @@ import tempfile
 import time
 import urllib.request
 
-from hrb_workspace import validate_workspace
+from hrb_workspace import validate_workspace, validate_workspace_links
 
 MODEL_URL = 'http://127.0.0.1:18121/v1/chat/completions'
 
@@ -85,6 +85,7 @@ def run(root,state,offline=False,planner=model_plan,audit_all=False):
         governance=json.loads((root/'config/source-governance.json').read_text())
         workspace=json.loads((root/'config/orchestration-workspace.json').read_text())
         workspace_receipt=validate_workspace(workspace,registry)
+        workspace_receipt['links']=validate_workspace_links(workspace,root)
         active_specialists={item['agent_id'] for item in workspace['specialists']}
         agents=[a for a in registry['agents'] if a.get('enabled') and a['id'] in active_specialists]
         ids=[a['id'] for a in agents]
@@ -141,3 +142,4 @@ def run(root,state,offline=False,planner=model_plan,audit_all=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser();parser.add_argument('--root',default='/opt/hrb-engine-current');parser.add_argument('--state',default='/var/lib/hrb-coordinator');parser.add_argument('--offline',action='store_true');parser.add_argument('--audit-all',action='store_true');args=parser.parse_args()
     run(pathlib.Path(args.root),pathlib.Path(args.state),args.offline,audit_all=args.audit_all)
+

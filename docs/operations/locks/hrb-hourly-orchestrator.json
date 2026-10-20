@@ -4,10 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261020T1658+03",
   "round": 48,
   "acquired_at": "2026-10-20T14:00:56.478Z",
-  "heartbeat_at": "2026-10-20T14:00:56.478Z",
-  "lease_expires_at": "2026-10-20T14:55:56.479Z",
+  "heartbeat_at": "2026-10-20T14:03:48.189Z",
+  "lease_expires_at": "2026-10-20T14:58:48.189Z",
   "status": "ACTIVE",
   "purpose": "Task 23 acceptance tail: extend the synthetic sector value proof to one bounded manufacturing batch journey without production, customer-data, financial or physical-device writes.",
-  "last_action": "Acquired after verifying released round-47 lock and exact PR head.",
-  "next_task": 23
+  "last_action": "Lease metadata repaired after confirming the lock-only commit is the sole head movement.",
+  "next_task": 23,
+  "expected_head": "876449a5021279561695232a31b48ca0171dc023",
+  "last_recorded_head": "876449a5021279561695232a31b48ca0171dc023"
 }

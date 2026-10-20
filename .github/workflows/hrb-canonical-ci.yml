@@ -376,6 +376,8 @@ jobs:
           path: artifacts/commerce-inbox-receipt.json
           if-no-files-found: error
           retention-days: 90
+      - name: Loopback OTLP observability gate
+        run: pnpm exec vitest run server/_core/observability.test.ts
       - name: Unit and integration tests
         run: pnpm test
       - name: PostgreSQL backup and disposable restore gate
@@ -495,3 +497,4 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
+

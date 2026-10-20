@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-20T19:07:15.000Z",
+  "updated_at": "2026-10-20T19:58:10.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5189,6 +5189,49 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Exact-head Canonical CI with uploaded restore receipt/artifact, independent review and task-24 guarded release acceptance.",
       "next_action": "Proceed to task 3; return task 2 at the acceptance tail after CI/review evidence is available.",
+      "production_changed": false,
+      "deployed": false,
+      "real_data_writes": 0,
+      "financial_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T03-R2",
+      "idempotency_key": "hrb-24-task-20261020-t03-r2-exact-host-asset-receipt",
+      "objective": "Bind live server asset acceptance to an independently expected candidate commit and approved HRB705 host digest.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+      "round": 51,
+      "scheduled_task": 3,
+      "base_sha": "cbd04d8327bea295749c8e9435aed1a805b536f8",
+      "candidate_sha": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+      "evidence_commit": "a11c4ef76f58d42033d26365cc8398e699a395b6",
+      "updated_at": "2026-10-20T19:58:10.000Z",
+      "attempts": [
+        "Inspected the prior validator and proved candidate/host hashes were syntax-checked but not compared to independent expected values.",
+        "Required exact EXPECTED_CANDIDATE_SHA and EXPECTED_HOST_ID_SHA256 bindings in the validator and CLI.",
+        "Passed 14/14 direct and child-process CLI tests plus syntax; exact-head Actions/status/reviews remain zero."
+      ],
+      "completed_steps": [
+        "Receipts from another syntactically valid commit now fail CANDIDATE_SHA_MISMATCH.",
+        "Receipts from another syntactically valid host now fail HOST_ID_MISMATCH.",
+        "CLI fails closed if either independent binding is absent.",
+        "The receipt continues to omit raw hostname, IPs, environment values and credentials."
+      ],
+      "blockers": [
+        "No authorized HRB705 command path or recent live runtime/SBOM receipt was available.",
+        "Exact code candidate has zero workflow runs/statuses and PR #76 has zero independent reviews.",
+        "Known release-identity and task-24 controlled-release gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK03_EXACT_HOST_ASSET_RECEIPT_20261020.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Candidate code now binds asset receipts to the exact expected commit and approved host digest; current HRB705 asset facts are not claimed.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Authorized HRB705 runtime collection with approved host digest, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the acceptance tail after live HRB705/CI/review evidence.",
       "production_changed": false,
       "deployed": false,
       "real_data_writes": 0,

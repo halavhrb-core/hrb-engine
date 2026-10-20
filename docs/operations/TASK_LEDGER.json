@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-20T14:08:27.164Z",
+  "updated_at": "2026-10-20T18:18:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5100,6 +5100,51 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Mounted factory workflow, authorized physical evidence, exact-head CI, independent review, agriculture proof and task-24 controlled release gates.",
       "next_action": "Proceed to task 24; return task 23 at the acceptance tail after the blocked evidence is available.",
+      "production_changed": false,
+      "deployed": false,
+      "real_data_writes": 0,
+      "financial_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T24-R2",
+      "idempotency_key": "hrb-24-task-20261020-t24-r2-release-migration-0077",
+      "objective": "Close the guarded-release code/schema split by applying and verifying commerce inbox migration 0077 before cutover.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_RELEASE_MIGRATION_0077_SCHEMA_GUARD_CI_REVIEW_DB_RESTORE_DEPLOYMENT_BLOCKED",
+      "round": 49,
+      "scheduled_task": 24,
+      "base_sha": "359818e05748d28f6595200315e9471a71e32284",
+      "candidate_sha": "149446467cc1e50fb046e99f1b2e08173c46af4d",
+      "evidence_commit": "a2539d4f0bbd459caeefc25d0fc743bd48cd1e8e",
+      "updated_at": "2026-10-20T18:18:00.000Z",
+      "attempts": [
+        "Compared the mounted commerce inbox migration to the guarded deployment manifest and schema verifier; 0077 was omitted.",
+        "Added ordered 0077 application plus exact table/constraint/trigger/index schema gates and aligned release receipts.",
+        "Ran shell syntax and the real deployment regression suite; fixed a literal-newline defect exposed in two existing canonical-ref fixtures, then passed 6/6."
+      ],
+      "completed_steps": [
+        "Guarded production and disposable migration path now applies drizzle/0077_commerce_order_inbox.sql after 0076.",
+        "Latest-schema verifier now requires the commerce inbox table, nine immutable-state constraints, scope trigger and review index.",
+        "Both precheck and final receipts report LATEST_SCHEMA_THROUGH=0077.",
+        "Regression test prevents later omission or stale release reporting.",
+        "Canonical-ref fetch-order and fetch-failure tests now execute rather than parsing literal escaped newlines."
+      ],
+      "blockers": [
+        "Exact candidate head has zero workflow runs/statuses and PR has zero independent reviews.",
+        "No disposable or HRB705 PostgreSQL migration/restore receipt exists for the exact head.",
+        "Known P0 release identity mismatch remains open; no deployment is authorized.",
+        "No fresh production endpoint claim was made in this round."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK24_RELEASE_MIGRATION_20261020.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/149446467cc1e50fb046e99f1b2e08173c46af4d",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "The release path can no longer skip commerce inbox migration 0077 or claim an older schema-through marker; deployment remains blocked by acceptance evidence.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Exact-head CI, independent review, PostgreSQL migration plus backup/restore receipt, P0 closure and controlled live acceptance.",
+      "next_action": "Resume task 2 for exact-SHA backup/restore acceptance; keep task 24 at the acceptance tail until release gates pass.",
       "production_changed": false,
       "deployed": false,
       "real_data_writes": 0,

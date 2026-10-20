@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T02-R2",
+  "round": 50,
+  "scheduled_task": 2,
+  "title": "Exact-SHA structured backup and isolated restore receipt hardening",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "code_candidate": "aa397322ec1ed551edae4731b52fb9bffea0c730",
+  "status": "PASS_CODE_EXACT_SHA_STRUCTURED_BACKUP_RESTORE_RECEIPT_ACTUAL_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "recorded_at": "2026-10-20T19:07:15.000Z",
+  "attempts": [
+    {
+      "hypothesis": "The existing receipt verifier binds backup/restore proof to the exact candidate head.",
+      "action": "Inspected the verifier, canonical workflow and prior task-2 evidence.",
+      "result": "The workflow performed pg_dump/pg_restore but schema v1 only validated candidateSha syntax; it did not compare the receipt SHA to an independently supplied expected head or attest a non-empty structured dump."
+    },
+    {
+      "hypothesis": "Fail-closed exact-head and dump-structure checks can close the receipt gap without touching production.",
+      "action": "Introduced schema v2 with EXPECTED_CANDIDATE_SHA equality, positive backup bytes, pg_restore list digest and positive entry count; wired all fields to the canonical PostgreSQL job.",
+      "result": "Verifier and workflow now reject missing/mismatched head, empty dump and missing/empty restore list."
+    },
+    {
+      "hypothesis": "The exported CLI contract works as invoked by GitHub Actions.",
+      "action": "Added direct and child-process CLI coverage, ran syntax, 13 Node tests and workflow YAML parsing.",
+      "result": "First CLI attempt exposed a fixed future timestamp; the next exposed URL-object invocation. Both were corrected with a live timestamp and fileURLToPath. Final result: 13/13 tests, syntax and YAML PASS."
+    }
+  ],
+  "changed_files": [
+    "scripts/verify-backup-restore-receipt.mjs",
+    "scripts/verify-backup-restore-receipt.test.mjs",
+    ".github/workflows/hrb-canonical-ci.yml"
+  ],
+  "verification": {
+    "node_syntax": "PASS",
+    "focused_tests": "13/13 PASS",
+    "workflow_yaml": "PASS",
+    "exact_source_markers": "PASS",
+    "actual_postgresql_run": "NOT_RUN",
+    "workflow_runs_for_code_candidate": 0,
+    "commit_statuses_for_code_candidate": 0,
+    "independent_reviews": 0
+  },
+  "acceptance_boundary": {
+    "exact_sha_binding_in_code": true,
+    "structured_dump_attestation_in_code": true,
+    "isolated_restore_contract_in_code": true,
+    "exact_sha_postgresql_receipt": false,
+    "production_deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0
+  },
+  "blockers": [
+    "No GitHub Actions workflow run or commit status exists for the exact code candidate.",
+    "No actual PostgreSQL pg_dump/pg_restore artifact has been produced and verified for the exact candidate.",
+    "PR #76 has zero independent reviews.",
+    "Task 24 guarded release, known production release-identity mismatch and controlled rollback gates remain open."
+  ],
+  "rollback": "Revert the three task-2 code commits; no database, tenant, provider or production mutation occurred.",
+  "next_action": "Proceed to task 3; return task 2 at the acceptance tail when exact-head Canonical CI, PostgreSQL restore artifact and independent review are available."
+}

@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261021-T04-R3",
+  "idempotency_key": "hrb-24-task-20261021-t04-r3-exact-scheduler-bindings",
+  "round": 52,
+  "scheduled_task": 4,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
+  "lock": {
+    "acquisition_commit": "1d5cb3d0c44a2cf9e628c86a520e56d4ca09bbcb",
+    "owner": "codex-hourly-orchestrator-20261021T0201+03"
+  },
+  "code_candidate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+  "finding": "The runtime receipt validator accepted any syntactically valid candidate SHA, host digest and installed systemd unit digests; it did not compare them with independently supplied expected values.",
+  "hypothesis": "Fail-closed external bindings for the exact candidate, approved HRB705 host digest and reviewed timer/service file digests prevent valid-looking receipts from another commit, host or installed unit set from passing.",
+  "attempts": [
+    {
+      "layer": "EXISTING_RECEIPT_INSPECTION",
+      "action": "Inspect prior task-4 evidence, runtime validator, tests and canonical CI wiring.",
+      "result": "FAIL_ACCEPTANCE_BINDING",
+      "reason": "Candidate, host and unit digests were syntax checked only."
+    },
+    {
+      "layer": "FAIL_CLOSED_EXTERNAL_BINDINGS",
+      "action": "Require EXPECTED_CANDIDATE_SHA, EXPECTED_HOST_ID_SHA256 and four expected timer/service SHA-256 values; compare every receipt value exactly.",
+      "result": "PASS_CODE",
+      "evidence": "Missing, mismatched candidate/host and altered installed-unit content now fail closed."
+    },
+    {
+      "layer": "DIRECT_AND_CLI_VERIFICATION",
+      "action": "Run JavaScript syntax checks plus 16 direct and child-process CLI cases, compare exact GitHub blobs and inspect candidate runs/statuses/reviews.",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "evidence": "16/16 tests and syntax PASS; exact uploaded content matches; CI registered; zero runs, statuses and reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-scheduler-runtime-receipt.mjs",
+      "scripts/verify-scheduler-runtime-receipt.test.mjs"
+    ],
+    "summary": "Bind live scheduler acceptance to the exact reviewed commit, approved host and exact installed timer/service contents."
+  },
+  "exact_content": {
+    "validator_blob": "b5da2ffbe640430f62910eb60b05137d3657da31",
+    "tests_blob": "b95b66e3c9becf83c7d4ced3db3ab64fef39c7a5",
+    "local_matches_github": true,
+    "canonical_ci_registered": true
+  },
+  "tests": {
+    "command": "node --check scripts/verify-scheduler-runtime-receipt.mjs && node --check scripts/verify-scheduler-runtime-receipt.test.mjs && node --test scripts/verify-scheduler-runtime-receipt.test.mjs",
+    "passed": 16,
+    "failed": 0,
+    "candidate_workflow_runs": 0,
+    "candidate_statuses": 0,
+    "pull_request_reviews": 0
+  },
+  "acceptance": {
+    "external_candidate_binding": "PASS_CODE",
+    "external_host_binding": "PASS_CODE",
+    "reviewed_unit_digest_binding": "PASS_CODE",
+    "live_hrb705_restart_receipt": "BLOCKED_NOT_AVAILABLE",
+    "exact_head_ci": "BLOCKED_ZERO_RUNS_OR_STATUSES",
+    "independent_review": "BLOCKED_ZERO_REVIEWS",
+    "production_install_or_restart": "NOT_EXECUTED",
+    "customer_writes": 0
+  },
+  "status": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
+  "dependency": "Approved HRB705 maintenance window and command path, a fresh exact-candidate scheduler restart receipt using the approved host and repository-derived unit digests, green exact-head Canonical CI, independent review and task-24 release gates.",
+  "next_action": "Proceed to task 5; return task 4 at the acceptance tail after live HRB705 restart/catch-up, CI and review evidence exist.",
+  "production_write": false,
+  "deployed": false,
+  "customer_data_writes": 0,
+  "recorded_at": "2026-10-20T23:16:00.000Z"
+}

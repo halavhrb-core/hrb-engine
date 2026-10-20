@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261020-T20",
-  "idempotency_key": "hrb-24-task-20261020-t20-synthetic-connector-admission",
-  "generated_at": "2026-10-20T08:03:00.000Z",
+  "task_id": "HRB-24-TASK-20261020-T21-R2",
+  "idempotency_key": "hrb-24-task-20261020-t21-r2-workspace-link-integrity",
+  "generated_at": "2026-10-20T12:09:49.187Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 45,
-  "selected_task": 20,
-  "selected_local_hour": 10,
-  "objective": "Mount a tenant-bound synthetic connector assessment without external provider, persistence, billing, customer-data or financial side effects.",
-  "start_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
+  "round": 46,
+  "selected_task": 21,
+  "selected_local_hour": 15,
+  "objective": "Repair and fail-closed verify every repository file link in the single HRB workspace before coordinator dispatch.",
+  "start_head": "287f47814a1b7274d9ee7384af719207cb00a039",
   "live_observation": {
-    "checked_at": "2026-10-20T08:02:00.000Z",
+    "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -112,16 +112,16 @@
       "result": "STARTUP_FAILURE_BEFORE_JOBS"
     },
     "task_21_exact_head_ci": {
-      "head": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
+      "head": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
       "runs": [],
-      "result": "NO_RUN_OBSERVED"
+      "result": "NO_RUN_OR_STATUS_OBSERVED"
     },
     "task_23_exact_head_ci": {
       "head": "1cd53605328f19f6c18727a1b493004d211cd6aa",
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "922d200dff3a57eba33a1c5724992caa5c61ade0",
+    "pr_76_head_at_gate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -164,11 +164,11 @@
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261020T1055+03",
-    "acquired_commit": "ad09d436fc8dfb7c096aab838d645fd57a16e6fc",
-    "expected_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
+    "owner": "codex-hourly-orchestrator-20261020T1501+03",
+    "acquired_commit": "7345a92c198d900ad169f37a7a30abd248ac8f7a",
+    "expected_head": "287f47814a1b7274d9ee7384af719207cb00a039",
     "production_writes": 0,
-    "provider_operations": 0,
+    "external_agent_runs": 0,
     "customer_data_writes": 0,
     "financial_operations": 0
   },
@@ -212,16 +212,15 @@
       23,
       24
     ],
-    "next_task": 21,
-    "next_task_title": "Agent organization acceptance",
-    "next_expected_local_hour": 11,
+    "next_task": 22,
+    "next_task_title": "Observability acceptance",
+    "next_expected_local_hour": 16,
     "oldest_pending_task": 2,
     "pending_tasks": [
       2,
       3,
       4,
       5,
-      21,
       22,
       23,
       24,
@@ -237,13 +236,14 @@
       17,
       18,
       19,
-      20
+      20,
+      21
     ],
-    "pending_reason": "Task 20 now has a mounted synthetic-only server assessment and canonical CI gates; authorized provider/live receipt, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 21.",
+    "pending_reason": "Task 21 now fail-closed verifies five exact-branch workspace file links and hashes before dispatch; exact-head CI, independent review and deployment remain at the acceptance tail. Execution resumes at task 22.",
     "current_candidate": {
-      "task": 20,
-      "sha": "922d200dff3a57eba33a1c5724992caa5c61ade0",
-      "status": "PASS_CODE_MOUNTED_SYNTHETIC_CONNECTOR_ASSESSMENT_LIVE_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 21,
+      "sha": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+      "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -690,10 +690,10 @@
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PASS_CODE_SINGLE_WORKSPACE_COORDINATOR_CAPABILITY_QUEUE_EVIDENCE_CONTRACT_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "1a9e8044ce5446986c7dbc3a9ca6d8f19b230455",
-      "finding": "One hrb-core workspace now links eight components in sequence; the existing single coordinator activates six justified specialists, separates deterministic/AI work, leases queue ownership and hash-chains evidence.",
-      "evidence": "docs/operations/evidence/HRB_TASK21_AGENT_ORCHESTRATION_20261017.json"
+      "state": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+      "finding": "The dead orchestrator-state link is repaired; coordinator now rejects missing, alternate-branch and traversal blob paths and emits five SHA-256 file receipts. CI/review/deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json"
     },
     {
       "task_number": 22,
@@ -755,9 +755,9 @@
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_MOUNTED_SYNTHETIC_CONNECTOR_ASSESSMENT_LIVE_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 21; return task 20 after provider/CI/review evidence. Google Maps remains deferred.",
-  "current_head": "b7962429ef5acbd7f6abe3f3cc955d139e550df0",
+  "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 22; return task 21 after exact-head CI, independent review and controlled deployment.",
+  "current_head": "a51a8c4c9a18810c1a1c778ab802a7314523674d",
   "round_history": [
     {
       "round": 2,
@@ -1333,6 +1333,23 @@
       ],
       "dependency": "Authorized named provider/live receipt, exact-head CI, independent review and task-24 release gates.",
       "next_action": "Proceed to task 21; return task 20 after provider/CI/review evidence. Google Maps remains deferred."
+    },
+    {
+      "round": 46,
+      "task": 21,
+      "scheduled_task": 21,
+      "started_from": "287f47814a1b7274d9ee7384af719207cb00a039",
+      "code_candidate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+      "evidence_commit": "2e9ffa4b5878e95a532a5a1a6b90eef7553a295f",
+      "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json",
+      "attempts": [
+        "Existing validation accepted a dead orchestrator-state blob URL because it checked only the URL prefix.",
+        "Repaired the filename and enforced exact branch, decoded in-root path, regular-file existence and SHA-256 receipts; 26/26 tests pass.",
+        "Actual offline coordinator verified five repository files and dispatched six read-only audits with the model skipped; exact-head CI and review remain absent."
+      ],
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail for CI, review and controlled deployment."
     }
   ],
   "content_workstream": {
@@ -1503,6 +1520,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "16/16 dependency-free checks and 3 syntax checks passed; local Vitest dependencies, exact-head CI, authorized provider/live receipt, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_ADMISSION_20261020.json"
+    },
+    {
+      "test": "Task 21 workspace link integrity",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "26/26 tests and actual offline coordinator PASS; five exact-branch files hashed before six read-only dispatches.",
+      "artifact": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json"
     }
   ],
   "executionRounds": [
@@ -2047,6 +2070,69 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T08:03:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T21-R2",
+      "round": 46,
+      "scheduled_task": 21,
+      "displacement_reason": null,
+      "base_sha": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+      "pr_head_before": "287f47814a1b7274d9ee7384af719207cb00a039",
+      "reason": "The one-workspace contract linked orchestrator-state to a non-existent filename and accepted GitHub blob links without proving that they resolve inside the exact branch checkout.",
+      "hypothesis": "Fail-closed local link verification can bind every workspace blob component to an existing in-root file and emit SHA-256 receipts before any coordinator dispatch.",
+      "attempts": [
+        {
+          "layer": "direct workspace validation",
+          "action": "Run the existing contract against the configured component inventory.",
+          "result": "The missing orchestrator-state blob link passed because validation checked only the URL prefix."
+        },
+        {
+          "layer": "repository-bound integrity",
+          "action": "Repair the state filename and add exact repository/branch, decoded path containment, regular-file existence and SHA-256 verification.",
+          "result": "Five linked blob components now validate locally; missing files, alternate branches and encoded traversal fail closed."
+        },
+        {
+          "layer": "coordinator execution",
+          "action": "Run 26 unit tests and an actual offline audit-all coordinator cycle with the exact fetched repository files.",
+          "result": "26/26 tests passed; coordinator exited 0, verified five file hashes, dispatched six read-only audits, skipped the model and performed no business action."
+        },
+        {
+          "layer": "exact-head gates",
+          "action": "Inspect candidate Actions, commit statuses and pull-request reviews.",
+          "result": "No runs, statuses or independent reviews were observed; deployment remains blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "config/orchestration-workspace.json",
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py",
+          "scripts/hrb-coordinator.py",
+          "scripts/test-hrb-coordinator.py"
+        ],
+        "summary": "Repair the dead state link and make the coordinator fail closed unless every exact-branch blob link exists inside the checkout, returning per-file SHA-256 receipts."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+        "patch_sha256": "7399353915f8c81d766fa0fec738f8b6f0e011fdd03b100163b2c72628016299",
+        "focused_tests": "26/26 Python tests; actual offline coordinator exit 0, 5 verified links, 6 read-only dispatches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json",
+        "evidence_commit": "2e9ffa4b5878e95a532a5a1a6b90eef7553a295f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail for CI, review and controlled deployment.",
+      "production_write": false,
+      "deployed": false,
+      "external_agent_runs": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T12:09:49.187Z"
     }
   ],
   "task_runs": [
@@ -3081,6 +3167,61 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T08:03:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T21-R2",
+      "round": 46,
+      "scheduled_task": 21,
+      "reason": "The one-workspace contract linked orchestrator-state to a non-existent filename and accepted GitHub blob links without proving that they resolve inside the exact branch checkout.",
+      "hypothesis": "Fail-closed local link verification can bind every workspace blob component to an existing in-root file and emit SHA-256 receipts before any coordinator dispatch.",
+      "attempts": [
+        {
+          "layer": "direct workspace validation",
+          "action": "Run the existing contract against the configured component inventory.",
+          "result": "The missing orchestrator-state blob link passed because validation checked only the URL prefix."
+        },
+        {
+          "layer": "repository-bound integrity",
+          "action": "Repair the state filename and add exact repository/branch, decoded path containment, regular-file existence and SHA-256 verification.",
+          "result": "Five linked blob components now validate locally; missing files, alternate branches and encoded traversal fail closed."
+        },
+        {
+          "layer": "coordinator execution",
+          "action": "Run 26 unit tests and an actual offline audit-all coordinator cycle with the exact fetched repository files.",
+          "result": "26/26 tests passed; coordinator exited 0, verified five file hashes, dispatched six read-only audits, skipped the model and performed no business action."
+        }
+      ],
+      "change": {
+        "files": [
+          "config/orchestration-workspace.json",
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py",
+          "scripts/hrb-coordinator.py",
+          "scripts/test-hrb-coordinator.py"
+        ],
+        "summary": "Repair the dead state link and make the coordinator fail closed unless every exact-branch blob link exists inside the checkout, returning per-file SHA-256 receipts."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
+        "patch_sha256": "7399353915f8c81d766fa0fec738f8b6f0e011fdd03b100163b2c72628016299",
+        "focused_tests": "26/26 Python tests; actual offline coordinator exit 0, 5 verified links, 6 read-only dispatches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json",
+        "evidence_commit": "2e9ffa4b5878e95a532a5a1a6b90eef7553a295f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+        "readiness": "ready=false; release_identity=degraded"
+      },
+      "status": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the acceptance tail for CI, review and controlled deployment.",
+      "production_write": false,
+      "deployed": false,
+      "external_agent_runs": 0,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T12:09:49.187Z"
     }
   ]
 }

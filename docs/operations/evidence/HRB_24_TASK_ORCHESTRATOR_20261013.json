@@ -5,9 +5,9 @@
   "generated_at": "2026-10-20T17:06:03.035Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 48,
-  "selected_task": 23,
-  "selected_local_hour": 20,
+  "round": 49,
+  "selected_task": 24,
+  "selected_local_hour": 21,
   "objective": "Extend the existing synthetic retail value proof with a tenant-bound manufacturing material-to-quality-to-finished-inventory contract, without live operations or financial effects.",
   "start_head": "876449a5021279561695232a31b48ca0171dc023",
   "live_observation": {
@@ -231,8 +231,8 @@
       23,
       24
     ],
-    "next_task": 24,
-    "next_task_title": "التجميع والنشر والتدخلات",
+    "next_task": 2,
+    "next_task_title": "النسخ الاحتياطي والاستعادة",
     "next_expected_local_hour": 7,
     "oldest_pending_task": 2,
     "pending_tasks": [
@@ -240,7 +240,6 @@
       3,
       4,
       5,
-      24,
       6,
       9,
       10,
@@ -256,13 +255,14 @@
       20,
       21,
       22,
-      23
+      23,
+      24
     ],
-    "pending_reason": "Task 23 now has retail and manufacturing synthetic proof contracts; mounted factory, agriculture, physical evidence, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 24.",
+    "pending_reason": "Task 24 release-path schema drift is closed in candidate code; exact-head CI, review, PostgreSQL recovery proof, P0 closure and controlled deployment remain at the acceptance tail. Execution resumes at task 2.",
     "current_candidate": {
-      "task": 23,
-      "sha": "4dc3e91b6a99a89bb45ac3e633fa90bef6b51e67",
-      "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 24,
+      "sha": "149446467cc1e50fb046e99f1b2e08173c46af4d",
+      "status": "PASS_CODE_RELEASE_MIGRATION_0077_SCHEMA_GUARD_CI_REVIEW_DB_RESTORE_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -527,6 +527,12 @@
         "status": "BLOCKED_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior-sector inventory, bounded manufacturing contract, and isolated behavior/exact-content verification. No mounted factory consumer, agriculture proof, physical factory evidence, exact-head Actions run or independent review is available.",
         "resume_condition": "Mount and test one tenant-isolated factory journey, add bounded agriculture proof, capture authorized physical batch/scale evidence, obtain exact-head green CI and independent review, then pass task-24 controlled release gates."
+      },
+      {
+        "task": 24,
+        "status": "BLOCKED_CI_REVIEW_POSTGRESQL_RECOVERY_P0_AND_DEPLOYMENT",
+        "reason": "The migration manifest/schema drift and broken canonical-ref fixtures are fixed and locally verified, but exact-head Actions/status/review and database recovery/live acceptance evidence are absent.",
+        "resume_condition": "Successful exact-head Canonical CI, independent review, disposable and HRB705 migration/backup/restore receipts, known P0=0, then controlled deployment and public SHA/readiness acceptance."
       }
     ],
     "counts": {
@@ -779,9 +785,9 @@
     "risk_recommendation": "hold_for_evidence",
     "patch_sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9"
   },
-  "status": "PASS_CODE_RETAIL_AND_MANUFACTURING_SYNTHETIC_VALUE_PROOF_AGRICULTURE_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 24; return task 23 after a mounted factory journey, authorized physical evidence, agriculture proof, exact-head CI, independent review and controlled release.",
-  "current_head": "69f939159f49a260e8b22f048683bb607de89fcb",
+  "status": "PASS_CODE_RELEASE_MIGRATION_0077_SCHEMA_GUARD_CI_REVIEW_DB_RESTORE_DEPLOYMENT_BLOCKED",
+  "next_action": "Resume task 2 for exact-SHA backup/restore acceptance; return task 24 after all release gates pass.",
+  "current_head": "00d4c2e8665ae3d944c99210d224d5e72c54f3ee",
   "round_history": [
     {
       "round": 2,
@@ -1408,6 +1414,23 @@
       ],
       "dependency": "Mounted factory flow, authorized physical batch/scale evidence, agriculture proof, exact-head CI, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 24; return task 23 after a mounted factory journey, authorized physical evidence, agriculture proof, exact-head CI, independent review and controlled release."
+    },
+    {
+      "round": 49,
+      "task": 24,
+      "scheduled_task": 24,
+      "started_from": "359818e05748d28f6595200315e9471a71e32284",
+      "code_candidate": "149446467cc1e50fb046e99f1b2e08173c46af4d",
+      "evidence_commit": "a2539d4f0bbd459caeefc25d0fc743bd48cd1e8e",
+      "status": "PASS_CODE_RELEASE_MIGRATION_0077_SCHEMA_GUARD_CI_REVIEW_DB_RESTORE_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK24_RELEASE_MIGRATION_20261020.json",
+      "attempts": [
+        "Found 0077 omitted from guarded deployment/schema verification.",
+        "Added ordered 0077 application and exact schema gates.",
+        "Fixed two latent newline fixture defects and passed 6/6 deployment regression tests plus shell syntax."
+      ],
+      "dependency": "Exact-head CI, independent review, disposable/HRB705 PostgreSQL migration and backup/restore receipt, known-P0 closure and controlled live acceptance.",
+      "next_action": "Resume task 2 for exact-SHA backup/restore acceptance; return task 24 after all release gates pass."
     }
   ],
   "content_workstream": {
@@ -3457,6 +3480,55 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T17:06:03.035Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T24-R2",
+      "round": 49,
+      "scheduled_task": 24,
+      "reason": "The guarded production deployment and latest-schema verification omitted migration 0077 although the mounted commerce inbox requires its table.",
+      "hypothesis": "Ordered 0077 application plus fail-closed schema assertions can eliminate the code/schema split without deploying or writing production data.",
+      "attempts": [
+        {
+          "layer": "release-path inventory",
+          "action": "Compare changed migrations, the guarded deploy manifest and latest-schema verifier.",
+          "result": "0077 existed and the mounted router depended on it, but the deploy manifest stopped at 0076 and receipts reported 0075/0076."
+        },
+        {
+          "layer": "release-path repair",
+          "action": "Add 0077 to the ordered manifest, assert table/constraints/trigger/index, and align schema-through receipts.",
+          "result": "Candidate now applies and verifies the commerce inbox before cutover."
+        },
+        {
+          "layer": "isolated regression verification",
+          "action": "Run shell syntax and deployment rollback/ref-refresh tests.",
+          "result": "The new gate passed; two old fixtures exposed literal newline defects, which were corrected before a 6/6 rerun."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/assert-latest-canonical-schema.sh",
+          "scripts/deploy-rollback.test.mjs"
+        ],
+        "summary": "Apply and verify migration 0077 in the guarded release path and repair canonical-ref fixtures so the fail-closed tests actually execute."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "149446467cc1e50fb046e99f1b2e08173c46af4d",
+        "focused_tests": "6/6 Node tests + 2 shell syntax checks",
+        "evidence_file": "docs/operations/evidence/HRB_TASK24_RELEASE_MIGRATION_20261020.json",
+        "evidence_commit": "a2539d4f0bbd459caeefc25d0fc743bd48cd1e8e",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0
+      },
+      "status": "PASS_CODE_RELEASE_MIGRATION_0077_SCHEMA_GUARD_CI_REVIEW_DB_RESTORE_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review, disposable/HRB705 PostgreSQL migration and backup/restore receipt, known-P0 closure and controlled live acceptance.",
+      "next_action": "Resume task 2 for exact-SHA backup/restore acceptance; return task 24 after all release gates pass.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-20T18:18:00.000Z"
     }
   ]
 }

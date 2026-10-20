@@ -49,6 +49,7 @@ jobs:
           node --test scripts/verify-site-recording-archive-receipt.test.mjs
           node --test scripts/verify-sensor-inbox-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
+          node --test scripts/verify-commerce-inbox-receipt.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
           python3 -m unittest scripts/test-hrb-coordinator.py
           python3 -m unittest scripts/test-hrb-workspace.py
@@ -354,6 +355,23 @@ jobs:
         with:
           name: social-lifecycle-receipt-${{ github.run_number }}
           path: artifacts/social-lifecycle-receipt.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Disposable PostgreSQL commerce order inbox gate
+        run: |
+          set -euo pipefail
+          node --test scripts/verify-commerce-inbox-receipt.test.mjs
+          HRB_COMMERCE_INBOX_POSTGRES_TEST=1 \
+          HRB_COMMERCE_INBOX_RECEIPT="$GITHUB_WORKSPACE/artifacts/commerce-inbox-receipt.json" \
+            pnpm exec vitest run server/commerce-order-inbox.postgres.integration.test.ts
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-commerce-inbox-receipt.mjs artifacts/commerce-inbox-receipt.json
+      - name: Upload exact-SHA commerce order inbox receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: commerce-inbox-receipt-${{ github.run_number }}
+          path: artifacts/commerce-inbox-receipt.json
           if-no-files-found: error
           retention-days: 90
       - name: Unit and integration tests

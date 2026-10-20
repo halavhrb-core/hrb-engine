@@ -426,12 +426,22 @@ jobs:
 
           mkdir -p artifacts
           backup_sha256=$(sha256sum "$backup_file" | awk '{print $1}')
+          backup_bytes=$(stat -c%s "$backup_file")
+          restore_list_file=/tmp/hrb-ci-backup.list
+          pg_restore --list "$backup_file" > "$restore_list_file"
+          restore_list_sha256=$(sha256sum "$restore_list_file" | awk '{print $1}')
+          restore_list_entry_count=$(awk '/^[0-9]+;/{count++} END{print count+0}' "$restore_list_file")
+          test "$backup_bytes" -gt 0
+          test "$restore_list_entry_count" -gt 0
           observed_at=$(date -u +%Y-%m-%dT%H:%M:%S.000Z)
           cat > artifacts/backup-restore-receipt.json <<JSON
           {
-            "schemaVersion": 1,
+            "schemaVersion": 2,
             "candidateSha": "$GITHUB_SHA",
             "backupSha256": "$backup_sha256",
+            "backupBytes": $backup_bytes,
+            "restoreListSha256": "$restore_list_sha256",
+            "restoreListEntryCount": $restore_list_entry_count,
             "restoredFromBackupSha256": "$backup_sha256",
             "sourceDatabase": "hrb_test",
             "restoreDatabase": "$restore_database",
@@ -444,7 +454,8 @@ jobs:
             "observedAt": "$observed_at"
           }
           JSON
-          node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
+          EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
 
           echo "BACKUP=PASS"
           echo "RESTORE=PASS"

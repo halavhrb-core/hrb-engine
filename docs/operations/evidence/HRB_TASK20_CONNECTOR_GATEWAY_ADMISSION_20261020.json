@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261020-T20",
+  "round": 45,
+  "generated_at": "2026-10-20T08:03:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
+  "lock_commit": "ad09d436fc8dfb7c096aab838d645fd57a16e6fc",
+  "code_candidate": "922d200dff3a57eba33a1c5724992caa5c61ade0",
+  "immutable_patch": {
+    "base": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
+    "head": "922d200dff3a57eba33a1c5724992caa5c61ade0",
+    "commits": 6,
+    "files": 6,
+    "sha256": "e0ea37c843796cacb8f28cb3d143e016e1be382828350d197c075f3a44e21079"
+  },
+  "objective": "Mount a server-reachable, admitted-enterprise synthetic connector assessment that keeps tenant identity and live admission server-owned, with no provider, persistence, billing, customer-data or financial side effects.",
+  "findings": [
+    "The existing hrb.connector-gateway.v1 contract and tests were not imported by any server router, and its dependency-free verifier was not part of canonical CI.",
+    "The new route is mounted inside the existing integrations router; it requires admitted enterprise access and integration-manager authority, resolves tenant context without returning the tenant identifier, and accepts no caller-controlled tenant, contract-version or admission fields.",
+    "The server always constructs SERVER_CONTEXT_ONLY and SYNTHETIC_ONLY; the response explicitly states providerContacted=false, persisted=false and liveAdmissionAuthorized=false.",
+    "Google Maps remains deferred and no external connector, secret, billing action, customer record, accounting path, database write or production deployment was invoked."
+  ],
+  "attempts": [
+    {
+      "layer": "repository and runtime-path inventory",
+      "hypothesis": "The connector contract may already be mounted and only lack evidence.",
+      "action": "Inspected the shared contract, tests, integration router and canonical workflow on exact branch head d867a6e3.",
+      "result": "No server import or route referenced the contract, and neither connector verifier ran in canonical CI."
+    },
+    {
+      "layer": "server-side synthetic mount",
+      "hypothesis": "A strict server-owned admission projection can make the contract reachable without creating a live-provider capability.",
+      "action": "Added connectorGatewayAdmission, an admitted-enterprise read-only query, direct Vitest coverage and both dependency-free CI gates.",
+      "result": "Branch-only code at 922d200d; tenant/live authority fields are excluded, provider and persistence side effects are structurally absent."
+    },
+    {
+      "layer": "independent execution paths",
+      "hypothesis": "Local dependency-free and syntax checks can falsify wiring errors even if full project dependencies are unavailable.",
+      "action": "Ran both connector verifiers and Node 24 strip-types syntax checks; then attempted offline frozen pnpm installation and probed runtime dependencies.",
+      "result": "16/16 verifier tests and all three syntax checks passed. Frozen offline install failed because @antfu/install-pkg metadata was absent; the fallback runtime contains neither Zod nor Vitest, so the committed behavioral Vitest suite awaits exact-head CI."
+    }
+  ],
+  "tests": {
+    "dependency_free": {
+      "passed": 16,
+      "failed": 0,
+      "command": "node --test scripts/verify-connector-gateway-contract.test.mjs scripts/verify-connector-gateway-mount.test.mjs"
+    },
+    "syntax": {
+      "passed": 3,
+      "failed": 0,
+      "command": "node --experimental-strip-types --check on admission source, admission test and integrations router"
+    },
+    "behavioral_vitest": {
+      "cases_added": 4,
+      "status": "BLOCKED_LOCAL_DEPENDENCY_MIRROR_EXACT_HEAD_CI_PENDING"
+    },
+    "offline_install": {
+      "status": "FAILED_NO_OFFLINE_META",
+      "detail": "@antfu/install-pkg metadata missing from local pnpm mirror; no network install attempted"
+    },
+    "exact_head_ci": {
+      "sha": "922d200dff3a57eba33a1c5724992caa5c61ade0",
+      "workflow_runs": 0,
+      "status_contexts": 0
+    },
+    "independent_reviews": 0
+  },
+  "security_risk_assessment": {
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "moderate",
+    "regression_likelihood": "low",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "boundaries": [
+      {
+        "invariant": "Caller cannot supply tenant identity or live admission.",
+        "counterexample": "A tenantId or admission field is sent with an otherwise valid manifest.",
+        "control": "Strict schema excludes those fields and the server constructs SERVER_CONTEXT_ONLY plus SYNTHETIC_ONLY.",
+        "result": "SUPPORTED_BY_SOURCE_AND_STATIC_GATE_VITEST_PENDING"
+      },
+      {
+        "invariant": "Assessment cannot contact or persist a provider.",
+        "counterexample": "Evaluation performs fetch, HTTP, SQL or database access.",
+        "control": "The isolated evaluator imports only Zod and the pure shared contract; verifier rejects network/database sinks and the response declares all side effects false.",
+        "result": "SUPPORTED_BY_SOURCE_AND_STATIC_GATE"
+      }
+    ],
+    "hold_reasons": [
+      "Exact-head GitHub Actions did not start.",
+      "The committed Zod/Vitest behavioral suite could not run locally because the locked offline dependency mirror is incomplete.",
+      "No independent PR review exists."
+    ]
+  },
+  "live_observation": {
+    "observed_at": "2026-10-20T08:02:00.000Z",
+    "version_url": "https://hrb.it.com/api/version",
+    "readiness_url": "https://hrb.it.com/ready",
+    "health_url": "https://hrb.it.com/api/health",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "health_ok": true,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "microsoft_identity": "ok",
+    "maps_server": "closed"
+  },
+  "result": {
+    "status": "PASS_CODE_MOUNTED_SYNTHETIC_CONNECTOR_ASSESSMENT_LIVE_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "files": [
+      "server/integrations/connectorGatewayAdmission.ts",
+      "server/integrations/connectorGatewayAdmission.test.ts",
+      "server/routers/integrations.ts",
+      "scripts/verify-connector-gateway-mount.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "provider_operations": 0,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "accounting_operations": 0,
+    "billing_operations": 0,
+    "google_maps": "DEFERRED",
+    "deployed": false
+  },
+  "blockers": [
+    "No authorized named official SPACE/FLEET/EXPERT/SERVICE provider account, credentials or signed live receipt exists; live-provider adapter mounting remains forbidden.",
+    "Exact-head GitHub Actions and independent review are absent.",
+    "Production remains on bd02a9cd with ready=false and release_identity=degraded."
+  ],
+  "next_action": "Move task 20 to the acceptance tail and resume task 21. Return only after an authorized named provider, exact-head green CI, independent review, and task-24 controlled-release gates exist; Google Maps remains deferred."
+}

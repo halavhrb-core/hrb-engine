@@ -71,6 +71,7 @@ class Tests(unittest.TestCase):
             first=m.run(root,root/'state',True,deny);second=m.run(root,root/'state',True,deny)
             self.assertEqual(first['dispatched_this_run'],2);self.assertEqual(second['dispatched_this_run'],0)
             self.assertEqual(first['specialist_count'],2)
+            self.assertEqual(first['workspace']['links']['verified_file_count'],0)
 
     def test_missed_due_runs_once_after_restart(self):
         with tempfile.TemporaryDirectory() as d:
@@ -118,3 +119,4 @@ class Tests(unittest.TestCase):
             self.assertEqual(result['proposals'],{})
 
 if __name__=='__main__':unittest.main()
+

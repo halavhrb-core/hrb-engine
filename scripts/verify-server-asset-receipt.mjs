@@ -38,15 +38,25 @@ function finiteNonNegative(value) {
 export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   const nowMs = options.nowMs ?? Date.now();
   const maxAgeMs = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
+  const expectedCandidateSha = typeof options.expectedCandidateSha === "string"
+    ? options.expectedCandidateSha.toLowerCase()
+    : null;
+  const expectedHostIdSha256 = typeof options.expectedHostIdSha256 === "string"
+    ? options.expectedHostIdSha256.toLowerCase()
+    : null;
 
+  requireCondition(SHA40.test(expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
+  requireCondition(SHA256.test(expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_INVALID");
   requireCondition(inventory?.schemaVersion === 1, "SCHEMA_VERSION_UNSUPPORTED");
   requireCondition(inventory?.generator === "scripts/collect-asset-inventory.mjs", "GENERATOR_UNTRUSTED");
   requireCondition(SHA40.test(inventory?.sourceSha ?? ""), "CANDIDATE_SHA_INVALID");
+  requireCondition(inventory.sourceSha.toLowerCase() === expectedCandidateSha, "CANDIDATE_SHA_MISMATCH");
   const generatedAt = requireRecent(inventory.generatedAt, nowMs, maxAgeMs, "GENERATED_AT");
 
   const runtime = inventory?.runtime;
   requireCondition(runtime?.source === "AUTHORIZED_HOST_RUNTIME_PROBE", "RUNTIME_SOURCE_UNVERIFIED");
   requireCondition(SHA256.test(runtime?.hostIdSha256 ?? ""), "HOST_ID_INVALID");
+  requireCondition(runtime.hostIdSha256.toLowerCase() === expectedHostIdSha256, "HOST_ID_MISMATCH");
   const observedAt = requireRecent(runtime.observedAt, nowMs, maxAgeMs, "OBSERVED_AT");
   requireCondition(Math.abs(generatedAt - observedAt) <= 5 * 60 * 1000, "GENERATION_OBSERVATION_DRIFT");
 
@@ -123,13 +133,17 @@ if (isMain) {
   const inventoryPath = process.argv[2];
   const sbomPath = process.argv[3];
   if (!inventoryPath || !sbomPath) {
-    process.stderr.write("Usage: verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
     process.exitCode = 2;
   } else {
     try {
       const inventory = JSON.parse(readFileSync(inventoryPath, "utf8"));
       const sbom = JSON.parse(readFileSync(sbomPath, "utf8"));
-      process.stdout.write(`${JSON.stringify(validateServerAssetReceipt(inventory, sbom))}\n`);
+      const result = validateServerAssetReceipt(inventory, sbom, {
+        expectedCandidateSha: process.env.EXPECTED_CANDIDATE_SHA,
+        expectedHostIdSha256: process.env.EXPECTED_HOST_ID_SHA256,
+      });
+      process.stdout.write(`${JSON.stringify(result)}\n`);
     } catch (error) {
       process.stderr.write(`${error.code ?? "RECEIPT_INVALID"}: ${error.message}\n`);
       process.exitCode = 1;

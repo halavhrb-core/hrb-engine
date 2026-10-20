@@ -30,6 +30,38 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(result["component_count"], 8)
         self.assertEqual([x["sequence"] for x in self.workspace["components"]], list(range(1, 9)))
 
+    def test_linked_repository_files_exist_and_are_hashed(self):
+        result = m.validate_workspace_links(self.workspace, self.root)
+        self.assertEqual(result["branch"], "work/hrb-24-e2e-20261014")
+        self.assertEqual(result["verified_file_count"], 5)
+        paths = {item["component_id"]: item["path"] for item in result["verified_files"]}
+        self.assertEqual(
+            paths["orchestrator-state"],
+            "docs/operations/evidence/HRB_24_TASK_ORCHESTRATOR_20261013.json",
+        )
+        self.assertTrue(all(len(item["sha256"]) == 64 for item in result["verified_files"]))
+
+    def test_missing_linked_file_is_rejected(self):
+        value = json.loads(json.dumps(self.workspace))
+        value["components"][2]["link"] += ".missing"
+        with self.assertRaisesRegex(ValueError, "COMPONENT_LINK_MISSING"):
+            m.validate_workspace_links(value, self.root)
+
+    def test_blob_branch_and_path_escape_are_rejected(self):
+        value = json.loads(json.dumps(self.workspace))
+        value["components"][2]["link"] = value["components"][2]["link"].replace(
+            "work/hrb-24-e2e-20261014", "main"
+        )
+        with self.assertRaisesRegex(ValueError, "COMPONENT_BLOB_REF_DENIED"):
+            m.validate_workspace_links(value, self.root)
+        value = json.loads(json.dumps(self.workspace))
+        value["components"][2]["link"] = (
+            "https://github.com/halavhrb-core/hrb-engine/blob/"
+            "work/hrb-24-e2e-20261014/%2e%2e/private"
+        )
+        with self.assertRaisesRegex(ValueError, "COMPONENT_PATH_DENIED"):
+            m.validate_workspace_links(value, self.root)
+
     def test_duplicate_component_is_rejected(self):
         value = json.loads(json.dumps(self.workspace)); value["components"][1]["id"] = "repository"
         with self.assertRaisesRegex(ValueError, "DUPLICATE_COMPONENT"):
@@ -92,3 +124,4 @@ class WorkspaceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

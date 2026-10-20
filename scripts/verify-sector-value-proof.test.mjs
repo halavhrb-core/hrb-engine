@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { proveSyntheticRetailJourney } from "../shared/sector-value-proof.ts";
+import {
+  proveSyntheticManufacturingJourney,
+  proveSyntheticRetailJourney,
+} from "../shared/sector-value-proof.ts";
 
-function fixture() {
+function retailFixture() {
   return {
     contractVersion: "hrb.sector-value-proof.v1", sector: "RETAIL", synthetic: true,
     tenantRef: "tenant-synthetic", orderRef: "order-synthetic", purchaseRequestRef: "purchase-synthetic",
@@ -15,8 +18,27 @@ function fixture() {
   };
 }
 
+function manufacturingFixture() {
+  return {
+    contractVersion: "hrb.sector-value-proof.v1", sector: "MANUFACTURING", synthetic: true,
+    tenantRef: "tenant-synthetic", factoryRef: "factory-synthetic",
+    productionOrderRef: "production-order-1", materialIssueRef: "material-issue-1",
+    productionBatchRef: "production-batch-1", billOfMaterialsRef: "bom-1",
+    issuedByRef: "operator-1", qualityReleaseRef: "quality-release-1",
+    outputInventoryMovementRef: "finished-inventory-1", idempotencyKey: "manufacturing-proof-1",
+    qualityApproved: true, inventoryApplied: true,
+    materials: [{ sku: "RAW-1", lotRef: "raw-lot-1", unit: "piece",
+      plannedQuantity: 100, issuedQuantity: 90, quantitySource: "BARCODE_COUNT",
+      identityCode: "RAW-628000000001" }],
+    outputs: [{ sku: "FINISHED-1", batchRef: "finished-batch-1", unit: "piece",
+      plannedQuantity: 90, goodQuantity: 86, rejectedQuantity: 4,
+      quantitySource: "COUNTED", inventoryQuantity: 86,
+      rejectDispositionRef: "quality-hold-1" }],
+  };
+}
+
 test("proves a bounded synthetic store journey", () => {
-  assert.deepEqual(proveSyntheticRetailJourney("tenant-synthetic", fixture()), {
+  assert.deepEqual(proveSyntheticRetailJourney("tenant-synthetic", retailFixture()), {
     status: "PROVED_SYNTHETIC", sector: "RETAIL",
     stages: ["ORDER", "PURCHASE", "RECEIPT", "INVENTORY"],
     authoritativeQuantityLines: 1, cameraEvidenceLines: 1, codeIdentityLines: 1,
@@ -25,22 +47,79 @@ test("proves a bounded synthetic store journey", () => {
 });
 
 test("accepts calibrated net weight and rejects visual final quantity", () => {
-  const weight = fixture(); weight.lines = [{ sku: "SKU-KG", unit: "kg", orderedQuantity: 20,
+  const weight = retailFixture(); weight.lines = [{ sku: "SKU-KG", unit: "kg", orderedQuantity: 20,
     requestedQuantity: 20, receivedQuantity: 18.5, inventoryQuantity: 18.5,
     quantitySource: "CALIBRATED_SCALE", scaleEvidence: { deviceRef: "scale-1",
       calibrationReceiptRef: "calibration-1", measuredAt: "2026-10-17T14:00:00Z",
       grossKg: 19, tareKg: 0.5, netKg: 18.5 } }];
   assert.equal(proveSyntheticRetailJourney("tenant-synthetic", weight).status, "PROVED_SYNTHETIC");
-  const visual = fixture(); visual.lines[0].quantitySource = "VISUAL_ESTIMATE";
+  const visual = retailFixture(); visual.lines[0].quantitySource = "VISUAL_ESTIMATE";
   assert.throws(() => proveSyntheticRetailJourney("tenant-synthetic", visual), /VISUAL_ESTIMATE_NOT_FINAL_QUANTITY/);
 });
 
-test("fails closed on tenant, receiver, over-receipt and inventory mismatch", () => {
-  assert.throws(() => proveSyntheticRetailJourney("tenant-other", fixture()), /TENANT_SCOPE_MISMATCH/);
-  const receiver = fixture(); receiver.receiverRef = "";
+test("fails closed on retail tenant, receiver, over-receipt and inventory mismatch", () => {
+  assert.throws(() => proveSyntheticRetailJourney("tenant-other", retailFixture()), /TENANT_SCOPE_MISMATCH/);
+  const receiver = retailFixture(); receiver.receiverRef = "";
   assert.throws(() => proveSyntheticRetailJourney("tenant-synthetic", receiver), /RECEIVER_REF_REQUIRED/);
-  const over = fixture(); over.lines[0].receivedQuantity = 11;
+  const over = retailFixture(); over.lines[0].receivedQuantity = 11;
   assert.throws(() => proveSyntheticRetailJourney("tenant-synthetic", over), /RECEIPT_EXCEEDS_UPSTREAM_QUANTITY/);
-  const mismatch = fixture(); mismatch.lines[0].inventoryQuantity = 7;
+  const mismatch = retailFixture(); mismatch.lines[0].inventoryQuantity = 7;
   assert.throws(() => proveSyntheticRetailJourney("tenant-synthetic", mismatch), /INVENTORY_QUANTITY_MISMATCH/);
+});
+
+test("keeps non-authoritative visual retail evidence pending and out of the authoritative count", () => {
+  const pending = retailFixture(); pending.inventoryApplied = false;
+  pending.lines[0].quantitySource = "VISUAL_ESTIMATE";
+  pending.lines[0].inventoryQuantity = 0;
+  assert.deepEqual(proveSyntheticRetailJourney("tenant-synthetic", pending), {
+    status: "PENDING_INVENTORY", sector: "RETAIL",
+    stages: ["ORDER", "PURCHASE", "RECEIPT", "INVENTORY"],
+    authoritativeQuantityLines: 0, cameraEvidenceLines: 1, codeIdentityLines: 1,
+    visualEstimateAcceptedAsFinal: false, externalPayment: false, customerDataWritten: false,
+  });
+});
+
+test("proves a material-to-finished-inventory manufacturing batch without side effects", () => {
+  assert.deepEqual(proveSyntheticManufacturingJourney("tenant-synthetic", manufacturingFixture()), {
+    status: "PROVED_SYNTHETIC", sector: "MANUFACTURING",
+    stages: ["MATERIAL_ISSUE", "PRODUCTION_BATCH", "QUALITY_RELEASE", "FINISHED_INVENTORY"],
+    authoritativeMaterialLines: 1, authoritativeOutputLines: 1, rejectedOutputLines: 1,
+    visualEstimateAcceptedAsFinal: false, accountingPosted: false,
+    externalPayment: false, customerDataWritten: false,
+  });
+});
+
+test("rejects over-issued materials and visual estimates in manufacturing", () => {
+  const over = manufacturingFixture(); over.materials[0].issuedQuantity = 101;
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", over), /MATERIAL_ISSUE_EXCEEDS_PLAN/);
+  const visual = manufacturingFixture(); visual.outputs[0].quantitySource = "VISUAL_ESTIMATE";
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", visual), /VISUAL_ESTIMATE_NOT_FINAL_QUANTITY/);
+});
+
+test("blocks finished inventory until quality approval and exact quantity reconciliation", () => {
+  const quality = manufacturingFixture(); quality.qualityApproved = false;
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", quality), /QUALITY_APPROVAL_REQUIRED_BEFORE_INVENTORY/);
+  const mismatch = manufacturingFixture(); mismatch.outputs[0].inventoryQuantity = 85;
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", mismatch), /FINISHED_INVENTORY_QUANTITY_MISMATCH/);
+  const pending = manufacturingFixture(); pending.qualityApproved = false; pending.inventoryApplied = false;
+  pending.outputs[0].inventoryQuantity = 0;
+  assert.equal(proveSyntheticManufacturingJourney("tenant-synthetic", pending).status, "PENDING_QUALITY");
+});
+
+test("accepts calibrated kg output and rejects duplicate material lots", () => {
+  const weight = manufacturingFixture(); weight.outputs = [{ sku: "FINISHED-KG", batchRef: "finished-batch-kg",
+    unit: "kg", plannedQuantity: 20, goodQuantity: 18.5, rejectedQuantity: 1.5,
+    quantitySource: "CALIBRATED_SCALE", inventoryQuantity: 18.5,
+    rejectDispositionRef: "quality-hold-kg", scaleEvidence: { deviceRef: "scale-1",
+      calibrationReceiptRef: "calibration-1", measuredAt: "2026-10-20T12:00:00Z",
+      grossKg: 19, tareKg: 0.5, netKg: 18.5 } }];
+  assert.equal(proveSyntheticManufacturingJourney("tenant-synthetic", weight).status, "PROVED_SYNTHETIC");
+  const duplicate = manufacturingFixture(); duplicate.materials.push({ ...duplicate.materials[0] });
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", duplicate), /DUPLICATE_MATERIAL_LOT/);
+});
+
+test("fails closed on manufacturing tenant and rejected output without disposition", () => {
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-other", manufacturingFixture()), /TENANT_SCOPE_MISMATCH/);
+  const noDisposition = manufacturingFixture(); delete noDisposition.outputs[0].rejectDispositionRef;
+  assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", noDisposition), /REJECT_DISPOSITION_REQUIRED/);
 });

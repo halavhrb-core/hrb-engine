@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-20T18:18:00.000Z",
+  "updated_at": "2026-10-20T19:07:15.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -5145,6 +5145,50 @@
       "risk_recommendation": "hold_for_evidence",
       "dependency": "Exact-head CI, independent review, PostgreSQL migration plus backup/restore receipt, P0 closure and controlled live acceptance.",
       "next_action": "Resume task 2 for exact-SHA backup/restore acceptance; keep task 24 at the acceptance tail until release gates pass.",
+      "production_changed": false,
+      "deployed": false,
+      "real_data_writes": 0,
+      "financial_operations": 0
+    },
+    {
+      "task_id": "HRB-24-TASK-20261020-T02-R2",
+      "idempotency_key": "hrb-24-task-20261020-t02-r2-exact-sha-restore-receipt",
+      "objective": "Bind backup/restore acceptance to the exact expected head and a non-empty structured PostgreSQL dump.",
+      "assigned_executor": "Codex/GitHub",
+      "connector": "GitHub",
+      "status": "PASS_CODE_EXACT_SHA_STRUCTURED_BACKUP_RESTORE_RECEIPT_ACTUAL_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "round": 50,
+      "scheduled_task": 2,
+      "base_sha": "b22cf81b1905bafc4df999ea74c7c71ee794ce99",
+      "candidate_sha": "aa397322ec1ed551edae4731b52fb9bffea0c730",
+      "evidence_commit": "8aca69fa6bb13f4866bd707fbc24ee921c031aeb",
+      "updated_at": "2026-10-20T19:07:15.000Z",
+      "attempts": [
+        "Inspected the existing workflow/verifier: PostgreSQL dump and isolated restore existed, but receipt schema v1 validated candidate SHA syntax only.",
+        "Added exact EXPECTED_CANDIDATE_SHA equality plus non-empty backup size, pg_restore list digest and positive list entry count.",
+        "Added CLI execution coverage; corrected a future fixed timestamp and then a URL-object spawn bug exposed by two distinct failed runs. Final 13/13 plus syntax and YAML passed."
+      ],
+      "completed_steps": [
+        "Receipt schema v2 fails closed without an independently supplied exact expected head.",
+        "Canonical workflow records backup byte count, restore-list SHA-256 and restore-list entry count.",
+        "CLI contract rejects missing/mismatched head and accepts a matching current receipt.",
+        "Verifier rejects empty dumps, absent/empty restore lists, digest mismatch, same-database restore, table loss, missing marker and stale evidence."
+      ],
+      "blockers": [
+        "Exact code candidate has zero workflow runs and zero commit statuses.",
+        "No actual PostgreSQL backup/restore receipt or artifact exists for the exact head.",
+        "PR #76 has zero independent reviews.",
+        "No production deployment is authorized while release-identity and task-24 gates remain open."
+      ],
+      "evidence_links": [
+        "docs/operations/evidence/HRB_TASK02_EXACT_SHA_RESTORE_RECEIPT_20261020.json",
+        "https://github.com/halavhrb-core/hrb-engine/commit/aa397322ec1ed551edae4731b52fb9bffea0c730",
+        "https://github.com/halavhrb-core/hrb-engine/pull/76"
+      ],
+      "result": "Exact-SHA structured backup/restore proof is enforced in candidate code; actual PostgreSQL CI, review and deployment remain blocked.",
+      "risk_recommendation": "hold_for_evidence",
+      "dependency": "Exact-head Canonical CI with uploaded restore receipt/artifact, independent review and task-24 guarded release acceptance.",
+      "next_action": "Proceed to task 3; return task 2 at the acceptance tail after CI/review evidence is available.",
       "production_changed": false,
       "deployed": false,
       "real_data_writes": 0,

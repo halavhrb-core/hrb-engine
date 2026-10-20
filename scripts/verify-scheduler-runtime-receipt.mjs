@@ -41,14 +41,27 @@ function assertNoSensitiveHostFields(receipt) {
   walk(receipt);
 }
 
+function validateExpectedBindings(options) {
+  requireCondition(SHA40.test(options.expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
+  requireCondition(SHA256.test(options.expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_SHA256_INVALID");
+  for (const unit of EXPECTED_TIMERS.keys()) {
+    const expected = options.expectedUnitDigests?.[unit];
+    requireCondition(SHA256.test(expected?.timerUnitSha256 ?? ""), "EXPECTED_TIMER_UNIT_DIGEST_INVALID");
+    requireCondition(SHA256.test(expected?.serviceUnitSha256 ?? ""), "EXPECTED_SERVICE_UNIT_DIGEST_INVALID");
+  }
+}
+
 export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   const nowMs = options.nowMs ?? Date.now();
   const maxAgeMs = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
+  validateExpectedBindings(options);
 
   requireCondition(receipt?.schemaVersion === 1, "SCHEMA_VERSION_UNSUPPORTED");
   requireCondition(receipt?.source === "HRB705_SCHEDULER_RUNTIME_PROBE", "SOURCE_UNVERIFIED");
   requireCondition(SHA40.test(receipt?.candidateSha ?? ""), "CANDIDATE_SHA_INVALID");
+  requireCondition(receipt.candidateSha === options.expectedCandidateSha, "CANDIDATE_SHA_MISMATCH");
   requireCondition(SHA256.test(receipt?.hostIdSha256 ?? ""), "HOST_ID_INVALID");
+  requireCondition(receipt.hostIdSha256 === options.expectedHostIdSha256, "HOST_ID_MISMATCH");
   requireCondition(SHA256.test(receipt?.postRestartBootIdSha256 ?? ""), "POST_RESTART_BOOT_ID_INVALID");
   requireCondition(SHA256.test(receipt?.preRestartBootIdSha256 ?? ""), "PRE_RESTART_BOOT_ID_INVALID");
   assertNoSensitiveHostFields(receipt);
@@ -72,6 +85,9 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
     requireCondition(timer.persistent === true, "TIMER_NOT_PERSISTENT");
     requireCondition(SHA256.test(timer.timerUnitSha256 ?? ""), "TIMER_UNIT_DIGEST_INVALID");
     requireCondition(SHA256.test(timer.serviceUnitSha256 ?? ""), "SERVICE_UNIT_DIGEST_INVALID");
+    const expected = options.expectedUnitDigests[timer.unit];
+    requireCondition(timer.timerUnitSha256 === expected.timerUnitSha256, "TIMER_UNIT_DIGEST_MISMATCH");
+    requireCondition(timer.serviceUnitSha256 === expected.serviceUnitSha256, "SERVICE_UNIT_DIGEST_MISMATCH");
     requireCondition(timer.serviceResult === "success", "SERVICE_RESULT_NOT_SUCCESS");
     requireCondition(timer.serviceExecMainStatus === 0, "SERVICE_EXIT_STATUS_NOT_ZERO");
     const lastTrigger = timestamp(timer.lastTriggerAt, "LAST_TRIGGER_AT");
@@ -107,16 +123,33 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   };
 }
 
+function cliOptions(env) {
+  return {
+    expectedCandidateSha: env.EXPECTED_CANDIDATE_SHA,
+    expectedHostIdSha256: env.EXPECTED_HOST_ID_SHA256,
+    expectedUnitDigests: {
+      "hrb-coordinator.timer": {
+        timerUnitSha256: env.EXPECTED_COORDINATOR_TIMER_SHA256,
+        serviceUnitSha256: env.EXPECTED_COORDINATOR_SERVICE_SHA256,
+      },
+      "hrb-platform-maintenance.timer": {
+        timerUnitSha256: env.EXPECTED_MAINTENANCE_TIMER_SHA256,
+        serviceUnitSha256: env.EXPECTED_MAINTENANCE_SERVICE_SHA256,
+      },
+    },
+  };
+}
+
 const isMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (isMain) {
   const receiptPath = process.argv[2];
   if (!receiptPath) {
-    process.stderr.write("Usage: verify-scheduler-runtime-receipt.mjs <receipt.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<sha> EXPECTED_HOST_ID_SHA256=<sha256> EXPECTED_COORDINATOR_TIMER_SHA256=<sha256> EXPECTED_COORDINATOR_SERVICE_SHA256=<sha256> EXPECTED_MAINTENANCE_TIMER_SHA256=<sha256> EXPECTED_MAINTENANCE_SERVICE_SHA256=<sha256> verify-scheduler-runtime-receipt.mjs <receipt.json>\n");
     process.exitCode = 2;
   } else {
     try {
       const receipt = JSON.parse(readFileSync(receiptPath, "utf8"));
-      process.stdout.write(`${JSON.stringify(validateSchedulerRuntimeReceipt(receipt))}\n`);
+      process.stdout.write(`${JSON.stringify(validateSchedulerRuntimeReceipt(receipt, cliOptions(process.env)))}\n`);
     } catch (error) {
       process.stderr.write(`${error.code ?? "RECEIPT_INVALID"}: ${error.message}\n`);
       process.exitCode = 1;

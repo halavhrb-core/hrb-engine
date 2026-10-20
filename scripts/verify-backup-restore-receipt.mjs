@@ -10,10 +10,21 @@ export function assessBackupRestoreReceipt(input, options = {}) {
   const nowMs = options.nowMs ?? Date.now();
   const maxAgeMs = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
   const observedMs = Date.parse(input?.observedAt ?? "");
+  const candidateSha = typeof input?.candidateSha === "string" ? input.candidateSha.toLowerCase() : null;
+  const expectedCandidateSha = typeof options?.expectedCandidateSha === "string"
+    ? options.expectedCandidateSha.toLowerCase() : null;
   const checks = {
-    schemaVersion: input?.schemaVersion === 1,
-    candidateSha: SHA1.test(input?.candidateSha ?? ""),
+    schemaVersion: input?.schemaVersion === 2,
+    candidateSha: Boolean(candidateSha && SHA1.test(candidateSha)),
+    expectedCandidateSha: Boolean(expectedCandidateSha && SHA1.test(expectedCandidateSha)),
+    exactCandidateSha: Boolean(candidateSha && expectedCandidateSha &&
+      SHA1.test(candidateSha) && SHA1.test(expectedCandidateSha) &&
+      candidateSha === expectedCandidateSha),
     backupDigest: SHA256.test(input?.backupSha256 ?? ""),
+    backupBytes: Number.isSafeInteger(input?.backupBytes) && input.backupBytes > 0,
+    restoreListDigest: SHA256.test(input?.restoreListSha256 ?? ""),
+    restoreListEntries: Number.isSafeInteger(input?.restoreListEntryCount) &&
+      input.restoreListEntryCount > 0,
     restoredDigestMatches: SHA256.test(input?.restoredFromBackupSha256 ?? "") &&
       input.restoredFromBackupSha256.toLowerCase() === input.backupSha256?.toLowerCase(),
     isolatedRestoreDatabase: typeof input?.restoreDatabase === "string" &&
@@ -31,22 +42,25 @@ export function assessBackupRestoreReceipt(input, options = {}) {
   };
   const failures = Object.entries(checks).filter(([, value]) => !value).map(([name]) => name);
   return {
-    schemaVersion: 1,
-    candidateSha: input?.candidateSha ?? null,
+    schemaVersion: 2,
+    candidateSha,
+    expectedCandidateSha,
     checks,
     pass: failures.length === 0,
     failures,
-    note: "A backup file alone is insufficient; acceptance requires an isolated restore, matching digest/table count, restored marker and tests on the restored database.",
+    note: "A backup file alone is insufficient; acceptance requires exact expected-head binding, a non-empty structured dump, isolated restore, matching digest/table count, restored marker and tests on the restored database.",
   };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const inputPath = process.argv[2];
   if (!inputPath) {
-    console.error("USAGE: verify-backup-restore-receipt.mjs <receipt.json>");
+    console.error("USAGE: EXPECTED_CANDIDATE_SHA=<40-hex> verify-backup-restore-receipt.mjs <receipt.json>");
     process.exitCode = 2;
   } else {
-    const result = assessBackupRestoreReceipt(JSON.parse(fs.readFileSync(inputPath, "utf8")));
+    const result = assessBackupRestoreReceipt(JSON.parse(fs.readFileSync(inputPath, "utf8")), {
+      expectedCandidateSha: process.env.EXPECTED_CANDIDATE_SHA,
+    });
     console.log(JSON.stringify(result, null, 2));
     if (!result.pass) process.exitCode = 1;
   }

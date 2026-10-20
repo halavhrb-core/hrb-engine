@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261020-T19",
-  "owner": "codex-hourly-orchestrator-20261020T0956+03",
-  "round": 44,
-  "acquired_at": "2026-10-20T06:57:12.528Z",
-  "heartbeat_at": "2026-10-20T07:16:00.000Z",
-  "lease_expires_at": "2026-10-20T07:16:00.000Z",
-  "expected_head": "b3e82f7bc13104a389e777f26fb8c2051a3ca57b",
-  "status": "RELEASED",
-  "purpose": "Task 19 acceptance tail: mount and verify a tenant-scoped durable commerce order inbox without accounting posting, payment capture, provider contact or customer writes.",
-  "last_action": "Task 19 review-only commerce inbox code, exact-SHA PostgreSQL receipt contract, evidence, ledger and round-44 orchestrator state recorded; no production/provider/customer/financial write.",
+  "task_id": "HRB-24-TASK-20261020-T20",
+  "owner": "codex-hourly-orchestrator-20261020T1055+03",
+  "round": 45,
+  "acquired_at": "2026-10-20T07:57:00.000Z",
+  "heartbeat_at": "2026-10-20T07:57:00.000Z",
+  "lease_expires_at": "2026-10-20T08:57:00.000Z",
+  "expected_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
+  "status": "ACTIVE",
+  "purpose": "Task 20 acceptance tail: mount and verify a provider-neutral synthetic connector admission endpoint without provider contact, secrets, billing, customer writes or financial scope.",
+  "last_action": "Acquired after released round-44 task-19 lock and exact branch-head verification.",
   "next_task": 20,
-  "last_recorded_head": "c6ff8c4fa4cda0f26ac621b76e08613293be9d9d"
+  "last_recorded_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b"
 }

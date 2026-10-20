@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261020-T03-R2",
-  "owner": "codex-hourly-orchestrator-20261020T2258+03",
-  "round": 51,
-  "acquired_at": "2026-10-20T19:58:10.000Z",
-  "heartbeat_at": "2026-10-20T20:04:00.000Z",
-  "lease_expires_at": "2026-10-20T20:04:00.000Z",
-  "status": "RELEASED",
-  "purpose": "Task 3 server asset receipt acceptance: bind live inventory to the exact expected commit and approved HRB705 host digest.",
-  "last_action": "Exact commit/host bindings added; 14/14 tests and syntax passed; live HRB705 receipt, exact-head CI, review and deployment remain blocked.",
+  "task_id": "HRB-24-TASK-20261021-T04-R3",
+  "owner": "codex-hourly-orchestrator-20261021T0201+03",
+  "round": 52,
+  "acquired_at": "2026-10-20T23:01:16.000Z",
+  "heartbeat_at": "2026-10-20T23:01:16.000Z",
+  "lease_expires_at": "2026-10-21T00:01:16.000Z",
+  "status": "ACQUIRED",
+  "purpose": "Task 4 scheduler receipt acceptance: bind candidate, approved HRB705 host and installed systemd units to independently expected digests.",
+  "last_action": "Task 3 released; starting exact scheduler runtime receipt binding.",
   "next_task": 4,
-  "expected_head": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
-  "last_recorded_head": "2748215f44bb2dc42d1b19feb0a8ee11f0fb61e2"
+  "expected_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
+  "last_recorded_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51"
 }

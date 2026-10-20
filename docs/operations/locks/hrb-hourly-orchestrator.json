@@ -1,15 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261020-T22-R2",
-  "owner": "codex-hourly-orchestrator-20261020T1600+03",
-  "round": 47,
-  "acquired_at": "2026-10-20T13:06:44.158Z",
-  "heartbeat_at": "2026-10-20T13:07:56.043Z",
-  "lease_expires_at": "2026-10-20T13:07:56.043Z",
-  "expected_head": "194b97eb378c8ae01a56e44632c5f95fba797d56",
-  "status": "RELEASED",
-  "purpose": "Task 22 acceptance tail: add a bounded loopback-only OTLP metrics exporter and deterministic evidence without production, customer-data, financial or external-provider writes.",
-  "last_action": "Task 22 loopback OTLP exporter, privacy/failure tests, named CI gate, evidence, ledger and round-47 state recorded; no live collector or production write.",
-  "next_task": 23,
-  "last_recorded_head": "6dacc73963ac0f79120ceebcc0061d0eab9268da"
+  "task_id": "HRB-24-TASK-20261020-T23-R2",
+  "owner": "codex-hourly-orchestrator-20261020T1658+03",
+  "round": 48,
+  "acquired_at": "2026-10-20T14:00:56.478Z",
+  "heartbeat_at": "2026-10-20T14:00:56.478Z",
+  "lease_expires_at": "2026-10-20T14:55:56.479Z",
+  "status": "ACTIVE",
+  "purpose": "Task 23 acceptance tail: extend the synthetic sector value proof to one bounded manufacturing batch journey without production, customer-data, financial or physical-device writes.",
+  "last_action": "Acquired after verifying released round-47 lock and exact PR head.",
+  "next_task": 23
 }

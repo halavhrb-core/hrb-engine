@@ -4,12 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261020T1055+03",
   "round": 45,
   "acquired_at": "2026-10-20T07:57:00.000Z",
-  "heartbeat_at": "2026-10-20T07:57:00.000Z",
-  "lease_expires_at": "2026-10-20T08:57:00.000Z",
+  "heartbeat_at": "2026-10-20T08:05:00.000Z",
+  "lease_expires_at": "2026-10-20T08:05:00.000Z",
   "expected_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "purpose": "Task 20 acceptance tail: mount and verify a provider-neutral synthetic connector admission endpoint without provider contact, secrets, billing, customer writes or financial scope.",
-  "last_action": "Acquired after released round-44 task-19 lock and exact branch-head verification.",
-  "next_task": 20,
-  "last_recorded_head": "d867a6e3d9748cdc12088ad6b8d59546466d059b"
+  "last_action": "Task 20 synthetic-only server admission, focused checks, evidence, ledger and round-45 orchestrator state recorded; no provider, production, customer or financial write.",
+  "next_task": 21,
+  "last_recorded_head": "e47d9dbdf0131bf7a429fb18374e38c99b570e00"
 }

@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261020-T02-R2",
-  "owner": "codex-hourly-orchestrator-20261020T2202+03",
-  "round": 50,
-  "acquired_at": "2026-10-20T19:02:20.000Z",
-  "heartbeat_at": "2026-10-20T19:07:15.000Z",
-  "lease_expires_at": "2026-10-20T19:07:15.000Z",
+  "task_id": "HRB-24-TASK-20261020-T03-R2",
+  "owner": "codex-hourly-orchestrator-20261020T2258+03",
+  "round": 51,
+  "acquired_at": "2026-10-20T19:58:10.000Z",
+  "heartbeat_at": "2026-10-20T20:04:00.000Z",
+  "lease_expires_at": "2026-10-20T20:04:00.000Z",
   "status": "RELEASED",
-  "purpose": "Task 2 exact-SHA backup/restore acceptance: bind PostgreSQL proof to the expected head and structured dump contents.",
-  "last_action": "Receipt schema v2, exact-head binding and structured dump/list attestation added; 13/13 tests, syntax and workflow YAML passed; actual PostgreSQL CI, review and deployment remain blocked.",
-  "next_task": 3,
-  "expected_head": "aa397322ec1ed551edae4731b52fb9bffea0c730",
-  "last_recorded_head": "023d104bebd6c7ae6c59e0f578e0a183dacdb3f9"
+  "purpose": "Task 3 server asset receipt acceptance: bind live inventory to the exact expected commit and approved HRB705 host digest.",
+  "last_action": "Exact commit/host bindings added; 14/14 tests and syntax passed; live HRB705 receipt, exact-head CI, review and deployment remain blocked.",
+  "next_task": 4,
+  "expected_head": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+  "last_recorded_head": "2748215f44bb2dc42d1b19feb0a8ee11f0fb61e2"
 }

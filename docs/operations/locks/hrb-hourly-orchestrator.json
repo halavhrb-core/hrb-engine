@@ -4,12 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261021T0201+03",
   "round": 52,
   "acquired_at": "2026-10-20T23:01:16.000Z",
-  "heartbeat_at": "2026-10-20T23:01:16.000Z",
-  "lease_expires_at": "2026-10-21T00:01:16.000Z",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-20T23:24:00.000Z",
+  "lease_expires_at": "2026-10-20T23:24:00.000Z",
+  "status": "RELEASED",
   "purpose": "Task 4 scheduler receipt acceptance: bind candidate, approved HRB705 host and installed systemd units to independently expected digests.",
-  "last_action": "Task 3 released; starting exact scheduler runtime receipt binding.",
-  "next_task": 4,
-  "expected_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
-  "last_recorded_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51"
+  "last_action": "Exact candidate/host/reviewed-unit scheduler receipt bindings added; 16/16 tests and syntax passed; live HRB705 restart receipt, CI, review and deployment remain blocked.",
+  "next_task": 5,
+  "expected_head": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+  "last_recorded_head": "edc1ed2dd54c6c564d0398a730984fb0658eea72"
 }

@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { validateSchedulerRuntimeReceipt } from "./verify-scheduler-runtime-receipt.mjs";
 
 const NOW = Date.parse("2026-10-17T21:02:00.000Z");
 const SHA = "a".repeat(40);
+const SCRIPT = fileURLToPath(new URL("./verify-scheduler-runtime-receipt.mjs", import.meta.url));
 
 function timer(unit, service, suffix) {
   return {
@@ -51,84 +57,145 @@ function fixture() {
   };
 }
 
-test("accepts an exact-SHA live restart and single catch-up receipt", () => {
-  assert.deepEqual(validateSchedulerRuntimeReceipt(fixture(), { nowMs: NOW }), {
-    status: "PASS",
-    candidateSha: SHA,
-    observedAt: "2026-10-17T21:01:00.000Z",
-    restartKind: "HOST_REBOOT",
-    timerCount: 2,
-    catchUpDispatchCount: 1,
-    duplicateDispatchCount: 0,
-    overlapDetected: false,
-    stateContinuity: true,
-  });
+function options(receipt = fixture()) {
+  return {
+    nowMs: NOW,
+    expectedCandidateSha: receipt.candidateSha,
+    expectedHostIdSha256: receipt.hostIdSha256,
+    expectedUnitDigests: Object.fromEntries(receipt.timers.map(timer => [timer.unit, {
+      timerUnitSha256: timer.timerUnitSha256,
+      serviceUnitSha256: timer.serviceUnitSha256,
+    }])),
+  };
+}
+
+function cliEnv(receipt = fixture()) {
+  return {
+    ...process.env,
+    EXPECTED_CANDIDATE_SHA: receipt.candidateSha,
+    EXPECTED_HOST_ID_SHA256: receipt.hostIdSha256,
+    EXPECTED_COORDINATOR_TIMER_SHA256: receipt.timers[0].timerUnitSha256,
+    EXPECTED_COORDINATOR_SERVICE_SHA256: receipt.timers[0].serviceUnitSha256,
+    EXPECTED_MAINTENANCE_TIMER_SHA256: receipt.timers[1].timerUnitSha256,
+    EXPECTED_MAINTENANCE_SERVICE_SHA256: receipt.timers[1].serviceUnitSha256,
+  };
+}
+
+function receiptFile(receipt = fixture()) {
+  const dir = mkdtempSync(path.join(tmpdir(), "hrb-scheduler-receipt-"));
+  const file = path.join(dir, "receipt.json");
+  writeFileSync(file, JSON.stringify(receipt));
+  return file;
+}
+
+function freshCliFixture() {
+  const receipt = fixture();
+  const now = Date.now();
+  receipt.observedAt = new Date(now - 60_000).toISOString();
+  receipt.restartAt = new Date(now - 180_000).toISOString();
+  receipt.catchUp.missedDueAt = new Date(now - 360_000).toISOString();
+  receipt.catchUp.startedAt = new Date(now - 170_000).toISOString();
+  receipt.catchUp.completedAt = new Date(now - 160_000).toISOString();
+  for (const timer of receipt.timers) {
+    timer.lastTriggerAt = new Date(now - 120_000).toISOString();
+    timer.nextTriggerAt = new Date(now + 300_000).toISOString();
+  }
+  return receipt;
+}
+
+test("accepts an independently bound exact-SHA live restart and single catch-up receipt", () => {
+  const receipt = fixture();
+  assert.equal(validateSchedulerRuntimeReceipt(receipt, options(receipt)).status, "PASS");
 });
 
 test("rejects stale receipts", () => {
-  const receipt = fixture();
-  receipt.observedAt = "2026-10-15T21:01:00.000Z";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /OBSERVED_AT_STALE/);
+  const receipt = fixture(); receipt.observedAt = "2026-10-15T21:01:00.000Z";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /OBSERVED_AT_STALE/);
 });
 
-test("rejects unbound candidates and hosts", () => {
-  const receipt = fixture();
-  receipt.candidateSha = "manual";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /CANDIDATE_SHA_INVALID/);
-  receipt.candidateSha = SHA;
-  receipt.hostIdSha256 = "";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /HOST_ID_INVALID/);
+test("rejects malformed candidates and hosts", () => {
+  const receipt = fixture(); receipt.candidateSha = "manual";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /CANDIDATE_SHA_INVALID/);
+  receipt.candidateSha = SHA; receipt.hostIdSha256 = "";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /HOST_ID_INVALID/);
+});
+
+test("requires every independent expected binding", () => {
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), {}), /EXPECTED_CANDIDATE_SHA_INVALID/);
+  const opts = options(); delete opts.expectedHostIdSha256;
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts), /EXPECTED_HOST_ID_SHA256_INVALID/);
+  const opts2 = options(); delete opts2.expectedUnitDigests["hrb-coordinator.timer"].timerUnitSha256;
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts2), /EXPECTED_TIMER_UNIT_DIGEST_INVALID/);
+});
+
+test("rejects a different candidate or host", () => {
+  const opts = options(); opts.expectedCandidateSha = "e".repeat(40);
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts), /CANDIDATE_SHA_MISMATCH/);
+  const opts2 = options(); opts2.expectedHostIdSha256 = "e".repeat(64);
+  assert.throws(() => validateSchedulerRuntimeReceipt(fixture(), opts2), /HOST_ID_MISMATCH/);
+});
+
+test("rejects installed unit content that differs from the reviewed files", () => {
+  const receipt = fixture(); receipt.timers[0].timerUnitSha256 = "e".repeat(64);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /TIMER_UNIT_DIGEST_MISMATCH/);
 });
 
 test("rejects missing or duplicated timers", () => {
-  const receipt = fixture();
-  receipt.timers.pop();
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /TIMER_SET_INCOMPLETE/);
-  receipt.timers.push(receipt.timers[0]);
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /TIMER_DUPLICATE/);
+  const receipt = fixture(); receipt.timers.pop();
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /TIMER_SET_INCOMPLETE/);
+  const receipt2 = fixture(); receipt2.timers[1] = receipt2.timers[0];
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /TIMER_DUPLICATE/);
 });
 
 test("rejects inactive, disabled or failed services", () => {
-  const receipt = fixture();
-  receipt.timers[0].activeState = "inactive";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /TIMER_NOT_ACTIVE/);
-  receipt.timers[0].activeState = "active";
-  receipt.timers[0].serviceResult = "failed";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /SERVICE_RESULT_NOT_SUCCESS/);
+  const receipt = fixture(); receipt.timers[0].activeState = "inactive";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /TIMER_NOT_ACTIVE/);
+  const receipt2 = fixture(); receipt2.timers[0].serviceResult = "failed";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /SERVICE_RESULT_NOT_SUCCESS/);
 });
 
 test("rejects missing installed-unit or state digests", () => {
-  const receipt = fixture();
-  receipt.timers[0].timerUnitSha256 = "";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /TIMER_UNIT_DIGEST_INVALID/);
+  const receipt = fixture(); receipt.timers[0].timerUnitSha256 = "";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /TIMER_UNIT_DIGEST_INVALID/);
 });
 
 test("rejects a reboot claim when the boot identity did not change", () => {
-  const receipt = fixture();
-  receipt.postRestartBootIdSha256 = receipt.preRestartBootIdSha256;
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /HOST_REBOOT_ID_UNCHANGED/);
+  const receipt = fixture(); receipt.postRestartBootIdSha256 = receipt.preRestartBootIdSha256;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /HOST_REBOOT_ID_UNCHANGED/);
 });
 
 test("rejects zero or duplicate catch-up dispatch", () => {
-  const receipt = fixture();
-  receipt.catchUp.dispatchCount = 0;
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /CATCH_UP_DISPATCH_COUNT_INVALID/);
-  receipt.catchUp.dispatchCount = 1;
-  receipt.catchUp.duplicateDispatchCount = 1;
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /CATCH_UP_DUPLICATE_DETECTED/);
+  const receipt = fixture(); receipt.catchUp.dispatchCount = 0;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /CATCH_UP_DISPATCH_COUNT_INVALID/);
+  const receipt2 = fixture(); receipt2.catchUp.duplicateDispatchCount = 1;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /CATCH_UP_DUPLICATE_DETECTED/);
 });
 
 test("rejects overlap and lost durable state", () => {
-  const receipt = fixture();
-  receipt.catchUp.overlapDetected = true;
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /SCHEDULER_OVERLAP_DETECTED/);
-  receipt.catchUp.overlapDetected = false;
-  receipt.catchUp.stateContinuity = false;
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /SCHEDULER_STATE_CONTINUITY_FAILED/);
+  const receipt = fixture(); receipt.catchUp.overlapDetected = true;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /SCHEDULER_OVERLAP_DETECTED/);
+  const receipt2 = fixture(); receipt2.catchUp.stateContinuity = false;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /SCHEDULER_STATE_CONTINUITY_FAILED/);
 });
 
 test("rejects raw host or credential fields", () => {
-  const receipt = fixture();
-  receipt.hostname = "hrb705";
-  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, { nowMs: NOW }), /SENSITIVE_HOST_FIELD_FORBIDDEN/);
+  const receipt = fixture(); receipt.hostname = "hrb705";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /SENSITIVE_HOST_FIELD_FORBIDDEN/);
+});
+
+test("CLI fails closed without independent bindings", () => {
+  const result = spawnSync(process.execPath, [SCRIPT, receiptFile(freshCliFixture())], { encoding: "utf8", env: process.env });
+  assert.equal(result.status, 1); assert.match(result.stderr, /EXPECTED_CANDIDATE_SHA_INVALID/);
+});
+
+test("CLI rejects a valid-looking receipt from a different candidate", () => {
+  const receipt = freshCliFixture(); const env = cliEnv(receipt); env.EXPECTED_CANDIDATE_SHA = "e".repeat(40);
+  const result = spawnSync(process.execPath, [SCRIPT, receiptFile(receipt)], { encoding: "utf8", env });
+  assert.equal(result.status, 1); assert.match(result.stderr, /CANDIDATE_SHA_MISMATCH/);
+});
+
+test("CLI accepts only the exact candidate, host and reviewed unit digests", () => {
+  const receipt = freshCliFixture();
+  const result = spawnSync(process.execPath, [SCRIPT, receiptFile(receipt)], { encoding: "utf8", env: cliEnv(receipt) });
+  assert.equal(result.status, 0); assert.match(result.stdout, /\"status\":\"PASS\"/);
 });

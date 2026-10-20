@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import pathlib
+import urllib.parse
 from copy import deepcopy
 
 SCHEMA = "hrb.orchestration-workspace.v1"
@@ -20,6 +22,9 @@ AI_DENIED_ACTIONS = {
     "SEND_MESSAGE",
     "PUBLISH_CONTENT",
 }
+GITHUB_BLOB_PATH_PREFIX = (
+    "/halavhrb-core/hrb-engine/blob/work/hrb-24-e2e-20261014/"
+)
 
 
 class WorkspaceError(ValueError):
@@ -94,6 +99,52 @@ def validate_workspace(workspace, agent_registry):
         "component_count": len(components),
         "specialist_count": len(specialists),
         "coordinator_count": 1,
+        "valid": True,
+    }
+
+
+def validate_workspace_links(workspace, root):
+    """Verify every repository file link against the exact local checkout.
+
+    Tree and pull-request links remain navigation references. Every linked
+    GitHub blob must target the controlled PR branch and resolve to a regular
+    file inside the supplied root; the receipt pins its bytes without reading
+    secrets.
+    """
+    root = pathlib.Path(root).resolve()
+    verified = []
+    for component in workspace.get("components", []):
+        if component.get("status") != "LINKED":
+            continue
+        parsed = urllib.parse.urlsplit(component.get("link", ""))
+        if parsed.scheme != "https" or parsed.netloc != "github.com":
+            continue
+        if "/blob/" not in parsed.path:
+            continue
+        if parsed.query or parsed.fragment or not parsed.path.startswith(GITHUB_BLOB_PATH_PREFIX):
+            raise WorkspaceError("COMPONENT_BLOB_REF_DENIED")
+        relative_text = urllib.parse.unquote(parsed.path[len(GITHUB_BLOB_PATH_PREFIX):])
+        relative = pathlib.PurePosixPath(relative_text)
+        if (
+            not relative_text
+            or relative.is_absolute()
+            or any(part in {"", ".", ".."} for part in relative.parts)
+        ):
+            raise WorkspaceError("COMPONENT_PATH_DENIED")
+        candidate = (root / pathlib.Path(*relative.parts)).resolve()
+        if root not in candidate.parents:
+            raise WorkspaceError("COMPONENT_PATH_DENIED")
+        if not candidate.is_file():
+            raise WorkspaceError("COMPONENT_LINK_MISSING")
+        verified.append({
+            "component_id": component["id"],
+            "path": relative.as_posix(),
+            "sha256": hashlib.sha256(candidate.read_bytes()).hexdigest(),
+        })
+    return {
+        "branch": "work/hrb-24-e2e-20261014",
+        "verified_file_count": len(verified),
+        "verified_files": verified,
         "valid": True,
     }
 
@@ -177,3 +228,4 @@ def append_evidence(history, receipt):
     unsigned["previous_digest"] = previous
     entry = {**unsigned, "digest": hashlib.sha256(_canonical(unsigned).encode()).hexdigest()}
     return [*deepcopy(history), entry]
+

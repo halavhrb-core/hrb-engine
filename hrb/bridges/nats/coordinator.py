@@ -2,6 +2,7 @@
 import os, asyncio, signal, orjson, time
 import nats
 from nats.js.api import StreamConfig, RetentionPolicy
+from audit_receipts import route_audit_event
 from sensor_inbox import SensorEventInbox, publish_admitted_event
 from sensor_events import (
     DLQ_SUBJECT,
@@ -34,13 +35,23 @@ async def main():
         except Exception: await js.update_stream(sc)
 
     async def audit_observer(msg):
-        # mirror to events.audit so observers don't have to know audit stream
-        try:
-            await nc.publish("hrb_events.audit.observed", msg.data)
-            await msg.ack()
-        except Exception as e:
-            await nc.publish(f"hrb_dlq.audit.observer", orjson.dumps({"err": str(e), "raw": msg.data.decode("utf-8","replace")}))
-            await msg.ack()
+        async def forward(payload):
+            await nc.publish("hrb_events.audit.observed", payload)
+
+        async def publish_failure(receipt, headers):
+            await js.publish(
+                "hrb_dlq.audit.observer",
+                orjson.dumps(receipt),
+                headers=headers,
+            )
+
+        await route_audit_event(
+            msg.data,
+            forward=forward,
+            acknowledge=msg.ack,
+            publish_failure_receipt=publish_failure,
+            retry=msg.nak,
+        )
 
     async def event_router(msg):
         # Existing normalized events are observed without republishing.

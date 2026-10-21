@@ -14,7 +14,11 @@ function fixture(): SiteMapInput {
     ],
     accessPoints: [{ sessionId: "new", zoneId: "z1", taskId: "a1", labelAr: "مدخل", status: "CAPTURED", qualityStatus: "ACCEPTED" }],
     cameraFindings: [{ sessionId: "new", zoneId: "z2", findingId: "f1", findingType: "BLIND_SPOT", labelAr: "زاوية", riskLevel: "HIGH", confidence: 0.8 }],
-    devices: [{ siteId: 1, id: "d1", name: "كاميرا 1", deviceType: "IP_CAMERA", connectionMethod: "ONVIF", status: "VERIFIED" }],
+    devices: [
+      { siteId: 1, zoneId: "z1", id: "d1", name: "كاميرا 1", deviceType: "IP_CAMERA", connectionMethod: "ONVIF", status: "VERIFIED" },
+      { siteId: 1, zoneId: null, id: "d2", name: "جهاز غير موضوع", deviceType: "SENSOR", connectionMethod: "EDGE", status: "UNKNOWN" },
+      { siteId: 1, zoneId: "old-zone", id: "d3", name: "ربط جلسة قديمة", deviceType: "IP_CAMERA", connectionMethod: "ONVIF", status: "STALE" },
+    ],
   };
 }
 
@@ -43,8 +47,18 @@ test("reports visibility, access evidence, devices and blind spots from bounded 
   assert.equal(map.summary.notVisibleZones, 1);
   assert.equal(map.summary.accessPointCount, 1);
   assert.equal(map.summary.blindSpotCount, 1);
-  assert.equal(map.summary.deviceCount, 1);
+  assert.equal(map.summary.deviceCount, 3);
+  assert.equal(map.summary.mappedDeviceCount, 1);
+  assert.equal(map.summary.unmappedDeviceCount, 2);
   assert.equal(map.floors[0].zones[0].accessPoints[0].evidenceState, "VERIFIED");
+});
+
+test("places devices only on exact zones from the current session", () => {
+  const map = buildLocalSiteMaps(fixture())[0];
+  const zones = map.floors.flatMap(floor => floor.zones);
+  assert.deepEqual(zones.find(zone => zone.zoneId === "z1")?.devices.map(device => device.id), ["d1"]);
+  assert.deepEqual(zones.find(zone => zone.zoneId === "z2")?.devices, []);
+  assert.deepEqual(map.unmappedDevices.map(device => device.id), ["d2", "d3"]);
 });
 
 test("does not invent a map when a site has no capture session", () => {
@@ -55,3 +69,4 @@ test("does not invent a map when a site has no capture session", () => {
   assert.deepEqual(empty.floors, []);
   assert.equal(empty.summary.zoneCount, 0);
 });
+

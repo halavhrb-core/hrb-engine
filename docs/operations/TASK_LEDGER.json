@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T20:56:00.000Z",
+  "updated_at": "2026-10-21T21:58:20.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T20:56:00.000Z",
+      "updated_at": "2026-10-21T21:58:20.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3675,7 +3675,8 @@
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
         "docs/operations/evidence/phase1-20261018/isolation-candidate.json",
-        "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json"
+        "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json",
+        "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4309,6 +4310,62 @@
           ],
           "next_action": "Inspect an exact-final-head Actions job and acceptance manifest; require test:onboarding-config, check:onboarding, test:onboarding and build:onboarding on the same SHA before item-gate acceptance.",
           "customer_value": "Prevents the canonical CI path from skipping configuration, license and isolated-session contracts before database and build validation.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-22",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-ACCEPTANCE-MANIFEST-GATE",
+          "work_order_id": "W02",
+          "attempt_id": "W02-ONBOARDING-ACCEPTANCE-MANIFEST-GATE-09355BCA",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "09355bcaa20d3c3922ac1ec4f41d01d2c0d1d42d",
+          "code_head": "e2d5c3ba26aa180573b238ff3bc30851d35a9166",
+          "evidence": "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json",
+          "evidence_blob_sha": "4b2f81974a46ae8d1ba5cccaa41ad875231c282f",
+          "evidence_commit_sha": "c4ea6116ce3ea3acf1d117979b33705790f3ee0c",
+          "state_commit_sha": "f5d02a5763317e36ae188591ff0573b7c73749ea",
+          "status": "CI_MANIFEST_GATE_11_16_9_PASS_ACTIONS_RUNTIME_PENDING",
+          "result": {
+            "manifest_scope_and_same_sha_enforced": true,
+            "source_and_artifact_sha256_verified": true,
+            "path_traversal_and_duplicate_entries_denied": true,
+            "reviewed_packages_and_session_boundary_rechecked": true,
+            "acceptance_and_runtime_claims_fail_closed": true,
+            "uploaded_receipts": 4,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "manifest_verifier_contracts_passed": 11,
+            "manifest_verifier_contracts_failed": 0,
+            "ci_contract_tests_passed": 16,
+            "ci_contract_tests_failed": 0,
+            "onboarding_license_export_contracts_passed": 9,
+            "onboarding_license_export_contracts_failed": 0,
+            "canonical_workflow_validator_passed": 1,
+            "connector_structural_passed": 16,
+            "connector_structural_failed": 0,
+            "mjs_syntax_files_passed": 5,
+            "mjs_syntax_files_failed": 0,
+            "earlier_failed_probe": "15/16 exposed an escaped-fixture mismatch; superseded by final 16/16 PASS",
+            "workflow_run_executed": false,
+            "postgresql_executed": false,
+            "typescript_executed": false,
+            "application_tests_executed": false,
+            "build_executed": false,
+            "browser_or_camera_executed": false
+          },
+          "blockers": [
+            "No workflow run or commit status exists yet for the exact final documentation head.",
+            "The manifest verifier is proven against synthetic fixtures, but the real build-generated manifest and four uploaded receipts have not executed in Actions.",
+            "Frozen install, PostgreSQL, TypeScript, onboarding application tests, scoped build, browser and physical-camera acceptance remain pending."
+          ],
+          "next_action": "Inspect an exact-final-head Actions job and its acceptance-manifest.json, client-inputs.json, client-packages.json and server-inputs.json receipts; require same-SHA verification before owner item-gate acceptance or any inventory movement.",
+          "customer_value": "Turns the uploaded onboarding manifest from an unchecked file into a same-SHA, content-addressed acceptance receipt that fails closed on tampering, scope drift, package leakage or unsupported runtime claims.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

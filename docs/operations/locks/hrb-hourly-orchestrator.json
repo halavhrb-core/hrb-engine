@@ -4,12 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261021T1003+03",
   "round": 58,
   "acquired_at": "2026-10-21T07:03:20.000Z",
-  "heartbeat_at": "2026-10-21T07:03:20.000Z",
+  "heartbeat_at": "2026-10-21T09:00:49.000Z",
+  "released_at": "2026-10-21T09:00:49.000Z",
   "lease_expires_at": "2026-10-21T07:48:20.000Z",
-  "status": "ACQUIRED",
-  "purpose": "Task 12 local site-map integrity: preserve exact device-to-current-zone placement and expose unmapped devices truthfully.",
-  "last_action": "Verified prior local map and PostgreSQL evidence; found zone_id was discarded from the projection.",
-  "next_task": 12,
+  "status": "RELEASED",
+  "purpose": "Task 12 local site-map integrity: preserve exact device-to-current-zone placement, expose unmapped devices truthfully and enforce monitoring access.",
+  "last_action": "Committed exact current-session device placement, dual locations/monitoring authorization, 12-test contract and evidence; moved task 12 to the acceptance tail.",
+  "next_task": 13,
   "expected_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05",
-  "last_recorded_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05"
+  "code_candidate": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
+  "evidence_commit": "385a94046839b79059403f107a4c4de5078bf3bc",
+  "state_commit": "10e9530c9eb6e77c51cd9f3c2154efcdfe6beb2a",
+  "last_recorded_head": "10e9530c9eb6e77c51cd9f3c2154efcdfe6beb2a"
 }

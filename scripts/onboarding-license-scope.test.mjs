@@ -42,8 +42,9 @@ test("fails the build if a reviewed package reaches runtime or exported source d
   const build = read("scripts/build-onboarding.mjs");
   for (const name of forbidden) assert.match(build, new RegExp("['\"]" + escapeRegex(name) + "['\"]"));
   assert.match(build, /UNREVIEWED_LICENSE_RUNTIME_DEPENDENCY/);
+  assert.match(build, /UNREVIEWED_LICENSE_CLIENT_DEPENDENCY/);
   assert.match(build, /UNREVIEWED_LICENSE_SOURCE_DEPENDENCY/);
-  assert.match(build, /SOURCE_GATE_ENFORCED_ARTIFACT_ACCEPTANCE_PENDING/);
+  assert.match(build, /ARTIFACT_INPUT_GATE_ENFORCED_NOT_ACCEPTED/);
 });
 
 test("keeps the explicit onboarding source dependency lists free of reviewed packages", () => {
@@ -62,4 +63,21 @@ test("pins the scoped build to the dedicated onboarding config", () => {
   const build = read("scripts/build-onboarding.mjs");
   assert.match(build, /configFile: path\.join\(root, "vite\.onboarding\.config\.ts"\)/);
   assert.doesNotMatch(build, /configFile: path\.join\(root, "vite\.config\.ts"\)/);
+});
+
+test("records actual client bundle packages and consumes the inventory fail closed", () => {
+  const vite = read("vite.onboarding.config.ts");
+  const build = read("scripts/build-onboarding.mjs");
+  assert.match(vite, /const moduleIds =/);
+  assert.match(vite, /lastIndexOf\(marker\)/);
+  assert.match(vite, /client-packages\.json/);
+  assert.match(build, /client-packages\.json/);
+  assert.match(build, /observedClientBundledPackages/);
+  assert.match(build, /UNREVIEWED_LICENSE_CLIENT_DEPENDENCY/);
+});
+
+test("exports the license gate and keeps it in the repeatable source config suite", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  assert.match(build, /"scripts\/onboarding-license-scope\.test\.mjs"/);
+  assert.match(build, /"test:config": "node --experimental-strip-types --test scripts\/onboarding-config\.test\.mjs scripts\/onboarding-license-scope\.test\.mjs"/);
 });

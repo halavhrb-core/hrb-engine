@@ -1,0 +1,462 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-EVOLUTION-20261018-11",
+  "work_order_id": "W04",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "attempt_id": "W04-LICENSE-EXCEPTIONS-2758A33A",
+  "recorded_at": "2026-10-21T13:13:00Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "2758a33a9287502563f65fac857ac373c3f3e4a1",
+  "change": "Expanded the existing lock inventory into an exact package-level license-exception and dependency-chain index; no dependency install, upgrade, approval, or removal.",
+  "sources": {
+    "package_json": {
+      "path": "package.json",
+      "blob_sha": "7ce2b7928aec5adbc7982009490ba82e7fd58b0b"
+    },
+    "package_lock": {
+      "path": "package-lock.json",
+      "blob_sha": "2f75302340f67fb280426a129b5743b80b5ded9f",
+      "lockfile_version": 3,
+      "canonical_for_build": false
+    },
+    "vite_config": {
+      "path": "vite.config.ts",
+      "blob_sha": "2bca3722840de70974984e5403da42215679ddc0"
+    }
+  },
+  "results": {
+    "exception_count": 21,
+    "noassertion_count": 7,
+    "package_license_file_count": 14,
+    "direct_runtime_count": 1,
+    "direct_development_count": 2,
+    "non_direct_count": 18,
+    "review_groups": [
+      {
+        "id": "N8N_LICENSE_TEXT",
+        "count": 14,
+        "root": "@n8n/chat@1.40.3",
+        "finding": "One direct runtime package and thirteen transitive n8n packages defer to bundled LICENSE.md. Lock metadata alone does not authorize adoption.",
+        "decision": "BLOCKED_PENDING_BUNDLED_LICENSE_TEXT_REVIEW"
+      },
+      {
+        "id": "BUILD_TOOL_NOASSERTION",
+        "count": 3,
+        "packages": [
+          "@builder.io/vite-plugin-jsx-loc@0.1.1",
+          "@builder.io/jsx-loc-internals@0.0.1",
+          "vite-plugin-manus-runtime@0.0.59"
+        ],
+        "finding": "Two direct development packages and one transitive development package have no license assertion in package-lock. The builder plugin is imported by vite.config.ts; no replacement decision was made.",
+        "decision": "BLOCKED_PENDING_PACKAGE_LICENSE_AND_NECESSITY_REVIEW"
+      },
+      {
+        "id": "RUNTIME_TRANSITIVE_NOASSERTION",
+        "count": 4,
+        "packages": [
+          "khroma@2.1.0",
+          "ssh2@1.15.0",
+          "cpu-features@0.0.10",
+          "buildcheck@0.0.7"
+        ],
+        "finding": "khroma is pulled by mermaid. ssh2 is pulled by n8n-workflow; cpu-features/buildcheck are its optional native chain. No runtime reachability or license approval is inferred from installation metadata.",
+        "decision": "BLOCKED_PENDING_LICENSE_TEXT_AND_REACHABILITY_REVIEW"
+      }
+    ],
+    "exact_source_observation": {
+      "builder_vite_plugin": "IMPORTED_AND_ENABLED_IN_VITE_CONFIG",
+      "n8n_chat": "DIRECT_RUNTIME_DECLARATION_NO_RUNTIME_USE_PROOF_IN_THIS_CHECK",
+      "manus_runtime_plugin": "DIRECT_DEV_DECLARATION_NO_IMPORT_PROOF_IN_THIS_CHECK"
+    },
+    "exceptions": [
+      {
+        "name": "@builder.io/jsx-loc-internals",
+        "version": "0.0.1",
+        "lock_path": "node_modules/@builder.io/jsx-loc-internals",
+        "license_record": "NOASSERTION",
+        "direct_scope": false,
+        "dev": true,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@builder.io/vite-plugin-jsx-loc",
+            "spec": "0.0.1",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@builder.io/vite-plugin-jsx-loc",
+        "version": "0.1.1",
+        "lock_path": "node_modules/@builder.io/vite-plugin-jsx-loc",
+        "license_record": "NOASSERTION",
+        "direct_scope": "development",
+        "dev": true,
+        "optional": false,
+        "required_by": []
+      },
+      {
+        "name": "@n8n/api-types",
+        "version": "1.41.3",
+        "lock_path": "node_modules/@n8n/api-types",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/composables",
+            "spec": "1.41.3",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/chat",
+        "version": "1.40.3",
+        "lock_path": "node_modules/@n8n/chat",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": "runtime",
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "(root)",
+            "spec": "1.40.3",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/composables",
+        "version": "1.31.3",
+        "lock_path": "node_modules/@n8n/composables",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/design-system",
+            "spec": "1.31.3",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/constants",
+        "version": "0.39.1",
+        "lock_path": "node_modules/@n8n/constants",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/utils",
+            "spec": "0.39.1",
+            "optional": false
+          },
+          {
+            "package": "n8n-workflow",
+            "spec": "0.39.1",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/design-system",
+        "version": "2.40.3",
+        "lock_path": "node_modules/@n8n/design-system",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/chat",
+            "spec": "2.40.3",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/errors",
+        "version": "0.14.0",
+        "lock_path": "node_modules/@n8n/errors",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/expression-runtime",
+            "spec": "0.14.0",
+            "optional": false
+          },
+          {
+            "package": "n8n-workflow",
+            "spec": "0.14.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/expression-runtime",
+        "version": "0.32.0",
+        "lock_path": "node_modules/@n8n/expression-runtime",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "n8n-workflow",
+            "spec": "0.32.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/frontend-constants",
+        "version": "0.8.0",
+        "lock_path": "node_modules/@n8n/frontend-constants",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/composables",
+            "spec": "0.8.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/frontend-utils",
+        "version": "0.4.0",
+        "lock_path": "node_modules/@n8n/frontend-utils",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/composables",
+            "spec": "0.4.0",
+            "optional": false
+          },
+          {
+            "package": "@n8n/design-system",
+            "spec": "0.4.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/i18n",
+        "version": "2.41.3",
+        "lock_path": "node_modules/@n8n/i18n",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/composables",
+            "spec": "2.41.3",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/permissions",
+        "version": "0.78.0",
+        "lock_path": "node_modules/@n8n/permissions",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/api-types",
+            "spec": "0.78.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/tournament",
+        "version": "1.13.0",
+        "lock_path": "node_modules/@n8n/tournament",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/expression-runtime",
+            "spec": "1.13.0",
+            "optional": false
+          },
+          {
+            "package": "n8n-workflow",
+            "spec": "1.13.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "@n8n/utils",
+        "version": "1.48.1",
+        "lock_path": "node_modules/@n8n/utils",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/design-system",
+            "spec": "1.48.1",
+            "optional": false
+          },
+          {
+            "package": "n8n-workflow",
+            "spec": "1.48.1",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "buildcheck",
+        "version": "0.0.7",
+        "lock_path": "node_modules/buildcheck",
+        "license_record": "NOASSERTION",
+        "direct_scope": false,
+        "dev": false,
+        "optional": true,
+        "required_by": [
+          {
+            "package": "cpu-features",
+            "spec": "~0.0.6",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "cpu-features",
+        "version": "0.0.10",
+        "lock_path": "node_modules/cpu-features",
+        "license_record": "NOASSERTION",
+        "direct_scope": false,
+        "dev": false,
+        "optional": true,
+        "required_by": [
+          {
+            "package": "ssh2",
+            "spec": "~0.0.9",
+            "optional": true
+          }
+        ]
+      },
+      {
+        "name": "khroma",
+        "version": "2.1.0",
+        "lock_path": "node_modules/khroma",
+        "license_record": "NOASSERTION",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "mermaid",
+            "spec": "^2.1.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "n8n-workflow",
+        "version": "2.41.2",
+        "lock_path": "node_modules/n8n-workflow",
+        "license_record": "SEE LICENSE IN LICENSE.md",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "@n8n/api-types",
+            "spec": "2.41.2",
+            "optional": false
+          },
+          {
+            "package": "@n8n/composables",
+            "spec": "2.41.2",
+            "optional": false
+          },
+          {
+            "package": "@n8n/i18n",
+            "spec": "2.41.2",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "ssh2",
+        "version": "1.15.0",
+        "lock_path": "node_modules/ssh2",
+        "license_record": "NOASSERTION",
+        "direct_scope": false,
+        "dev": false,
+        "optional": false,
+        "required_by": [
+          {
+            "package": "n8n-workflow",
+            "spec": "1.15.0",
+            "optional": false
+          }
+        ]
+      },
+      {
+        "name": "vite-plugin-manus-runtime",
+        "version": "0.0.59",
+        "lock_path": "node_modules/vite-plugin-manus-runtime",
+        "license_record": "NOASSERTION",
+        "direct_scope": "development",
+        "dev": true,
+        "optional": false,
+        "required_by": []
+      }
+    ]
+  },
+  "verification": {
+    "method": "Exact GitHub blob readback at base SHA; deterministic package-lock traversal and reverse-dependency extraction.",
+    "checks": [
+      "21 exceptions reproduced from 1114 npm package entries",
+      "7 records with absent license normalized only to NOASSERTION, not to an approved license",
+      "14 records preserving package-lock value SEE LICENSE IN LICENSE.md",
+      "reverse dependency parents extracted from packages[*].dependencies and optionalDependencies",
+      "direct scope matched only against the root package-lock dependency maps",
+      "vite.config.ts exact blob confirms builder JSX location plugin usage"
+    ],
+    "application_tests": 0,
+    "runtime_tests": 0,
+    "license_texts_opened": 0,
+    "network_packages_downloaded": 0
+  },
+  "status": "LICENSE_EXCEPTION_INDEX_COMPLETE_APPROVAL_BLOCKED",
+  "blockers": [
+    "The canonical pnpm build lock still requires exact-head generated SBOM/runtime inventory on an isolated authorized executor.",
+    "Bundled LICENSE.md texts for fourteen n8n packages were not available in the GitHub source tree and were not downloaded in this attempt.",
+    "Seven NOASSERTION records require package-source license verification; absence is not treated as permissive.",
+    "Runtime reachability, security and performance acceptance remain untested; this index is not an adoption approval."
+  ],
+  "next_action": "On an isolated exact-head workspace, run asset:inventory; capture the installed package license texts and hashes; prove runtime reachability/necessity; then compare a source-native alternative before approving, replacing, or removing any package.",
+  "customer_value": "Turns aggregate license counts into actionable package and dependency chains, preventing unreviewed merchant onboarding, video, or POS dependencies from being mistaken for approved components.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "dependencies_changed": false,
+  "deployment_performed": false
+}

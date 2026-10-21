@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T20:02:03.521Z",
+  "updated_at": "2026-10-21T20:56:00.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T20:02:03.521Z",
+      "updated_at": "2026-10-21T20:56:00.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4265,6 +4265,50 @@
           ],
           "next_action": "Inspect an exact-final-head Actions job and acceptance-manifest; require the full same-SHA gate before accepting onboarding or adding inventory movement.",
           "customer_value": "Makes the acceptance environment fail closed against shared session signing keys or missing dedicated onboarding database configuration.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W02-CI-CONFIG-SESSION-GATE",
+          "work_order_id": "W02",
+          "attempt_id": "W02-ONBOARDING-CI-CONFIG-SESSION-GATE-9499030F",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "9499030fb33368d2991e42b7f5dd303213340cd9",
+          "code_head": "b14fcb9debc68f0c7f0bcf39e7d69c5816d38f6d",
+          "evidence": "docs/operations/evidence/HRB_W02_ONBOARDING_CI_CONFIG_SESSION_GATE_20261021.json",
+          "evidence_commit_sha": "3433388f4eba68a070e4a6224474040f5aafcc3b",
+          "state_commit_sha": "021f6449f67b516d1f5d967d322f7d0bc2a07f91",
+          "status": "CI_CONFIG_SESSION_GATE_14_OF_14_VALIDATOR_PASS_ACTIONS_RUNTIME_PENDING",
+          "result": {
+            "config_session_gate_scheduled": true,
+            "declared_contracts_scheduled": 16,
+            "exact_yaml_run_matching": true,
+            "dependency_changes": 0
+          },
+          "tests": {
+            "ci_contract_tests_passed": 14,
+            "ci_contract_tests_failed": 0,
+            "canonical_workflow_validator_passed": 1,
+            "connector_structural_passed": 11,
+            "mjs_syntax_files_passed": 2,
+            "earlier_failed_probe": "11/14 exposed substring-order defect; superseded by final 14/14 PASS",
+            "workflow_run_executed": false,
+            "postgresql_executed": false,
+            "application_tests_executed": false,
+            "build_executed": false
+          },
+          "blockers": [
+            "No workflow run or commit status exists for the exact code head.",
+            "The 16 onboarding config/license/session contracts are scheduled but not executed by Actions.",
+            "Frozen install, PostgreSQL, TypeScript, onboarding application tests, build and browser acceptance remain pending."
+          ],
+          "next_action": "Inspect an exact-final-head Actions job and acceptance manifest; require test:onboarding-config, check:onboarding, test:onboarding and build:onboarding on the same SHA before item-gate acceptance.",
+          "customer_value": "Prevents the canonical CI path from skipping configuration, license and isolated-session contracts before database and build validation.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

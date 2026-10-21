@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-EVOLUTION-20261018-11",
+  "work_order_id": "W04",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "attempt_id": "W04-LOCK-INVENTORY-E1DEF932",
+  "recorded_at": "2026-10-21T12:00:32.747Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "e1def932f6b355f451aae1c65152ccb27961d5b9",
+  "change": "Read-only canonical lock and license inventory; no dependency installation or update.",
+  "sources": {
+    "package_json": {
+      "path": "package.json",
+      "blob_sha": "7ce2b7928aec5adbc7982009490ba82e7fd58b0b"
+    },
+    "package_lock": {
+      "path": "package-lock.json",
+      "blob_sha": "2f75302340f67fb280426a129b5743b80b5ded9f"
+    },
+    "pnpm_lock": {
+      "path": "pnpm-lock.yaml",
+      "blob_sha": "9b1dd1eacd7ddd17264d46fef2096880067e9ec0"
+    },
+    "generator": {
+      "path": "scripts/collect-asset-inventory.mjs",
+      "blob_sha": "e465f2ee70430508b6fc9b1445ce37b819d7080c"
+    }
+  },
+  "results": {
+    "root_license": "MIT",
+    "direct_dependencies": {
+      "total": 101,
+      "runtime": 73,
+      "development": 28
+    },
+    "pnpm": {
+      "lockfile_version": "9.0",
+      "unique_components": 1133,
+      "package_entries": 1133,
+      "snapshot_entries": 749,
+      "canonical_for_build": true
+    },
+    "npm": {
+      "lockfile_version": 3,
+      "package_entries": 1114,
+      "canonical_for_build": false,
+      "direct_dependency_drift_count": 7
+    },
+    "direct_dependency_drift": [
+      {
+        "kind": "runtime",
+        "name": "axios",
+        "manifest": "1.20.0",
+        "package_lock": "^1.12.0"
+      },
+      {
+        "kind": "runtime",
+        "name": "jsqr",
+        "manifest": "1.4.0",
+        "package_lock": null
+      },
+      {
+        "kind": "runtime",
+        "name": "nodemailer",
+        "manifest": "10.0.9",
+        "package_lock": "^9.1.1"
+      },
+      {
+        "kind": "runtime",
+        "name": "qrcode",
+        "manifest": "^1.5.4",
+        "package_lock": null
+      },
+      {
+        "kind": "development",
+        "name": "@playwright/test",
+        "manifest": "1.64.0",
+        "package_lock": null
+      },
+      {
+        "kind": "development",
+        "name": "@types/qrcode",
+        "manifest": "^1.5.6",
+        "package_lock": null
+      },
+      {
+        "kind": "development",
+        "name": "vitest",
+        "manifest": "4.1.11",
+        "package_lock": "^3.2.7"
+      }
+    ],
+    "npm_license_counts": {
+      "MIT": 926,
+      "Apache-2.0": 51,
+      "NOASSERTION": 7,
+      "LicenseRef-n8n-enterprise": 1,
+      "SEE LICENSE IN LICENSE.md": 14,
+      "0BSD": 2,
+      "ISC": 57,
+      "BSD-2-Clause": 13,
+      "Python-2.0": 1,
+      "BSD-3-Clause": 19,
+      "CC-BY-4.0": 1,
+      "(MPL-2.0 OR Apache-2.0)": 1,
+      "(AFL-2.1 OR BSD-3-Clause)": 1,
+      "MPL-2.0": 12,
+      "MIT-0": 1,
+      "(MIT AND Zlib)": 1,
+      "MIT OR SEE LICENSE IN FEEL-FREE.md": 1,
+      "Unlicense": 3,
+      "BlueOak-1.0.0": 1,
+      "MIT AND ISC": 1
+    }
+  },
+  "verification": {
+    "method": "Exact GitHub blob readback plus deterministic parser matching collect-asset-inventory.mjs lock rules.",
+    "structural_checks": [
+      "package.json parsed",
+      "package-lock.json parsed",
+      "pnpm-lock.yaml lockfileVersion and package keys parsed",
+      "direct dependency drift compared"
+    ],
+    "application_tests": 0,
+    "generator_executed": false,
+    "runtime_inventory_executed": false
+  },
+  "status": "LOCK_INDEX_COMPLETE_RUNTIME_SBOM_EXECUTION_BLOCKED",
+  "blockers": [
+    "No isolated authorized executor is available to run pnpm asset:inventory.",
+    "Generated artifacts/asset-inventory.json and artifacts/sbom.spdx.json are excluded from source and no current runtime receipt is available.",
+    "Seven npm license records remain NOASSERTION and fourteen defer to bundled LICENSE.md; package-level review is still required before adoption.",
+    "package-lock.json has seven direct dependency drifts and is not accepted as the canonical pnpm build lock."
+  ],
+  "next_action": "Run pnpm asset:inventory on the exact SHA in an isolated authorized workspace; retain pnpm as canonical, resolve license exceptions, then attach generated inventory/SBOM hashes without changing dependencies.",
+  "customer_value": "Prevents duplicate or unsafe dependency adoption and identifies licensing/build drift before merchant onboarding, video, or POS work.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "dependencies_changed": false
+}

@@ -79,5 +79,6 @@ test("records actual client bundle packages and consumes the inventory fail clos
 test("exports the license gate and keeps it in the repeatable source config suite", () => {
   const build = read("scripts/build-onboarding.mjs");
   assert.match(build, /"scripts\/onboarding-license-scope\.test\.mjs"/);
-  assert.match(build, /"test:config": "node --experimental-strip-types --test scripts\/onboarding-config\.test\.mjs scripts\/onboarding-license-scope\.test\.mjs"/);
+  assert.match(build, /"scripts\/onboarding-session-boundary\.test\.mjs"/);
+  assert.match(build, /"test:config": "node --experimental-strip-types --test scripts\/onboarding-config\.test\.mjs scripts\/onboarding-license-scope\.test\.mjs scripts\/onboarding-session-boundary\.test\.mjs"/);
 });

@@ -1,0 +1,155 @@
+{
+  "schema_version": 1,
+  "evidence_id": "HRB-T14-MOUNTED-RECORDING-ARCHIVE-20261021",
+  "generated_at": "2026-10-21T14:05:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "task": 14,
+  "round": 60,
+  "objective": "Mount an explicit verified server recording archive flow and an admin archive browser without claiming PostgreSQL, MinIO, physical-device, CI, review, or production acceptance.",
+  "start_head": "20e8c4d78fc32a7faa4e058606be034d44e992e8",
+  "lock_acquisition_commit": "a68c07d63e54fed3f3cc84b0e2886e28dc9ac178",
+  "candidate_sha": "d36b1fe8edd5c22b2c16a3bc66e6a00bd867ca58",
+  "candidate_tree": "d5f2fbd18836b72789b4857d3d8ca8d4d57255e3",
+  "changes": [
+    "SiteLiveSession keeps the local download and offers explicit opt-in server archiving; the default remains off.",
+    "Retention is restricted in the mounted client to 1, 7, or 30 days and recording duration remains bounded to 15 minutes.",
+    "The upload helper executes prepare, exact presigned PUT with required headers and blob, then finalize; it never finalizes a failed upload.",
+    "The mounted Cameras page exposes an admin-only list of verified unexpired recordings, short-lived playback, and explicit confirmed deletion without exposing storage keys.",
+    "Canonical CI runs the source contract and behavioral upload tests."
+  ],
+  "files": [
+    {
+      "path": "client/src/components/SiteLiveSession.tsx",
+      "blob_sha": "e9deb4a7c482ce998e76874754c51a756f1770b1",
+      "sha256": "bf8829f31ca54a61e1651e0b73402c7f3235d3d1348cb4a4efbb9f9687d066b4"
+    },
+    {
+      "path": "client/src/pages/monitoring/Cameras.tsx",
+      "blob_sha": "4165f305af5d07b57dba42dae9d0b4452bb42bfe",
+      "sha256": "be5ba6fa80a3b2f9ba591f3ad13db10ec78f55d695dddd294fdffe3de0ab51f5"
+    },
+    {
+      "path": "client/src/lib/siteRecordingArchiveUpload.ts",
+      "blob_sha": "5785ffb6bf0933a7003732e60be5c01bb9b5a387",
+      "sha256": "7e351f97140f4677df8ba33c9cb3be078fca349040599e8b0caa74cc79b40a12"
+    },
+    {
+      "path": "scripts/verify-site-recording-client-archive.test.mjs",
+      "blob_sha": "442c4a1e1ab657ae74ccafc5ab53dd1d0e8146a0",
+      "sha256": "009bc4ae0c06aa4b68cd94269f72d5645db9a56bdc112b6664ae0a2d5b40797f"
+    },
+    {
+      "path": "scripts/site-recording-archive-upload.test.mjs",
+      "blob_sha": "98a8a398990b7ed48c1dc792b20c38b0f8a7c29c",
+      "sha256": "07638e53447907df18734aa3070741912cf44cb513858fe92bcababa72ed8db0"
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "blob_sha": "0eec9331669dd3fd431939302772f07de117e544",
+      "sha256": "41514bc1392ea48081448bd8b165abefa6768c5363b93e07d5aab667aa88f567"
+    }
+  ],
+  "verification": {
+    "result": "PASS",
+    "assertions_passed": 22,
+    "assertions_failed": 0,
+    "suites": [
+      {
+        "name": "mounted source and receipt contracts",
+        "passed": 19,
+        "failed": 0
+      },
+      {
+        "name": "upload helper behavior",
+        "passed": 3,
+        "failed": 0,
+        "cases": [
+          "prepare -> PUT -> finalize order",
+          "non-OK upload blocks finalize",
+          "prepare failure performs no storage call"
+        ]
+      }
+    ],
+    "syntax": {
+      "server_typescript": "PASS",
+      "javascript": "PASS",
+      "workflow_yaml": "PASS"
+    },
+    "exact_github_blobs_matched": 6,
+    "compare_from_lock_acquisition": {
+      "ahead_by": 1,
+      "behind_by": 0,
+      "commits": 1,
+      "files": 6
+    }
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The existing server archive router may already be mounted end-to-end.",
+      "action": "Traced SiteLiveSession, Cameras, the siteRecordingArchive router and existing PostgreSQL integration evidence.",
+      "result": "Server prepare/finalize/list/playback/remove/purge existed, but the mounted client only downloaded locally and had no archive browser."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A mounted opt-in client can close the reversible code gap without destructive production operations.",
+      "action": "Implemented prepare -> presigned PUT -> finalize, retention selection, admin browser/playback/delete and Canonical CI wiring in an isolated checkout.",
+      "result": "Code candidate created; initial TSX check was unsupported by Node and three stale source assertions failed after helper extraction."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Behavioral helper tests plus source contracts can validate the flow without PostgreSQL/MinIO credentials.",
+      "action": "Moved upload orchestration to a pure typed helper, updated source assertions, ran behavioral tests, syntax/YAML checks and matched all six GitHub blobs.",
+      "result": "22/22 passed; exact candidate has zero workflow runs, zero statuses and zero reviews."
+    },
+    {
+      "attempt": 4,
+      "hypothesis": "The evidence can be committed through a low-level blob/tree transaction.",
+      "action": "Tried create_blob/create_tree/create_commit after candidate upload.",
+      "result": "Connector response lacked the expected blob SHA shape, so no tree, commit or ref update occurred; verified branch remained exactly at the candidate and switched to the GitHub contents API."
+    }
+  ],
+  "environment": {
+    "database_url": "ABSENT",
+    "object_storage_environment": "ABSENT",
+    "psql": "UNAVAILABLE",
+    "docker": "UNAVAILABLE",
+    "podman": "UNAVAILABLE"
+  },
+  "github_gate": {
+    "exact_candidate_workflow_runs": 0,
+    "exact_candidate_statuses": 0,
+    "pull_request_reviews": 0,
+    "pr_number": 76,
+    "pr_draft": true,
+    "pr_mergeable": false
+  },
+  "acceptance": {
+    "decision": "HOLD_FOR_EVIDENCE",
+    "status": "PASS_CODE_MOUNTED_RECORDING_ARCHIVE_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "blockers": [
+      "PostgreSQL integration receipt on the exact candidate",
+      "MinIO upload/playback/delete receipt on the exact candidate",
+      "Scheduled purge execution and recovery evidence",
+      "Authorized physical browser/device recording evidence",
+      "Exact-head Canonical CI",
+      "Independent review",
+      "Guarded deployment and public version/readiness receipt"
+    ],
+    "destructive_scheduled_purge": "DEFERRED_UNTIL_POSTGRESQL_MINIO_RECOVERY_ACCEPTANCE",
+    "production_deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0
+  },
+  "queue": {
+    "moved_task_to_acceptance_tail": true,
+    "tail_position": "21/21",
+    "next_task": 15
+  },
+  "counts": {
+    "completed": 1,
+    "in_progress": 0,
+    "blocked_acceptance": 21
+  }
+}

@@ -264,6 +264,8 @@ jobs:
           HRB_TEST_DB_HOST: 127.0.0.1
           HRB_TEST_DB_PORT: "5432"
         run: ./scripts/provision-test-database.sh
+      - name: Verify isolated configuration, license and session boundaries
+        run: pnpm test:onboarding-config
       - name: Typecheck the extracted onboarding surface
         run: pnpm check:onboarding
       - name: Verify registration, resumable draft, owner review and canonical item receipt

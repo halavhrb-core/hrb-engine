@@ -111,6 +111,12 @@ writeFileSync(path.join(output, "acceptance-manifest.json"), JSON.stringify({
     observedClientBundledPackages: clientPackages,
     status: "ARTIFACT_INPUT_GATE_ENFORCED_NOT_ACCEPTED",
   },
+  sessionBoundary: {
+    cookie: "hrb_onboarding_session",
+    secretSource: "ONBOARDING_SESSION_SECRET",
+    platformSecretReuseDenied: true,
+    status: "CODE_GATE_ENFORCED_RUNTIME_ACCEPTANCE_PENDING",
+  },
   physicalCameraVerified: false, providerAcceptanceVerified: false,
 }, null, 2));
 console.log(JSON.stringify({

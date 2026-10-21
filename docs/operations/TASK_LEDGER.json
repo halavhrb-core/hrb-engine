@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T10:16:06.572Z",
+  "updated_at": "2026-10-21T12:01:11.501Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T10:16:06.572Z",
+      "updated_at": "2026-10-21T12:01:11.501Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3674,7 +3674,8 @@
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
-        "docs/operations/evidence/phase1-20261018/isolation-candidate.json"
+        "docs/operations/evidence/phase1-20261018/isolation-candidate.json",
+        "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -3878,6 +3879,38 @@
           "production_changed": false,
           "accepted": false,
           "next_action": "Restore isolated onboarding acceptance executor; complete existing Cursor/Slack trusted transactional adapters and secure bindings before live dispatch. Continue independent inventory/content simulation work."
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-LOCK-INVENTORY",
+          "work_order_id": "W04",
+          "attempt_id": "W04-LOCK-INVENTORY-E1DEF932",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "e1def932f6b355f451aae1c65152ccb27961d5b9",
+          "evidence": "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json",
+          "status": "LOCK_INDEX_COMPLETE_RUNTIME_SBOM_EXECUTION_BLOCKED",
+          "result": {
+            "direct_dependencies": 101,
+            "pnpm_unique_components": 1133,
+            "npm_package_entries": 1114,
+            "direct_dependency_drift": 7,
+            "license_noassertion": 7,
+            "package_specific_license_files": 14
+          },
+          "tests": {
+            "structural_read_checks": 4,
+            "application_tests": 0,
+            "generator_executed": false
+          },
+          "blockers": [
+            "No isolated authorized executor for pnpm asset:inventory.",
+            "Current generated SPDX/runtime inventory receipt unavailable.",
+            "npm license exceptions require package-level review; package-lock is not canonical due to seven direct drifts."
+          ],
+          "next_action": "Run asset:inventory on this exact head in an isolated authorized workspace; resolve license exceptions and attach generated hashes without dependency changes.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false
         }
       ]
     }

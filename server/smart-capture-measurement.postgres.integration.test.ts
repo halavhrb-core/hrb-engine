@@ -288,7 +288,14 @@ describeDb("SMART_CAPTURE_MEASUREMENT — live PostgreSQL", () => {
 
     await database().execute(sql`
       UPDATE smart_capture_sessions
-      SET status = 'COMPLETED', final_report = '{"synthetic":true}'::jsonb
+      SET status = 'COMPLETED', final_report = NULL
+      WHERE tenant_id = ${tenantA} AND session_id = ${sessionA}::uuid
+    `);
+    await assertRejectedWithoutOverwrite();
+
+    await database().execute(sql`
+      UPDATE smart_capture_sessions
+      SET status = 'READY_FOR_ANALYSIS', final_report = '{"synthetic":true}'::jsonb
       WHERE tenant_id = ${tenantA} AND session_id = ${sessionA}::uuid
     `);
     await assertRejectedWithoutOverwrite();

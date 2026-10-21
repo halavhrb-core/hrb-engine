@@ -258,4 +258,40 @@ describeDb("SMART_CAPTURE_MEASUREMENT — live PostgreSQL", () => {
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
+
+  it("locks dimensions once analysis starts or a final report exists", async () => {
+    const caller = appRouter.createCaller(context(actorA()));
+    const assertRejectedWithoutOverwrite = async () => {
+      await expect(
+        caller.smartCaptureSpatial.saveMeasurements({
+          sessionId: sessionA,
+          zoneId: zoneA,
+          lengthM: 88,
+          widthM: 77,
+          heightM: 3,
+          source: "TAPE",
+        }),
+      ).rejects.toMatchObject({
+        code: "PRECONDITION_FAILED",
+        message: "SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS",
+      });
+      const reopened = await caller.smartCaptureSpatial.get({ sessionId: sessionA });
+      expect(reopened.zones[0]).toMatchObject({ lengthM: 10, widthM: 5, areaM2: 50 });
+    };
+
+    await database().execute(sql`
+      UPDATE smart_capture_sessions
+      SET status = 'ANALYZING', final_report = NULL
+      WHERE tenant_id = ${tenantA} AND session_id = ${sessionA}::uuid
+    `);
+    await assertRejectedWithoutOverwrite();
+
+    await database().execute(sql`
+      UPDATE smart_capture_sessions
+      SET status = 'COMPLETED', final_report = '{"synthetic":true}'::jsonb
+      WHERE tenant_id = ${tenantA} AND session_id = ${sessionA}::uuid
+    `);
+    await assertRejectedWithoutOverwrite();
+  });
 });
+

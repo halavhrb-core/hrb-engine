@@ -4,12 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261021T1257+03",
   "round": 59,
   "acquired_at": "2026-10-21T09:57:12.000Z",
-  "heartbeat_at": "2026-10-21T09:57:12.000Z",
+  "heartbeat_at": "2026-10-21T10:06:02.000Z",
   "lease_expires_at": "2026-10-21T10:42:12.000Z",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "purpose": "Task 13 device inventory integrity: prevent new device bindings to stale capture-session zones.",
-  "last_action": "Verified API and database trigger accept any historical same-site zone while the mounted UI offers only latest-session zones.",
-  "next_task": 13,
+  "last_action": "Committed deterministic current-session device registration, 17-test contract and evidence; moved task 13 to the acceptance tail.",
+  "next_task": 14,
   "expected_head": "b5b377dadb665f1eecda37f154f6e42cb7fb1e1f",
-  "last_recorded_head": "b5b377dadb665f1eecda37f154f6e42cb7fb1e1f"
+  "last_recorded_head": "c17f183a1a0f8006e9c9a6f086c4d2fae9662382",
+  "released_at": "2026-10-21T10:06:02.000Z",
+  "code_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+  "evidence_commit": "7638b95d4d55a0b36c0d3ecb1a42d3175a184f43",
+  "state_commit": "c17f183a1a0f8006e9c9a6f086c4d2fae9662382"
 }

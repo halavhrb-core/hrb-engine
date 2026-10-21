@@ -828,6 +828,7 @@ export const smartCaptureSpatialRouter = router({
         if (
           !current ||
           current.status === "ANALYZING" ||
+          current.status === "COMPLETED" ||
           current.final_report != null
         ) {
           return null;
@@ -1526,7 +1527,7 @@ export const smartCaptureSpatialRouter = router({
         SET status = 'ANALYZING', updated_at = NOW()
         WHERE tenant_id = ${ctx.tenantId}
           AND session_id = ${input.sessionId}::uuid
-          AND status <> 'ANALYZING'
+          AND status NOT IN ('ANALYZING', 'COMPLETED')
           AND final_report IS NULL
         RETURNING session_id
       `);

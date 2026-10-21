@@ -21,14 +21,21 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
   const zoneId = randomUUID();
   const taskId = randomUUID();
   const uploads = new Map<string, MultipartStoragePart[]>();
+  const uploadKeys = new Map<string, string>();
+  const completedUploads = new Set<string>();
+  const completeCalls: string[] = [];
   const aborted: string[] = [];
+  let failAfterCompleteOnce = false;
+  let completedVerifyFailuresRemaining = 0;
   let db: Database | null = null;
 
   const fakeStorage: MultipartStorageAdapter = {
     async begin(input) {
       const providerUploadId = randomUUID();
       uploads.set(providerUploadId, []);
-      return { key: `${input.key}_multipart.jpg`, providerUploadId };
+      const key = `${input.key}_multipart.jpg`;
+      uploadKeys.set(providerUploadId, key);
+      return { key, providerUploadId };
     },
     async presignPart(input) {
       return {
@@ -37,13 +44,30 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
       };
     },
     async listParts(input) {
+      if (completedUploads.has(input.providerUploadId)) return [];
       return uploads.get(input.providerUploadId) ?? [];
     },
-    async complete() {},
+    async complete(input) {
+      completeCalls.push(input.providerUploadId);
+      completedUploads.add(input.providerUploadId);
+      if (failAfterCompleteOnce) {
+        failAfterCompleteOnce = false;
+        completedVerifyFailuresRemaining = 1;
+        throw new Error("SIMULATED_RESPONSE_LOSS_AFTER_PROVIDER_COMPLETE");
+      }
+    },
     async abort(input) {
       aborted.push(input.providerUploadId);
     },
     async verify(input) {
+      const providerUploadId = [...uploads.keys()].find(
+        id => completedUploads.has(id) && uploadKeys.get(id) === input.key,
+      );
+      if (!providerUploadId) throw new Error("OBJECT_NOT_COMPLETED");
+      if (completedVerifyFailuresRemaining > 0) {
+        completedVerifyFailuresRemaining -= 1;
+        throw new Error("SIMULATED_VERIFY_OUTAGE");
+      }
       return {
         contentType: "image/jpeg",
         size: input.expectedSize,
@@ -222,6 +246,62 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
   });
 
+  it("recovers a stale FINALIZING session after the provider committed but its response was lost", async () => {
+    const opened = await service.begin({
+      tenantId: tenantA,
+      userId: 104,
+      captureSessionId,
+      zoneId,
+      taskId,
+      contentType: "image/jpeg",
+      contentLength: SMART_CAPTURE_MULTIPART_PART_SIZE + 11,
+    });
+    const row = await database().execute(sql`
+      SELECT provider_upload_id
+      FROM smart_capture_upload_sessions
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    const providerUploadId = String((row.rows[0] as any).provider_upload_id);
+    uploads.set(providerUploadId, [
+      {
+        partNumber: 1,
+        eTag: "recover-etag-1",
+        size: SMART_CAPTURE_MULTIPART_PART_SIZE,
+      },
+      { partNumber: 2, eTag: "recover-etag-2", size: 11 },
+    ]);
+    failAfterCompleteOnce = true;
+    await expect(
+      service.complete({
+        tenantId: tenantA,
+        userId: 104,
+        uploadSessionId: opened.uploadSessionId,
+      }),
+    ).rejects.toThrow("SIMULATED_RESPONSE_LOSS_AFTER_PROVIDER_COMPLETE");
+    await database().execute(sql`
+      UPDATE smart_capture_upload_sessions
+      SET updated_at = now() - interval '1 minute'
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+        AND status = 'FINALIZING'
+    `);
+
+    await expect(
+      service.resume({
+        tenantId: tenantA,
+        userId: 104,
+        uploadSessionId: opened.uploadSessionId,
+      }),
+    ).resolves.toMatchObject({ status: "COMPLETED" });
+    expect(completeCalls.filter(id => id === providerUploadId)).toHaveLength(1);
+    const recovered = await database().execute(sql`
+      SELECT status, completed_at
+      FROM smart_capture_upload_sessions
+      WHERE upload_session_id = ${opened.uploadSessionId}::uuid
+    `);
+    expect(recovered.rows[0]).toMatchObject({ status: "COMPLETED" });
+    expect((recovered.rows[0] as any).completed_at).not.toBeNull();
+  });
+
   it("expires stale sessions, aborts provider state and clears pending task data", async () => {
     const opened = await service.begin({
       tenantId: tenantA,
@@ -253,3 +333,4 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(aborted).toContainEqual(expect.any(String));
   });
 });
+

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T18:10:19.108Z",
+  "updated_at": "2026-10-21T19:09:44.222Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T18:10:19.108Z",
+      "updated_at": "2026-10-21T19:09:44.222Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4171,6 +4171,54 @@
           ],
           "next_action": "Run the exact-head config suite, scoped TypeScript, onboarding HTTP/PostgreSQL tests and build; inspect login/logout/OAuth Set-Cookie headers and prove two-tenant isolation before acceptance.",
           "customer_value": "Prevents an existing platform browser session or bearer token from being silently reused inside the simulation/onboarding surface while preserving canonical authentication code.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-SESSION-SECRET",
+          "work_order_id": "W03",
+          "attempt_id": "W03-ONBOARDING-SESSION-SECRET-460089A4",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "460089a448f21e26285aadacac10dba557126066",
+          "code_head": "ab1de90e8677fe67a8df346a067ec55b712d226e",
+          "evidence": "docs/operations/evidence/HRB_W03_ONBOARDING_SESSION_SECRET_BOUNDARY_20261021.json",
+          "evidence_blob_sha": "c4be9b6ebd6701239dcc94ae16526ba52f183f40",
+          "evidence_commit_sha": "a7aa340c5fc2eab5b25587c3e3d08e4b765645bd",
+          "state_commit_sha": "5011b7aa5722d8eb92a2db61503c84e3919d88b5",
+          "status": "CODE_SESSION_SECRET_BOUNDARY_ADDED_STRUCTURAL_29_OF_29_MJS_SYNTAX_3_OF_3_RUNTIME_PENDING",
+          "result": {
+            "dedicated_secret_source": "ONBOARDING_SESSION_SECRET",
+            "missing_or_short_secret_denied": true,
+            "platform_secret_reuse_denied": true,
+            "entrypoints_wired_before_auth_import": 2,
+            "version_and_manifest_receipts": true,
+            "declared_config_contracts": 9,
+            "declared_cookie_contracts": 7,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "connector_structural_passed": 29,
+            "connector_structural_failed": 0,
+            "mjs_syntax_files_passed": 3,
+            "mjs_syntax_files_failed": 0,
+            "declared_contracts_executed": false,
+            "typescript_executed": false,
+            "http_executed": false,
+            "postgresql_executed": false,
+            "browser_executed": false,
+            "build_executed": false
+          },
+          "blockers": [
+            "The 16 declared config/cookie contracts have not executed in a dependency-installed clean checkout.",
+            "TypeScript, HTTP login/logout/OAuth, build, browser and disposable two-tenant PostgreSQL acceptance remain pending.",
+            "The exact code head has zero workflow runs and zero commit statuses."
+          ],
+          "next_action": "Configure distinct synthetic JWT_SECRET and ONBOARDING_SESSION_SECRET values in the isolated executor, run the exact-head config/typecheck/onboarding/build gates, and inspect API/version, acceptance-manifest and Set-Cookie behavior before acceptance.",
+          "customer_value": "Prevents the onboarding preview and customer platform from sharing a token-signing trust boundary.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

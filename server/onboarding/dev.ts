@@ -6,9 +6,10 @@ import { fileURLToPath } from "node:url";
 import { ONBOARDING_PAGE_PATHS, readOnboardingConfig } from "./config";
 
 if (process.env.NODE_ENV === "production") throw new Error("DEVELOPMENT_PREVIEW_ONLY");
-const { databaseUrl, publicOrigin, port } = readOnboardingConfig(process.env);
+const { databaseUrl, publicOrigin, port, sessionSecret } = readOnboardingConfig(process.env);
 process.env.DATABASE_URL = databaseUrl;
 process.env.PUBLIC_APP_URL = publicOrigin;
+process.env.JWT_SECRET = sessionSecret;
 
 // Keep Vite out of the production server's dependency graph. UI and API share
 // one origin, preserving browser session cookies and the existing origin guard.

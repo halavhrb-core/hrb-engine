@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261021-T05-R3",
-  "owner": "codex-hourly-orchestrator-20261021T0301+03",
-  "round": 53,
-  "acquired_at": "2026-10-21T00:01:54.000Z",
-  "heartbeat_at": "2026-10-21T00:34:00.000Z",
-  "lease_expires_at": "2026-10-21T00:34:00.000Z",
-  "status": "RELEASED",
-  "purpose": "Task 5 identity recovery hardening: make failed-attempt accounting and successful login compare-and-swap safe under concurrent password rotation and lockout.",
-  "last_action": "Atomic failed-attempt accounting and password-hash/lock-state compare-and-swap added; 9/9 recovery/concurrency contracts and syntax passed; PostgreSQL concurrency, Microsoft callback, CI, review and deployment remain blocked.",
+  "task_id": "HRB-24-TASK-20261021-T06-R3",
+  "owner": "codex-hourly-orchestrator-20261021T0356+03",
+  "round": 54,
+  "acquired_at": "2026-10-21T00:56:48.000Z",
+  "heartbeat_at": "2026-10-21T00:58:00.000Z",
+  "lease_expires_at": "2026-10-21T01:58:00.000Z",
+  "status": "ACQUIRED",
+  "purpose": "Task 6 tenant/RBAC hardening: require authenticated active tenancy before enterprise-admin module permission checks.",
+  "last_action": "Task 5 released; inspecting the remaining enterprise-admin tenant boundary.",
   "next_task": 6,
-  "expected_head": "f08e95fb3b77de49260738f9f4463c07b81af793",
-  "last_recorded_head": "8e7f09413f6c1704c02c0896f4ea7644a7a056b0"
+  "expected_head": "986179d98949d623ed12ee8b938bfb73ebb0b18d",
+  "last_recorded_head": "986179d98949d623ed12ee8b938bfb73ebb0b18d"
 }

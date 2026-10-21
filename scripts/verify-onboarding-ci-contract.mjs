@@ -68,7 +68,7 @@ const ordered = [
 ];
 function exactRunIndex(command) {
   const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  return job.search(new RegExp(`^\\s*-\\s+run:\\s*${escaped}\\s*$`, "m"));
+  return job.search(new RegExp(`^\\s*(?:-\\s+)?run:\\s*${escaped}\\s*$`, "m"));
 }
 
 let previous = -1;

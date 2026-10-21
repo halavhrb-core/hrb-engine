@@ -95,3 +95,16 @@ test("exports the acceptance-manifest verifier with the source candidate", () =>
     "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json",
   );
 });
+
+
+test("exports the resumable acceptance runner with both source candidates", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  const manifest = JSON.parse(read("package.json"));
+  assert.match(build, /"scripts\/run-onboarding-acceptance\.mjs"/);
+  assert.match(build, /"scripts\/run-onboarding-acceptance\.test\.mjs"/);
+  assert.match(build, /accept: "node scripts\/run-onboarding-acceptance\.mjs"/);
+  assert.equal(
+    manifest.scripts["accept:onboarding"],
+    "node scripts/run-onboarding-acceptance.mjs",
+  );
+});

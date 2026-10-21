@@ -353,12 +353,10 @@ export function enterpriseAdminProcedure(
   moduleCode: ModuleCode,
   requiredPermissions: string | readonly string[],
 ) {
-  return t.procedure.use(
+  // Compose from adminProcedure so authentication, active server-derived
+  // tenancy and tenant-admin authorization all run before module permissions.
+  return adminProcedure.use(
     t.middleware(async ({ ctx, next }) => {
-      if (!ctx.user || ctx.user.role !== "admin") {
-        throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
-      }
-
       const enterpriseAccess = await assertEnterpriseAccess(
         ctx.user,
         moduleCode,

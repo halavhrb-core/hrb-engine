@@ -65,6 +65,14 @@ test("finalization is one-winner and verifies final object type and exact size",
   assert.match(service, /SMART_CAPTURE_UPLOAD_FINALIZE_CONFLICT/);
 });
 
+test("stale finalization recovers provider success without reuploading parts", () => {
+  assert.match(service, /SMART_CAPTURE_MULTIPART_FINALIZE_RECOVERY_SECONDS/);
+  assert.match(service, /SMART_CAPTURE_UPLOAD_FINALIZE_IN_PROGRESS/);
+  assert.match(service, /finishFinalizing/);
+  assert.match(service, /Some S3-compatible providers may commit the object/);
+  assert.match(client, /state\.status === "COMPLETED"/);
+});
+
 test("client persists a fingerprinted checkpoint and skips completed parts", () => {
   assert.match(client, /fingerprint/);
   assert.match(client, /checkpointStore\.setItem/);
@@ -95,7 +103,10 @@ test("migration, PostgreSQL suite and source verifier are explicit CI gates", ()
   assert.match(workflow, /smart-capture-multipart\.postgres\.integration\.test\.ts/);
   assert.match(workflow, /verify-resumable-multipart\.test\.mjs/);
   assert.match(schema, /SMART_CAPTURE_MULTIPART_TABLE/);
-  assert.match(schema, /LATEST_SCHEMA_THROUGH=0074/);
+  const schemaVersion = schema.match(/LATEST_SCHEMA_THROUGH=(\d{4})/);
+  assert.ok(schemaVersion, "expected a latest-schema version marker");
+  assert.ok(Number(schemaVersion[1]) >= 74, "expected canonical schema 0074 or newer");
   assert.match(deploy, /0074_smart_capture_multipart_uploads\.sql/);
   assert.doesNotMatch(deploy, /LATEST_SCHEMA_THROUGH=0072/);
 });
+

@@ -20,6 +20,7 @@ describe("isolated onboarding HTTP surface (no database substitute)", () => {
       service: "hrb-phase1-onboarding",
       commit: "synthetic-source-identity",
       sessionScope: "ONBOARDING_PREVIEW_COOKIE_ONLY",
+      sessionKeyScope: "DEDICATED_ONBOARDING_SECRET",
       productionAccepted: false,
     });
     expect(response.headers.get("cache-control")).toBe("no-store");

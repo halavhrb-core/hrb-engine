@@ -19,6 +19,10 @@ requireText(
   "- audit/phase1-prefill-idempotency-20261018",
   "ONBOARDING_AUDIT_PUSH_TRIGGER_MISSING",
 );
+requireText(
+  "node --test scripts/run-onboarding-acceptance.test.mjs",
+  "ONBOARDING_ACCEPTANCE_RUNNER_TEST_MISSING",
+);
 
 const start = workflow.indexOf("\n  onboarding-acceptance:\n");
 if (start < 0) throw new Error("ONBOARDING_ACCEPTANCE_JOB_MISSING");
@@ -32,11 +36,8 @@ for (const [value, message] of [
   ["ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test", "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
   ["HRB_ONBOARDING_ENV: isolated_preview", "ONBOARDING_ISOLATED_ENV_MISSING"],
   ["./scripts/provision-test-database.sh", "ONBOARDING_DATABASE_PROVISION_MISSING"],
-  ["pnpm test:onboarding-config", "ONBOARDING_CONFIG_SESSION_GATE_MISSING"],
-  ["pnpm check:onboarding", "ONBOARDING_TYPECHECK_MISSING"],
-  ["pnpm test:onboarding", "ONBOARDING_DATABASE_TEST_MISSING"],
-  ["pnpm build:onboarding", "ONBOARDING_SCOPED_BUILD_MISSING"],
-  ["node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json \"\${GITHUB_SHA}\"", "ONBOARDING_MANIFEST_VERIFIER_MISSING"],
+  ["pnpm accept:onboarding", "ONBOARDING_ACCEPTANCE_RUNNER_MISSING"],
+  ["artifacts/onboarding-acceptance-result.json", "ONBOARDING_ACCEPTANCE_RECEIPT_MISSING"],
   ["dist-onboarding/client-inputs.json", "ONBOARDING_CLIENT_INPUT_RECEIPT_MISSING"],
   ["dist-onboarding/client-packages.json", "ONBOARDING_CLIENT_PACKAGE_RECEIPT_MISSING"],
   ["dist-onboarding/server-inputs.json", "ONBOARDING_SERVER_INPUT_RECEIPT_MISSING"],
@@ -65,11 +66,7 @@ if (![platformSecret, onboardingSecret].every(value => value.startsWith("ci-only
 
 const ordered = [
   "./scripts/provision-test-database.sh",
-  "pnpm test:onboarding-config",
-  "pnpm check:onboarding",
-  "pnpm test:onboarding",
-  "pnpm build:onboarding",
-  "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json \"\${GITHUB_SHA}\"",
+  "pnpm accept:onboarding",
 ];
 function exactRunIndex(command) {
   const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

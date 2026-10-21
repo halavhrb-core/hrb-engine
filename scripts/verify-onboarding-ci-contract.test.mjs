@@ -29,6 +29,7 @@ jobs:
       ONBOARDING_SESSION_SECRET: ci-only-synthetic-onboarding-session-secret-32-chars
     steps:
       - run: ./scripts/provision-test-database.sh
+      - run: pnpm test:onboarding-config
       - run: pnpm check:onboarding
       - run: pnpm test:onboarding
       - run: pnpm build:onboarding
@@ -57,6 +58,7 @@ for (const [name, mutation, expected] of [
   ["missing audit push trigger", source => source.replace("      - audit/phase1-prefill-idempotency-20261018\n", ""), "ONBOARDING_AUDIT_PUSH_TRIGGER_MISSING"],
   ["missing PostgreSQL service", source => source.replace("image: postgres:16", "image: redis:7"), "ONBOARDING_POSTGRES_SERVICE_MISSING"],
   ["missing dedicated database URL", source => source.replace("      ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test\n", ""), "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
+  ["missing config and session gate", source => source.replace("      - run: pnpm test:onboarding-config\n", ""), "ONBOARDING_CONFIG_SESSION_GATE_MISSING"],
   ["missing platform session secret", source => source.replace("      JWT_SECRET: ci-only-synthetic-platform-session-secret-32-chars\n", ""), "ONBOARDING_PLATFORM_SESSION_SECRET_MISSING"],
   ["missing onboarding session secret", source => source.replace("      ONBOARDING_SESSION_SECRET: ci-only-synthetic-onboarding-session-secret-32-chars\n", ""), "ONBOARDING_DEDICATED_SESSION_SECRET_MISSING"],
   ["shared platform and onboarding session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "ci-only-synthetic-platform-session-secret-32-chars"), "ONBOARDING_SESSION_SECRET_REUSE_DENIED"],

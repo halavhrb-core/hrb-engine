@@ -36,6 +36,7 @@ jobs:
           node --test scripts/verify-workflow-startup.test.mjs
           node --test scripts/deploy-rollback.test.mjs
           node --test scripts/verify-onboarding-ci-contract.test.mjs
+          node --test scripts/verify-onboarding-acceptance-manifest.test.mjs
       - name: Validate every workflow definition
         run: |
           node scripts/verify-workflow-startup.mjs
@@ -272,12 +273,18 @@ jobs:
         run: pnpm test:onboarding
       - name: Build the isolated onboarding preview
         run: pnpm build:onboarding
+      - name: Verify scoped build manifest and file receipts
+        run: node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json "${GITHUB_SHA}"
       - name: Upload scoped build manifest
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: onboarding-acceptance-${{ github.run_number }}
-          path: dist-onboarding/acceptance-manifest.json
+          path: |
+            dist-onboarding/acceptance-manifest.json
+            dist-onboarding/client-inputs.json
+            dist-onboarding/client-packages.json
+            dist-onboarding/server-inputs.json
           if-no-files-found: warn
           retention-days: 30
 

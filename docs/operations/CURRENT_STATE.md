@@ -1154,3 +1154,14 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W04_ONBOARDING_LICENSE_GATE_20261021.json` (blob `e7171a3f37a736e2f8a098d264205d759ce95511`).
 - No dependency was approved, removed, installed or updated; no production/customer-data write occurred.
 - Next: run the exact-head config contract, check, onboarding tests, build and asset inventory on a clean isolated checkout, then inspect the generated manifests before accepting the boundary.
+
+
+## W03 dedicated onboarding session secret — 2026-10-21
+
+- Attempt `W03-ONBOARDING-SESSION-SECRET-460089A4` closes the remaining signing-key boundary after the dedicated `hrb_onboarding_session` cookie work.
+- `server/onboarding/config.ts` now requires `ONBOARDING_SESSION_SECRET` (minimum 32 characters) and fails closed if it equals an ambient platform `JWT_SECRET`.
+- Production and development onboarding entrypoints assign that dedicated secret before dynamically importing the canonical application/authentication modules. The API version and build manifest expose only the boundary status, never the secret.
+- Evidence: `docs/operations/evidence/HRB_W03_ONBOARDING_SESSION_SECRET_BOUNDARY_20261021.json`; code head `ab1de90e8677fe67a8df346a067ec55b712d226e`.
+- Verification performed: 29/29 connector structural checks and Node syntax checks for 3/3 MJS files. Nine config contracts plus seven cookie contracts are declared but were not executed; TypeScript, HTTP, build, browser and PostgreSQL were not executed.
+- Exact code head had zero workflow runs and zero commit statuses. PR #79 remained open, Draft and unmerged. No dependency, deployment, production, provider or customer-data change occurred.
+- Next: provide distinct synthetic platform/onboarding secrets in the isolated executor and run `test:onboarding-config`, `check:onboarding`, `test:onboarding` and `build:onboarding`; inspect API/version, the generated acceptance manifest and login/logout/OAuth cookies before acceptance.

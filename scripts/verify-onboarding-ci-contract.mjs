@@ -36,6 +36,10 @@ for (const [value, message] of [
   ["pnpm check:onboarding", "ONBOARDING_TYPECHECK_MISSING"],
   ["pnpm test:onboarding", "ONBOARDING_DATABASE_TEST_MISSING"],
   ["pnpm build:onboarding", "ONBOARDING_SCOPED_BUILD_MISSING"],
+  ["node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json \"\${GITHUB_SHA}\"", "ONBOARDING_MANIFEST_VERIFIER_MISSING"],
+  ["dist-onboarding/client-inputs.json", "ONBOARDING_CLIENT_INPUT_RECEIPT_MISSING"],
+  ["dist-onboarding/client-packages.json", "ONBOARDING_CLIENT_PACKAGE_RECEIPT_MISSING"],
+  ["dist-onboarding/server-inputs.json", "ONBOARDING_SERVER_INPUT_RECEIPT_MISSING"],
 ]) {
   if (!job.includes(value)) throw new Error(message);
 }
@@ -65,6 +69,7 @@ const ordered = [
   "pnpm check:onboarding",
   "pnpm test:onboarding",
   "pnpm build:onboarding",
+  "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json \"\${GITHUB_SHA}\"",
 ];
 function exactRunIndex(command) {
   const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -1,0 +1,116 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W02",
+  "attempt_id": "W02-ONBOARDING-RESUMABLE-ACCEPTANCE-RECEIPT-FCF0D9F0",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-RESUMABLE-ACCEPTANCE-RECEIPT",
+  "checked_at": "2026-10-21T23:00:23.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "fcf0d9f044e937785a8cd57c45f02f3589ac38b7",
+    "code_head": "cc2922557eed955925e335bc04c98b881f45eee8",
+    "pull_request": 79
+  },
+  "change": {
+    "summary": "Added one fail-fast onboarding acceptance runner that executes configuration, scoped TypeScript, application/PostgreSQL tests, build and same-SHA manifest verification in a fixed order, then writes an atomic resumable JSON receipt even on failure.",
+    "receipt_path": "artifacts/onboarding-acceptance-result.json",
+    "receipt_claims": {
+      "accepted": false,
+      "deployed": false,
+      "customerDataUsed": false
+    },
+    "fail_fast": true,
+    "shell_execution": false,
+    "output_persisted": false,
+    "workflow_upload_if_always": true,
+    "exported_with_source_candidate": true,
+    "dependencies_changed": 0
+  },
+  "test_receipts": {
+    "runner_contracts": {
+      "passed": 6,
+      "failed": 0
+    },
+    "ci_contracts": {
+      "passed": 17,
+      "failed": 0
+    },
+    "manifest_contracts": {
+      "passed": 11,
+      "failed": 0
+    },
+    "license_and_export_contracts": {
+      "passed": 10,
+      "failed": 0
+    },
+    "workflow_startup_contracts": {
+      "passed": 9,
+      "failed": 0
+    },
+    "workflow_definition_validator": "PASS_1_OF_1",
+    "mjs_syntax": {
+      "passed": 7,
+      "failed": 0
+    },
+    "aggregate_contracts": {
+      "passed": 53,
+      "failed": 0
+    },
+    "earlier_failed_probe": "43/44 exposed a negative fixture injecting a secret into the wrong job; fixture was scoped to onboarding and the full 44/44 subset then passed.",
+    "workflow_run_executed": false,
+    "frozen_install_executed": false,
+    "postgresql_executed": false,
+    "typescript_project_executed": false,
+    "application_tests_executed": false,
+    "build_executed": false,
+    "browser_or_camera_executed": false
+  },
+  "file_receipts": {
+    ".github/workflows/hrb-canonical-ci.yml": {
+      "blob_sha": "2dc6e5f7126dfffbd3f0c75768dde21b69efdb6a",
+      "sha256": "75812053707a67ecf6f65b3aab062da87f0676c636371eb581564e68cc213e65"
+    },
+    "package.json": {
+      "blob_sha": "153b0b5d51708c4e4fa35bc34408881a1278e117",
+      "sha256": "8534dd9ffe08ebf23ba8529708b3f633c1429a1edd9ed3c3f91c1133d6557ee4"
+    },
+    "scripts/build-onboarding.mjs": {
+      "blob_sha": "e3497d88af56af58aba10204613e74018180769f",
+      "sha256": "add93b86e0ae9804613946f6da47b2b400eb02bdf38b2b9b27c6470388ef0099"
+    },
+    "scripts/run-onboarding-acceptance.mjs": {
+      "blob_sha": "f0dadd4ecbc68115406ec6d782112f3d9c703dcc",
+      "sha256": "faa4dab2220b5355e270aba514ea009c8817f35a840a026c0e2b68c3393c811e"
+    },
+    "scripts/run-onboarding-acceptance.test.mjs": {
+      "blob_sha": "a6c46426a5b22b910ef2b802be238152a577b918",
+      "sha256": "9a18529bfbca555ac4a2de1b2498ea8a5f27afc04c5dab04aaea09652f1c9a69"
+    },
+    "scripts/verify-onboarding-ci-contract.mjs": {
+      "blob_sha": "0b41cd56fc675682392f21ac9915093b5a7356b6",
+      "sha256": "0fa069de23839c63ce1294af82964d25d9cbf61c625358f38574b1f45b43da5a"
+    },
+    "scripts/verify-onboarding-ci-contract.test.mjs": {
+      "blob_sha": "71f5a12c03a9d129e24980b188676f56a011943e",
+      "sha256": "4c18edd72332ac15c8aaf9d75dd7f510e3a4bed146fe746619bd4a7b1de9a56e"
+    },
+    "scripts/onboarding-license-scope.test.mjs": {
+      "blob_sha": "d721e870d49b722787961e43292dc9cd84f40a41",
+      "sha256": "1653d76686e0d3868ea3a71f8d939db2998fc7e09583539807937a93a61b0fe7"
+    }
+  },
+  "status": "CI_RESUMABLE_RECEIPT_RUNNER_53_CONTRACTS_PASS_ACTIONS_RUNTIME_PENDING",
+  "scope": "Canonical onboarding CI/source candidate only. No workflow dispatch, production/customer database, provider, external message, dependency installation, deployment or merge.",
+  "blockers": [
+    "The exact code head has no GitHub workflow run or commit status.",
+    "The runner and receipt schema are source-tested; frozen install, disposable PostgreSQL, TypeScript project, onboarding application suite, scoped build and real manifest verification remain operationally unexecuted.",
+    "Owner item-gate acceptance and inventory movement remain blocked."
+  ],
+  "next_action": "Inspect the next exact-final-head Actions run and download artifacts/onboarding-acceptance-result.json plus the four build receipts; use failedGate for bounded resume and require all same-SHA gates before owner item acceptance.",
+  "customer_value": "Preserves a machine-readable failure point instead of losing the whole CI attempt, reduces repeated diagnosis, and prevents a later stage from being reported as run after an earlier gate failed.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "workflow_dispatched": false,
+  "deployed": false,
+  "accepted": false
+}

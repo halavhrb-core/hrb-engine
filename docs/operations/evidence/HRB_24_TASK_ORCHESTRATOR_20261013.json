@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261021-T12-R3",
   "idempotency_key": "hrb-24-task-20261021-t12-r3-current-zone-device-placement",
-  "generated_at": "2026-10-21T09:00:49.000Z",
+  "generated_at": "2026-10-21T10:03:30.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 58,
-  "selected_task": 12,
-  "selected_local_hour": 12,
-  "objective": "Bind local-map devices to current-session zones and enforce both location and monitoring authorization.",
-  "start_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05",
+  "round": 59,
+  "selected_task": 13,
+  "selected_local_hour": 13,
+  "objective": "Prevent new device registration against historical Smart Capture zones while preserving historical records.",
+  "start_head": "b5b377dadb665f1eecda37f154f6e42cb7fb1e1f",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
+    "pr_76_head_at_gate": "399c29833761e3a206b8e7b80310762cede44d2c",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -194,13 +194,17 @@
     "task_12_zone_placement_candidate": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
     "task_12_zone_placement_exact_head_runs": 0,
     "task_12_zone_placement_exact_head_statuses": 0,
-    "task_12_zone_placement_reviews": 0
+    "task_12_zone_placement_reviews": 0,
+    "task_13_current_zone_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+    "task_13_current_zone_exact_head_runs": 0,
+    "task_13_current_zone_exact_head_statuses": 0,
+    "task_13_current_zone_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T1003+03",
-    "acquired_commit": "dbba41ba28eb60f3ae65a8d9e1a1278f87fc0541",
-    "expected_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05",
+    "owner": "codex-hourly-orchestrator-20261021T1257+03",
+    "acquired_commit": "dc787b2f409a1a618101911a9bcdfcb6c1d38fc5",
+    "expected_head": "b5b377dadb665f1eecda37f154f6e42cb7fb1e1f",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -249,12 +253,11 @@
       23,
       24
     ],
-    "next_task": 13,
-    "next_task_title": "جرد الأجهزة وربط الموقع والمنطقة",
-    "next_expected_local_hour": 13,
-    "oldest_pending_task": 13,
+    "next_task": 14,
+    "next_task_title": "أرشيف التسجيلات والبث المحلي",
+    "next_expected_local_hour": 14,
+    "oldest_pending_task": 14,
     "pending_tasks": [
-      13,
       14,
       15,
       16,
@@ -274,13 +277,14 @@
       9,
       10,
       11,
-      12
+      12,
+      13
     ],
-    "pending_reason": "Task 12 now preserves exact current-zone placement and requires both locations and monitoring access; PostgreSQL, physical site/device, exact-head CI and review remain at the acceptance tail. Execution resumes at task 13.",
+    "pending_reason": "Task 13 now rejects new historical-zone bindings and uses deterministic latest-session ordering; PostgreSQL, physical-device, exact-head CI and review remain at the acceptance tail. Execution resumes at task 14.",
     "current_candidate": {
-      "task": 12,
-      "sha": "95f588ff29a5431c40f3abb6eeb61c8617b9ed1c",
-      "status": "PASS_CODE_CURRENT_ZONE_DEVICE_PLACEMENT_AND_DUAL_PERMISSION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 13,
+      "sha": "399c29833761e3a206b8e7b80310762cede44d2c",
+      "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -468,12 +472,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 13,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Mounted-path inspection, positive two-tenant integration, exact-SHA receipt binding and immutable-risk review were completed; local PostgreSQL, physical device, exact-head Actions and independent review were unavailable.",
-        "resume_condition": "Successful exact-head tenant-device-inventory receipt artifact, independent PR review, one authorized physical ONVIF/RTSP probe and task-24 release gates."
-      },
-      {
         "task": 14,
         "status": "BLOCKED_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Mounted-path inventory, server archive implementation, deterministic verification and immutable-risk review were completed; no PostgreSQL/MinIO runtime, client archive UI, automatic purge schedule, physical device, exact-head Actions run or independent review was available.",
@@ -575,6 +573,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: mounted projection/receipt inspection, exact current-zone plus dual-permission repair, and 12-test/syntax/exact-blob verification. No local PostgreSQL runtime, physical site/device comparison, exact-head Actions/status or independent review is available.",
         "resume_condition": "Successful exact-head two-tenant PostgreSQL site-map receipt, independent PR review, one authorized physical site/device placement comparison and task-24 controlled release gates."
+      },
+      {
+        "task": 13,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: route/UI/schema inspection, bounded latest-session registration repair without rewriting migration 0072, and 17-test/syntax/exact-blob verification. No local PostgreSQL runtime, physical device, exact-head Actions/status or independent review is available.",
+        "resume_condition": "Successful exact-head historical/current-zone PostgreSQL receipt, independent PR review, one authorized physical ONVIF/RTSP registration and placement comparison, and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -815,27 +819,27 @@
   ],
   "test_results": {
     "dependency_free_contracts": {
-      "passed": 6,
+      "passed": 17,
       "failed": 0
     },
-    "typescript_syntax": "PASS",
+    "typescript_syntax": "PASS (2 files)",
     "javascript_syntax": "PASS",
     "workflow_yaml": "PASS",
-    "exact_branch_content": "PASS",
+    "exact_branch_content": "PASS (4 blobs)",
     "canonical_ci_wiring": "PASS",
-    "postgresql_runtime": "NOT_RUN_DATABASE_URL_PSQL_DOCKER_UNAVAILABLE",
+    "postgresql_runtime": "NOT_RUN_DATABASE_URL_PSQL_DOCKER_PODMAN_UNAVAILABLE",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence",
-    "router_blob": "6dcccb191164ea7b042d34fce4b04d3151066db5",
-    "postgres_test_blob": "5d5040e8592e96825272c2df74775b8a15e12ac2",
-    "source_contract_blob": "2e50cd9cdd51b0626d340a9c04fca5015af8e9a1",
-    "workflow_blob": "fa1d8ea63ee4f05a5a1731d5780bc7e7678a6c97"
+    "router_blob": "d01a88580fd5919f4cf2fed6d2115fcd5c71a249",
+    "postgres_test_blob": "923dac6b3aef0a947cd28f8b6dce0e6bdc2e6e3e",
+    "source_contract_blob": "372b0076e1a1ad2954a533c5b4f22c73bdc101c9",
+    "workflow_blob": "4b5a2e1b28641fe7e12ee6454aab3aeb17538e71"
   },
-  "status": "PASS_CODE_CURRENT_ZONE_DEVICE_PLACEMENT_AND_DUAL_PERMISSION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 13; return task 12 at the acceptance tail after database, physical, CI and review evidence.",
-  "current_head": "385a94046839b79059403f107a4c4de5078bf3bc",
+  "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI and review evidence.",
+  "current_head": "7638b95d4d55a0b36c0d3ecb1a42d3175a184f43",
   "round_history": [
     {
       "round": 2,
@@ -1581,6 +1585,23 @@
       ],
       "dependency": "Exact-head PostgreSQL two-tenant receipt, independent review, authorized physical site/device comparison and task-24 controlled release gates.",
       "next_action": "Proceed to task 13; return task 12 at the acceptance tail after database, physical, CI and review evidence."
+    },
+    {
+      "round": 59,
+      "task": 13,
+      "scheduled_task": 13,
+      "started_from": "b5b377dadb665f1eecda37f154f6e42cb7fb1e1f",
+      "code_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+      "evidence_commit": "7638b95d4d55a0b36c0d3ecb1a42d3175a184f43",
+      "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK13_CURRENT_ZONE_REGISTRATION_20261021.json",
+      "attempts": [
+        "Traced map SQL, mounted Cameras zone options, registration validation and migration 0072; found historical same-site zones accepted.",
+        "Kept published migration 0072 unchanged and enforced the deterministic latest-session invariant for new official API registrations.",
+        "17/17 tests, syntax, YAML and four exact blobs passed; PostgreSQL runtime and exact-head CI/review remain unavailable."
+      ],
+      "dependency": "Exact-head PostgreSQL historical/current-zone receipt, independent review, one authorized physical ONVIF/RTSP placement comparison and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI and review evidence."
     }
   ],
   "content_workstream": {
@@ -1787,6 +1808,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "6/6 source contracts, TypeScript syntax, YAML and exact blobs pass; PostgreSQL concurrency, physical reference, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json"
+    },
+    {
+      "test": "Task 13 current-zone device registration",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "17/17 source/model contracts, syntax, YAML and four exact GitHub blobs pass; PostgreSQL, physical device, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK13_CURRENT_ZONE_REGISTRATION_20261021.json"
     }
   ],
   "executionRounds": [
@@ -2761,6 +2788,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T09:00:49.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T13-R3",
+      "round": 59,
+      "scheduled_task": 13,
+      "reason": "The official device registration API accepted historical same-tenant/same-site zones although the mounted map and selector expose only latest-session zones.",
+      "hypothesis": "A deterministic latest-session predicate on new registrations prevents devices from being born stale/unmapped without rewriting historical bindings.",
+      "attempts": [
+        {
+          "layer": "mounted route, UI and schema inspection",
+          "action": "Trace map SQL, Cameras zone options, registerDevice and migration 0072.",
+          "result": "Found the map/UI use the latest session while API and trigger accept historical same-site zones."
+        },
+        {
+          "layer": "bounded registration repair",
+          "action": "Require zone membership in the deterministic latest site session; add session_id tie-breakers to all map queries; leave published migration 0072 unchanged.",
+          "result": "New historical-zone registrations fail closed; current-zone registrations stay accepted; existing historical rows remain readable as stale."
+        },
+        {
+          "layer": "isolated and exact-head verification",
+          "action": "Run 17 focused contracts, syntax/YAML checks, exact blob comparison and inspect Actions/statuses/reviews.",
+          "result": "17/17 and static checks passed; four blobs matched. PostgreSQL tools were unavailable and exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "scripts/verify-device-current-zone-registration.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind new devices only to the site's deterministic current Smart Capture zones and cover historical rejection/current acceptance."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+        "focused_tests": "17/17 Node tests + 2 TypeScript syntax checks + JavaScript syntax + YAML parse + 4 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_CURRENT_ZONE_REGISTRATION_20261021.json",
+        "evidence_commit": "7638b95d4d55a0b36c0d3ecb1a42d3175a184f43",
+        "content_manifest_sha256": "67f0311eef32700d0ee8062f1bdd7e7b1af65538b38fad8678ed25761a8d5634",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql_execution": "Not run: DATABASE_URL, psql, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL historical/current-zone receipt, independent review, one authorized physical ONVIF/RTSP placement comparison and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T10:03:30.000Z"
     }
   ],
   "task_runs": [
@@ -4409,6 +4490,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T09:00:49.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T13-R3",
+      "round": 59,
+      "scheduled_task": 13,
+      "reason": "The official device registration API accepted historical same-tenant/same-site zones although the mounted map and selector expose only latest-session zones.",
+      "hypothesis": "A deterministic latest-session predicate on new registrations prevents devices from being born stale/unmapped without rewriting historical bindings.",
+      "attempts": [
+        {
+          "layer": "mounted route, UI and schema inspection",
+          "action": "Trace map SQL, Cameras zone options, registerDevice and migration 0072.",
+          "result": "Found the map/UI use the latest session while API and trigger accept historical same-site zones."
+        },
+        {
+          "layer": "bounded registration repair",
+          "action": "Require zone membership in the deterministic latest site session; add session_id tie-breakers to all map queries; leave published migration 0072 unchanged.",
+          "result": "New historical-zone registrations fail closed; current-zone registrations stay accepted; existing historical rows remain readable as stale."
+        },
+        {
+          "layer": "isolated and exact-head verification",
+          "action": "Run 17 focused contracts, syntax/YAML checks, exact blob comparison and inspect Actions/statuses/reviews.",
+          "result": "17/17 and static checks passed; four blobs matched. PostgreSQL tools were unavailable and exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "scripts/verify-device-current-zone-registration.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind new devices only to the site's deterministic current Smart Capture zones and cover historical rejection/current acceptance."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "399c29833761e3a206b8e7b80310762cede44d2c",
+        "focused_tests": "17/17 Node tests + 2 TypeScript syntax checks + JavaScript syntax + YAML parse + 4 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_CURRENT_ZONE_REGISTRATION_20261021.json",
+        "evidence_commit": "7638b95d4d55a0b36c0d3ecb1a42d3175a184f43",
+        "content_manifest_sha256": "67f0311eef32700d0ee8062f1bdd7e7b1af65538b38fad8678ed25761a8d5634",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql_execution": "Not run: DATABASE_URL, psql, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CURRENT_ZONE_REGISTRATION_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL historical/current-zone receipt, independent review, one authorized physical ONVIF/RTSP placement comparison and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the acceptance tail after PostgreSQL, physical-device, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T10:03:30.000Z"
     }
   ]
 }

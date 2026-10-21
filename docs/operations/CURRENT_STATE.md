@@ -1137,3 +1137,12 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W04_ONBOARDING_LICENSE_SCOPE_20261021.json` (blob `f77eccd31faa6ebfa40e384d21451422cf66a98c`).
 - Verification: 9 exact-head source blobs and 6 upstream searches; 0 application/runtime/build tests, 0 dependency changes, 0 production/customer-data writes.
 - Next: execute exact-head `build:onboarding` and `asset:inventory`; inspect the generated acceptance manifest and client/server input lists before treating the four components as absent from the deliverable.
+
+## W04 fail-closed onboarding license gate — 2026-10-21
+
+- Code head `c62fab2b0d62ad0650de106307aa6bc720ef7b32` adds a fail-closed build gate for `@builder.io/jsx-loc-internals`, `@builder.io/vite-plugin-jsx-loc`, `@n8n/chat` and `vite-plugin-manus-runtime` inside the standalone onboarding artifact boundary.
+- The build now rejects those names if they reach runtime or exported source dependencies and records the pending exclusion status in its acceptance manifest. Six Node contracts are wired into `test:onboarding-config`.
+- Connector structural verification passed 22/22 and the test file passed Node syntax check (exit 0). These are not an executed onboarding build, PostgreSQL acceptance, TypeScript, browser or physical-camera receipt.
+- Evidence: `docs/operations/evidence/HRB_W04_ONBOARDING_LICENSE_GATE_20261021.json` (blob `e7171a3f37a736e2f8a098d264205d759ce95511`).
+- No dependency was approved, removed, installed or updated; no production/customer-data write occurred.
+- Next: run the exact-head config contract, check, onboarding tests, build and asset inventory on a clean isolated checkout, then inspect the generated manifests before accepting the boundary.

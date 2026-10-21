@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261021-T14-R3",
-  "idempotency_key": "hrb-24-task-20261021-t14-r3-mounted-recording-archive",
-  "generated_at": "2026-10-21T14:05:00+03:00",
+  "task_id": "HRB-24-TASK-20261021-T15-R3",
+  "idempotency_key": "hrb-24-task-20261021-t15-r3-audit-retry-privacy",
+  "generated_at": "2026-10-21T19:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 60,
-  "selected_task": 14,
-  "selected_local_hour": 14,
-  "objective": "Mount an explicit verified recording archive flow and an admin-only archive browser without destructive purge or production claims.",
-  "start_head": "20e8c4d78fc32a7faa4e058606be034d44e992e8",
+  "round": 61,
+  "selected_task": 15,
+  "selected_local_hour": 19,
+  "objective": "Prevent raw audit event disclosure and acknowledgement loss when NATS audit forwarding fails.",
+  "start_head": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "d36b1fe8edd5c22b2c16a3bc66e6a00bd867ca58",
+    "pr_76_head_at_gate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -202,13 +202,17 @@
     "task_14_mounted_archive_candidate": "d36b1fe8edd5c22b2c16a3bc66e6a00bd867ca58",
     "task_14_mounted_archive_exact_head_runs": 0,
     "task_14_mounted_archive_exact_head_statuses": 0,
-    "task_14_mounted_archive_reviews": 0
+    "task_14_mounted_archive_reviews": 0,
+    "task_15_audit_retry_candidate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+    "task_15_audit_retry_exact_head_runs": 0,
+    "task_15_audit_retry_exact_head_statuses": 0,
+    "task_15_audit_retry_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T1355+03",
-    "acquired_commit": "a68c07d63e54fed3f3cc84b0e2886e28dc9ac178",
-    "expected_head": "20e8c4d78fc32a7faa4e058606be034d44e992e8",
+    "owner": "codex-hourly-orchestrator-20261021T1900+03",
+    "acquired_commit": "5612e69b5dfc6d59b7d3078add9b415cc63a80d8",
+    "expected_head": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -257,12 +261,11 @@
       23,
       24
     ],
-    "next_task": 15,
-    "next_task_title": "نسيج أحداث المستشعرات والبث",
-    "next_expected_local_hour": 15,
-    "oldest_pending_task": 15,
+    "next_task": 16,
+    "next_task_title": "العمل دون اتصال وإعادة الاتصال",
+    "next_expected_local_hour": 16,
+    "oldest_pending_task": 16,
     "pending_tasks": [
-      15,
       16,
       17,
       18,
@@ -282,13 +285,14 @@
       11,
       12,
       13,
-      14
+      14,
+      15
     ],
-    "pending_reason": "Task 14 now mounts opt-in verified upload and an admin archive browser; PostgreSQL/MinIO, scheduled purge, physical-device, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 15.",
+    "pending_reason": "Task 15 now prevents raw audit DLQ disclosure and NAKs failed forwarding; PostgreSQL/NATS/container, retention, physical-device, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 16.",
     "current_candidate": {
-      "task": 14,
-      "sha": "d36b1fe8edd5c22b2c16a3bc66e6a00bd867ca58",
-      "status": "PASS_CODE_MOUNTED_RECORDING_ARCHIVE_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 15,
+      "sha": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+      "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -476,12 +480,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 15,
-        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Existing-fabric inspection, persistent inbox implementation and immutable-risk review were completed; no PostgreSQL/NATS runtime, container start, approved retention, physical event, exact-head Actions run or independent review was available.",
-        "resume_condition": "Successful exact-head PostgreSQL inbox artifact, disposable NATS redelivery/container receipt, approved retention exercise, one authorized timestamped physical event, independent review and task-24 release gates."
-      },
-      {
         "task": 16,
         "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Existing-path inspection, disposable integration implementation and immutable risk review were completed; no executable PostgreSQL/NATS runtime, physical adapter/power test, exact-head Actions run or independent review was available.",
@@ -583,6 +581,12 @@
         "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Four distinct paths completed: mounted route inspection, bounded opt-in client repair, 22-test/syntax/exact-blob verification, and evidence publication recovery. No local PostgreSQL/MinIO runtime, scheduled purge recovery receipt, physical device, exact-head Actions/status or independent review is available.",
         "resume_condition": "Successful exact-head PostgreSQL/MinIO upload/playback/delete receipt, scheduled purge recovery proof, independent PR review, one authorized physical browser/device recording, and task-24 controlled release gates."
+      },
+      {
+        "task": 15,
+        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: shared observer inspection, digest-only retry repair, and 24-test/compile/exact-blob verification. No PostgreSQL/NATS/container runtime, approved retention, physical event, exact-head Actions/status or independent review is available.",
+        "resume_condition": "Successful exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention exercise, one authorized timestamped physical event, independent PR review and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -806,53 +810,49 @@
   ],
   "interventions": [
     {
-      "layer": "mounted route and archive boundary inspection",
-      "action": "Trace SiteLiveSession, Cameras, siteRecordingArchive and existing PostgreSQL evidence.",
-      "result": "The server archive boundary existed, but mounted viewers only downloaded locally and no mounted archive browser existed."
+      "layer": "shared event-fabric inspection",
+      "action": "Inspect coordinator audit observer and existing sensor validation/inbox contracts.",
+      "result": "Found raw audit payload copied to DLQ and source ACKed after forwarding failure."
     },
     {
-      "layer": "bounded opt-in client repair",
-      "action": "Mount prepare -> presigned PUT -> finalize, 1/7/30-day retention, admin list/playback/confirmed deletion and CI wiring.",
-      "result": "The default remains local-only; server success is shown only after finalize. The first TSX checker was unsupported and stale assertions exposed the helper extraction."
+      "layer": "privacy and retry repair",
+      "action": "Extract a pure helper that emits digest-only receipts, uses deterministic failure IDs, ACKs only success and NAKs failures.",
+      "result": "Six focused success/failure behaviors and compilation passed."
     },
     {
-      "layer": "behavioral and exact-content verification",
-      "action": "Run 19 source/model checks, 3 executable upload-helper behaviors, syntax/YAML checks and compare six exact GitHub blobs.",
-      "result": "22/22 passed and six blobs matched; PostgreSQL/MinIO tools were unavailable and exact candidate has zero runs, statuses and reviews."
-    },
-    {
-      "layer": "evidence publication recovery",
-      "action": "After the low-level blob/tree response lacked the expected SHA, verify the branch remained at the candidate and publish through the GitHub contents API.",
-      "result": "Evidence committed without partial tree/ref mutation."
+      "layer": "full dependency-free regression and exact content",
+      "action": "Run sensor, inbox and audit suites; compare local Git blob identities with exact GitHub candidate; inspect Actions/statuses/reviews.",
+      "result": "24/24 passed and three blobs matched; PostgreSQL/NATS/container tools are absent and exact candidate has zero runs, statuses and reviews."
     }
   ],
   "test_results": {
     "dependency_free_contracts": {
-      "passed": 22,
+      "passed": 24,
       "failed": 0
     },
-    "source_and_model_contracts": {
-      "passed": 19,
+    "sensor_event_contract": {
+      "passed": 11,
       "failed": 0
     },
-    "executable_upload_behavior": {
-      "passed": 3,
+    "sensor_inbox_decisions": {
+      "passed": 7,
       "failed": 0
     },
-    "typescript_syntax": "PASS (server archive router/test)",
-    "javascript_syntax": "PASS",
-    "workflow_yaml": "PASS",
-    "exact_branch_content": "PASS (6 blobs)",
-    "canonical_ci_wiring": "PASS",
-    "postgresql_minio_runtime": "NOT_RUN_DATABASE_URL_OBJECT_STORAGE_PSQL_DOCKER_PODMAN_UNAVAILABLE",
+    "audit_retry_privacy": {
+      "passed": 6,
+      "failed": 0
+    },
+    "python_compile": "PASS (7 files)",
+    "exact_branch_content": "PASS (3 blobs)",
+    "postgresql_nats_container_runtime": "NOT_RUN_ENV_AND_TOOLS_UNAVAILABLE",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_MOUNTED_RECORDING_ARCHIVE_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 15; return task 14 at the acceptance tail after PostgreSQL/MinIO, scheduled purge, physical-device, CI and review evidence.",
-  "current_head": "83f4c9b4215c95756ac13ed64c79eb9b2cc6d140",
+  "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence.",
+  "current_head": "928fc9a8f91898a28d891cf4baa4087debd27f90",
   "round_history": [
     {
       "round": 2,
@@ -1632,6 +1632,23 @@
       ],
       "dependency": "Exact-head PostgreSQL and MinIO upload/playback/delete receipt, scheduled purge recovery proof, one authorized physical browser/device recording, Canonical CI, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 15; return task 14 at the acceptance tail after PostgreSQL/MinIO, scheduled purge, physical-device, CI and review evidence."
+    },
+    {
+      "round": 61,
+      "task": 15,
+      "scheduled_task": 15,
+      "started_from": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
+      "code_candidate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+      "evidence_commit": "928fc9a8f91898a28d891cf4baa4087debd27f90",
+      "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json",
+      "attempts": [
+        "Inspect coordinator audit observer and existing sensor validation/inbox contracts. Found raw audit payload copied to DLQ and source ACKed after forwarding failure.",
+        "Extract a pure helper that emits digest-only receipts, uses deterministic failure IDs, ACKs only success and NAKs failures. Six focused success/failure behaviors and compilation passed.",
+        "Run sensor, inbox and audit suites; compare local Git blob identities with exact GitHub candidate; inspect Actions/statuses/reviews. 24/24 passed and three blobs matched; PostgreSQL/NATS/container tools are absent and exact candidate has zero runs, statuses and reviews."
+      ],
+      "dependency": "Exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention, one authorized physical event, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence."
     }
   ],
   "content_workstream": {
@@ -1850,6 +1867,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "22/22 source/behavior contracts, syntax, YAML and six exact GitHub blobs pass; PostgreSQL/MinIO, scheduled purge, physical device, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK14_MOUNTED_RECORDING_ARCHIVE_20261021.json"
+    },
+    {
+      "test": "Task 15 audit observer privacy and retry",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "24/24 event/inbox/audit contracts, compilation and three exact GitHub blobs pass; PostgreSQL/NATS/container, retention, physical event, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json"
     }
   ],
   "executionRounds": [
@@ -2939,6 +2962,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T14:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T15-R3",
+      "round": 61,
+      "scheduled_task": 15,
+      "reason": "The shared audit observer disclosed raw event bytes into DLQ and acknowledged the source after a forwarding failure.",
+      "hypothesis": "A digest-only failure receipt plus explicit NAK ordering prevents payload disclosure and preserves broker retry without requiring live customer traffic.",
+      "attempts": [
+        {
+          "layer": "shared event-fabric inspection",
+          "action": "Inspect coordinator audit observer and existing sensor validation/inbox contracts.",
+          "result": "Found raw audit payload copied to DLQ and source ACKed after forwarding failure."
+        },
+        {
+          "layer": "privacy and retry repair",
+          "action": "Extract a pure helper that emits digest-only receipts, uses deterministic failure IDs, ACKs only success and NAKs failures.",
+          "result": "Six focused success/failure behaviors and compilation passed."
+        },
+        {
+          "layer": "full dependency-free regression and exact content",
+          "action": "Run sensor, inbox and audit suites; compare local Git blob identities with exact GitHub candidate; inspect Actions/statuses/reviews.",
+          "result": "24/24 passed and three blobs matched; PostgreSQL/NATS/container tools are absent and exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/audit_receipts.py",
+          "hrb/bridges/nats/test_audit_receipts.py",
+          "hrb/bridges/nats/coordinator.py"
+        ],
+        "summary": "Replace raw audit failure DLQ output and ACK loss with digest-only deduplicable receipts and fail-closed retry."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+        "focused_tests": "24/24 Python event/inbox/audit tests + 7 Python compile checks + 3 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json",
+        "evidence_commit": "928fc9a8f91898a28d891cf4baa4087debd27f90",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention, one authorized physical event, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T19:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -4702,6 +4777,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T14:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T15-R3",
+      "round": 61,
+      "scheduled_task": 15,
+      "reason": "The shared audit observer disclosed raw event bytes into DLQ and acknowledged the source after a forwarding failure.",
+      "hypothesis": "A digest-only failure receipt plus explicit NAK ordering prevents payload disclosure and preserves broker retry without requiring live customer traffic.",
+      "attempts": [
+        {
+          "layer": "shared event-fabric inspection",
+          "action": "Inspect coordinator audit observer and existing sensor validation/inbox contracts.",
+          "result": "Found raw audit payload copied to DLQ and source ACKed after forwarding failure."
+        },
+        {
+          "layer": "privacy and retry repair",
+          "action": "Extract a pure helper that emits digest-only receipts, uses deterministic failure IDs, ACKs only success and NAKs failures.",
+          "result": "Six focused success/failure behaviors and compilation passed."
+        },
+        {
+          "layer": "full dependency-free regression and exact content",
+          "action": "Run sensor, inbox and audit suites; compare local Git blob identities with exact GitHub candidate; inspect Actions/statuses/reviews.",
+          "result": "24/24 passed and three blobs matched; PostgreSQL/NATS/container tools are absent and exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/audit_receipts.py",
+          "hrb/bridges/nats/test_audit_receipts.py",
+          "hrb/bridges/nats/coordinator.py"
+        ],
+        "summary": "Replace raw audit failure DLQ output and ACK loss with digest-only deduplicable receipts and fail-closed retry."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+        "focused_tests": "24/24 Python event/inbox/audit tests + 7 Python compile checks + 3 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json",
+        "evidence_commit": "928fc9a8f91898a28d891cf4baa4087debd27f90",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention, one authorized physical event, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T19:18:00+03:00"
     }
   ]
 }

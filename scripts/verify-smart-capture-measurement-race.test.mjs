@@ -28,6 +28,7 @@ test("measurement update serializes on the session before changing a zone", () =
   assert.ok(lock >= 0, "session row lock is missing");
   assert.ok(update > lock, "zone update must follow the session row lock");
   assert.match(save, /current\.status === "ANALYZING"/);
+  assert.match(save, /current\.status === "COMPLETED"/);
   assert.match(save, /current\.final_report != null/);
   assert.match(save, /RETURNING zone_id/);
 });
@@ -49,7 +50,7 @@ test("finalize claims analysis before reading any zone snapshot", () => {
 test("analysis claim is one-winner and final-report aware", () => {
   const finalize = between("finalize:", "return { success: true, report: executive }");
   assert.match(finalize, /SET status = 'ANALYZING'/);
-  assert.match(finalize, /status <> 'ANALYZING'/);
+  assert.match(finalize, /status NOT IN \('ANALYZING', 'COMPLETED'\)/);
   assert.match(finalize, /final_report IS NULL/);
   assert.match(finalize, /RETURNING session_id/);
   assert.match(finalize, /SMART_CAPTURE_ANALYSIS_ALREADY_STARTED_OR_COMPLETED/);
@@ -62,6 +63,7 @@ test("PostgreSQL acceptance covers immutable analyzed dimensions", () => {
   );
   assert.match(integration, /locks dimensions once analysis starts or a final report exists/);
   assert.match(integration, /SET status = 'ANALYZING', final_report = NULL/);
-  assert.match(integration, /SET status = 'COMPLETED', final_report = '\{"synthetic":true\}'::jsonb/);
+  assert.match(integration, /SET status = 'COMPLETED', final_report = NULL/);
+  assert.match(integration, /SET status = 'READY_FOR_ANALYSIS', final_report = '\{"synthetic":true\}'::jsonb/);
   assert.match(integration, /SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS/);
 });

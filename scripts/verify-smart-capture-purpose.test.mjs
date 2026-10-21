@@ -64,9 +64,16 @@ test("bearer tokens are hashed and consumed once by one atomic SQL update", () =
   assert.match(store, /invite\.revoked_at IS NULL/);
   assert.match(store, /invite\.expires_at > now\(\)/);
   assert.match(store, /session\.tenant_id = invite\.tenant_id/);
+  assert.match(store, /FROM users AS redeemer/);
+  assert.match(store, /JOIN tenant_memberships AS membership/);
+  assert.match(store, /membership\.user_open_id = redeemer\.openid/);
+  assert.match(store, /membership\.tenant_id = invite\.tenant_id/);
+  assert.match(store, /membership\.status = 'active'/);
+  assert.match(store, /WHERE redeemer\.id = \$\{input\.userId\}/);
   assert.match(integration, /allows exactly one winner/);
   assert.match(integration, /rejects expired tokens/);
   assert.match(integration, /does not reveal or redeem an invite across tenants/);
+  assert.match(integration, /rejects a redeeming user whose tenant membership is revoked/);
   assert.doesNotMatch(store, /INSERT INTO smart_capture_invites/);
 });
 

@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W04",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "attempt_id": "W04-ONBOARDING-LICENSE-GATE-B0F9A977",
+  "recorded_at": "2026-10-21T16:05:32.043Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "b0f9a9774c84cc03b829c70dc360d5e8b02987af",
+  "code_head": "c62fab2b0d62ad0650de106307aa6bc720ef7b32",
+  "change": [
+    "Added a fail-closed license-scope gate to the standalone onboarding build for four reviewed packages.",
+    "The build now aborts if a reviewed package reaches runtime dependencies or the exported onboarding source manifest.",
+    "The generated acceptance manifest records the pending source-gate status and package names.",
+    "Added six repeatable Node contracts and wired them into test:onboarding-config."
+  ],
+  "reviewed_packages": [
+    {
+      "name": "@builder.io/jsx-loc-internals",
+      "version": "0.0.1",
+      "status": "UNRESOLVED_TRANSITIVE_DEVELOPMENT"
+    },
+    {
+      "name": "@builder.io/vite-plugin-jsx-loc",
+      "version": "0.1.1",
+      "status": "UNRESOLVED_DIRECT_DEVELOPMENT_ROOT_PLATFORM_REACHABLE"
+    },
+    {
+      "name": "@n8n/chat",
+      "version": "1.40.3",
+      "status": "SUSTAINABLE_USE_CANDIDATE_REMOVAL_NOT_REMOVED"
+    },
+    {
+      "name": "vite-plugin-manus-runtime",
+      "version": "0.0.59",
+      "status": "UNRESOLVED_DIRECT_DEVELOPMENT_NO_PRIMARY_CONFIG_IMPORT"
+    }
+  ],
+  "commits": {
+    "build_gate": "452be27f440bd7c1406e508256ded793cc4ca4df",
+    "test_contract": "f6cf84201247a652337b8b7dc802a1eeec247094",
+    "package_script_hook": "c62fab2b0d62ad0650de106307aa6bc720ef7b32"
+  },
+  "source_receipts": {
+    "package_json": "a57394ebde1ddbc4dbaf97aef0b9219b5ad3dab3",
+    "build_onboarding": "ca647779a5f7954ba06875416a605c65841efcdd",
+    "license_scope_test": "2c6e1defeda1448194b63eed9ca5b373fe0dfc32",
+    "root_vite_config": "2bca3722840de70974984e5403da42215679ddc0",
+    "onboarding_vite_config": "cea778a6f229aa7007050422b2f91f43f0c7221c",
+    "onboarding_runtime_lock": "163bd8748fda5cd40dbf45e60d2a57c0f5d81b52"
+  },
+  "verification": {
+    "connector_structural_cases": {
+      "passed": 22,
+      "failed": 0
+    },
+    "test_file_node_syntax": {
+      "command": "node --input-type=module --check",
+      "exit_code": 0
+    },
+    "node_contracts_added": 6,
+    "application_tests": 0,
+    "runtime_tests": 0,
+    "build_executed": false,
+    "postgresql_executed": false,
+    "asset_inventory_executed": false
+  },
+  "status": "CODE_GATE_ADDED_STRUCTURAL_22_OF_22_BUILD_ACCEPTANCE_PENDING",
+  "scope": "Standalone onboarding build and config-contract gate only. This does not resolve the three full-platform development licenses or approve/remove any dependency.",
+  "blockers": [
+    "The exact-head test:onboarding-config, build:onboarding and asset:inventory commands have not executed in a checked-out repository.",
+    "PostgreSQL acceptance, TypeScript, browser and physical camera tests remain blocked.",
+    "Three platform development-package licenses remain unresolved for the full platform.",
+    "Prior GitHub Actions code runs remain startup_failure with zero jobs."
+  ],
+  "next_action": "Run pnpm test:onboarding-config, pnpm check:onboarding, pnpm test:onboarding, pnpm build:onboarding and pnpm asset:inventory on a clean isolated checkout pinned to c62fab2b0d62ad0650de106307aa6bc720ef7b32. Verify the generated acceptance-manifest and source package contain no reviewed package before accepting the scope boundary.",
+  "customer_value": "Makes the standalone registration artifact fail closed against known unreviewed or commercially constrained packages, reducing licensing drift without delaying it on unrelated platform tooling.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "dependencies_changed": false,
+  "deployed": false,
+  "accepted": false
+}

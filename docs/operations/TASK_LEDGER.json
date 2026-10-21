@@ -3911,6 +3911,47 @@
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-LICENSE-EXCEPTIONS",
+          "work_order_id": "W04",
+          "attempt_id": "W04-LICENSE-EXCEPTIONS-2758A33A",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "2758a33a9287502563f65fac857ac373c3f3e4a1",
+          "evidence": "docs/operations/evidence/HRB_W04_LICENSE_EXCEPTIONS_20261021.json",
+          "evidence_blob_sha": "a88f34bbb035f1556476e796af10518f79fdbd3a",
+          "evidence_commit_sha": "60de9f7900556722110f361dd2b90d6afc92f36d",
+          "state_commit_sha": "ae49023266b4a38a9f20c57b1c7b7b10b6a06dd7",
+          "status": "LICENSE_EXCEPTION_INDEX_COMPLETE_APPROVAL_BLOCKED",
+          "result": {
+            "exception_packages": 21,
+            "license_noassertion": 7,
+            "package_specific_license_files": 14,
+            "direct_runtime": 1,
+            "direct_development": 2,
+            "non_direct": 18,
+            "dependency_or_lock_changes": 0
+          },
+          "tests": {
+            "structural_read_checks": 6,
+            "application_tests": 0,
+            "runtime_tests": 0,
+            "license_texts_opened": 0,
+            "generator_executed": false
+          },
+          "blockers": [
+            "No isolated authorized executor for exact-head pnpm asset:inventory.",
+            "Fourteen installed n8n packages defer to bundled LICENSE.md; those texts and hashes remain unread in this source-only attempt.",
+            "Seven package-lock records have no license assertion; absence is not treated as permissive.",
+            "Runtime reachability, security, performance and alternative comparison remain unverified."
+          ],
+          "next_action": "Run exact-head asset:inventory in an isolated authorized workspace; capture installed license texts and hashes, prove reachability/necessity, and compare source-native alternatives before adoption, replacement, or removal.",
+          "customer_value": "Converts aggregate license counts into exact package/dependency chains and blocks unreviewed components from being treated as approved.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "accepted": false
         }
       ]
     }

@@ -39,6 +39,7 @@ jobs:
           node --test scripts/verify-local-scheduler.test.mjs
           node --test scripts/verify-scheduler-runtime-receipt.test.mjs
           node --test scripts/verify-account-recovery.test.mjs
+          node --test scripts/verify-password-login-concurrency.test.mjs
           node --test scripts/verify-tenant-rbac-boundaries.test.mjs
           node --test scripts/verify-tenant-isolation-receipt.test.mjs
           node --test scripts/verify-smart-capture-purpose.test.mjs

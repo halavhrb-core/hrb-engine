@@ -1,0 +1,122 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W04",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "attempt_id": "W04-ONBOARDING-LICENSE-SCOPE-9CAA156D",
+  "recorded_at": "2026-10-21T15:02:50.097Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "9caa156d0eb1add6e0a8d66da2a99b3a23e5d24a",
+  "change": "Separated unresolved platform development-tool licenses from the standalone onboarding acceptance scope by tracing the exact-head package manifests and dedicated onboarding build configuration. No package was approved, removed, installed, or updated.",
+  "source_receipts": [
+    {
+      "path": "package.json",
+      "blob_sha": "7ce2b7928aec5adbc7982009490ba82e7fd58b0b"
+    },
+    {
+      "path": "vite.config.ts",
+      "blob_sha": "2bca3722840de70974984e5403da42215679ddc0"
+    },
+    {
+      "path": "scripts/build-onboarding.mjs",
+      "blob_sha": "a1dcc3ba776056e46656e921485488b831283e42"
+    },
+    {
+      "path": "server/onboarding/dev.ts",
+      "blob_sha": "07e4e1680bc13a7c928a6a8ff8ef36e3180c4724"
+    },
+    {
+      "path": "vite.onboarding.config.ts",
+      "blob_sha": "cea778a6f229aa7007050422b2f91f43f0c7221c"
+    },
+    {
+      "path": "config/onboarding-runtime-lock.json",
+      "blob_sha": "163bd8748fda5cd40dbf45e60d2a57c0f5d81b52"
+    },
+    {
+      "path": "tsconfig.onboarding.json",
+      "blob_sha": "fb68e01b90acd7f82db731d11338f81bf1a622c9"
+    },
+    {
+      "path": "vitest.onboarding.config.ts",
+      "blob_sha": "0b77b59d80b0db300968ed69bbc223a17433d1d2"
+    },
+    {
+      "path": "scripts/collect-asset-inventory.mjs",
+      "blob_sha": "e465f2ee70430508b6fc9b1445ce37b819d7080c"
+    }
+  ],
+  "findings": [
+    {
+      "component": "@builder.io/vite-plugin-jsx-loc@0.1.1",
+      "declared_scope": "direct-development",
+      "exact_head_reachability": "ROOT_PLATFORM_VITE_CONFIG_ONLY",
+      "onboarding_scope": "EXCLUDED_BY_DEDICATED_CONFIG_AND_SOURCE_EXPORT",
+      "license_status": "UNRESOLVED_FIRST_PARTY_SOURCE",
+      "evidence": "Imported by root vite.config.ts; absent from vite.onboarding.config.ts and build-onboarding sourceDevNames."
+    },
+    {
+      "component": "@builder.io/jsx-loc-internals@0.0.1",
+      "declared_scope": "transitive-development",
+      "exact_head_reachability": "TRANSITIVE_OF_BUILDER_PLUGIN",
+      "onboarding_scope": "EXCLUDED_WITH_PARENT_PLUGIN",
+      "license_status": "UNRESOLVED_FIRST_PARTY_SOURCE",
+      "evidence": "Present in canonical pnpm lock under the Builder plugin chain; not named by standalone onboarding build inputs."
+    },
+    {
+      "component": "vite-plugin-manus-runtime@0.0.59",
+      "declared_scope": "direct-development",
+      "exact_head_reachability": "DECLARED_NO_EXACT_HEAD_PRIMARY_CONFIG_IMPORT",
+      "onboarding_scope": "EXCLUDED_BY_DEDICATED_CONFIG_AND_SOURCE_EXPORT",
+      "license_status": "UNRESOLVED_FIRST_PARTY_SOURCE",
+      "evidence": "Declared in package.json but absent from exact-head root and onboarding Vite configuration imports."
+    },
+    {
+      "component": "@n8n/chat@1.40.3",
+      "declared_scope": "direct-runtime",
+      "exact_head_reachability": "NO_SOURCE_IMPORT_FOUND_PREVIOUSLY_CANDIDATE_REMOVAL",
+      "onboarding_scope": "EXCLUDED_FROM_RUNTIME_LOCK_AND_SOURCE_EXPORT",
+      "license_status": "LicenseRef-n8n-sustainable-use",
+      "evidence": "Not in config/onboarding-runtime-lock.json; build-onboarding derives runtime packages from actual bundle imports and does not add @n8n/chat to sourcePackageNames."
+    }
+  ],
+  "onboarding_boundary": {
+    "build_config": "vite.onboarding.config.ts",
+    "runtime_lock": "config/onboarding-runtime-lock.json",
+    "root_platform_config_not_used_by_scoped_build": true,
+    "unresolved_platform_packages_in_onboarding_runtime_lock": 0,
+    "unresolved_platform_packages_explicitly_exported_as_onboarding_source_dependencies": 0,
+    "status": "SOURCE_SCOPE_EXCLUSION_VERIFIED_BUILD_ARTIFACT_NOT_EXECUTED"
+  },
+  "upstream_search": {
+    "builderio_exact_package_code_matches": 0,
+    "builderio_exact_repository_matches": 0,
+    "manus_first_party_repository_matches": 0,
+    "manus_global_code_matches_first_party": 0,
+    "conclusion": "No first-party GitHub manifest or license source was established for the three development packages. Consumer repositories are not accepted as license authority."
+  },
+  "verification": {
+    "exact_head_source_blob_receipts": 9,
+    "upstream_search_queries": 6,
+    "application_tests": 0,
+    "runtime_tests": 0,
+    "build_executed": false,
+    "asset_inventory_executed": false,
+    "dependency_changes": 0
+  },
+  "status": "ONBOARDING_LICENSE_SCOPE_NARROWED_SOURCE_VERIFIED_ARTIFACT_ACCEPTANCE_PENDING",
+  "blockers": [
+    "The standalone build has not executed on the exact head, so generated client/server inputs and acceptance-manifest hashes do not yet prove artifact exclusion.",
+    "The three platform development package licenses remain unresolved for the full platform.",
+    "GitHub Actions has no run for the current documentation head and prior code heads still show startup_failure with zero jobs.",
+    "Security, installed-artifact license hashes and full-platform removal acceptance remain unexecuted."
+  ],
+  "next_action": "Execute exact-head build:onboarding and asset:inventory in an isolated authorized workspace; inspect dist-onboarding acceptance-manifest, client/server inputs and source package manifests for the four excluded components. If absent, retain the onboarding scope exemption and prepare separate full-platform removal candidates for @n8n/chat and vite-plugin-manus-runtime; keep Builder tooling blocked until license authority or tested replacement/removal is available.",
+  "customer_value": "Prevents three unrelated development-tool license gaps and an unused chat candidate from being misrepresented as part of the customer onboarding artifact, while preserving a strict artifact-level proof gate before acceptance.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "dependencies_changed": false,
+  "deployed": false,
+  "accepted": false
+}

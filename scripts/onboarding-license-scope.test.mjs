@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const read = relativePath => readFileSync(path.join(root, relativePath), "utf8");
+const escapeRegex = value => value.replace(/[|\\{}()[\]^$+*?.-]/g, "\\$&");
+const forbidden = [
+  "@builder.io/jsx-loc-internals",
+  "@builder.io/vite-plugin-jsx-loc",
+  "@n8n/chat",
+  "vite-plugin-manus-runtime",
+];
+
+test("records the exact reviewed package versions", () => {
+  const manifest = JSON.parse(read("package.json"));
+  assert.equal(manifest.devDependencies["@builder.io/vite-plugin-jsx-loc"], "^0.1.1");
+  assert.equal(manifest.devDependencies["vite-plugin-manus-runtime"], "0.0.59");
+  assert.equal(manifest.dependencies["@n8n/chat"], "1.40.3");
+});
+
+test("keeps platform-only Builder tooling outside the dedicated onboarding Vite config", () => {
+  const platformConfig = read("vite.config.ts");
+  const onboardingConfig = read("vite.onboarding.config.ts");
+  assert.match(platformConfig, /@builder\.io\/vite-plugin-jsx-loc/);
+  for (const name of forbidden) assert.doesNotMatch(onboardingConfig, new RegExp(escapeRegex(name)));
+});
+
+test("keeps reviewed packages out of the onboarding runtime lock", () => {
+  const runtimeLock = JSON.parse(read("config/onboarding-runtime-lock.json"));
+  const rootDependencies = runtimeLock.packages?.[""]?.dependencies ?? {};
+  const packagePaths = Object.keys(runtimeLock.packages ?? {});
+  for (const name of forbidden) {
+    assert.equal(rootDependencies[name], undefined);
+    assert.equal(packagePaths.some(packagePath => packagePath === "node_modules/" + name || packagePath.includes("/node_modules/" + name)), false);
+  }
+});
+
+test("fails the build if a reviewed package reaches runtime or exported source dependencies", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  for (const name of forbidden) assert.match(build, new RegExp("['\"]" + escapeRegex(name) + "['\"]"));
+  assert.match(build, /UNREVIEWED_LICENSE_RUNTIME_DEPENDENCY/);
+  assert.match(build, /UNREVIEWED_LICENSE_SOURCE_DEPENDENCY/);
+  assert.match(build, /SOURCE_GATE_ENFORCED_ARTIFACT_ACCEPTANCE_PENDING/);
+});
+
+test("keeps the explicit onboarding source dependency lists free of reviewed packages", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  const sourcePackages = build.match(/const sourcePackageNames = \[([\s\S]*?)\];/)?.[1];
+  const sourceDevPackages = build.match(/const sourceDevNames = \[([\s\S]*?)\];/)?.[1];
+  assert.ok(sourcePackages);
+  assert.ok(sourceDevPackages);
+  for (const name of forbidden) {
+    assert.doesNotMatch(sourcePackages, new RegExp(escapeRegex(name)));
+    assert.doesNotMatch(sourceDevPackages, new RegExp(escapeRegex(name)));
+  }
+});
+
+test("pins the scoped build to the dedicated onboarding config", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  assert.match(build, /configFile: path\.join\(root, "vite\.onboarding\.config\.ts"\)/);
+  assert.doesNotMatch(build, /configFile: path\.join\(root, "vite\.config\.ts"\)/);
+});

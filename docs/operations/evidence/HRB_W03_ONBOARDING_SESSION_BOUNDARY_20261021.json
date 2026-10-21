@@ -1,0 +1,78 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W03",
+  "attempt_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-SESSION-BOUNDARY",
+  "checked_at": "2026-10-21T18:09:39.920Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pr": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "code_head": "240c42f1cfdf0e1adf8c51b5c9bdb87aa37fb51d"
+  },
+  "change": {
+    "summary": "Added a dedicated onboarding browser-session cookie boundary around the existing canonical authentication routes and context.",
+    "behavior": [
+      "Ignore the platform app_session_id cookie on every onboarding API route.",
+      "Ignore Authorization bearer tokens on every onboarding API route, not only tRPC.",
+      "Map only hrb_onboarding_session into the canonical verifier slot for the request.",
+      "Rename canonical session set/clear responses to hrb_onboarding_session while preserving OAuth-state and preference cookies.",
+      "Cap the preview browser cookie lifetime at eight hours even when shared authentication asks for one year.",
+      "Expose ONBOARDING_PREVIEW_COOKIE_ONLY in the scoped version response.",
+      "Export the repeatable session-boundary contracts with the standalone source candidate."
+    ],
+    "files": [
+      {
+        "path": "server/onboarding/sessionBoundary.ts",
+        "blob_sha": "50ed8df730489fb003ca364dc246ae477ce0827c"
+      },
+      {
+        "path": "server/onboarding/app.ts",
+        "blob_sha": "43892a43a00946ee0af87ebd81fa764b3c255f54"
+      },
+      {
+        "path": "scripts/onboarding-session-boundary.test.mjs",
+        "blob_sha": "98b873a5b3327308b034be1783b449e4985f4e79"
+      },
+      {
+        "path": "package.json",
+        "blob_sha": "186412e6f05d5f51656c3b133ccd674d6455d887"
+      },
+      {
+        "path": "scripts/build-onboarding.mjs",
+        "blob_sha": "cb8b2b34440f63dc922773ea89176b04c38637cc"
+      },
+      {
+        "path": "scripts/onboarding-license-scope.test.mjs",
+        "blob_sha": "0488c59002b0473a4a08679c0e673793f289fa06"
+      },
+      {
+        "path": "server/onboarding/app.test.ts",
+        "blob_sha": "d9c475b8226b61ca7a69bee3d6d236aae9594e9a"
+      }
+    ],
+    "dependency_changes": 0
+  },
+  "acceptance": {
+    "status": "CODE_BOUNDARY_ADDED_STRUCTURAL_25_OF_25_MJS_SYNTAX_3_OF_3_RUNTIME_PENDING",
+    "structural_checks": {
+      "passed": 25,
+      "failed": 0
+    },
+    "mjs_syntax_checks": {
+      "passed": 3,
+      "failed": 0,
+      "command": "node --input-type=module --check via stdin"
+    },
+    "declared_session_contracts": 7,
+    "declared_session_contracts_executed": false,
+    "typescript_check_executed": false,
+    "http_tests_executed": false,
+    "postgresql_executed": false,
+    "browser_login_executed": false,
+    "oauth_provider_executed": false
+  },
+  "scope": "Standalone onboarding API browser-session namespace only. Canonical authentication implementation is reused; platform auth, production cookies, customer data and providers were not modified or exercised.",
+  "blocker": "No dependency-installed clean checkout is available to run the seven contracts, scoped TypeScript, HTTP tests, build or two-tenant PostgreSQL suite; the exact code head has no GitHub workflow receipt.",
+  "next_action": "On the exact final documentation head run pnpm test:onboarding-config, pnpm check:onboarding, pnpm test:onboarding and pnpm build:onboarding; inspect Set-Cookie behavior for login, logout and OAuth state, then execute the disposable two-tenant PostgreSQL suite before acceptance.",
+  "customer_value": "A production HRB browser session can no longer be silently reused as a simulation/onboarding session, reducing accidental cross-environment access while retaining the canonical login implementation."
+}

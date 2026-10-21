@@ -1,0 +1,61 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W02",
+  "attempt_id": "W02-ONBOARDING-CI-CONFIG-SESSION-GATE-9499030F",
+  "checked_at": "2026-10-21T20:56:00.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "9499030fb33368d2991e42b7f5dd303213340cd9",
+    "code_head": "b14fcb9debc68f0c7f0bcf39e7d69c5816d38f6d",
+    "pr": 79
+  },
+  "change": {
+    "workflow": ".github/workflows/hrb-canonical-ci.yml",
+    "config_session_command": "pnpm test:onboarding-config",
+    "position": "after disposable PostgreSQL provisioning and before TypeScript/onboarding/build gates",
+    "verifier": "scripts/verify-onboarding-ci-contract.mjs",
+    "verifier_tests": "scripts/verify-onboarding-ci-contract.test.mjs",
+    "newly_enforced_contracts": 16,
+    "dependency_changes": 0,
+    "workflow_dispatched": false
+  },
+  "receipts": {
+    "exact_source_blobs": {
+      "workflow": "2b0a4c94aede0489194707f0baea1147ce688e2b",
+      "verifier": "dce73a732408fa1ca95bde844ef23fee0f75ce09",
+      "verifier_tests": "86ceac6fcb241c59f8918cb9ef65809444bce3e0"
+    },
+    "sha256": {
+      "workflow": "b4bc05d0b5459bec7448d6d0d6e4fe07f9aa9fa1970537042acaad5290045416",
+      "verifier": "ad061fe75496f2e7f61f04a1f21db5832c6f60c8cb4cbf8823bf06f295ff10fd",
+      "verifier_tests": "16f62a35791e88211f1b1d176bd948d998afcc68a06cd7e9296203a08dc0831c"
+    },
+    "node_version": "v24.19.0",
+    "final_ci_contract_tests": {
+      "passed": 14,
+      "failed": 0
+    },
+    "canonical_workflow_validator": "PASS",
+    "mjs_syntax_files": {
+      "passed": 2,
+      "failed": 0
+    },
+    "connector_structural_checks": {
+      "passed": 11,
+      "failed": 0
+    },
+    "earlier_failed_probe": {
+      "passed": 11,
+      "failed": 3,
+      "cause": "The existing substring order matcher confused pnpm test:onboarding-config with pnpm test:onboarding.",
+      "resolution": "Replaced substring matching with an exact YAML run-step matcher that supports named and anonymous steps.",
+      "acceptance_value": "NONE_SUPERSEDED_BY_FINAL_PASS"
+    }
+  },
+  "status": "CI_CONFIG_SESSION_GATE_14_OF_14_VALIDATOR_PASS_ACTIONS_RUNTIME_PENDING",
+  "scope": "Canonical onboarding CI definition, verifier and verifier tests only. No GitHub workflow dispatch, frozen install, PostgreSQL execution, TypeScript, onboarding application tests, build, browser, deployment, production write or customer data.",
+  "blocker": "The exact code head has no workflow run or commit status; the 16 onboarding configuration/license/session contracts are now scheduled but not yet executed by GitHub Actions.",
+  "next_action": "Inspect the next exact-final-head Actions job; require test:onboarding-config, check:onboarding, test:onboarding, build:onboarding and acceptance-manifest on the same SHA before accepting the canonical item gate or adding inventory movement.",
+  "customer_value": "Prevents CI from skipping the dedicated onboarding configuration, license and session-isolation contracts before it validates database behavior and build output."
+}

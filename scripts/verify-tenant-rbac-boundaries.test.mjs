@@ -15,6 +15,16 @@ test("tenant admin composes the authenticated tenant boundary before role checks
   assert.doesNotMatch(boundary, /t\.procedure\.use/);
 });
 
+test("enterprise admin composes tenant admin before module permission checks", () => {
+  const trpc = source("server/_core/trpc.ts");
+  const start = trpc.indexOf("export function enterpriseAdminProcedure");
+  assert.ok(start > 0);
+  const boundary = trpc.slice(start);
+  assert.match(boundary, /return adminProcedure\.use/);
+  assert.match(boundary, /assertEnterpriseAccess\(/);
+  assert.doesNotMatch(boundary, /return t\.procedure\.use/);
+});
+
 test("global Microsoft, private-agent and monitor routes require platform owner", () => {
   for (const path of [
     "server/routers/msOAuth.ts",

@@ -1,6 +1,7 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import { createExpressMiddleware } from "@trpc/server/adapters/express";
+import { COOKIE_NAME } from "@shared/const";
 import { createContext } from "../_core/context";
 import { authRouter } from "../auth/router";
 import { registerGoogleSignupRoutes } from "../_core/googleSignupRoutes";
@@ -8,6 +9,7 @@ import { registerMicrosoftOAuthRoutes } from "../_core/microsoftOAuth";
 import { registerPasswordLoginRoutes } from "../_core/passwordLoginRoutes";
 import { registerSubscriptionSignupRoutes } from "../_core/subscriptionSignupRoutes";
 import { onboardingRouter } from "./router";
+import { onboardingSessionBoundary } from "./sessionBoundary";
 
 const restRoutes = new Set([
   "GET /api/auth/providers", "GET /api/auth/methods",
@@ -27,7 +29,9 @@ export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {
   app.use((_req, res, next) => { res.setHeader("Cache-Control", "no-store"); next(); });
   app.get("/api/version", (_req, res) => res.json({
     service: "hrb-phase1-onboarding", commit: sourceSha,
-    scope: "REGISTRATION_AND_INITIAL_SETUP", productionAccepted: false,
+    scope: "REGISTRATION_AND_INITIAL_SETUP",
+    sessionScope: "ONBOARDING_PREVIEW_COOKIE_ONLY",
+    productionAccepted: false,
   }));
   app.use("/api", (req, res, next) => {
     if (req.path === "/trpc" || req.path.startsWith("/trpc/")) return next();
@@ -47,16 +51,13 @@ export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {
   app.use(express.json({ limit: "16kb" }));
   app.use(express.urlencoded({ extended: false, limit: "16kb" }));
   app.use(cookieParser());
+  app.use("/api", onboardingSessionBoundary(COOKIE_NAME));
   registerGoogleSignupRoutes(app);
   registerMicrosoftOAuthRoutes(app);
   registerPasswordLoginRoutes(app);
   registerSubscriptionSignupRoutes(app);
   app.use("/api/auth", authRouter);
-  app.use("/api/trpc", (req, _res, next) => {
-    // This preview accepts browser sessions only, matching the platform policy.
-    delete req.headers.authorization;
-    next();
-  }, createExpressMiddleware({ router: onboardingRouter, createContext }));
+  app.use("/api/trpc", createExpressMiddleware({ router: onboardingRouter, createContext }));
   app.use("/api", (_req, res) => res.status(404).json({ error: "NOT_FOUND" }));
   app.use((error: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
     const status = (error as { status?: number }).status;

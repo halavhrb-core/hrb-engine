@@ -12,7 +12,13 @@ export function readOnboardingConfig(env: Record<string, string | undefined>) {
   if (!/^postgres(?:ql)?:$/.test(database.protocol) || !/onboarding|phase1|test|acceptance/.test(database.pathname)) {
     throw new Error("DEDICATED_ONBOARDING_DATABASE_REQUIRED");
   }
-  if (!env.JWT_SECRET || env.JWT_SECRET.length < 32) throw new Error("SESSION_SECRET_REQUIRED");
+  const sessionSecret = env.ONBOARDING_SESSION_SECRET;
+  if (!sessionSecret || sessionSecret.length < 32) {
+    throw new Error("DEDICATED_ONBOARDING_SESSION_SECRET_REQUIRED");
+  }
+  if (env.JWT_SECRET && env.JWT_SECRET === sessionSecret) {
+    throw new Error("ONBOARDING_SESSION_SECRET_REUSE_DENIED");
+  }
   const port = Number(env.PORT || 3401);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error("INVALID_PORT");
   let publicUrl: URL;
@@ -22,5 +28,5 @@ export function readOnboardingConfig(env: Record<string, string | undefined>) {
       !(publicUrl.protocol === "https:" || (publicUrl.protocol === "http:" && ["127.0.0.1", "localhost"].includes(publicUrl.hostname)))) {
     throw new Error("INVALID_ONBOARDING_PUBLIC_ORIGIN");
   }
-  return { databaseUrl, publicOrigin: publicUrl.origin, port };
+  return { databaseUrl, publicOrigin: publicUrl.origin, port, sessionSecret };
 }

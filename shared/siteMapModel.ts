@@ -49,6 +49,7 @@ export type SiteMapInput = {
   }>;
   devices: Array<{
     siteId: number;
+    zoneId: string | null;
     id: string;
     name: string;
     deviceType: string;
@@ -94,6 +95,7 @@ export function buildLocalSiteMaps(input: SiteMapInput) {
             measurementSource: zone.measurementSource,
             coveragePercent: zone.coveragePercent,
             visibilityState: visibilityState(zone),
+            devices: devices.filter(device => device.zoneId === zone.zoneId),
             accessPoints: input.accessPoints
               .filter(point => point.sessionId === sessionId && point.zoneId === zone.zoneId)
               .map(point => ({
@@ -112,12 +114,17 @@ export function buildLocalSiteMaps(input: SiteMapInput) {
     const floors = [...new Set(zones.map(zone => zone.floorNo))]
       .sort((a, b) => a - b)
       .map(floorNo => ({ floorNo, zones: zones.filter(zone => zone.floorNo === floorNo) }));
+    const currentZoneIds = new Set(zones.map(zone => zone.zoneId));
+    const unmappedDevices = devices.filter(
+      device => device.zoneId == null || !currentZoneIds.has(device.zoneId),
+    );
 
     return {
       ...site,
       session,
       floors,
       devices,
+      unmappedDevices,
       summary: {
         zoneCount: zones.length,
         measuredZones: zones.filter(zone => zone.measurementState === "MEASURED").length,
@@ -132,7 +139,10 @@ export function buildLocalSiteMaps(input: SiteMapInput) {
           0,
         ),
         deviceCount: devices.length,
+        mappedDeviceCount: devices.length - unmappedDevices.length,
+        unmappedDeviceCount: unmappedDevices.length,
       },
     };
   });
 }
+

@@ -28,13 +28,34 @@ const job = nextJob < 0 ? remainder : remainder.slice(0, nextJob + 2);
 
 for (const [value, message] of [
   ["image: postgres:16", "ONBOARDING_POSTGRES_SERVICE_MISSING"],
-  ["postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test", "ONBOARDING_LOCAL_DATABASE_URL_MISSING"],
+  ["DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test", "ONBOARDING_LOCAL_DATABASE_URL_MISSING"],
+  ["ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test", "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
+  ["HRB_ONBOARDING_ENV: isolated_preview", "ONBOARDING_ISOLATED_ENV_MISSING"],
   ["./scripts/provision-test-database.sh", "ONBOARDING_DATABASE_PROVISION_MISSING"],
   ["pnpm check:onboarding", "ONBOARDING_TYPECHECK_MISSING"],
   ["pnpm test:onboarding", "ONBOARDING_DATABASE_TEST_MISSING"],
   ["pnpm build:onboarding", "ONBOARDING_SCOPED_BUILD_MISSING"],
 ]) {
   if (!job.includes(value)) throw new Error(message);
+}
+
+function envValue(name) {
+  const match = job.match(new RegExp(`^\\s+${name}:\\s*([^\\n#]+)\\s*$`, "m"));
+  return match?.[1].trim();
+}
+
+const platformSecret = envValue("JWT_SECRET");
+const onboardingSecret = envValue("ONBOARDING_SESSION_SECRET");
+if (!platformSecret) throw new Error("ONBOARDING_PLATFORM_SESSION_SECRET_MISSING");
+if (!onboardingSecret) throw new Error("ONBOARDING_DEDICATED_SESSION_SECRET_MISSING");
+if (platformSecret.length < 32 || onboardingSecret.length < 32) {
+  throw new Error("ONBOARDING_SESSION_SECRET_TOO_SHORT");
+}
+if (platformSecret === onboardingSecret) {
+  throw new Error("ONBOARDING_SESSION_SECRET_REUSE_DENIED");
+}
+if (![platformSecret, onboardingSecret].every(value => value.startsWith("ci-only-synthetic-"))) {
+  throw new Error("ONBOARDING_GATE_STATIC_SECRET_MUST_BE_SYNTHETIC");
 }
 
 const ordered = [

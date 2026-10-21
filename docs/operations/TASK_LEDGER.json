@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T14:45:00Z",
+      "updated_at": "2026-10-21T15:05:00Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3995,6 +3995,49 @@
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-ONBOARDING-LICENSE-SCOPE",
+          "work_order_id": "W04",
+          "attempt_id": "W04-ONBOARDING-LICENSE-SCOPE-9CAA156D",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "9caa156d0eb1add6e0a8d66da2a99b3a23e5d24a",
+          "evidence": "docs/operations/evidence/HRB_W04_ONBOARDING_LICENSE_SCOPE_20261021.json",
+          "evidence_blob_sha": "f77eccd31faa6ebfa40e384d21451422cf66a98c",
+          "evidence_commit_sha": "10d3df329b52b7baa46633e5a73080a7f83439d0",
+          "state_commit_sha": "618cb2725adacd12317d7a8d6e25a4d13927b197",
+          "status": "ONBOARDING_LICENSE_SCOPE_NARROWED_SOURCE_VERIFIED_ARTIFACT_ACCEPTANCE_PENDING",
+          "result": {
+            "unresolved_platform_development_packages": 3,
+            "unresolved_packages_named_in_onboarding_runtime_lock": 0,
+            "unresolved_packages_explicitly_exported_as_onboarding_source_dependencies": 0,
+            "n8n_chat_named_in_onboarding_runtime_lock": false,
+            "builder_plugin_root_platform_reachable": true,
+            "manus_runtime_exact_head_primary_config_imports": 0,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "exact_head_source_blob_receipts": 9,
+            "upstream_search_queries": 6,
+            "application_tests": 0,
+            "runtime_tests": 0,
+            "build_executed": false,
+            "asset_inventory_executed": false
+          },
+          "blockers": [
+            "Generated exact-head onboarding acceptance manifest and client/server input lists are not available because the build did not execute.",
+            "Three platform development-package licenses remain unresolved for the full platform.",
+            "Prior GitHub Actions code runs remain startup_failure with zero jobs; current documentation head has no workflow run.",
+            "Installed-artifact hashes, security and full-platform removal acceptance remain unexecuted."
+          ],
+          "next_action": "Run exact-head build:onboarding and asset:inventory in an isolated authorized workspace; verify generated artifact inputs exclude the four reviewed components, then prepare separate tested removal candidates where appropriate.",
+          "customer_value": "Prevents unrelated platform tooling and an unused chat candidate from blocking or contaminating the standalone onboarding deliverable, without relaxing the artifact proof gate.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
           "accepted": false
         }
       ]

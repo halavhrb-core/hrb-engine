@@ -1,0 +1,76 @@
+{
+  "task_id": "HRB-24-TASK-20261021-T09-R3",
+  "round": 55,
+  "outcome_gate": 9,
+  "title": "QR invite redemption revalidates active tenant membership atomically",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+  "status": "CODE_COMPLETE_ACCEPTANCE_BLOCKED",
+  "production_status": "NOT_DEPLOYED",
+  "changes": [
+    {
+      "path": "server/smartCaptureInviteStore.ts",
+      "commit_sha": "bc4ed154ffcd0d7b9a9b59d2b8bdfe6899f0caec",
+      "result": "The same atomic UPDATE that consumes the one-time invite now joins users to tenant_memberships and requires the redeemer's membership for invite.tenant_id to be active."
+    },
+    {
+      "path": "server/smart-capture-invite.postgres.integration.test.ts",
+      "commit_sha": "1569b0eb1df32cbeec71a99e807f30c20b1b52b5",
+      "result": "PostgreSQL fixture now creates active and revoked members and proves a revoked member cannot redeem an otherwise valid invite."
+    },
+    {
+      "path": "scripts/verify-smart-capture-purpose.test.mjs",
+      "commit_sha": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+      "result": "Source contract asserts the atomic membership predicate; the schema marker check now accepts migration 0073 or newer instead of failing on current 0077."
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "admittedTenantProcedure alone may guarantee authorization at redemption.",
+      "method": "Inspected admitted tenant resolution and the consumeSmartCaptureInvite SQL.",
+      "result": "The request context resolves active membership before the handler, but the SQL UPDATE had no membership predicate, leaving a revocation race window."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "Rechecking active membership inside the one-time UPDATE closes the race without changing the token contract.",
+      "method": "Added users-to-tenant_memberships EXISTS predicate keyed by user id, invite tenant, and status=active; extended the PostgreSQL fixture.",
+      "result": "PASS: exact-source contract test passed and the integration test now contains the revoked-member case."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The full QR purpose suite remains green on the branch's later schema.",
+      "method": "Ran node --test scripts/verify-smart-capture-purpose.test.mjs against exact branch files; first run found a stale exact 0073 marker assertion, then changed it to require >=0073 and reran.",
+      "result": "PASS: 10/10 purpose tests plus 1/1 focused atomic-membership test; JavaScript syntax check passed."
+    }
+  ],
+  "validation": {
+    "source_contract": {
+      "command": "node --test scripts/verify-smart-capture-purpose.test.mjs",
+      "result": "PASS",
+      "tests": 10
+    },
+    "focused_contract": {
+      "command": "node --test verify-membership-race.test.mjs",
+      "result": "PASS",
+      "tests": 1,
+      "note": "Ephemeral local verifier over the exact branch source; not committed."
+    },
+    "syntax": {
+      "command": "node --check scripts/verify-smart-capture-purpose.test.mjs",
+      "result": "PASS"
+    },
+    "postgresql_runtime": {
+      "result": "BLOCKED",
+      "reason": "DATABASE_URL, psql, and Docker are unavailable in this runner; CI must execute the committed PostgreSQL integration test."
+    }
+  },
+  "acceptance_blockers": [
+    "No exact-head CI run is available yet.",
+    "No reviewer approval is recorded.",
+    "No isolated PostgreSQL Tenant A/Tenant B runtime receipt is available.",
+    "No guarded HRB705 deployment or live URL verification was attempted."
+  ],
+  "next_task": 10,
+  "recorded_at": "2026-10-21T02:30:00.000Z"
+}

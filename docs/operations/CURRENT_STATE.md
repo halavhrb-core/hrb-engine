@@ -1108,3 +1108,14 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 
 - A branch-restricted push trigger was added at code head `678a027d23f2b5b20605f5c670ca26961b8778ab`; the CI contract is now 7/7 PASS locally.
 - Exact push run `39275573463` still ended `BuildFailed/startup_failure` with zero jobs. This is definitive evidence that no runner or PostgreSQL acceptance command started; the remaining blocker is GitHub Actions startup outside the job definition.
+
+
+## W04 package-level license exceptions — 2026-10-21
+
+- Exact-source base `2758a33a9287502563f65fac857ac373c3f3e4a1` expands the existing lock inventory into 21 package-level exceptions: 7 `NOASSERTION` and 14 `SEE LICENSE IN LICENSE.md`.
+- The 14 deferred texts are one direct runtime dependency (`@n8n/chat@1.40.3`) plus its n8n dependency chain. Lock metadata is not treated as license approval.
+- Three development exceptions are the Builder JSX-location plugin and its internal package plus the declared Manus runtime plugin. Exact `vite.config.ts` readback proves only the Builder plugin is imported/enabled.
+- Four runtime/transitive `NOASSERTION` records are `khroma` through Mermaid and `ssh2 → cpu-features → buildcheck` through `n8n-workflow`; installation does not prove runtime reachability.
+- Structural readback: 21/21 entries, reverse dependency parents, and direct scopes reproduced from `package-lock.json`. Application/runtime/license-text tests: 0. No dependency, customer data, production, deployment, or external-send change.
+- Evidence: `docs/operations/evidence/HRB_W04_LICENSE_EXCEPTIONS_20261021.json` (blob `a88f34bbb035f1556476e796af10518f79fdbd3a`). Status: `LICENSE_EXCEPTION_INDEX_COMPLETE_APPROVAL_BLOCKED`.
+- Next: run the existing exact-head `asset:inventory` in an isolated authorized workspace, hash installed license texts, prove reachability/necessity, then compare a source-native alternative before any approval/replacement/removal.

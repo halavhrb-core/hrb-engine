@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261021-T06-R3",
-  "idempotency_key": "hrb-24-task-20261021-t06-r3-enterprise-admin-tenancy",
-  "generated_at": "2026-10-21T01:12:00.000Z",
+  "task_id": "HRB-24-TASK-20261021-T09-R3",
+  "idempotency_key": "hrb-24-task-20261021-t09-r3-qr-membership-race",
+  "generated_at": "2026-10-21T02:35:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 54,
-  "selected_task": 6,
-  "selected_local_hour": 4,
-  "objective": "Require authenticated active tenancy before enterprise-admin module authorization.",
-  "start_head": "986179d98949d623ed12ee8b938bfb73ebb0b18d",
+  "round": 55,
+  "selected_task": 9,
+  "selected_local_hour": 5,
+  "objective": "Require active tenant membership inside the atomic one-time QR invite redemption update.",
+  "start_head": "193bfdcfea3517883b068e8b89712b07168666f4",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
+    "pr_76_head_at_gate": "576e919c282758dcde5489ae90293f33fdb0877e",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -182,13 +182,17 @@
     "task_5_exact_head_statuses": 0,
     "task_5_reviews": 0,
     "task_6_exact_head_statuses": 0,
-    "task_6_reviews": 0
+    "task_6_reviews": 0,
+    "task_9_membership_candidate": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+    "task_9_membership_exact_head_runs": 0,
+    "task_9_membership_exact_head_statuses": 0,
+    "task_9_membership_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T0356+03",
-    "acquired_commit": "cafb9a21ddbd8fa9d570cd57cd872b9e3cd16f08",
-    "expected_head": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
+    "owner": "codex-hourly-orchestrator-20261021T0504+03",
+    "acquired_commit": "0b5c61686dd4a1ac1e061c9b8d0b715744de6cab",
+    "expected_head": "193bfdcfea3517883b068e8b89712b07168666f4",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -237,12 +241,11 @@
       23,
       24
     ],
-    "next_task": 9,
-    "next_task_title": "QR وSmart Capture",
-    "next_expected_local_hour": 21,
-    "oldest_pending_task": 9,
+    "next_task": 10,
+    "next_task_title": "MinIO ورفع الفيديو واستئنافه",
+    "next_expected_local_hour": 7,
+    "oldest_pending_task": 10,
     "pending_tasks": [
-      9,
       10,
       11,
       12,
@@ -262,13 +265,14 @@
       3,
       4,
       5,
-      6
+      6,
+      9
     ],
-    "pending_reason": "Task 6 enterprise-admin active-tenant composition is closed in candidate code; live Tenant A/B PostgreSQL, exact-head CI and review remain at the acceptance tail. Execution resumes at task 9.",
+    "pending_reason": "Task 9 now revalidates active tenant membership inside the atomic QR invite consumption UPDATE; PostgreSQL runtime, physical-device, exact-head CI and independent review remain at the acceptance tail. Execution resumes at task 10.",
     "current_candidate": {
-      "task": 6,
-      "sha": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
-      "status": "PASS_CODE_ENTERPRISE_ADMIN_TENANT_BOUNDARY_LIVE_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 9,
+      "sha": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+      "status": "PASS_CODE_QR_ATOMIC_ACTIVE_MEMBERSHIP_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -456,12 +460,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 9,
-        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_DEVICE_AND_REVIEW",
-        "reason": "Repository, database/server and mounted-UI paths were implemented and source-tested; no Actions job, reviewer or physical phone session is available.",
-        "resume_condition": "Successful exact-head QR invite PostgreSQL test, independent PR review and one same-tenant physical QR redeem/replay acceptance."
-      },
-      {
         "task": 10,
         "status": "BLOCKED_BASELINE_VIDEO_POSTGRESQL_MINIO_DEVICE_CI_AND_REVIEW",
         "reason": "Inventory, implementation and verification paths were exhausted safely: mounted spatial multipart code and focused tests pass, but no authorized PostgreSQL/MinIO/device execution, exact-head Actions run or reviewer is available.",
@@ -563,6 +561,12 @@
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior boundary inspection, central composition repair and exact-content verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
         "resume_condition": "Successful exact-head Tenant A/B PostgreSQL receipt, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 9,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Atomic active-membership, tenant, expiry, revoke and single-use predicates are implemented and 10/10 purpose plus 1/1 focused contracts pass; this runner has no DATABASE_URL, psql or Docker, and exact-head Actions/reviews are empty.",
+        "resume_condition": "Successful exact-head PostgreSQL invite integration, independent PR review, one authorized same-tenant physical QR redeem/replay/revocation acceptance and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -817,9 +821,9 @@
     "trpc_blob": "a00c751e09c576253f76cdceee12f13c299652fb",
     "test_blob": "a2f52102845ae3483952b7b276a2181732139100"
   },
-  "status": "PASS_CODE_ENTERPRISE_ADMIN_TENANT_BOUNDARY_LIVE_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 9; return task 6 after Tenant A/B PostgreSQL, exact-head CI and independent review evidence.",
-  "current_head": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
+  "status": "PASS_CODE_QR_ATOMIC_ACTIVE_MEMBERSHIP_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 10; return task 9 after PostgreSQL, physical device, CI and review evidence exists.",
+  "current_head": "576e919c282758dcde5489ae90293f33fdb0877e",
   "round_history": [
     {
       "round": 2,
@@ -4033,6 +4037,56 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-21T01:10:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T09-R3",
+      "round": 55,
+      "scheduled_task": 9,
+      "reason": "The admitted request resolved membership before the handler, but the one-time invite UPDATE did not revalidate membership and allowed a concurrent revocation race.",
+      "hypothesis": "Joining the redeeming user to an active membership for the invite tenant inside the atomic UPDATE closes the race without weakening one-time or tenant boundaries.",
+      "attempts": [
+        {
+          "layer": "mounted authorization inspection",
+          "action": "Trace admittedTenantProcedure and consumeSmartCaptureInvite.",
+          "result": "Found active membership was resolved before the handler but absent from the atomic UPDATE."
+        },
+        {
+          "layer": "atomic database repair",
+          "action": "Require users.id -> users.openid -> tenant_memberships inside the consume UPDATE and add active/revoked PostgreSQL fixtures.",
+          "result": "Revoked membership can no longer consume an otherwise valid invite; active one-time behavior is preserved."
+        },
+        {
+          "layer": "exact-source regression verification",
+          "action": "Run the full QR purpose suite against exact branch files, repair its stale exact-0073 assertion for the current 0077 schema, and rerun.",
+          "result": "10/10 purpose contracts and 1/1 focused membership contract pass; JavaScript syntax passes."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureInviteStore.ts",
+          "server/smart-capture-invite.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-purpose.test.mjs"
+        ],
+        "summary": "Revalidate active tenant membership inside atomic QR redemption and cover revoked members; accept canonical schema 0073 or newer in the source contract."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+        "focused_tests": "10/10 QR purpose contracts + 1/1 focused atomic-membership contract + JavaScript syntax",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_MEMBERSHIP_RACE_20261021.json",
+        "evidence_commit": "576e919c282758dcde5489ae90293f33fdb0877e",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0
+      },
+      "status": "PASS_CODE_QR_ATOMIC_ACTIVE_MEMBERSHIP_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL invite integration, physical same-tenant QR acceptance, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 10; return task 9 after PostgreSQL, physical device, CI and review evidence exists.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T02:35:00.000Z"
     }
   ]
 }

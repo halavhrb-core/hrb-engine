@@ -76,7 +76,7 @@ for (const [name, mutation, expected] of [
   ["short onboarding session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "short"), "ONBOARDING_SESSION_SECRET_TOO_SHORT"],
   ["non-synthetic static session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "long-non-synthetic-session-secret-value-123456"), "ONBOARDING_GATE_STATIC_SECRET_MUST_BE_SYNTHETIC"],
   ["wrong command order", source => source.replace("      - run: ./scripts/provision-test-database.sh\n      - run: pnpm accept:onboarding", "      - run: pnpm accept:onboarding\n      - run: ./scripts/provision-test-database.sh"), "ONBOARDING_GATE_ORDER_INVALID"],
-  ["secret-bearing gate", source => source.replace("    steps:\n", "    env:\n      TOKEN: ${{ secrets.HRB_TOKEN }}\n    steps:\n"), "ONBOARDING_GATE_MUST_NOT_USE_SECRETS"],
+  ["secret-bearing gate", source => source.replace("      - run: pnpm accept:onboarding", "      - env:\n          TOKEN: ${{ secrets.HRB_TOKEN }}\n        run: pnpm accept:onboarding"), "ONBOARDING_GATE_MUST_NOT_USE_SECRETS"],
   ["external command", source => source.replace("      - run: pnpm accept:onboarding", "      - run: curl https://example.invalid\n      - run: pnpm accept:onboarding"), "ONBOARDING_GATE_HAS_EXTERNAL_OR_DEPLOY_STEP"],
 ]) {
   test(`rejects ${name}`, () => {

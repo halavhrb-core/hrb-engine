@@ -4,12 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261021T1355+03",
   "round": 60,
   "acquired_at": "2026-10-21T10:55:39.000Z",
-  "heartbeat_at": "2026-10-21T10:55:39.000Z",
+  "heartbeat_at": "2026-10-21T14:12:00+03:00",
   "lease_expires_at": "2026-10-21T11:40:39.000Z",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "purpose": "Task 14 recording archive usability: mount the existing fail-closed server archive in the live-session client.",
-  "last_action": "Verified server archive exists but the mounted MediaRecorder still downloads locally only.",
-  "next_task": 14,
+  "last_action": "Mounted opt-in verified recording archive and admin browser; 22/22 passed; moved task 14 to the acceptance tail.",
+  "next_task": 15,
   "expected_head": "20e8c4d78fc32a7faa4e058606be034d44e992e8",
-  "last_recorded_head": "20e8c4d78fc32a7faa4e058606be034d44e992e8"
+  "last_recorded_head": "207ad14c638e63339c3a80ce8cc8b2d327e17c11",
+  "released_at": "2026-10-21T14:12:00+03:00",
+  "code_candidate": "d36b1fe8edd5c22b2c16a3bc66e6a00bd867ca58",
+  "evidence_commit": "83f4c9b4215c95756ac13ed64c79eb9b2cc6d140",
+  "state_commit": "207ad14c638e63339c3a80ce8cc8b2d327e17c11"
 }

@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261021-T09-R3",
-  "owner": "codex-hourly-orchestrator-20261021T0504+03",
-  "round": 55,
-  "acquired_at": "2026-10-21T02:04:44.000Z",
-  "heartbeat_at": "2026-10-21T03:02:00.000Z",
-  "lease_expires_at": "2026-10-21T03:02:00.000Z",
-  "status": "RELEASED",
-  "purpose": "Task 9 QR invite hardening: make active tenant membership part of the atomic one-time redemption predicate.",
-  "last_action": "Atomic active-membership gate implemented; 10/10 QR purpose and 1/1 focused contracts passed; PostgreSQL runtime, physical-device, exact-head CI, review and deployment remain blocked.",
+  "task_id": "HRB-24-TASK-20261021-T10-R3",
+  "owner": "codex-hourly-orchestrator-20261021T0803+03",
+  "round": 56,
+  "acquired_at": "2026-10-21T05:03:55.000Z",
+  "heartbeat_at": "2026-10-21T05:03:55.000Z",
+  "lease_expires_at": "2026-10-21T06:03:55.000Z",
+  "status": "ACTIVE",
+  "purpose": "Task 10 multipart recovery: reconcile stale FINALIZING sessions after provider completion without duplicate uploads.",
+  "last_action": "Acquired released round-55 lock after confirming durable next_task=10 and PR #76 remains draft.",
   "next_task": 10,
-  "expected_head": "56b17d843ed76366acd8d54e63dbcd0310de1261",
-  "last_recorded_head": "ca4ad359f4fbb80d76b8f42caae3d18175491a2b"
+  "expected_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95",
+  "last_recorded_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95"
 }

@@ -4,12 +4,12 @@
   "owner": "codex-hourly-orchestrator-20261021T0855+03",
   "round": 57,
   "acquired_at": "2026-10-21T05:55:29.000Z",
-  "heartbeat_at": "2026-10-21T05:55:29.000Z",
-  "lease_expires_at": "2026-10-21T06:40:29.000Z",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-21T06:27:00.000Z",
+  "lease_expires_at": "2026-10-21T06:27:00.000Z",
+  "status": "RELEASED",
   "purpose": "Task 11 measurement integrity: atomically freeze dimensions before analysis snapshots and after completion.",
-  "last_action": "Verified prior calibration evidence and found a saveMeasurements/finalize race that could make the final report stale.",
-  "next_task": 11,
-  "expected_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
-  "last_recorded_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc"
+  "last_action": "Shared-session-row serialization implemented after rejecting a non-locking first candidate; 6/6 contracts, syntax, YAML and exact blobs passed; PostgreSQL/device/CI/review/deployment remain blocked.",
+  "next_task": 12,
+  "expected_head": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+  "last_recorded_head": "cdaa5b04e8772d94f4ea5bc5d21f55927750efa4"
 }

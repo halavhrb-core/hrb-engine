@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261021-T11-R3",
+  "idempotency_key": "hrb-24-task-20261021-t11-measurement-finalization-race",
+  "round": 57,
+  "generated_at": "2026-10-21T06:18:00.000Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "round_start_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
+  "lock_commit": "a17e4214a6a550b1fa89bf855316f525510dd049",
+  "code_candidate": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+  "objective": "Prevent measurement writes from racing the analysis snapshot or mutating dimensions after analysis/final-report commitment.",
+  "diagnosis": {
+    "finding": "finalize read zone measurements before setting ANALYZING, while saveMeasurements did not serialize on or validate the session state.",
+    "consequence": "A concurrent save could persist new dimensions while the final report remained based on the older snapshot.",
+    "existing_evidence": "Prior task-11 calibration and exact-SHA PostgreSQL receipt contracts covered tolerance, persistence and tenant isolation, but not finalization ordering."
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "layer": "mounted router and prior evidence inspection",
+      "hypothesis": "The remaining code gap is state-transition ordering rather than calibration arithmetic.",
+      "action": "Traced refreshReadiness, saveMeasurements and finalize plus both prior task-11 evidence files.",
+      "result": "FOUND_RACE: finalize snapshot preceded ANALYZING and readiness refresh could regress ANALYZING/COMPLETED."
+    },
+    {
+      "attempt": 2,
+      "layer": "initial compare-and-set repair and falsification",
+      "hypothesis": "An UPDATE ... FROM session status predicate would reject late writes.",
+      "action": "Implemented the predicate and six source contracts, then challenged the concurrency boundary with immutable diff review.",
+      "result": "REVISED: UPDATE ... FROM reads the session but does not lock its row, leaving a PostgreSQL write-skew schedule possible."
+    },
+    {
+      "attempt": 3,
+      "layer": "shared-row serialization and terminal fail-closed guards",
+      "hypothesis": "Taking FOR UPDATE on the session inside the measurement transaction and atomically claiming ANALYZING before the snapshot creates a single serialization point.",
+      "action": "Added session-row locking, terminal/final-report rejection, status preservation, one-winner finalization, PostgreSQL fixtures and Canonical CI wiring.",
+      "result": "PASS_CODE: 6/6 dependency-free contracts, two TypeScript syntax checks and workflow YAML parsing passed; exact GitHub blobs matched."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/routers/smartCaptureSpatial.ts",
+      "server/smart-capture-measurement.postgres.integration.test.ts",
+      "scripts/verify-smart-capture-measurement-race.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Serialize measurement writes and analysis claims on the session row; preserve ANALYZING/COMPLETED through readiness refresh; reject changes after analysis or a final report."
+  },
+  "verification": {
+    "local": [
+      {
+        "command": "node --test scripts/verify-smart-capture-measurement-race.test.mjs",
+        "result": "PASS",
+        "passed": 6,
+        "failed": 0
+      },
+      {
+        "command": "node --experimental-strip-types --check server/routers/smartCaptureSpatial.ts",
+        "result": "PASS"
+      },
+      {
+        "command": "node --experimental-strip-types --check server/smart-capture-measurement.postgres.integration.test.ts",
+        "result": "PASS"
+      },
+      {
+        "command": "python -c import yaml; yaml.safe_load(...)",
+        "result": "PASS"
+      }
+    ],
+    "postgresql_suite": "NOT_RUN_DATABASE_URL_PSQL_DOCKER_UNAVAILABLE",
+    "exact_head_actions_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "exact_blobs": {
+      "server/routers/smartCaptureSpatial.ts": "6dcccb191164ea7b042d34fce4b04d3151066db5",
+      "server/smart-capture-measurement.postgres.integration.test.ts": "5d5040e8592e96825272c2df74775b8a15e12ac2",
+      "scripts/verify-smart-capture-measurement-race.test.mjs": "2e50cd9cdd51b0626d340a9c04fca5015af8e9a1",
+      ".github/workflows/hrb-canonical-ci.yml": "fa1d8ea63ee4f05a5a1731d5780bc7e7678a6c97"
+    }
+  },
+  "risk_assessment": {
+    "source_type": "immutable commit comparison",
+    "base": "a17e4214a6a550b1fa89bf855316f525510dd049",
+    "head": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+    "recommendation": "hold_for_evidence",
+    "workflow_label": "hold_for_evidence",
+    "impact_if_wrong": "moderate",
+    "regression_likelihood": "moderate",
+    "regression_protection": "partial",
+    "recoverability": "easy",
+    "confidence": "moderate",
+    "strongest_counterexample": "A session-status predicate without a shared row lock permits write skew; the first candidate was rejected for this reason.",
+    "legitimate_control": "Both saveMeasurements and finalize now serialize through the same smart_capture_sessions row before zone mutation/snapshot.",
+    "hold_actions": [
+      "Run the PostgreSQL integration at the exact candidate head and retain its receipt.",
+      "Obtain independent review of transaction ordering and finalization retry behavior.",
+      "Perform one authorized physical reference comparison before guarded release."
+    ]
+  },
+  "blockers": [
+    "The PostgreSQL fixture has not executed in this runner.",
+    "No exact-head Canonical CI run/status exists.",
+    "No independent PR review exists.",
+    "No authorized physical AR/LiDAR reference receipt exists.",
+    "No production deployment was attempted."
+  ],
+  "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Disposable PostgreSQL concurrency receipt, physical reference/device evidence, exact-head CI, independent review and task-24 guarded release.",
+  "next_action": "Proceed to task 12; return task 11 at the acceptance tail after blocked runtime evidence is available.",
+  "production_changed": false,
+  "customer_data_writes": 0,
+  "provider_operations": 0,
+  "outbound_messages": 0,
+  "financial_operations": 0
+}

@@ -7,6 +7,7 @@
     "dev:onboarding": "tsx watch server/onboarding/dev.ts",
     "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs",
     "build:onboarding": "node scripts/build-onboarding.mjs",
+    "accept:onboarding": "node scripts/run-onboarding-acceptance.mjs",
     "verify:onboarding-artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json",
     "check:onboarding": "tsc -p tsconfig.onboarding.json --noEmit",
     "test:onboarding": "node --experimental-strip-types --test scripts/onboarding-scan-draft.test.mjs scripts/onboarding-prefill-review.test.mjs scripts/onboarding-prefill-inventory.test.mjs scripts/onboarding-prefill-receipt.test.mjs && vitest run --config vitest.onboarding.config.ts",

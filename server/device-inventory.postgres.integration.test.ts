@@ -251,6 +251,74 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
     ).rejects.toThrow();
   });
 
+  it("rejects new registration in a historical same-site zone", async () => {
+    const siteA = (await callerA.listSites())[0];
+    const { smartCaptureRouter } = await import("./routers/smartCapture");
+    const smartCapture = smartCaptureRouter.createCaller(context(tenantA));
+
+    await db.execute(sql`
+      UPDATE smart_capture_sessions
+      SET updated_at=now()-interval '2 days', created_at=now()-interval '2 days'
+      WHERE tenant_id=${tenantA} AND branch_id=${siteA.id}
+    `);
+    const historical = await smartCapture.start({
+      siteId: siteA.id,
+      title: "Historical device zone",
+      targetType: "factory",
+    });
+    const historicalZone = randomUUID();
+    await db.execute(sql`
+      INSERT INTO smart_capture_zones(
+        zone_id,tenant_id,session_id,floor_no,zone_type,name_ar
+      ) VALUES(
+        ${historicalZone}::uuid,${tenantA},${historical.sessionId}::uuid,0,
+        'PRODUCTION','منطقة تاريخية'
+      )
+    `);
+    await db.execute(sql`
+      UPDATE smart_capture_sessions
+      SET updated_at=now()-interval '1 day', created_at=now()-interval '1 day'
+      WHERE tenant_id=${tenantA} AND session_id=${historical.sessionId}::uuid
+    `);
+
+    const current = await smartCapture.start({
+      siteId: siteA.id,
+      title: "Current device zone",
+      targetType: "factory",
+    });
+    const currentZone = randomUUID();
+    await db.execute(sql`
+      INSERT INTO smart_capture_zones(
+        zone_id,tenant_id,session_id,floor_no,zone_type,name_ar
+      ) VALUES(
+        ${currentZone}::uuid,${tenantA},${current.sessionId}::uuid,0,
+        'PRODUCTION','منطقة حالية'
+      )
+    `);
+
+    await expect(
+      callerA.registerDevice({
+        siteId: siteA.id,
+        zoneId: historicalZone,
+        name: "Historical-zone camera",
+        deviceType: "IP_CAMERA",
+        capabilities: ["LIVE_VIDEO"],
+        connectionMethod: "ONVIF",
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    await expect(
+      callerA.registerDevice({
+        siteId: siteA.id,
+        zoneId: currentZone,
+        name: "Current-zone camera",
+        deviceType: "IP_CAMERA",
+        capabilities: ["LIVE_VIDEO"],
+        connectionMethod: "ONVIF",
+      }),
+    ).resolves.toMatchObject({ protocolStatus: "UNVERIFIED" });
+  });
+
   it("enforces verification constraints and stores no endpoint or credential columns", async () => {
     const siteA = (await callerA.listSites())[0];
     await expect(
@@ -290,3 +358,4 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
     ).toEqual([]);
   });
 });
+

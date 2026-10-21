@@ -150,14 +150,14 @@ export const siteOperationsRouter = router({
         readiness_percent AS "readinessPercent", updated_at AS "updatedAt"
       FROM smart_capture_sessions
       WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
-      ORDER BY branch_id, updated_at DESC, created_at DESC
+      ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
     `);
     const zoneRows = await db.execute(sql`
       WITH latest AS (
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
         WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
-        ORDER BY branch_id, updated_at DESC, created_at DESC
+        ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
       )
       SELECT z.session_id AS "sessionId", z.zone_id AS "zoneId", z.floor_no AS "floorNo",
         z.name_ar AS "nameAr", z.zone_type AS "zoneType", z.area_m2 AS "areaM2",
@@ -173,7 +173,7 @@ export const siteOperationsRouter = router({
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
         WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
-        ORDER BY branch_id, updated_at DESC, created_at DESC
+        ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
       )
       SELECT t.session_id AS "sessionId", t.zone_id AS "zoneId", t.task_id AS "taskId",
         t.label_ar AS "labelAr", t.status, t.quality_status AS "qualityStatus"
@@ -188,7 +188,7 @@ export const siteOperationsRouter = router({
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
         WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
-        ORDER BY branch_id, updated_at DESC, created_at DESC
+        ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
       )
       SELECT f.session_id AS "sessionId", f.zone_id AS "zoneId", f.finding_id AS "findingId",
         f.finding_type AS "findingType", f.label_ar AS "labelAr", f.risk_level AS "riskLevel",
@@ -354,6 +354,14 @@ export const siteOperationsRouter = router({
             WHERE z.tenant_id=${ctx.tenantId}
               AND z.zone_id=${input.zoneId}
               AND s.branch_id=${input.siteId}
+              AND s.session_id = (
+                SELECT latest.session_id
+                FROM smart_capture_sessions latest
+                WHERE latest.tenant_id=${ctx.tenantId}
+                  AND latest.branch_id=${input.siteId}
+                ORDER BY latest.updated_at DESC, latest.created_at DESC, latest.session_id DESC
+                LIMIT 1
+              )
             FOR SHARE
           `);
           if (!zone.rows.length)

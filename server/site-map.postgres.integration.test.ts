@@ -174,6 +174,21 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
       capabilities: ["LIVE_VIDEO"],
       connectionMethod: "ONVIF",
     });
+    await callerA.registerDevice({
+      siteId: site.id,
+      zoneId: olderZone,
+      name: "Synthetic old-session camera",
+      deviceType: "IP_CAMERA",
+      capabilities: ["LIVE_VIDEO"],
+      connectionMethod: "ONVIF",
+    });
+    await callerA.registerDevice({
+      siteId: site.id,
+      name: "Synthetic unplaced sensor",
+      deviceType: "SENSOR",
+      capabilities: ["TEMPERATURE"],
+      connectionMethod: "EDGE",
+    });
 
     const first = await callerA.siteMap();
     const map = first[0];
@@ -192,14 +207,21 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
       notVisibleZones: 1,
       accessPointCount: 1,
       blindSpotCount: 1,
-      deviceCount: 1,
+      deviceCount: 3,
+      mappedDeviceCount: 1,
+      unmappedDeviceCount: 2,
     });
     expect(map.floors[0].zones[0].accessPoints[0].evidenceState).toBe("VERIFIED");
-    expect(map.devices[0]).toMatchObject({
+    expect(map.floors[0].zones[0].devices).toHaveLength(1);
+    expect(map.floors[0].zones[0].devices[0]).toMatchObject({
       name: "Synthetic camera",
       connectionMethod: "ONVIF",
       status: "UNKNOWN",
     });
+    expect(map.unmappedDevices.map(device => device.name).sort()).toEqual([
+      "Synthetic old-session camera",
+      "Synthetic unplaced sensor",
+    ]);
 
     const { siteOperationsRouter } = await import("./routers/siteOperations");
     const reopened = await siteOperationsRouter.createCaller(context(tenantA)).siteMap();
@@ -236,3 +258,4 @@ suite("tenant-scoped local site map PostgreSQL projection", () => {
     expect(otherProjection.some(candidate => candidate.id === site.id)).toBe(false);
   });
 });
+

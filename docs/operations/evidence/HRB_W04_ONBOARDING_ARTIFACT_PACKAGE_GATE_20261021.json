@@ -1,0 +1,67 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W04",
+  "attempt_id": "HRB-HOURLY-WORKORDERS-20261021-W04-ONBOARDING-ARTIFACT-PACKAGE-GATE",
+  "checked_at": "2026-10-21T17:08:32.161Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pr": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "code_head": "2733e4c2ce089b0dd861de3f8175eea891a09347"
+  },
+  "change": {
+    "summary": "Inventory actual Vite client bundle packages, fail closed when any of four unapproved packages reaches the client artifact, and export the repeatable license gate with the standalone onboarding source candidate.",
+    "files": [
+      {
+        "path": "vite.onboarding.config.ts",
+        "blob_sha": "6be9dd1f9377d66fc55910fc2530ac059535ad14"
+      },
+      {
+        "path": "scripts/build-onboarding.mjs",
+        "blob_sha": "06096e46b530bdaa1543af328cf8c6712f939e65"
+      },
+      {
+        "path": "scripts/onboarding-license-scope.test.mjs",
+        "blob_sha": "36f37fba06a1b3a4d927a44199bacb7fbf95f6e1"
+      }
+    ],
+    "commits": [
+      "fae3d90aa29e5d64a844b5331d0caad6ccc52c17",
+      "9972950a72a52941278b727a78998cd9ad439e46",
+      "2733e4c2ce089b0dd861de3f8175eea891a09347"
+    ],
+    "dependency_changes": 0
+  },
+  "acceptance": {
+    "status": "CODE_GATE_ADDED_STRUCTURAL_15_OF_15_SYNTAX_2_OF_2_BUILD_PENDING",
+    "structural_checks": {
+      "passed": 15,
+      "failed": 0,
+      "scope": "Exact-head connector readback of PR state, three blobs, bundle-package inventory, fail-closed markers, exported test wiring and eight declared tests."
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0,
+      "command": "node --input-type=module --check via stdin",
+      "files": [
+        "scripts/build-onboarding.mjs",
+        "scripts/onboarding-license-scope.test.mjs"
+      ]
+    },
+    "application_tests": 0,
+    "build_executed": false,
+    "artifact_manifest_generated": false,
+    "postgresql_executed": false,
+    "browser_or_camera_executed": false
+  },
+  "forbidden_packages": [
+    "@builder.io/jsx-loc-internals",
+    "@builder.io/vite-plugin-jsx-loc",
+    "@n8n/chat",
+    "vite-plugin-manus-runtime"
+  ],
+  "scope": "Standalone onboarding build and exported source package only. No dependency approval/removal, full-platform assertion, deployment, production write or customer-data access.",
+  "blocker": "A clean isolated checkout has not executed the exact-head config suite, TypeScript, onboarding tests, build or asset inventory; therefore client-packages.json and the acceptance manifest are not runtime receipts yet.",
+  "next_action": "On the exact final documentation head, run pnpm test:onboarding-config, pnpm check:onboarding, pnpm test:onboarding, pnpm build:onboarding and pnpm asset:inventory; inspect client-packages.json and acceptance-manifest.json before acceptance.",
+  "customer_value": "The customer onboarding bundle now has a deterministic code path that records actual client package inputs and rejects the reviewed packages instead of relying only on source configuration intent."
+}

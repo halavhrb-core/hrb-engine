@@ -1,0 +1,272 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-EVOLUTION-20261018-11",
+  "work_order_id": "W04",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "attempt_id": "W04-UPSTREAM-LICENSE-VERIFY-B52E23C6",
+  "recorded_at": "2026-10-21T14:34:00Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "b52e23c6fcb9795913800aa4e9e056403d44cc9e",
+  "change": "Verified exact upstream GitHub package manifests and license texts for 18 of the 21 lockfile exceptions; classified the three remaining development packages as unresolved and the direct @n8n/chat chain as commercial-compatibility/removal review, without changing dependencies.",
+  "sources": {
+    "hrb_lock": {
+      "path": "package-lock.json",
+      "blob_sha": "2f75302340f67fb280426a129b5743b80b5ded9f"
+    },
+    "prior_exception_index": {
+      "path": "docs/operations/evidence/HRB_W04_LICENSE_EXCEPTIONS_20261021.json",
+      "blob_sha": "a88f34bbb035f1556476e796af10518f79fdbd3a"
+    },
+    "n8n_release": {
+      "repository": "n8n-io/n8n",
+      "tag": "n8n@2.41.5",
+      "commit_sha": "a9c858b4d95f8e09b1f26b608374f211148a2cc4",
+      "root_license_blob_sha": "f85f59baa906530c26cee26e0c9ddd6bd5f86dbd"
+    },
+    "hrb_source_alternative": [
+      {
+        "path": "client/src/components/SectorChatBox.tsx",
+        "blob_sha": "8a0f79673de096eb0c6114f596ff6bd81c381e3b",
+        "finding": "Conversational tenant chat UI is explicitly disabled in favor of governed service actions."
+      },
+      {
+        "path": "server/routers/chat.ts",
+        "blob_sha": "fdc62dfeccf9f34753bfffc2f7b0b1801c4dcb7c",
+        "finding": "chat namespace is a deprecated alias to aiBusinessServicesRouter; there is no chat send/history/provider API."
+      },
+      {
+        "path": "client/src/components/AIChatBox.tsx",
+        "blob_sha": "1c00871fcd7099a42c6a73b8f96d1ec398d01bd2",
+        "finding": "Source-native React presentation component exists and does not import @n8n/chat."
+      }
+    ]
+  },
+  "results": {
+    "total_exceptions": 21,
+    "exact_official_upstream_verified": 18,
+    "unresolved_first_party_source": 3,
+    "license_assignments": {
+      "LicenseRef_n8n_sustainable_use": 13,
+      "Apache_2_0": 1,
+      "MIT": 4,
+      "UNRESOLVED": 3
+    },
+    "n8n_exact_package_manifests": [
+      {
+        "name": "@n8n/api-types",
+        "version": "1.41.3",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/api-types/package.json",
+        "blob_sha": "e0a0e8db58e7529f8aa0ccd1f78e7741d657d50c"
+      },
+      {
+        "name": "@n8n/chat",
+        "version": "1.40.3",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/chat/package.json",
+        "blob_sha": "8533e5fbf5adc0eade8352973062afe8830d3d0a"
+      },
+      {
+        "name": "@n8n/composables",
+        "version": "1.31.3",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/composables/package.json",
+        "blob_sha": "bf6a7140b22961f849323ff2aec2ef7b2fac5643"
+      },
+      {
+        "name": "@n8n/constants",
+        "version": "0.39.1",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/constants/package.json",
+        "blob_sha": "ddfc4b612f07c40fc954be7e21a86893169de971"
+      },
+      {
+        "name": "@n8n/design-system",
+        "version": "2.40.3",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/design-system/package.json",
+        "blob_sha": "00c4882156390eb9bdbeb465763708b5797c1968"
+      },
+      {
+        "name": "@n8n/errors",
+        "version": "0.14.0",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/errors/package.json",
+        "blob_sha": "c7e6c5dca7ed8e8a76f6067c8546d56889b24f25"
+      },
+      {
+        "name": "@n8n/expression-runtime",
+        "version": "0.32.0",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/expression-runtime/package.json",
+        "blob_sha": "fd7b6894330826ac31adaf4630108249168c0bfa"
+      },
+      {
+        "name": "@n8n/frontend-constants",
+        "version": "0.8.0",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/frontend-constants/package.json",
+        "blob_sha": "8b886e5335a6c65de294aa6998bb527b8d099256"
+      },
+      {
+        "name": "@n8n/frontend-utils",
+        "version": "0.4.0",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/frontend-utils/package.json",
+        "blob_sha": "67b09a9813a79299bd4ae4ede11b6cbaee052aaa"
+      },
+      {
+        "name": "@n8n/i18n",
+        "version": "2.41.3",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/frontend/@n8n/i18n/package.json",
+        "blob_sha": "42a8c83cb1288bbb2e1c9a37c81ea974d44e1087"
+      },
+      {
+        "name": "@n8n/permissions",
+        "version": "0.78.0",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/permissions/package.json",
+        "blob_sha": "25da67464d544fbce8fb49c48cf243d2dae64532"
+      },
+      {
+        "name": "@n8n/tournament",
+        "version": "1.13.0",
+        "license": "Apache-2.0",
+        "path": "packages/@n8n/tournament/package.json",
+        "blob_sha": "cc4a9de1a18086e8aacfa375ce68240716ad828a"
+      },
+      {
+        "name": "@n8n/utils",
+        "version": "1.48.1",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/@n8n/utils/package.json",
+        "blob_sha": "424837290253ac973558b18cd9cee2e2be8c9937"
+      },
+      {
+        "name": "n8n-workflow",
+        "version": "2.41.2",
+        "license": "LicenseRef-n8n-sustainable-use",
+        "path": "packages/workflow/package.json",
+        "blob_sha": "cd51328161921cd6d0ae97da031c6d46d226057e"
+      }
+    ],
+    "exact_tag_license_texts": [
+      {
+        "name": "khroma",
+        "version": "2.1.0",
+        "license": "MIT",
+        "repository": "fabiospampinato/khroma",
+        "tag": "v2.1.0",
+        "commit_sha": "4968165afb0d3d09be66497e7985a34f7bfe6d42",
+        "package_blob_sha": "6151686952b6aefe188205ebcd4fd452f7f36211",
+        "license_blob_sha": "433a5ecd4cb7c687f6a6ec968da740d490b1f776"
+      },
+      {
+        "name": "ssh2",
+        "version": "1.15.0",
+        "license": "MIT",
+        "repository": "mscdex/ssh2",
+        "tag": "v1.15.0",
+        "commit_sha": "a56e70e68efd6a1c7e665c9a473eb68d25571a55",
+        "tag_signature_verified": true,
+        "package_blob_sha": "5b8eb683cfb4656fd5fcd2a1fd66efc2f7ca8b86",
+        "license_blob_sha": "290762e94f4e2f2b52cc13ae4f2b63ac0269bfd1"
+      },
+      {
+        "name": "cpu-features",
+        "version": "0.0.10",
+        "license": "MIT",
+        "repository": "mscdex/cpu-features",
+        "tag": "v0.0.10",
+        "commit_sha": "3fc76509be992e460878aad775ffbde5cfe1da36",
+        "tag_signature_verified": true,
+        "package_blob_sha": "6cc12c3c7703ea17995be61c5accc331e7e35014",
+        "license_blob_sha": "9ea90e03922d5e31b32e5ff84f4e51a6ca0760b5"
+      },
+      {
+        "name": "buildcheck",
+        "version": "0.0.7",
+        "license": "MIT",
+        "repository": "mscdex/buildcheck",
+        "tag": "v0.0.7",
+        "commit_sha": "98d046cecfa784ac5522f8491d9f46a907da6743",
+        "tag_signature_verified": true,
+        "package_blob_sha": "bbb9c75f7dc481f566da726ce7ed9d2a0f120ea3",
+        "license_blob_sha": "290762e94f4e2f2b52cc13ae4f2b63ac0269bfd1"
+      }
+    ],
+    "unresolved": [
+      {
+        "name": "@builder.io/vite-plugin-jsx-loc",
+        "version": "0.1.1",
+        "scope": "direct-development",
+        "reason": "No first-party BuilderIO repository match returned by the current GitHub connector search; exact published artifact license text is still required."
+      },
+      {
+        "name": "@builder.io/jsx-loc-internals",
+        "version": "0.0.1",
+        "scope": "transitive-development",
+        "reason": "No first-party BuilderIO repository match returned by the current GitHub connector search; exact published artifact license text is still required."
+      },
+      {
+        "name": "vite-plugin-manus-runtime",
+        "version": "0.0.59",
+        "scope": "direct-development",
+        "reason": "No first-party Manus repository match returned by the current GitHub connector search; exact published artifact license text is still required."
+      }
+    ],
+    "decisions": [
+      {
+        "component": "@n8n/chat and its n8n chain",
+        "decision": "DO_NOT_APPROVE_FOR_CUSTOMER_PRODUCT_USE_YET",
+        "reason": "Thirteen exact packages use the Sustainable Use License, whose official text limits use/modification to internal business or non-commercial/personal purposes and restricts distribution. HRB is a customer-facing commercial platform; applicability requires owner/legal review. Exact HRB source already disables conversational tenant chat and routes to governed business-service actions."
+      },
+      {
+        "component": "@n8n/chat",
+        "decision": "CANDIDATE_REMOVAL_NOT_REMOVED",
+        "reason": "It is a direct runtime declaration, while exact HRB chat source is deprecated/disabled and connector code search returned no @n8n/chat import or createChat usage. Preserve until exact-head dependency reachability and frozen build prove safe removal."
+      },
+      {
+        "component": "khroma, ssh2, cpu-features, buildcheck",
+        "decision": "LICENSE_EXCEPTION_RESOLVED_TECHNICAL_ACCEPTANCE_PENDING",
+        "reason": "Exact official tags/manifests/license files establish MIT; runtime necessity, security, performance and SBOM reachability are still untested."
+      },
+      {
+        "component": "three development plugins",
+        "decision": "BLOCKED_UNRESOLVED",
+        "reason": "Do not approve or redistribute until the exact installed artifacts and license texts are captured and hashed."
+      }
+    ]
+  },
+  "verification": {
+    "github_reads": 29,
+    "exact_version_matches": 18,
+    "exact_license_or_manifest_blob_receipts": 18,
+    "current_hrb_source_blob_receipts": 3,
+    "application_tests": 0,
+    "runtime_tests": 0,
+    "dependencies_changed": 0,
+    "packages_downloaded": 0,
+    "limitations": [
+      "GitHub source verification does not prove the npm tarball contents are byte-identical; installed-artifact hashing remains required.",
+      "Connector code search covers the repository default branch, while the three exact HRB source files were read at the PR head.",
+      "No legal clearance is claimed; Sustainable Use compatibility is a review gate."
+    ]
+  },
+  "status": "18_OF_21_UPSTREAM_LICENSES_VERIFIED_3_UNRESOLVED_N8N_COMMERCIAL_REVIEW_REQUIRED",
+  "blockers": [
+    "Three development-package license texts remain unresolved from first-party GitHub source.",
+    "Exact-head asset:inventory/SBOM and installed-artifact hashes require an isolated authorized executor.",
+    "The direct @n8n/chat chain requires commercial-use compatibility review or proven safe removal.",
+    "Security, runtime reachability, performance and frozen-build removal acceptance remain unexecuted."
+  ],
+  "next_action": "Use an isolated exact-head workspace to hash installed manifests/license texts and run asset:inventory. If @n8n/chat has no reachable import, remove the direct dependency in a dedicated candidate and require frozen install, typecheck, build and scoped UI contracts before acceptance; otherwise retain it only after commercial-use clearance.",
+  "customer_value": "Resolves 18 ambiguous license records with exact official GitHub evidence and identifies an avoidable customer-facing licensing risk before onboarding, video or POS expansion.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "deployment_performed": false,
+  "dependencies_changed": false,
+  "accepted": false
+}

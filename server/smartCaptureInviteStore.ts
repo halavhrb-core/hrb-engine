@@ -32,6 +32,15 @@ export async function consumeSmartCaptureInvite(
       AND invite.expires_at > now()
       AND EXISTS (
         SELECT 1
+        FROM users AS redeemer
+        JOIN tenant_memberships AS membership
+          ON membership.user_open_id = redeemer.openid
+         AND membership.tenant_id = invite.tenant_id
+         AND membership.status = 'active'
+        WHERE redeemer.id = ${input.userId}
+      )
+      AND EXISTS (
+        SELECT 1
         FROM smart_capture_sessions AS session
         WHERE session.tenant_id = invite.tenant_id
           AND session.session_id = invite.session_id

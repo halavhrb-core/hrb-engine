@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T17:09:28.858Z",
+  "updated_at": "2026-10-21T18:10:19.108Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T17:09:28.858Z",
+      "updated_at": "2026-10-21T18:10:19.108Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4125,6 +4125,52 @@
           ],
           "next_action": "Run pnpm test:onboarding-config, pnpm check:onboarding, pnpm test:onboarding, pnpm build:onboarding and pnpm asset:inventory on the exact final documentation head; inspect generated package and acceptance inventories before acceptance.",
           "customer_value": "Records actual client bundle package inputs and fails closed if reviewed components reach the standalone onboarding artifact, while preserving a repeatable gate in its exported source package.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-SESSION-BOUNDARY",
+          "work_order_id": "W03",
+          "attempt_id": "W03-ONBOARDING-SESSION-BOUNDARY-D1AD23EE",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "d1ad23eeb02c234f4cd86f35fe4a538e3fb34c2e",
+          "code_head": "240c42f1cfdf0e1adf8c51b5c9bdb87aa37fb51d",
+          "evidence": "docs/operations/evidence/HRB_W03_ONBOARDING_SESSION_BOUNDARY_20261021.json",
+          "evidence_blob_sha": "cfe78311f89b6c0c840ea25771e5ea3bb706151e",
+          "evidence_commit_sha": "7aadee6d6da3e0238b7a7fd1eb088f79e4f51ed1",
+          "state_commit_sha": "60df806d7e9059fe70ef495eabb925a77426ab8c",
+          "status": "CODE_SESSION_BOUNDARY_ADDED_STRUCTURAL_25_OF_25_MJS_SYNTAX_3_OF_3_RUNTIME_PENDING",
+          "result": {
+            "dedicated_cookie_name": "hrb_onboarding_session",
+            "platform_cookie_ignored": true,
+            "bearer_ignored_all_onboarding_api": true,
+            "oauth_state_preserved": true,
+            "preview_cookie_max_hours": 8,
+            "declared_session_contracts": 7,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "connector_structural_passed": 25,
+            "connector_structural_failed": 0,
+            "mjs_syntax_passed": 3,
+            "mjs_syntax_failed": 0,
+            "declared_session_contracts_executed": false,
+            "typescript_executed": false,
+            "http_executed": false,
+            "postgresql_executed": false,
+            "browser_or_provider_executed": false
+          },
+          "blockers": [
+            "Dependency-installed clean-checkout tests remain unexecuted.",
+            "Set-Cookie login/logout/OAuth behavior and two-tenant PostgreSQL isolation require isolated acceptance.",
+            "The exact code head has no GitHub workflow or commit-status receipt."
+          ],
+          "next_action": "Run the exact-head config suite, scoped TypeScript, onboarding HTTP/PostgreSQL tests and build; inspect login/logout/OAuth Set-Cookie headers and prove two-tenant isolation before acceptance.",
+          "customer_value": "Prevents an existing platform browser session or bearer token from being silently reused inside the simulation/onboarding surface while preserving canonical authentication code.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

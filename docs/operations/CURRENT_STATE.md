@@ -1,3 +1,15 @@
+## W02 resumable onboarding acceptance receipt — 2026-10-22
+
+PR79 code head `cc2922557eed955925e335bc04c98b881f45eee8` adds one fail-fast source gate for the extracted registration/initial-setup package. It runs configuration/session/license contracts, scoped TypeScript, onboarding application/PostgreSQL tests, the scoped build and same-SHA manifest verification in a fixed order. It stops after the first failed gate and atomically writes `artifacts/onboarding-acceptance-result.json`; command output is not persisted, and the receipt always states `accepted=false`, `deployed=false` and `customerDataUsed=false`.
+
+The canonical workflow now uploads the partial receipt with `if: always()` beside the four build receipts. The runner and its tests are exported with the standalone source candidate and exposed as `pnpm accept:onboarding`. Exact-source local receipts: runner 6/6, CI contract 17/17, manifest 11/11, license/export 10/10 and workflow startup 9/9; the live workflow-definition validator reports 1/1 startable. Seven MJS syntax checks passed. An earlier 43/44 probe exposed a negative fixture injecting a secret into the wrong job; after scoping it to onboarding, the complete 44/44 subset passed.
+
+This is source-level evidence only. The final code head has no Actions run or commit status. Frozen install, disposable PostgreSQL, TypeScript project, application tests, build, real manifest, browser and camera remain unexecuted. PR79 remains unaccepted; no inventory movement, merge, deployment, production write, customer data, provider call or dependency change occurred.
+
+Evidence: `docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json`.
+
+Next: inspect the next exact-final-head Actions run, download the resumable receipt and four build receipts, and resume only from the recorded `failedGate`. Require every same-SHA gate before owner item acceptance.
+
 ## W02 onboarding acceptance-manifest integrity gate — 2026-10-22
 
 PR79 code head `e2d5c3ba26aa180573b238ff3bc30851d35a9166` adds a fail-closed verifier for the generated onboarding `acceptance-manifest.json`. The existing acceptance job now runs it immediately after `build:onboarding` with `GITHUB_SHA`, and uploads the manifest plus client input, client package and server input receipts. The verifier checks same-SHA provenance, registration-only scope, safe relative paths, source/artifact SHA-256 readback, reviewed-package exclusion, the dedicated onboarding session boundary and the absence of unsupported runtime/acceptance claims. It and its test are exported with the standalone source candidate. Exact-source Node v24.19.0 execution passed 11/11 manifest contracts, 16/16 CI-definition contracts, 9/9 license/export contracts, the canonical workflow validator, 16/16 structural checks and syntax checks for 5/5 MJS files. One earlier 15/16 fixture probe had no acceptance value and was corrected before the full PASS. Evidence: `docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json`.

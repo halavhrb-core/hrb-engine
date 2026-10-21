@@ -2,14 +2,14 @@
   "schema_version": 1,
   "task_id": "HRB-24-TASK-20261021-T10-R3",
   "idempotency_key": "hrb-24-task-20261021-t10-r3-multipart-finalize-recovery",
-  "generated_at": "2026-10-21T05:40:00.000Z",
+  "generated_at": "2026-10-21T06:22:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 56,
-  "selected_task": 10,
-  "selected_local_hour": 8,
-  "objective": "Recover stale multipart FINALIZING state after an ambiguous MinIO/S3 completion without duplicate uploads.",
-  "start_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95",
+  "round": 57,
+  "selected_task": 11,
+  "selected_local_hour": 9,
+  "objective": "Serialize calibrated measurement writes with final analysis snapshots and terminal state.",
+  "start_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -194,9 +194,9 @@
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T0803+03",
-    "acquired_commit": "8d3a941e91c32bea98e63dab935d965483bc521a",
-    "expected_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95",
+    "owner": "codex-hourly-orchestrator-20261021T0855+03",
+    "acquired_commit": "a17e4214a6a550b1fa89bf855316f525510dd049",
+    "expected_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -245,12 +245,11 @@
       23,
       24
     ],
-    "next_task": 11,
-    "next_task_title": "القياس والمعايرة",
-    "next_expected_local_hour": 9,
-    "oldest_pending_task": 11,
+    "next_task": 12,
+    "next_task_title": "مخطط الموقع المحلي المعزول",
+    "next_expected_local_hour": 10,
+    "oldest_pending_task": 12,
     "pending_tasks": [
-      11,
       12,
       13,
       14,
@@ -270,13 +269,14 @@
       5,
       6,
       9,
-      10
+      10,
+      11
     ],
-    "pending_reason": "Task 10 now preserves and reconciles ambiguous multipart FINALIZING state without duplicate part uploads; PostgreSQL/MinIO runtime, physical-device, exact-head CI and review remain at the acceptance tail. Execution resumes at task 11.",
+    "pending_reason": "Task 11 now serializes measurement writes and analysis claims; PostgreSQL concurrency, physical reference, exact-head CI and review remain at the acceptance tail. Execution resumes at task 12.",
     "current_candidate": {
-      "task": 10,
-      "sha": "e58015d72f43c7b018f30932b60ab3275be932b0",
-      "status": "PASS_CODE_MULTIPART_FINALIZE_RECOVERY_POSTGRESQL_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 11,
+      "sha": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+      "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -464,12 +464,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 11,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Source inventory, mounted-router integration and immutable-risk review were completed; local PostgreSQL, physical AR/LiDAR, exact-head Actions and independent review were unavailable.",
-        "resume_condition": "Successful exact-head measurement receipt artifact, independent PR review, one authorized physical reference comparison and task-24 release gates."
-      },
-      {
         "task": 12,
         "status": "BLOCKED_POSTGRESQL_MOBILE_PHYSICAL_SITE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Mounted-query inspection, positive two-tenant integration and immutable-risk review were completed; local PostgreSQL, physical site/mobile, exact-head Actions and independent review were unavailable.",
@@ -571,6 +565,12 @@
         "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Stale FINALIZING reconciliation and completed-checkpoint handling are implemented; 11/11 source contracts and five syntax checks pass, but this runner has no PostgreSQL/MinIO runtime and exact-head Actions/reviews are empty.",
         "resume_condition": "Successful exact-head PostgreSQL lost-response test, disposable MinIO interruption/recovery/download receipt, independent PR review, authorized physical mobile acceptance and task-24 controlled release gates."
+      },
+      {
+        "task": 11,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: prior evidence/mounted inspection, rejection of a non-locking compare-and-set candidate, then shared-row serialization with terminal/final-report guards. PostgreSQL runtime, physical AR/LiDAR reference, exact-head Actions and independent review are unavailable.",
+        "resume_condition": "Successful exact-head PostgreSQL measurement race receipt, independent review, one authorized physical reference comparison and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -811,23 +811,27 @@
   ],
   "test_results": {
     "dependency_free_contracts": {
-      "passed": 7,
+      "passed": 6,
       "failed": 0
     },
     "typescript_syntax": "PASS",
     "javascript_syntax": "PASS",
+    "workflow_yaml": "PASS",
     "exact_branch_content": "PASS",
     "canonical_ci_wiring": "PASS",
+    "postgresql_runtime": "NOT_RUN_DATABASE_URL_PSQL_DOCKER_UNAVAILABLE",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence",
-    "trpc_blob": "a00c751e09c576253f76cdceee12f13c299652fb",
-    "test_blob": "a2f52102845ae3483952b7b276a2181732139100"
+    "router_blob": "6dcccb191164ea7b042d34fce4b04d3151066db5",
+    "postgres_test_blob": "5d5040e8592e96825272c2df74775b8a15e12ac2",
+    "source_contract_blob": "2e50cd9cdd51b0626d340a9c04fca5015af8e9a1",
+    "workflow_blob": "fa1d8ea63ee4f05a5a1731d5780bc7e7678a6c97"
   },
-  "status": "PASS_CODE_MULTIPART_FINALIZE_RECOVERY_POSTGRESQL_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 11; return task 10 after PostgreSQL/MinIO, physical device, CI and review evidence exists.",
-  "current_head": "c3a906d4411ba60026db7613a91766d10133556a",
+  "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 12; return task 11 after PostgreSQL, physical device, CI and review evidence exists.",
+  "current_head": "c2c34c824527255b7159f422ee55d806eba645f8",
   "round_history": [
     {
       "round": 2,
@@ -1539,6 +1543,23 @@
       ],
       "dependency": "Disposable PostgreSQL Tenant A/B execution, green exact-head Canonical CI, independent review and task-24 guarded release gates.",
       "next_action": "Proceed to task 9; return task 6 after Tenant A/B PostgreSQL, exact-head CI and independent review evidence."
+    },
+    {
+      "round": 57,
+      "task": 11,
+      "scheduled_task": 11,
+      "started_from": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
+      "code_candidate": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+      "evidence_commit": "c2c34c824527255b7159f422ee55d806eba645f8",
+      "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json",
+      "attempts": [
+        "Found finalize snapshot before ANALYZING plus readiness regression of in-flight/terminal state.",
+        "Rejected the first UPDATE ... FROM repair after proving it did not lock the session row and could still write-skew.",
+        "Serialized both paths on the session row; 6/6 contracts, syntax, YAML and exact blobs passed."
+      ],
+      "dependency": "Disposable PostgreSQL concurrency receipt, authorized physical reference, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 after PostgreSQL, physical device, CI and review evidence exists."
     }
   ],
   "content_workstream": {
@@ -1739,6 +1760,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "7/7 exact-content contracts and syntax passed; Tenant A/B PostgreSQL, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK06_ENTERPRISE_ADMIN_TENANCY_20261021.json"
+    },
+    {
+      "test": "Task 11 measurement finalization serialization",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "6/6 source contracts, TypeScript syntax, YAML and exact blobs pass; PostgreSQL concurrency, physical reference, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json"
     }
   ],
   "executionRounds": [
@@ -2604,6 +2631,58 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-21T01:10:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T11-R3",
+      "round": 57,
+      "scheduled_task": 11,
+      "reason": "Measurement saves and finalization used different state-transition ordering, allowing a persisted dimension/report snapshot mismatch.",
+      "hypothesis": "A shared PostgreSQL session-row lock plus a one-winner analysis claim makes dimensions immutable from the snapshot boundary onward.",
+      "attempts": [
+        {
+          "layer": "mounted path inspection",
+          "action": "Trace refreshReadiness, saveMeasurements, finalize and prior task-11 evidence.",
+          "result": "Found the zone snapshot preceded ANALYZING and terminal status could regress."
+        },
+        {
+          "layer": "candidate repair falsification",
+          "action": "Implement and challenge an UPDATE ... FROM predicate.",
+          "result": "Rejected because it did not lock the session row and still permitted write skew."
+        },
+        {
+          "layer": "transactional serialization",
+          "action": "Use FOR UPDATE OF session in measurement transaction and claim ANALYZING before zone snapshot; add terminal/final-report fixtures and CI contract.",
+          "result": "6/6 dependency-free tests, syntax, YAML and exact blob verification passed."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/smartCaptureSpatial.ts",
+          "server/smart-capture-measurement.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-measurement-race.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Freeze measurements at the analysis boundary and preserve in-flight/terminal session state."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+        "focused_tests": "6/6 Node contracts + 2 TypeScript syntax checks + YAML parse + exact blob match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json",
+        "evidence_commit": "c2c34c824527255b7159f422ee55d806eba645f8",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL concurrency receipt, authorized physical reference, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 after PostgreSQL, physical device, CI and review evidence exists.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T06:22:00.000Z"
     }
   ],
   "task_runs": [
@@ -4143,6 +4222,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T05:40:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T11-R3",
+      "round": 57,
+      "scheduled_task": 11,
+      "reason": "Measurement saves and finalization used different state-transition ordering, allowing a persisted dimension/report snapshot mismatch.",
+      "hypothesis": "A shared PostgreSQL session-row lock plus a one-winner analysis claim makes dimensions immutable from the snapshot boundary onward.",
+      "attempts": [
+        {
+          "layer": "mounted path inspection",
+          "action": "Trace refreshReadiness, saveMeasurements, finalize and prior task-11 evidence.",
+          "result": "Found the zone snapshot preceded ANALYZING and terminal status could regress."
+        },
+        {
+          "layer": "candidate repair falsification",
+          "action": "Implement and challenge an UPDATE ... FROM predicate.",
+          "result": "Rejected because it did not lock the session row and still permitted write skew."
+        },
+        {
+          "layer": "transactional serialization",
+          "action": "Use FOR UPDATE OF session in measurement transaction and claim ANALYZING before zone snapshot; add terminal/final-report fixtures and CI contract.",
+          "result": "6/6 dependency-free tests, syntax, YAML and exact blob verification passed."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/smartCaptureSpatial.ts",
+          "server/smart-capture-measurement.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-measurement-race.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Freeze measurements at the analysis boundary and preserve in-flight/terminal session state."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7c3251b416a83560ba9066ed73110d74ed4d376d",
+        "focused_tests": "6/6 Node contracts + 2 TypeScript syntax checks + YAML parse + exact blob match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json",
+        "evidence_commit": "c2c34c824527255b7159f422ee55d806eba645f8",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MEASUREMENT_FINALIZATION_SERIALIZED_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL concurrency receipt, authorized physical reference, exact-head CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 12; return task 11 after PostgreSQL, physical device, CI and review evidence exists.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T06:22:00.000Z"
     }
   ]
 }

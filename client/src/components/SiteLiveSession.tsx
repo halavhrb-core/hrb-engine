@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/lib/trpc";
+import { uploadSiteRecordingArchive } from "@/lib/siteRecordingArchiveUpload";
 import {
   SITE_LOCAL_RECORDING_MAX_SECONDS,
   SITE_RECORDING_TIMESLICE_MS,
@@ -21,6 +22,7 @@ export default function SiteLiveSession({
     media = useRef<MediaStream | null>(null);
   const recording = useRef<MediaRecorder | null>(null),
     recordingTimer = useRef<ReturnType<typeof setTimeout> | null>(null),
+    recordingStartedAt = useRef<number | null>(null),
     chunks = useRef<Blob[]>([]),
     seen = useRef(new Set<number>()),
     ice = useRef<RTCIceCandidateInit[]>([]);
@@ -32,9 +34,14 @@ export default function SiteLiveSession({
   const [message, setMessage] = useState("بانتظار اتصال المصدر"),
     [busy, setBusy] = useState(false),
     [live, setLive] = useState(false),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    [archiveEnabled, setArchiveEnabled] = useState(false),
+    [retentionDays, setRetentionDays] = useState<1 | 7 | 30>(7),
+    [archiving, setArchiving] = useState(false);
   const status = trpc.siteLive.status.useMutation();
   const incoming = trpc.siteLive.signals.useMutation();
+  const prepareArchive = trpc.siteRecordingArchive.prepare.useMutation();
+  const finalizeArchive = trpc.siteRecordingArchive.finalize.useMutation();
   useEffect(() => {
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -228,6 +235,33 @@ export default function SiteLiveSession({
       /* locally stopped even if offline */
     }
   };
+  const archiveRecording = async (
+    blob: Blob,
+    contentType: string,
+    durationSeconds: number
+  ) => {
+    setArchiving(true);
+    try {
+      await uploadSiteRecordingArchive({
+        blob,
+        linkId: id,
+        contentType,
+        durationSeconds,
+        retentionDays,
+        prepare: input => prepareArchive.mutateAsync(input),
+        finalize: input => finalizeArchive.mutateAsync(input),
+      });
+      setMessage(
+        `اكتمل التنزيل المحلي وتحقق خادم HRB من نسخة الأرشيف؛ مدة الاحتفاظ ${retentionDays} أيام`
+      );
+    } catch {
+      setMessage(
+        "اكتمل التنزيل المحلي، لكن لم يعتمد خادم HRB نسخة الأرشيف؛ أعد المحاولة من جلسة نشطة"
+      );
+    } finally {
+      setArchiving(false);
+    }
+  };
   const record = () => {
     if (recording.current?.state === "recording") {
       recording.current.stop();
@@ -255,6 +289,7 @@ export default function SiteLiveSession({
     }
     let recorderFailed = false;
     recording.current = r;
+    recordingStartedAt.current = Date.now();
     r.ondataavailable = e => {
       if (e.data.size) chunks.current.push(e.data);
     };
@@ -262,6 +297,7 @@ export default function SiteLiveSession({
       recorderFailed = true;
       if (recordingTimer.current) clearTimeout(recordingTimer.current);
       recordingTimer.current = null;
+      recordingStartedAt.current = null;
       setSaving(false);
       setMessage("فشل التسجيل المحلي؛ لم تُحفظ نسخة على خادم HRB");
     };
@@ -270,7 +306,15 @@ export default function SiteLiveSession({
       recordingTimer.current = null;
       const actualType = r.mimeType || mimeType || "video/webm";
       const blob = new Blob(chunks.current, { type: actualType });
+      const durationSeconds = Math.max(
+        1,
+        Math.min(
+          SITE_LOCAL_RECORDING_MAX_SECONDS,
+          Math.ceil((Date.now() - (recordingStartedAt.current ?? Date.now())) / 1000)
+        )
+      );
       recording.current = null;
+      recordingStartedAt.current = null;
       setSaving(false);
       chunks.current = [];
       if (!shouldDownloadSiteRecording({ recorderFailed, bytes: blob.size })) {
@@ -284,16 +328,25 @@ export default function SiteLiveSession({
       a.download = siteRecordingFilename(Date.now(), actualType);
       a.click();
       setTimeout(() => URL.revokeObjectURL(u), 10000);
-      setMessage(
-        "اكتمل تنزيل التسجيل محليًا؛ لا توجد نسخة أو مدة احتفاظ على خادم HRB"
-      );
+      if (archiveEnabled) {
+        setMessage("اكتمل التنزيل المحلي؛ جارٍ رفع نسخة الأرشيف والتحقق منها");
+        void archiveRecording(blob, actualType, durationSeconds);
+      } else {
+        setMessage(
+          "اكتمل تنزيل التسجيل محليًا؛ لم تطلب حفظ نسخة على خادم HRB"
+        );
+      }
     };
     r.start(SITE_RECORDING_TIMESLICE_MS);
     recordingTimer.current = setTimeout(() => {
       if (r.state === "recording") r.stop();
     }, SITE_LOCAL_RECORDING_MAX_SECONDS * 1000);
     setSaving(true);
-    setMessage("جارٍ التسجيل محليًا بحد أقصى 15 دقيقة");
+    setMessage(
+      archiveEnabled
+        ? "جارٍ التسجيل محليًا؛ سيبدأ الأرشيف الخادمي بعد الإنهاء والتحقق"
+        : "جارٍ التسجيل محليًا بحد أقصى 15 دقيقة"
+    );
   };
   return (
     <section className="space-y-3 rounded-xl border p-4">
@@ -333,21 +386,56 @@ export default function SiteLiveSession({
           إيقاف وفصل الجلسة
         </button>
         {!publisher && status.data?.allowRecording && (
-          <button
-            type="button"
-            disabled={!live || typeof MediaRecorder === "undefined"}
-            onClick={record}
-            className="rounded-lg border p-3"
-          >
-            {saving ? "إنهاء التسجيل وحفظه على جهازي" : "تسجيل وحفظ على جهازي"}
-          </button>
+          <>
+            <button
+              type="button"
+              disabled={
+                !live || archiving || typeof MediaRecorder === "undefined"
+              }
+              onClick={record}
+              className="rounded-lg border p-3"
+            >
+              {saving
+                ? "إنهاء التسجيل"
+                : archiving
+                  ? "جارٍ التحقق من الأرشيف"
+                  : "بدء تسجيل الموقع"}
+            </button>
+            <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+              <input
+                type="checkbox"
+                checked={archiveEnabled}
+                disabled={saving || archiving}
+                onChange={event => setArchiveEnabled(event.target.checked)}
+              />
+              حفظ نسخة متحققة على خادم HRB
+            </label>
+            {archiveEnabled && (
+              <label className="flex items-center gap-2 rounded-lg border p-3 text-sm">
+                الاحتفاظ
+                <select
+                  value={retentionDays}
+                  disabled={saving || archiving}
+                  onChange={event =>
+                    setRetentionDays(Number(event.target.value) as 1 | 7 | 30)
+                  }
+                >
+                  <option value={1}>يوم</option>
+                  <option value={7}>7 أيام</option>
+                  <option value={30}>30 يومًا</option>
+                </select>
+              </label>
+            )}
+          </>
         )}
       </div>
       <p className="text-sm">
-        هذه جلسة مؤقتة. أبقِ صفحة المصدر مفتوحة. التسجيل هنا ينزّل مقطعًا على
-        جهاز المشاهد فقط وبحد أقصى 15 دقيقة؛ لا يخزنه HRB ولا يوفّر تشغيلًا
-        لاحقًا أو سياسة حذف له. تسجيلات المسجل القديمة تحتاج موصل الشركة.
+        هذه جلسة مؤقتة. أبقِ صفحة المصدر مفتوحة. كل تسجيل ينزّل نسخة محلية
+        وبحد أقصى 15 دقيقة. الأرشيف الخادمي اختياري ولا يُعد ناجحًا إلا بعد
+        تحقق HRB من النوع والحجم؛ مدة الاحتفاظ المختارة لا تتجاوز 30 يومًا.
+        تسجيلات المسجل القديمة تحتاج موصل الشركة.
       </p>
     </section>
   );
 }
+

@@ -24,6 +24,11 @@ export default function Cameras() {
   const sites = trpc.siteOperations.listSites.useQuery();
   const siteMaps = trpc.siteOperations.siteMap.useQuery();
   const access = trpc.modules.current.useQuery();
+  const canEdit = access.data?.access.role === "admin";
+  const recordings = trpc.siteRecordingArchive.list.useQuery(
+    {},
+    { enabled: Boolean(canEdit) }
+  );
   const [siteId, setSiteId] = useState(
     new URLSearchParams(window.location.search).get("siteId") ?? ""
   );
@@ -40,6 +45,7 @@ export default function Cameras() {
     Array<(typeof capabilities)[number]>
   >([]);
   const [message, setMessage] = useState("");
+  const [playbackUrl, setPlaybackUrl] = useState("");
   const create = trpc.siteOperations.registerDevice.useMutation({
     onSuccess: async () => {
       await utils.siteOperations.listDevices.invalidate();
@@ -57,7 +63,23 @@ export default function Cameras() {
     onSuccess: () => utils.siteOperations.listDevices.invalidate(),
     onError: e => setMessage(e.message),
   });
-  const canEdit = access.data?.access.role === "admin";
+  const playback = trpc.siteRecordingArchive.playback.useMutation({
+    onSuccess: data => {
+      setPlaybackUrl(data.playbackUrl);
+      setMessage(
+        `رابط التشغيل مؤقت لمدة ${data.expiresInSeconds / 60} دقائق`
+      );
+    },
+    onError: error => setMessage(error.message),
+  });
+  const removeRecording = trpc.siteRecordingArchive.remove.useMutation({
+    onSuccess: async () => {
+      setPlaybackUrl("");
+      await utils.siteRecordingArchive.list.invalidate();
+      setMessage("حُذف التسجيل من أرشيف HRB");
+    },
+    onError: error => setMessage(error.message),
+  });
   const selectedZones =
     siteMaps.data
       ?.find(site => site.id === Number(siteId))
@@ -106,6 +128,79 @@ export default function Cameras() {
           <p className="text-xs leading-6">
             حالة البث في HRB: غير متحقق. تبقى كذلك حتى يُختبر الموصل الفعلي.
           </p>
+        </section>
+      )}
+      {canEdit && (
+        <section
+          aria-label="أرشيف تسجيلات المواقع"
+          className="space-y-3 rounded-xl border p-4"
+        >
+          <h2 className="font-bold">أرشيف تسجيلات المواقع</h2>
+          <p className="text-sm">
+            يعرض التسجيلات التي تحقق الخادم من نوعها وحجمها ولم تنته مدة
+            الاحتفاظ بها. التشغيل يستخدم رابطًا قصير العمر ولا يكشف مفتاح
+            التخزين.
+          </p>
+          {playbackUrl && (
+            <video
+              src={playbackUrl}
+              controls
+              playsInline
+              className="aspect-video w-full rounded-xl bg-black"
+            />
+          )}
+          {recordings.isLoading ? (
+            <p role="status">جارٍ تحميل الأرشيف…</p>
+          ) : recordings.data?.length ? (
+            <ul className="space-y-2">
+              {recordings.data.map(recording => (
+                <li
+                  key={recording.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                >
+                  <span className="text-sm">
+                    {Math.ceil(Number(recording.durationSeconds) / 60)} دقيقة ·{" "}
+                    {(Number(recording.sizeBytes) / 1024 / 1024).toFixed(1)} MB
+                    · ينتهي{" "}
+                    {new Date(recording.retentionExpiresAt).toLocaleDateString(
+                      "ar-SA"
+                    )}
+                  </span>
+                  <span className="flex gap-2">
+                    <button
+                      type="button"
+                      disabled={playback.isPending}
+                      onClick={() =>
+                        playback.mutate({ recordingId: String(recording.id) })
+                      }
+                      className="rounded-lg border px-3 py-2"
+                    >
+                      تشغيل
+                    </button>
+                    <button
+                      type="button"
+                      disabled={removeRecording.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "حذف التسجيل نهائيًا من أرشيف HRB؟"
+                          )
+                        )
+                          removeRecording.mutate({
+                            recordingId: String(recording.id),
+                          });
+                      }}
+                      className="rounded-lg border border-red-300 px-3 py-2 text-red-700"
+                    >
+                      حذف
+                    </button>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>لا توجد تسجيلات متاحة وغير منتهية.</p>
+          )}
         </section>
       )}
       {canEdit && (
@@ -319,3 +414,4 @@ export default function Cameras() {
     </main>
   );
 }
+

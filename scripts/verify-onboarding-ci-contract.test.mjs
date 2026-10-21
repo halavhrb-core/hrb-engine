@@ -23,6 +23,10 @@ jobs:
         image: postgres:16
     env:
       DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
+      ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test
+      HRB_ONBOARDING_ENV: isolated_preview
+      JWT_SECRET: ci-only-synthetic-platform-session-secret-32-chars
+      ONBOARDING_SESSION_SECRET: ci-only-synthetic-onboarding-session-secret-32-chars
     steps:
       - run: ./scripts/provision-test-database.sh
       - run: pnpm check:onboarding
@@ -52,6 +56,12 @@ for (const [name, mutation, expected] of [
   ["missing base trigger", source => source.replace("      - work/phase1-onboarding-20261018\n", ""), "ONBOARDING_PR_BASE_TRIGGER_MISSING"],
   ["missing audit push trigger", source => source.replace("      - audit/phase1-prefill-idempotency-20261018\n", ""), "ONBOARDING_AUDIT_PUSH_TRIGGER_MISSING"],
   ["missing PostgreSQL service", source => source.replace("image: postgres:16", "image: redis:7"), "ONBOARDING_POSTGRES_SERVICE_MISSING"],
+  ["missing dedicated database URL", source => source.replace("      ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test\\n", ""), "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
+  ["missing platform session secret", source => source.replace("      JWT_SECRET: ci-only-synthetic-platform-session-secret-32-chars\\n", ""), "ONBOARDING_PLATFORM_SESSION_SECRET_MISSING"],
+  ["missing onboarding session secret", source => source.replace("      ONBOARDING_SESSION_SECRET: ci-only-synthetic-onboarding-session-secret-32-chars\\n", ""), "ONBOARDING_DEDICATED_SESSION_SECRET_MISSING"],
+  ["shared platform and onboarding session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "ci-only-synthetic-platform-session-secret-32-chars"), "ONBOARDING_SESSION_SECRET_REUSE_DENIED"],
+  ["short onboarding session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "short"), "ONBOARDING_SESSION_SECRET_TOO_SHORT"],
+  ["non-synthetic static session secret", source => source.replace("ci-only-synthetic-onboarding-session-secret-32-chars", "long-non-synthetic-session-secret-value-123456"), "ONBOARDING_GATE_STATIC_SECRET_MUST_BE_SYNTHETIC"],
   ["wrong command order", source => source.replace("      - run: pnpm check:onboarding\n      - run: pnpm test:onboarding", "      - run: pnpm test:onboarding\n      - run: pnpm check:onboarding"), "ONBOARDING_GATE_ORDER_INVALID"],
   ["secret-bearing gate", source => source.replace("    steps:\n", "    env:\n      TOKEN: ${{ secrets.HRB_TOKEN }}\n    steps:\n"), "ONBOARDING_GATE_MUST_NOT_USE_SECRETS"],
   ["external command", source => source.replace("      - run: pnpm build:onboarding", "      - run: curl https://example.invalid\n      - run: pnpm build:onboarding"), "ONBOARDING_GATE_HAS_EXTERNAL_OR_DEPLOY_STEP"],

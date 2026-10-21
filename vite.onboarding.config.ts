@@ -11,10 +11,21 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), {
     name: "onboarding-source-inventory",
     generateBundle(_options, bundle) {
-      const inputs = [...new Set(Object.values(bundle).flatMap(item => item.type === "chunk" ? Object.keys(item.modules) : []))]
+      const moduleIds = [...new Set(Object.values(bundle).flatMap(item => item.type === "chunk" ? Object.keys(item.modules) : []))];
+      const inputs = moduleIds
         .filter(file => !file.includes("node_modules") && !file.startsWith("\u0000"))
         .map(file => path.relative(import.meta.dirname, file.split("?")[0])).sort();
+      const packages = [...new Set(moduleIds.flatMap(file => {
+        const normalized = file.split("?")[0].replaceAll("\\", "/");
+        const marker = "/node_modules/";
+        const index = normalized.lastIndexOf(marker);
+        if (index < 0) return [];
+        const parts = normalized.slice(index + marker.length).split("/");
+        if (!parts[0]) return [];
+        return [parts[0].startsWith("@") ? `${parts[0]}/${parts[1]}` : parts[0]];
+      }))].filter(Boolean).sort();
       writeFileSync(path.resolve(import.meta.dirname, "dist-onboarding/client-inputs.json"), JSON.stringify(inputs, null, 2));
+      writeFileSync(path.resolve(import.meta.dirname, "dist-onboarding/client-packages.json"), JSON.stringify(packages, null, 2));
     },
   }],
   resolve: { alias: [

@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261021-T11-R3",
-  "owner": "codex-hourly-orchestrator-20261021T0855+03",
-  "round": 57,
-  "acquired_at": "2026-10-21T05:55:29.000Z",
-  "heartbeat_at": "2026-10-21T06:27:00.000Z",
-  "lease_expires_at": "2026-10-21T06:27:00.000Z",
-  "status": "RELEASED",
-  "purpose": "Task 11 measurement integrity: atomically freeze dimensions before analysis snapshots and after completion.",
-  "last_action": "Shared-session-row serialization implemented after rejecting a non-locking first candidate; 6/6 contracts, syntax, YAML and exact blobs passed; PostgreSQL/device/CI/review/deployment remain blocked.",
+  "task_id": "HRB-24-TASK-20261021-T12-R3",
+  "owner": "codex-hourly-orchestrator-20261021T1003+03",
+  "round": 58,
+  "acquired_at": "2026-10-21T07:03:20.000Z",
+  "heartbeat_at": "2026-10-21T07:03:20.000Z",
+  "lease_expires_at": "2026-10-21T07:48:20.000Z",
+  "status": "ACQUIRED",
+  "purpose": "Task 12 local site-map integrity: preserve exact device-to-current-zone placement and expose unmapped devices truthfully.",
+  "last_action": "Verified prior local map and PostgreSQL evidence; found zone_id was discarded from the projection.",
   "next_task": 12,
-  "expected_head": "7c3251b416a83560ba9066ed73110d74ed4d376d",
-  "last_recorded_head": "cdaa5b04e8772d94f4ea5bc5d21f55927750efa4"
+  "expected_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05",
+  "last_recorded_head": "0821e1aac26a8bd4f3e305b08a6e45bb16dfbb05"
 }

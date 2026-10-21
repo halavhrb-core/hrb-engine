@@ -24,6 +24,7 @@ writeFileSync(path.join(output, "server-inputs.json"), JSON.stringify(server.met
 await bundleClient({ root: path.join(root, "client"), configFile: path.join(root, "vite.onboarding.config.ts") });
 const serverInputs = Object.keys(server.metafile.inputs);
 const clientInputs = JSON.parse(readFileSync(path.join(output, "client-inputs.json"), "utf8"));
+const clientPackages = JSON.parse(readFileSync(path.join(output, "client-packages.json"), "utf8"));
 const forbidden = [
   "server/routers.ts", "server/_core/index.ts", "server/evidence/worker.ts",
   "client/src/App.tsx", "client/src/components/InstitutionOperations.tsx",
@@ -41,7 +42,8 @@ for (const input of [...serverInputs, ...clientInputs]) {
 }
 const buildSupport = [
   "client/onboarding.html", "server/onboarding/dev.ts", "server/onboarding/config.ts",
-  "scripts/onboarding-config.test.mjs", "scripts/onboarding-scan-draft.test.mjs",
+  "scripts/onboarding-config.test.mjs", "scripts/onboarding-license-scope.test.mjs",
+  "scripts/onboarding-scan-draft.test.mjs",
   "scripts/onboarding-prefill-review.test.mjs", "server/onboarding/prefillReview.ts",
   "scripts/onboarding-prefill-inventory.test.mjs", "server/onboarding/prefillInventory.ts",
   "scripts/onboarding-prefill-receipt.test.mjs", "server/onboarding/prefillReceipt.ts",
@@ -61,6 +63,7 @@ for (const result of Object.values(server.metafile.outputs)) for (const item of 
 }
 for (const name of forbiddenLicensePackages) {
   if (runtimePackages.has(name)) throw new Error(`UNREVIEWED_LICENSE_RUNTIME_DEPENDENCY:${name}`);
+  if (clientPackages.includes(name)) throw new Error(`UNREVIEWED_LICENSE_CLIENT_DEPENDENCY:${name}`);
 }
 const dependencies = Object.fromEntries([...runtimePackages].sort().map(name => {
   const version = originalPackage.dependencies[name];
@@ -93,7 +96,7 @@ for (const name of forbiddenLicensePackages) {
 }
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
-  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs" },
+  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs" },
   dependencies: Object.fromEntries([...new Set(sourcePackageNames)].sort().map(name => [name, originalPackage.dependencies[name]])),
   devDependencies: Object.fromEntries(sourceDevNames.map(name => [name, originalPackage.devDependencies[name]])),
 }, null, 2));
@@ -102,8 +105,20 @@ writeFileSync(path.join(output, "acceptance-manifest.json"), JSON.stringify({
   sourceFiles: receipts, artifacts: files.sort((a, b) => a.path.localeCompare(b.path)),
   excludedRuntimeInputs: forbidden, acceptance: "NOT_ACCEPTED",
   databaseMigrationClosureVerified: false, dependencyLockVerified: false,
-  licenseScopeExclusions: { packages: forbiddenLicensePackages, status: "SOURCE_GATE_ENFORCED_ARTIFACT_ACCEPTANCE_PENDING" },
+  licenseScopeExclusions: {
+    packages: forbiddenLicensePackages,
+    observedServerExternalPackages: [...runtimePackages].sort(),
+    observedClientBundledPackages: clientPackages,
+    status: "ARTIFACT_INPUT_GATE_ENFORCED_NOT_ACCEPTED",
+  },
   physicalCameraVerified: false, providerAcceptanceVerified: false,
 }, null, 2));
-console.log(JSON.stringify({ sourceSha, serverSourceFiles: serverInputs.length, clientSourceFiles: clientInputs.length, runtimeDependencies: [...runtimePackages].sort(), acceptance: "NOT_ACCEPTED" }));
+console.log(JSON.stringify({
+  sourceSha,
+  serverSourceFiles: serverInputs.length,
+  clientSourceFiles: clientInputs.length,
+  runtimeDependencies: [...runtimePackages].sort(),
+  clientBundledPackages: clientPackages,
+  acceptance: "NOT_ACCEPTED",
+}));
 

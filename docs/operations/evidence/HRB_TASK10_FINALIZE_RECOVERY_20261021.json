@@ -1,0 +1,92 @@
+{
+  "task_id": "HRB-24-TASK-20261021-T10-R3",
+  "round": 56,
+  "outcome_gate": 10,
+  "title": "Recover multipart FINALIZING after a lost provider completion response",
+  "branch": "work/hrb-24-e2e-20261014",
+  "candidate_sha": "e58015d72f43c7b018f30932b60ab3275be932b0",
+  "status": "CODE_COMPLETE_ACCEPTANCE_BLOCKED",
+  "production_status": "NOT_DEPLOYED",
+  "root_cause": "After S3/MinIO completed a multipart upload, a lost response or transient object verification failure caused the server to reset FINALIZING to UPLOADING. The provider upload id may already be consumed, so ListParts could no longer resume and the checkpoint became stranded.",
+  "changes": [
+    {
+      "path": "server/smartCaptureMultipartUpload.ts",
+      "commit_sha": "678f2d1e859449fee5a81b077dd15f766e50aa9d",
+      "result": "FINALIZING is preserved on ambiguous provider failure. Fresh finalization rejects competing recovery; after 30 seconds the service verifies an already-created object or safely retries provider completion, then atomically records COMPLETED."
+    },
+    {
+      "path": "client/src/lib/resumableMultipartUpload.ts",
+      "commit_sha": "f95156795a15d1d629c688087373f7a688c4f658",
+      "result": "A resumed session reconciled as COMPLETED clears its checkpoint and returns success without presigning or uploading parts again."
+    },
+    {
+      "path": "server/smart-capture-multipart.postgres.integration.test.ts",
+      "commit_sha": "85a2cd9939e8a3a03942577da5e52af550c34624",
+      "result": "The committed PostgreSQL fixture simulates provider commit, lost response, one verification outage, stale FINALIZING recovery, and proves provider completion is not repeated."
+    },
+    {
+      "path": "scripts/verify-resumable-multipart.test.mjs",
+      "commit_sha": "e58015d72f43c7b018f30932b60ab3275be932b0",
+      "result": "Source contract covers stale finalization recovery and accepts canonical schema 0074 or newer rather than rejecting current 0077."
+    }
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "Existing expiry cleanup may already recover an ambiguous multipart completion.",
+      "method": "Traced complete, resume, expiry cleanup and browser checkpoint paths.",
+      "result": "Failed: complete reset FINALIZING to UPLOADING; after provider completion the upload id may no longer support ListParts, and expiry cleanup would abort/reset instead of reconciling the final object."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A bounded stale-FINALIZING reconciliation can preserve one-winner semantics and recover provider success.",
+      "method": "Kept FINALIZING on ambiguous failures, rejected fresh competing finalizers, and after 30 seconds verified the final object before any provider-complete retry.",
+      "result": "Pass in exact-source contracts; object verification is fail-closed on content type and exact declared size."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The client can consume recovered completion without duplicate part uploads and the current schema 0077 should satisfy the 0074 gate.",
+      "method": "Added completed-resume client behavior, PostgreSQL lost-response fixture, repaired the stale exact-version assertion, and reran source/syntax checks.",
+      "result": "PASS: 11/11 multipart source tests; 5 syntax checks; all uploaded branch blobs match the tested local files."
+    }
+  ],
+  "validation": {
+    "source_contract": {
+      "command": "node --test scripts/verify-resumable-multipart.test.mjs",
+      "result": "PASS",
+      "tests": 11
+    },
+    "syntax": {
+      "command": "node --check plus node --experimental-strip-types --check",
+      "result": "PASS",
+      "files": 5
+    },
+    "exact_content": {
+      "result": "PASS",
+      "blob_shas": {
+        "server/smartCaptureMultipartUpload.ts": "cb5cacaf969c2764782627c96ba6dd63dc27405f",
+        "client/src/lib/resumableMultipartUpload.ts": "cb3fb3872466a0b20e9ebd1cb05ab7181398ef48",
+        "client/src/lib/resumableMultipartUpload.test.ts": "e05b370005d4a8e651569e6089e855d054331b35",
+        "server/smart-capture-multipart.postgres.integration.test.ts": "336f1766b339df2f21a159bf5c7b3b93a4f9d776",
+        "scripts/verify-resumable-multipart.test.mjs": "cf262f0017c9a8e06270a969b1e562ab42f89a97"
+      }
+    },
+    "postgresql_runtime": {
+      "result": "BLOCKED",
+      "reason": "DATABASE_URL, psql, and Docker are unavailable in this runner; Canonical CI must execute the committed integration case."
+    },
+    "live_minio": {
+      "result": "BLOCKED",
+      "reason": "No authorized HRB705 storage command channel was available; no production object was written."
+    }
+  },
+  "acceptance_blockers": [
+    "No exact-head CI run or status.",
+    "No independent PR review.",
+    "No disposable PostgreSQL/MinIO interruption and recovery receipt.",
+    "No authorized physical mobile acceptance.",
+    "No guarded HRB705 deployment or live URL verification."
+  ],
+  "next_task": 11,
+  "recorded_at": "2026-10-21T05:35:00.000Z"
+}

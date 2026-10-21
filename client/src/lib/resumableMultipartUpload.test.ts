@@ -195,4 +195,42 @@ describe("uploadResumableMultipart", () => {
     expect(begin).not.toHaveBeenCalled();
     expect(store.getItem("k")).toContain("upload-1");
   });
+
+  it("accepts a server-recovered completed session without uploading again", async () => {
+    const store = new MemoryStore();
+    store.setItem(
+      "k",
+      JSON.stringify({
+        version: 1,
+        fingerprint: "capture.jpg:image/jpeg:6:1234",
+        uploadSessionId: "upload-1",
+      }),
+    );
+    const presignPart = vi.fn();
+    const complete = vi.fn();
+    const fetchPart = vi.fn();
+
+    await expect(
+      uploadResumableMultipart({
+        file: file(6),
+        checkpointKey: "k",
+        begin: vi.fn(),
+        resume: async () => ({ ...state(), status: "COMPLETED" }),
+        presignPart,
+        complete,
+        fetchPart: fetchPart as any,
+        checkpointStore: store,
+      }),
+    ).resolves.toMatchObject({
+      uploadSessionId: "upload-1",
+      storedSizeBytes: 6,
+      status: "COMPLETED",
+    });
+
+    expect(presignPart).not.toHaveBeenCalled();
+    expect(complete).not.toHaveBeenCalled();
+    expect(fetchPart).not.toHaveBeenCalled();
+    expect(store.getItem("k")).toBeNull();
+  });
 });
+

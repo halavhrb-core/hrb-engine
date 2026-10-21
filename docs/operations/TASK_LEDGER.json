@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T21:58:20.000Z",
+  "updated_at": "2026-10-21T23:00:23.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T21:58:20.000Z",
+      "updated_at": "2026-10-21T23:00:23.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3676,7 +3676,8 @@
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
         "docs/operations/evidence/phase1-20261018/isolation-candidate.json",
         "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json",
-        "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json"
+        "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json",
+        "docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4366,6 +4367,61 @@
           ],
           "next_action": "Inspect an exact-final-head Actions job and its acceptance-manifest.json, client-inputs.json, client-packages.json and server-inputs.json receipts; require same-SHA verification before owner item-gate acceptance or any inventory movement.",
           "customer_value": "Turns the uploaded onboarding manifest from an unchecked file into a same-SHA, content-addressed acceptance receipt that fails closed on tampering, scope drift, package leakage or unsupported runtime claims.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-22",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-RESUMABLE-ACCEPTANCE-RECEIPT",
+          "work_order_id": "W02",
+          "attempt_id": "W02-ONBOARDING-RESUMABLE-ACCEPTANCE-RECEIPT-FCF0D9F0",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "fcf0d9f044e937785a8cd57c45f02f3589ac38b7",
+          "code_head": "cc2922557eed955925e335bc04c98b881f45eee8",
+          "evidence": "docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json",
+          "evidence_blob_sha": "dd902f69f439ead72e27b4305540197e97e8be3b",
+          "evidence_commit_sha": "f8c79997c9b177d11097e3e710419ef148858e6b",
+          "state_commit_sha": "859f29a2c9b6d75ac1928b7f00fa016393a55c6b",
+          "status": "CI_RESUMABLE_RECEIPT_RUNNER_53_CONTRACTS_PASS_ACTIONS_RUNTIME_PENDING",
+          "result": {
+            "ordered_fail_fast_gates": 5,
+            "atomic_resumable_receipt": true,
+            "later_gates_marked_not_run_after_failure": true,
+            "command_output_persisted": false,
+            "workflow_upload_if_always": true,
+            "source_candidate_exported": true,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "aggregate_contracts_passed": 53,
+            "aggregate_contracts_failed": 0,
+            "runner_contracts_passed": 6,
+            "ci_contracts_passed": 17,
+            "manifest_contracts_passed": 11,
+            "license_export_contracts_passed": 10,
+            "workflow_startup_contracts_passed": 9,
+            "workflow_definition_validator_passed": 1,
+            "mjs_syntax_files_passed": 7,
+            "earlier_failed_probe": "43/44 negative-fixture scope defect; superseded by complete 44/44 PASS",
+            "workflow_run_executed": false,
+            "frozen_install_executed": false,
+            "postgresql_executed": false,
+            "typescript_executed": false,
+            "application_tests_executed": false,
+            "build_executed": false,
+            "browser_or_camera_executed": false
+          },
+          "blockers": [
+            "No workflow run or commit status exists for the exact code head.",
+            "The receipt runner is source-tested, but frozen install, disposable PostgreSQL, TypeScript, onboarding application tests, scoped build and real manifest verification remain operationally unexecuted.",
+            "Owner item-gate acceptance and inventory movement remain blocked."
+          ],
+          "next_action": "Inspect the next exact-final-head Actions run and its resumable acceptance receipt plus four build receipts; use failedGate for bounded resume and require all same-SHA gates before owner item acceptance.",
+          "customer_value": "Preserves the exact failure point from a CI attempt, prevents later stages being reported as run after an earlier failure, and reduces repeated diagnosis.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

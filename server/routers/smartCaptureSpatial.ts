@@ -334,6 +334,7 @@ async function refreshReadiness(
       gap_audit_percent = ${auditPercent},
       readiness_percent = ${readinessPercent},
       status = CASE
+        WHEN status IN ('ANALYZING', 'COMPLETED') THEN status
         WHEN ${readinessPercent} >= 100 THEN 'READY_FOR_ANALYSIS'
         WHEN discovery_status = 'DISCOVERED' THEN 'IN_PROGRESS'
         ELSE status
@@ -815,8 +816,8 @@ export const smartCaptureSpatialRouter = router({
             verifiedAt: new Date().toISOString(),
           })
         : null;
-      await db.execute(sql`
-        UPDATE smart_capture_zones
+      const updated = await db.execute(sql`
+        UPDATE smart_capture_zones AS z
         SET
           length_m = ${input.lengthM},
           width_m = ${input.widthM},
@@ -836,10 +837,22 @@ export const smartCaptureSpatialRouter = router({
           END,
           audit_status = 'NOT_RUN',
           updated_at = NOW()
-        WHERE tenant_id = ${ctx.tenantId}
-          AND session_id = ${input.sessionId}::uuid
-          AND zone_id = ${input.zoneId}::uuid
+        FROM smart_capture_sessions AS s
+        WHERE z.tenant_id = ${ctx.tenantId}
+          AND z.session_id = ${input.sessionId}::uuid
+          AND z.zone_id = ${input.zoneId}::uuid
+          AND s.tenant_id = z.tenant_id
+          AND s.session_id = z.session_id
+          AND s.status <> 'ANALYZING'
+          AND s.final_report IS NULL
+        RETURNING z.zone_id
       `);
+      if (!updated.rows[0]) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS",
+        });
+      }
       return {
         areaM2: area,
         measurementAccuracy,
@@ -1496,6 +1509,21 @@ export const smartCaptureSpatialRouter = router({
           message: "SMART_CAPTURE_SPATIAL_NOT_100_PERCENT",
         });
       }
+      const claim = await db.execute(sql`
+        UPDATE smart_capture_sessions
+        SET status = 'ANALYZING', updated_at = NOW()
+        WHERE tenant_id = ${ctx.tenantId}
+          AND session_id = ${input.sessionId}::uuid
+          AND status <> 'ANALYZING'
+          AND final_report IS NULL
+        RETURNING session_id
+      `);
+      if (!claim.rows[0]) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "SMART_CAPTURE_ANALYSIS_ALREADY_STARTED_OR_COMPLETED",
+        });
+      }
       const zonesResult = await db.execute(sql`
         SELECT *
         FROM smart_capture_zones
@@ -1511,13 +1539,6 @@ export const smartCaptureSpatialRouter = router({
         WHERE tenant_id = ${ctx.tenantId}
           AND session_id = ${input.sessionId}::uuid
       `);
-      await db.execute(sql`
-        UPDATE smart_capture_sessions
-        SET status = 'ANALYZING', updated_at = NOW()
-        WHERE tenant_id = ${ctx.tenantId}
-          AND session_id = ${input.sessionId}::uuid
-      `);
-
       try {
         for (const zone of zones) {
           const images = await zoneImages(
@@ -1791,3 +1812,4 @@ export const smartCaptureSpatialRouter = router({
       }
     }),
 });
+

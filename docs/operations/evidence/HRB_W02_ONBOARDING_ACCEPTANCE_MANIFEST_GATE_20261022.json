@@ -1,0 +1,98 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W02",
+  "attempt_id": "W02-ONBOARDING-ACCEPTANCE-MANIFEST-GATE-09355BCA",
+  "checked_at": "2026-10-21T21:58:20.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "09355bcaa20d3c3922ac1ec4f41d01d2c0d1d42d",
+    "code_head": "e2d5c3ba26aa180573b238ff3bc30851d35a9166",
+    "pr": 79
+  },
+  "change": {
+    "manifest_verifier": "scripts/verify-onboarding-acceptance-manifest.mjs",
+    "manifest_verifier_tests": "scripts/verify-onboarding-acceptance-manifest.test.mjs",
+    "workflow": ".github/workflows/hrb-canonical-ci.yml",
+    "enforced": [
+      "same GitHub SHA",
+      "safe relative paths",
+      "source file SHA-256 receipts",
+      "artifact SHA-256 receipts",
+      "registration-only scope",
+      "no false runtime or acceptance claims",
+      "license package exclusion",
+      "onboarding session boundary"
+    ],
+    "uploaded_receipts": [
+      "acceptance-manifest.json",
+      "client-inputs.json",
+      "client-packages.json",
+      "server-inputs.json"
+    ],
+    "exported_with_source_candidate": true,
+    "onboarding_config_contracts_declared": 25,
+    "dependency_changes": 0,
+    "workflow_dispatched": false
+  },
+  "receipts": {
+    "exact_source_blobs": {
+      "workflow": "b68687c807aa4dd342c2b0a11335e913e789c38b",
+      "manifest_verifier": "8423113ce61eee69ad7cd3f6278b93f9fb0b512d",
+      "manifest_verifier_tests": "c759f980d6409e0d7d51e40cf79088f3eb771700",
+      "ci_contract_verifier": "cb1cf97b4a6e458e9fde2d1f61bbca3a563823ac",
+      "ci_contract_tests": "aa05540e68ecb05763e916a4ec4d123c372cb37e",
+      "license_scope_tests": "8efe77eb53f3c0e68ac88b2f29e4e3762461680c",
+      "build": "381f7194e10043be03c8bd0762b03d4983799d64",
+      "package": "525975bdd1578ea732456e4e0df438138c22d62d"
+    },
+    "sha256": {
+      "workflow": "0194a40421ad9b73d7dbeb09bdd46381bc743c247b1b523c480392d7380c7299",
+      "manifest_verifier": "218be71e1ab27c9f441066485b0c121ebe3d7df3a81e0980daac60e225350504",
+      "manifest_verifier_tests": "457c31a12c46585f736e25323b6b7718d93e19cd7b4ee692c5fefbce917c5a1a",
+      "ci_contract_verifier": "369e9030e0ec08faa4e1040cf08602573c61544e5723bce2835943d13311d85e",
+      "ci_contract_tests": "2ef79d4da0913730e4e8ef6806f2abb1f036b4e3ffac003737983febfe894438",
+      "license_scope_tests": "a9194e0d9d4bf4fb8e0c3835dcd9754d0077f574f5138f13c2cd443934694b5a",
+      "build": "84fd05ee7ad847d4a1b9acea82e9b80eead6a442ba43ff5b946a476d1865ca7a",
+      "package": "1b73dcc61c402c8d4d752f81f2549ec36edfbcbe2e68c8fd7a73e61e1be273a8"
+    },
+    "node_version": "v24.19.0",
+    "final_tests": {
+      "acceptance_manifest_contract": {
+        "passed": 11,
+        "failed": 0
+      },
+      "ci_contract": {
+        "passed": 16,
+        "failed": 0
+      },
+      "license_scope_export": {
+        "passed": 9,
+        "failed": 0
+      },
+      "canonical_workflow_validator": "PASS",
+      "structural": {
+        "passed": 16,
+        "failed": 0
+      },
+      "mjs_syntax_files": {
+        "passed": 5,
+        "failed": 0
+      }
+    },
+    "earlier_failed_probe": {
+      "ci_contract": {
+        "passed": 15,
+        "failed": 1
+      },
+      "cause": "The negative fixture searched for a backslash-escaped GITHUB_SHA string instead of the literal workflow line.",
+      "resolution": "Corrected the fixture mutation and reran the complete exact-source suite.",
+      "acceptance_value": "NONE_SUPERSEDED_BY_FINAL_PASS"
+    }
+  },
+  "status": "CI_MANIFEST_GATE_11_16_9_PASS_ACTIONS_RUNTIME_PENDING",
+  "scope": "Source-level manifest, workflow, export and contract verification only. No frozen install, onboarding build, generated real manifest, PostgreSQL, TypeScript, HTTP/browser/camera test, workflow dispatch, deployment, production write or customer data.",
+  "blocker": "The exact code head has no workflow run or commit status. The verifier is wired after build, but no exact-head generated artifact has been produced or inspected by Actions.",
+  "next_action": "Inspect the next exact-final-head onboarding Actions job and its four uploaded receipts; require the manifest verifier, config/session contracts, TypeScript, PostgreSQL tests and build to pass on the same SHA before accepting the canonical item gate.",
+  "customer_value": "Prevents a stale, tampered, cross-commit or over-claimed build manifest from being presented as onboarding acceptance evidence."
+}

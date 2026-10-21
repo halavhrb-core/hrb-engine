@@ -1128,3 +1128,12 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W04_UPSTREAM_LICENSE_VERIFICATION_20261021.json` (blob `90a94bf5ca8175a879bb63eb49731a457c514b7b`).
 - Verification in this attempt is source/license structural review only: 0 application tests, 0 runtime tests, 0 dependency changes, 0 production/customer-data writes.
 - Next: run exact-head isolated `pnpm asset:inventory` with installed-artifact hashes and reachability; if unused, prepare a dedicated dependency-removal candidate with frozen install, typecheck, build and scoped UI contracts.
+
+## W04 onboarding license scope boundary — 2026-10-21
+
+- Attempt `W04-ONBOARDING-LICENSE-SCOPE-9CAA156D` traces the exact-head dependency boundary for the standalone registration/initial-setup artifact.
+- The dedicated `vite.onboarding.config.ts`, `build-onboarding.mjs` source export and onboarding runtime lock name none of the three unresolved platform development packages or `@n8n/chat`. This is source-scope evidence only; the build artifact has not executed.
+- Root-platform status remains separate: Builder JSX location tooling is reachable from the root Vite config; `vite-plugin-manus-runtime` is declared with no exact-head primary-config import; `@n8n/chat` remains a not-removed candidate. No package is approved by this finding.
+- Evidence: `docs/operations/evidence/HRB_W04_ONBOARDING_LICENSE_SCOPE_20261021.json` (blob `f77eccd31faa6ebfa40e384d21451422cf66a98c`).
+- Verification: 9 exact-head source blobs and 6 upstream searches; 0 application/runtime/build tests, 0 dependency changes, 0 production/customer-data writes.
+- Next: execute exact-head `build:onboarding` and `asset:inventory`; inspect the generated acceptance manifest and client/server input lists before treating the four components as absent from the deliverable.

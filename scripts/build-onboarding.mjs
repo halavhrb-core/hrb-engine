@@ -49,7 +49,8 @@ const buildSupport = [
   "scripts/onboarding-prefill-receipt.test.mjs", "server/onboarding/prefillReceipt.ts",
   "server/_core/types/manusTypes.ts", "tsconfig.json", "tsconfig.onboarding.json",
   "vite.onboarding.config.ts", "vitest.onboarding.config.ts",
-  "scripts/build-onboarding.mjs", "server/onboarding/app.test.ts",
+  "scripts/build-onboarding.mjs", "scripts/verify-onboarding-acceptance-manifest.mjs",
+  "scripts/verify-onboarding-acceptance-manifest.test.mjs", "server/onboarding/app.test.ts",
   "server/onboarding/enrollment.db.test.ts",
   "config/onboarding-runtime-lock.json",
 ];
@@ -96,7 +97,7 @@ for (const name of forbiddenLicensePackages) {
 }
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
-  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs" },
+  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", "verify:artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs" },
   dependencies: Object.fromEntries([...new Set(sourcePackageNames)].sort().map(name => [name, originalPackage.dependencies[name]])),
   devDependencies: Object.fromEntries(sourceDevNames.map(name => [name, originalPackage.devDependencies[name]])),
 }, null, 2));

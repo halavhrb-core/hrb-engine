@@ -1,15 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "task_id": "HRB-24-TASK-20261021-T10-R3",
-  "owner": "codex-hourly-orchestrator-20261021T0803+03",
-  "round": 56,
-  "acquired_at": "2026-10-21T05:03:55.000Z",
-  "heartbeat_at": "2026-10-21T05:48:00.000Z",
-  "lease_expires_at": "2026-10-21T05:48:00.000Z",
-  "status": "RELEASED",
-  "purpose": "Task 10 multipart recovery: reconcile stale FINALIZING sessions after provider completion without duplicate uploads.",
-  "last_action": "Stale FINALIZING reconciliation implemented; 11/11 source contracts and five syntax checks passed; PostgreSQL/MinIO runtime, device, exact-head CI, review and deployment remain blocked.",
+  "task_id": "HRB-24-TASK-20261021-T11-R3",
+  "owner": "codex-hourly-orchestrator-20261021T0855+03",
+  "round": 57,
+  "acquired_at": "2026-10-21T05:55:29.000Z",
+  "heartbeat_at": "2026-10-21T05:55:29.000Z",
+  "lease_expires_at": "2026-10-21T06:40:29.000Z",
+  "status": "ACQUIRED",
+  "purpose": "Task 11 measurement integrity: atomically freeze dimensions before analysis snapshots and after completion.",
+  "last_action": "Verified prior calibration evidence and found a saveMeasurements/finalize race that could make the final report stale.",
   "next_task": 11,
-  "expected_head": "e58015d72f43c7b018f30932b60ab3275be932b0",
-  "last_recorded_head": "8b460f79c2502d770be47105a24d5bc0290c83f3"
+  "expected_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc",
+  "last_recorded_head": "e0280caa5576649a055ed7193f7c1216d72c9ccc"
 }

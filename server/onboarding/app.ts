@@ -31,6 +31,7 @@ export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {
     service: "hrb-phase1-onboarding", commit: sourceSha,
     scope: "REGISTRATION_AND_INITIAL_SETUP",
     sessionScope: "ONBOARDING_PREVIEW_COOKIE_ONLY",
+    sessionKeyScope: "DEDICATED_ONBOARDING_SECRET",
     productionAccepted: false,
   }));
   app.use("/api", (req, res, next) => {

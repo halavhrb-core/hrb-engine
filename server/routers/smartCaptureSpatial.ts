@@ -816,38 +816,50 @@ export const smartCaptureSpatialRouter = router({
             verifiedAt: new Date().toISOString(),
           })
         : null;
-      const updated = await db.execute(sql`
-        UPDATE smart_capture_zones AS z
-        SET
-          length_m = ${input.lengthM},
-          width_m = ${input.widthM},
-          height_m = ${input.heightM ?? null},
-          area_m2 = ${area},
-          measurement_source = ${input.source},
-          measurement_confirmed = true,
-          audit_report = CASE
-            WHEN ${calibrationJson} IS NULL
-              THEN COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration'
-            ELSE
-              (COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration')
-              || jsonb_build_object(
-                'measurementCalibration',
-                ${calibrationJson}::jsonb
-              )
-          END,
-          audit_status = 'NOT_RUN',
-          updated_at = NOW()
-        FROM smart_capture_sessions AS s
-        WHERE z.tenant_id = ${ctx.tenantId}
-          AND z.session_id = ${input.sessionId}::uuid
-          AND z.zone_id = ${input.zoneId}::uuid
-          AND s.tenant_id = z.tenant_id
-          AND s.session_id = z.session_id
-          AND s.status <> 'ANALYZING'
-          AND s.final_report IS NULL
-        RETURNING z.zone_id
-      `);
-      if (!updated.rows[0]) {
+      const updated = await db.transaction(async tx => {
+        const session = await tx.execute(sql`
+          SELECT s.session_id, s.status, s.final_report
+          FROM smart_capture_sessions AS s
+          WHERE s.tenant_id = ${ctx.tenantId}
+            AND s.session_id = ${input.sessionId}::uuid
+          FOR UPDATE OF s
+        `);
+        const current = session.rows[0] as any;
+        if (
+          !current ||
+          current.status === "ANALYZING" ||
+          current.final_report != null
+        ) {
+          return null;
+        }
+        return tx.execute(sql`
+          UPDATE smart_capture_zones
+          SET
+            length_m = ${input.lengthM},
+            width_m = ${input.widthM},
+            height_m = ${input.heightM ?? null},
+            area_m2 = ${area},
+            measurement_source = ${input.source},
+            measurement_confirmed = true,
+            audit_report = CASE
+              WHEN ${calibrationJson} IS NULL
+                THEN COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration'
+              ELSE
+                (COALESCE(audit_report, '{}'::jsonb) - 'measurementCalibration')
+                || jsonb_build_object(
+                  'measurementCalibration',
+                  ${calibrationJson}::jsonb
+                )
+            END,
+            audit_status = 'NOT_RUN',
+            updated_at = NOW()
+          WHERE tenant_id = ${ctx.tenantId}
+            AND session_id = ${input.sessionId}::uuid
+            AND zone_id = ${input.zoneId}::uuid
+          RETURNING zone_id
+        `);
+      });
+      if (!updated?.rows[0]) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",
           message: "SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS",

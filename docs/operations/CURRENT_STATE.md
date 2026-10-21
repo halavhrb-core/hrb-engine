@@ -1119,3 +1119,12 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Structural readback: 21/21 entries, reverse dependency parents, and direct scopes reproduced from `package-lock.json`. Application/runtime/license-text tests: 0. No dependency, customer data, production, deployment, or external-send change.
 - Evidence: `docs/operations/evidence/HRB_W04_LICENSE_EXCEPTIONS_20261021.json` (blob `a88f34bbb035f1556476e796af10518f79fdbd3a`). Status: `LICENSE_EXCEPTION_INDEX_COMPLETE_APPROVAL_BLOCKED`.
 - Next: run the existing exact-head `asset:inventory` in an isolated authorized workspace, hash installed license texts, prove reachability/necessity, then compare a source-native alternative before any approval/replacement/removal.
+
+## W04 exact upstream license verification — 2026-10-21
+
+- Work order: `W04`; attempt: `W04-UPSTREAM-LICENSE-VERIFY-B52E23C6`.
+- Exact official upstream sources resolve 18/21 lockfile license exceptions: 13 `LicenseRef-n8n-sustainable-use`, one Apache-2.0, and four MIT. Three development packages remain unresolved because no first-party source was verified.
+- The exact HRB source disables tenant conversational chat in favor of governed service actions; `@n8n/chat@1.40.3` and its n8n chain are therefore a removal candidate, not removed or approved. Customer-facing commercial compatibility requires owner/legal review of the Sustainable Use License.
+- Evidence: `docs/operations/evidence/HRB_W04_UPSTREAM_LICENSE_VERIFICATION_20261021.json` (blob `90a94bf5ca8175a879bb63eb49731a457c514b7b`).
+- Verification in this attempt is source/license structural review only: 0 application tests, 0 runtime tests, 0 dependency changes, 0 production/customer-data writes.
+- Next: run exact-head isolated `pnpm asset:inventory` with installed-artifact hashes and reachability; if unused, prepare a dedicated dependency-removal candidate with frozen install, typecheck, build and scoped UI contracts.

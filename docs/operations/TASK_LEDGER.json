@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T12:01:11.501Z",
+  "updated_at": "2026-10-21T17:09:28.858Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T16:08:00Z",
+      "updated_at": "2026-10-21T17:09:28.858Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4078,6 +4078,53 @@
           ],
           "next_action": "Run the exact-head config contract, check, onboarding tests, build and asset inventory; verify generated manifests exclude the four packages before acceptance.",
           "customer_value": "Turns the onboarding license boundary into a fail-closed code gate and repeatable contract without changing customer runtime dependencies.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W04-ONBOARDING-ARTIFACT-PACKAGE-GATE",
+          "work_order_id": "W04",
+          "attempt_id": "W04-ONBOARDING-ARTIFACT-PACKAGE-GATE-12433F44",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "12433f44999001275d04ed16ff4e1fb11c3ef45e",
+          "code_head": "2733e4c2ce089b0dd861de3f8175eea891a09347",
+          "evidence": "docs/operations/evidence/HRB_W04_ONBOARDING_ARTIFACT_PACKAGE_GATE_20261021.json",
+          "evidence_blob_sha": "d1c478babe2e03dde0d35a84b73f0a43a0630750",
+          "evidence_commit_sha": "b93e26f92e2d58edf1337b644294bda848417452",
+          "state_commit_sha": "7963abf923d0ca76ade5ca70605343fe44ae01ca",
+          "status": "CLIENT_ARTIFACT_PACKAGE_GATE_ADDED_STRUCTURAL_15_OF_15_SYNTAX_2_OF_2_BUILD_PENDING",
+          "result": {
+            "reviewed_packages": 4,
+            "vite_client_package_inventory_added": true,
+            "client_artifact_fail_closed": true,
+            "server_runtime_fail_closed": true,
+            "exported_source_license_gate_included": true,
+            "declared_license_contracts": 8,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "connector_structural_passed": 15,
+            "connector_structural_failed": 0,
+            "node_syntax_files_passed": 2,
+            "node_syntax_files_failed": 0,
+            "application_tests": 0,
+            "runtime_tests": 0,
+            "build_executed": false,
+            "postgresql_executed": false,
+            "asset_inventory_executed": false
+          },
+          "blockers": [
+            "Exact-head clean-checkout config, TypeScript, onboarding test, build and asset-inventory commands remain unexecuted.",
+            "Generated client-packages.json and acceptance-manifest.json have not been inspected, so artifact acceptance is pending.",
+            "PostgreSQL, browser and physical-camera acceptance remain blocked.",
+            "Three full-platform development-package licenses remain unresolved."
+          ],
+          "next_action": "Run pnpm test:onboarding-config, pnpm check:onboarding, pnpm test:onboarding, pnpm build:onboarding and pnpm asset:inventory on the exact final documentation head; inspect generated package and acceptance inventories before acceptance.",
+          "customer_value": "Records actual client bundle package inputs and fails closed if reviewed components reach the standalone onboarding artifact, while preserving a repeatable gate in its exported source package.",
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,

@@ -32,6 +32,7 @@ for (const [value, message] of [
   ["ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test", "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
   ["HRB_ONBOARDING_ENV: isolated_preview", "ONBOARDING_ISOLATED_ENV_MISSING"],
   ["./scripts/provision-test-database.sh", "ONBOARDING_DATABASE_PROVISION_MISSING"],
+  ["pnpm test:onboarding-config", "ONBOARDING_CONFIG_SESSION_GATE_MISSING"],
   ["pnpm check:onboarding", "ONBOARDING_TYPECHECK_MISSING"],
   ["pnpm test:onboarding", "ONBOARDING_DATABASE_TEST_MISSING"],
   ["pnpm build:onboarding", "ONBOARDING_SCOPED_BUILD_MISSING"],
@@ -60,6 +61,7 @@ if (![platformSecret, onboardingSecret].every(value => value.startsWith("ci-only
 
 const ordered = [
   "./scripts/provision-test-database.sh",
+  "pnpm test:onboarding-config",
   "pnpm check:onboarding",
   "pnpm test:onboarding",
   "pnpm build:onboarding",

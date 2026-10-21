@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261021-T04-R3",
-  "idempotency_key": "hrb-24-task-20261021-t04-r3-exact-scheduler-bindings",
-  "generated_at": "2026-10-20T23:20:00.000Z",
+  "task_id": "HRB-24-TASK-20261021-T05-R3",
+  "idempotency_key": "hrb-24-task-20261021-t05-r3-password-login-concurrency",
+  "generated_at": "2026-10-21T00:30:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 52,
-  "selected_task": 4,
-  "selected_local_hour": 2,
-  "objective": "Bind scheduler runtime acceptance to the exact expected candidate, approved HRB705 host and reviewed installed timer/service contents.",
-  "start_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
+  "round": 53,
+  "selected_task": 5,
+  "selected_local_hour": 3,
+  "objective": "Make password lockout accounting and successful login safe under concurrent failures, lockout and password rotation.",
+  "start_head": "f745073e206d0d78eb59f98132860f2807b245cc",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+    "pr_76_head_at_gate": "f08e95fb3b77de49260738f9f4463c07b81af793",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -137,7 +137,7 @@
     "task_3_exact_head_runs": 0,
     "task_4_candidate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
     "task_4_exact_head_runs": 0,
-    "task_5_candidate": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
+    "task_5_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
     "task_5_exact_head_runs": 0,
     "task_6_candidate": "a9a8ebb5d1e524dfff34e368e5bf3cef95413472",
     "task_6_exact_head_runs": 0,
@@ -178,13 +178,15 @@
       "result": "NO_RUN_OR_STATUS_OBSERVED"
     },
     "task_4_exact_head_statuses": 0,
-    "task_4_reviews": 0
+    "task_4_reviews": 0,
+    "task_5_exact_head_statuses": 0,
+    "task_5_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T0201+03",
-    "acquired_commit": "1d5cb3d0c44a2cf9e628c86a520e56d4ca09bbcb",
-    "expected_head": "501d4ca2df2637cc281f4cd8c00ad6688248fb51",
+    "owner": "codex-hourly-orchestrator-20261021T0301+03",
+    "acquired_commit": "012734ff7330aeb649e5923e099a4daf4baf85c4",
+    "expected_head": "f08e95fb3b77de49260738f9f4463c07b81af793",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -233,12 +235,11 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والتسجيل والاسترداد",
-    "next_expected_local_hour": 8,
-    "oldest_pending_task": 5,
+    "next_task": 6,
+    "next_task_title": "tenant/RBAC والفروع",
+    "next_expected_local_hour": 14,
+    "oldest_pending_task": 6,
     "pending_tasks": [
-      5,
       6,
       9,
       10,
@@ -258,13 +259,14 @@
       24,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "pending_reason": "Task 4 receipt spoofing by alternate commit, host or installed systemd units is closed in candidate code; live HRB705 restart/catch-up, exact-head CI and review remain at the acceptance tail. Execution resumes at task 5.",
+    "pending_reason": "Task 5 concurrent lockout accounting and password-rotation authentication races are closed in candidate code; disposable PostgreSQL concurrency, authorized Microsoft callback, exact-head CI and review remain at the acceptance tail. Execution resumes at task 6.",
     "current_candidate": {
-      "task": 4,
-      "sha": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
-      "status": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED"
+      "task": 5,
+      "sha": "f08e95fb3b77de49260738f9f4463c07b81af793",
+      "status": "PASS_CODE_PASSWORD_LOGIN_CONCURRENCY_LIVE_POSTGRESQL_MICROSOFT_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -553,6 +555,12 @@
         "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior receipt inspection, fail-closed candidate/host/unit binding implementation, and direct/CLI/exact-content verification. No authorized live HRB705 restart receipt, Actions run/status or reviewer exists.",
         "resume_condition": "Fresh HRB705 restart/catch-up receipt bound to the approved host and exact repository unit digests, green exact-head Canonical CI, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 5,
+        "status": "BLOCKED_POSTGRESQL_MICROSOFT_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: mounted identity inspection, atomic database transition repair, and exact-content contract verification. No disposable PostgreSQL concurrency run, authorized Microsoft callback, exact-head Actions/status or independent review is available.",
+        "resume_condition": "Successful disposable PostgreSQL concurrent-failure/rotation receipt, one authorized Microsoft callback, green exact-head Canonical CI, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -792,22 +800,24 @@
     }
   ],
   "test_results": {
-    "dependency_free_behavior": {
+    "dependency_free_contracts": {
       "passed": 9,
       "failed": 0
     },
     "typescript_syntax": "PASS",
+    "javascript_syntax": "PASS",
     "exact_branch_content": "PASS",
-    "canonical_ci_wiring": "PASS_EXISTING_COMMAND",
+    "canonical_ci_wiring": "PASS",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence",
-    "patch_sha256": "7869aa621796b611a53c408e33e37e080f02b7b53328f9ed566d0c5226180dd9"
+    "credential_blob": "5ab8918afc7fe58b2bee8830c08daba026a33a23",
+    "test_blob": "2914bc0b8f8d8fd20ec759f81b1a5307f5cac947"
   },
-  "status": "PASS_CODE_EXACT_COMMIT_EXPECTED_HOST_ASSET_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
-  "next_action": "Proceed to task 4; return task 3 after live HRB705, exact-head CI and independent review evidence.",
-  "current_head": "a3d10bba65ba796aa1e174c6f8c1bad99d18096d",
+  "status": "PASS_CODE_PASSWORD_LOGIN_CONCURRENCY_LIVE_POSTGRESQL_MICROSOFT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 6; return task 5 at the acceptance tail after database concurrency, Microsoft callback, CI and review evidence exist.",
+  "current_head": "f08e95fb3b77de49260738f9f4463c07b81af793",
   "round_history": [
     {
       "round": 2,
@@ -1485,6 +1495,23 @@
       ],
       "dependency": "Authorized HRB705 runtime/SBOM receipt, exact-head CI, independent review and task-24 guarded release.",
       "next_action": "Proceed to task 4; return task 3 after blocked evidence becomes available."
+    },
+    {
+      "round": 53,
+      "task": 5,
+      "scheduled_task": 5,
+      "started_from": "f745073e206d0d78eb59f98132860f2807b245cc",
+      "code_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
+      "evidence_commit": "f2f9484451c0d96cacd18367d052d50e51fbb895",
+      "status": "PASS_CODE_PASSWORD_LOGIN_CONCURRENCY_LIVE_POSTGRESQL_MICROSOFT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK05_PASSWORD_LOGIN_CONCURRENCY_20261021.json",
+      "attempts": [
+        "Found stale failed-attempt writes and a password-rotation time-of-check/time-of-use race.",
+        "Concurrent failures consume current database budget; stale verified hashes cannot authenticate after rotation or lockout.",
+        "9/9 and syntax PASS; CI command is registered; zero runs, statuses and reviews."
+      ],
+      "dependency": "Disposable PostgreSQL concurrency execution, green exact-head Canonical CI, independent review, one authorized Microsoft callback and task-24 guarded release gates.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail after database concurrency, Microsoft callback, CI and review evidence exist."
     }
   ],
   "content_workstream": {
@@ -1673,6 +1700,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "9/9 local behavior tests plus syntax and exact branch-content checks passed; mounted runtime, agriculture, physical evidence, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json"
+    },
+    {
+      "test": "Task 5 password-login concurrency",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "9/9 exact-content contracts and syntax passed; disposable PostgreSQL concurrency, authorized Microsoft callback, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK05_PASSWORD_LOGIN_CONCURRENCY_20261021.json"
     }
   ],
   "executionRounds": [
@@ -2440,6 +2473,56 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T19:58:10.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T05-R3",
+      "round": 53,
+      "scheduled_task": 5,
+      "reason": "Concurrent wrong-password requests could overwrite the same selected failed_attempts value, and password rotation during Argon2 verification could let the old hash clear state and authenticate.",
+      "hypothesis": "Atomic database increments plus exact-hash compare-and-swap make lockout budget and successful authentication linearizable around credential rotation.",
+      "attempts": [
+        {
+          "layer": "mounted identity source inspection",
+          "action": "Trace the mounted recovery path and inspect SELECT/Argon2/failure/success state transitions.",
+          "result": "Found stale failed-attempt writes and a password-rotation time-of-check/time-of-use race."
+        },
+        {
+          "layer": "atomic database transitions",
+          "action": "Use database-side increment/threshold locking and password-hash compare-and-swap for failure and success.",
+          "result": "Concurrent failures consume current database budget; stale verified hashes cannot authenticate after rotation or lockout."
+        },
+        {
+          "layer": "exact-content and CI discovery",
+          "action": "Run the seven existing recovery contracts plus two concurrency contracts and syntax checks; inspect Actions, statuses and reviews.",
+          "result": "9/9 and syntax PASS; CI command is registered; zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/passwordCredential.ts",
+          "scripts/verify-password-login-concurrency.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Make password lockout accounting atomic and prevent stale verified hashes from authenticating after rotation or a concurrent lock."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
+        "focused_tests": "9/9 Node contracts + TypeScript/JavaScript syntax",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_PASSWORD_LOGIN_CONCURRENCY_20261021.json",
+        "evidence_commit": "f2f9484451c0d96cacd18367d052d50e51fbb895",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "authorized_microsoft_callback": "Not executed"
+      },
+      "status": "PASS_CODE_PASSWORD_LOGIN_CONCURRENCY_LIVE_POSTGRESQL_MICROSOFT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL concurrency execution, green exact-head Canonical CI, independent review, one authorized Microsoft callback and task-24 guarded release gates.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail after database concurrency, Microsoft callback, CI and review evidence exist.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-21T00:28:00.000Z"
     }
   ],
   "task_runs": [
@@ -3779,6 +3862,56 @@
       "customer_data_writes": 0,
       "financial_operations": 0,
       "recorded_at": "2026-10-20T19:58:10.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T05-R3",
+      "round": 53,
+      "scheduled_task": 5,
+      "reason": "Concurrent wrong-password requests could overwrite the same selected failed_attempts value, and password rotation during Argon2 verification could let the old hash clear state and authenticate.",
+      "hypothesis": "Atomic database increments plus exact-hash compare-and-swap make lockout budget and successful authentication linearizable around credential rotation.",
+      "attempts": [
+        {
+          "layer": "mounted identity source inspection",
+          "action": "Trace the mounted recovery path and inspect SELECT/Argon2/failure/success state transitions.",
+          "result": "Found stale failed-attempt writes and a password-rotation time-of-check/time-of-use race."
+        },
+        {
+          "layer": "atomic database transitions",
+          "action": "Use database-side increment/threshold locking and password-hash compare-and-swap for failure and success.",
+          "result": "Concurrent failures consume current database budget; stale verified hashes cannot authenticate after rotation or lockout."
+        },
+        {
+          "layer": "exact-content and CI discovery",
+          "action": "Run the seven existing recovery contracts plus two concurrency contracts and syntax checks; inspect Actions, statuses and reviews.",
+          "result": "9/9 and syntax PASS; CI command is registered; zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/passwordCredential.ts",
+          "scripts/verify-password-login-concurrency.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Make password lockout accounting atomic and prevent stale verified hashes from authenticating after rotation or a concurrent lock."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
+        "focused_tests": "9/9 Node contracts + TypeScript/JavaScript syntax",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_PASSWORD_LOGIN_CONCURRENCY_20261021.json",
+        "evidence_commit": "f2f9484451c0d96cacd18367d052d50e51fbb895",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "authorized_microsoft_callback": "Not executed"
+      },
+      "status": "PASS_CODE_PASSWORD_LOGIN_CONCURRENCY_LIVE_POSTGRESQL_MICROSOFT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL concurrency execution, green exact-head Canonical CI, independent review, one authorized Microsoft callback and task-24 guarded release gates.",
+      "next_action": "Proceed to task 6; return task 5 at the acceptance tail after database concurrency, Microsoft callback, CI and review evidence exist.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "recorded_at": "2026-10-21T00:28:00.000Z"
     }
   ]
 }

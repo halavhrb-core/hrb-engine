@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-21T19:09:44.222Z",
+  "updated_at": "2026-10-21T20:02:03.521Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-21T19:09:44.222Z",
+      "updated_at": "2026-10-21T20:02:03.521Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4222,6 +4222,53 @@
           "production_changed": false,
           "customer_data_used": false,
           "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W02-CI-SECRET-ISOLATION",
+          "work_order_id": "W02",
+          "attempt_id": "W02-ONBOARDING-CI-SECRET-ISOLATION-2E7FF6C2",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "2e7ff6c2c24fc36d534714b0d9f5bfed4cef4bd7",
+          "code_head": "cf2b159ce2fb8b3b5f0accd5c9962b4de90e6409",
+          "evidence": "docs/operations/evidence/HRB_W02_ONBOARDING_CI_SECRET_ISOLATION_20261021.json",
+          "evidence_blob_sha": "3e45855ee79ac4fd095ce0f275e2a86dbb94c065",
+          "evidence_commit_sha": "a28034a3340e1bc7a9d1bae1ec15be5155d41e65",
+          "state_commit_sha": "8ba965f541a7d9b87817f07030d11437f83a87b3",
+          "status": "CI_SESSION_INPUT_GATE_13_OF_13_VALIDATOR_PASS_ACTIONS_RUNTIME_PENDING",
+          "result": {
+            "dedicated_database_input": true,
+            "distinct_platform_and_onboarding_secrets": true,
+            "missing_short_reused_or_non_synthetic_inputs_denied": true,
+            "external_or_deploy_steps_added": 0,
+            "dependencies_changed": 0
+          },
+          "tests": {
+            "ci_contract_tests_passed": 13,
+            "ci_contract_tests_failed": 0,
+            "canonical_workflow_validator_passed": 1,
+            "canonical_workflow_validator_failed": 0,
+            "connector_structural_passed": 17,
+            "connector_structural_failed": 0,
+            "mjs_syntax_files_passed": 2,
+            "mjs_syntax_files_failed": 0,
+            "postgresql_executed": false,
+            "application_tests_executed": false,
+            "build_executed": false
+          },
+          "blockers": [
+            "No workflow run or commit status exists for the exact code head.",
+            "Frozen install, PostgreSQL, TypeScript, onboarding tests and scoped build remain unexecuted.",
+            "PR #79 remains Draft and unaccepted."
+          ],
+          "next_action": "Inspect an exact-final-head Actions job and acceptance-manifest; require the full same-SHA gate before accepting onboarding or adding inventory movement.",
+          "customer_value": "Makes the acceptance environment fail closed against shared session signing keys or missing dedicated onboarding database configuration.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
           "deployed": false,
           "accepted": false
         }

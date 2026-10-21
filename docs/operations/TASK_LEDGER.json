@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-19T19:13:09Z",
+  "updated_at": "2026-10-21T10:16:06.572Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3511,7 +3511,16 @@
       "next_action": "Implement CP-03 as a tenant-scoped durable content_jobs/content_stage_runs migration with idempotency and restart tests, after task 2 restore evidence.",
       "production_changed": false,
       "real_data_writes": 0,
-      "candidate_sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9"
+      "candidate_sha": "74da0d3fc9424eb39369e83ed0b28a3d50ba23a9",
+      "continuations": [
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+          "checkpoint": "docs/operations/checkpoints/2026-10-21-hourly-work-orders.md",
+          "scope": "Produce merchant product video artifacts with existing pipeline; CP-03 remains prerequisite; no new content engine, external publication or completion claim.",
+          "status": "WORK_ORDER_EXTENDED_RUNTIME_STILL_BLOCKED"
+        }
+      ]
     },
     {
       "task_id": "HRB-24-TASK-20261014-T17",
@@ -3650,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-19T15:11:09.950Z",
+      "updated_at": "2026-10-21T10:16:06.572Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3817,6 +3826,58 @@
           "production_changed": false,
           "code_head": "06ecdb94416ec110c948912e972459797ae8628a",
           "updated_at": "2026-10-19T19:13:09Z"
+        },
+        {
+          "date": "2026-10-21",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+          "status": "WORK_ORDERS_PREPARED_EXTERNAL_DISPATCH_BLOCKED",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "47e5133249e97518576cba4aa8ae3f5e70f479f6",
+          "checkpoint": "docs/operations/checkpoints/2026-10-21-hourly-work-orders.md",
+          "evidence": "docs/operations/evidence/HRB_HOURLY_WORKORDERS_20261021.json",
+          "hourly_automation_id": "6a99d199880081919e026278482b8139",
+          "scheduler_update_confirmed": true,
+          "orders": [
+            {
+              "id": "W01",
+              "parent": "HRB-EVOLUTION-20261018-11",
+              "title": "استئناف دورة التطوير ومنع التعارض"
+            },
+            {
+              "id": "W02",
+              "parent": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+              "title": "فتح بوابة قبول التسجيل والمحاكاة"
+            },
+            {
+              "id": "W03",
+              "parent": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+              "title": "الانتقال من المحاكاة إلى الدخول الحقيقي"
+            },
+            {
+              "id": "W04",
+              "parent": "HRB-EVOLUTION-20261018-11",
+              "title": "فهرسة المكتبات والأكواد والمهارات"
+            },
+            {
+              "id": "W05",
+              "parent": "HRB-CONTENT-PIPELINE-20261013",
+              "title": "إنتاج فيديو المنتج للعميل"
+            },
+            {
+              "id": "W06",
+              "parent": "HRB-EVOLUTION-20261018-14",
+              "title": "محاكاة كاشير وجهاز دفع متوافق"
+            },
+            {
+              "id": "W07",
+              "parent": "HRB-EVOLUTION-20261018-14",
+              "title": "شرح قطاعي وتدرج المهارات"
+            }
+          ],
+          "external_dispatch_verified": false,
+          "production_changed": false,
+          "accepted": false,
+          "next_action": "Restore isolated onboarding acceptance executor; complete existing Cursor/Slack trusted transactional adapters and secure bindings before live dispatch. Continue independent inventory/content simulation work."
         }
       ]
     }

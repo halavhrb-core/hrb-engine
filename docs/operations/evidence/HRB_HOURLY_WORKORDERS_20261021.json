@@ -1,0 +1,149 @@
+{
+  "schema_version": 1,
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "recorded_at": "2026-10-21T10:16:06.572Z",
+  "parent_task": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "related_tasks": [
+    "HRB-CONTENT-PIPELINE-20261013",
+    "HRB-EVOLUTION-20261018-11",
+    "HRB-EVOLUTION-20261018-14"
+  ],
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "observed_head": "47e5133249e97518576cba4aa8ae3f5e70f479f6",
+  "status": "WORK_ORDERS_PREPARED_EXTERNAL_DISPATCH_BLOCKED",
+  "scheduler": {
+    "id": "6a99d199880081919e026278482b8139",
+    "cadence": "HOURLY",
+    "timezone": "Asia/Riyadh",
+    "reuse_existing": true,
+    "updated_at": "2026-10-21T10:16:50.279908+00:00",
+    "update_confirmed": true
+  },
+  "controller": {
+    "workflow_id": "RTXlzHXVsF0kmdxt",
+    "observed_version": "7037327f-9140-4b0e-ab51-ddc6938e56f1",
+    "published": true,
+    "live_trigger_count": 0,
+    "slack_connected": false,
+    "cursor_credential_verified": false,
+    "durable_adapters_bound": false,
+    "external_dispatch_verified": false
+  },
+  "orders": [
+    {
+      "id": "W01",
+      "parent": "HRB-EVOLUTION-20261018-11",
+      "priority": 0,
+      "title": "استئناف دورة التطوير ومنع التعارض",
+      "command": "اقرأ أحدث سجل وHEAD وحالة العامل. استأنف المهمة القائمة. احفظ task_id/base_sha/attempt/result/next_action. جهز أوامر Cursor على المصدر الحالي؛ لا تعتبر تسجيل الأمر تسليماً إلى Cursor.",
+      "acceptance": [
+        "رابط مصدر ومعرف محاولة ونتيجة قابلة لإعادة القراءة",
+        "لا عاملان يكتبان الملفات نفسها؛ لا اعتبار check-before-insert قفلاً ذرياً"
+      ],
+      "dispatch": "GitHub + n8n records; Cursor/Slack blocked"
+    },
+    {
+      "id": "W02",
+      "parent": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+      "priority": 0,
+      "title": "فتح بوابة قبول التسجيل والمحاكاة",
+      "command": "استأنف PR79. عالج سبب startup_failure من دليل صلاحيات/خدمة Actions عند إتاحته أو استخدم منفذ تطوير معزولاً مصرحاً موجوداً. لا تستخدم الإنتاج أو تغيّر الحمايات. نفذ بوابة PostgreSQL الحالية بعد استعادة المنفذ، ثم check:onboarding وtest:onboarding وbuild:onboarding على SHA محدد.",
+      "acceptance": [
+        "تسجيل وجلسة ثم مسح/إدخال يدوي ثم حفظ واستئناف ومراجعة وصنف واحد",
+        "إعادة الطلب لا تكرر الصنف؛ المؤسسة الثانية لا تقرأ بيانات الأولى",
+        "نتائج PostgreSQL وTypeScript/build والمتصفح مرتبطة بنفس المصدر؛ الاختبارات المتخطاة ليست قبولاً"
+      ]
+    },
+    {
+      "id": "W03",
+      "parent": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+      "priority": 1,
+      "title": "الانتقال من المحاكاة إلى الدخول الحقيقي",
+      "command": "جهز داخل المسار القائم شاشة توضح وضع المحاكاة وهوية المؤسسة وحالة التفعيل. تحقق من تسجيل الدخول والخروج وانتهاء الجلسة ومنع تجاوز الدعوة والصلاحيات. لا تحول البيانات الاصطناعية إلى مبيعات فعلية. دخول عميل حقيقي ينتظر الجلسة والتفويض وتفعيل المزود عبر مساره الآمن.",
+      "acceptance": [
+        "لا اختلاط بين مؤسسة الاختبار والعميل",
+        "قراءة راجعة لجلسة وحفظ حقيقيين في بيئة الاختبار",
+        "قائمة دقيقة لما يحتاج تفعيل المالك؛ لا عدّ configured نجاح مصادقة"
+      ]
+    },
+    {
+      "id": "W04",
+      "parent": "HRB-EVOLUTION-20261018-11",
+      "priority": 1,
+      "title": "فهرسة المكتبات والأكواد والمهارات",
+      "command": "أعد استخدام asset:inventory وSPDX SBOM القائمين. اربط كل مكتبة/مكوّن/حركة واجهة بالمهمة والملف والإصدار والترخيص وحالة الاستخدام والأمان والتكلفة والبديل. اقرأ lockfile الفعلي. ابحث في GitHub والمصادر الرسمية فقط لسد فجوة مثبتة؛ لا تضف أو تحدث مكتبة كل ساعة لمجرد وجود إصدار أحدث.",
+      "acceptance": [
+        "فهرس للمصدر القابل للوصول مع تغطية ومفقودات معلنة",
+        "لا أسرار أو نسخ كود طرف ثالث غير مرخص",
+        "كل اقتراح تبنٍّ له سبب واختبار توافق؛ الموجود مناسب يعاد استخدامه"
+      ]
+    },
+    {
+      "id": "W05",
+      "parent": "HRB-CONTENT-PIPELINE-20261013",
+      "priority": 1,
+      "title": "إنتاج فيديو المنتج للعميل",
+      "command": "استأنف CP-03 قبل بناء خط جديد. أكمل دوام jobs/stage-runs والعزل ومنع التكرار والاستئناف، ثم بيانات منتج مصطنع وصور مأذونة → نص عربي → مشاهد → مونتاج بالمكونات الموجودة → ملف فيديو قابل للتشغيل → مراجعة المالك. أضف سعر المنتج ورابطه وفق بيانات موثقة، وجهز التصدير لمتاجر العميل ومنها سلة وزد عند اكتمال الموصل.",
+      "acceptance": [
+        "فيديو عمودي مقترح 15–30 ثانية بهوية التاجر ووصف وسعر متطابقين مع المدخل",
+        "إعادة التشغيل بعد الفشل لا تعيد شراء توليد ناجح ولا تكرر النشر",
+        "حفظ رابط الملف والمدة والتكلفة المقاسة وحالة الحقوق؛ لا وعد بزمن 10–15 دقيقة بلا قياس",
+        "النشر الخارجي مرحلة مفوضة مستقلة، وليس شرطاً لإنتاج مسودة مفيدة"
+      ]
+    },
+    {
+      "id": "W06",
+      "parent": "HRB-EVOLUTION-20261018-14",
+      "priority": 2,
+      "title": "محاكاة كاشير وجهاز دفع متوافق",
+      "command": "ابدأ بمسار أصناف → سلة → طلب دفع محاكى → نتيجة → إيصال → قراءة راجعة. افصل terminal_id وpayment_attempt_id وorder_id. اختبر النجاح والرفض والإلغاء وانقطاع الشبكة وعودة رد متأخر وتكرار callback. لا تعِد الطلب المالي تلقائياً إذا كانت النتيجة مجهولة. قبل الربط المادي حدد الموديل ومزود الخدمة وSDK/ECR المعتمد.",
+      "acceptance": [
+        "لا فاتورة/خصم/حركة مكررة عند تكرار النتيجة",
+        "النتيجة المجهولة تبقى غير محسومة حتى تحقق رسمي",
+        "اختبارات محاكاة معلّمة؛ لا تحصيل أو بيانات بطاقة أو ادعاء اتصال مدى"
+      ]
+    },
+    {
+      "id": "W07",
+      "parent": "HRB-EVOLUTION-20261018-14",
+      "priority": 2,
+      "title": "شرح قطاعي وتدرج المهارات",
+      "command": "صمم مسارات للبقالة/التجزئة، قطع الغيار/الورش، والمتجر الإلكتروني القائم. لكل مسار مشكلة ومثال تشغيل وفيديو شرح وخطوة تجربة واحدة. سلم المهارة: تجربة محاكاة → تشغيل يومي → تكامل مأذون → أتمتة مفوضة. اشرح القيمة بلغته؛ اجعل تفاصيل المزود والمكتبات في الإعدادات الفنية.",
+      "acceptance": [
+        "رسالة واحدة ودعوة إجراء واحدة لكل قطاع",
+        "مقاييس عملية: إتمام أول مهمة، زمنها، أخطاؤها ونجاح الاستئناف",
+        "إنتاج المحتوى خدمة للعميل؛ لا ادعاءات تفوق غير مختبرة"
+      ]
+    }
+  ],
+  "execution_policy": {
+    "continue_while_feasible": true,
+    "stop_after_15_hours": false,
+    "initial_window": "15 hourly cycles is a planning window, not a completion promise",
+    "no_duplicate_scheduler": true,
+    "one_writer": true,
+    "max_retries_per_same_failure": 3,
+    "do_not_bypass_access": true,
+    "production_changes": false,
+    "financial_live_activation": false,
+    "customer_data_transfer": false,
+    "unbounded_paid_usage": false
+  },
+  "verification": {
+    "n8n_read": true,
+    "github_read": true,
+    "desktop_devices": 0,
+    "application_tests_this_turn": 0,
+    "physical_tests": 0,
+    "external_slack_messages": 0,
+    "cursor_jobs_dispatched": 0
+  },
+  "blockers": [
+    "No Slack credential in the current 17-credential n8n inventory; channel/workspace/owner binding absent.",
+    "No verified Cursor credential; generic Bearer purpose unknown, do not reuse.",
+    "Controller transactional persistence, continuation and outbox adapters unbound; code currently accepts read-only review intents, not development commands.",
+    "Existing code acceptance recorded startup_failure run 39308822284; fresh read confirms it, precise service/policy cause unverified.",
+    "No Desktop Commander device connected; prior SSH workspace permission blocker is historical and not bypassed."
+  ]
+}

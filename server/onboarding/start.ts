@@ -6,10 +6,12 @@ import { ONBOARDING_PAGE_PATHS, readOnboardingConfig } from "./config";
 
 declare const HRB_ONBOARDING_SOURCE_SHA: string;
 const sourceSha = typeof HRB_ONBOARDING_SOURCE_SHA === "string" ? HRB_ONBOARDING_SOURCE_SHA : "UNBUILT";
-const { databaseUrl, publicOrigin, port } = readOnboardingConfig(process.env);
-// Set the dedicated URL before dynamically importing canonical DB/env modules.
+const { databaseUrl, publicOrigin, port, sessionSecret } = readOnboardingConfig(process.env);
+// Set isolated database, origin and signing inputs before importing canonical
+// modules that capture them. The public platform secret is never reused here.
 process.env.DATABASE_URL = databaseUrl;
 process.env.PUBLIC_APP_URL = publicOrigin;
+process.env.JWT_SECRET = sessionSecret;
 const { createOnboardingApp } = await import("./app");
 const app = createOnboardingApp(sourceSha, publicOrigin);
 const publicDir = path.join(path.dirname(fileURLToPath(import.meta.url)), "public");

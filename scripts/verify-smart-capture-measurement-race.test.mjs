@@ -20,20 +20,21 @@ test("readiness refresh preserves analysis and completed states", () => {
   assert.match(refresh, /WHEN status IN \('ANALYZING', 'COMPLETED'\) THEN status/);
 });
 
-test("measurement update joins the session and locks analysis state", () => {
+test("measurement update serializes on the session before changing a zone", () => {
   const save = between("saveMeasurements:", "beginMultipartTask:");
-  assert.match(save, /UPDATE smart_capture_zones AS z/);
-  assert.match(save, /FROM smart_capture_sessions AS s/);
-  assert.match(save, /s\.tenant_id = z\.tenant_id/);
-  assert.match(save, /s\.session_id = z\.session_id/);
-  assert.match(save, /s\.status <> 'ANALYZING'/);
-  assert.match(save, /s\.final_report IS NULL/);
-  assert.match(save, /RETURNING z\.zone_id/);
+  const lock = save.indexOf("FOR UPDATE OF s");
+  const update = save.indexOf("UPDATE smart_capture_zones");
+  assert.match(save, /db\.transaction\(async tx/);
+  assert.ok(lock >= 0, "session row lock is missing");
+  assert.ok(update > lock, "zone update must follow the session row lock");
+  assert.match(save, /current\.status === "ANALYZING"/);
+  assert.match(save, /current\.final_report != null/);
+  assert.match(save, /RETURNING zone_id/);
 });
 
 test("failed measurement compare-and-set is explicit", () => {
   const save = between("saveMeasurements:", "beginMultipartTask:");
-  assert.match(save, /if \(!updated\.rows\[0\]\)/);
+  assert.match(save, /if \(!updated\?\.rows\[0\]\)/);
   assert.match(save, /SMART_CAPTURE_MEASUREMENTS_LOCKED_FOR_ANALYSIS/);
 });
 

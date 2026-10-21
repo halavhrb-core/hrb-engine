@@ -14,10 +14,15 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
   const suffix = `${Date.now()}-${Math.floor(Math.random() * 100000)}`;
   const tenantA = `sci-a-${suffix}`.slice(0, 63);
   const tenantB = `sci-b-${suffix}`.slice(0, 63);
+  const activeOpenId = `sci-active-${suffix}`.slice(0, 63);
+  const revokedOpenId = `sci-revoked-${suffix}`.slice(0, 63);
   const sessionId = randomUUID();
   const validToken = `valid-${randomUUID()}`;
   const expiredToken = `expired-${randomUUID()}`;
+  const revokedToken = `revoked-${randomUUID()}`;
   let db: Database | null = null;
+  let activeUserId = 0;
+  let revokedUserId = 0;
 
   const database = (): Database => {
     if (!db) throw new Error("PostgreSQL fixture is not initialized");
@@ -33,6 +38,24 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
         (${tenantA}, 'Smart Capture Invite A', 'starter', true),
         (${tenantB}, 'Smart Capture Invite B', 'starter', true)
     `);
+    const users = await database().execute(sql`
+      INSERT INTO users (openid, name, role)
+      VALUES
+        (${activeOpenId}, 'Smart Capture Active Member', 'user'),
+        (${revokedOpenId}, 'Smart Capture Revoked Member', 'user')
+      RETURNING id, openid
+    `);
+    for (const row of users.rows as Array<{ id: number; openid: string }>) {
+      if (row.openid === activeOpenId) activeUserId = Number(row.id);
+      if (row.openid === revokedOpenId) revokedUserId = Number(row.id);
+    }
+    if (!activeUserId || !revokedUserId) throw new Error("Synthetic invite users were not created");
+    await database().execute(sql`
+      INSERT INTO tenant_memberships (user_open_id, tenant_id, tenant_role, status)
+      VALUES
+        (${activeOpenId}, ${tenantA}, 'member', 'active'),
+        (${revokedOpenId}, ${tenantA}, 'member', 'revoked')
+    `);
     await database().execute(sql`
       INSERT INTO smart_capture_sessions (
         session_id, tenant_id, title, target_type, status, capture_plan,
@@ -40,7 +63,7 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
       )
       VALUES (
         ${sessionId}::uuid, ${tenantA}, 'Synthetic QR session', 'site', 'IN_PROGRESS',
-        '[]'::jsonb, 0, 0, 0, 1
+        '[]'::jsonb, 0, 0, 0, ${activeUserId}
       )
     `);
     await database().execute(sql`
@@ -51,12 +74,18 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
       VALUES
         (
           ${randomUUID()}::uuid, ${tenantA}, ${sessionId}::uuid,
-          ${hashSmartCaptureInviteToken(validToken)}, now() + interval '15 minutes', 1, now()
+          ${hashSmartCaptureInviteToken(validToken)}, now() + interval '15 minutes',
+          ${activeUserId}, now()
         ),
         (
           ${randomUUID()}::uuid, ${tenantA}, ${sessionId}::uuid,
-          ${hashSmartCaptureInviteToken(expiredToken)}, now() - interval '1 minute', 1,
-          now() - interval '2 minutes'
+          ${hashSmartCaptureInviteToken(expiredToken)}, now() - interval '1 minute',
+          ${activeUserId}, now() - interval '2 minutes'
+        ),
+        (
+          ${randomUUID()}::uuid, ${tenantA}, ${sessionId}::uuid,
+          ${hashSmartCaptureInviteToken(revokedToken)}, now() + interval '15 minutes',
+          ${activeUserId}, now()
         )
     `);
   });
@@ -65,13 +94,15 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     if (!db) return;
     await database().execute(sql`DELETE FROM smart_capture_invites WHERE tenant_id IN (${tenantA}, ${tenantB})`);
     await database().execute(sql`DELETE FROM smart_capture_sessions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
+    await database().execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${activeOpenId}, ${revokedOpenId})`);
+    await database().execute(sql`DELETE FROM users WHERE openid IN (${activeOpenId}, ${revokedOpenId})`);
     await database().execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
   });
 
   it("allows exactly one winner when the same invite is redeemed concurrently", async () => {
     const results = await Promise.all([
-      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: 101, token: validToken }),
-      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: 102, token: validToken }),
+      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: activeUserId, token: validToken }),
+      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: activeUserId, token: validToken }),
     ]);
     expect(results.filter(Boolean)).toHaveLength(1);
     expect(results.find(Boolean)).toMatchObject({ sessionId });
@@ -79,19 +110,25 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
 
   it("rejects replay after the first atomic redemption", async () => {
     await expect(
-      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: 103, token: validToken }),
+      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: activeUserId, token: validToken }),
     ).resolves.toBeNull();
   });
 
   it("rejects expired tokens", async () => {
     await expect(
-      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: 104, token: expiredToken }),
+      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: activeUserId, token: expiredToken }),
     ).resolves.toBeNull();
   });
 
   it("does not reveal or redeem an invite across tenants", async () => {
     await expect(
-      consumeSmartCaptureInvite(database(), { tenantId: tenantB, userId: 105, token: validToken }),
+      consumeSmartCaptureInvite(database(), { tenantId: tenantB, userId: activeUserId, token: validToken }),
+    ).resolves.toBeNull();
+  });
+
+  it("rejects a redeeming user whose tenant membership is revoked", async () => {
+    await expect(
+      consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: revokedUserId, token: revokedToken }),
     ).resolves.toBeNull();
   });
 
@@ -107,5 +144,6 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     expect(stored).toHaveLength(64);
     expect(stored).not.toContain(validToken);
     expect(stored).not.toContain(expiredToken);
+    expect(stored).not.toContain(revokedToken);
   });
 });

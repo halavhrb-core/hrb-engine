@@ -6,6 +6,7 @@ import { admittedEnterpriseProcedure, router } from "../_core/trpc";
 import { requireDb } from "./_helpers";
 import { operationsSnapshot } from "../services/operationsSnapshot";
 import { buildLocalSiteMaps } from "../../shared/siteMapModel";
+import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import {
   DEVICE_CAPABILITIES,
   normalizeCapabilities,
@@ -13,6 +14,12 @@ import {
 
 const sites = admittedEnterpriseProcedure("locations", "locations");
 const devices = admittedEnterpriseProcedure("monitoring", "monitoring");
+const siteMapRead = sites.use(async ({ ctx, next }) => {
+  // A local map combines location geometry with device inventory. Requiring
+  // only the locations grant would leak monitoring records to a weaker role.
+  await assertEnterpriseAccess(ctx.user, "monitoring", "monitoring");
+  return next({ ctx });
+});
 const profile = z
   .object({
     type: z
@@ -129,7 +136,7 @@ export const siteOperationsRouter = router({
       profile: z.infer<typeof profile>;
     }>;
   }),
-  siteMap: sites.query(async ({ ctx }) => {
+  siteMap: siteMapRead.query(async ({ ctx }) => {
     const db = await requireDb();
     const siteRows = await db.execute(sql`
       SELECT id, code, name, address, operating_profile AS profile
@@ -192,7 +199,7 @@ export const siteOperationsRouter = router({
       ORDER BY f.risk_level DESC, f.created_at
     `);
     const deviceRows = await db.execute(sql`
-      SELECT d.branch_id AS "siteId", d.id, d.name, d.device_type AS "deviceType",
+      SELECT d.branch_id AS "siteId", d.zone_id AS "zoneId", d.id, d.name, d.device_type AS "deviceType",
         d.connection_method AS "connectionMethod",
         CASE
           WHEN d.last_seen_at IS NULL THEN 'UNKNOWN'
@@ -234,7 +241,9 @@ export const siteOperationsRouter = router({
         riskLevel: String(row.riskLevel), confidence: Number(row.confidence ?? 0),
       })),
       devices: deviceRows.rows.map((row: any) => ({
-        siteId: Number(row.siteId), id: String(row.id), name: String(row.name),
+        siteId: Number(row.siteId),
+        zoneId: row.zoneId == null ? null : String(row.zoneId),
+        id: String(row.id), name: String(row.name),
         deviceType: String(row.deviceType), connectionMethod: String(row.connectionMethod),
         status: String(row.status),
       })),
@@ -410,3 +419,4 @@ export const siteOperationsRouter = router({
       });
     }),
 });
+

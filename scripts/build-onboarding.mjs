@@ -29,6 +29,12 @@ const forbidden = [
   "client/src/App.tsx", "client/src/components/InstitutionOperations.tsx",
   "client/src/pages/SubscriberDashboard.tsx", "client/src/pages/ActivationJourneyPage.tsx",
 ];
+const forbiddenLicensePackages = [
+  "@builder.io/jsx-loc-internals",
+  "@builder.io/vite-plugin-jsx-loc",
+  "@n8n/chat",
+  "vite-plugin-manus-runtime",
+];
 for (const input of [...serverInputs, ...clientInputs]) {
   if (forbidden.includes(input) || /server\/routers\/(retail|tenantAdvisor)/.test(input)) throw new Error(`OUT_OF_SCOPE_BUILD_INPUT:${input}`);
   if (input.startsWith("../") || path.isAbsolute(input)) throw new Error("SOURCE_PATH_OUTSIDE_PROJECT");
@@ -52,6 +58,9 @@ const runtimePackages = new Set();
 for (const result of Object.values(server.metafile.outputs)) for (const item of result.imports || []) {
   if (!item.external || item.path.startsWith("node:") || ["crypto", "path", "http", "fs", "url", "net", "os", "util", "buffer"].includes(item.path)) continue;
   runtimePackages.add(item.path.startsWith("@") ? item.path.split("/").slice(0, 2).join("/") : item.path.split("/")[0]);
+}
+for (const name of forbiddenLicensePackages) {
+  if (runtimePackages.has(name)) throw new Error(`UNREVIEWED_LICENSE_RUNTIME_DEPENDENCY:${name}`);
 }
 const dependencies = Object.fromEntries([...runtimePackages].sort().map(name => {
   const version = originalPackage.dependencies[name];
@@ -79,6 +88,9 @@ for (const file of sourceInputs) {
 }
 const sourcePackageNames = [...runtimePackages, "react", "react-dom", "@tanstack/react-query", "@trpc/client", "@trpc/react-query", "lucide-react", "jsqr"];
 const sourceDevNames = ["@types/node", "@types/express", "@types/cookie-parser", "@types/pg", "@types/react", "@types/react-dom", "@vitejs/plugin-react", "@tailwindcss/vite", "tailwindcss", "esbuild", "vite", "vitest", "typescript", "tsx"];
+for (const name of forbiddenLicensePackages) {
+  if (sourcePackageNames.includes(name) || sourceDevNames.includes(name)) throw new Error(`UNREVIEWED_LICENSE_SOURCE_DEPENDENCY:${name}`);
+}
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
   scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs" },
@@ -90,6 +102,7 @@ writeFileSync(path.join(output, "acceptance-manifest.json"), JSON.stringify({
   sourceFiles: receipts, artifacts: files.sort((a, b) => a.path.localeCompare(b.path)),
   excludedRuntimeInputs: forbidden, acceptance: "NOT_ACCEPTED",
   databaseMigrationClosureVerified: false, dependencyLockVerified: false,
+  licenseScopeExclusions: { packages: forbiddenLicensePackages, status: "SOURCE_GATE_ENFORCED_ARTIFACT_ACCEPTANCE_PENDING" },
   physicalCameraVerified: false, providerAcceptanceVerified: false,
 }, null, 2));
 console.log(JSON.stringify({ sourceSha, serverSourceFiles: serverInputs.length, clientSourceFiles: clientInputs.length, runtimeDependencies: [...runtimePackages].sort(), acceptance: "NOT_ACCEPTED" }));

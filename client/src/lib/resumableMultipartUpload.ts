@@ -124,6 +124,16 @@ export async function uploadResumableMultipart(
     state = await options.begin();
   }
 
+  if (state.status === "COMPLETED") {
+    checkpointStore.removeItem(options.checkpointKey);
+    return {
+      uploadSessionId: state.uploadSessionId,
+      storageKey: state.storageKey,
+      storedSizeBytes: state.declaredSizeBytes,
+      status: "COMPLETED",
+    };
+  }
+
   const saved: UploadCheckpoint = {
     version: 1,
     fingerprint: fileFingerprint,
@@ -181,3 +191,4 @@ export async function uploadResumableMultipart(
   checkpointStore.removeItem(options.checkpointKey);
   return completed;
 }
+

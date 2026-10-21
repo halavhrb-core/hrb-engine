@@ -56,11 +56,12 @@ export default function LocationsDashboard() {
             ) : (
               <>
                 <p className="text-sm">آخر جلسة: {site.session.title} · الجاهزية {site.session.readinessPercent}% · {site.session.status}</p>
-                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-5">
                   <p className="rounded bg-muted p-3">المناطق: {site.summary.zoneCount}</p>
                   <p className="rounded bg-muted p-3">مقاسة/مقدرة/غير مقاسة: {site.summary.measuredZones}/{site.summary.estimatedZones}/{site.summary.notMeasuredZones}</p>
                   <p className="rounded bg-muted p-3">مرئية/جزئية/غير مرئية: {site.summary.verifiedVisibleZones}/{site.summary.partialVisibleZones}/{site.summary.notVisibleZones}</p>
                   <p className="rounded bg-muted p-3">نقاط عمياء: {site.summary.blindSpotCount}</p>
+                  <p className="rounded bg-muted p-3">أجهزة موضوعة/غير موضوعة: {site.summary.mappedDeviceCount}/{site.summary.unmappedDeviceCount}</p>
                 </div>
 
                 {site.floors.length === 0 ? (
@@ -87,6 +88,12 @@ export default function LocationsDashboard() {
                               ? "لا توجد نتيجة مسجلة"
                               : zone.cameraFindings.map(finding => `${finding.labelAr} — ${finding.findingType}`).join("، ")}
                           </div>
+                          <div className="text-sm">
+                            <strong>أجهزة هذه المنطقة:</strong>{" "}
+                            {zone.devices.length === 0
+                              ? "لا يوجد جهاز مربوط بهذه المنطقة"
+                              : zone.devices.map(device => `${device.name} (${device.status})`).join("، ")}
+                          </div>
                         </div>
                       ))}
                     </div>
@@ -96,12 +103,12 @@ export default function LocationsDashboard() {
             )}
 
             <section className="rounded-lg border p-3">
-              <h4 className="font-bold">أجهزة الموقع من سجل المؤسسة</h4>
-              {site.devices.length === 0 ? (
-                <p className="text-sm">لا توجد أجهزة مربوطة بهذا الموقع؛ لم تُفترض أجهزة من الصور أو من موارد خارج السجل.</p>
+              <h4 className="font-bold">أجهزة غير موضوعة على المخطط الحالي</h4>
+              {site.unmappedDevices.length === 0 ? (
+                <p className="text-sm">كل أجهزة الموقع المربوطة بمنطقة تظهر في موضعها أعلاه.</p>
               ) : (
                 <ul className="mt-2 list-inside list-disc text-sm">
-                  {site.devices.map(device => (
+                  {site.unmappedDevices.map(device => (
                     <li key={device.id}>{device.name} · {device.deviceType} · {device.connectionMethod} · {device.status}</li>
                   ))}
                 </ul>
@@ -113,3 +120,4 @@ export default function LocationsDashboard() {
     </div>
   );
 }
+

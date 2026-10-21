@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261021-T09-R3",
-  "idempotency_key": "hrb-24-task-20261021-t09-r3-qr-membership-race",
-  "generated_at": "2026-10-21T02:35:00.000Z",
+  "task_id": "HRB-24-TASK-20261021-T10-R3",
+  "idempotency_key": "hrb-24-task-20261021-t10-r3-multipart-finalize-recovery",
+  "generated_at": "2026-10-21T05:40:00.000Z",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 55,
-  "selected_task": 9,
-  "selected_local_hour": 5,
-  "objective": "Require active tenant membership inside the atomic one-time QR invite redemption update.",
-  "start_head": "193bfdcfea3517883b068e8b89712b07168666f4",
+  "round": 56,
+  "selected_task": 10,
+  "selected_local_hour": 8,
+  "objective": "Recover stale multipart FINALIZING state after an ambiguous MinIO/S3 completion without duplicate uploads.",
+  "start_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "576e919c282758dcde5489ae90293f33fdb0877e",
+    "pr_76_head_at_gate": "c3a906d4411ba60026db7613a91766d10133556a",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -186,13 +186,17 @@
     "task_9_membership_candidate": "56b17d843ed76366acd8d54e63dbcd0310de1261",
     "task_9_membership_exact_head_runs": 0,
     "task_9_membership_exact_head_statuses": 0,
-    "task_9_membership_reviews": 0
+    "task_9_membership_reviews": 0,
+    "task_10_finalize_recovery_candidate": "e58015d72f43c7b018f30932b60ab3275be932b0",
+    "task_10_finalize_recovery_exact_head_runs": 0,
+    "task_10_finalize_recovery_exact_head_statuses": 0,
+    "task_10_finalize_recovery_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T0504+03",
-    "acquired_commit": "0b5c61686dd4a1ac1e061c9b8d0b715744de6cab",
-    "expected_head": "193bfdcfea3517883b068e8b89712b07168666f4",
+    "owner": "codex-hourly-orchestrator-20261021T0803+03",
+    "acquired_commit": "8d3a941e91c32bea98e63dab935d965483bc521a",
+    "expected_head": "b77d8c6de7edcc428c5042b4bd41cdd7d7f6fb95",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -241,12 +245,11 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "MinIO ورفع الفيديو واستئنافه",
-    "next_expected_local_hour": 7,
-    "oldest_pending_task": 10,
+    "next_task": 11,
+    "next_task_title": "القياس والمعايرة",
+    "next_expected_local_hour": 9,
+    "oldest_pending_task": 11,
     "pending_tasks": [
-      10,
       11,
       12,
       13,
@@ -266,13 +269,14 @@
       4,
       5,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "Task 9 now revalidates active tenant membership inside the atomic QR invite consumption UPDATE; PostgreSQL runtime, physical-device, exact-head CI and independent review remain at the acceptance tail. Execution resumes at task 10.",
+    "pending_reason": "Task 10 now preserves and reconciles ambiguous multipart FINALIZING state without duplicate part uploads; PostgreSQL/MinIO runtime, physical-device, exact-head CI and review remain at the acceptance tail. Execution resumes at task 11.",
     "current_candidate": {
-      "task": 9,
-      "sha": "56b17d843ed76366acd8d54e63dbcd0310de1261",
-      "status": "PASS_CODE_QR_ATOMIC_ACTIVE_MEMBERSHIP_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 10,
+      "sha": "e58015d72f43c7b018f30932b60ab3275be932b0",
+      "status": "PASS_CODE_MULTIPART_FINALIZE_RECOVERY_POSTGRESQL_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -460,12 +464,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 10,
-        "status": "BLOCKED_BASELINE_VIDEO_POSTGRESQL_MINIO_DEVICE_CI_AND_REVIEW",
-        "reason": "Inventory, implementation and verification paths were exhausted safely: mounted spatial multipart code and focused tests pass, but no authorized PostgreSQL/MinIO/device execution, exact-head Actions run or reviewer is available.",
-        "resume_condition": "Successful exact-head PostgreSQL and live MinIO interruption/resume/download receipts, physical mobile acceptance and independent PR review."
-      },
-      {
         "task": 11,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Source inventory, mounted-router integration and immutable-risk review were completed; local PostgreSQL, physical AR/LiDAR, exact-head Actions and independent review were unavailable.",
@@ -567,6 +565,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Atomic active-membership, tenant, expiry, revoke and single-use predicates are implemented and 10/10 purpose plus 1/1 focused contracts pass; this runner has no DATABASE_URL, psql or Docker, and exact-head Actions/reviews are empty.",
         "resume_condition": "Successful exact-head PostgreSQL invite integration, independent PR review, one authorized same-tenant physical QR redeem/replay/revocation acceptance and task-24 controlled release gates."
+      },
+      {
+        "task": 10,
+        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Stale FINALIZING reconciliation and completed-checkpoint handling are implemented; 11/11 source contracts and five syntax checks pass, but this runner has no PostgreSQL/MinIO runtime and exact-head Actions/reviews are empty.",
+        "resume_condition": "Successful exact-head PostgreSQL lost-response test, disposable MinIO interruption/recovery/download receipt, independent PR review, authorized physical mobile acceptance and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -821,9 +825,9 @@
     "trpc_blob": "a00c751e09c576253f76cdceee12f13c299652fb",
     "test_blob": "a2f52102845ae3483952b7b276a2181732139100"
   },
-  "status": "PASS_CODE_QR_ATOMIC_ACTIVE_MEMBERSHIP_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10; return task 9 after PostgreSQL, physical device, CI and review evidence exists.",
-  "current_head": "576e919c282758dcde5489ae90293f33fdb0877e",
+  "status": "PASS_CODE_MULTIPART_FINALIZE_RECOVERY_POSTGRESQL_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 after PostgreSQL/MinIO, physical device, CI and review evidence exists.",
+  "current_head": "c3a906d4411ba60026db7613a91766d10133556a",
   "round_history": [
     {
       "round": 2,
@@ -4087,6 +4091,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T02:35:00.000Z"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261021-T10-R3",
+      "round": 56,
+      "scheduled_task": 10,
+      "reason": "A lost response after provider multipart completion reset the durable state to UPLOADING even though the provider upload id might already be consumed.",
+      "hypothesis": "Preserving FINALIZING and reconciling a stale session against the exact final object can recover without duplicate part uploads while retaining one-winner behavior.",
+      "attempts": [
+        {
+          "layer": "mounted multipart inspection",
+          "action": "Trace complete, resume, expiry cleanup and browser checkpoint behavior.",
+          "result": "Found ambiguous provider success was reset to UPLOADING and could strand the checkpoint after ListParts became unavailable."
+        },
+        {
+          "layer": "bounded recovery repair",
+          "action": "Keep FINALIZING, reject fresh competing finalizers, then verify or safely complete after a 30-second recovery window.",
+          "result": "Exact type and size remain fail-closed; provider success can be reconciled without reuploading parts."
+        },
+        {
+          "layer": "exact-source verification",
+          "action": "Add client completed-resume behavior and PostgreSQL lost-response fixture, repair schema >=0074 assertion, run contracts/syntax and compare blob SHAs.",
+          "result": "11/11 source contracts and five syntax checks pass; all branch blobs match tested files."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureMultipartUpload.ts",
+          "client/src/lib/resumableMultipartUpload.ts",
+          "client/src/lib/resumableMultipartUpload.test.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Recover ambiguous multipart completion from stale FINALIZING state without duplicate uploads."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "e58015d72f43c7b018f30932b60ab3275be932b0",
+        "focused_tests": "11/11 multipart source contracts + 5 syntax checks + exact blob match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_FINALIZE_RECOVERY_20261021.json",
+        "evidence_commit": "c3a906d4411ba60026db7613a91766d10133556a",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0
+      },
+      "status": "PASS_CODE_MULTIPART_FINALIZE_RECOVERY_POSTGRESQL_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Disposable PostgreSQL/MinIO recovery receipt, physical mobile acceptance, exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 11; return task 10 after blocked runtime evidence is available.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-21T05:40:00.000Z"
     }
   ]
 }

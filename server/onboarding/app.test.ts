@@ -16,7 +16,12 @@ describe("isolated onboarding HTTP surface (no database substitute)", () => {
 
   it("identifies the scoped runtime without claiming production acceptance", async () => {
     const response = await fetch(`${origin}/api/version`);
-    expect(await response.json()).toMatchObject({ service: "hrb-phase1-onboarding", commit: "synthetic-source-identity", productionAccepted: false });
+    expect(await response.json()).toMatchObject({
+      service: "hrb-phase1-onboarding",
+      commit: "synthetic-source-identity",
+      sessionScope: "ONBOARDING_PREVIEW_COOKIE_ONLY",
+      productionAccepted: false,
+    });
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
   it.each(["/api/loyalty", "/api/partner", "/api/integrations", "/api/auth/stats", "/api/auth/verify-cr", "/api/subscription/cancel"])("excludes %s", async path => {

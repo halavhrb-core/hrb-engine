@@ -1165,3 +1165,14 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Verification performed: 29/29 connector structural checks and Node syntax checks for 3/3 MJS files. Nine config contracts plus seven cookie contracts are declared but were not executed; TypeScript, HTTP, build, browser and PostgreSQL were not executed.
 - Exact code head had zero workflow runs and zero commit statuses. PR #79 remained open, Draft and unmerged. No dependency, deployment, production, provider or customer-data change occurred.
 - Next: provide distinct synthetic platform/onboarding secrets in the isolated executor and run `test:onboarding-config`, `check:onboarding`, `test:onboarding` and `build:onboarding`; inspect API/version, the generated acceptance manifest and login/logout/OAuth cookies before acceptance.
+
+
+## W02 onboarding CI session-input gate — 2026-10-21
+
+- Attempt `W02-ONBOARDING-CI-SECRET-ISOLATION-2E7FF6C2` aligns the existing canonical acceptance job with the W03 signing boundary; no second workflow was created or run.
+- The onboarding job now exposes the same disposable PostgreSQL test database through both `DATABASE_URL` and `ONBOARDING_DATABASE_URL`, while using distinct `ci-only-synthetic-` values for platform `JWT_SECRET` and `ONBOARDING_SESSION_SECRET`.
+- The source verifier rejects a missing dedicated database URL, either missing signing input, a short key, key reuse, a non-synthetic static key, repository-secret references, command-order drift and external/deploy commands.
+- Exact-source execution on Node v24.19.0: 13/13 CI-contract tests passed; the canonical workflow validator passed; 17/17 connector structural checks and 2/2 MJS syntax checks passed.
+- Evidence: `docs/operations/evidence/HRB_W02_ONBOARDING_CI_SECRET_ISOLATION_20261021.json`; code head `cf2b159ce2fb8b3b5f0accd5c9962b4de90e6409`.
+- GitHub Actions and commit statuses on the exact code head remained zero. Frozen install, PostgreSQL, TypeScript, onboarding application tests and build were not executed; PR #79 remained open, Draft and unmerged.
+- Next: inspect an actual exact-head Actions job and its uploaded acceptance manifest. Do not accept the feature or create inventory movement until the full same-SHA gate passes.

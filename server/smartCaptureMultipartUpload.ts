@@ -15,6 +15,7 @@ import {
 export const SMART_CAPTURE_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 export const SMART_CAPTURE_MULTIPART_MAX_BYTES = 8 * 1024 * 1024;
 export const SMART_CAPTURE_MULTIPART_TTL_HOURS = 24;
+export const SMART_CAPTURE_MULTIPART_FINALIZE_RECOVERY_SECONDS = 30;
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACTIVE_STATUSES = ["CREATED", "UPLOADING"] as const;
@@ -97,6 +98,7 @@ type UploadRow = {
   total_parts: number;
   status: string;
   expires_at: Date | string;
+  updated_at: Date | string;
 };
 
 function uploadError(
@@ -174,7 +176,8 @@ export function createSmartCaptureMultipartUploadService(
         part_size_bytes,
         total_parts,
         status,
-        expires_at
+        expires_at,
+        updated_at
       FROM smart_capture_upload_sessions
       WHERE tenant_id = ${input.tenantId}
         AND created_by_user_id = ${input.userId}
@@ -238,6 +241,102 @@ export function createSmartCaptureMultipartUploadService(
       );
     }
     return found;
+  }
+
+  function finalizingRecoveryReady(row: UploadRow): boolean {
+    return (
+      Date.now() - new Date(row.updated_at).getTime() >=
+      SMART_CAPTURE_MULTIPART_FINALIZE_RECOVERY_SECONDS * 1000
+    );
+  }
+
+  function completedState(row: UploadRow) {
+    return {
+      uploadSessionId: row.upload_session_id,
+      storageKey: row.storage_key,
+      contentType: row.content_type,
+      declaredSizeBytes: Number(row.declared_size_bytes),
+      partSizeBytes: Number(row.part_size_bytes),
+      totalParts: Number(row.total_parts),
+      uploadedParts: [] as MultipartStoragePart[],
+      uploadedBytes: Number(row.declared_size_bytes),
+      expiresAt: new Date(row.expires_at).toISOString(),
+      storedSizeBytes: Number(row.declared_size_bytes),
+      status: "COMPLETED",
+    };
+  }
+
+  async function finishFinalizing(
+    db: Database,
+    row: UploadRow,
+    knownParts?: MultipartStoragePart[],
+  ) {
+    let verified: { contentType: string; size: number } | undefined;
+    try {
+      verified = await storage.verify({
+        key: row.storage_key,
+        expectedContentType: row.content_type,
+        expectedSize: Number(row.declared_size_bytes),
+      });
+    } catch (verificationError) {
+      const parts =
+        knownParts ??
+        validateCompletedParts(
+          row,
+          await storage.listParts({
+            key: row.storage_key,
+            providerUploadId: row.provider_upload_id,
+          }),
+        );
+      try {
+        await storage.complete({
+          key: row.storage_key,
+          providerUploadId: row.provider_upload_id,
+          parts: parts.map(part => ({
+            partNumber: part.partNumber,
+            eTag: part.eTag,
+          })),
+        });
+      } catch (completionError) {
+        // Some S3-compatible providers may commit the object and still lose the
+        // response. Verify once before preserving FINALIZING for a later retry.
+        try {
+          verified = await storage.verify({
+            key: row.storage_key,
+            expectedContentType: row.content_type,
+            expectedSize: Number(row.declared_size_bytes),
+          });
+        } catch {
+          throw completionError;
+        }
+      }
+      if (!verified) {
+        verified = await storage.verify({
+          key: row.storage_key,
+          expectedContentType: row.content_type,
+          expectedSize: Number(row.declared_size_bytes),
+        });
+      }
+    }
+    if (!verified) {
+      uploadError("PRECONDITION_FAILED", "SMART_CAPTURE_UPLOAD_OBJECT_NOT_VERIFIED");
+    }
+    const completed = await db.execute(sql`
+      UPDATE smart_capture_upload_sessions
+      SET status = 'COMPLETED', completed_at = now(), updated_at = now()
+      WHERE upload_session_id = ${row.upload_session_id}::uuid
+        AND status = 'FINALIZING'
+      RETURNING upload_session_id
+    `);
+    if (!completed.rows[0]) {
+      uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_CONFLICT");
+    }
+    return {
+      uploadSessionId: row.upload_session_id,
+      storageKey: row.storage_key,
+      storedSizeBytes: verified.size,
+      status: "COMPLETED",
+    };
   }
 
   async function begin(input: {
@@ -412,6 +511,20 @@ export function createSmartCaptureMultipartUploadService(
     userId: number;
     uploadSessionId: string;
   }) {
+    const found = await findOwnedUpload(input);
+    if (found.row.status === "COMPLETED") {
+      return completedState(found.row);
+    }
+    if (found.row.status === "FINALIZING") {
+      if (new Date(found.row.expires_at).getTime() <= Date.now()) {
+        return expireRow(found.db, found.row);
+      }
+      if (!finalizingRecoveryReady(found.row)) {
+        uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_IN_PROGRESS");
+      }
+      await finishFinalizing(found.db, found.row);
+      return completedState(found.row);
+    }
     const { db, row } = await requireActiveOwnedUpload(input);
     const parts = validateObservedParts(row, await storage.listParts({
       key: row.storage_key,
@@ -505,6 +618,24 @@ export function createSmartCaptureMultipartUploadService(
     userId: number;
     uploadSessionId: string;
   }) {
+    const found = await findOwnedUpload(input);
+    if (found.row.status === "COMPLETED") {
+      return {
+        uploadSessionId: found.row.upload_session_id,
+        storageKey: found.row.storage_key,
+        storedSizeBytes: Number(found.row.declared_size_bytes),
+        status: "COMPLETED",
+      };
+    }
+    if (found.row.status === "FINALIZING") {
+      if (new Date(found.row.expires_at).getTime() <= Date.now()) {
+        return expireRow(found.db, found.row);
+      }
+      if (!finalizingRecoveryReady(found.row)) {
+        uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_IN_PROGRESS");
+      }
+      return finishFinalizing(found.db, found.row);
+    }
     const { db, row } = await requireActiveOwnedUpload(input);
     const parts = validateCompletedParts(
       row,
@@ -527,42 +658,7 @@ export function createSmartCaptureMultipartUploadService(
       uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_CONFLICT");
     }
 
-    try {
-      await storage.complete({
-        key: row.storage_key,
-        providerUploadId: row.provider_upload_id,
-        parts: parts.map(part => ({
-          partNumber: part.partNumber,
-          eTag: part.eTag,
-        })),
-      });
-      const verified = await storage.verify({
-        key: row.storage_key,
-        expectedContentType: row.content_type,
-        expectedSize: Number(row.declared_size_bytes),
-      });
-      await db.execute(sql`
-        UPDATE smart_capture_upload_sessions
-        SET status = 'COMPLETED', completed_at = now(), updated_at = now()
-        WHERE upload_session_id = ${row.upload_session_id}::uuid
-          AND status = 'FINALIZING'
-      `);
-      return {
-        uploadSessionId: row.upload_session_id,
-        storageKey: row.storage_key,
-        storedSizeBytes: verified.size,
-        status: "COMPLETED",
-      };
-    } catch (error) {
-      await db.execute(sql`
-        UPDATE smart_capture_upload_sessions
-        SET status = 'UPLOADING', updated_at = now()
-        WHERE upload_session_id = ${row.upload_session_id}::uuid
-          AND status = 'FINALIZING'
-          AND expires_at > now()
-      `);
-      throw error;
-    }
+    return finishFinalizing(db, row, parts);
   }
 
   async function abort(input: {
@@ -673,3 +769,4 @@ export function createSmartCaptureMultipartUploadService(
 
   return { begin, resume, presignPart, complete, abort, cleanupExpired };
 }
+

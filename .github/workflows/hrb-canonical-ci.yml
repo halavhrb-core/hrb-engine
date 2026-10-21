@@ -47,6 +47,7 @@ jobs:
           node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
           node --test scripts/verify-smart-capture-measurement-race.test.mjs
           node --test scripts/verify-site-map-receipt.test.mjs
+          node --test scripts/verify-site-map-device-placement.test.mjs
           node --test scripts/verify-device-inventory-receipt.test.mjs
           node --test scripts/verify-site-recording-archive-receipt.test.mjs
           node --test scripts/verify-sensor-inbox-receipt.test.mjs

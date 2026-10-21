@@ -4,7 +4,9 @@ import { COOKIE_NAME, OAUTH_STATE_COOKIE } from "../shared/const.ts";
 import {
   isolateOnboardingCookieHeader,
   onboardingResponseCookieName,
+  onboardingResponseCookieOptions,
   ONBOARDING_SESSION_COOKIE_NAME,
+  ONBOARDING_SESSION_MAX_AGE_MS,
 } from "../server/onboarding/sessionBoundary.ts";
 
 test("uses a session cookie name distinct from the platform", () => {
@@ -44,4 +46,22 @@ test("renames only session writes and clears, not OAuth or preference cookies", 
   assert.equal(onboardingResponseCookieName(COOKIE_NAME, COOKIE_NAME), ONBOARDING_SESSION_COOKIE_NAME);
   assert.equal(onboardingResponseCookieName(OAUTH_STATE_COOKIE, COOKIE_NAME), OAUTH_STATE_COOKIE);
   assert.equal(onboardingResponseCookieName("preference", COOKIE_NAME), "preference");
+});
+
+test("caps the isolated browser session lifetime at eight hours", () => {
+  const options = onboardingResponseCookieOptions(
+    COOKIE_NAME,
+    COOKIE_NAME,
+    { httpOnly: true, maxAge: 365 * 24 * 60 * 60 * 1000 },
+  );
+  assert.equal(options?.maxAge, ONBOARDING_SESSION_MAX_AGE_MS);
+  assert.equal(options?.httpOnly, true);
+});
+
+test("does not alter non-session cookie options", () => {
+  const options = { secure: true, sameSite: "lax" };
+  assert.deepEqual(
+    onboardingResponseCookieOptions(OAUTH_STATE_COOKIE, COOKIE_NAME, options),
+    options,
+  );
 });

@@ -1,0 +1,90 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W02",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-GITHUB-ACTIONS-STARTUP-FAILURE-39697627364",
+  "attempt_id": "W02-GITHUB-ACTIONS-STARTUP-FAILURE-D67C3C1A",
+  "checked_at": "2026-10-22T01:02:45Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "head_sha": "d67c3c1ab0b7615526933446c0e69f4c8ed0c26f",
+    "code_head_sha": "ea0201f3669100f1eae5171ee779a89f21cc2526",
+    "workflow_path": ".github/workflows/hrb-canonical-ci.yml",
+    "workflow_blob_sha": "355c8b50b365b64b11dda705812b92ce7fa8875f"
+  },
+  "command": "Inspect the first exact-final-head GitHub Actions run and determine whether the PostgreSQL/onboarding acceptance jobs executed.",
+  "inputs": {
+    "github_run_collection": "GET /repos/halavhrb-core/hrb-engine/actions/runs?head_sha=d67c3c1ab0b7615526933446c0e69f4c8ed0c26f",
+    "jobs_collection": "GET /repos/halavhrb-core/hrb-engine/actions/runs/39697627364/jobs",
+    "check_runs_collection": "GET /repos/halavhrb-core/hrb-engine/commits/d67c3c1ab0b7615526933446c0e69f4c8ed0c26f/check-runs",
+    "check_suites_collection": "GET /repos/halavhrb-core/hrb-engine/commits/d67c3c1ab0b7615526933446c0e69f4c8ed0c26f/check-suites"
+  },
+  "acceptance_criterion": "An exact-head Actions run creates jobs and executes the frozen install, disposable PostgreSQL, configuration/session contracts, TypeScript, application tests, scoped build and receipt verification.",
+  "result": {
+    "github_run": {
+      "id": 39697627364,
+      "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/39697627364",
+      "event": "push",
+      "path": "BuildFailed",
+      "status": "completed",
+      "conclusion": "startup_failure",
+      "created_at": "2026-10-22T00:06:16Z",
+      "updated_at": "2026-10-22T00:06:16Z",
+      "head_sha": "d67c3c1ab0b7615526933446c0e69f4c8ed0c26f",
+      "jobs": 0
+    },
+    "github_actions_check_suite": {
+      "id": 107586343814,
+      "status": "completed",
+      "conclusion": "startup_failure",
+      "check_runs": 0,
+      "rerequestable": false,
+      "runs_rerequestable": false
+    },
+    "cursor_check_suite": {
+      "id": 107586339816,
+      "status": "queued",
+      "conclusion": null,
+      "check_runs": 0,
+      "receipt_interpretation": "No Cursor task or execution receipt; queued suite is not delivery or execution."
+    },
+    "source_validation": {
+      "generic_yaml_parse": "PASS",
+      "github_runtime_parser": "NOT_PROVEN",
+      "prior_exact_source_contracts": "74/74 PASS at code head ea0201f3669100f1eae5171ee779a89f21cc2526",
+      "prior_canonical_workflow_validator": "1/1 PASS",
+      "interpretation": "Source parsers passed, but this run started no job and therefore did not execute any repository command."
+    },
+    "executed": {
+      "workflow_jobs": false,
+      "frozen_install": false,
+      "postgresql": false,
+      "typescript": false,
+      "application_tests": false,
+      "build": false,
+      "receipt_verification": false,
+      "browser_or_camera": false
+    },
+    "changes": {
+      "production": false,
+      "customer_data": false,
+      "dependencies": false,
+      "deployment": false,
+      "merge": false,
+      "inventory_movement": false
+    }
+  },
+  "status": "BLOCKED_GITHUB_ACTIONS_STARTUP_FAILURE_ZERO_JOBS_NOT_RERUNNABLE",
+  "blocker": {
+    "observed": "GitHub Actions created an exact-head push run, then ended with startup_failure before any job or check run existed.",
+    "exact_cause": "Unavailable through the connected repository-read endpoints; repository Actions permissions/settings endpoints require administration access and were rejected by the connector.",
+    "inference": "Because the workflow source parses locally, prior source validators pass, the run has zero jobs, and the same startup_failure pattern predates this documentation-only commit, the unresolved cause is likely repository/organization Actions policy, billing/usage, service availability, or another pre-job GitHub startup control rather than an application/PostgreSQL test failure.",
+    "owner_action_required": "An owner with repository/organization Actions administration should inspect Actions settings, policy, billing/usage and the run UI for 39697627364, restore job creation, then rerun the unchanged exact head or the next verified head."
+  },
+  "next_action": "After Actions can create jobs, run the canonical workflow and require the integrity-verified resumable receipt plus four same-SHA build receipts before owner item acceptance or inventory movement.",
+  "customer_value": "Prevents a trigger-level startup record from being reported as executed CI, PostgreSQL acceptance, build, or onboarding acceptance, while preserving the exact run needed for owner diagnosis.",
+  "connectors": {
+    "github": "READ_OK_WRITE_PENDING",
+    "n8n": "TRANSIENT_INTERNAL_ERROR_ON_PREFERENCES_AND_TABLE_READ; no table write attempted"
+  }
+}

@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261021-T15-R3",
-  "idempotency_key": "hrb-24-task-20261021-t15-r3-audit-retry-privacy",
-  "generated_at": "2026-10-21T19:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261022-T16-R3",
+  "idempotency_key": "hrb-24-task-20261022-t16-r3-offline-spool-retention-atomicity",
+  "generated_at": "2026-10-22T21:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 61,
-  "selected_task": 15,
-  "selected_local_hour": 19,
-  "objective": "Prevent raw audit event disclosure and acknowledgement loss when NATS audit forwarding fails.",
-  "start_head": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
+  "round": 62,
+  "selected_task": 16,
+  "selected_local_hour": 20,
+  "objective": "Bound delivered-receipt storage, preserve queued work, secure SQLite WAL sidecars and make retry release atomic.",
+  "start_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
+    "pr_76_head_at_gate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -206,13 +206,15 @@
     "task_15_audit_retry_candidate": "0a00eed87ed550a441c54da3ad6713a425af1e73",
     "task_15_audit_retry_exact_head_runs": 0,
     "task_15_audit_retry_exact_head_statuses": 0,
-    "task_15_audit_retry_reviews": 0
+    "task_15_audit_retry_reviews": 0,
+    "task_16_retention_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+    "task_16_retention_exact_head_runs": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261021T1900+03",
-    "acquired_commit": "5612e69b5dfc6d59b7d3078add9b415cc63a80d8",
-    "expected_head": "4219805d4e27a8489140a76beaaeb7d9755be7e6",
+    "owner": "codex-hourly-orchestrator-20261022T2055+03",
+    "acquired_commit": "91f4bffbe8d9a3302d8fa3d06fd50c5a1a64ee82",
+    "expected_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -261,12 +263,11 @@
       23,
       24
     ],
-    "next_task": 16,
-    "next_task_title": "العمل دون اتصال وإعادة الاتصال",
-    "next_expected_local_hour": 16,
-    "oldest_pending_task": 16,
+    "next_task": 17,
+    "next_task_title": "WhatsApp Business",
+    "next_expected_local_hour": 0,
+    "oldest_pending_task": 17,
     "pending_tasks": [
-      16,
       17,
       18,
       19,
@@ -286,13 +287,14 @@
       12,
       13,
       14,
-      15
+      15,
+      16
     ],
-    "pending_reason": "Task 15 now prevents raw audit DLQ disclosure and NAKs failed forwarding; PostgreSQL/NATS/container, retention, physical-device, exact-head CI, review and deployment remain at the acceptance tail. Execution resumes at task 16.",
+    "pending_reason": "Task 16 now bounds delivered receipt storage, protects SQLite sidecars and atomically releases retries; PostgreSQL/NATS runtime, retention approval, physical power/volume, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 17.",
     "current_candidate": {
-      "task": 15,
-      "sha": "0a00eed87ed550a441c54da3ad6713a425af1e73",
-      "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 16,
+      "sha": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+      "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -474,17 +476,17 @@
         "scheduled_task": 16,
         "executed_task": 15,
         "reason": "Resumed durable next_task=15 instead of replaying already-processed outage/reconnect package 16."
+      },
+      {
+        "round": 62,
+        "scheduled_task": 13,
+        "executed_task": 16,
+        "reason": "Resumed durable next_task=16 instead of replaying already-processed device-inventory task 13."
       }
     ],
     "known_p0": 1,
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
-      {
-        "task": 16,
-        "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Existing-path inspection, disposable integration implementation and immutable risk review were completed; no executable PostgreSQL/NATS runtime, physical adapter/power test, exact-head Actions run or independent review was available.",
-        "resume_condition": "Successful exact-head disposable replay artifact, independent PR review, one authorized physical disconnect/reconnect and approved power-loss/encrypted-volume acceptance."
-      },
       {
         "task": 17,
         "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
@@ -587,6 +589,12 @@
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: shared observer inspection, digest-only retry repair, and 24-test/compile/exact-blob verification. No PostgreSQL/NATS/container runtime, approved retention, physical event, exact-head Actions/status or independent review is available.",
         "resume_condition": "Successful exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention exercise, one authorized timestamped physical event, independent PR review and task-24 controlled release gates."
+      },
+      {
+        "task": 16,
+        "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Bounded purge, private SQLite sidecars and atomic retry repair passed 37 dependency-free tests; the disposable integration gate could not start because its dependency/endpoints/tools were absent.",
+        "resume_condition": "Successful exact-head disposable PostgreSQL/NATS replay artifact, approved receipt retention, independent PR review, one authorized physical disconnect/reconnect and power-loss test on an approved encrypted volume."
       }
     ],
     "counts": {
@@ -730,10 +738,10 @@
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "PASS_CODE_NATS_ID_COLLISION_FIXED_DISPOSABLE_REPLAY_GATE_RUNTIME_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "664902132dfd2cf13736747c66a86e7036400009",
-      "evidence": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json",
-      "finding": "Normalized output now has a distinct stream message ID and a disposable SQLite→NATS→PostgreSQL replay contract; runtime, device, power, review and release evidence remain blocked."
+      "state": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+      "evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json",
+      "finding": "Offline storage now has bounded DELIVERED-only purge, private DB/WAL/SHM files and atomic retry release; PostgreSQL/NATS runtime, approved retention, physical power/volume, CI, review and deployment remain blocked."
     },
     {
       "task_number": 17,
@@ -810,24 +818,28 @@
   ],
   "interventions": [
     {
-      "layer": "shared event-fabric inspection",
-      "action": "Inspect coordinator audit observer and existing sensor validation/inbox contracts.",
-      "result": "Found raw audit payload copied to DLQ and source ACKed after forwarding failure."
+      "layer": "exact mounted-spool inspection",
+      "action": "Inspect the branch implementation and nine focused tests.",
+      "result": "Found unbounded delivery receipts, implicit sidecar permissions and a non-transactional retry release."
     },
     {
-      "layer": "privacy and retry repair",
-      "action": "Extract a pure helper that emits digest-only receipts, uses deterministic failure IDs, ACKs only success and NAKs failures.",
-      "result": "Six focused success/failure behaviors and compilation passed."
+      "layer": "bounded durability repair",
+      "action": "Add DELIVERED-only bounded purge, private DB/WAL/SHM file modes and one atomic retry transaction.",
+      "result": "37/37 dependency-free spool/sensor/inbox/audit tests and compilation passed; queued work survived purge."
     },
     {
-      "layer": "full dependency-free regression and exact content",
-      "action": "Run sensor, inbox and audit suites; compare local Git blob identities with exact GitHub candidate; inspect Actions/statuses/reviews.",
-      "result": "24/24 passed and three blobs matched; PostgreSQL/NATS/container tools are absent and exact candidate has zero runs, statuses and reviews."
+      "layer": "external replay gate",
+      "action": "Run the existing disposable PostgreSQL/NATS replay test and inspect endpoints and binaries.",
+      "result": "Blocked before execution by missing nats dependency and absent DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman; no external data was touched."
     }
   ],
   "test_results": {
     "dependency_free_contracts": {
-      "passed": 24,
+      "passed": 37,
+      "failed": 0
+    },
+    "offline_spool": {
+      "passed": 13,
       "failed": 0
     },
     "sensor_event_contract": {
@@ -842,17 +854,18 @@
       "passed": 6,
       "failed": 0
     },
-    "python_compile": "PASS (7 files)",
-    "exact_branch_content": "PASS (3 blobs)",
-    "postgresql_nats_container_runtime": "NOT_RUN_ENV_AND_TOOLS_UNAVAILABLE",
+    "python_compile": "PASS (2 changed files)",
+    "whitespace": "PASS",
+    "exact_branch_content": "PASS (2 blobs)",
+    "postgresql_nats_container_runtime": "BLOCKED_MISSING_DEPENDENCY_ENDPOINTS_AND_TOOLS",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_AUDIT_DIGEST_ONLY_RETRY_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence.",
-  "current_head": "928fc9a8f91898a28d891cf4baa4087debd27f90",
+  "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence.",
+  "current_head": "40698902b3201b998af6b063ac9542203d97a83f",
   "round_history": [
     {
       "round": 2,
@@ -1649,6 +1662,23 @@
       ],
       "dependency": "Exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention, one authorized physical event, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 16; return task 15 at the acceptance tail after PostgreSQL/NATS/container, retention, physical-device, CI and review evidence."
+    },
+    {
+      "round": 62,
+      "task": 16,
+      "scheduled_task": 13,
+      "started_from": "6713626cbd9a227b8a9a10a879a81511a7402a28",
+      "code_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+      "evidence_commit": "40698902b3201b998af6b063ac9542203d97a83f",
+      "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json",
+      "attempts": [
+        "Inspect the exact mounted spool and tests. Found permanent DELIVERED rows, protection only for the main DB path, and a retry SELECT/UPDATE outside an explicit transaction.",
+        "Implement bounded DELIVERED-only purge, descriptor-based 0600 protection for DB/WAL/SHM, and an atomic retry lease transition. 37/37 dependency-free tests, compilation and whitespace checks passed.",
+        "Invoke the existing PostgreSQL/NATS disposable replay gate and inspect runtime prerequisites. It stopped at the missing Python nats dependency; DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman were unavailable."
+      ],
+      "dependency": "Exact-head PostgreSQL/NATS replay receipt, approved retention, one authorized physical disconnect/reconnect and power-loss test on an encrypted volume, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence."
     }
   ],
   "content_workstream": {
@@ -1873,6 +1903,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "24/24 event/inbox/audit contracts, compilation and three exact GitHub blobs pass; PostgreSQL/NATS/container, retention, physical event, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json"
+    },
+    {
+      "test": "Task 16 offline spool retention and atomicity",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "37/37 spool/sensor/inbox/audit contracts, compilation, whitespace and two exact GitHub blobs pass; PostgreSQL/NATS runtime, retention, physical power/volume, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json"
     }
   ],
   "executionRounds": [
@@ -3014,6 +3050,57 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T19:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T16-R3",
+      "round": 62,
+      "scheduled_task": 13,
+      "reason": "The mounted spool retained every delivered row, did not explicitly secure live WAL sidecars and released retries across a non-transactional read/update pair.",
+      "hypothesis": "An explicit bounded DELIVERED-only purge, descriptor-based sidecar protection and one immediate retry transaction close the code-level durability gaps without touching live traffic.",
+      "attempts": [
+        {
+          "layer": "exact mounted-spool inspection",
+          "action": "Inspect the branch implementation and nine focused tests.",
+          "result": "Found unbounded delivery receipts, implicit sidecar permissions and a non-transactional retry release."
+        },
+        {
+          "layer": "bounded durability repair",
+          "action": "Add DELIVERED-only bounded purge, private DB/WAL/SHM file modes and one atomic retry transaction.",
+          "result": "37/37 dependency-free spool/sensor/inbox/audit tests and compilation passed; queued work survived purge."
+        },
+        {
+          "layer": "external replay gate",
+          "action": "Run the existing disposable PostgreSQL/NATS replay test and inspect endpoints and binaries.",
+          "result": "Blocked before execution by missing nats dependency and absent DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman; no external data was touched."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py"
+        ],
+        "summary": "Bound delivery-receipt retention, secure SQLite artifacts and atomically return failed publishes to the pending queue."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+        "focused_tests": "37/37 Python spool/event/inbox/audit tests + Python compilation + whitespace check + 2 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json",
+        "evidence_commit": "40698902b3201b998af6b063ac9542203d97a83f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Blocked: Python nats dependency, DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL/NATS replay receipt, approved retention, one authorized physical disconnect/reconnect and power-loss test on an encrypted volume, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T21:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -4829,6 +4916,57 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-21T19:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T16-R3",
+      "round": 62,
+      "scheduled_task": 13,
+      "reason": "The mounted spool retained every delivered row, did not explicitly secure live WAL sidecars and released retries across a non-transactional read/update pair.",
+      "hypothesis": "An explicit bounded DELIVERED-only purge, descriptor-based sidecar protection and one immediate retry transaction close the code-level durability gaps without touching live traffic.",
+      "attempts": [
+        {
+          "layer": "exact mounted-spool inspection",
+          "action": "Inspect the branch implementation and nine focused tests.",
+          "result": "Found unbounded delivery receipts, implicit sidecar permissions and a non-transactional retry release."
+        },
+        {
+          "layer": "bounded durability repair",
+          "action": "Add DELIVERED-only bounded purge, private DB/WAL/SHM file modes and one atomic retry transaction.",
+          "result": "37/37 dependency-free spool/sensor/inbox/audit tests and compilation passed; queued work survived purge."
+        },
+        {
+          "layer": "external replay gate",
+          "action": "Run the existing disposable PostgreSQL/NATS replay test and inspect endpoints and binaries.",
+          "result": "Blocked before execution by missing nats dependency and absent DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman; no external data was touched."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py"
+        ],
+        "summary": "Bound delivery-receipt retention, secure SQLite artifacts and atomically return failed publishes to the pending queue."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+        "focused_tests": "37/37 Python spool/event/inbox/audit tests + Python compilation + whitespace check + 2 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json",
+        "evidence_commit": "40698902b3201b998af6b063ac9542203d97a83f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Blocked: Python nats dependency, DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL/NATS replay receipt, approved retention, one authorized physical disconnect/reconnect and power-loss test on an encrypted volume, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T21:18:00+03:00"
     }
   ]
 }

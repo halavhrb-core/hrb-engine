@@ -4,12 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261022T2055+03",
   "round": 62,
   "acquired_at": "2026-10-22T20:57:00+03:00",
-  "heartbeat_at": "2026-10-22T20:57:00+03:00",
-  "lease_expires_at": "2026-10-22T21:42:00+03:00",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-22T21:20:00+03:00",
+  "lease_expires_at": "2026-10-22T21:20:00+03:00",
+  "status": "RELEASED",
   "purpose": "Task 16 offline recovery storage: bounded delivered purge, private SQLite sidecars and atomic retry transition.",
-  "last_action": "Found unbounded delivered rows, implicit sidecar permissions and non-transactional retry transition.",
-  "next_task": 16,
-  "expected_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
-  "last_recorded_head": "6713626cbd9a227b8a9a10a879a81511a7402a28"
+  "last_action": "Published bounded delivered-only purge, private SQLite DB/WAL/SHM modes and atomic retry transition; 37/37 local contracts passed. Runtime, physical, retention, CI and review acceptance remain deferred.",
+  "next_task": 17,
+  "expected_head": "e33d1b0ce4c34316bfe2c141682dedab84b5a7e5",
+  "last_recorded_head": "e33d1b0ce4c34316bfe2c141682dedab84b5a7e5",
+  "released_at": "2026-10-22T21:20:00+03:00",
+  "code_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+  "evidence_commit": "40698902b3201b998af6b063ac9542203d97a83f",
+  "state_commit": "e33d1b0ce4c34316bfe2c141682dedab84b5a7e5"
 }

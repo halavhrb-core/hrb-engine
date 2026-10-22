@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "evidence_id": "HRB-T16-OFFLINE-SPOOL-RETENTION-ATOMICITY-20261022",
+  "generated_at": "2026-10-22T21:18:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "task": 16,
+  "round": 62,
+  "objective": "Bound delivered-receipt storage, preserve queued work, secure SQLite WAL sidecars, and make retry release atomic.",
+  "start_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
+  "lock_acquisition_commit": "91f4bffbe8d9a3302d8fa3d06fd50c5a1a64ee82",
+  "candidate_sha": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+  "changes": [
+    "Added an explicit bounded purge that deletes only DELIVERED receipts older than a positive retention window; PENDING and IN_FLIGHT work cannot match the delete.",
+    "Secured the main SQLite database and live -wal/-shm sidecars to mode 0600 using file descriptors opened without following symlinks.",
+    "Wrapped retry lease validation, backoff calculation and transition to PENDING in one BEGIN IMMEDIATE transaction with row-count verification.",
+    "Rejected invalid retry and purge policy values before mutating spool state."
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The mounted spool may already bound delivered rows and protect every SQLite artifact.",
+      "action": "Inspected the exact branch implementation and its nine focused tests.",
+      "result": "Found permanent DELIVERED rows, protection only for the main database path, and a SELECT/UPDATE retry transition outside an explicit transaction."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "A bounded explicit purge, descriptor-based sidecar hardening and atomic retry transition can close the code-level durability gaps without live traffic.",
+      "action": "Implemented the three controls and four focused test cases, then ran spool, sensor, inbox and audit suites plus Python compilation.",
+      "result": "PASS: 37/37 tests, compilation PASS, whitespace check PASS; pending work survived purge and invalid policies left leases intact."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The existing disposable PostgreSQL/NATS replay gate can produce the required external receipt in this runtime.",
+      "action": "Materialized and invoked test_offline_replay_postgres_nats.py, then checked DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman availability.",
+      "result": "BLOCKED before execution: Python nats dependency and all named runtime endpoints/tools were unavailable; no external system or customer data was touched."
+    }
+  ],
+  "verification": {
+    "command": "python3 -m unittest -q test_offline_spool.py test_sensor_events.py test_sensor_inbox.py test_audit_receipts.py && python3 -m py_compile offline_spool.py test_offline_spool.py",
+    "passed": 37,
+    "failed": 0,
+    "python_compile": "PASS",
+    "whitespace": "PASS",
+    "local_sha256": {
+      "hrb/bridges/nats/offline_spool.py": "999c765e4765f05c1ffde20ce951a88bbda5f984392ef2769aafbca19a1e9940",
+      "hrb/bridges/nats/test_offline_spool.py": "740bfa7a17c819e5c370f618c493c086a66c525b160209ceb0c939d77e54cb8a"
+    },
+    "exact_git_blobs": {
+      "hrb/bridges/nats/offline_spool.py": "a59e69d95156e3296a94d8192ccae9f05a2a566b",
+      "hrb/bridges/nats/test_offline_spool.py": "39f9bb238dfa0fef3c4b7c53763a240248126f71"
+    },
+    "remote_blob_match": true,
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0
+  },
+  "safety": {
+    "production_write": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "blockers": [
+    "Executable PostgreSQL/NATS runtime receipt and container redelivery proof.",
+    "Authorized physical adapter disconnect/reconnect and power-loss test on an approved encrypted volume.",
+    "Approved delivered-receipt retention policy.",
+    "Exact-candidate CI and independent review.",
+    "Task-24 backup/restore/migration/rollback controlled release gates."
+  ],
+  "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence."
+}

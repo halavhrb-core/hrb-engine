@@ -13,7 +13,11 @@ import { resolveTenantId } from "../_core/tenant";
 import { getIntegrationCatalogEntry, INTEGRATION_CATALOG } from "../../shared/integration-catalog";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
-import { SOCIAL_ADAPTER_IDS } from "../../shared/social-adapters";
+import {
+  SOCIAL_ADAPTER_IDS,
+  decideSocialConnectionStart,
+  getSocialAdapter,
+} from "../../shared/social-adapters";
 import {
   connectorGatewaySyntheticInputSchema,
   evaluateSyntheticConnectorGateway,
@@ -123,10 +127,13 @@ export const integrationsRouter = router({
     const tenantId = resolveTenantId(ctx.user);
     const db = await getDb();
     if (!db) throw new TRPCError({code:"SERVICE_UNAVAILABLE",message:"تعذر حفظ طلب الربط"});
-    await db.transaction(async tx => {
+    const outcome = await db.transaction(async tx => {
       await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
       const found = await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
       const existing = found.rows[0] as {id:number;status:string}|undefined;
+      const socialStart = getSocialAdapter(entry.id)
+        ? decideSocialConnectionStart(existing?.status)
+        : { started: true, state: "AWAITING_AUTHORIZATION", alreadyEstablished: false };
       // Reopening an already verified connection must not downgrade it. A local
       // disconnect (or legacy NOT_CONFIGURED row), however, must be re-armed
       // durably; returning AWAITING_AUTHORIZATION while leaving DISABLED in the
@@ -134,7 +141,7 @@ export const integrationsRouter = router({
       if (!existing) await tx.execute(sql`INSERT INTO integration_registry
         (tenant_id,name,integration_type,status,config,last_checked_at,last_check_result,is_enabled)
         VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION','{}'::jsonb,NOW(),'AWAITING_AUTH',false)`);
-      else await tx.execute(sql`UPDATE integration_registry
+      else if (socialStart.started) await tx.execute(sql`UPDATE integration_registry
         SET config=(COALESCE(config,'{}'::jsonb)
               - 'encryptedCredential' - 'credentialProvider' - 'providerIdentity'),
             status='AWAITING_AUTHORIZATION', is_enabled=false,
@@ -142,15 +149,24 @@ export const integrationsRouter = router({
         WHERE tenant_id=${tenantId} AND id=${existing.id}
           AND status IN ('DISABLED','NOT_CONFIGURED','disabled','not_configured')`);
       await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value)
-        VALUES(${tenantId},${ctx.user.openId},'INTEGRATION_CONNECTION_REQUESTED','integration',${entry.id},${JSON.stringify({mode:entry.connectionMode})}::jsonb)`);
+        VALUES(${tenantId},${ctx.user.openId},
+          ${socialStart.started ? "INTEGRATION_CONNECTION_REQUESTED" : "INTEGRATION_CONNECTION_HANDOFF_SUPPRESSED"},
+          'integration',${entry.id},
+          ${JSON.stringify({
+            mode: entry.connectionMode,
+            durableState: socialStart.state,
+            alreadyEstablished: socialStart.alreadyEstablished,
+          })}::jsonb)`);
+      return socialStart;
     });
     return {
-      started: true as const,
+      started: outcome.started,
       integrationId: entry.id,
       connectionMode: entry.connectionMode,
-      startUrl: entry.startUrl,
+      startUrl: outcome.started ? entry.startUrl : null,
       prerequisiteAr: entry.prerequisiteAr,
-      state: "AWAITING_AUTHORIZATION" as const,
+      state: outcome.state,
+      alreadyEstablished: outcome.alreadyEstablished,
     };
   }),
 
@@ -358,3 +374,4 @@ export const integrationsRouter = router({
     return { ...(integrations[0] ?? {}), ...(keys[0] ?? {}) };
   }),
 });
+

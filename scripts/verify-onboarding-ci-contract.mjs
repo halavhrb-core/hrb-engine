@@ -42,12 +42,14 @@ for (const [value, message] of [
   ["./scripts/provision-test-database.sh", "ONBOARDING_DATABASE_PROVISION_MISSING"],
   ["pnpm accept:onboarding", "ONBOARDING_ACCEPTANCE_RUNNER_MISSING"],
   ["node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json \"$GITHUB_SHA\"", "ONBOARDING_ACCEPTANCE_RECEIPT_VERIFIER_MISSING"],
-  ["artifacts/onboarding-acceptance-result.json", "ONBOARDING_ACCEPTANCE_RECEIPT_MISSING"],
   ["dist-onboarding/client-inputs.json", "ONBOARDING_CLIENT_INPUT_RECEIPT_MISSING"],
   ["dist-onboarding/client-packages.json", "ONBOARDING_CLIENT_PACKAGE_RECEIPT_MISSING"],
   ["dist-onboarding/server-inputs.json", "ONBOARDING_SERVER_INPUT_RECEIPT_MISSING"],
 ]) {
   if (!job.includes(value)) throw new Error(message);
+}
+if (job.split("artifacts/onboarding-acceptance-result.json").length - 1 < 2) {
+  throw new Error("ONBOARDING_ACCEPTANCE_RECEIPT_MISSING");
 }
 
 function envValue(name) {

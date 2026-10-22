@@ -57,8 +57,6 @@ class OfflineEventSpool:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.execute("PRAGMA busy_timeout=10000")
-        if self.path != ":memory:":
-            os.chmod(self.path, 0o600)
         self.db.executescript(
             """
             CREATE TABLE IF NOT EXISTS sensor_event_spool (
@@ -79,6 +77,22 @@ class OfflineEventSpool:
             ON sensor_event_spool(state, available_at, enqueued_at);
             """
         )
+        self._secure_files()
+
+    def _secure_files(self) -> None:
+        """Restrict the database and live WAL sidecars to the service account."""
+        if self.path == ":memory:":
+            return
+        flags = os.O_RDONLY | getattr(os, "O_CLOEXEC", 0) | getattr(os, "O_NOFOLLOW", 0)
+        for suffix in ("", "-wal", "-shm"):
+            try:
+                descriptor = os.open(self.path + suffix, flags)
+            except FileNotFoundError:
+                continue
+            try:
+                os.fchmod(descriptor, 0o600)
+            finally:
+                os.close(descriptor)
 
     def close(self) -> None:
         self.db.close()
@@ -103,6 +117,7 @@ class OfflineEventSpool:
                 if existing["subject"] != subject or existing["payload_sha256"] != digest:
                     raise SpoolConflictError("EVENT_ID_PAYLOAD_CONFLICT")
                 self.db.execute("COMMIT")
+                self._secure_files()
                 return False
             self.db.execute(
                 """
@@ -114,6 +129,7 @@ class OfflineEventSpool:
                 (event["event_id"], subject, payload, digest, timestamp, timestamp),
             )
             self.db.execute("COMMIT")
+            self._secure_files()
             return True
         except Exception:
             self.db.execute("ROLLBACK")
@@ -165,6 +181,7 @@ class OfflineEventSpool:
         except Exception:
             self.db.execute("ROLLBACK")
             raise
+        self._secure_files()
         return [
             ClaimedEvent(
                 event_id=row["event_id"],
@@ -186,6 +203,7 @@ class OfflineEventSpool:
             """,
             (_epoch(now), event_id, owner),
         )
+        self._secure_files()
         return result.rowcount == 1
 
     def mark_retry(
@@ -200,24 +218,77 @@ class OfflineEventSpool:
     ) -> float:
         if not error_code or len(error_code) > 100:
             raise ValueError("INVALID_ERROR_CODE")
-        row = self.db.execute(
-            "SELECT attempts FROM sensor_event_spool WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?",
-            (event_id, owner),
-        ).fetchone()
-        if row is None:
-            raise ValueError("LEASE_NOT_OWNED")
-        exponent = min(20, max(0, row["attempts"] - 1))
-        delay = min(max_seconds, base_seconds * (2 ** exponent))
-        self.db.execute(
-            """
-            UPDATE sensor_event_spool
-            SET state = 'PENDING', available_at = ?, lease_owner = NULL,
-                lease_until = NULL, last_error_code = ?
-            WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?
-            """,
-            (_epoch(now) + delay, error_code, event_id, owner),
-        )
+        if base_seconds <= 0 or max_seconds <= 0 or base_seconds > max_seconds:
+            raise ValueError("INVALID_RETRY_POLICY")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute(
+                "SELECT attempts FROM sensor_event_spool WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?",
+                (event_id, owner),
+            ).fetchone()
+            if row is None:
+                raise ValueError("LEASE_NOT_OWNED")
+            exponent = min(20, max(0, row["attempts"] - 1))
+            delay = min(max_seconds, base_seconds * (2 ** exponent))
+            result = self.db.execute(
+                """
+                UPDATE sensor_event_spool
+                SET state = 'PENDING', available_at = ?, lease_owner = NULL,
+                    lease_until = NULL, last_error_code = ?
+                WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?
+                """,
+                (_epoch(now) + delay, error_code, event_id, owner),
+            )
+            if result.rowcount != 1:
+                raise ValueError("LEASE_NOT_OWNED")
+            self.db.execute("COMMIT")
+        except Exception:
+            self.db.execute("ROLLBACK")
+            raise
+        self._secure_files()
         return float(delay)
+
+    def purge_delivered(
+        self,
+        *,
+        retain_seconds: int,
+        limit: int = 1000,
+        now: datetime | None = None,
+    ) -> int:
+        """Delete a bounded batch of old delivery receipts, never queued work."""
+        if retain_seconds <= 0 or limit <= 0 or limit > 10_000:
+            raise ValueError("INVALID_PURGE_POLICY")
+        cutoff = _epoch(now) - retain_seconds
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            rows = self.db.execute(
+                """
+                SELECT event_id
+                FROM sensor_event_spool
+                WHERE state = 'DELIVERED' AND delivered_at IS NOT NULL AND delivered_at <= ?
+                ORDER BY delivered_at, event_id
+                LIMIT ?
+                """,
+                (cutoff, limit),
+            ).fetchall()
+            ids = [row["event_id"] for row in rows]
+            if ids:
+                placeholders = ",".join("?" for _ in ids)
+                result = self.db.execute(
+                    f"""
+                    DELETE FROM sensor_event_spool
+                    WHERE state = 'DELIVERED' AND event_id IN ({placeholders})
+                    """,
+                    ids,
+                )
+                if result.rowcount != len(ids):
+                    raise RuntimeError("PURGE_COUNT_MISMATCH")
+            self.db.execute("COMMIT")
+        except Exception:
+            self.db.execute("ROLLBACK")
+            raise
+        self._secure_files()
+        return len(ids)
 
     def state(self, event_id: str) -> dict[str, Any] | None:
         row = self.db.execute(

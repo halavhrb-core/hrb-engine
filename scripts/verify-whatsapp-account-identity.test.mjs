@@ -1,0 +1,40 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const migration = await readFile(
+  "drizzle/0078_whatsapp_account_identity.sql",
+  "utf8",
+);
+const schemaGate = await readFile(
+  "scripts/assert-latest-canonical-schema.sh",
+  "utf8",
+);
+
+test("binds webhook rows to tenant, WABA and phone together", () => {
+  assert.match(
+    migration,
+    /FOREIGN KEY \(tenant_id, waba_id, phone_number_id\)[\s\S]*REFERENCES whatsapp_business_accounts \(tenant_id, waba_id, phone_number_id\)/,
+  );
+  assert.match(
+    migration,
+    /VALIDATE CONSTRAINT whatsapp_webhook_events_account_identity_fk/,
+  );
+});
+
+test("rejects malformed stored payload digests", () => {
+  assert.match(
+    migration,
+    /CHECK \(payload_sha256 ~ '\^\[0-9a-f\]\{64\}\$'\)/,
+  );
+  assert.match(
+    migration,
+    /VALIDATE CONSTRAINT whatsapp_webhook_events_payload_digest_ck/,
+  );
+});
+
+test("canonical schema gate requires both validated constraints", () => {
+  assert.match(schemaGate, /WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY/);
+  assert.match(schemaGate, /WHATSAPP_EVENT_PAYLOAD_DIGEST/);
+  assert.match(schemaGate, /LATEST_SCHEMA_THROUGH=0078/);
+});

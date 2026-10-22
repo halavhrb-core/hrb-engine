@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 const REQUIRED_GATES = [
   "activePhoneAndWabaAccepted",
   "wrongWabaRejected",
+  "databaseAccountIdentityBound",
+  "payloadDigestConstrained",
   "positiveTenantAInbox",
   "positiveTenantBInbox",
   "crossTenantReadIsolation",
@@ -15,8 +17,11 @@ const REQUIRED_GATES = [
   "decryptedInboxExact",
 ];
 const MANIFEST = [
+  "drizzle/0078_whatsapp_account_identity.sql",
+  "scripts/assert-latest-canonical-schema.sh",
   "server/integrations/whatsappStore.ts",
   "server/integrations/whatsappStore.postgres.integration.test.ts",
+  "scripts/verify-whatsapp-account-identity.test.mjs",
   "scripts/verify-whatsapp-inbox-receipt.mjs",
   "scripts/verify-whatsapp-inbox-receipt.test.mjs",
 ];
@@ -50,6 +55,12 @@ export function validateWhatsAppInboxReceipt(
   if (!HASH_RE.test(receipt?.storeSha256 ?? "")) {
     errors.push("storeSha256 must be a lowercase SHA-256 digest");
   }
+  if (!HASH_RE.test(receipt?.migrationSha256 ?? "")) {
+    errors.push("migrationSha256 must be a lowercase SHA-256 digest");
+  }
+  if (!HASH_RE.test(receipt?.schemaGateSha256 ?? "")) {
+    errors.push("schemaGateSha256 must be a lowercase SHA-256 digest");
+  }
   if (JSON.stringify(receipt?.manifest) !== JSON.stringify(MANIFEST)) {
     errors.push("manifest must exactly match the reviewed WhatsApp gate files");
   }
@@ -81,7 +92,6 @@ export function validateWhatsAppInboxReceipt(
   if (errors.length) throw new Error(errors.join("; "));
   return receipt;
 }
-
 async function main() {
   const path =
     process.argv[2] ?? "artifacts/whatsapp-inbox-receipt.json";
@@ -89,7 +99,6 @@ async function main() {
   validateWhatsAppInboxReceipt(receipt);
   console.log(`WHATSAPP_INBOX_RECEIPT=PASS sha=${receipt.candidateSha}`);
 }
-
 const invoked =
   process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (invoked) {

@@ -56,6 +56,7 @@ jobs:
           node --test scripts/verify-sensor-inbox-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --test scripts/verify-commerce-inbox-receipt.test.mjs
+          node --test scripts/verify-commerce-actor-race.test.mjs
           node --test scripts/verify-connector-gateway-contract.test.mjs
           node --test scripts/verify-connector-gateway-mount.test.mjs
           node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs
@@ -514,3 +515,4 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
+

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-22T01:02:45Z",
+  "updated_at": "2026-10-22T18:05:47Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "GITHUB_ACTIONS_STARTUP_FAILURE_ZERO_JOBS_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-22T01:02:45Z",
+      "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
+      "updated_at": "2026-10-22T18:05:47Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3671,7 +3671,8 @@
         "PostgreSQL migration closure and four session/SMTP tests pending",
         "External OAuth/email and physical camera acceptance pending",
         "Prefill idempotency, clean build and deployed SHA parity pending",
-        "Exact-head GitHub Actions run 39697627364 ended startup_failure before job creation (0 jobs, 0 check runs, not rerunnable); repository/organization Actions administration is unavailable to the connector."
+        "Exact-head GitHub Actions run 39697627364 ended startup_failure before job creation (0 jobs, 0 check runs, not rerunnable); repository/organization Actions administration is unavailable to the connector.",
+        "The last successful canonical CI head d31893e7 and first startup-failure child 45ee012f have identical 13/13 workflow blobs; commit 45ee012f changed only the hourly orchestrator lock, proving a pre-job external Actions control at the boundary."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3680,7 +3681,8 @@
         "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json",
         "docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json",
         "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json",
-        "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json"
+        "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json",
+        "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4537,6 +4539,56 @@
           "accepted": false,
           "n8n_recorded": false,
           "n8n_status": "TRANSIENT_INTERNAL_ERROR_ON_PREFERENCES_AND_TABLE_READ"
+        },
+        {
+          "date": "2026-10-22",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-ACTIONS-SUCCESS-FAILURE-BOUNDARY",
+          "work_order_id": "W02",
+          "attempt_id": "W02-ACTIONS-SUCCESS-FAILURE-BOUNDARY-D31893E7-45EE012F",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "167c61d2366790258c2e30c81355a26c09351549",
+          "evidence": "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json",
+          "evidence_blob_sha": "fb2e57d324e7f6a6b0bd3bcef9b2cbba6fa4535c",
+          "evidence_commit_sha": "b3394076247163c86c3f697aa2e27b988320c690",
+          "state_commit_sha": "045d83da5893c44da84e9365748ee703eb012666",
+          "status": "BLOCKED_PRE_JOB_EXTERNAL_CONTROL_BOUNDARY_PROVEN",
+          "result": {
+            "last_success_run_id": 38595258397,
+            "last_success_head": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+            "last_success_jobs": 5,
+            "first_failure_run_id": 38696455770,
+            "first_failure_head": "45ee012f2a72e1fb812c8510c838daa679987820",
+            "first_failure_parent": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+            "first_failure_jobs": 0,
+            "workflow_directory_blobs_identical": 13,
+            "workflow_source_changed_at_boundary": false,
+            "changed_file": "docs/operations/locks/hrb-hourly-orchestrator.json"
+          },
+          "tests": {
+            "success_job_readback_passed": 5,
+            "success_job_readback_failed": 0,
+            "workflow_blob_equality_passed": 13,
+            "workflow_blob_equality_failed": 0,
+            "first_failure_check_runs": 0,
+            "postgresql_executed_in_current_attempt": false,
+            "application_tests_executed_in_current_attempt": false,
+            "build_executed_in_current_attempt": false
+          },
+          "blockers": [
+            "Repository/organization Actions administration is not exposed through the connector.",
+            "Policy, billing/usage, service state or another pre-job control must be inspected by an owner.",
+            "No workflow rerun can create acceptance evidence until job creation is restored."
+          ],
+          "next_action": "Owner inspects Actions administration and run 38696455770; after job creation is restored, rerun the current verified head and require the verified resumable receipt plus four same-SHA build receipts.",
+          "customer_value": "Stops repeated source edits against an externally bounded pre-job failure and supplies the exact successful/failed commit pair for owner escalation.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "n8n_status": "NOT_ATTEMPTED_IN_GITHUB_ONLY_RUN"
         }
       ]
     }

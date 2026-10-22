@@ -13,6 +13,7 @@ export class CommerceOrderInboxError extends Error {
   constructor(
     readonly code:
       | "DATABASE_UNAVAILABLE"
+      | "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT"
       | "SALLA_CONNECTION_NOT_IDENTITY_VERIFIED"
       | "COMMERCE_EVENT_REUSED_WITH_DIFFERENT_PAYLOAD",
   ) {
@@ -43,6 +44,24 @@ export async function stageSyntheticCommerceOrder(
     await tx.execute(
       sql`SELECT pg_advisory_xact_lock(hashtext(${identityKey}))`,
     );
+
+    // The request admission check happens before this transaction. Re-check
+    // and lock the actor here so a concurrent suspension/tenant move cannot
+    // slip through the exact-replay path, which does not execute the INSERT
+    // trigger below.
+    const actor = await tx.execute(sql`
+      SELECT id
+      FROM users
+      WHERE id=${userId}
+        AND tenant_id=${tenantId}
+        AND status='active'
+      FOR UPDATE
+    `);
+    if (!actor.rows[0]) {
+      throw new CommerceOrderInboxError(
+        "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT",
+      );
+    }
 
     const connection = await tx.execute(sql`
       SELECT id
@@ -128,3 +147,4 @@ export async function listSyntheticCommerceOrders(
   `);
   return result.rows;
 }
+

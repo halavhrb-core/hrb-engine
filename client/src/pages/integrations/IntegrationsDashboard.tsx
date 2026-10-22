@@ -179,6 +179,15 @@ export default function IntegrationsDashboard({
   const begin = async (integrationId: string) => {
     setNotice(null);
     const result = await beginConnection.mutateAsync({ integrationId });
+    if (!result.started) {
+      await centerQuery.refetch();
+      setNotice(
+        result.alreadyEstablished
+          ? `لم يُفتح تفويض جديد لأن الحالة الدائمة ${result.state} محفوظة. افصل الربط محليًا أولاً لبدء تفويض جديد.`
+          : `لم يُفتح تفويض جديد لأن الحالة الدائمة ${result.state} لا تسمح ببدء handoff آمن.`,
+      );
+      return;
+    }
     let handoffUrl = result.startUrl;
     if (integrationId === "microsoft") {
       const login = await microsoftLoginQuery.refetch();
@@ -484,3 +493,4 @@ export default function IntegrationsDashboard({
     </div>
   );
 }
+

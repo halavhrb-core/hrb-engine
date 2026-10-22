@@ -30,12 +30,14 @@ const valid = () => ({
     "server/commerce-order-inbox.postgres.integration.test.ts",
     "scripts/verify-commerce-inbox-receipt.mjs",
     "scripts/verify-commerce-inbox-receipt.test.mjs",
+    "scripts/verify-commerce-actor-race.test.mjs",
     "server/routers.ts",
   ],
   gates: {
     positiveTenantAInsert: "PASS",
     positiveTenantBInsert: "PASS",
     connectionScopedIdentity: "PASS",
+    inactiveActorReplayRejected: "PASS",
     exactReplayDeduplicated: "PASS",
     conflictingReplayRejected: "PASS",
     crossTenantReadIsolation: "PASS",
@@ -77,3 +79,13 @@ test("rejects an altered manifest, digest or gate", () => {
   receipt.gates.crossTenantReadIsolation = "FAIL";
   assert.throws(() => validateCommerceInboxReceipt(receipt, SHA), /routerSha256.*manifest.*crossTenantReadIsolation/);
 });
+
+test("rejects a receipt that omits the inactive-actor replay gate", () => {
+  const receipt = valid();
+  delete receipt.gates.inactiveActorReplayRejected;
+  assert.throws(
+    () => validateCommerceInboxReceipt(receipt, SHA),
+    /inactiveActorReplayRejected/,
+  );
+});
+

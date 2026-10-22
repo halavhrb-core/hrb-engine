@@ -158,6 +158,20 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
         code: "SALLA_CONNECTION_NOT_IDENTITY_VERIFIED",
       });
 
+      await db.execute(sql`
+        UPDATE users SET status='disabled'
+        WHERE id=${userIds.get(tenantA)!} AND tenant_id=${tenantA}
+      `);
+      await expect(
+        stageSyntheticCommerceOrder(
+          tenantA,
+          userIds.get(tenantA)!,
+          order(connectionA1),
+        ),
+      ).rejects.toMatchObject({
+        code: "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT",
+      });
+
       const listedA = await listSyntheticCommerceOrders(tenantA);
       const listedB = await listSyntheticCommerceOrders(tenantB);
       expect(listedA).toHaveLength(2);
@@ -217,12 +231,14 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
           "server/commerce-order-inbox.postgres.integration.test.ts",
           "scripts/verify-commerce-inbox-receipt.mjs",
           "scripts/verify-commerce-inbox-receipt.test.mjs",
+          "scripts/verify-commerce-actor-race.test.mjs",
           "server/routers.ts",
         ],
         gates: {
           positiveTenantAInsert: "PASS",
           positiveTenantBInsert: "PASS",
           connectionScopedIdentity: "PASS",
+          inactiveActorReplayRejected: "PASS",
           exactReplayDeduplicated: "PASS",
           conflictingReplayRejected: "PASS",
           crossTenantReadIsolation: "PASS",
@@ -259,3 +275,4 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
     }
   });
 });
+

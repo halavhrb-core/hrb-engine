@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-22T00:05:01Z",
+  "updated_at": "2026-10-22T01:02:45Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "REGISTRATION_DEV_CANDIDATE_DAILY_SCOPE_QUEUED_TRANSFER_BLOCKED",
-      "updated_at": "2026-10-22T00:05:01Z",
+      "status": "GITHUB_ACTIONS_STARTUP_FAILURE_ZERO_JOBS_OWNER_ACTION_REQUIRED",
+      "updated_at": "2026-10-22T01:02:45Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3670,7 +3670,8 @@
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
         "External OAuth/email and physical camera acceptance pending",
-        "Prefill idempotency, clean build and deployed SHA parity pending"
+        "Prefill idempotency, clean build and deployed SHA parity pending",
+        "Exact-head GitHub Actions run 39697627364 ended startup_failure before job creation (0 jobs, 0 check runs, not rerunnable); repository/organization Actions administration is unavailable to the connector."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3678,7 +3679,8 @@
         "docs/operations/evidence/HRB_W04_COMPONENT_LOCK_INVENTORY_20261021.json",
         "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_MANIFEST_GATE_20261022.json",
         "docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json",
-        "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json"
+        "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json",
+        "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4483,6 +4485,58 @@
           "workflow_dispatched": false,
           "deployed": false,
           "accepted": false
+        },
+        {
+          "date": "2026-10-22",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-GITHUB-ACTIONS-STARTUP-FAILURE-39697627364",
+          "work_order_id": "W02",
+          "attempt_id": "W02-GITHUB-ACTIONS-STARTUP-FAILURE-D67C3C1A",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "d67c3c1ab0b7615526933446c0e69f4c8ed0c26f",
+          "code_head": "ea0201f3669100f1eae5171ee779a89f21cc2526",
+          "evidence": "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json",
+          "evidence_blob_sha": "d743afb9da3e00453ee5cf8d75872b90f4815db0",
+          "evidence_commit_sha": "13e09c9a84b0d968c538e5a76c60db6e43af106a",
+          "state_commit_sha": "43c8241f3ddb0531513ce63ae8d6e09de0222bee",
+          "github_run_id": 39697627364,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/39697627364",
+          "status": "BLOCKED_GITHUB_ACTIONS_STARTUP_FAILURE_ZERO_JOBS_NOT_RERUNNABLE",
+          "result": {
+            "exact_head_run_found": true,
+            "event": "push",
+            "conclusion": "startup_failure",
+            "jobs_created": 0,
+            "check_runs_created": 0,
+            "rerequestable": false,
+            "source_generic_yaml_parse": "PASS",
+            "github_runtime_parser": "NOT_PROVEN"
+          },
+          "tests": {
+            "workflow_run_record_created": true,
+            "workflow_jobs_executed": false,
+            "frozen_install_executed": false,
+            "postgresql_executed": false,
+            "typescript_executed": false,
+            "application_tests_executed": false,
+            "build_executed": false,
+            "receipt_verification_executed": false,
+            "browser_or_camera_executed": false
+          },
+          "blockers": [
+            "The GitHub Actions run stopped before job creation and exposes no job log.",
+            "The GitHub connector cannot read repository/organization Actions administration settings; exact cause requires owner inspection.",
+            "The check suite is not rerunnable; onboarding owner acceptance and inventory movement remain blocked."
+          ],
+          "next_action": "Owner inspects Actions settings, policy, billing/usage and run 39697627364; after job creation is restored, rerun the exact or next verified head and require the integrity-verified resumable receipt plus four same-SHA build receipts.",
+          "customer_value": "Prevents a trigger-level startup failure from being reported as PostgreSQL, build or onboarding acceptance and preserves the exact diagnostic receipt.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "n8n_status": "TRANSIENT_INTERNAL_ERROR_ON_PREFERENCES_AND_TABLE_READ"
         }
       ]
     }

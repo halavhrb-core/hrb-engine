@@ -4,12 +4,16 @@
   "owner": "codex-hourly-orchestrator-20261022T2157+03",
   "round": 63,
   "acquired_at": "2026-10-22T21:58:00+03:00",
-  "heartbeat_at": "2026-10-22T21:58:00+03:00",
-  "lease_expires_at": "2026-10-22T22:43:00+03:00",
-  "status": "ACQUIRED",
+  "heartbeat_at": "2026-10-22T22:38:00+03:00",
+  "lease_expires_at": "2026-10-22T22:38:00+03:00",
+  "status": "RELEASED",
   "purpose": "Task 17 WhatsApp inbox integrity: bind exact payload digest to idempotent replay and fail closed on malformed events.",
-  "last_action": "Found payload_sha256 persisted but excluded from duplicate conflict validation.",
-  "next_task": 17,
-  "expected_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
-  "last_recorded_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b"
+  "last_action": "Published validated tenant/WABA/phone foreign key and payload digest CHECK; 8/8 dependency-free contracts passed. PostgreSQL, Meta, recipient, CI and review acceptance remain deferred.",
+  "next_task": 18,
+  "expected_head": "1820e95b135e60d7481223e3381a2d7d0f3c434d",
+  "last_recorded_head": "1820e95b135e60d7481223e3381a2d7d0f3c434d",
+  "released_at": "2026-10-22T22:38:00+03:00",
+  "code_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+  "evidence_commit": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
+  "state_commit": "1820e95b135e60d7481223e3381a2d7d0f3c434d"
 }

@@ -1,0 +1,138 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "work_order_id": "W02",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261022-W02-ACTIONS-SUCCESS-FAILURE-BOUNDARY",
+  "attempt_id": "W02-ACTIONS-SUCCESS-FAILURE-BOUNDARY-D31893E7-45EE012F",
+  "checked_at": "2026-10-22T18:05:47Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "current_head_sha": "167c61d2366790258c2e30c81355a26c09351549",
+    "current_pr": 79,
+    "current_pr_state": "open",
+    "current_pr_draft": true,
+    "current_pr_merged": false
+  },
+  "command": "Compare the last successful canonical GitHub Actions run with the first subsequent startup_failure and verify whether workflow source changed at the boundary.",
+  "acceptance_criterion": "Identify a source change that explains startup failure, or prove the success-to-failure boundary retained identical workflow files and therefore requires repository/organization-level owner diagnosis.",
+  "last_success": {
+    "run_id": 38595258397,
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38595258397",
+    "head_sha": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+    "branch": "work/hrb-24-e2e-20261014",
+    "event": "pull_request",
+    "created_at": "2026-10-14T16:06:46Z",
+    "workflow_path": ".github/workflows/hrb-canonical-ci.yml",
+    "workflow_id": 330506173,
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "Workflow definitions can start",
+        "conclusion": "success"
+      },
+      {
+        "name": "quality",
+        "conclusion": "success"
+      },
+      {
+        "name": "Reproducible SBOM and production dependency audit",
+        "conclusion": "success"
+      },
+      {
+        "name": "HRB platform identity is canonical",
+        "conclusion": "success"
+      },
+      {
+        "name": "postgresql-contract",
+        "conclusion": "success"
+      }
+    ],
+    "check_suites": {
+      "github_actions_success_suites": 4,
+      "check_runs": 9
+    }
+  },
+  "first_failure": {
+    "run_id": 38696455770,
+    "url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/38696455770",
+    "head_sha": "45ee012f2a72e1fb812c8510c838daa679987820",
+    "parent_sha": "d31893e7eb7f3c1a280ddf70624c7c3f87a9d795",
+    "branch": "work/hrb-24-e2e-20261014",
+    "event": "push",
+    "created_at": "2026-10-15T07:05:33Z",
+    "path": "BuildFailed",
+    "workflow_id": 322651096,
+    "conclusion": "startup_failure",
+    "jobs": 0,
+    "check_suites": [
+      {
+        "id": 104860442660,
+        "conclusion": "startup_failure",
+        "check_runs": 0,
+        "rerequestable": false
+      },
+      {
+        "id": 104860459557,
+        "conclusion": "startup_failure",
+        "check_runs": 0,
+        "rerequestable": false
+      }
+    ]
+  },
+  "boundary_diff": {
+    "commit_message": "chore(hrb): acquire hourly P0 release lease",
+    "changed_files": [
+      {
+        "path": "docs/operations/locks/hrb-hourly-orchestrator.json",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 11
+      }
+    ],
+    "workflow_files_changed": 0,
+    "workflow_directory_file_count": 13,
+    "workflow_directory_identical": true,
+    "proof": "Every .github/workflows file name, blob SHA and size was identical at d31893e7 and its direct child 45ee012f."
+  },
+  "current_observation": {
+    "current_head_run_id": 39703495069,
+    "current_head_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/39703495069",
+    "current_head_conclusion": "startup_failure",
+    "current_head_jobs": 0,
+    "no_new_branch_commits_since": "2026-10-22T01:04:02Z"
+  },
+  "interpretation": {
+    "established": "The transition from a successful canonical run to startup_failure did not include a workflow-file change.",
+    "excluded_at_boundary": [
+      "A YAML/workflow source edit in commit 45ee012f",
+      "A PostgreSQL, application-test or build failure, because no job existed"
+    ],
+    "remaining_external_classes": [
+      "repository or organization Actions policy",
+      "billing or usage restriction",
+      "GitHub Actions service or repository-level pre-job control"
+    ],
+    "exact_external_cause": "Not exposed through the connected GitHub read endpoints; Actions administration settings remain unavailable."
+  },
+  "status": "BLOCKED_PRE_JOB_EXTERNAL_CONTROL_BOUNDARY_PROVEN",
+  "scope": "GitHub source and Actions metadata only; no workflow rerun or repository administration change.",
+  "tests": {
+    "workflow_directory_equality": "13/13 identical blobs",
+    "success_jobs_readback": "5/5 successful jobs",
+    "first_failure_jobs_readback": "0 jobs",
+    "postgresql_executed_in_current_attempt": false,
+    "application_tests_executed_in_current_attempt": false,
+    "build_executed_in_current_attempt": false
+  },
+  "safety": {
+    "deployment": false,
+    "merge": false,
+    "production_change": false,
+    "customer_data_used": false,
+    "dependency_change": false,
+    "inventory_movement": false
+  },
+  "blocker": "An owner with repository/organization Actions administration must inspect policy, billing/usage and the first failure run; this connector cannot read those settings.",
+  "next_action": "Owner inspects run 38696455770 and Actions administration at the repository/organization level. After job creation is restored, rerun the current verified head and require the resumable acceptance receipt plus four same-SHA build receipts before item acceptance.",
+  "customer_value": "Avoids further source edits or repeated tests against a failure proven to occur before workflow jobs, and gives the owner the exact success/failure boundary for escalation."
+}

@@ -20,6 +20,7 @@ jobs:
   workflow-definitions:
     steps:
       - run: node --test scripts/run-onboarding-acceptance.test.mjs
+      - run: node --test scripts/verify-onboarding-acceptance-receipt.test.mjs
   onboarding-acceptance:
     services:
       postgres:
@@ -33,6 +34,8 @@ jobs:
     steps:
       - run: ./scripts/provision-test-database.sh
       - run: pnpm accept:onboarding
+      - if: always()
+        run: node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json "$GITHUB_SHA"
       - uses: actions/upload-artifact@v4
         with:
           path: |
@@ -67,7 +70,10 @@ for (const [name, mutation, expected] of [
   ["missing PostgreSQL service", source => source.replace("image: postgres:16", "image: redis:7"), "ONBOARDING_POSTGRES_SERVICE_MISSING"],
   ["missing dedicated database URL", source => source.replace("      ONBOARDING_DATABASE_URL: postgresql://hrb:hrb_ci@127.0.0.1:5432/hrb_test\n", ""), "ONBOARDING_DEDICATED_DATABASE_URL_MISSING"],
   ["missing runner contract test", source => source.replace("      - run: node --test scripts/run-onboarding-acceptance.test.mjs\n", ""), "ONBOARDING_ACCEPTANCE_RUNNER_TEST_MISSING"],
+  ["missing receipt verifier test", source => source.replace("      - run: node --test scripts/verify-onboarding-acceptance-receipt.test.mjs\n", ""), "ONBOARDING_ACCEPTANCE_RECEIPT_TEST_MISSING"],
   ["missing acceptance runner", source => source.replace("      - run: pnpm accept:onboarding\n", ""), "ONBOARDING_ACCEPTANCE_RUNNER_MISSING"],
+  ["missing receipt verifier", source => source.replace("      - if: always()\n        run: node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json \"$GITHUB_SHA\"\n", ""), "ONBOARDING_ACCEPTANCE_RECEIPT_VERIFIER_MISSING"],
+  ["receipt verifier not always", source => source.replace("      - if: always()\n        run: node scripts/verify-onboarding-acceptance-receipt.mjs", "      - run: node scripts/verify-onboarding-acceptance-receipt.mjs"), "ONBOARDING_ACCEPTANCE_RECEIPT_VERIFIER_NOT_ALWAYS"],
   ["missing acceptance receipt", source => source.replace("            artifacts/onboarding-acceptance-result.json\n", ""), "ONBOARDING_ACCEPTANCE_RECEIPT_MISSING"],
   ["missing client package receipt", source => source.replace("            dist-onboarding/client-packages.json\n", ""), "ONBOARDING_CLIENT_PACKAGE_RECEIPT_MISSING"],
   ["missing platform session secret", source => source.replace("      JWT_SECRET: ci-only-synthetic-platform-session-secret-32-chars\n", ""), "ONBOARDING_PLATFORM_SESSION_SECRET_MISSING"],

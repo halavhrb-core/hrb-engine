@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   SOCIAL_ADAPTER_IDS,
   SOCIAL_ADAPTERS,
+  decideSocialConnectionStart,
   projectSocialAdapterState,
 } from "./social-adapters";
 
@@ -68,4 +69,28 @@ describe("independent social adapter truth contract", () => {
     expect(result.state).toBe("DISCONNECTED_LOCAL");
     expect(result.providerRevocationVerified).toBe(false);
   });
+
+  it("does not report a new handoff when verified durable state is preserved", () => {
+    expect(decideSocialConnectionStart("AUTH_VERIFIED")).toEqual({
+      started: false,
+      state: "AUTH_VERIFIED",
+      alreadyEstablished: true,
+    });
+    expect(decideSocialConnectionStart("ACTIVE").started).toBe(false);
+    expect(decideSocialConnectionStart("DEGRADED")).toEqual({
+      started: false,
+      state: "DEGRADED",
+      alreadyEstablished: false,
+    });
+  });
+
+  it("starts or resumes only an explicitly restartable durable state", () => {
+    for (const status of [undefined, "NOT_CONFIGURED", "DISABLED", "disabled", "AWAITING_AUTHORIZATION"]) {
+      expect(decideSocialConnectionStart(status)).toMatchObject({
+        started: true,
+        state: "AWAITING_AUTHORIZATION",
+      });
+    }
+  });
 });
+

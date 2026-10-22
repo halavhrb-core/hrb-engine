@@ -124,7 +124,12 @@ suite("social adapter PostgreSQL lifecycle acceptance", () => {
       `);
     }
 
-    await callerB.beginConnection({ integrationId: "telegram" });
+    expect(await callerB.beginConnection({ integrationId: "telegram" })).toMatchObject({
+      started: false,
+      state: "AUTH_VERIFIED",
+      startUrl: null,
+      alreadyEstablished: true,
+    });
     const verifiedB = await db.execute(sql`
       SELECT status,config FROM integration_registry
       WHERE tenant_id=${tenantB} AND integration_type='telegram'
@@ -220,6 +225,7 @@ suite("social adapter PostgreSQL lifecycle acceptance", () => {
         positiveTenantAHandoff: "PASS",
         positiveTenantBHandoff: "PASS",
         verifiedConnectionNotDowngraded: "PASS",
+        verifiedConnectionHandoffSuppressed: "PASS",
         localDisconnectClearsCredential: "PASS",
         setupMetadataPreserved: "PASS",
         reconnectDurablyRearmed: "PASS",
@@ -233,3 +239,4 @@ suite("social adapter PostgreSQL lifecycle acceptance", () => {
     await writeFile(receiptPath, `${JSON.stringify(receipt, null, 2)}\n`, "utf8");
   });
 });
+

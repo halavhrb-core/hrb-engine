@@ -36,6 +36,8 @@ class OfflineSpoolTest(unittest.TestCase):
 
     def test_restart_preserves_pending_event(self):
         self.assertTrue(self.spool.enqueue(SUBJECT, payload(), now=NOW))
+        live_files = [self.path, Path(str(self.path) + "-wal"), Path(str(self.path) + "-shm")]
+        self.assertTrue(all((os.stat(path).st_mode & 0o777) == 0o600 for path in live_files if path.exists()))
         self.spool.close()
         self.spool = OfflineEventSpool(self.path)
         claimed = self.spool.claim("after-restart", now=NOW)
@@ -95,6 +97,49 @@ class OfflineSpoolTest(unittest.TestCase):
             now=NOW,
         )
         self.assertEqual(delay, 300.0)
+
+    def test_retry_policy_validation_does_not_release_lease(self):
+        event_id = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+        self.spool.enqueue(SUBJECT, payload(event_id), now=NOW)
+        self.spool.claim("worker", now=NOW)
+        with self.assertRaisesRegex(ValueError, "INVALID_RETRY_POLICY"):
+            self.spool.mark_retry(event_id, "worker", "PUBLISH_FAILED", now=NOW, base_seconds=10, max_seconds=5)
+        state = self.spool.state(event_id)
+        self.assertEqual(state["state"], "IN_FLIGHT")
+        self.assertEqual(state["lease_owner"], "worker")
+
+    def test_purge_removes_only_expired_delivered_receipts(self):
+        delivered_id = "cccccccc-cccc-4ccc-8ccc-cccccccccccc"
+        pending_id = "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+        self.spool.enqueue(SUBJECT, payload(delivered_id), now=NOW)
+        self.spool.claim("worker", now=NOW)
+        self.assertTrue(self.spool.mark_delivered(delivered_id, "worker", now=NOW))
+        self.spool.enqueue(SUBJECT, payload(pending_id), now=NOW)
+
+        removed = self.spool.purge_delivered(retain_seconds=60, now=NOW + timedelta(seconds=61))
+
+        self.assertEqual(removed, 1)
+        self.assertIsNone(self.spool.state(delivered_id))
+        self.assertEqual(self.spool.state(pending_id)["state"], "PENDING")
+
+    def test_purge_batch_is_bounded(self):
+        ids = [
+            "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+            "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        ]
+        for event_id in ids:
+            self.spool.enqueue(SUBJECT, payload(event_id), now=NOW)
+            self.spool.claim("worker", now=NOW)
+            self.assertTrue(self.spool.mark_delivered(event_id, "worker", now=NOW))
+
+        self.assertEqual(self.spool.purge_delivered(retain_seconds=60, limit=1, now=NOW + timedelta(seconds=61)), 1)
+        self.assertEqual(sum(self.spool.state(event_id) is not None for event_id in ids), 1)
+
+    def test_invalid_purge_policy_is_rejected(self):
+        for retain_seconds, limit in ((0, 1), (-1, 1), (60, 0), (60, 10_001)):
+            with self.subTest(retain_seconds=retain_seconds, limit=limit):
+                with self.assertRaisesRegex(ValueError, "INVALID_PURGE_POLICY"):
+                    self.spool.purge_delivered(retain_seconds=retain_seconds, limit=limit, now=NOW)
 
 
 class OfflineReplayTest(unittest.IsolatedAsyncioTestCase):

@@ -108,3 +108,16 @@ test("exports the resumable acceptance runner with both source candidates", () =
     "node scripts/run-onboarding-acceptance.mjs",
   );
 });
+
+
+test("exports the acceptance receipt verifier with both source candidates", () => {
+  const build = read("scripts/build-onboarding.mjs");
+  const manifest = JSON.parse(read("package.json"));
+  assert.match(build, /"scripts\/verify-onboarding-acceptance-receipt\.mjs"/);
+  assert.match(build, /"scripts\/verify-onboarding-acceptance-receipt\.test\.mjs"/);
+  assert.match(build, /"verify:receipt": "node scripts\/verify-onboarding-acceptance-receipt\.mjs artifacts\/onboarding-acceptance-result\.json"/);
+  assert.equal(
+    manifest.scripts["verify:onboarding-receipt"],
+    "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json",
+  );
+});

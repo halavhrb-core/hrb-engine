@@ -96,7 +96,6 @@ jobs:
           name: postgresql-contract-${{ github.run_number }}
           path: artifacts/postgresql-contract.json
           retention-days: 90
-
   quality:
     runs-on: ubuntu-latest
     timeout-minutes: 25
@@ -333,6 +332,7 @@ jobs:
       - name: Disposable PostgreSQL WhatsApp inbox gate
         run: |
           set -euo pipefail
+          node --test scripts/verify-whatsapp-account-identity.test.mjs
           node --test scripts/verify-whatsapp-inbox-receipt.test.mjs
           HRB_WHATSAPP_INBOX_POSTGRES_TEST=1 \
           HRB_WHATSAPP_INBOX_RECEIPT="$GITHUB_WORKSPACE/artifacts/whatsapp-inbox-receipt.json" \
@@ -514,5 +514,3 @@ jobs:
             artifacts/pnpm-audit.json
           if-no-files-found: warn
           retention-days: 90
-
-

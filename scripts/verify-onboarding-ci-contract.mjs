@@ -23,6 +23,10 @@ requireText(
   "node --test scripts/run-onboarding-acceptance.test.mjs",
   "ONBOARDING_ACCEPTANCE_RUNNER_TEST_MISSING",
 );
+requireText(
+  "node --test scripts/verify-onboarding-acceptance-receipt.test.mjs",
+  "ONBOARDING_ACCEPTANCE_RECEIPT_TEST_MISSING",
+);
 
 const start = workflow.indexOf("\n  onboarding-acceptance:\n");
 if (start < 0) throw new Error("ONBOARDING_ACCEPTANCE_JOB_MISSING");
@@ -37,6 +41,7 @@ for (const [value, message] of [
   ["HRB_ONBOARDING_ENV: isolated_preview", "ONBOARDING_ISOLATED_ENV_MISSING"],
   ["./scripts/provision-test-database.sh", "ONBOARDING_DATABASE_PROVISION_MISSING"],
   ["pnpm accept:onboarding", "ONBOARDING_ACCEPTANCE_RUNNER_MISSING"],
+  ["node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json \"$GITHUB_SHA\"", "ONBOARDING_ACCEPTANCE_RECEIPT_VERIFIER_MISSING"],
   ["artifacts/onboarding-acceptance-result.json", "ONBOARDING_ACCEPTANCE_RECEIPT_MISSING"],
   ["dist-onboarding/client-inputs.json", "ONBOARDING_CLIENT_INPUT_RECEIPT_MISSING"],
   ["dist-onboarding/client-packages.json", "ONBOARDING_CLIENT_PACKAGE_RECEIPT_MISSING"],
@@ -64,9 +69,15 @@ if (![platformSecret, onboardingSecret].every(value => value.startsWith("ci-only
   throw new Error("ONBOARDING_GATE_STATIC_SECRET_MUST_BE_SYNTHETIC");
 }
 
+const receiptVerifier = "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json \"$GITHUB_SHA\"";
+if (!job.includes(`if: always()\n        run: ${receiptVerifier}`)) {
+  throw new Error("ONBOARDING_ACCEPTANCE_RECEIPT_VERIFIER_NOT_ALWAYS");
+}
+
 const ordered = [
   "./scripts/provision-test-database.sh",
   "pnpm accept:onboarding",
+  receiptVerifier,
 ];
 function exactRunIndex(command) {
   const escaped = command.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

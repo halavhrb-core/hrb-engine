@@ -38,6 +38,7 @@ jobs:
           node --test scripts/verify-onboarding-ci-contract.test.mjs
           node --test scripts/verify-onboarding-acceptance-manifest.test.mjs
           node --test scripts/run-onboarding-acceptance.test.mjs
+          node --test scripts/verify-onboarding-acceptance-receipt.test.mjs
       - name: Validate every workflow definition
         run: |
           node scripts/verify-workflow-startup.mjs
@@ -268,6 +269,9 @@ jobs:
         run: ./scripts/provision-test-database.sh
       - name: Run ordered onboarding gates and write resumable receipt
         run: pnpm accept:onboarding
+      - name: Verify resumable acceptance receipt integrity
+        if: always()
+        run: node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json "$GITHUB_SHA"
       - name: Upload scoped build manifest
         if: always()
         uses: actions/upload-artifact@v4

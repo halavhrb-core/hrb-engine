@@ -1,3 +1,13 @@
+## W02 acceptance-receipt integrity gate — 2026-10-22
+
+PR79 code head `ea0201f3669100f1eae5171ee779a89f21cc2526` adds a fail-closed verifier for the resumable onboarding acceptance receipt. It checks exact schema/keys, same-SHA provenance, timestamps, fixed gate order and commands, fail-fast sequencing and the absence of unsupported acceptance, deployment, customer-data or command-output claims. Canonical CI runs the verifier with `if: always()` after the ordered runner and separately requires the receipt in the uploaded artifact; the verifier and tests are exported with both onboarding source candidates.
+
+Exact-source tests passed 74/74: receipt integrity 17, CI contract 20, runner 6, acceptance manifest 11, license/export 11 and workflow startup 9. The canonical workflow validator passed 1/1, the onboarding CI contract validator passed, and syntax checks passed for 10 MJS files. An earlier 36/37 probe exposed that the verifier command path could mask deletion from artifact upload; the corrected contract requires an independent upload occurrence and the final aggregate supersedes that probe.
+
+This remains source and synthetic-contract evidence. No Actions run or commit status exists for the code head, so frozen install, disposable PostgreSQL, TypeScript, application tests, build, real receipt verification, browser and camera are unexecuted. No dependency, production, customer-data, deployment, merge or inventory movement occurred. Evidence: `docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json`.
+
+Next: inspect the next exact-final-head Actions run and require both the integrity-verified resumable receipt and four same-SHA build receipts before owner item acceptance.
+
 ## W02 resumable onboarding acceptance receipt — 2026-10-22
 
 PR79 code head `cc2922557eed955925e335bc04c98b881f45eee8` adds one fail-fast source gate for the extracted registration/initial-setup package. It runs configuration/session/license contracts, scoped TypeScript, onboarding application/PostgreSQL tests, the scoped build and same-SHA manifest verification in a fixed order. It stops after the first failed gate and atomically writes `artifacts/onboarding-acceptance-result.json`; command output is not persisted, and the receipt always states `accepted=false`, `deployed=false` and `customerDataUsed=false`.

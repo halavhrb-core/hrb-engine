@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261022-T16-R3",
-  "idempotency_key": "hrb-24-task-20261022-t16-r3-offline-spool-retention-atomicity",
-  "generated_at": "2026-10-22T21:18:00+03:00",
+  "task_id": "HRB-24-TASK-20261022-T17-R3",
+  "idempotency_key": "hrb-24-task-20261022-t17-r3-database-identity-constraints",
+  "generated_at": "2026-10-22T22:34:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 62,
-  "selected_task": 16,
-  "selected_local_hour": 20,
-  "objective": "Bound delivered-receipt storage, preserve queued work, secure SQLite WAL sidecars and make retry release atomic.",
-  "start_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
+  "round": 63,
+  "selected_task": 17,
+  "selected_local_hour": 21,
+  "objective": "Enforce tenant, WABA and phone identity plus SHA-256 format inside PostgreSQL for every WhatsApp inbox row.",
+  "start_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
   "live_observation": {
     "checked_at": "2026-10-20T12:09:49.187Z",
     "version_url": "https://hrb.it.com/api/version",
@@ -126,7 +126,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
+    "pr_76_head_at_gate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -208,13 +208,15 @@
     "task_15_audit_retry_exact_head_statuses": 0,
     "task_15_audit_retry_reviews": 0,
     "task_16_retention_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
-    "task_16_retention_exact_head_runs": 0
+    "task_16_retention_exact_head_runs": 0,
+    "task_17_database_identity_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+    "task_17_database_identity_exact_head_runs": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261022T2055+03",
-    "acquired_commit": "91f4bffbe8d9a3302d8fa3d06fd50c5a1a64ee82",
-    "expected_head": "6713626cbd9a227b8a9a10a879a81511a7402a28",
+    "owner": "codex-hourly-orchestrator-20261022T2157+03",
+    "acquired_commit": "eabcea11b188bedf3d0d5fbd387363816e082aa3",
+    "expected_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -263,12 +265,11 @@
       23,
       24
     ],
-    "next_task": 17,
-    "next_task_title": "WhatsApp Business",
-    "next_expected_local_hour": 0,
-    "oldest_pending_task": 17,
+    "next_task": 18,
+    "next_task_title": "شبكات التواصل",
+    "next_expected_local_hour": 1,
+    "oldest_pending_task": 18,
     "pending_tasks": [
-      17,
       18,
       19,
       20,
@@ -288,13 +289,14 @@
       13,
       14,
       15,
-      16
+      16,
+      17
     ],
-    "pending_reason": "Task 16 now bounds delivered receipt storage, protects SQLite sidecars and atomically releases retries; PostgreSQL/NATS runtime, retention approval, physical power/volume, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 17.",
+    "pending_reason": "Task 17 now enforces tenant/WABA/phone identity and payload digest format inside PostgreSQL; disposable DB execution, Meta ownership/callback, recipient approval, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 18.",
     "current_candidate": {
-      "task": 16,
-      "sha": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
-      "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 17,
+      "sha": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+      "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -482,17 +484,17 @@
         "scheduled_task": 13,
         "executed_task": 16,
         "reason": "Resumed durable next_task=16 instead of replaying already-processed device-inventory task 13."
+      },
+      {
+        "round": 63,
+        "scheduled_task": 14,
+        "executed_task": 17,
+        "reason": "Resumed durable next_task=17 instead of replaying already-processed recording task 14."
       }
     ],
     "known_p0": 1,
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
-      {
-        "task": 17,
-        "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Existing-path inspection, WABA+phone/conflict repair, deterministic validation and immutable risk review completed; no local PostgreSQL runtime, exact-head Actions run, independent review, authorized Meta callback account or recipient/content approval was available.",
-        "resume_condition": "Successful exact-head PostgreSQL inbox receipt, independent PR review, authorized Meta callback/account identity and one explicitly approved test recipient/message before any outbound traffic."
-      },
       {
         "task": 18,
         "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
@@ -595,6 +597,12 @@
         "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Bounded purge, private SQLite sidecars and atomic retry repair passed 37 dependency-free tests; the disposable integration gate could not start because its dependency/endpoints/tools were absent.",
         "resume_condition": "Successful exact-head disposable PostgreSQL/NATS replay artifact, approved receipt retention, independent PR review, one authorized physical disconnect/reconnect and power-loss test on an approved encrypted volume."
+      },
+      {
+        "task": 17,
+        "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Database identity/digest constraints and exact receipt contract passed eight dependency-free tests; the disposable PostgreSQL gate could not execute and no authorized Meta account or recipient was available.",
+        "resume_condition": "Successful exact-head PostgreSQL migration/direct-insert receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       }
     ],
     "counts": {
@@ -747,10 +755,10 @@
       "task_number": 17,
       "local_hour": 0,
       "title": "WhatsApp Business",
-      "state": "PASS_CODE_WABA_PHONE_BOUND_CONFLICT_REJECTING_POSTGRESQL_RECEIPT_CONTRACT_DB_META_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "28799aa2ee799126de72d8db3d12d103750b1611",
-      "evidence": "docs/operations/evidence/HRB_TASK17_POSTGRESQL_WHATSAPP_INBOX_20261019.json",
-      "finding": "The encrypted inbox now binds active tenant admission to WABA+phone and rejects conflicting event-ID reuse; exact replay remains idempotent. PostgreSQL/Meta runtime, exact-head CI, review and deployment remain open."
+      "state": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+      "evidence": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json",
+      "finding": "PostgreSQL now enforces exact tenant/WABA/phone identity and lowercase SHA-256 payload digests; DB execution, Meta ownership/callback, recipient approval, CI, review and deployment remain blocked."
     },
     {
       "task_number": 18,
@@ -818,54 +826,48 @@
   ],
   "interventions": [
     {
-      "layer": "exact mounted-spool inspection",
-      "action": "Inspect the branch implementation and nine focused tests.",
-      "result": "Found unbounded delivery receipts, implicit sidecar permissions and a non-transactional retry release."
+      "layer": "database boundary inspection",
+      "action": "Trace migration 0071, signed webhook parsing, application admission, inbox read and previous receipt.",
+      "result": "Found the database foreign key bound phone only and no payload digest CHECK."
     },
     {
-      "layer": "bounded durability repair",
-      "action": "Add DELIVERED-only bounded purge, private DB/WAL/SHM file modes and one atomic retry transaction.",
-      "result": "37/37 dependency-free spool/sensor/inbox/audit tests and compilation passed; queued work survived purge."
+      "layer": "additive database hardening",
+      "action": "Add validated tenant/WABA/phone FK and digest CHECK with canonical schema, receipt and direct-insert tests.",
+      "result": "8/8 dependency-free tests plus TypeScript, Bash, YAML and whitespace checks passed; seven exact blobs matched."
     },
     {
-      "layer": "external replay gate",
-      "action": "Run the existing disposable PostgreSQL/NATS replay test and inspect endpoints and binaries.",
-      "result": "Blocked before execution by missing nats dependency and absent DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman; no external data was touched."
+      "layer": "disposable PostgreSQL execution",
+      "action": "Invoke the exact integration command and inspect database/container prerequisites.",
+      "result": "Blocked before database execution by disallowed dependency build scripts and absent DATABASE_URL, psql, Docker and Podman; no external traffic occurred."
     }
   ],
   "test_results": {
     "dependency_free_contracts": {
-      "passed": 37,
+      "passed": 8,
       "failed": 0
     },
-    "offline_spool": {
-      "passed": 13,
+    "whatsapp_account_identity": {
+      "passed": 3,
       "failed": 0
     },
-    "sensor_event_contract": {
-      "passed": 11,
+    "whatsapp_receipt_validator": {
+      "passed": 5,
       "failed": 0
     },
-    "sensor_inbox_decisions": {
-      "passed": 7,
-      "failed": 0
-    },
-    "audit_retry_privacy": {
-      "passed": 6,
-      "failed": 0
-    },
-    "python_compile": "PASS (2 changed files)",
+    "typescript_syntax": "PASS",
+    "bash_syntax": "PASS",
+    "workflow_yaml": "PASS",
     "whitespace": "PASS",
-    "exact_branch_content": "PASS (2 blobs)",
-    "postgresql_nats_container_runtime": "BLOCKED_MISSING_DEPENDENCY_ENDPOINTS_AND_TOOLS",
+    "exact_branch_content": "PASS (7 blobs)",
+    "postgresql_runtime": "BLOCKED_DEPENDENCY_POLICY_AND_DATABASE_TOOLS_UNAVAILABLE",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence.",
-  "current_head": "40698902b3201b998af6b063ac9542203d97a83f",
+  "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence.",
+  "current_head": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
   "round_history": [
     {
       "round": 2,
@@ -1679,6 +1681,23 @@
       ],
       "dependency": "Exact-head PostgreSQL/NATS replay receipt, approved retention, one authorized physical disconnect/reconnect and power-loss test on an encrypted volume, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 17; return task 16 at the final acceptance position after runtime, physical-device, retention, CI and review evidence."
+    },
+    {
+      "round": 63,
+      "task": 17,
+      "scheduled_task": 14,
+      "started_from": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
+      "code_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+      "evidence_commit": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
+      "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json",
+      "attempts": [
+        "Inspect migration 0071, webhook parser, store, inbox router and prior receipt. PostgreSQL enforced only phone_number_id; compound tenant/WABA/phone identity and digest shape were application-only.",
+        "Add migration 0078 with validated composite FK and digest CHECK, extend schema/receipt/PostgreSQL gates, and wire a dependency-free test. 8/8 Node tests plus TypeScript, Bash, YAML and whitespace checks passed.",
+        "Invoke the disposable PostgreSQL gate after dependency resolution. Installation stopped on disallowed package build scripts; DATABASE_URL, psql, Docker and Podman were unavailable, so no database or external messaging was touched."
+      ],
+      "dependency": "Exact-head PostgreSQL migration/direct-insert receipt, authorized Meta callback and WABA/phone identity, explicitly approved synthetic recipient/content, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence."
     }
   ],
   "content_workstream": {
@@ -1909,6 +1928,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "37/37 spool/sensor/inbox/audit contracts, compilation, whitespace and two exact GitHub blobs pass; PostgreSQL/NATS runtime, retention, physical power/volume, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json"
+    },
+    {
+      "test": "Task 17 WhatsApp database identity constraints",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "8/8 identity/receipt contracts plus TypeScript, Bash, YAML, whitespace and seven exact GitHub blobs pass; PostgreSQL, Meta, recipient, exact-head CI and review remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json"
     }
   ],
   "executionRounds": [
@@ -3101,6 +3126,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-22T21:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T17-R3",
+      "round": 63,
+      "scheduled_task": 14,
+      "reason": "The application admitted only exact WABA+phone accounts, but PostgreSQL itself referenced phone only and did not validate payload digest format.",
+      "hypothesis": "A validated composite account foreign key plus digest CHECK closes alternate-write bypasses without activating accounts or contacting Meta.",
+      "attempts": [
+        {
+          "layer": "database boundary inspection",
+          "action": "Trace migration 0071, signed webhook parsing, application admission, inbox read and previous receipt.",
+          "result": "Found the database foreign key bound phone only and no payload digest CHECK."
+        },
+        {
+          "layer": "additive database hardening",
+          "action": "Add validated tenant/WABA/phone FK and digest CHECK with canonical schema, receipt and direct-insert tests.",
+          "result": "8/8 dependency-free tests plus TypeScript, Bash, YAML and whitespace checks passed; seven exact blobs matched."
+        },
+        {
+          "layer": "disposable PostgreSQL execution",
+          "action": "Invoke the exact integration command and inspect database/container prerequisites.",
+          "result": "Blocked before database execution by disallowed dependency build scripts and absent DATABASE_URL, psql, Docker and Podman; no external traffic occurred."
+        }
+      ],
+      "change": {
+        "files": [
+          "drizzle/0078_whatsapp_account_identity.sql",
+          "scripts/assert-latest-canonical-schema.sh",
+          "server/integrations/whatsappStore.postgres.integration.test.ts",
+          "scripts/verify-whatsapp-account-identity.test.mjs",
+          "scripts/verify-whatsapp-inbox-receipt.mjs",
+          "scripts/verify-whatsapp-inbox-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Enforce exact tenant/WABA/phone identity and payload digest shape in PostgreSQL, with exact-SHA acceptance gates."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+        "focused_tests": "8/8 Node identity/receipt tests + TypeScript/Bash/YAML/whitespace + 7 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json",
+        "evidence_commit": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Blocked: dependency build policy plus DATABASE_URL, psql, Docker and Podman absent",
+        "meta_api_contacted": false,
+        "outbound_messages": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL migration/direct-insert receipt, authorized Meta callback and WABA/phone identity, explicitly approved synthetic recipient/content, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T22:34:00+03:00"
     }
   ],
   "task_runs": [
@@ -4967,6 +5050,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-22T21:18:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T17-R3",
+      "round": 63,
+      "scheduled_task": 14,
+      "reason": "The application admitted only exact WABA+phone accounts, but PostgreSQL itself referenced phone only and did not validate payload digest format.",
+      "hypothesis": "A validated composite account foreign key plus digest CHECK closes alternate-write bypasses without activating accounts or contacting Meta.",
+      "attempts": [
+        {
+          "layer": "database boundary inspection",
+          "action": "Trace migration 0071, signed webhook parsing, application admission, inbox read and previous receipt.",
+          "result": "Found the database foreign key bound phone only and no payload digest CHECK."
+        },
+        {
+          "layer": "additive database hardening",
+          "action": "Add validated tenant/WABA/phone FK and digest CHECK with canonical schema, receipt and direct-insert tests.",
+          "result": "8/8 dependency-free tests plus TypeScript, Bash, YAML and whitespace checks passed; seven exact blobs matched."
+        },
+        {
+          "layer": "disposable PostgreSQL execution",
+          "action": "Invoke the exact integration command and inspect database/container prerequisites.",
+          "result": "Blocked before database execution by disallowed dependency build scripts and absent DATABASE_URL, psql, Docker and Podman; no external traffic occurred."
+        }
+      ],
+      "change": {
+        "files": [
+          "drizzle/0078_whatsapp_account_identity.sql",
+          "scripts/assert-latest-canonical-schema.sh",
+          "server/integrations/whatsappStore.postgres.integration.test.ts",
+          "scripts/verify-whatsapp-account-identity.test.mjs",
+          "scripts/verify-whatsapp-inbox-receipt.mjs",
+          "scripts/verify-whatsapp-inbox-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Enforce exact tenant/WABA/phone identity and payload digest shape in PostgreSQL, with exact-SHA acceptance gates."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+        "focused_tests": "8/8 Node identity/receipt tests + TypeScript/Bash/YAML/whitespace + 7 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json",
+        "evidence_commit": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Blocked: dependency build policy plus DATABASE_URL, psql, Docker and Podman absent",
+        "meta_api_contacted": false,
+        "outbound_messages": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL migration/direct-insert receipt, authorized Meta callback and WABA/phone identity, explicitly approved synthetic recipient/content, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T22:34:00+03:00"
     }
   ]
 }

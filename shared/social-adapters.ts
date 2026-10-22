@@ -66,6 +66,28 @@ export function getSocialAdapter(id: string): SocialAdapterDefinition | undefine
   return SOCIAL_ADAPTERS[id as SocialAdapterId];
 }
 
+const SOCIAL_RESTARTABLE_STATUSES = new Set([
+  "NOT_CONFIGURED",
+  "DISABLED",
+  "AWAITING_AUTHORIZATION",
+]);
+
+/**
+ * Decides whether a user action may open a provider handoff. A verified,
+ * active or degraded durable row is deliberately not rewritten by
+ * beginConnection, so reporting a new handoff for those states would be false.
+ */
+export function decideSocialConnectionStart(persistedStatus?: string | null) {
+  const durableState = persistedStatus?.trim().toUpperCase() || "NOT_CONFIGURED";
+  const started = SOCIAL_RESTARTABLE_STATUSES.has(durableState);
+  return {
+    started,
+    state: started ? ("AWAITING_AUTHORIZATION" as const) : durableState,
+    alreadyEstablished:
+      durableState === "AUTH_VERIFIED" || durableState === "ACTIVE",
+  };
+}
+
 export function projectSocialAdapterState(input: {
   id: SocialAdapterId;
   persistedStatus?: string | null;
@@ -97,3 +119,4 @@ export function projectSocialAdapterState(input: {
     providerRevocationVerified: false as const,
   };
 }
+

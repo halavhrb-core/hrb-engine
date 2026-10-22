@@ -122,6 +122,30 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
         unmappedPhoneNumberIds: [phoneA],
       });
 
+      await expect(
+        db.execute(sql`
+          INSERT INTO whatsapp_webhook_events(
+            tenant_id,event_id,phone_number_id,waba_id,event_kind,message_id,
+            occurred_at,payload_sha256
+          ) VALUES(
+            ${tenantA},'wamid.synthetic.db-wrong-waba',${phoneA},${wabaB},
+            'MESSAGE','wamid.synthetic.db-wrong-waba',${occurredAt},${"f".repeat(64)}
+          )
+        `),
+      ).rejects.toThrow();
+
+      await expect(
+        db.execute(sql`
+          INSERT INTO whatsapp_webhook_events(
+            tenant_id,event_id,phone_number_id,waba_id,event_kind,message_id,
+            occurred_at,payload_sha256
+          ) VALUES(
+            ${tenantA},'wamid.synthetic.bad-digest',${phoneA},${wabaA},
+            'MESSAGE','wamid.synthetic.bad-digest',${occurredAt},'not-a-sha256'
+          )
+        `),
+      ).rejects.toThrow();
+
       const encrypted = await db.execute(sql`
         SELECT content_encrypted
         FROM whatsapp_webhook_events
@@ -133,13 +157,18 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
       );
 
       const manifest = [
+        "drizzle/0078_whatsapp_account_identity.sql",
+        "scripts/assert-latest-canonical-schema.sh",
         "server/integrations/whatsappStore.ts",
         "server/integrations/whatsappStore.postgres.integration.test.ts",
+        "scripts/verify-whatsapp-account-identity.test.mjs",
         "scripts/verify-whatsapp-inbox-receipt.mjs",
         "scripts/verify-whatsapp-inbox-receipt.test.mjs",
       ];
       const suitePath = fileURLToPath(import.meta.url);
       const storePath = resolve("server/integrations/whatsappStore.ts");
+      const migrationPath = resolve("drizzle/0078_whatsapp_account_identity.sql");
+      const schemaGatePath = resolve("scripts/assert-latest-canonical-schema.sh");
       const receipt = {
         schemaVersion: 1,
         receiptType: "CI_POSTGRESQL_WHATSAPP_INBOX",
@@ -157,10 +186,18 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
         storeSha256: createHash("sha256")
           .update(await readFile(storePath))
           .digest("hex"),
+        migrationSha256: createHash("sha256")
+          .update(await readFile(migrationPath))
+          .digest("hex"),
+        schemaGateSha256: createHash("sha256")
+          .update(await readFile(schemaGatePath))
+          .digest("hex"),
         manifest,
         gates: {
           activePhoneAndWabaAccepted: "PASS",
           wrongWabaRejected: "PASS",
+          databaseAccountIdentityBound: "PASS",
+          payloadDigestConstrained: "PASS",
           positiveTenantAInbox: "PASS",
           positiveTenantBInbox: "PASS",
           crossTenantReadIsolation: "PASS",

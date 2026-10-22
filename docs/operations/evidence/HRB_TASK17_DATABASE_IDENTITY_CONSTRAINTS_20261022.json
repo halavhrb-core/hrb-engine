@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "evidence_id": "HRB-T17-DATABASE-IDENTITY-CONSTRAINTS-20261022",
+  "generated_at": "2026-10-22T22:34:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": 76,
+  "task": 17,
+  "round": 63,
+  "objective": "Enforce tenant, WABA and phone identity plus SHA-256 format inside PostgreSQL so alternate write paths cannot bypass WhatsApp admission.",
+  "start_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
+  "lock_acquisition_commit": "eabcea11b188bedf3d0d5fbd387363816e082aa3",
+  "candidate_sha": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
+  "changes": [
+    "Added migration 0078 with a validated composite foreign key from webhook events to the exact tenant/WABA/phone account.",
+    "Added and validated a lowercase 64-character payload_sha256 database check.",
+    "Extended the disposable PostgreSQL suite to prove direct wrong-WABA and malformed-digest inserts fail.",
+    "Bound the exact-SHA receipt to the migration and canonical schema gate, and wired a dependency-free constraint test into Canonical CI."
+  ],
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The database already enforces the compound identity used by the application store.",
+      "action": "Inspected migration 0071, the signed webhook parser, store, inbox router and prior task-17 receipt.",
+      "result": "Found only a phone_number_id foreign key in PostgreSQL; compound WABA+phone admission and digest shape existed only in application behavior."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "An additive validated composite foreign key and digest CHECK can close database bypasses without activating accounts or sending messages.",
+      "action": "Implemented migration 0078, canonical schema assertions, direct-insert PostgreSQL cases, exact receipt binding and dependency-free migration tests.",
+      "result": "PASS: 8/8 Node tests, TypeScript syntax, Bash syntax, YAML parse and whitespace checks; seven local Git blobs matched the branch."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "The disposable PostgreSQL test can run in the isolated workspace after resolving JavaScript dependencies.",
+      "action": "Invoked the exact integration command and allowed dependency resolution, then checked DATABASE_URL, psql, Docker and Podman.",
+      "result": "BLOCKED before database execution: dependency installation stopped on disallowed package build scripts and DATABASE_URL/psql/Docker/Podman were unavailable. No database, Meta API, recipient or customer data was touched."
+    }
+  ],
+  "verification": {
+    "dependency_free_command": "node --test scripts/verify-whatsapp-account-identity.test.mjs scripts/verify-whatsapp-inbox-receipt.test.mjs",
+    "node_tests": {
+      "passed": 8,
+      "failed": 0
+    },
+    "typescript_syntax": "PASS",
+    "bash_syntax": "PASS",
+    "workflow_yaml": "PASS",
+    "whitespace": "PASS",
+    "exact_git_blobs": 7,
+    "remote_blob_match": true,
+    "exact_head_workflow_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0
+  },
+  "safety": {
+    "production_write": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "meta_api_contacted": false,
+    "outbound_messages": 0,
+    "financial_operations": 0,
+    "google_maps": "DEFERRED"
+  },
+  "blockers": [
+    "Exact-candidate disposable PostgreSQL migration and direct-insert receipt.",
+    "Meta Business administrator confirmation of callback, WABA and phone ownership.",
+    "Explicitly approved synthetic recipient/content before any outbound acceptance.",
+    "Exact-candidate CI and independent review.",
+    "Task-24 backup, restore, migration and rollback release gates."
+  ],
+  "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence."
+}

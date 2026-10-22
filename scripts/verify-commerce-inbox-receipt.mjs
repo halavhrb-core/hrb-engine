@@ -7,6 +7,7 @@ const REQUIRED_GATES = [
   "positiveTenantAInsert",
   "positiveTenantBInsert",
   "connectionScopedIdentity",
+  "inactiveActorReplayRejected",
   "exactReplayDeduplicated",
   "conflictingReplayRejected",
   "crossTenantReadIsolation",
@@ -22,6 +23,7 @@ const MANIFEST = [
   "server/commerce-order-inbox.postgres.integration.test.ts",
   "scripts/verify-commerce-inbox-receipt.mjs",
   "scripts/verify-commerce-inbox-receipt.test.mjs",
+  "scripts/verify-commerce-actor-race.test.mjs",
   "server/routers.ts",
 ];
 const SUITE = "server/commerce-order-inbox.postgres.integration.test.ts";
@@ -98,3 +100,4 @@ if (invoked) {
     process.exitCode = 1;
   });
 }
+

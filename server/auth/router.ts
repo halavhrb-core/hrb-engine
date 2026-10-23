@@ -19,7 +19,7 @@ import {
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
+import { COOKIE_NAME, OAUTH_STATE_COOKIE, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
 
@@ -345,11 +345,13 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
   const { provider } = req.params;
   const state = crypto.randomBytes(32).toString("hex");
   const codeVerifier = crypto.randomBytes(32).toString("base64url");
+  const nonce = crypto.randomBytes(32).toString("base64url");
 
-  res.cookie("oauth_state", JSON.stringify({ state, codeVerifier, provider }), {
+  res.cookie(OAUTH_STATE_COOKIE, JSON.stringify({ state, codeVerifier, nonce, provider }), {
     httpOnly: true,
     secure: true,
     sameSite: "lax",
+    path: "/",
     maxAge: 600_000,
   });
 
@@ -373,7 +375,7 @@ authRouter.get("/oauth/:provider", (req: Request, res: Response) => {
             error:
               "Microsoft OAuth not configured. Set MICROSOFT_CLIENT_ID and MICROSOFT_CLIENT_SECRET.",
           });
-      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier);
+      authUrl = microsoftOAuth.getAuthUrl(state, codeVerifier, nonce);
       break;
     case "apple":
       if (!appleOAuth.isConfigured())
@@ -401,13 +403,22 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect("/?auth_error=provider_rejected");
     }
 
-    const cookieData = req.cookies?.oauth_state;
+    const cookieData = req.cookies?.[OAUTH_STATE_COOKIE];
     if (!cookieData) return res.redirect("/?auth_error=invalid_state");
 
-    const { state: savedState, codeVerifier } = JSON.parse(cookieData);
-    if (state !== savedState)
+    const {
+      state: savedState,
+      codeVerifier,
+      nonce,
+      provider: savedProvider,
+    } = JSON.parse(cookieData);
+    res.clearCookie(OAUTH_STATE_COOKIE, { secure: true, sameSite: "lax", path: "/" });
+    if (provider !== savedProvider)
+      return res.redirect("/?auth_error=provider_mismatch");
+    if (typeof state !== "string" || state !== savedState)
       return res.redirect("/?auth_error=state_mismatch");
-    res.clearCookie("oauth_state");
+    if (typeof code !== "string" || !code)
+      return res.redirect("/?auth_error=missing_code");
 
     let userInfo: any;
     switch (provider) {
@@ -419,8 +430,9 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
         break;
       case "microsoft":
         userInfo = await microsoftOAuth.handleCallback(
-          code as string,
+          code,
           codeVerifier,
+          nonce,
         );
         break;
       case "apple":

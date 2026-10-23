@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T23-R3",
+  "round": 69,
+  "scheduled_task": 23,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "328edc185448b63ee36c2dcce2788b671cad2b54",
+  "code_candidate": "77d9b7f2faec48e2569ca4ed286f6d6b9cc2a8ff",
+  "selected_sector": "MANUFACTURING",
+  "issue": "Non-finite finished inventory and calibrated net quantities could bypass tolerance comparisons because comparisons against NaN are false.",
+  "attempts": [
+    {
+      "layer": "direct exploit reproduction",
+      "hypothesis": "Math.abs(NaN - expected) > tolerance evaluates false and may certify invalid inventory.",
+      "command": "node --experimental-strip-types --input-type=module -e <synthetic manufacturing NaN probe>",
+      "result": "CONFIRMED_BEFORE_FIX: inventoryQuantity=NaN returned PROVED_SYNTHETIC."
+    },
+    {
+      "layer": "fail-closed quantity validation",
+      "hypothesis": "Explicit finite positive validation before reconciliation closes both inventory and calibrated-scale bypasses.",
+      "action": "Validate retail/manufacturing applied inventory and scale netKg before tolerance arithmetic; add regression cases.",
+      "result": "PASS: exploit now rejects with FINISHED_INVENTORY_QUANTITY_INVALID; non-finite scale net rejects with SCALE_NET_INVALID."
+    },
+    {
+      "layer": "isolated and remote verification",
+      "command": "node --experimental-strip-types --test scripts/verify-sector-value-proof.test.mjs; node --experimental-strip-types --check shared/sector-value-proof.ts; node --check scripts/verify-sector-value-proof.test.mjs",
+      "result": "10/10 behavioral tests PASS; two syntax checks PASS; exact GitHub source/test blobs verified. Exact-head Actions/status/reviews remain empty."
+    }
+  ],
+  "change": {
+    "files": [
+      "shared/sector-value-proof.ts",
+      "scripts/verify-sector-value-proof.test.mjs"
+    ],
+    "summary": "Reject non-finite applied inventory quantities and calibrated scale net weights before reconciliation arithmetic.",
+    "source_blob": "16f424fd5e7148a648af7813157e53811c13ce2f",
+    "test_blob": "fd3787bcde0b4a237583bd3f85dbe65b8acbb687",
+    "source_sha256": "e20454fc5a90a8cc1321606bc94cf427ba69109a09575d16fe3a828eb5389992",
+    "test_sha256": "875f17dddf9da2bc05bdb5f31c0264a6eb5046f786bb6e10a1a6f4ef567ef000"
+  },
+  "verification": {
+    "pre_fix_exploit": "ACCEPTED_PROVED_SYNTHETIC",
+    "post_fix_exploit": "REJECTED_FINISHED_INVENTORY_QUANTITY_INVALID",
+    "behavioral_tests": {
+      "passed": 10,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_branch_content": "PASS",
+    "exact_head_actions_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "production_probe": {
+      "checked_at": "2026-10-23T06:00:45Z",
+      "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "ready": false,
+      "readiness_http_status": 503,
+      "release_identity": "degraded",
+      "database": "ok",
+      "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+      "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
+    },
+    "production_changed": false,
+    "deployed": false,
+    "real_data_writes": 0,
+    "customer_data_writes": 0,
+    "accounting_postings": 0,
+    "payment_attempts": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_NONFINITE_QUANTITY_FAIL_CLOSED_CI_REVIEW_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "The proof remains a synthetic unmounted contract; no production order, inventory movement or accounting entry was persisted.",
+    "Exact-head GitHub Actions runs, statuses and independent reviews are absent.",
+    "Mounted factory flow, agriculture value proof and authorized physical batch/scale evidence remain unavailable.",
+    "Production still serves an older noncanonical SHA and readiness remains 503; robots.txt and sitemap.xml are SPA HTML fallbacks."
+  ],
+  "next_action": "Move task 23 to the final acceptance tail and resume task 24 release aggregation without deploying.",
+  "recorded_at": "2026-10-23T06:04:00Z"
+}

@@ -30,6 +30,10 @@ function round(value: number, decimals: number): number {
   return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 export function requiresSensorCalibration(source: MeasurementSource): boolean {
   return source === "LIDAR" || source === "AR";
 }
@@ -54,6 +58,47 @@ export function calculateMeasurementAccuracy(
     tolerancePercent: round(tolerancePercent, 3),
     withinTolerance: relativeErrorPercent <= tolerancePercent,
   };
+}
+
+export function isPersistedMeasurementCalibrationValid(
+  source: unknown,
+  auditReport: unknown,
+): boolean {
+  if (!MEASUREMENT_SOURCES.includes(source as MeasurementSource)) return false;
+  if (!requiresSensorCalibration(source as MeasurementSource)) return true;
+  if (!isRecord(auditReport)) return false;
+
+  const calibration = auditReport.measurementCalibration;
+  if (!isRecord(calibration)) return false;
+  if (calibration.source !== source || calibration.unit !== "m") return false;
+  if (
+    calibration.tolerancePercent !== DEFAULT_MEASUREMENT_TOLERANCE_PERCENT ||
+    calibration.withinTolerance !== true
+  ) {
+    return false;
+  }
+
+  const referenceLengthM = calibration.referenceLengthM;
+  const observedLengthM = calibration.observedLengthM;
+  if (
+    typeof referenceLengthM !== "number" ||
+    typeof observedLengthM !== "number"
+  ) {
+    return false;
+  }
+
+  try {
+    const expected = calculateMeasurementAccuracy(referenceLengthM, observedLengthM);
+    return (
+      expected.withinTolerance &&
+      calibration.referenceLengthM === expected.referenceLengthM &&
+      calibration.observedLengthM === expected.observedLengthM &&
+      calibration.absoluteErrorM === expected.absoluteErrorM &&
+      calibration.relativeErrorPercent === expected.relativeErrorPercent
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function calculateRectangularAreaM2(lengthM: number, widthM: number): number {

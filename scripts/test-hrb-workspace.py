@@ -99,12 +99,55 @@ class WorkspaceTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "LEASE_OWNER_OR_EXPIRY_MISMATCH"):
             m.heartbeat_work(claimed, "a", "owner-2", 1020, 60)
 
-    def test_expired_lease_can_be_recovered_without_double_claim(self):
+    def test_pending_work_can_be_claimed_without_double_claim(self):
         queue = [{"idempotency_key": "a", "priority": 1, "status": "PENDING", "lease_expires_at": 900}]
         claimed, receipt = m.claim_work(queue, "owner-2", 1000, 60)
         self.assertEqual(receipt["lease_owner"], "owner-2")
         _, second = m.claim_work(claimed, "owner-3", 1020, 60)
         self.assertIsNone(second)
+
+    def test_expired_leased_work_is_recovered_by_a_new_owner(self):
+        queue = [{
+            "idempotency_key": "a",
+            "priority": 1,
+            "status": "LEASED",
+            "lease_owner": "dead-owner",
+            "heartbeat_at": 900,
+            "lease_expires_at": 950,
+        }]
+        claimed, receipt = m.claim_work(queue, "recovery-owner", 1000, 60)
+        self.assertEqual(receipt["lease_owner"], "recovery-owner")
+        self.assertEqual(receipt["heartbeat_at"], 1000)
+        self.assertEqual(receipt["lease_expires_at"], 1060)
+        self.assertEqual(claimed[0], receipt)
+
+    def test_active_and_terminal_work_cannot_be_reclaimed(self):
+        queue = [
+            {
+                "idempotency_key": "active",
+                "priority": 1,
+                "status": "LEASED",
+                "lease_owner": "owner-1",
+                "lease_expires_at": 1060,
+            },
+            {"idempotency_key": "done", "priority": 2, "status": "COMPLETED"},
+        ]
+        unchanged, receipt = m.claim_work(queue, "owner-2", 1000, 60)
+        self.assertIsNone(receipt)
+        self.assertEqual(unchanged, queue)
+
+    def test_malformed_lease_and_unbounded_heartbeat_are_rejected(self):
+        malformed = [{"idempotency_key": "a", "status": "LEASED", "lease_expires_at": "expired"}]
+        with self.assertRaisesRegex(ValueError, "INVALID_LEASE"):
+            m.claim_work(malformed, "owner-2", 1000, 60)
+        active = [{
+            "idempotency_key": "a",
+            "status": "LEASED",
+            "lease_owner": "owner-1",
+            "lease_expires_at": 1060,
+        }]
+        with self.assertRaisesRegex(ValueError, "INVALID_LEASE"):
+            m.heartbeat_work(active, "a", "owner-1", 1000, 3601)
 
     def test_evidence_is_hash_chained_and_high_risk_needs_independent_review(self):
         history = m.append_evidence([], {"task_id": "T21", "risk": "LOW", "status": "PASS"})
@@ -124,4 +167,5 @@ class WorkspaceTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 

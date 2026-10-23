@@ -5,6 +5,7 @@ import { getDb } from "./db";
 import {
   consumeSmartCaptureInvite,
   hashSmartCaptureInviteToken,
+  lockActiveSmartCaptureInviteIssuer,
 } from "./smartCaptureInviteStore";
 
 const describeDb = process.env.DATABASE_URL ? describe : describe.skip;
@@ -16,6 +17,7 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
   const tenantB = `sci-b-${suffix}`.slice(0, 63);
   const activeOpenId = `sci-active-${suffix}`.slice(0, 63);
   const revokedOpenId = `sci-revoked-${suffix}`.slice(0, 63);
+  const issuerOpenId = `sci-issuer-${suffix}`.slice(0, 63);
   const sessionId = randomUUID();
   const validToken = `valid-${randomUUID()}`;
   const expiredToken = `expired-${randomUUID()}`;
@@ -23,6 +25,7 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
   let db: Database | null = null;
   let activeUserId = 0;
   let revokedUserId = 0;
+  let issuerUserId = 0;
 
   const database = (): Database => {
     if (!db) throw new Error("PostgreSQL fixture is not initialized");
@@ -42,19 +45,22 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
       INSERT INTO users (openid, name, role)
       VALUES
         (${activeOpenId}, 'Smart Capture Active Member', 'user'),
-        (${revokedOpenId}, 'Smart Capture Revoked Member', 'user')
+        (${revokedOpenId}, 'Smart Capture Revoked Member', 'user'),
+        (${issuerOpenId}, 'Smart Capture Tenant Admin', 'admin')
       RETURNING id, openid
     `);
     for (const row of users.rows as Array<{ id: number; openid: string }>) {
       if (row.openid === activeOpenId) activeUserId = Number(row.id);
       if (row.openid === revokedOpenId) revokedUserId = Number(row.id);
+      if (row.openid === issuerOpenId) issuerUserId = Number(row.id);
     }
-    if (!activeUserId || !revokedUserId) throw new Error("Synthetic invite users were not created");
+    if (!activeUserId || !revokedUserId || !issuerUserId) throw new Error("Synthetic invite users were not created");
     await database().execute(sql`
       INSERT INTO tenant_memberships (user_open_id, tenant_id, tenant_role, status)
       VALUES
         (${activeOpenId}, ${tenantA}, 'member', 'active'),
-        (${revokedOpenId}, ${tenantA}, 'member', 'revoked')
+        (${revokedOpenId}, ${tenantA}, 'member', 'revoked'),
+        (${issuerOpenId}, ${tenantA}, 'tenant_admin', 'active')
     `);
     await database().execute(sql`
       INSERT INTO smart_capture_sessions (
@@ -94,8 +100,8 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     if (!db) return;
     await database().execute(sql`DELETE FROM smart_capture_invites WHERE tenant_id IN (${tenantA}, ${tenantB})`);
     await database().execute(sql`DELETE FROM smart_capture_sessions WHERE tenant_id IN (${tenantA}, ${tenantB})`);
-    await database().execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${activeOpenId}, ${revokedOpenId})`);
-    await database().execute(sql`DELETE FROM users WHERE openid IN (${activeOpenId}, ${revokedOpenId})`);
+    await database().execute(sql`DELETE FROM tenant_memberships WHERE user_open_id IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId})`);
+    await database().execute(sql`DELETE FROM users WHERE openid IN (${activeOpenId}, ${revokedOpenId}, ${issuerOpenId})`);
     await database().execute(sql`DELETE FROM tenants WHERE id IN (${tenantA}, ${tenantB})`);
   });
 
@@ -130,6 +136,17 @@ describeDb("SMART_CAPTURE_QR_INVITE — live PostgreSQL", () => {
     await expect(
       consumeSmartCaptureInvite(database(), { tenantId: tenantA, userId: revokedUserId, token: revokedToken }),
     ).resolves.toBeNull();
+  });
+
+  it("locks an active elevated tenant issuer and rejects an ordinary member", async () => {
+    await database().transaction(async tx => {
+      await expect(
+        lockActiveSmartCaptureInviteIssuer(tx, { tenantId: tenantA, userId: issuerUserId }),
+      ).resolves.toBe(true);
+      await expect(
+        lockActiveSmartCaptureInviteIssuer(tx, { tenantId: tenantA, userId: activeUserId }),
+      ).resolves.toBe(false);
+    });
   });
 
   it("stores only a SHA-256 digest, never the bearer token", async () => {

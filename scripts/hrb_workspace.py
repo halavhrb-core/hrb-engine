@@ -168,11 +168,19 @@ def route_work(item):
     }
 
 
-def claim_work(queue, owner, now_epoch, lease_seconds=300):
+def _validate_lease_request(owner, now_epoch, lease_seconds):
     if not owner or not isinstance(owner, str):
         raise WorkspaceError("OWNER_REQUIRED")
-    if type(now_epoch) not in (int, float) or type(lease_seconds) is not int or not 30 <= lease_seconds <= 3600:
+    if (
+        type(now_epoch) not in (int, float)
+        or type(lease_seconds) is not int
+        or not 30 <= lease_seconds <= 3600
+    ):
         raise WorkspaceError("INVALID_LEASE")
+
+
+def claim_work(queue, owner, now_epoch, lease_seconds=300):
+    _validate_lease_request(owner, now_epoch, lease_seconds)
     result = deepcopy(queue)
     seen = set()
     for item in result:
@@ -180,11 +188,19 @@ def claim_work(queue, owner, now_epoch, lease_seconds=300):
         if not key or key in seen:
             raise WorkspaceError("DUPLICATE_IDEMPOTENCY_KEY")
         seen.add(key)
-    available = [
-        item for item in result
-        if item.get("status") == "PENDING"
-        and (not item.get("lease_expires_at") or item["lease_expires_at"] <= now_epoch)
-    ]
+    available = []
+    for item in result:
+        status = item.get("status")
+        if status == "PENDING":
+            available.append(item)
+            continue
+        if status != "LEASED":
+            continue
+        expires_at = item.get("lease_expires_at")
+        if type(expires_at) not in (int, float):
+            raise WorkspaceError("INVALID_LEASE")
+        if expires_at <= now_epoch:
+            available.append(item)
     if not available:
         return result, None
     selected = sorted(available, key=lambda item: (item.get("priority", 100), item["idempotency_key"]))[0]
@@ -198,6 +214,9 @@ def claim_work(queue, owner, now_epoch, lease_seconds=300):
 
 
 def heartbeat_work(queue, idempotency_key, owner, now_epoch, lease_seconds=300):
+    _validate_lease_request(owner, now_epoch, lease_seconds)
+    if not idempotency_key or not isinstance(idempotency_key, str):
+        raise WorkspaceError("IDEMPOTENCY_KEY_REQUIRED")
     result = deepcopy(queue)
     match = next((item for item in result if item.get("idempotency_key") == idempotency_key), None)
     if not match or match.get("status") != "LEASED":
@@ -228,4 +247,5 @@ def append_evidence(history, receipt):
     unsigned["previous_digest"] = previous
     entry = {**unsigned, "digest": hashlib.sha256(_canonical(unsigned).encode()).hexdigest()}
     return [*deepcopy(history), entry]
+
 

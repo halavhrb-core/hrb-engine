@@ -39,4 +39,18 @@ describe("task 24 release decision", () => {
     assert.equal(r.releaseAccepted, false);
     assert.deepEqual(r.postDeployFailures, ["liveReady", "liveMatchesCandidate"]);
   });
+  it("rejects string-coerced review and P0 receipts", () => {
+    const r = evaluateTask24Release({
+      ...allPass,
+      independentApprovals: "1",
+      knownP0: "0",
+    });
+    assert.equal(r.preDeployAllowed, false);
+    assert.equal(r.releaseAccepted, false);
+    assert.equal(r.gates.independentReviewApproved, false);
+    assert.equal(r.gates.knownP0IsZero, false);
+    assert.ok(r.preDeployFailures.includes("independentReviewApproved"));
+    assert.ok(r.preDeployFailures.includes("knownP0IsZero"));
+  });
 });
+

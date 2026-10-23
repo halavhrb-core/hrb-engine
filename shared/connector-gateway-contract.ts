@@ -9,12 +9,14 @@ export type ConnectorProtocol = (typeof CONNECTOR_PROTOCOLS)[number];
 export type GatewayBlocker =
   | "CONTRACT_VERSION_UNSUPPORTED"
   | "PROVIDER_DOMAIN_UNSUPPORTED"
+  | "PROVIDER_PROTOCOL_UNSUPPORTED"
   | "PROVIDER_DEFERRED"
   | "OFFICIAL_PROTOCOL_REQUIRED"
   | "TENANT_BINDING_INVALID"
   | "TENANT_IDENTIFIER_FORBIDDEN"
   | "INLINE_SECRET_FORBIDDEN"
   | "ENDPOINT_NOT_PUBLIC_HTTPS"
+  | "ENDPOINT_QUERY_FRAGMENT_FORBIDDEN"
   | "DNS_RECHECK_REQUIRED"
   | "SCOPE_WILDCARD_FORBIDDEN"
   | "SCOPE_NOT_APPROVED"
@@ -125,6 +127,15 @@ function isPublicHttpsEndpoint(value: string): boolean {
   }
 }
 
+function hasEndpointQueryOrFragment(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.search.length > 0 || url.hash.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 function isSecretReference(value: string | null): boolean {
   return value !== null && value.startsWith(SECRET_REFERENCE_PREFIX) && value.length > SECRET_REFERENCE_PREFIX.length;
 }
@@ -147,6 +158,7 @@ export function evaluateConnectorGateway(
 
   if (manifest.contractVersion !== CONNECTOR_GATEWAY_CONTRACT_VERSION) add("CONTRACT_VERSION_UNSUPPORTED");
   if (!CONNECTOR_DOMAINS.includes(manifest.domain)) add("PROVIDER_DOMAIN_UNSUPPORTED");
+  if (!(CONNECTOR_PROTOCOLS as readonly string[]).includes(manifest.protocol)) add("PROVIDER_PROTOCOL_UNSUPPORTED");
   if ((DEFERRED_CONNECTOR_IDS as readonly string[]).includes(manifest.providerId)) add("PROVIDER_DEFERRED");
   if (!manifest.officialProtocol) add("OFFICIAL_PROTOCOL_REQUIRED");
   if (manifest.tenantBinding !== "SERVER_CONTEXT_ONLY") add("TENANT_BINDING_INVALID");
@@ -154,6 +166,7 @@ export function evaluateConnectorGateway(
   if (hasForbiddenKey(raw, new Set(["token", "accesstoken", "refreshtoken", "secret", "apikey", "password"]))) add("INLINE_SECRET_FORBIDDEN");
 
   if (!isPublicHttpsEndpoint(manifest.endpoint.baseUrl)) add("ENDPOINT_NOT_PUBLIC_HTTPS");
+  if (hasEndpointQueryOrFragment(manifest.endpoint.baseUrl)) add("ENDPOINT_QUERY_FRAGMENT_FORBIDDEN");
   if (manifest.endpoint.dnsPolicy !== "RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME") add("DNS_RECHECK_REQUIRED");
 
   const requestedScopes = new Set(manifest.permissions.requestedScopes);
@@ -229,3 +242,4 @@ export function nextConnectorRetryDelayMs(
     : Math.min(Math.max(Math.trunc(retryAfterSeconds), 0) * 1_000, maximumMs);
   return Math.max(exponentialMs, retryAfterMs);
 }
+

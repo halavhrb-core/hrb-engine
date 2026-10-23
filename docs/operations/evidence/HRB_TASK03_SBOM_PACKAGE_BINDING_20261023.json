@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T03-R3",
+  "round": 72,
+  "scheduled_task": 3,
+  "title": "Canonical lock package binding for HRB705 SBOM receipts",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "77d53d854bebfae465635f4f479598319473e0f2",
+  "lock_acquisition_commit": "d25d5ee1ca4228d1d87f6632fe54de3e6aef20a7",
+  "code_candidate": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
+  "status": "PASS_CODE_SBOM_PACKAGE_SET_BOUND_TO_CANONICAL_LOCK_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "risk_recommendation": "hold_for_evidence",
+  "recorded_at": "2026-10-23T13:12:00+03:00",
+  "finding": "The server receipt validator bound an SBOM only by a SHA-derived document name and package count. Replacing every dependency with forged packages while preserving the count still returned PASS.",
+  "hypothesis": "Require exact SPDX document provenance and a one-to-one name/version/purl match against inventory.repository.canonicalNodeLock.packages.",
+  "attempts": [
+    {
+      "layer": "direct forged-receipt exploit",
+      "hypothesis": "Package count and SHA-derived name may be sufficient to prevent SBOM substitution.",
+      "action": "Replaced the two dependency entries with forged 9.9.9 packages while preserving the expected name and count.",
+      "result": "FAILED_TO_CLOSE",
+      "finding": "The pre-fix validator returned PASS with sbomPackages=3."
+    },
+    {
+      "layer": "canonical package binding",
+      "hypothesis": "A one-to-one lock package and purl comparison can reject substitution without needing HRB705 access.",
+      "action": "Required active pnpm lock identity, SPDX document metadata, matching generation time, trusted creator, unique SPDX IDs and exact canonical package purls.",
+      "result": "PASS_CODE",
+      "finding": "The identical forged package input now fails with SBOM_PACKAGE_PURL_MISMATCH."
+    },
+    {
+      "layer": "isolated exact-content gate",
+      "hypothesis": "The stricter receipt remains compatible with generator output and fails closed on package, timestamp and identifier tampering.",
+      "action": "Ran syntax checks, 17 direct/CLI tests, post-fix exploit replay, exact Git blob comparison, Actions/status/review inspection and fresh public identity checks.",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "finding": "17/17 tests, 2/2 syntax, exploit replay and 2/2 exact blobs passed; candidate has zero Actions runs, zero statuses and zero reviews."
+    }
+  ],
+  "changed_files": [
+    "scripts/verify-server-asset-receipt.mjs",
+    "scripts/verify-server-asset-receipt.test.mjs"
+  ],
+  "verification": {
+    "node_syntax": "2/2 PASS",
+    "focused_tests": "17/17 PASS",
+    "pre_fix_forged_sbom": "ACCEPTED_FORGED_SBOM",
+    "post_fix_forged_sbom": "BLOCKED: SBOM_PACKAGE_PURL_MISMATCH",
+    "exact_git_blobs": {
+      "scripts/verify-server-asset-receipt.mjs": "c1267a7677b05dba42168f2caff8eb46668df3e1",
+      "scripts/verify-server-asset-receipt.test.mjs": "ac724af882a9d90201c66ef3b1451ddc381fb904"
+    },
+    "workflow_runs_for_code_candidate": 0,
+    "commit_statuses_for_code_candidate": 0,
+    "independent_reviews": 0,
+    "live_hrb705_runtime_receipt": "NOT_AVAILABLE"
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T13:10:00+03:00",
+    "api_version_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "SPA HTML fallback",
+    "sitemap": "SPA HTML fallback"
+  },
+  "acceptance_boundary": {
+    "exact_candidate_binding_in_code": true,
+    "expected_host_binding_in_code": true,
+    "canonical_lock_package_binding_in_code": true,
+    "hostname_disclosed": false,
+    "live_hrb705_inventory": false,
+    "production_deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "blockers": [
+    "No authorized HRB705 command execution path or fresh exact-head runtime/SBOM receipt is available.",
+    "The exact code candidate has zero Actions runs, zero statuses and PR #76 has zero independent reviews.",
+    "Production still runs bd02a9c while its published canonical head is 46557705 and release_identity is degraded.",
+    "Task-24 database recovery, migration, rollback and controlled-release receipts remain open."
+  ],
+  "human_action": {
+    "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+    "action": "Select Ready for review, run Canonical CI for the exact candidate and obtain Review changes → Approve; then execute the documented inventory command on HRB705 with the independently approved host digest."
+  },
+  "rollback": "Revert the two task-3 candidate commits; no server, database, tenant, provider or production mutation occurred.",
+  "next_action": "Proceed to task 4; return task 3 at final acceptance after exact-head CI, independent review and an authorized HRB705 runtime/SBOM receipt."
+}

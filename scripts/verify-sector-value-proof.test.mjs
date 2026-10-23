@@ -123,3 +123,25 @@ test("fails closed on manufacturing tenant and rejected output without dispositi
   const noDisposition = manufacturingFixture(); delete noDisposition.outputs[0].rejectDispositionRef;
   assert.throws(() => proveSyntheticManufacturingJourney("tenant-synthetic", noDisposition), /REJECT_DISPOSITION_REQUIRED/);
 });
+
+test("rejects non-finite finished inventory and calibrated net quantities", () => {
+  const inventory = manufacturingFixture();
+  inventory.outputs[0].inventoryQuantity = Number.NaN;
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", inventory),
+    /FINISHED_INVENTORY_QUANTITY_INVALID/,
+  );
+
+  const weight = manufacturingFixture();
+  weight.outputs = [{ sku: "FINISHED-KG", batchRef: "finished-batch-kg",
+    unit: "kg", plannedQuantity: 20, goodQuantity: 18.5, rejectedQuantity: 1.5,
+    quantitySource: "CALIBRATED_SCALE", inventoryQuantity: 18.5,
+    rejectDispositionRef: "quality-hold-kg", scaleEvidence: { deviceRef: "scale-1",
+      calibrationReceiptRef: "calibration-1", measuredAt: "2026-10-23T06:00:00Z",
+      grossKg: 19, tareKg: 0.5, netKg: Number.NaN } }];
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", weight),
+    /SCALE_NET_INVALID/,
+  );
+});
+

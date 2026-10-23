@@ -79,6 +79,18 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.providerContacted).toBe(false);
   });
 
+  it("rejects query and fragment material at the mounted input boundary", () => {
+    const result = connectorGatewaySyntheticInputSchema.safeParse({
+      ...validInput(),
+      endpoint: {
+        ...validInput().endpoint,
+        baseUrl: "https://api.provider.example/v1?api_key=inline-secret#token",
+      },
+    });
+
+    expect(result.success).toBe(false);
+  });
+
   it("keeps Google Maps explicitly deferred", () => {
     const parsed = connectorGatewaySyntheticInputSchema.parse({
       ...validInput(),
@@ -91,3 +103,4 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.liveAdmissionAuthorized).toBe(false);
   });
 });
+

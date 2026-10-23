@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T19-R3",
-  "idempotency_key": "hrb-24-task-20261023-t19-r3-active-actor-replay",
-  "generated_at": "2026-10-23T02:08:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T20-R3",
+  "idempotency_key": "hrb-24-task-20261023-t20-r3-gateway-url-protocol-fail-closed",
+  "generated_at": "2026-10-23T03:12:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 65,
-  "selected_task": 19,
-  "selected_local_hour": 2,
-  "objective": "Reject commerce inbox inserts and exact replays unless the acting user remains active in the same tenant inside the transaction.",
-  "start_head": "4296914725fbc25f4e3b73f8f13d0f2996d4f011",
+  "round": 66,
+  "selected_task": 20,
+  "selected_local_hour": 3,
+  "objective": "Prevent connector URL-carried credential material and unsupported protocols from receiving a ready decision.",
+  "start_head": "17ee1e54c26a6ef1c2fc6ac10f0918d62ecfd0e7",
   "live_observation": {
-    "checked_at": "2026-10-22T23:05:21Z",
+    "checked_at": "2026-10-23T00:07:58Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -26,7 +26,7 @@
     "microsoft_identity": "ok",
     "maps_server": "closed",
     "latest_probe": {
-      "checked_at": "2026-10-22T23:05:21Z",
+      "checked_at": "2026-10-23T00:07:58Z",
       "result": "DIRECT_CURL_VERIFIED",
       "production_claimed_changed": false,
       "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
@@ -223,28 +223,34 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_20_exact_head_ci": {
+      "head": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T0201+03",
-    "acquired_commit": "8fd13c1b2a1bcac93fa9444e8060f8def6912e97",
-    "expected_head": "4296914725fbc25f4e3b73f8f13d0f2996d4f011",
+    "owner": "codex-hourly-orchestrator-20261023T0302+03",
+    "acquired_commit": "a7bf8b3e115e482e1f0f9c8f39c0103bd88ade28",
+    "expected_head": "17ee1e54c26a6ef1c2fc6ac10f0918d62ecfd0e7",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0
   },
   "connector_state": {
-    "contract": "commerce.order.v1",
-    "provider": "SALLA",
-    "durable_inbox": "MOUNTED_BRANCH_ONLY",
-    "actor_gate": "ACTIVE_SAME_TENANT_FOR_UPDATE_BEFORE_REPLAY",
+    "contract": "hrb.connector-gateway.v1",
+    "mounted_admission": "SYNTHETIC_ONLY",
+    "url_query_fragment_policy": "REJECT",
+    "runtime_protocol_policy": "ALLOWLIST",
     "provider_contacted": false,
-    "persisted_runtime": false,
-    "inventory_effects": 0,
-    "accounting_effects": 0,
-    "payment_requests": 0,
+    "persisted": false,
+    "live_admission_authorized": false,
+    "financial_operations": 0,
     "google_maps": "DEFERRED"
   },
   "resume": {
@@ -277,12 +283,11 @@
       23,
       24
     ],
-    "next_task": 20,
-    "next_task_title": "بوابة الموصلات",
-    "next_expected_local_hour": 3,
-    "oldest_pending_task": 20,
+    "next_task": 21,
+    "next_task_title": "مساحة الوكلاء والمنسق",
+    "next_expected_local_hour": 4,
+    "oldest_pending_task": 21,
     "pending_tasks": [
-      20,
       21,
       22,
       23,
@@ -302,13 +307,14 @@
       16,
       17,
       18,
-      19
+      19,
+      20
     ],
-    "pending_reason": "Task 19 now rejects inactive or moved actors before both insert and exact replay; PostgreSQL, authorized Salla callback/store, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 20.",
+    "pending_reason": "Task 20 now rejects URL-carried credential material and unsupported runtime protocols at both mounted and central boundaries; authorized provider, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 21.",
     "current_candidate": {
-      "task": 19,
-      "sha": "f87154c4320125782358b23362621ef2f6287942",
-      "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 20,
+      "sha": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -508,12 +514,6 @@
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
       {
-        "task": 20,
-        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct verification paths were exhausted: local dependency-free and syntax checks passed; frozen offline dependency installation lacked mirror metadata; exact-head GitHub Actions/status/review were empty. No authorized provider account/live receipt exists.",
-        "resume_condition": "One authorized named official provider, exact-head green behavioral CI, independent review, a signed live receipt and task-24 controlled-release gates; Google Maps remains deferred."
-      },
-      {
         "task": 23,
         "status": "BLOCKED_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior-sector inventory, bounded manufacturing contract, and isolated behavior/exact-content verification. No mounted factory consumer, agriculture proof, physical factory evidence, exact-head Actions run or independent review is available.",
@@ -620,6 +620,12 @@
         "status": "BLOCKED_POSTGRESQL_SALLA_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: mounted database/route inspection exposed the replay bypass; the transaction was hardened with an active same-tenant actor row lock; 16/16 focused tests, syntax/YAML and six exact blobs passed. DATABASE_URL, psql, Docker and Podman are absent, and exact-head Actions/status/reviews are zero.",
         "resume_condition": "Successful exact-head disposable PostgreSQL suspended-actor replay receipt, independent PR approval, one authorized synthetic Salla callback/store identity, then task-24 backup/restore/migration/rollback and controlled-release gates."
+      },
+      {
+        "task": 20,
+        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: mounted/evaluator tracing proved URL query/fragment acceptance; an exact runtime probe proved unsupported protocol admission; dual-boundary repair passed 40/40 tests, six syntax checks, two exploit replays and six exact blob matches. Exact-head Actions/status/reviews are zero and no authorized provider account/live receipt exists.",
+        "resume_condition": "Authorize one named official provider, capture a bounded synthetic then signed live receipt without URL-carried credentials, obtain exact-head green CI and independent review, then pass task-24 controlled release gates; Google Maps remains deferred."
       }
     ],
     "counts": {
@@ -799,10 +805,10 @@
       "task_number": 20,
       "local_hour": 3,
       "title": "بوابة المحولات",
-      "state": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
-      "resume_from": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
-      "finding": "A single v1 manifest now fails closed across official protocol, public endpoint, tenant binding, permissions, signature, timeout, refresh, Retry-After, rate limits and distinct live-admission evidence; Google Maps remains deferred.",
-      "evidence": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json"
+      "state": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "finding": "Mounted admission and central evaluation now reject query/fragment URL material and unsupported runtime protocols; live provider/CI/review/deployment acceptance remains blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
     },
     {
       "task_number": 21,
@@ -843,51 +849,46 @@
   ],
   "interventions": [
     {
-      "layer": "database boundary inspection",
-      "action": "Trace the mounted commerce router, transaction ordering, migration 0077 and exact-replay branch.",
-      "result": "Found active same-tenant enforcement only on INSERT; exact replay returned before the trigger."
+      "layer": "mounted boundary and evaluator trace",
+      "action": "Trace the Zod input, public-HTTPS evaluator and connector mount, then exercise a base URL carrying query and fragment material.",
+      "result": "The mounted-compatible manifest reached READY_SYNTHETIC with no blocker."
     },
     {
-      "layer": "transactional actor hardening",
-      "action": "Lock and validate the active same-tenant actor before connection and replay lookup; add a suspended-actor replay PostgreSQL fixture.",
-      "result": "Every accepted new or replayed event now passes the same in-transaction active-actor gate."
+      "layer": "runtime protocol adversarial check",
+      "action": "Call the exact evaluator with UNSIGNED_VENDOR and a live receipt; after a tsx IPC EPERM, use Node strip-types as a distinct runtime path.",
+      "result": "The unsupported unsigned protocol reached READY_LIVE, proving compile-time types were not a runtime gate."
     },
     {
-      "layer": "independent source and receipt verification",
-      "action": "Add a dependency-free ordering gate, strengthen the receipt schema, run focused tests/syntax/YAML, then inspect PostgreSQL and exact-head prerequisites.",
-      "result": "16/16 focused tests plus syntax/YAML and six exact blobs passed; PostgreSQL runtime and exact-head CI/review remain unavailable."
+      "layer": "dual fail-closed repair and verification",
+      "action": "Reject URL query/fragment material at admission and evaluator, enforce protocol membership, run source/mount/Vitest/syntax gates, match six exact blobs and replay both exploits.",
+      "result": "40/40 focused tests plus six syntax checks passed; both exploits now return BLOCKED."
     }
   ],
   "test_results": {
-    "actor_race_contracts": {
-      "passed": 4,
+    "dependency_free_source_and_mount": {
+      "passed": 18,
       "failed": 0
     },
-    "receipt_validator": {
-      "passed": 6,
-      "failed": 0
-    },
-    "commerce_contract": {
-      "passed": 6,
+    "vitest_contract_and_mounted_admission": {
+      "passed": 22,
       "failed": 0
     },
     "focused_total": {
-      "passed": 16,
+      "passed": 40,
       "failed": 0
     },
-    "typescript_syntax": "PASS (2 files)",
-    "javascript_syntax": "PASS (3 files)",
-    "workflow_yaml": "PASS",
+    "typescript_syntax": "PASS (4 files)",
+    "javascript_syntax": "PASS (2 files)",
     "exact_branch_content": "PASS (6 blobs)",
-    "postgresql_runtime": "BLOCKED_DATABASE_URL_PSQL_DOCKER_PODMAN_UNAVAILABLE",
+    "post_fix_exploit_replay": "PASS (2/2 blocked)",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 20; return task 19 at the final acceptance position.",
-  "current_head": "33d694a144d30dd95d70690060bb35c82ee22e8d",
+  "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+  "current_head": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
   "round_history": [
     {
       "round": 2,
@@ -1752,6 +1753,23 @@
       ],
       "dependency": "Exact-head disposable PostgreSQL receipt, authorized synthetic Salla callback/store identity, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 20; return task 19 at the final acceptance position."
+    },
+    {
+      "round": 66,
+      "task": 20,
+      "scheduled_task": 20,
+      "started_from": "17ee1e54c26a6ef1c2fc6ac10f0918d62ecfd0e7",
+      "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+      "attempts": [
+        "Trace the Zod input, public-HTTPS evaluator and connector mount, then exercise a base URL carrying query and fragment material. The mounted-compatible manifest reached READY_SYNTHETIC with no blocker.",
+        "Call the exact evaluator with UNSIGNED_VENDOR and a live receipt; after a tsx IPC EPERM, use Node strip-types as a distinct runtime path. The unsupported unsigned protocol reached READY_LIVE, proving compile-time types were not a runtime gate.",
+        "Reject URL query/fragment material at admission and evaluator, enforce protocol membership, run source/mount/Vitest/syntax gates, match six exact blobs and replay both exploits. 40/40 focused tests plus six syntax checks passed; both exploits now return BLOCKED."
+      ],
+      "dependency": "One authorized named official provider and bounded synthetic receipt, exact-head CI, independent review and task-24 controlled release gates; Google Maps remains deferred.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2000,6 +2018,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "16/16 focused tests plus syntax, workflow YAML and six exact GitHub blobs pass; PostgreSQL, authorized Salla callback/store, exact-head CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
+    },
+    {
+      "test": "Task 20 connector URL and protocol fail-closed gate",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "40/40 focused tests, six syntax checks, two blocked exploit replays and six exact GitHub blobs pass; authorized provider, exact-head CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
     }
   ],
   "executionRounds": [
@@ -3363,6 +3387,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T02:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T20-R3",
+      "round": 66,
+      "scheduled_task": 20,
+      "reason": "Mounted connector input accepted query/fragment material and the central evaluator did not discriminate protocols at runtime.",
+      "hypothesis": "Dual validation at the mounted Zod boundary and central evaluator prevents URL-carried credentials and unsigned protocol bypass without any provider operation.",
+      "attempts": [
+        {
+          "layer": "mounted boundary and evaluator trace",
+          "action": "Trace the Zod input, public-HTTPS evaluator and connector mount, then exercise a base URL carrying query and fragment material.",
+          "result": "The mounted-compatible manifest reached READY_SYNTHETIC with no blocker."
+        },
+        {
+          "layer": "runtime protocol adversarial check",
+          "action": "Call the exact evaluator with UNSIGNED_VENDOR and a live receipt; after a tsx IPC EPERM, use Node strip-types as a distinct runtime path.",
+          "result": "The unsupported unsigned protocol reached READY_LIVE, proving compile-time types were not a runtime gate."
+        },
+        {
+          "layer": "dual fail-closed repair and verification",
+          "action": "Reject URL query/fragment material at admission and evaluator, enforce protocol membership, run source/mount/Vitest/syntax gates, match six exact blobs and replay both exploits.",
+          "result": "40/40 focused tests plus six syntax checks passed; both exploits now return BLOCKED."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs",
+          "scripts/verify-connector-gateway-mount.test.mjs"
+        ],
+        "summary": "Fail closed on connector base URL query/fragment material and unsupported runtime protocols."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+        "focused_tests": "40/40 (18 dependency-free source/mount + 22 Vitest) + 4 TypeScript and 2 JavaScript syntax + 6 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "provider_runtime": "Blocked: no authorized named provider account/live receipt; Google Maps deferred",
+        "provider_api_contacted": false,
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "One authorized named official provider and bounded synthetic receipt, exact-head CI, independent review and task-24 controlled release gates; Google Maps remains deferred.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T03:12:00+03:00"
     }
   ],
   "task_runs": [
@@ -5400,6 +5481,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T02:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T20-R3",
+      "round": 66,
+      "scheduled_task": 20,
+      "reason": "Mounted connector input accepted query/fragment material and the central evaluator did not discriminate protocols at runtime.",
+      "hypothesis": "Dual validation at the mounted Zod boundary and central evaluator prevents URL-carried credentials and unsigned protocol bypass without any provider operation.",
+      "attempts": [
+        {
+          "layer": "mounted boundary and evaluator trace",
+          "action": "Trace the Zod input, public-HTTPS evaluator and connector mount, then exercise a base URL carrying query and fragment material.",
+          "result": "The mounted-compatible manifest reached READY_SYNTHETIC with no blocker."
+        },
+        {
+          "layer": "runtime protocol adversarial check",
+          "action": "Call the exact evaluator with UNSIGNED_VENDOR and a live receipt; after a tsx IPC EPERM, use Node strip-types as a distinct runtime path.",
+          "result": "The unsupported unsigned protocol reached READY_LIVE, proving compile-time types were not a runtime gate."
+        },
+        {
+          "layer": "dual fail-closed repair and verification",
+          "action": "Reject URL query/fragment material at admission and evaluator, enforce protocol membership, run source/mount/Vitest/syntax gates, match six exact blobs and replay both exploits.",
+          "result": "40/40 focused tests plus six syntax checks passed; both exploits now return BLOCKED."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs",
+          "scripts/verify-connector-gateway-mount.test.mjs"
+        ],
+        "summary": "Fail closed on connector base URL query/fragment material and unsupported runtime protocols."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+        "focused_tests": "40/40 (18 dependency-free source/mount + 22 Vitest) + 4 TypeScript and 2 JavaScript syntax + 6 exact blob matches",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "provider_runtime": "Blocked: no authorized named provider account/live receipt; Google Maps deferred",
+        "provider_api_contacted": false,
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "One authorized named official provider and bounded synthetic receipt, exact-head CI, independent review and task-24 controlled release gates; Google Maps remains deferred.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T03:12:00+03:00"
     }
   ]
 }

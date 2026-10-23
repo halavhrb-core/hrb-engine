@@ -258,6 +258,9 @@ export async function exportOtlpMetricsOnce(options: {
   try {
     const response = await (options.fetchImpl ?? fetch)(target, {
       method: "POST",
+      // A loopback collector must not turn its trusted local URL into an
+      // unvalidated remote destination through an HTTP redirect.
+      redirect: "error",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(
         buildOtlpMetricsPayload(getObservabilitySnapshot(), options.timeUnixNano),
@@ -402,4 +405,5 @@ export function hrbObservabilityMiddleware(
   res.once("close", complete);
   contextStorage.run(trace, next);
 }
+
 

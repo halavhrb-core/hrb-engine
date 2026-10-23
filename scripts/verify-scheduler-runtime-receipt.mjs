@@ -6,6 +6,8 @@ import { fileURLToPath } from "node:url";
 
 const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
+const SCHEDULE_INTERVAL_MS = 5 * 60 * 1000;
+const TRIGGER_BINDING_TOLERANCE_MS = 60 * 1000;
 const EXPECTED_TIMERS = new Map([
   ["hrb-coordinator.timer", "hrb-coordinator.service"],
   ["hrb-platform-maintenance.timer", "hrb-platform-maintenance.service"],
@@ -102,12 +104,23 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   const missedDue = timestamp(receipt.catchUp?.missedDueAt, "MISSED_DUE_AT");
   const catchUpStarted = timestamp(receipt.catchUp?.startedAt, "CATCH_UP_STARTED_AT");
   const catchUpCompleted = timestamp(receipt.catchUp?.completedAt, "CATCH_UP_COMPLETED_AT");
+  requireCondition(EXPECTED_TIMERS.get(receipt.catchUp?.timerUnit) === receipt.catchUp?.service, "CATCH_UP_TIMER_SERVICE_INVALID");
+  const catchUpTimer = receipt.timers.find(timer => timer.unit === receipt.catchUp.timerUnit);
+  requireCondition(Boolean(catchUpTimer), "CATCH_UP_TIMER_MISSING");
   requireCondition(missedDue < restart, "MISSED_DUE_NOT_BEFORE_RESTART");
+  requireCondition(restart - missedDue <= SCHEDULE_INTERVAL_MS, "MISSED_DUE_OUTSIDE_LATEST_INTERVAL");
   requireCondition(restart <= catchUpStarted && catchUpStarted <= catchUpCompleted && catchUpCompleted <= observedAt, "CATCH_UP_SEQUENCE_INVALID");
+  requireCondition(catchUpStarted - restart <= SCHEDULE_INTERVAL_MS, "CATCH_UP_START_DELAY_EXCEEDED");
+  requireCondition(catchUpCompleted - catchUpStarted <= SCHEDULE_INTERVAL_MS, "CATCH_UP_DURATION_EXCEEDED");
+  requireCondition(Math.abs(timestamp(catchUpTimer.lastTriggerAt, "CATCH_UP_TIMER_LAST_TRIGGER_AT") - catchUpStarted) <= TRIGGER_BINDING_TOLERANCE_MS, "CATCH_UP_TRIGGER_NOT_BOUND");
   requireCondition(receipt.catchUp.dispatchCount === 1, "CATCH_UP_DISPATCH_COUNT_INVALID");
   requireCondition(receipt.catchUp.duplicateDispatchCount === 0, "CATCH_UP_DUPLICATE_DETECTED");
   requireCondition(receipt.catchUp.overlapDetected === false, "SCHEDULER_OVERLAP_DETECTED");
   requireCondition(receipt.catchUp.stateContinuity === true, "SCHEDULER_STATE_CONTINUITY_FAILED");
+  requireCondition(SHA256.test(receipt.catchUp.preRestartStateFileSha256 ?? ""), "PRE_RESTART_STATE_DIGEST_INVALID");
+  requireCondition(SHA256.test(receipt.catchUp.postRestartStateFileSha256 ?? ""), "POST_RESTART_STATE_DIGEST_INVALID");
+  requireCondition(receipt.catchUp.preRestartStateFileSha256 === receipt.catchUp.postRestartStateFileSha256, "STATE_DIGEST_CHANGED_ACROSS_RESTART");
+  requireCondition(receipt.catchUp.postRestartStateFileSha256 === catchUpTimer.stateFileSha256, "STATE_DIGEST_NOT_BOUND_TO_TIMER");
   requireCondition(SHA256.test(receipt.catchUp.evidenceDigestSha256 ?? ""), "CATCH_UP_EVIDENCE_DIGEST_INVALID");
 
   return {
@@ -156,3 +169,4 @@ if (isMain) {
     }
   }
 }
+

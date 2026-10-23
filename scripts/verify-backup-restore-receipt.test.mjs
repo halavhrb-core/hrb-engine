@@ -57,6 +57,11 @@ describe("backup/restore receipt", () => {
   for (const [name, patch, optionPatch, failure] of [
     ["missing expected head", {}, { expectedCandidateSha: undefined }, "expectedCandidateSha"],
     ["candidate mismatch", { candidateSha: "c".repeat(40) }, {}, "exactCandidateSha"],
+    ["missing source database", { sourceDatabase: undefined }, {}, "sourceDatabase"],
+    ["case-folded same database", {
+      sourceDatabase: "HRB_RESTORE_TEST",
+      restoreDatabase: "hrb_restore_test",
+    }, {}, "isolatedRestoreDatabase"],
     ["same database", { restoreDatabase: "hrb_test" }, {}, "isolatedRestoreDatabase"],
     ["digest mismatch", { restoredFromBackupSha256: "c".repeat(64) }, {}, "restoredDigestMatches"],
     ["empty backup", { backupBytes: 0 }, {}, "backupBytes"],
@@ -77,3 +82,4 @@ describe("backup/restore receipt", () => {
     });
   }
 });
+

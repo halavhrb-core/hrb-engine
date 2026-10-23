@@ -13,6 +13,14 @@ const postgres = readFileSync(
   "utf8",
 );
 
+function between(source, start, end) {
+  const from = source.indexOf(start);
+  const to = source.indexOf(end, from + start.length);
+  assert.notEqual(from, -1, `missing start anchor: ${start}`);
+  assert.notEqual(to, -1, `missing end anchor: ${end}`);
+  return source.slice(from, to);
+}
+
 test("device projection preserves nullable zone identity", () => {
   assert.match(model, /zoneId: string \| null/);
   assert.match(router, /d\.zone_id AS "zoneId"/);
@@ -24,6 +32,21 @@ test("combined map requires both locations and monitoring access", () => {
   assert.match(router, /const siteMapRead = sites\.use\(async \(\{ ctx, next \}\) => \{/);
   assert.match(router, /assertEnterpriseAccess\(ctx\.user, "monitoring", "monitoring"\)/);
   assert.match(router, /siteMap: siteMapRead\.query/);
+});
+
+test("site map reads one repeatable read-only PostgreSQL snapshot", () => {
+  const siteMap = between(router, "siteMap: siteMapRead.query", "saveSite: sites");
+  assert.match(siteMap, /return db\.transaction\(async tx =>/);
+  assert.match(
+    siteMap,
+    /SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY/,
+  );
+  assert.equal(
+    (siteMap.match(/await tx\.execute/g) ?? []).length,
+    7,
+    "isolation setup and all six projection queries must use the same transaction",
+  );
+  assert.doesNotMatch(siteMap, /await db\.execute/);
 });
 
 test("only exact current-session zones receive devices", () => {

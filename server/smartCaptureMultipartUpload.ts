@@ -19,12 +19,10 @@ export const SMART_CAPTURE_MULTIPART_FINALIZE_RECOVERY_SECONDS = 30;
 
 const SAFE_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const ACTIVE_STATUSES = ["CREATED", "UPLOADING"] as const;
-const EXPIRABLE_STATUSES = [
-  "CREATED",
-  "UPLOADING",
-  "FINALIZING",
-  "ABORTING",
-] as const;
+// FINALIZING is deliberately excluded: the provider may already have committed
+// the object while its response was lost. It must be reconciled, never blindly
+// expired or aborted, even after the nominal upload TTL.
+const EXPIRABLE_STATUSES = ["CREATED", "UPLOADING", "ABORTING"] as const;
 
 type Database = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -194,7 +192,7 @@ export function createSmartCaptureMultipartUploadService(
       UPDATE smart_capture_upload_sessions
       SET status = 'EXPIRED', updated_at = now()
       WHERE upload_session_id = ${row.upload_session_id}::uuid
-        AND status IN ('CREATED', 'UPLOADING', 'FINALIZING', 'ABORTING')
+        AND status IN ('CREATED', 'UPLOADING', 'ABORTING')
       RETURNING provider_upload_id, storage_key
     `);
     const claimed = expired.rows[0] as
@@ -386,8 +384,8 @@ export function createSmartCaptureMultipartUploadService(
       FROM smart_capture_upload_sessions
       WHERE tenant_id = ${input.tenantId}
         AND task_id = ${input.taskId}::uuid
-        AND status IN ('CREATED', 'UPLOADING')
-        AND expires_at > now()
+        AND status IN ('CREATED', 'UPLOADING', 'FINALIZING')
+        AND (expires_at > now() OR status = 'FINALIZING')
       ORDER BY created_at DESC
       LIMIT 1
     `);
@@ -516,9 +514,6 @@ export function createSmartCaptureMultipartUploadService(
       return completedState(found.row);
     }
     if (found.row.status === "FINALIZING") {
-      if (new Date(found.row.expires_at).getTime() <= Date.now()) {
-        return expireRow(found.db, found.row);
-      }
       if (!finalizingRecoveryReady(found.row)) {
         uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_IN_PROGRESS");
       }
@@ -628,9 +623,6 @@ export function createSmartCaptureMultipartUploadService(
       };
     }
     if (found.row.status === "FINALIZING") {
-      if (new Date(found.row.expires_at).getTime() <= Date.now()) {
-        return expireRow(found.db, found.row);
-      }
       if (!finalizingRecoveryReady(found.row)) {
         uploadError("CONFLICT", "SMART_CAPTURE_UPLOAD_FINALIZE_IN_PROGRESS");
       }
@@ -723,7 +715,7 @@ export function createSmartCaptureMultipartUploadService(
         SELECT upload_session_id
         FROM smart_capture_upload_sessions
         WHERE tenant_id = ${input.tenantId}
-          AND status IN ('CREATED', 'UPLOADING', 'FINALIZING', 'ABORTING')
+          AND status IN ('CREATED', 'UPLOADING', 'ABORTING')
           AND expires_at <= now()
         ORDER BY expires_at ASC
         FOR UPDATE SKIP LOCKED

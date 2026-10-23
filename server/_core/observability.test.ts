@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { createServer } from "node:http";
 import {
   buildOtlpMetricsPayload,
   createServerTraceContext,
@@ -119,7 +120,42 @@ describe("HRB observability", () => {
     expect(calls).toHaveLength(1);
     expect(calls[0].input).toBe("http://127.0.0.1:4318/v1/metrics");
     expect(calls[0].init.method).toBe("POST");
+    expect(calls[0].init.redirect).toBe("error");
     expect(calls[0].init.headers).toEqual({ "content-type": "application/json" });
+  });
+
+  it("does not follow a loopback collector redirect", async () => {
+    const paths: string[] = [];
+    const server = createServer((req, res) => {
+      paths.push(req.url ?? "");
+      if (req.url === "/v1/metrics") {
+        res.statusCode = 307;
+        res.setHeader("location", "/outside");
+        res.end();
+        return;
+      }
+      res.statusCode = 200;
+      res.end("accepted");
+    });
+    await new Promise<void>((resolve, reject) => {
+      server.once("error", reject);
+      server.listen(0, "127.0.0.1", resolve);
+    });
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("TEST_LISTENER_INVALID");
+      await expect(
+        exportOtlpMetricsOnce({
+          endpoint: `http://127.0.0.1:${address.port}`,
+          timeoutMs: 1_000,
+        }),
+      ).rejects.toThrow();
+      expect(paths).toEqual(["/v1/metrics"]);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close(error => error ? reject(error) : resolve()),
+      );
+    }
   });
 
   it("fails closed on collector rejection and invalid timeout", async () => {
@@ -138,4 +174,5 @@ describe("HRB observability", () => {
     ).rejects.toThrow("OTLP_TIMEOUT_INVALID");
   });
 });
+
 

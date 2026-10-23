@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T05-R3",
-  "idempotency_key": "hrb-24-task-20261023-t05-r3-microsoft-tenant-binding",
-  "generated_at": "2026-10-23T15:16:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T06-R3",
+  "idempotency_key": "hrb-24-task-20261023-t06-r3-tenant-admin-membership",
+  "generated_at": "2026-10-23T19:16:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 74,
-  "selected_task": 5,
-  "selected_local_hour": 12,
-  "objective": "Fail closed unless Microsoft authentication proves the configured Entra tenant and exact browser/provider transaction.",
-  "start_head": "878b3ccd039b733facf0bfe448658a28db2211ec",
+  "round": 75,
+  "selected_task": 6,
+  "selected_local_hour": 16,
+  "objective": "Require an explicit elevated role from the exactly-one active server-derived tenant membership before any tenant-admin elevation.",
+  "start_head": "babb55546612423ebeec58574a621fdd3aca5131",
   "live_observation": {
-    "observed_at": "2026-10-23T15:13:00+03:00",
+    "observed_at": "2026-10-23T19:10:47+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+    "pr_76_head_at_gate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -131,7 +131,7 @@
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
     "task_5_exact_head_runs": 0,
-    "task_6_candidate": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
+    "task_6_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
     "task_6_exact_head_runs": 0,
     "task_10_multipart_candidate": "3a196340f8de40f7d08cab80411990d8d63a3455",
     "task_10_multipart_exact_head_runs": 0,
@@ -287,18 +287,26 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json"
+    },
+    "task_6_membership_exact_head_ci": {
+      "head": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T1401+03",
-    "acquired_commit": "e5714ce05ba43602a23de2d2b7e7ca27882bfcce",
-    "expected_head": "878b3ccd039b733facf0bfe448658a28db2211ec",
+    "owner": "codex-hourly-orchestrator-20261023T1903+03",
+    "acquired_commit": "babb55546612423ebeec58574a621fdd3aca5131",
+    "expected_head": "babb55546612423ebeec58574a621fdd3aca5131",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0,
-    "lock_owner": "codex-hourly-orchestrator-20261023T1504+03"
+    "lock_owner": "codex-hourly-orchestrator-20261023T1903+03"
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -343,12 +351,11 @@
       23,
       24
     ],
-    "next_task": 6,
-    "next_task_title": "tenant/RBAC والفروع",
-    "next_expected_local_hour": 13,
-    "oldest_pending_task": 6,
+    "next_task": 9,
+    "next_task_title": "QR/Smart Capture",
+    "next_expected_local_hour": 17,
+    "oldest_pending_task": 9,
     "pending_tasks": [
-      6,
       9,
       10,
       11,
@@ -368,13 +375,14 @@
       2,
       3,
       4,
-      5
+      5,
+      6
     ],
-    "pending_reason": "Task 5 now requires a configured-tenant authorized Microsoft callback, exact-head CI, independent review and deployment at the final acceptance position. Execution resumes at task 6.",
+    "pending_reason": "Task 6 code now binds tenant-admin elevation to the active membership role; PostgreSQL Tenant A/B, exact-head CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 9.",
     "current_candidate": {
-      "task": 5,
-      "sha": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
-      "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 6,
+      "sha": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+      "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -575,12 +583,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 6,
-        "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: prior boundary inspection, central composition repair and exact-content verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head Tenant A/B PostgreSQL receipt, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 9,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Atomic active-membership, tenant, expiry, revoke and single-use predicates are implemented and 10/10 purpose plus 1/1 focused contracts pass; this runner has no DATABASE_URL, psql or Docker, and exact-head Actions/reviews are empty.",
@@ -699,6 +701,12 @@
         "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct pre-fix probe, tenant/ID-token/nonce/provider repair, and exact-content verification. No authorized configured-tenant Microsoft callback, exact-head Actions/status, independent review or deployment receipt is available.",
         "resume_condition": "Run one authorized Microsoft callback from the configured Entra tenant, green exact-head Canonical CI, obtain independent review and pass task-24 guarded release gates."
+      },
+      {
+        "task": 6,
+        "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: exact pre-fix global-role bypass reproduction, central membership-backed repair including module presentation/route access, and a real Vitest runner correction plus exact GitHub source verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
+        "resume_condition": "Successful exact-head Tenant A/B PostgreSQL receipt, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -938,25 +946,26 @@
     }
   ],
   "test_results": {
-    "pre_fix_missing_state_digests": "FAIL (receipt returned PASS)",
-    "post_fix_missing_state_digests": "PASS (PRE_RESTART_STATE_DIGEST_INVALID)",
-    "dependency_free_behavior": {
-      "passed": 19,
-      "failed": 0
-    },
-    "syntax": {
+    "pre_fix_global_admin_member": "FAIL (ordinary tenant membership could pass tenant admin)",
+    "post_fix_global_admin_member": "PASS (membership role rejected)",
+    "vitest_behavior": {
       "passed": 2,
       "failed": 0
     },
-    "exact_branch_content": "PASS (2 blobs)",
+    "exact_github_source_contract": {
+      "passed": 8,
+      "failed": 0
+    },
+    "exact_changed_blobs": 5,
+    "initial_vitest_attempt": "FAIL_NO_TEST_SUITE_THEN_REPAIRED",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
-  "current_head": "6f0a5eb8fd5e487b8c8af4d44266a0fb4135900a",
+  "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+  "current_head": "f6e4b333744946606e1a255c3132152130cb80c4",
   "round_history": [
     {
       "round": 2,
@@ -1974,6 +1983,23 @@
       ],
       "dependency": "Authorized configured-tenant Microsoft callback, exact-head green Canonical CI, independent review and task-24 guarded release.",
       "next_action": "Proceed to task 6; return task 5 at the final acceptance position."
+    },
+    {
+      "round": 75,
+      "task": 6,
+      "scheduled_task": 6,
+      "started_from": "babb55546612423ebeec58574a621fdd3aca5131",
+      "code_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+      "evidence_commit": "f6e4b333744946606e1a255c3132152130cb80c4",
+      "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
+      "attempts": [
+        "Reproduced the exact global-admin plus member-role elevation gap.",
+        "Added the central membership role gate and removed module/route/shell shortcuts.",
+        "Repaired the Vitest runner mismatch; final 2/2 behavior and 8/8 exact-source checks pass."
+      ],
+      "dependency": "Exact-head green Canonical CI, independent review, disposable Tenant A/B PostgreSQL receipt and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2271,7 +2297,8 @@
       "value": "Pre-fix continuity without pre/post state digests passed; post-fix it fails. 19/19 tests, 2/2 syntax and two exact blobs pass; HRB705 restart, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
     },
-    "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json"
+    "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
+    "task_6_tenant_admin_membership": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json"
   },
   "executionRounds": [
     {
@@ -3834,6 +3861,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T15:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T06-R3",
+      "round": 75,
+      "scheduled_task": 6,
+      "reason": "A globally-admin identity with an ordinary active tenant membership could pass the shared admin boundary, activate modules and receive tenant-admin route/shell presentation.",
+      "hypothesis": "Requiring an explicit elevated role from the exactly-one active server-derived membership at the central boundary prevents global-role tenant escalation.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix boundary reproduction",
+          "action": "Inspect exact adminProcedure, module mutation and access presentation at babb555.",
+          "result": "Global admin with member tenant role was elevated without a membership-role check."
+        },
+        {
+          "layer": "central membership-backed repair",
+          "action": "Add an explicit elevated tenant-role allowlist, compose module activation from the central gate and reuse it for route/shell decisions.",
+          "result": "Member/viewer/absent/malformed roles now reject; explicit tenant admin/owner roles remain accepted."
+        },
+        {
+          "layer": "real runner plus exact-content gate",
+          "action": "Run Vitest and Node contracts, repair the node:test/Vitest mismatch, then fetch/assert exact GitHub blobs and CI/reviews.",
+          "result": "Vitest 2/2 and exact GitHub source gate 8/8 passed; five changed blobs match; exact-head CI/status/reviews remain zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/tenantAdminRole.ts",
+          "server/auth/tenantAdminRole.test.ts",
+          "server/_core/trpc.ts",
+          "server/routers/modules.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Bind tenant-admin elevation, module mutation, route permissions and shell presentation to the active membership role."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+        "focused_tests": "2/2 Vitest + 8/8 exact GitHub source contract + 5 exact changed blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
+        "evidence_commit": "f6e4b333744946606e1a255c3132152130cb80c4",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_postgresql_tenant_ab": "Not executed: DATABASE_URL/psql/Docker/Podman absent",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable Tenant A/B PostgreSQL receipt and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T19:16:00+03:00"
     }
   ],
   "task_runs": [
@@ -6331,6 +6414,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T15:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T06-R3",
+      "round": 75,
+      "scheduled_task": 6,
+      "reason": "A globally-admin identity with an ordinary active tenant membership could pass the shared admin boundary, activate modules and receive tenant-admin route/shell presentation.",
+      "hypothesis": "Requiring an explicit elevated role from the exactly-one active server-derived membership at the central boundary prevents global-role tenant escalation.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix boundary reproduction",
+          "action": "Inspect exact adminProcedure, module mutation and access presentation at babb555.",
+          "result": "Global admin with member tenant role was elevated without a membership-role check."
+        },
+        {
+          "layer": "central membership-backed repair",
+          "action": "Add an explicit elevated tenant-role allowlist, compose module activation from the central gate and reuse it for route/shell decisions.",
+          "result": "Member/viewer/absent/malformed roles now reject; explicit tenant admin/owner roles remain accepted."
+        },
+        {
+          "layer": "real runner plus exact-content gate",
+          "action": "Run Vitest and Node contracts, repair the node:test/Vitest mismatch, then fetch/assert exact GitHub blobs and CI/reviews.",
+          "result": "Vitest 2/2 and exact GitHub source gate 8/8 passed; five changed blobs match; exact-head CI/status/reviews remain zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/tenantAdminRole.ts",
+          "server/auth/tenantAdminRole.test.ts",
+          "server/_core/trpc.ts",
+          "server/routers/modules.ts",
+          "scripts/verify-tenant-rbac-boundaries.test.mjs"
+        ],
+        "summary": "Bind tenant-admin elevation, module mutation, route permissions and shell presentation to the active membership role."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+        "focused_tests": "2/2 Vitest + 8/8 exact GitHub source contract + 5 exact changed blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
+        "evidence_commit": "f6e4b333744946606e1a255c3132152130cb80c4",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_postgresql_tenant_ab": "Not executed: DATABASE_URL/psql/Docker/Podman absent",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable Tenant A/B PostgreSQL receipt and task-24 guarded release.",
+      "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T19:16:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -1,21 +1,20 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T11-R4",
-  "idempotency_key": "hrb-24-task-20261023-t11-r4-persisted-calibration-gate",
-  "generated_at": "2026-10-23T22:12:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T12-R4",
+  "idempotency_key": "hrb-24-task-20261023-t12-r4-repeatable-site-map-snapshot",
+  "generated_at": "2026-10-23T23:12:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 78,
-  "selected_task": 11,
-  "selected_local_hour": 19,
-  "objective": "Prevent invalid persisted AR/LiDAR calibration evidence from counting toward measurement readiness.",
-  "start_head": "58da1ca3be4792adbd39b03d6e91cf13a24e5dd9",
+  "round": 79,
+  "selected_task": 12,
+  "selected_local_hour": 20,
+  "objective": "Prevent mixed-session and mixed-device local site-map responses by using one PostgreSQL snapshot.",
+  "start_head": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
   "live_observation": {
-    "observed_at": "2026-10-23T22:06:00+03:00",
+    "observed_at": "2026-10-23T23:09:00+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
-    "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "canonical_aligned": false,
     "ready_http": 503,
     "ready": false,
@@ -119,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "f9db7702e371e46cab5f2b41fd446edb3e155a51",
+    "pr_76_head_at_gate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -319,18 +318,25 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_12_repeatable_snapshot_exact_head_ci": {
+      "head": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T2156+03",
-    "acquired_commit": "ccf4e6642c8fe988cd6243c99b1bb4d91acf1ee5",
-    "expected_head": "58da1ca3be4792adbd39b03d6e91cf13a24e5dd9",
+    "owner": "codex-hourly-orchestrator-20261023T2303+03",
+    "acquired_commit": "fd9fb666b75207112e336332a03be0192420a55b",
+    "expected_head": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0,
-    "lock_owner": "codex-hourly-orchestrator-20261023T2156+03"
+    "lock_owner": "codex-hourly-orchestrator-20261023T2303+03"
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -375,12 +381,11 @@
       23,
       24
     ],
-    "next_task": 12,
-    "next_task_title": "خريطة الموقع",
-    "next_expected_local_hour": 20,
-    "oldest_pending_task": 12,
+    "next_task": 13,
+    "next_task_title": "جرد وربط الأجهزة",
+    "next_expected_local_hour": 21,
+    "oldest_pending_task": 13,
     "pending_tasks": [
-      12,
       13,
       14,
       15,
@@ -400,10 +405,11 @@
       6,
       9,
       10,
-      11
+      11,
+      12
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 11 moved to the tail after three distinct repair/verification paths.",
-    "current_candidate": "f9db7702e371e46cab5f2b41fd446edb3e155a51",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 12 moved to the tail after three distinct investigation/repair paths.",
+    "current_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
     "displaced_rounds": [
       {
         "round": 4,
@@ -603,12 +609,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 12,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: mounted projection/receipt inspection, exact current-zone plus dual-permission repair, and 12-test/syntax/exact-blob verification. No local PostgreSQL runtime, physical site/device comparison, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head two-tenant PostgreSQL site-map receipt, independent PR review, one authorized physical site/device placement comparison and task-24 controlled release gates."
-      },
-      {
         "task": 13,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: route/UI/schema inspection, bounded latest-session registration repair without rewriting migration 0072, and 17-test/syntax/exact-blob verification. No local PostgreSQL runtime, physical device, exact-head Actions/status or independent review is available.",
@@ -727,6 +727,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix readiness bypass reproduction, durable persisted-calibration validation, and direct Node/Vitest/transpile/exact-blob verification. The standard pnpm path was blocked by ignored build-script policy; the installed Vitest path passed. Disposable PostgreSQL, exact-head CI/status, independent review and authorized device acceptance remain absent.",
         "resume_condition": "Run the exact candidate against disposable PostgreSQL with valid and tampered legacy sensor rows, obtain exact-head CI and independent approval, capture authorized device acceptance, then pass task-24 guarded release gates."
+      },
+      {
+        "task": 12,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: exact source reproduction of six independent reads, direct PostgreSQL-suite collection that skipped without DATABASE_URL, and a request-wide repeatable read-only snapshot with focused/exact-blob verification. Exact-head CI/status, independent review and physical site/device evidence remain absent.",
+        "resume_condition": "Run the exact candidate PostgreSQL suite with a concurrent latest-session/device commit, capture one authorized physical site/device comparison, obtain independent approval and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -834,10 +840,10 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "PASS_CODE_EXACT_SHA_POSTGRESQL_SITE_MAP_RECEIPT_CONTRACT_DB_MOBILE_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "6316d68525bc06e3ab4a7d3b75b3b4daea69ed8a",
-      "finding": "The mounted PostgreSQL projection now has a positive two-tenant exact-SHA contract covering latest-session selection, stale-session exclusion, reopen, access/blind-spot/device evidence and B-only isolation. DB/mobile/review remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json"
+      "state": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+      "finding": "The mounted local map now reads sites, current sessions, zones, access evidence, camera findings and device inventory from one read-only REPEATABLE READ PostgreSQL snapshot; database concurrency, physical, review and deploy acceptance remain open.",
+      "evidence": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json"
     },
     {
       "task_number": 13,
@@ -950,65 +956,64 @@
   ],
   "interventions": [
     {
-      "layer": "pre-fix readiness replay",
-      "action": "Evaluate confirmed AR dimensions with empty audit_report against the exact former predicate.",
-      "result": "Counted complete, proving the acceptance gap."
+      "layer": "mixed-snapshot reproduction",
+      "action": "Inspect the mounted projection at the exact start head.",
+      "result": "Six independent reads and three latest-session CTEs could observe different commits."
     },
     {
-      "layer": "persisted receipt validation",
-      "action": "Require allowlisted source plus exact sensor source/unit/default tolerance and recomputed arithmetic before completion.",
-      "result": "The same row fails closed; valid exact evidence remains accepted."
+      "layer": "database execution path",
+      "action": "Collect the mounted PostgreSQL integration suite via the installed Vitest engine.",
+      "result": "One case skipped for absent DATABASE_URL; no database success claimed."
     },
     {
-      "layer": "isolated exact-content gate",
-      "action": "Run source/Vitest/transpile checks and verify four exact GitHub blobs plus isolated diff.",
-      "result": "25 focused checks and all exact blobs passed; exact-head CI/status/review and PostgreSQL/device receipts remain absent."
+      "layer": "repeatable snapshot gate",
+      "action": "Use one read-only REPEATABLE READ transaction and verify source ordering, tests, syntax and exact blobs.",
+      "result": "13 focused tests, 2 syntax/transpile checks and both exact blobs passed."
     }
   ],
   "test_results": {
-    "pre_fix_invalid_sensor_receipt": {
+    "pre_fix_projection_snapshot": {
       "result": "REPRODUCED",
-      "prior_counted_complete": true
+      "transaction": false,
+      "independent_reads": 6,
+      "repeated_latest_ctes": 3
     },
-    "post_fix_invalid_sensor_receipt": {
+    "post_fix_projection_snapshot": {
       "result": "PASS",
-      "hardened_counted_complete": false
+      "isolation": "REPEATABLE READ",
+      "access_mode": "READ ONLY",
+      "transaction_reads": 6
     },
-    "dependency_free_node": {
+    "focused_node": {
       "result": "PASS",
-      "count": "7/7"
-    },
-    "focused_vitest": {
-      "result": "PASS",
-      "count": "10/10",
-      "runner": "direct installed Vitest binary"
+      "count": "13/13"
     },
     "typescript_and_javascript_syntax": {
       "result": "PASS",
-      "count": "4/4"
+      "count": "2/2"
+    },
+    "postgresql_vitest": {
+      "result": "SKIPPED_NO_DATABASE_URL",
+      "count": "1/1 skipped"
     },
     "exact_changed_blobs": {
       "result": "PASS",
-      "count": "4/4"
+      "count": "2/2"
     },
     "candidate_diff": {
       "result": "PASS",
-      "files": 4,
-      "ahead_by": 4,
+      "files": 2,
+      "ahead_by": 2,
       "behind_by": 0
-    },
-    "postgresql_vitest": {
-      "result": "BLOCKED_BEFORE_DATABASE",
-      "reason": "partial isolated workspace lacks mounted server/_core modules; no database pass claimed"
     },
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_PERSISTED_SENSOR_CALIBRATION_READINESS_GATE_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 12; return task 11 at the final acceptance position.",
-  "current_head": "ef511726d8b3943fa84eba0ad4a3b73da59ba8ec",
+  "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+  "current_head": "31d1de11233dbee124958440be81f171e804ea31",
   "round_history": [
     {
       "round": 2,
@@ -2094,13 +2099,30 @@
       ],
       "dependency": "Exact-head green CI/status, independent review, disposable PostgreSQL legacy/tampered-row receipt, authorized device acceptance and task-24 guarded release.",
       "next_action": "Proceed to task 12; return task 11 at the final acceptance position."
+    },
+    {
+      "round": 79,
+      "task": 12,
+      "scheduled_task": 12,
+      "started_from": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
+      "code_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+      "evidence_commit": "31d1de11233dbee124958440be81f171e804ea31",
+      "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
+      "attempts": [
+        "Traced the exact mounted siteMap block and proved it used six independent reads plus three separately evaluated latest-session CTEs with no transaction.",
+        "Ran the mounted PostgreSQL suite through the installed Vitest engine; one case collected and skipped because DATABASE_URL is absent, so no database pass is claimed.",
+        "Moved all six reads into a read-only REPEATABLE READ transaction and verified 13/13 focused tests, 2/2 syntax/transpile checks, two exact GitHub blobs and a two-file isolated diff."
+      ],
+      "dependency": "Exact-head PostgreSQL concurrent-snapshot receipt, independent review, authorized physical site/device comparison and task-24 controlled release.",
+      "next_action": "Proceed to task 13; return task 12 at the final acceptance position."
     }
   ],
   "content_workstream": {
-    "evidence": "docs/operations/evidence/HRB_TASK11_PERSISTED_CALIBRATION_GATE_20261023.json",
+    "evidence": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
     "target_critical_path_seconds": 900,
     "contract_critical_path_seconds": 810,
-    "status": "PASS_CODE_PERSISTED_SENSOR_CALIBRATION_READINESS_GATE_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
     "subtasks": [
       {
         "id": "CP-01",
@@ -2196,6 +2218,12 @@
       "evidence": "docs/operations/evidence/HRB_TASK11_PERSISTED_CALIBRATION_GATE_20261023.json",
       "tests": "7/7 source + 10/10 Vitest + 4/4 syntax/transpile + 4/4 exact blobs",
       "status": "PASS_CODE_PERSISTED_SENSOR_CALIBRATION_READINESS_GATE_POSTGRESQL_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED"
+    },
+    "task_12_repeatable_site_map_snapshot": {
+      "candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+      "evidence": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
+      "tests": "13/13 Node + 2/2 syntax/transpile + 2/2 exact blobs; PostgreSQL 1/1 skipped",
+      "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
   "evidence": {
@@ -2417,6 +2445,11 @@
       "file": "docs/operations/evidence/HRB_TASK11_PERSISTED_CALIBRATION_GATE_20261023.json",
       "commit": "ef511726d8b3943fa84eba0ad4a3b73da59ba8ec",
       "candidate": "f9db7702e371e46cab5f2b41fd446edb3e155a51"
+    },
+    "task_12_repeatable_site_map_snapshot": {
+      "file": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
+      "commit": "31d1de11233dbee124958440be81f171e804ea31",
+      "candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08"
     }
   },
   "executionRounds": [
@@ -4202,6 +4235,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T22:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T12-R4",
+      "round": 79,
+      "scheduled_task": 12,
+      "reason": "The local site-map projection performed six independent PostgreSQL reads, allowing a newly committed latest session or device change to mix snapshots inside one response.",
+      "hypothesis": "A request-wide read-only REPEATABLE READ transaction keeps sites, selected sessions, zones, access evidence, findings and devices mutually consistent.",
+      "attempts": [
+        {
+          "layer": "exact mounted-source replay",
+          "action": "Count transaction boundaries, db.execute calls and repeated latest-session CTEs in siteMap.",
+          "result": "No transaction; six independent reads; three repeated latest-session selections."
+        },
+        {
+          "layer": "mounted PostgreSQL attempt",
+          "action": "Run the direct installed Vitest PostgreSQL suite.",
+          "result": "One suite/one test collected and skipped because DATABASE_URL is absent."
+        },
+        {
+          "layer": "snapshot repair and exact-branch gate",
+          "action": "Move isolation plus all projection queries to one transaction, add source contract and run focused checks.",
+          "result": "13/13 focused tests, 2/2 syntax/transpile and 2/2 exact GitHub blobs pass; exact-head CI/status/reviews remain zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "scripts/verify-site-map-device-placement.test.mjs"
+        ],
+        "summary": "Read the complete tenant local-map projection from one read-only REPEATABLE READ PostgreSQL snapshot."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+        "focused_tests": "13/13 Node + 2/2 syntax/transpile + 2 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
+        "evidence_commit": "31d1de11233dbee124958440be81f171e804ea31",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 1 test skipped; DATABASE_URL absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL concurrent-snapshot receipt, independent review, authorized physical site/device comparison and task-24 controlled release.",
+      "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T23:12:00+03:00"
     }
   ],
   "task_runs": [
@@ -6921,6 +7007,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T22:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T12-R4",
+      "round": 79,
+      "scheduled_task": 12,
+      "reason": "The local site-map projection performed six independent PostgreSQL reads, allowing a newly committed latest session or device change to mix snapshots inside one response.",
+      "hypothesis": "A request-wide read-only REPEATABLE READ transaction keeps sites, selected sessions, zones, access evidence, findings and devices mutually consistent.",
+      "attempts": [
+        {
+          "layer": "exact mounted-source replay",
+          "action": "Count transaction boundaries, db.execute calls and repeated latest-session CTEs in siteMap.",
+          "result": "No transaction; six independent reads; three repeated latest-session selections."
+        },
+        {
+          "layer": "mounted PostgreSQL attempt",
+          "action": "Run the direct installed Vitest PostgreSQL suite.",
+          "result": "One suite/one test collected and skipped because DATABASE_URL is absent."
+        },
+        {
+          "layer": "snapshot repair and exact-branch gate",
+          "action": "Move isolation plus all projection queries to one transaction, add source contract and run focused checks.",
+          "result": "13/13 focused tests, 2/2 syntax/transpile and 2/2 exact GitHub blobs pass; exact-head CI/status/reviews remain zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "scripts/verify-site-map-device-placement.test.mjs"
+        ],
+        "summary": "Read the complete tenant local-map projection from one read-only REPEATABLE READ PostgreSQL snapshot."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+        "focused_tests": "13/13 Node + 2/2 syntax/transpile + 2 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
+        "evidence_commit": "31d1de11233dbee124958440be81f171e804ea31",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 1 test skipped; DATABASE_URL absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL concurrent-snapshot receipt, independent review, authorized physical site/device comparison and task-24 controlled release.",
+      "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T23:12:00+03:00"
     }
   ],
   "workspace_lease_state": {

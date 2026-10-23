@@ -14,13 +14,13 @@ let callerA: ReturnType<
 let callerB: typeof callerA;
 const userIds = new Map<string, number>();
 
-const context = (tenantId: string) =>
+const context = (tenantId: string, tenantRole = "owner") =>
   ({
     user: {
       id: userIds.get(tenantId)!,
       tenantId,
       role: "admin",
-      tenantRole: "owner",
+      tenantRole,
       status: "active",
       openId: `device-inventory-${tenantId}`,
     },
@@ -69,6 +69,10 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
         RETURNING id
       `);
       userIds.set(tenantId, Number(user.rows[0].id));
+      await db.execute(sql`
+        INSERT INTO tenant_memberships(user_open_id,tenant_id,tenant_role,status)
+        VALUES(${`device-inventory-${tenantId}`},${tenantId},'owner','active')
+      `);
     }
 
     const { siteOperationsRouter } = await import("./routers/siteOperations");
@@ -88,6 +92,7 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
       await db.execute(sql`DELETE FROM legal_data_admissions WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenant_subscriptions WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenant_registrations WHERE tenant_id=${tenantId}`);
+      await db.execute(sql`DELETE FROM tenant_memberships WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM users WHERE tenant_id=${tenantId}`);
       await db.execute(sql`DELETE FROM tenants WHERE id=${tenantId}`);
     }
@@ -317,6 +322,74 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
         connectionMethod: "ONVIF",
       }),
     ).resolves.toMatchObject({ protocolStatus: "UNVERIFIED" });
+  });
+
+  it("requires current elevated tenant membership for site and device writes", async () => {
+    const siteA = (await callerA.listSites())[0];
+    const inventory = await callerA.listDevices({ siteId: siteA.id });
+    const deviceId = inventory[0].id;
+    const before = await db.execute(sql`
+      SELECT count(*)::int AS count
+      FROM tenant_devices
+      WHERE tenant_id=${tenantA} AND archived_at IS NULL
+    `);
+
+    const ordinaryMember = (
+      await import("./routers/siteOperations")
+    ).siteOperationsRouter.createCaller(context(tenantA, "member"));
+    await expect(
+      ordinaryMember.registerDevice({
+        siteId: siteA.id,
+        name: "Rejected global-admin member device",
+        deviceType: "SENSOR",
+        capabilities: ["TEMPERATURE"],
+        connectionMethod: "NETWORK",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    await db.execute(sql`
+      UPDATE tenant_memberships
+      SET tenant_role='member'
+      WHERE tenant_id=${tenantA}
+        AND user_open_id=${`device-inventory-${tenantA}`}
+    `);
+    try {
+      await expect(
+        callerA.registerDevice({
+          siteId: siteA.id,
+          name: "Rejected stale-context device",
+          deviceType: "SENSOR",
+          capabilities: ["HUMIDITY"],
+          connectionMethod: "NETWORK",
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+      await expect(callerA.archiveDevice({ id: deviceId })).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+      await expect(
+        callerA.saveSite({
+          id: siteA.id,
+          code: "DEVICE-A",
+          name: "Rejected stale-context site edit",
+          profile: { type: "factory" },
+        }),
+      ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    } finally {
+      await db.execute(sql`
+        UPDATE tenant_memberships
+        SET tenant_role='owner'
+        WHERE tenant_id=${tenantA}
+          AND user_open_id=${`device-inventory-${tenantA}`}
+      `);
+    }
+
+    const after = await db.execute(sql`
+      SELECT count(*)::int AS count
+      FROM tenant_devices
+      WHERE tenant_id=${tenantA} AND archived_at IS NULL
+    `);
+    expect(Number(after.rows[0].count)).toBe(Number(before.rows[0].count));
+    await expect(callerA.listDevices({ siteId: siteA.id })).resolves.toEqual(inventory);
   });
 
   it("enforces verification constraints and stores no endpoint or credential columns", async () => {

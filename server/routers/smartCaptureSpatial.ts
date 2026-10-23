@@ -17,6 +17,7 @@ import { createSmartCaptureMultipartUploadService } from "../smartCaptureMultipa
 import {
   calculateMeasurementAccuracy,
   calculateRectangularAreaM2,
+  isPersistedMeasurementCalibrationValid,
   MEASUREMENT_SOURCES,
   requiresSensorCalibration,
 } from "../../shared/measurementAccuracy";
@@ -284,20 +285,25 @@ async function refreshReadiness(
 
   const measureResult = await db.execute(sql`
     SELECT
-      COUNT(*) FILTER (WHERE requires_dimensions = true)::int AS required_count,
-      COUNT(*) FILTER (
-        WHERE requires_dimensions = true
-          AND measurement_confirmed = true
-          AND length_m IS NOT NULL
-          AND width_m IS NOT NULL
-          AND (indoor = false OR height_m IS NOT NULL)
-      )::int AS completed_count
+      indoor, measurement_confirmed, length_m, width_m, height_m,
+      measurement_source, audit_report
     FROM smart_capture_zones
-    WHERE tenant_id = ${tenantId} AND session_id = ${sessionId}::uuid
+    WHERE tenant_id = ${tenantId}
+      AND session_id = ${sessionId}::uuid
+      AND requires_dimensions = true
   `);
-  const m = measureResult.rows[0] as any;
-  const measureRequired = Number(m?.required_count ?? 0);
-  const measureComplete = Number(m?.completed_count ?? 0);
+  const measurementRows = measureResult.rows as any[];
+  const measureRequired = measurementRows.length;
+  const measureComplete = measurementRows.filter(row =>
+    Boolean(row.measurement_confirmed) &&
+    row.length_m != null &&
+    row.width_m != null &&
+    (!row.indoor || row.height_m != null) &&
+    isPersistedMeasurementCalibrationValid(
+      row.measurement_source,
+      row.audit_report,
+    )
+  ).length;
   const measurementPercent =
     measureRequired > 0
       ? Math.round((measureComplete / measureRequired) * 10000) / 100

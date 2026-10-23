@@ -138,13 +138,15 @@ export const siteOperationsRouter = router({
   }),
   siteMap: siteMapRead.query(async ({ ctx }) => {
     const db = await requireDb();
-    const siteRows = await db.execute(sql`
+    return db.transaction(async tx => {
+    await tx.execute(sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY`);
+    const siteRows = await tx.execute(sql`
       SELECT id, code, name, address, operating_profile AS profile
       FROM branches
       WHERE tenant_id = ${ctx.tenantId} AND is_active = true
       ORDER BY name, id
     `);
-    const sessionRows = await db.execute(sql`
+    const sessionRows = await tx.execute(sql`
       SELECT DISTINCT ON (branch_id)
         branch_id AS "siteId", session_id AS "sessionId", title, status,
         readiness_percent AS "readinessPercent", updated_at AS "updatedAt"
@@ -152,7 +154,7 @@ export const siteOperationsRouter = router({
       WHERE tenant_id = ${ctx.tenantId} AND branch_id IS NOT NULL
       ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
     `);
-    const zoneRows = await db.execute(sql`
+    const zoneRows = await tx.execute(sql`
       WITH latest AS (
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
@@ -168,7 +170,7 @@ export const siteOperationsRouter = router({
         ON z.tenant_id = ${ctx.tenantId} AND z.session_id = l.session_id
       ORDER BY z.floor_no, z.created_at
     `);
-    const accessRows = await db.execute(sql`
+    const accessRows = await tx.execute(sql`
       WITH latest AS (
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
@@ -183,7 +185,7 @@ export const siteOperationsRouter = router({
       WHERE t.category = 'ACCESS'
       ORDER BY t.created_at
     `);
-    const findingRows = await db.execute(sql`
+    const findingRows = await tx.execute(sql`
       WITH latest AS (
         SELECT DISTINCT ON (branch_id) branch_id, session_id
         FROM smart_capture_sessions
@@ -198,7 +200,7 @@ export const siteOperationsRouter = router({
         ON f.tenant_id = ${ctx.tenantId} AND f.session_id = l.session_id
       ORDER BY f.risk_level DESC, f.created_at
     `);
-    const deviceRows = await db.execute(sql`
+    const deviceRows = await tx.execute(sql`
       SELECT d.branch_id AS "siteId", d.zone_id AS "zoneId", d.id, d.name, d.device_type AS "deviceType",
         d.connection_method AS "connectionMethod",
         CASE
@@ -247,6 +249,7 @@ export const siteOperationsRouter = router({
         deviceType: String(row.deviceType), connectionMethod: String(row.connectionMethod),
         status: String(row.status),
       })),
+    });
     });
   }),
 

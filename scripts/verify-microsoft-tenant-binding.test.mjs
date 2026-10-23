@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const [router, adapters] = await Promise.all([
+  readFile(new URL("../server/auth/router.ts", import.meta.url), "utf8"),
+  readFile(new URL("../server/auth/oauth-adapters.ts", import.meta.url), "utf8"),
+]);
+
+test("the browser transaction is host-only, provider-bound and single-use", () => {
+  assert.match(router, /OAUTH_STATE_COOKIE/);
+  assert.match(router, /JSON\.stringify\(\{ state, codeVerifier, nonce, provider \}\)/);
+  assert.match(router, /provider !== savedProvider/);
+  assert.match(router, /clearCookie\(OAUTH_STATE_COOKIE/);
+});
+
+test("Microsoft authorization and callback carry the same nonce", () => {
+  assert.match(router, /microsoftOAuth\.getAuthUrl\(state, codeVerifier, nonce\)/);
+  assert.match(router, /microsoftOAuth\.handleCallback\([\s\S]*code,[\s\S]*codeVerifier,[\s\S]*nonce/);
+  assert.match(adapters, /params\.set\("nonce", nonce\)|nonce,/);
+  assert.match(adapters, /validateMicrosoftIdentityClaims\([\s\S]*expectedNonce/);
+});
+
+test("Microsoft configuration fails closed without an exact tenant", () => {
+  assert.match(adapters, /normalizeMicrosoftTenantId\(process\.env\.MICROSOFT_TENANT_ID\) \|\| ""/);
+  assert.match(adapters, /this\.config\.clientSecret && this\.tenantId/);
+  assert.doesNotMatch(adapters, /MICROSOFT_TENANT_ID \|\| "common"/);
+});
+
+test("the ID token and Graph object are cryptographically and structurally joined", () => {
+  assert.match(adapters, /jwtVerify\(tokens\.id_token, microsoftJwks/);
+  assert.match(adapters, /audience: this\.config\.clientId/);
+  assert.match(adapters, /issuer,/);
+  assert.match(adapters, /profile\.id !== identity\.objectId/);
+  assert.match(adapters, /providerId: identity\.objectId/);
+});

@@ -16,7 +16,10 @@ export const connectorGatewaySyntheticInputSchema = z.object({
   protocol: z.enum(CONNECTOR_PROTOCOLS),
   officialProtocol: z.boolean(),
   endpoint: z.object({
-    baseUrl: z.string().trim().url().max(2_048),
+    baseUrl: z.string().trim().url().max(2_048).refine(value => {
+      const url = new URL(value);
+      return url.search.length === 0 && url.hash.length === 0;
+    }, "Connector base URL must not contain query or fragment material"),
     dnsPolicy: z.literal("RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME"),
   }).strict(),
   permissions: z.object({
@@ -80,3 +83,4 @@ export function evaluateSyntheticConnectorGateway(
     liveAdmissionAuthorized: false as const,
   };
 }
+

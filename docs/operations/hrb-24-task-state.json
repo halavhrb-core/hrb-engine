@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T09-R4",
-  "idempotency_key": "hrb-24-task-20261023-t09-r4-qr-issuer-membership-lock",
-  "generated_at": "2026-10-23T20:05:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T10-R4",
+  "idempotency_key": "hrb-24-task-20261023-t10-r4-expired-finalizing-reconciliation",
+  "generated_at": "2026-10-23T21:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 76,
-  "selected_task": 9,
-  "selected_local_hour": 17,
-  "objective": "Require current membership-backed tenant-admin authority at both the front boundary and inside QR invite issue/revoke transactions.",
-  "start_head": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
+  "round": 77,
+  "selected_task": 10,
+  "selected_local_hour": 18,
+  "objective": "Preserve and reconcile a provider-committed multipart FINALIZING session even after its nominal TTL instead of discarding the object.",
+  "start_head": "36b3d4eb8f9447025e5fcd02a6669915e081356d",
   "live_observation": {
-    "observed_at": "2026-10-23T20:01:06+03:00",
+    "observed_at": "2026-10-23T21:02:25+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+    "pr_76_head_at_gate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -179,7 +179,7 @@
     "task_9_membership_exact_head_runs": 0,
     "task_9_membership_exact_head_statuses": 0,
     "task_9_membership_reviews": 0,
-    "task_10_finalize_recovery_candidate": "e58015d72f43c7b018f30932b60ab3275be932b0",
+    "task_10_finalize_recovery_candidate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
     "task_10_finalize_recovery_exact_head_runs": 0,
     "task_10_finalize_recovery_exact_head_statuses": 0,
     "task_10_finalize_recovery_reviews": 0,
@@ -303,18 +303,26 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
+    },
+    "task_10_expired_finalizing_exact_head_ci": {
+      "head": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T1956+03",
-    "acquired_commit": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
-    "expected_head": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
+    "owner": "codex-hourly-orchestrator-20261023T2055+03",
+    "acquired_commit": "36b3d4eb8f9447025e5fcd02a6669915e081356d",
+    "expected_head": "36b3d4eb8f9447025e5fcd02a6669915e081356d",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0,
-    "lock_owner": "codex-hourly-orchestrator-20261023T1956+03"
+    "lock_owner": "codex-hourly-orchestrator-20261023T2055+03"
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -359,12 +367,11 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "MinIO والرفع المتين",
-    "next_expected_local_hour": 18,
-    "oldest_pending_task": 10,
+    "next_task": 11,
+    "next_task_title": "القياسات والمعايرة",
+    "next_expected_local_hour": 19,
+    "oldest_pending_task": 11,
     "pending_tasks": [
-      10,
       11,
       12,
       13,
@@ -384,13 +391,14 @@
       4,
       5,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "Task 9 now revalidates and row-locks current issuer authority inside QR issue/revoke transactions; PostgreSQL, physical QR, exact-head CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 10.",
+    "pending_reason": "Task 10 now preserves expired FINALIZING sessions for provider-object reconciliation; PostgreSQL/MinIO, physical mobile, exact-head CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 11.",
     "current_candidate": {
-      "task": 9,
-      "sha": "f51865a7291e5e5007dca6302a2a70c06b23318f",
-      "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 10,
+      "sha": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+      "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -591,12 +599,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 10,
-        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Stale FINALIZING reconciliation and completed-checkpoint handling are implemented; 11/11 source contracts and five syntax checks pass, but this runner has no PostgreSQL/MinIO runtime and exact-head Actions/reviews are empty.",
-        "resume_condition": "Successful exact-head PostgreSQL lost-response test, disposable MinIO interruption/recovery/download receipt, independent PR review, authorized physical mobile acceptance and task-24 controlled release gates."
-      },
-      {
         "task": 11,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_REFERENCE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior evidence/mounted inspection, rejection of a non-locking compare-and-set candidate, then shared-row serialization with terminal/final-report guards. PostgreSQL runtime, physical AR/LiDAR reference, exact-head Actions and independent review are unavailable.",
@@ -715,6 +717,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_QR_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix issuer-bypass reproduction, a shared-role gate that was correctly deemed insufficient against a downgrade race, and transactional current-authority locking with exact-source/syntax verification. PostgreSQL was not executed; seven cases collected and skipped because DATABASE_URL, psql, Docker and Podman are absent. Exact-head CI/status/reviews and physical QR acceptance are also absent.",
         "resume_condition": "Run the exact candidate PostgreSQL invite suite, capture one authorized same-tenant physical QR redeem/replay/revocation receipt, obtain independent approval and pass task-24 guarded release gates."
+      },
+      {
+        "task": 10,
+        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: exact expired-FINALIZING loss reproduction, preservation-first reconciliation repair, and TTL-crossing fixture plus Node/syntax/exact-branch verification. PostgreSQL collected six cases but skipped them because DATABASE_URL, psql, Docker and Podman are absent; live MinIO, physical device, exact-head CI/status and independent review are absent.",
+        "resume_condition": "Successful exact-head PostgreSQL lost-response-over-TTL receipt, disposable MinIO interruption/reconciliation/download proof, independent review, authorized physical mobile acceptance and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -954,33 +962,36 @@
     }
   ],
   "test_results": {
-    "pre_fix_global_admin_member": "FAIL (ordinary active membership could issue or revoke QR invitations)",
-    "post_fix_global_admin_member": "PASS_CODE (front gate plus transactional current-authority row lock)",
-    "exact_github_source_contract": {
-      "passed": 11,
+    "pre_fix_expired_finalizing": "FAIL (provider-committed object could be discarded at TTL)",
+    "post_fix_expired_finalizing": "PASS_CODE (preserved for reconciliation)",
+    "dependency_free_node": {
+      "passed": 12,
       "failed": 0
     },
-    "typescript_syntax": {
+    "typescript_and_javascript_syntax": {
       "passed": 3,
       "failed": 0
     },
+    "exact_github_source_contract": {
+      "passed": 12,
+      "failed": 0
+    },
     "postgresql_vitest": {
-      "collected": 7,
+      "collected": 6,
       "passed": 0,
       "failed": 0,
-      "skipped": 7,
+      "skipped": 6,
       "reason": "DATABASE_URL absent"
     },
-    "initial_vitest_attempt": "FAILED_BEFORE_COLLECTION_PARTIAL_SNAPSHOT_MISSING_SERVER_DB_THEN_FAIL_CLOSED_COLLECTION_REPAIRED",
-    "exact_changed_blobs": 4,
+    "exact_changed_blobs": 3,
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
-  "current_head": "e702c8d2ffe2c32cb58a83d43b6c9a7e6073dca3",
+  "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+  "current_head": "48dd91c6d0d27af5f5f83f107562cf9580359548",
   "round_history": [
     {
       "round": 2,
@@ -2032,6 +2043,23 @@
       ],
       "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL invite receipt, authorized physical QR acceptance and task-24 guarded release.",
       "next_action": "Proceed to task 10; return task 9 at the final acceptance position."
+    },
+    {
+      "round": 77,
+      "task": 10,
+      "scheduled_task": 10,
+      "started_from": "36b3d4eb8f9447025e5fcd02a6669915e081356d",
+      "code_candidate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+      "evidence_commit": "48dd91c6d0d27af5f5f83f107562cf9580359548",
+      "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json",
+      "attempts": [
+        "Probed exact resume/complete/begin/cleanup sources and proved expired FINALIZING was blindly expired while begin excluded it.",
+        "Excluded FINALIZING from generic expiry and routed it through stale object reconciliation even after TTL.",
+        "Strengthened the PostgreSQL fixture to cross TTL through begin; Node 12/12, syntax 3/3, exact GitHub 12/12 and three changed blobs pass, while six PostgreSQL cases remain explicitly skipped."
+      ],
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL/MinIO lost-response-over-TTL receipt, physical mobile acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2127,7 +2155,8 @@
       "requirement": "Keep GENERATIVE_VIDEO as a distinct provider-neutral stage before FFmpeg composition; retry only a failed scene; preserve identity/reference intent; expose FAST, CINEMATIC and ADVANCED modes; prove the measured 10–15 minute path before acceptance.",
       "status": "PERSISTED_BACKLOG_NOT_IMPLEMENTED"
     },
-    "task_9_qr_issuer_membership_lock": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
+    "task_9_qr_issuer_membership_lock": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json",
+    "task_10_expired_finalizing_recovery": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json"
   },
   "evidence": {
     "0": {
@@ -2337,6 +2366,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Exact pre-fix bypass reproduced; 11/11 exact GitHub source and 3/3 syntax checks pass. Seven PostgreSQL cases were collected and skipped; physical QR, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
+    },
+    "task_10_expired_finalizing_recovery": {
+      "test": "Task 10 expired FINALIZING recovery",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix TTL loss reproduced; Node 12/12, syntax 3/3, exact GitHub 12/12 and three blobs pass. PostgreSQL 6/6 skipped; MinIO/device/CI/review/deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json"
     }
   },
   "executionRounds": [
@@ -4012,6 +4047,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T20:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T10-R4",
+      "round": 77,
+      "scheduled_task": 10,
+      "reason": "A provider-committed multipart upload with a lost completion response was preserved only until TTL; after expiry resume/complete/cleanup discarded FINALIZING instead of reconciling the existing object.",
+      "hypothesis": "Treating FINALIZING as reconciliation-only and non-expirable prevents silent evidence loss across TTL.",
+      "attempts": [
+        {
+          "layer": "direct exact-source lifecycle probe",
+          "action": "Inspect exact resume, complete, begin and cleanupExpired behavior at 36b3d4e.",
+          "result": "Expired FINALIZING called expireRow, cleanup claimed it, and begin excluded it."
+        },
+        {
+          "layer": "preservation-first repair",
+          "action": "Make FINALIZING non-expirable and discoverable after TTL, preserving finishFinalizing reconciliation.",
+          "result": "Post-fix exact-source probe returns FIXED without starting a replacement multipart upload."
+        },
+        {
+          "layer": "real tests and exact branch gate",
+          "action": "Cross TTL in the committed provider-response-loss fixture, run Node/syntax/Vitest collection, verify exact GitHub source and blobs.",
+          "result": "12/12 Node, 3/3 syntax, 12/12 exact-source and 3/3 blobs pass; PostgreSQL 6 collected/6 skipped for missing DATABASE_URL."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Preserve expired FINALIZING and recover it through the existing one-winner object reconciliation path."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+        "focused_tests": "12/12 Node + 3/3 syntax + 12/12 exact GitHub source + 3 exact changed blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json",
+        "evidence_commit": "48dd91c6d0d27af5f5f83f107562cf9580359548",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "6 collected/6 skipped; DATABASE_URL absent",
+        "live_minio": "Not executed; no approved disposable or HRB705 storage channel",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL/MinIO lost-response-over-TTL receipt, physical mobile acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T21:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -6621,6 +6711,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T20:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T10-R4",
+      "round": 77,
+      "scheduled_task": 10,
+      "reason": "A provider-committed multipart upload with a lost completion response was preserved only until TTL; after expiry resume/complete/cleanup discarded FINALIZING instead of reconciling the existing object.",
+      "hypothesis": "Treating FINALIZING as reconciliation-only and non-expirable prevents silent evidence loss across TTL.",
+      "attempts": [
+        {
+          "layer": "direct exact-source lifecycle probe",
+          "action": "Inspect exact resume, complete, begin and cleanupExpired behavior at 36b3d4e.",
+          "result": "Expired FINALIZING called expireRow, cleanup claimed it, and begin excluded it."
+        },
+        {
+          "layer": "preservation-first repair",
+          "action": "Make FINALIZING non-expirable and discoverable after TTL, preserving finishFinalizing reconciliation.",
+          "result": "Post-fix exact-source probe returns FIXED without starting a replacement multipart upload."
+        },
+        {
+          "layer": "real tests and exact branch gate",
+          "action": "Cross TTL in the committed provider-response-loss fixture, run Node/syntax/Vitest collection, verify exact GitHub source and blobs.",
+          "result": "12/12 Node, 3/3 syntax, 12/12 exact-source and 3/3 blobs pass; PostgreSQL 6 collected/6 skipped for missing DATABASE_URL."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs"
+        ],
+        "summary": "Preserve expired FINALIZING and recover it through the existing one-winner object reconciliation path."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+        "focused_tests": "12/12 Node + 3/3 syntax + 12/12 exact GitHub source + 3 exact changed blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_EXPIRED_FINALIZING_RECOVERY_20261023.json",
+        "evidence_commit": "48dd91c6d0d27af5f5f83f107562cf9580359548",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "6 collected/6 skipped; DATABASE_URL absent",
+        "live_minio": "Not executed; no approved disposable or HRB705 storage channel",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL/MinIO lost-response-over-TTL receipt, physical mobile acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T21:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -11,6 +11,7 @@ const router = read("server/routers/smartCaptureSpatial.ts");
 const client = read("client/src/lib/resumableMultipartUpload.ts");
 const page = read("client/src/pages/SmartCapturePage.tsx");
 const workflow = read(".github/workflows/hrb-canonical-ci.yml");
+const postgresSuite = read("server/smart-capture-multipart.postgres.integration.test.ts");
 const schema = read("scripts/assert-latest-canonical-schema.sh");
 const deploy = read("scripts/deploy-canonical-safe.sh");
 
@@ -48,7 +49,6 @@ test("server enforces tenant, actor, task, expiry and bounded image size", () =>
   assert.match(service, /SMART_CAPTURE_TASK_NOT_FOUND/);
   assert.match(service, /FOR UPDATE SKIP LOCKED/);
   assert.match(service, /cleanupExpired/);
-  assert.match(service, /'FINALIZING', 'ABORTING'/);
   assert.match(service, /SMART_CAPTURE_UPLOAD_ACTIVE_FOR_DIFFERENT_FILE_OR_ACTOR/);
 });
 
@@ -71,6 +71,24 @@ test("stale finalization recovers provider success without reuploading parts", (
   assert.match(service, /finishFinalizing/);
   assert.match(service, /Some S3-compatible providers may commit the object/);
   assert.match(client, /state\.status === "COMPLETED"/);
+});
+
+test("expired finalization is reconciled instead of blindly expired", () => {
+  assert.match(
+    service,
+    /const EXPIRABLE_STATUSES = \["CREATED", "UPLOADING", "ABORTING"\]/,
+  );
+  assert.doesNotMatch(
+    service,
+    /status IN \('CREATED', 'UPLOADING', 'FINALIZING', 'ABORTING'\)/,
+  );
+  assert.match(
+    service,
+    /status IN \('CREATED', 'UPLOADING', 'FINALIZING'\)/,
+  );
+  assert.match(service, /OR status = 'FINALIZING'/);
+  assert.match(postgresSuite, /expired FINALIZING session/);
+  assert.match(postgresSuite, /expires_at = now\(\) - interval '1 second'/);
 });
 
 test("client persists a fingerprinted checkpoint and skips completed parts", () => {

@@ -1,10 +1,15 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "status": "HELD",
-  "owner": "codex-hourly-orchestrator-20261024T0000+03",
+  "owner": "codex-hourly-orchestrator-20261024T0158+03",
   "task_id": "HRB-24-TASK-20261024-T13-R4",
-  "purpose": "Task 13 device inventory and current-zone binding hardening",
-  "expected_head": "47856a7de90ee709b50e0821be2bb8d77139ec92",
-  "acquired_at": "2026-10-24T00:00:10+03:00",
-  "expires_at": "2026-10-24T01:00:10+03:00"
+  "purpose": "Task 13 tenant-admin authority for site/device writes; resume expired own lease",
+  "expected_head": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+  "acquired_at": "2026-10-24T01:58:11+03:00",
+  "expires_at": "2026-10-24T02:58:11+03:00",
+  "recovery": {
+    "previous_owner": "codex-hourly-orchestrator-20261024T0000+03",
+    "previous_expired_at": "2026-10-24T01:00:10+03:00",
+    "reason": "resume same task after expired lease; no intervening state or branch commits observed"
+  }
 }

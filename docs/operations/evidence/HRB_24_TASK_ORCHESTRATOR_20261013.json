@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T21-R3",
-  "idempotency_key": "hrb-24-task-20261023-t21-r3-expired-lease-recovery",
-  "generated_at": "2026-10-23T07:02:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T22-R3",
+  "idempotency_key": "hrb-24-task-20261023-t22-r3-otlp-redirect-fail-closed",
+  "generated_at": "2026-10-23T08:03:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 67,
-  "selected_task": 21,
-  "selected_local_hour": 4,
-  "objective": "Recover genuinely expired workspace leases without stealing active or terminal work and reject unbounded heartbeat renewal.",
-  "start_head": "76dd34dddaabd1a259bf15f11961c049a41abbb2",
+  "round": 68,
+  "selected_task": 22,
+  "selected_local_hour": 5,
+  "objective": "Prevent a validated loopback OTLP collector from redirecting metrics outside the approved destination.",
+  "start_head": "fae0510e0afa6328adc6693f885f6ed88462fc46",
   "live_observation": {
-    "checked_at": "2026-10-23T00:58:14Z",
+    "checked_at": "2026-10-23T05:01:00Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -25,7 +25,7 @@
     "microsoft_identity": "ok",
     "maps_server": "closed",
     "latest_probe": {
-      "checked_at": "2026-10-23T00:58:14Z",
+      "checked_at": "2026-10-23T05:01:00Z",
       "result": "DIRECT_CURL_VERIFIED",
       "production_claimed_changed": false,
       "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
@@ -242,13 +242,20 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_22_otlp_redirect_exact_head_ci": {
+      "head": "4d455013cdd339c746866be3f659c7655956dac1",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T0658+03",
-    "acquired_commit": "4cd925e6ece6a7d16870d6753b7c31a50551352f",
-    "expected_head": "ad22fa980dc1ba46509659893e10693ef053c61b",
+    "owner": "codex-hourly-orchestrator-20261023T0758+03",
+    "acquired_commit": "1432a80cf80fdc81390019d48aa4f55aeb1e0d08",
+    "expected_head": "fae0510e0afa6328adc6693f885f6ed88462fc46",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -297,12 +304,11 @@
       23,
       24
     ],
-    "next_task": 22,
-    "next_task_title": "المراقبة والتحديثات",
-    "next_expected_local_hour": 5,
-    "oldest_pending_task": 22,
+    "next_task": 23,
+    "next_task_title": "إثبات قيمة القطاعات",
+    "next_expected_local_hour": 6,
+    "oldest_pending_task": 23,
     "pending_tasks": [
-      22,
       23,
       24,
       2,
@@ -322,13 +328,14 @@
       18,
       19,
       20,
-      21
+      21,
+      22
     ],
-    "pending_reason": "Tasks 18-21 are preserved in the durable ledger; task 21 fixes expired LEASED recovery. Acceptance remains blocked on exact-head CI/review/deployment. Execution resumes at task 22.",
+    "pending_reason": "Task 22 now fails closed on OTLP redirects; exact-head CI, independent review, approved live collector and deployment remain at the final acceptance position. Execution resumes at task 23.",
     "current_candidate": {
-      "task": 21,
-      "sha": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
-      "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 22,
+      "sha": "4d455013cdd339c746866be3f659c7655956dac1",
+      "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -647,6 +654,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "A real expired-LEASED exploit reproduced the gap; bounded recovery passed 29/29 tests, compilation, direct replay and two exact GitHub blobs. Exact-head CI/status/reviews are zero and production remains degraded.",
         "resume_condition": "Obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
+      },
+      {
+        "task": 22,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_AND_DEPLOYMENT",
+        "reason": "A real loopback 307 followed /outside before the fix; redirect=error and a real-server regression now keep the request at /v1/metrics. Eight behavior checks, two syntax checks and two exact blobs passed; Vitest, exact-head CI/review and approved live collector acceptance are absent.",
+        "resume_condition": "Run Canonical CI including Vitest, obtain independent approval, validate one authorized loopback collector without redirects, then pass task-24 controlled-release gates."
       }
     ],
     "counts": {
@@ -844,10 +857,10 @@
       "task_number": 22,
       "local_hour": 5,
       "title": "المراقبة والتحديثات",
-      "state": "PASS_CODE_LOOPBACK_OTLP_EXPORTER_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
-      "resume_from": "4f8cefd09c47df5852b3a29ea134ed0c4c55802a",
-      "evidence": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json",
-      "finding": "Aggregate metrics now export only to a loopback OTLP collector with bounded timeout/interval and owner-visible state; live collector, retention, dashboard, CI/review and deployment remain blocked."
+      "state": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "resume_from": "4d455013cdd339c746866be3f659c7655956dac1",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json",
+      "finding": "OTLP export now rejects collector redirects; a loopback endpoint cannot redirect metrics beyond the validated destination. CI/review/live collector/deployment remain blocked."
     },
     {
       "task_number": 23,
@@ -886,23 +899,26 @@
     }
   ],
   "test_results": {
-    "workspace_and_coordinator_unittest": {
-      "passed": 29,
+    "pre_fix_real_redirect": "FAIL (EXPORTED; /v1/metrics -> /outside)",
+    "post_fix_real_redirect": "PASS (rejected; /v1/metrics only)",
+    "dependency_free_behavior": {
+      "passed": 8,
       "failed": 0
     },
-    "python_bytecode_compile": "PASS (2 files)",
-    "pre_fix_expired_leased_probe": "FAIL (claim_result=null)",
-    "post_fix_expired_leased_probe": "PASS (owner=recovery-owner, expires=160)",
+    "typescript_syntax": {
+      "passed": 2,
+      "failed": 0
+    },
+    "local_vitest": "UNAVAILABLE",
     "exact_branch_content": "PASS (2 blobs)",
-    "ledger_recovery": "ROUNDS_64_TO_66_RESTORED_FROM_IMMUTABLE_EVIDENCE_FILES_AFTER_BRANCH_STATE_WAS_ROUND_63",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
-  "current_head": "ad22fa980dc1ba46509659893e10693ef053c61b",
+  "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+  "current_head": "8521ab57a3a6e78c24337fbe39d7a16a5fa552fc",
   "round_history": [
     {
       "round": 2,
@@ -1801,6 +1817,23 @@
       ],
       "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 22; return task 21 at the final acceptance position."
+    },
+    {
+      "round": 68,
+      "task": 22,
+      "scheduled_task": 22,
+      "started_from": "fae0510e0afa6328adc6693f885f6ed88462fc46",
+      "code_candidate": "4d455013cdd339c746866be3f659c7655956dac1",
+      "evidence_commit": "8521ab57a3a6e78c24337fbe39d7a16a5fa552fc",
+      "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json",
+      "attempts": [
+        "Run a real ephemeral loopback collector returning 307; the exporter followed /outside and returned EXPORTED.",
+        "Set RequestInit redirect=error and add a real-server regression plus mock assertion; the export now rejects and /outside is never visited.",
+        "Run eight dependency-free behavior checks, two TypeScript syntax checks, match two exact blobs and inspect CI/reviews; local Vitest and exact-head acceptance remain unavailable."
+      ],
+      "dependency": "Exact-head CI, independent review, one authorized loopback collector and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2061,6 +2094,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "29/29 combined tests, compilation, direct expired-LEASED replay and two exact GitHub blobs pass; exact-head CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json"
+    },
+    {
+      "test": "Task 22 OTLP redirect fail-closed",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "8/8 behavior checks, two syntax checks, actual redirect replay and two exact GitHub blobs pass; Vitest CI, review, live collector and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json"
     }
   ],
   "executionRounds": [
@@ -3516,6 +3555,57 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T04:01:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T22-R3",
+      "round": 68,
+      "scheduled_task": 22,
+      "reason": "Fetch followed redirects after validating only the initial loopback OTLP URL.",
+      "hypothesis": "Setting redirect=error at the shared exporter boundary prevents a local collector from changing the destination.",
+      "attempts": [
+        {
+          "layer": "real redirect exploit",
+          "action": "Run ephemeral loopback HTTP 307 from /v1/metrics to /outside.",
+          "result": "Before fix: both paths visited and export reported success."
+        },
+        {
+          "layer": "fail-closed transport repair",
+          "action": "Set redirect=error and add a real-server regression.",
+          "result": "After fix: only /v1/metrics visited and export rejected."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run behavior/syntax checks and fetch exact blobs, CI and reviews.",
+          "result": "8/8 behavior, 2/2 syntax and 2/2 blobs passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Reject OTLP HTTP redirects after loopback validation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4d455013cdd339c746866be3f659c7655956dac1",
+        "focused_tests": "8/8 behavior + 2/2 syntax + actual redirect replay + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "8521ab57a3a6e78c24337fbe39d7a16a5fa552fc",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_collector": "Blocked: no authorized runtime receipt",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review, authorized loopback collector and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T08:03:00+03:00"
     }
   ],
   "task_runs": [
@@ -5645,6 +5735,57 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T04:01:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T22-R3",
+      "round": 68,
+      "scheduled_task": 22,
+      "reason": "Fetch followed redirects after validating only the initial loopback OTLP URL.",
+      "hypothesis": "Setting redirect=error at the shared exporter boundary prevents a local collector from changing the destination.",
+      "attempts": [
+        {
+          "layer": "real redirect exploit",
+          "action": "Run ephemeral loopback HTTP 307 from /v1/metrics to /outside.",
+          "result": "Before fix: both paths visited and export reported success."
+        },
+        {
+          "layer": "fail-closed transport repair",
+          "action": "Set redirect=error and add a real-server regression.",
+          "result": "After fix: only /v1/metrics visited and export rejected."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run behavior/syntax checks and fetch exact blobs, CI and reviews.",
+          "result": "8/8 behavior, 2/2 syntax and 2/2 blobs passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Reject OTLP HTTP redirects after loopback validation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "4d455013cdd339c746866be3f659c7655956dac1",
+        "focused_tests": "8/8 behavior + 2/2 syntax + actual redirect replay + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "8521ab57a3a6e78c24337fbe39d7a16a5fa552fc",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_collector": "Blocked: no authorized runtime receipt",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review, authorized loopback collector and task-24 controlled release gates.",
+      "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T08:03:00+03:00"
     }
   ],
   "workspace_lease_state": {
@@ -5658,5 +5799,17 @@
     },
     "external_processing": false,
     "permission_expansion": false
+  },
+  "observability_state": {
+    "contract": "loopback-only OTLP/HTTP JSON",
+    "redirect_policy": "ERROR_NO_FOLLOW",
+    "pre_fix_paths": [
+      "/v1/metrics",
+      "/outside"
+    ],
+    "post_fix_paths": [
+      "/v1/metrics"
+    ],
+    "external_collector_contacted": false
   }
 }

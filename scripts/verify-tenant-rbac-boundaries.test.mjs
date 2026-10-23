@@ -12,6 +12,7 @@ test("tenant admin composes the authenticated tenant boundary before role checks
   const boundary = trpc.slice(start, end);
   assert.match(boundary, /adminProcedure\s*=\s*tenantProcedure\.use/);
   assert.match(boundary, /opts\.ctx\.user\.role\s*!==\s*"admin"/);
+  assert.match(boundary, /!isTenantAdminRole\(opts\.ctx\.user\.tenantRole\)/);
   assert.doesNotMatch(boundary, /t\.procedure\.use/);
 });
 
@@ -43,9 +44,23 @@ test("tenant package self-service cannot select another tenant", () => {
   const end = modules.indexOf("tenantConfig: platformOwnerProcedure", start);
   assert.ok(start > 0 && end > start);
   const procedure = modules.slice(start, end);
-  assert.match(procedure, /protectedProcedure/);
+  assert.match(procedure, /adminProcedure/);
   assert.match(procedure, /findTenantForUser\(db, ctx\.user\.tenantId\)/);
+  assert.doesNotMatch(procedure, /ctx\.user\.role\s*!==\s*"admin"/);
   assert.doesNotMatch(procedure, /tenantId:\s*z\.string/);
+});
+
+test("module access and shell never derive tenant admin from the global role alone", () => {
+  const modules = source("server/routers/modules.ts");
+  assert.match(
+    modules,
+    /const isTenantAdmin = role === "admin" && isTenantAdminRole\(tenantRole\)/,
+  );
+  assert.match(
+    modules,
+    /ctx\.user\.role === "admin" && isTenantAdminRole\(ctx\.user\.tenantRole\)/,
+  );
+  assert.doesNotMatch(modules, /role === "admin" \? "admin" : tenantRole/);
 });
 
 test("object storage derives and validates keys under the authenticated tenant prefix", () => {

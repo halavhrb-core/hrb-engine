@@ -246,7 +246,7 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(results.filter(result => result.status === "rejected")).toHaveLength(1);
   });
 
-  it("recovers a stale FINALIZING session after the provider committed but its response was lost", async () => {
+  it("recovers an expired FINALIZING session after the provider committed but its response was lost", async () => {
     const opened = await service.begin({
       tenantId: tenantA,
       userId: 104,
@@ -280,16 +280,21 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     ).rejects.toThrow("SIMULATED_RESPONSE_LOSS_AFTER_PROVIDER_COMPLETE");
     await database().execute(sql`
       UPDATE smart_capture_upload_sessions
-      SET updated_at = now() - interval '1 minute'
+      SET updated_at = now() - interval '1 minute',
+          expires_at = now() - interval '1 second'
       WHERE upload_session_id = ${opened.uploadSessionId}::uuid
         AND status = 'FINALIZING'
     `);
 
     await expect(
-      service.resume({
+      service.begin({
         tenantId: tenantA,
         userId: 104,
-        uploadSessionId: opened.uploadSessionId,
+        captureSessionId,
+        zoneId,
+        taskId,
+        contentType: "image/jpeg",
+        contentLength: SMART_CAPTURE_MULTIPART_PART_SIZE + 11,
       }),
     ).resolves.toMatchObject({ status: "COMPLETED" });
     expect(completeCalls.filter(id => id === providerUploadId)).toHaveLength(1);

@@ -148,6 +148,7 @@ function validateScale(unit: string, quantity: number, evidence: ScaleEvidence |
   if (!Number.isFinite(evidence.tareKg) || evidence.tareKg < 0 || evidence.tareKg >= evidence.grossKg) {
     throw new SectorValueProofError("SCALE_TARE_INVALID");
   }
+  positive(evidence.netKg, "SCALE_NET_INVALID");
   const calculatedNet = evidence.grossKg - evidence.tareKg;
   if (Math.abs(calculatedNet - evidence.netKg) > 0.001 || Math.abs(evidence.netKg - quantity) > 0.001) {
     throw new SectorValueProofError("SCALE_NET_QUANTITY_MISMATCH");
@@ -230,8 +231,11 @@ export function proveSyntheticRetailJourney(
     } else {
       throw new SectorValueProofError("QUANTITY_SOURCE_INVALID");
     }
-    if (journey.inventoryApplied && Math.abs(line.inventoryQuantity - line.receivedQuantity) > 0.001) {
-      throw new SectorValueProofError("INVENTORY_QUANTITY_MISMATCH");
+    if (journey.inventoryApplied) {
+      positive(line.inventoryQuantity, "INVENTORY_QUANTITY_INVALID");
+      if (Math.abs(line.inventoryQuantity - line.receivedQuantity) > 0.001) {
+        throw new SectorValueProofError("INVENTORY_QUANTITY_MISMATCH");
+      }
     }
     if (!journey.inventoryApplied && line.inventoryQuantity !== 0) {
       throw new SectorValueProofError("INVENTORY_NOT_APPLIED_MUST_BE_ZERO");
@@ -321,8 +325,11 @@ export function proveSyntheticManufacturingJourney(
       line.identityCode,
       line.scaleEvidence,
     );
-    if (journey.inventoryApplied && Math.abs(line.inventoryQuantity - line.goodQuantity) > 0.001) {
-      throw new SectorValueProofError("FINISHED_INVENTORY_QUANTITY_MISMATCH");
+    if (journey.inventoryApplied) {
+      positive(line.inventoryQuantity, "FINISHED_INVENTORY_QUANTITY_INVALID");
+      if (Math.abs(line.inventoryQuantity - line.goodQuantity) > 0.001) {
+        throw new SectorValueProofError("FINISHED_INVENTORY_QUANTITY_MISMATCH");
+      }
     }
     if (!journey.inventoryApplied && line.inventoryQuantity !== 0) {
       throw new SectorValueProofError("FINISHED_INVENTORY_NOT_APPLIED_MUST_BE_ZERO");
@@ -349,3 +356,4 @@ export function proveSyntheticManufacturingJourney(
     customerDataWritten: false,
   };
 }
+

@@ -27,9 +27,12 @@ export function assessBackupRestoreReceipt(input, options = {}) {
       input.restoreListEntryCount > 0,
     restoredDigestMatches: SHA256.test(input?.restoredFromBackupSha256 ?? "") &&
       input.restoredFromBackupSha256.toLowerCase() === input.backupSha256?.toLowerCase(),
+    sourceDatabase: typeof input?.sourceDatabase === "string" &&
+      /^hrb_[a-z0-9_]+$/i.test(input.sourceDatabase),
     isolatedRestoreDatabase: typeof input?.restoreDatabase === "string" &&
       /^hrb_restore_[a-z0-9_]+$/i.test(input.restoreDatabase) &&
-      input.restoreDatabase !== input.sourceDatabase,
+      typeof input?.sourceDatabase === "string" &&
+      input.restoreDatabase.toLowerCase() !== input.sourceDatabase.toLowerCase(),
     sourceTablesPresent: Number.isInteger(input?.sourceTableCount) && input.sourceTableCount > 0,
     restoredTableCountMatches: Number.isInteger(input?.restoredTableCount) &&
       input.restoredTableCount === input.sourceTableCount,
@@ -65,3 +68,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!result.pass) process.exitCode = 1;
   }
 }
+

@@ -16,6 +16,32 @@ export function hashSmartCaptureInviteToken(token: string): string {
   return createHash("sha256").update(token, "utf8").digest("hex");
 }
 
+/**
+ * Lock the current database identities that authorize an invite mutation.
+ * The transaction keeps both the global admin role and elevated tenant
+ * membership stable until issuance or revocation commits.
+ */
+export async function lockActiveSmartCaptureInviteIssuer(
+  db: InviteDatabase,
+  input: { tenantId: string; userId: number },
+): Promise<boolean> {
+  const result = await db.execute(sql`
+    SELECT 1
+    FROM users AS issuer
+    JOIN tenant_memberships AS membership
+      ON membership.user_open_id = issuer.openid
+     AND membership.tenant_id = ${input.tenantId}
+     AND membership.status = 'active'
+     AND lower(btrim(membership.tenant_role)) IN (
+       'admin', 'tenant_admin', 'owner', 'business_owner'
+     )
+    WHERE issuer.id = ${input.userId}
+      AND issuer.role = 'admin'
+    FOR SHARE OF issuer, membership
+  `);
+  return Boolean(result.rows[0]);
+}
+
 export async function consumeSmartCaptureInvite(
   db: InviteDatabase,
   input: { tenantId: string; userId: number; token: string },

@@ -35,6 +35,10 @@ function finiteNonNegative(value) {
   return Number.isFinite(value) && value >= 0;
 }
 
+function canonicalPurl(name, version) {
+  return `pkg:npm/${encodeURIComponent(name)}@${version}`;
+}
+
 export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   const nowMs = options.nowMs ?? Date.now();
   const maxAgeMs = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
@@ -105,13 +109,47 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   if (runtime.gpuProbe.status === "NOT_PRESENT") requireCondition(runtime.gpu.length === 0, "GPU_NOT_PRESENT_WITH_DEVICE");
 
   const lockfiles = inventory?.repository?.lockfiles;
-  requireCondition(Array.isArray(lockfiles) && lockfiles.some(item => item.path === "pnpm-lock.yaml" && SHA256.test(item.sha256 ?? "")), "CANONICAL_LOCK_DIGEST_MISSING");
+  requireCondition(Array.isArray(lockfiles) && lockfiles.some(item => item.path === "pnpm-lock.yaml" && item.scope === "ACTIVE" && SHA256.test(item.sha256 ?? "")), "CANONICAL_LOCK_DIGEST_MISSING");
   requireCondition(inventory?.resourceBudget?.status === "OBSERVED_REQUIRES_OPERATOR_REVIEW", "RESOURCE_BUDGET_NOT_OBSERVED");
 
   requireCondition(sbom?.spdxVersion === "SPDX-2.3", "SBOM_VERSION_INVALID");
+  requireCondition(sbom?.dataLicense === "CC0-1.0" && sbom?.SPDXID === "SPDXRef-DOCUMENT", "SBOM_DOCUMENT_INVALID");
   requireCondition(sbom?.name === `hrb-engine-${inventory.sourceSha.slice(0, 12)}`, "SBOM_SOURCE_SHA_MISMATCH");
+  requireCondition(sbom?.documentNamespace === `https://hrb.it.com/spdx/hrb-engine/${inventory.sourceSha}`, "SBOM_NAMESPACE_MISMATCH");
+  requireCondition(sbom?.creationInfo?.created === inventory.generatedAt, "SBOM_GENERATED_AT_MISMATCH");
+  requireCondition(Array.isArray(sbom?.creationInfo?.creators) && sbom.creationInfo.creators.includes("Tool: scripts/collect-asset-inventory.mjs"), "SBOM_CREATOR_UNTRUSTED");
+  requireCondition(Array.isArray(sbom?.documentDescribes) && sbom.documentDescribes.length === 1 && sbom.documentDescribes[0] === "SPDXRef-RootPackage", "SBOM_ROOT_DESCRIPTION_INVALID");
   requireCondition(Array.isArray(sbom?.packages) && sbom.packages.length > 0, "SBOM_PACKAGES_EMPTY");
-  requireCondition(sbom.packages.length === inventory.conclusions.pnpmComponentCount + 1, "SBOM_PACKAGE_COUNT_MISMATCH");
+  const canonicalPackages = inventory?.repository?.canonicalNodeLock?.packages;
+  requireCondition(Array.isArray(canonicalPackages), "CANONICAL_PACKAGE_SET_MISSING");
+  requireCondition(canonicalPackages.length === inventory.conclusions.pnpmComponentCount, "CANONICAL_PACKAGE_COUNT_MISMATCH");
+  const expectedPackages = new Map();
+  for (const item of canonicalPackages) {
+    requireCondition(typeof item?.name === "string" && item.name.length > 0 && typeof item?.version === "string" && item.version.length > 0, "CANONICAL_PACKAGE_INVALID");
+    const key = `${item.name}@${item.version}`;
+    requireCondition(!expectedPackages.has(key), "CANONICAL_PACKAGE_DUPLICATE");
+    expectedPackages.set(key, canonicalPurl(item.name, item.version));
+  }
+  requireCondition(sbom.packages.length === expectedPackages.size + 1, "SBOM_PACKAGE_COUNT_MISMATCH");
+  const rootPackage = sbom.packages.find(item => item?.SPDXID === "SPDXRef-RootPackage");
+  requireCondition(rootPackage?.name === "hrb-engine", "SBOM_ROOT_PACKAGE_INVALID");
+  const spdxIds = new Set();
+  const observedPackages = new Map();
+  for (const item of sbom.packages) {
+    requireCondition(typeof item?.SPDXID === "string" && item.SPDXID.length > 0, "SBOM_PACKAGE_SPDX_ID_INVALID");
+    requireCondition(!spdxIds.has(item.SPDXID), "SBOM_PACKAGE_SPDX_ID_DUPLICATE");
+    spdxIds.add(item.SPDXID);
+    if (item.SPDXID === "SPDXRef-RootPackage") continue;
+    requireCondition(typeof item?.name === "string" && typeof item?.versionInfo === "string", "SBOM_PACKAGE_IDENTITY_INVALID");
+    const key = `${item.name}@${item.versionInfo}`;
+    requireCondition(!observedPackages.has(key), "SBOM_PACKAGE_DUPLICATE");
+    const purls = (item.externalRefs ?? [])
+      .filter(ref => ref?.referenceCategory === "PACKAGE-MANAGER" && ref?.referenceType === "purl")
+      .map(ref => ref.referenceLocator);
+    requireCondition(purls.length === 1 && purls[0] === expectedPackages.get(key), "SBOM_PACKAGE_PURL_MISMATCH");
+    observedPackages.set(key, purls[0]);
+  }
+  requireCondition(observedPackages.size === expectedPackages.size, "SBOM_PACKAGE_SET_MISMATCH");
 
   return {
     status: "PASS",
@@ -150,3 +188,4 @@ if (isMain) {
     }
   }
 }
+

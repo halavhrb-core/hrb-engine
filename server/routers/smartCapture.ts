@@ -17,9 +17,11 @@ import {
 } from "../storage";
 import { hrbVisionAnalysis } from "../_core/visionProvider";
 import { assertUserConsent } from "../_core/legalDataAdmission";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 import {
   consumeSmartCaptureInvite,
   hashSmartCaptureInviteToken,
+  lockActiveSmartCaptureInviteIssuer,
 } from "../smartCaptureInviteStore";
 
 const TARGET_TYPES = [
@@ -283,9 +285,13 @@ function confidenceFrom(analysis: Record<string, unknown>): number | null {
 }
 
 function requireSmartCaptureInviteIssuer(ctx: {
-  user: { id: number; role?: string } | null | undefined;
+  user: { id: number; role?: string; tenantRole?: string | null } | null | undefined;
 }) {
-  if (!ctx.user || ctx.user.role !== "admin") {
+  if (
+    !ctx.user ||
+    ctx.user.role !== "admin" ||
+    !isTenantAdminRole(ctx.user.tenantRole)
+  ) {
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "SMART_CAPTURE_INVITE_ADMIN_REQUIRED",
@@ -432,6 +438,17 @@ export const smartCaptureRouter = router({
       const token = crypto.randomBytes(32).toString("base64url");
       const tokenHash = hashSmartCaptureInviteToken(token);
       const inserted = await db.transaction(async tx => {
+        if (
+          !(await lockActiveSmartCaptureInviteIssuer(tx, {
+            tenantId: ctx.tenantId,
+            userId: actor.id,
+          }))
+        ) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "SMART_CAPTURE_INVITE_ADMIN_REQUIRED",
+          });
+        }
         const session = await tx.execute(sql`
           SELECT session_id
           FROM smart_capture_sessions
@@ -508,17 +525,30 @@ export const smartCaptureRouter = router({
     .mutation(async ({ ctx, input }) => {
       const actor = requireSmartCaptureInviteIssuer(ctx);
       const db = await requireDb();
-      const changed = await db.execute(sql`
-        UPDATE smart_capture_invites
-        SET revoked_at = now(),
-            revoked_by_user_id = ${actor.id}
-        WHERE tenant_id = ${ctx.tenantId}
-          AND invite_id = ${input.inviteId}::uuid
-          AND redeemed_at IS NULL
-          AND revoked_at IS NULL
-          AND expires_at > now()
-        RETURNING invite_id
-      `);
+      const changed = await db.transaction(async tx => {
+        if (
+          !(await lockActiveSmartCaptureInviteIssuer(tx, {
+            tenantId: ctx.tenantId,
+            userId: actor.id,
+          }))
+        ) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "SMART_CAPTURE_INVITE_ADMIN_REQUIRED",
+          });
+        }
+        return tx.execute(sql`
+          UPDATE smart_capture_invites
+          SET revoked_at = now(),
+              revoked_by_user_id = ${actor.id}
+          WHERE tenant_id = ${ctx.tenantId}
+            AND invite_id = ${input.inviteId}::uuid
+            AND redeemed_at IS NULL
+            AND revoked_at IS NULL
+            AND expires_at > now()
+          RETURNING invite_id
+        `);
+      });
       if (!changed.rows[0]) {
         throw new TRPCError({
           code: "PRECONDITION_FAILED",

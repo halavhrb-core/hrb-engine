@@ -20,6 +20,17 @@ test("readiness refresh preserves analysis and completed states", () => {
   assert.match(refresh, /WHEN status IN \('ANALYZING', 'COMPLETED'\) THEN status/);
 });
 
+test("readiness requires valid persisted calibration for sensor measurements", () => {
+  const refresh = between("async function refreshReadiness", "async function zoneImages");
+  assert.match(refresh, /measurement_source, audit_report/);
+  assert.match(refresh, /isPersistedMeasurementCalibrationValid\(/);
+  assert.ok(
+    refresh.indexOf("isPersistedMeasurementCalibrationValid(") <
+      refresh.indexOf("const measurementPercent"),
+    "calibration validity must affect completion before the percentage is calculated",
+  );
+});
+
 test("measurement update serializes on the session before changing a zone", () => {
   const save = between("saveMeasurements:", "beginMultipartTask:");
   const lock = save.indexOf("FOR UPDATE OF s");

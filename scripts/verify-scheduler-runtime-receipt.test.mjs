@@ -23,7 +23,7 @@ function timer(unit, service, suffix) {
     serviceUnitSha256: String(Number(suffix) + 1).repeat(64),
     serviceResult: "success",
     serviceExecMainStatus: 0,
-    lastTriggerAt: "2026-10-17T21:00:00.000Z",
+    lastTriggerAt: suffix === "1" ? "2026-10-17T20:58:10.000Z" : "2026-10-17T21:00:00.000Z",
     nextTriggerAt: "2026-10-17T21:05:00.000Z",
     stateFileSha256: String(Number(suffix) + 2).repeat(64),
   };
@@ -45,6 +45,8 @@ function fixture() {
       timer("hrb-platform-maintenance.timer", "hrb-platform-maintenance.service", "4"),
     ],
     catchUp: {
+      timerUnit: "hrb-coordinator.timer",
+      service: "hrb-coordinator.service",
       missedDueAt: "2026-10-17T20:55:00.000Z",
       startedAt: "2026-10-17T20:58:10.000Z",
       completedAt: "2026-10-17T20:58:12.000Z",
@@ -52,6 +54,8 @@ function fixture() {
       duplicateDispatchCount: 0,
       overlapDetected: false,
       stateContinuity: true,
+      preRestartStateFileSha256: "3".repeat(64),
+      postRestartStateFileSha256: "3".repeat(64),
       evidenceDigestSha256: "f".repeat(64),
     },
   };
@@ -100,6 +104,7 @@ function freshCliFixture() {
     timer.lastTriggerAt = new Date(now - 120_000).toISOString();
     timer.nextTriggerAt = new Date(now + 300_000).toISOString();
   }
+  receipt.timers[0].lastTriggerAt = receipt.catchUp.startedAt;
   return receipt;
 }
 
@@ -178,6 +183,30 @@ test("rejects overlap and lost durable state", () => {
   assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /SCHEDULER_STATE_CONTINUITY_FAILED/);
 });
 
+test("rejects a continuity claim without pre/post state digests", () => {
+  const receipt = fixture();
+  delete receipt.catchUp.preRestartStateFileSha256;
+  delete receipt.catchUp.postRestartStateFileSha256;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /PRE_RESTART_STATE_DIGEST_INVALID/);
+});
+
+test("rejects changed or unbound state across restart", () => {
+  const receipt = fixture(); receipt.catchUp.postRestartStateFileSha256 = "e".repeat(64);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /STATE_DIGEST_CHANGED_ACROSS_RESTART/);
+  const receipt2 = fixture(); receipt2.catchUp.preRestartStateFileSha256 = receipt2.catchUp.postRestartStateFileSha256 = "e".repeat(64);
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /STATE_DIGEST_NOT_BOUND_TO_TIMER/);
+});
+
+test("binds catch-up to the expected timer and latest schedule interval", () => {
+  const receipt = fixture(); receipt.catchUp.service = "hrb-platform-maintenance.service";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /CATCH_UP_TIMER_SERVICE_INVALID/);
+  const receipt2 = fixture(); receipt2.catchUp.missedDueAt = "2026-10-17T20:40:00.000Z";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt2, options()), /MISSED_DUE_OUTSIDE_LATEST_INTERVAL/);
+  const receipt3 = fixture(); receipt3.catchUp.startedAt = "2026-10-17T20:58:10.000Z";
+  receipt3.timers[0].lastTriggerAt = "2026-10-17T21:00:00.000Z";
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt3, options()), /CATCH_UP_TRIGGER_NOT_BOUND/);
+});
+
 test("rejects raw host or credential fields", () => {
   const receipt = fixture(); receipt.hostname = "hrb705";
   assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /SENSITIVE_HOST_FIELD_FORBIDDEN/);
@@ -199,3 +228,4 @@ test("CLI accepts only the exact candidate, host and reviewed unit digests", () 
   const result = spawnSync(process.execPath, [SCRIPT, receiptFile(receipt)], { encoding: "utf8", env: cliEnv(receipt) });
   assert.equal(result.status, 0); assert.match(result.stdout, /\"status\":\"PASS\"/);
 });
+

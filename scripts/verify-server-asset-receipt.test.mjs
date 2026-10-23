@@ -18,7 +18,15 @@ function fixture() {
     generatedAt: "2026-10-17T20:09:30.000Z",
     sourceSha: SHA,
     generator: "scripts/collect-asset-inventory.mjs",
-    repository: { lockfiles: [{ path: "pnpm-lock.yaml", sha256: "b".repeat(64) }] },
+    repository: {
+      lockfiles: [{ path: "pnpm-lock.yaml", scope: "ACTIVE", sha256: "b".repeat(64) }],
+      canonicalNodeLock: {
+        packages: [
+          { name: "real-a", version: "1.0.0" },
+          { name: "@scope/real-b", version: "2.0.0" },
+        ],
+      },
+    },
     runtime: {
       source: "AUTHORIZED_HOST_RUNTIME_PROBE",
       hostIdSha256: HOST_ID,
@@ -38,7 +46,33 @@ function fixture() {
     resourceBudget: { status: "OBSERVED_REQUIRES_OPERATOR_REVIEW" },
     conclusions: { pnpmComponentCount: 2 },
   };
-  const sbom = { spdxVersion: "SPDX-2.3", name: `hrb-engine-${SHA.slice(0, 12)}`, packages: [{}, {}, {}] };
+  const sbom = {
+    spdxVersion: "SPDX-2.3",
+    dataLicense: "CC0-1.0",
+    SPDXID: "SPDXRef-DOCUMENT",
+    name: `hrb-engine-${SHA.slice(0, 12)}`,
+    documentNamespace: `https://hrb.it.com/spdx/hrb-engine/${SHA}`,
+    creationInfo: {
+      created: inventory.generatedAt,
+      creators: ["Tool: scripts/collect-asset-inventory.mjs"],
+    },
+    documentDescribes: ["SPDXRef-RootPackage"],
+    packages: [
+      { SPDXID: "SPDXRef-RootPackage", name: "hrb-engine" },
+      {
+        SPDXID: "SPDXRef-Package-00001",
+        name: "real-a",
+        versionInfo: "1.0.0",
+        externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/real-a@1.0.0" }],
+      },
+      {
+        SPDXID: "SPDXRef-Package-00002",
+        name: "@scope/real-b",
+        versionInfo: "2.0.0",
+        externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/%40scope%2Freal-b@2.0.0" }],
+      },
+    ],
+  };
   return { inventory, sbom };
 }
 
@@ -67,6 +101,7 @@ test("CLI fails closed unless both independent bindings match", () => {
   const observedAt = new Date().toISOString();
   inventory.generatedAt = observedAt;
   inventory.runtime.observedAt = observedAt;
+  sbom.creationInfo.created = observedAt;
   writeFileSync(inventoryPath, JSON.stringify(inventory));
   writeFileSync(sbomPath, JSON.stringify(sbom));
   const script = fileURLToPath(new URL("./verify-server-asset-receipt.mjs", import.meta.url));
@@ -146,8 +181,32 @@ test("rejects SBOM not bound to the same candidate", () => {
   assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /SBOM_SOURCE_SHA_MISMATCH/);
 });
 
+test("rejects a forged SBOM package set with the expected count", () => {
+  const { inventory, sbom } = fixture();
+  sbom.packages[1] = {
+    SPDXID: "SPDXRef-Package-00001",
+    name: "forged-a",
+    versionInfo: "9.9.9",
+    externalRefs: [{ referenceCategory: "PACKAGE-MANAGER", referenceType: "purl", referenceLocator: "pkg:npm/forged-a@9.9.9" }],
+  };
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /SBOM_PACKAGE_PURL_MISMATCH/);
+});
+
+test("rejects an SBOM created for a different inventory observation", () => {
+  const { inventory, sbom } = fixture();
+  sbom.creationInfo.created = "2026-10-17T20:08:00.000Z";
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /SBOM_GENERATED_AT_MISMATCH/);
+});
+
+test("rejects duplicate SPDX package identities", () => {
+  const { inventory, sbom } = fixture();
+  sbom.packages[2].SPDXID = "SPDXRef-Package-00001";
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /SBOM_PACKAGE_SPDX_ID_DUPLICATE/);
+});
+
 test("rejects an unproven GPU probe", () => {
   const { inventory, sbom } = fixture();
   inventory.runtime.gpuProbe.status = "UNAVAILABLE";
   assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /GPU_PROBE_UNVERIFIED/);
 });
+

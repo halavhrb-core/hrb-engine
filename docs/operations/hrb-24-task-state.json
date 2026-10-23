@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T24-R3",
-  "idempotency_key": "hrb-24-task-20261023-t24-r3-typed-release-receipts",
-  "generated_at": "2026-10-23T10:08:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T02-R3",
+  "idempotency_key": "hrb-24-task-20261023-t02-r3-source-database-isolation",
+  "generated_at": "2026-10-23T11:08:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 70,
-  "selected_task": 24,
-  "selected_local_hour": 7,
-  "objective": "Reject type-coerced independent-review and known-P0 receipts in the fail-closed release decision.",
-  "start_head": "f96f41061b8040dc7af571a4534df7294b42fcf6",
+  "round": 71,
+  "selected_task": 2,
+  "selected_local_hour": 8,
+  "objective": "Require a normalized source database identity before accepting isolated backup/restore evidence.",
+  "start_head": "db7d636dee266bf3b75375b614e427f30eddc883",
   "live_observation": {
-    "checked_at": "2026-10-23T07:00:24Z",
+    "checked_at": "2026-10-23T08:00:08Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -25,7 +25,7 @@
     "microsoft_identity": "ok",
     "maps_server": "closed",
     "latest_probe": {
-      "checked_at": "2026-10-23T07:00:24Z",
+      "checked_at": "2026-10-23T08:00:08Z",
       "result": "DIRECT_CURL_VERIFIED",
       "production_claimed_changed": false,
       "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
@@ -127,7 +127,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "300aa0cf50971f4ade821f46db71ded7c3007b84",
+    "pr_76_head_at_gate": "39f55bcb60403bd96c5aef3166a324e16816276b",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -263,13 +263,20 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_2_source_database_exact_head_ci": {
+      "head": "39f55bcb60403bd96c5aef3166a324e16816276b",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T0957+03",
-    "acquired_commit": "f96f41061b8040dc7af571a4534df7294b42fcf6",
-    "expected_head": "88c72bac116a0a6d82b86490ff0ee9d28be58ef8",
+    "owner": "codex-hourly-orchestrator-20261023T1056+03",
+    "acquired_commit": "db7d636dee266bf3b75375b614e427f30eddc883",
+    "expected_head": "4d9648fd84185ea5904898789ba133f9f95780c8",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -318,12 +325,11 @@
       23,
       24
     ],
-    "next_task": 2,
-    "next_task_title": "النسخ الاحتياطي والاستعادة",
-    "next_expected_local_hour": 8,
-    "oldest_pending_task": 2,
+    "next_task": 3,
+    "next_task_title": "الخادم وهوية الإصدار",
+    "next_expected_local_hour": 9,
+    "oldest_pending_task": 3,
     "pending_tasks": [
-      2,
       3,
       4,
       5,
@@ -343,13 +349,14 @@
       21,
       22,
       23,
-      24
+      24,
+      2
     ],
-    "pending_reason": "Task 24 now rejects string-coerced review and P0 receipts; exact-head CI, independent review, database recovery, known-P0 closure and live acceptance remain at the final acceptance position. Execution resumes at task 2.",
+    "pending_reason": "Task 2 now requires a normalized source database identity before an isolated restore receipt can pass; exact-head PostgreSQL CI, artifact, independent review and deployment remain at the final acceptance position. Execution resumes at task 3.",
     "current_candidate": {
-      "task": 24,
-      "sha": "300aa0cf50971f4ade821f46db71ded7c3007b84",
-      "status": "PASS_CODE_TYPED_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE"
+      "task": 2,
+      "sha": "39f55bcb60403bd96c5aef3166a324e16816276b",
+      "status": "PASS_CODE_SOURCE_DATABASE_ISOLATION_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -550,12 +557,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 2,
-        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: existing receipt/workflow inspection, fail-closed exact-head plus structured-dump implementation, and CLI/source/YAML verification. No exact-head Actions run, PostgreSQL artifact or independent review exists.",
-        "resume_condition": "Successful exact-head Canonical CI with verified pg_dump/pg_restore receipt and artifact, independent PR review and task-24 guarded release gates."
-      },
-      {
         "task": 3,
         "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior receipt inspection, external commit/host binding implementation, and CLI/exact-head repository verification. No authorized live HRB705 receipt, Actions run or reviewer exists.",
@@ -674,6 +675,12 @@
         "status": "BLOCKED_CI_REVIEW_POSTGRESQL_RECOVERY_P0_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct string-coercion exploit, strict integer receipt validation, and 10-test/syntax/current-decision/exact-blob verification. Code passes, but exact-head CI/review, database recovery gates, P0 closure and live acceptance are absent.",
         "resume_condition": "Successful exact-head Canonical CI, independent review, tenant/RBAC and disposable/HRB705 migration/backup/restore/rollback receipts, known P0=0, then controlled deployment and public SHA/readiness acceptance."
+      },
+      {
+        "task": 2,
+        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: direct missing-source exploit, normalized source/restore identity repair, and 15-test/syntax/exact-blob verification. Code passes, but no exact-head PostgreSQL restore artifact, CI/status, independent review or HRB705 recovery receipt exists.",
+        "resume_condition": "Successful exact-head Canonical CI with verified pg_dump/pg_restore receipt and artifact, independent PR review, HRB705 recovery evidence and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -897,42 +904,42 @@
   ],
   "interventions": [
     {
-      "layer": "direct evaluator exploit",
-      "action": "Supply independentApprovals=\"1\" and knownP0=\"0\" with every other gate passing.",
-      "result": "Before fix the release was accepted because Number() coerced both strings."
+      "layer": "direct receipt exploit",
+      "action": "Remove sourceDatabase from an otherwise valid exact-head receipt.",
+      "result": "Before fix the receipt passed with no failures."
     },
     {
-      "layer": "typed fail-closed repair",
-      "action": "Require integer-typed review count and P0 count before value comparison.",
-      "result": "The same payload now blocks both independentReviewApproved and knownP0IsZero."
+      "layer": "fail-closed database identity repair",
+      "action": "Require an HRB source identifier and compare normalized source/restore database names.",
+      "result": "Missing source and case-folded same-database receipts now fail."
     },
     {
       "layer": "isolated and exact-content gate",
-      "action": "Run 10 tests, two syntax checks, current release CLI and exact blob/CI/review inspection.",
-      "result": "Tests and blobs passed; current decision exits 1; exact-head CI/status/reviews remain zero."
+      "action": "Run 15 tests, two syntax checks, direct replay and exact blob/CI/review inspection.",
+      "result": "Tests and blobs passed; exact-head CI/status/reviews remain zero."
     }
   ],
   "test_results": {
-    "pre_fix_string_receipts": "FAIL (releaseAccepted=true)",
-    "post_fix_string_receipts": "PASS (DEPLOY_BLOCKED)",
+    "pre_fix_missing_source_database": "FAIL (receipt pass=true)",
+    "post_fix_missing_source_database": "PASS (sourceDatabase and isolatedRestoreDatabase rejected)",
+    "case_folded_same_database": "PASS (isolatedRestoreDatabase rejected)",
     "dependency_free_behavior": {
-      "passed": 10,
+      "passed": 15,
       "failed": 0
     },
     "syntax": {
       "passed": 2,
       "failed": 0
     },
-    "current_release_decision": "PASS_FAIL_CLOSED_EXIT_1_WITH_8_PREDEPLOY_FAILURES",
     "exact_branch_content": "PASS (2 blobs)",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_TYPED_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
-  "next_action": "Proceed to task 2; return task 24 at the final acceptance position.",
-  "current_head": "19b26800c825316867f0a953cf57de2a10efe5bd",
+  "status": "PASS_CODE_SOURCE_DATABASE_ISOLATION_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
+  "current_head": "40db35b7735d1da5e3844a9e7cb76aea05f50edf",
   "round_history": [
     {
       "round": 2,
@@ -1882,6 +1889,23 @@
       ],
       "dependency": "Exact-head CI, independent review, tenant/RBAC, database backup/restore/migration/rollback receipts, known-P0 closure and controlled live acceptance.",
       "next_action": "Proceed to task 2; return task 24 at the final acceptance position."
+    },
+    {
+      "round": 71,
+      "task": 2,
+      "scheduled_task": 2,
+      "started_from": "db7d636dee266bf3b75375b614e427f30eddc883",
+      "code_candidate": "39f55bcb60403bd96c5aef3166a324e16816276b",
+      "evidence_commit": "40db35b7735d1da5e3844a9e7cb76aea05f50edf",
+      "status": "PASS_CODE_SOURCE_DATABASE_ISOLATION_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_ISOLATION_20261023.json",
+      "attempts": [
+        "Remove sourceDatabase from a valid receipt; it returned pass=true before the fix.",
+        "Require source identity and case-insensitive separation; missing and aliased sources now fail.",
+        "Run 15 tests, two syntax checks and exact blob/CI/review inspection; local checks passed while PostgreSQL acceptance remains absent."
+      ],
+      "dependency": "Exact-head PostgreSQL backup/restore artifact, green CI, independent review, HRB705 recovery evidence and task-24 controlled release gates.",
+      "next_action": "Proceed to task 3; return task 2 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2160,6 +2184,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix string receipts falsely accepted release; post-fix exploit blocks. 10/10 tests, 2/2 syntax, current fail-closed decision and two exact blobs pass; CI/review/DB recovery/P0/live acceptance remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK24_TYPED_RELEASE_RECEIPTS_20261023.json"
+    },
+    {
+      "test": "Task 2 source database isolation receipt",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix missing source identity passed; post-fix missing and case-folded same-database receipts fail. 15/15 tests, 2/2 syntax and two exact blobs pass; PostgreSQL artifact, CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_ISOLATION_20261023.json"
     }
   ],
   "executionRounds": [
@@ -5950,6 +5980,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T10:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T02-R3",
+      "round": 71,
+      "scheduled_task": 2,
+      "reason": "Missing sourceDatabase compared unequal to the restore database and falsely satisfied isolation.",
+      "hypothesis": "Requiring source identity and normalized inequality prevents unbound or case-aliased restore receipts.",
+      "attempts": [
+        {
+          "layer": "direct receipt exploit",
+          "action": "Evaluate a valid receipt without sourceDatabase.",
+          "result": "Accepted before fix."
+        },
+        {
+          "layer": "source identity repair",
+          "action": "Require source database format and normalized source/restore inequality.",
+          "result": "Missing and case-folded same-database receipts now reject."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run behavior/syntax/direct replay and fetch exact blobs, CI and reviews.",
+          "result": "15/15 behavior, 2/2 syntax and 2/2 blobs passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs"
+        ],
+        "summary": "Bind restore receipts to a normalized source database identity."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "39f55bcb60403bd96c5aef3166a324e16816276b",
+        "focused_tests": "15/15 behavior + 2/2 syntax + pre/post exploit + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_ISOLATION_20261023.json",
+        "evidence_commit": "40db35b7735d1da5e3844a9e7cb76aea05f50edf",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SOURCE_DATABASE_ISOLATION_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL backup/restore artifact, green CI, independent review, HRB705 recovery evidence and task-24 controlled release gates.",
+      "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T11:08:00+03:00"
     }
   ],
   "workspace_lease_state": {

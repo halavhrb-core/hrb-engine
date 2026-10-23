@@ -64,6 +64,29 @@ describe("connector gateway v1", () => {
     expect(evaluateConnectorGateway(privateUrl, NOW).blockers).toContain("ENDPOINT_NOT_PUBLIC_HTTPS");
   });
 
+  it("rejects query and fragment material in connector base URLs", () => {
+    const result = evaluateConnectorGateway(manifest({
+      endpoint: {
+        baseUrl: "https://api.provider.example/v1?api_key=inline-secret#token",
+        dnsPolicy: "RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME",
+      },
+    }), NOW);
+
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("ENDPOINT_QUERY_FRAGMENT_FORBIDDEN");
+  });
+
+  it("rejects an unsupported runtime protocol before it can bypass signature policy", () => {
+    const unsafe = manifest({
+      protocol: "UNSIGNED_VENDOR" as ConnectorGatewayManifest["protocol"],
+      admission: { mode: "LIVE_VERIFIED", verificationReceiptId: "receipt:live" },
+    });
+    const result = evaluateConnectorGateway(unsafe, NOW);
+
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("PROVIDER_PROTOCOL_UNSUPPORTED");
+  });
+
   it("requires signed webhook evidence by secret reference", () => {
     const unsigned = manifest({
       protocol: "SIGNED_WEBHOOK",
@@ -148,3 +171,4 @@ describe("connector gateway v1", () => {
     expect(nextConnectorRetryDelayMs(999, null)).toBe(60_000);
   });
 });
+

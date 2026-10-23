@@ -1,20 +1,21 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T12-R4",
-  "idempotency_key": "hrb-24-task-20261023-t12-r4-repeatable-site-map-snapshot",
-  "generated_at": "2026-10-23T23:12:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T13-R4",
+  "idempotency_key": "hrb-24-task-20261024-t13-r4-tenant-admin-authority",
+  "generated_at": "2026-10-24T02:03:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 79,
-  "selected_task": 12,
-  "selected_local_hour": 20,
-  "objective": "Prevent mixed-session and mixed-device local site-map responses by using one PostgreSQL snapshot.",
-  "start_head": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
+  "round": 80,
+  "selected_task": 13,
+  "selected_local_hour": 1,
+  "objective": "Prevent global-admin ordinary members and stale downgraded memberships from mutating site or device inventory.",
+  "start_head": "47856a7de90ee709b50e0821be2bb8d77139ec92",
   "live_observation": {
-    "observed_at": "2026-10-23T23:09:00+03:00",
+    "observed_at": "2026-10-24T01:59:17+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "canonical_aligned": false,
     "ready_http": 503,
     "ready": false,
@@ -325,7 +326,13 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
-    }
+    },
+    "pr": 76,
+    "pr_head": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+    "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
@@ -381,12 +388,11 @@
       23,
       24
     ],
-    "next_task": 13,
-    "next_task_title": "جرد وربط الأجهزة",
-    "next_expected_local_hour": 21,
-    "oldest_pending_task": 13,
+    "next_task": 14,
+    "next_task_title": "البث والتسجيل",
+    "next_expected_local_hour": 2,
+    "oldest_pending_task": 14,
     "pending_tasks": [
-      13,
       14,
       15,
       16,
@@ -406,10 +412,11 @@
       9,
       10,
       11,
-      12
+      12,
+      13
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 12 moved to the tail after three distinct investigation/repair paths.",
-    "current_candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 13 moved to the tail after three distinct investigation/repair paths.",
+    "current_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
     "displaced_rounds": [
       {
         "round": 4,
@@ -609,12 +616,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 13,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: route/UI/schema inspection, bounded latest-session registration repair without rewriting migration 0072, and 17-test/syntax/exact-blob verification. No local PostgreSQL runtime, physical device, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head historical/current-zone PostgreSQL receipt, independent PR review, one authorized physical ONVIF/RTSP registration and placement comparison, and task-24 controlled release gates."
-      },
-      {
         "task": 14,
         "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Four distinct paths completed: mounted route inspection, bounded opt-in client repair, 22-test/syntax/exact-blob verification, and evidence publication recovery. No local PostgreSQL/MinIO runtime, scheduled purge recovery receipt, physical device, exact-head Actions/status or independent review is available.",
@@ -733,6 +734,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact source reproduction of six independent reads, direct PostgreSQL-suite collection that skipped without DATABASE_URL, and a request-wide repeatable read-only snapshot with focused/exact-blob verification. Exact-head CI/status, independent review and physical site/device evidence remain absent.",
         "resume_condition": "Run the exact candidate PostgreSQL suite with a concurrent latest-session/device commit, capture one authorized physical site/device comparison, obtain independent approval and pass task-24 controlled release."
+      },
+      {
+        "task": 13,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: direct ordinary-member escalation replay, dual front/transactional current-authority repair, and focused/YAML/exact-blob verification. PostgreSQL concurrency, physical device, exact-head CI/status and independent review are absent.",
+        "resume_condition": "Run the exact candidate PostgreSQL authority-downgrade concurrency case, capture one authorized physical device acceptance, obtain green exact-head CI and independent review, then pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -849,10 +856,10 @@
       "task_number": 13,
       "local_hour": 20,
       "title": "جرد وربط الأجهزة",
-      "state": "PASS_CODE_EXACT_SHA_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "a3ed399a1ae86c213633641dd24ec05badd88a49",
-      "finding": "A dedicated positive A/B mounted-router suite now proves site/zone/tenant boundaries, truthful declarations and exact reopen; PostgreSQL, physical-device, review and deployment evidence remain open.",
-      "evidence": "docs/operations/evidence/HRB_TASK13_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_20261018.json"
+      "state": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+      "finding": "A global admin with an ordinary or stale-downgraded tenant membership could mutate site/device inventory; all three writes now require elevated membership at the front gate and row-locked current database authority.",
+      "evidence": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json"
     },
     {
       "task_number": 14,
@@ -1009,11 +1016,18 @@
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
-    "risk_recommendation": "hold_for_evidence"
+    "risk_recommendation": "hold_for_evidence",
+    "task13_tenant_admin_authority": {
+      "node": "16/16 PASS",
+      "typescript_syntax": "2/2 PASS",
+      "workflow_yaml": "PASS",
+      "postgresql": "5/5 SKIPPED_DATABASE_URL_ABSENT",
+      "exact_blobs": "4/4 MATCH"
+    }
   },
-  "status": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
-  "current_head": "31d1de11233dbee124958440be81f171e804ea31",
+  "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 14; return task 13 at the final acceptance position.",
+  "current_head": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
   "round_history": [
     {
       "round": 2,
@@ -2116,6 +2130,23 @@
       ],
       "dependency": "Exact-head PostgreSQL concurrent-snapshot receipt, independent review, authorized physical site/device comparison and task-24 controlled release.",
       "next_action": "Proceed to task 13; return task 12 at the final acceptance position."
+    },
+    {
+      "round": 80,
+      "task": 13,
+      "scheduled_task": 13,
+      "started_from": "47856a7de90ee709b50e0821be2bb8d77139ec92",
+      "code_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+      "evidence_commit": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
+      "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json",
+      "attempts": [
+        "Evaluate the exact former writable predicate for an owner, an ordinary-member global admin and a non-admin owner. The ordinary-member global admin returned ALLOW before repair and DENY after repair.",
+        "Require isTenantAdminRole, lock/revalidate active users and memberships inside saveSite/registerDevice/archiveDevice, and extend focused contracts. 16/16 combined dependency-free tests and focused TypeScript syntax passed.",
+        "Collect PostgreSQL tests, parse workflow YAML, match exact GitHub blobs and inspect candidate CI/status/reviews. Five PostgreSQL cases skipped without DATABASE_URL; YAML and four blobs passed; exact candidate has zero runs, statuses and reviews."
+      ],
+      "dependency": "Exact-head PostgreSQL authority-downgrade concurrency receipt, independent PR review, authorized physical device acceptance, and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2450,6 +2481,11 @@
       "file": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json",
       "commit": "31d1de11233dbee124958440be81f171e804ea31",
       "candidate": "890f085b3711504f2c7317ab466ad59ff8bc7b08"
+    },
+    "task_13_tenant_admin_authority": {
+      "file": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json",
+      "commit": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
+      "candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c"
     }
   },
   "executionRounds": [
@@ -4288,6 +4324,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T23:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T13-R4",
+      "round": 80,
+      "scheduled_task": 13,
+      "reason": "Site/device writes checked only the global admin role and did not revalidate current tenant membership authority inside the mutation transaction.",
+      "hypothesis": "An elevated tenant-role front gate plus transaction-scoped user/membership row locks prevents ordinary-member escalation and serializes authority downgrades with all site/device writes.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix authorization replay",
+          "action": "Evaluate the exact former writable predicate for an owner, an ordinary-member global admin and a non-admin owner.",
+          "result": "The ordinary-member global admin returned ALLOW before repair and DENY after repair."
+        },
+        {
+          "layer": "front and transactional authority repair",
+          "action": "Require isTenantAdminRole, lock/revalidate active users and memberships inside saveSite/registerDevice/archiveDevice, and extend focused contracts.",
+          "result": "16/16 combined dependency-free tests and focused TypeScript syntax passed."
+        },
+        {
+          "layer": "runtime and exact-branch gate",
+          "action": "Collect PostgreSQL tests, parse workflow YAML, match exact GitHub blobs and inspect candidate CI/status/reviews.",
+          "result": "Five PostgreSQL cases skipped without DATABASE_URL; YAML and four blobs passed; exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "scripts/verify-device-admin-authority.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Require current elevated tenant membership for every site/device write at both the request boundary and inside the database transaction."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+        "focused_tests": "16/16 Node + 2/2 TypeScript syntax + workflow YAML + 4 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json",
+        "evidence_commit": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 5 tests collected and skipped; DATABASE_URL absent",
+        "physical_device": "Not executed; no authorized ONVIF/RTSP device acceptance channel",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL authority-downgrade concurrency receipt, independent PR review, authorized physical device acceptance, and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T02:03:00+03:00"
     }
   ],
   "task_runs": [
@@ -7060,6 +7152,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T23:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T13-R4",
+      "round": 80,
+      "scheduled_task": 13,
+      "reason": "Site/device writes checked only the global admin role and did not revalidate current tenant membership authority inside the mutation transaction.",
+      "hypothesis": "An elevated tenant-role front gate plus transaction-scoped user/membership row locks prevents ordinary-member escalation and serializes authority downgrades with all site/device writes.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix authorization replay",
+          "action": "Evaluate the exact former writable predicate for an owner, an ordinary-member global admin and a non-admin owner.",
+          "result": "The ordinary-member global admin returned ALLOW before repair and DENY after repair."
+        },
+        {
+          "layer": "front and transactional authority repair",
+          "action": "Require isTenantAdminRole, lock/revalidate active users and memberships inside saveSite/registerDevice/archiveDevice, and extend focused contracts.",
+          "result": "16/16 combined dependency-free tests and focused TypeScript syntax passed."
+        },
+        {
+          "layer": "runtime and exact-branch gate",
+          "action": "Collect PostgreSQL tests, parse workflow YAML, match exact GitHub blobs and inspect candidate CI/status/reviews.",
+          "result": "Five PostgreSQL cases skipped without DATABASE_URL; YAML and four blobs passed; exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteOperations.ts",
+          "server/device-inventory.postgres.integration.test.ts",
+          "scripts/verify-device-admin-authority.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Require current elevated tenant membership for every site/device write at both the request boundary and inside the database transaction."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+        "focused_tests": "16/16 Node + 2/2 TypeScript syntax + workflow YAML + 4 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json",
+        "evidence_commit": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 5 tests collected and skipped; DATABASE_URL absent",
+        "physical_device": "Not executed; no authorized ONVIF/RTSP device acceptance channel",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL authority-downgrade concurrency receipt, independent PR review, authorized physical device acceptance, and task-24 controlled release gates.",
+      "next_action": "Proceed to task 14; return task 13 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T02:03:00+03:00"
     }
   ],
   "workspace_lease_state": {

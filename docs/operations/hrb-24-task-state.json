@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T03-R3",
-  "idempotency_key": "hrb-24-task-20261023-t03-r3-sbom-package-binding",
-  "generated_at": "2026-10-23T13:15:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T04-R3",
+  "idempotency_key": "hrb-24-task-20261023-t04-r3-catch-up-state-continuity",
+  "generated_at": "2026-10-23T14:13:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 72,
-  "selected_task": 3,
-  "selected_local_hour": 10,
-  "objective": "Bind every accepted SPDX package to the exact canonical pnpm lock package set.",
-  "start_head": "77d53d854bebfae465635f4f479598319473e0f2",
+  "round": 73,
+  "selected_task": 4,
+  "selected_local_hour": 11,
+  "objective": "Prove scheduler catch-up state continuity with pre/post digests and target timer binding.",
+  "start_head": "01f21be8d0fe7cd8007f090da91f006b7930d096",
   "live_observation": {
-    "checked_at": "2026-10-23T10:10:00Z",
+    "checked_at": "2026-10-23T11:05:24Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
@@ -25,8 +25,8 @@
     "microsoft_identity": "ok",
     "maps_server": "closed",
     "latest_probe": {
-      "checked_at": "2026-10-23T10:10:00Z",
-      "result": "PUBLIC_BROWSER_VERIFIED",
+      "checked_at": "2026-10-23T11:05:24Z",
+      "result": "DIRECT_CURL_VERIFIED",
       "production_claimed_changed": false,
       "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
       "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
@@ -127,7 +127,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
+    "pr_76_head_at_gate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -136,7 +136,7 @@
     "task_2_exact_head_runs": 0,
     "task_3_candidate": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
     "task_3_exact_head_runs": 0,
-    "task_4_candidate": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
+    "task_4_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
     "task_4_exact_head_runs": 0,
     "task_5_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
     "task_5_exact_head_runs": 0,
@@ -280,13 +280,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK03_SBOM_PACKAGE_BINDING_20261023.json"
+    },
+    "task_4_continuity_exact_head_ci": {
+      "head": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T1258+03",
-    "acquired_commit": "d25d5ee1ca4228d1d87f6632fe54de3e6aef20a7",
-    "expected_head": "77d53d854bebfae465635f4f479598319473e0f2",
+    "owner": "codex-hourly-orchestrator-20261023T1401+03",
+    "acquired_commit": "e5714ce05ba43602a23de2d2b7e7ca27882bfcce",
+    "expected_head": "01f21be8d0fe7cd8007f090da91f006b7930d096",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -335,12 +343,11 @@
       23,
       24
     ],
-    "next_task": 4,
-    "next_task_title": "الجدولة المحلية",
-    "next_expected_local_hour": 11,
-    "oldest_pending_task": 4,
+    "next_task": 5,
+    "next_task_title": "Microsoft والتسجيل",
+    "next_expected_local_hour": 12,
+    "oldest_pending_task": 5,
     "pending_tasks": [
-      4,
       5,
       6,
       9,
@@ -360,13 +367,14 @@
       23,
       24,
       2,
-      3
+      3,
+      4
     ],
-    "pending_reason": "Task 3 now binds every accepted SPDX package to the canonical pnpm lock; exact-head HRB705 runtime/SBOM evidence, CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 4.",
+    "pending_reason": "Task 4 now requires digest-backed state continuity and target timer binding; exact-head HRB705 restart evidence, CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 5.",
     "current_candidate": {
-      "task": 3,
-      "sha": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
-      "status": "PASS_CODE_SBOM_PACKAGE_SET_BOUND_TO_CANONICAL_LOCK_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 4,
+      "sha": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+      "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -567,12 +575,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 4,
-        "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: prior receipt inspection, fail-closed candidate/host/unit binding implementation, and direct/CLI/exact-content verification. No authorized live HRB705 restart receipt, Actions run/status or reviewer exists.",
-        "resume_condition": "Fresh HRB705 restart/catch-up receipt bound to the approved host and exact repository unit digests, green exact-head Canonical CI, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 5,
         "status": "BLOCKED_POSTGRESQL_MICROSOFT_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: mounted identity inspection, atomic database transition repair, and exact-content contract verification. No disposable PostgreSQL concurrency run, authorized Microsoft callback, exact-head Actions/status or independent review is available.",
@@ -691,6 +693,12 @@
         "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: a same-count forged SBOM exploit, exact canonical package/purl binding, and 17-test/syntax/exact-blob verification. Code passes, but no authorized HRB705 runtime receipt, Actions/status or independent review exists.",
         "resume_condition": "Recent exact-head HRB705 runtime/SBOM receipt using the approved host digest, green Canonical CI, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 4,
+        "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: a continuity-without-digests exploit, exact state/timer/timing binding, and 19-test/syntax/exact-blob verification. Code passes, but no approved HRB705 restart receipt, Actions/status or independent review exists.",
+        "resume_condition": "Fresh HRB705 restart/catch-up receipt with matching pre/post state digests, green Canonical CI, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -729,10 +737,10 @@
       "task_number": 4,
       "local_hour": 11,
       "title": "المجدول المستقل",
-      "state": "PASS_CODE_EXACT_CANDIDATE_HOST_REVIEWED_UNIT_SCHEDULER_RECEIPT_LIVE_HRB705_CI_REVIEW_BLOCKED",
-      "resume_from": "88921665bd45c7733f9895e5630cde2fdbe2dd0b",
-      "evidence": "docs/operations/evidence/HRB_TASK04_SCHEDULER_RUNTIME_RECEIPT_20261017.json",
-      "finding": "Runtime scheduler receipts now require independently expected candidate, approved host and exact reviewed timer/service digests; live HRB705 restart/catch-up, CI and review remain blocked."
+      "state": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json",
+      "finding": "stateContinuity=true passed without pre/post state proof; exact digest equality, target timer binding and five-minute timing bounds now reject unproven catch-up. Live HRB705 restart, CI and review remain blocked."
     },
     {
       "task_number": 5,
@@ -914,26 +922,26 @@
   ],
   "interventions": [
     {
-      "layer": "direct forged-receipt exploit",
-      "action": "Replace all dependency entries while preserving SHA-derived document name and count.",
-      "result": "Before fix the forged SBOM returned PASS."
+      "layer": "direct continuity exploit",
+      "action": "Submit a valid-looking receipt with stateContinuity=true but no pre/post state digests.",
+      "result": "Before fix the receipt returned PASS."
     },
     {
-      "layer": "canonical package binding",
-      "action": "Require active lock identity, trusted SPDX metadata, exact generation time, unique IDs and one-to-one canonical purls.",
-      "result": "The same forged input now fails with SBOM_PACKAGE_PURL_MISMATCH."
+      "layer": "digest and timer binding",
+      "action": "Require target timer/service, matching pre/post state digests and bounded five-minute catch-up timing.",
+      "result": "The same receipt now fails with PRE_RESTART_STATE_DIGEST_INVALID."
     },
     {
       "layer": "isolated exact-content gate",
-      "action": "Run 17 tests, two syntax checks, exploit replay and exact blob/CI/review/public identity inspection.",
+      "action": "Run 19 tests, two syntax checks, exploit replay and exact blob/CI/review/public endpoint inspection.",
       "result": "Tests and blobs passed; exact-head CI/status/reviews remain zero and production remains degraded."
     }
   ],
   "test_results": {
-    "pre_fix_forged_sbom": "FAIL (same-count forged package set returned PASS)",
-    "post_fix_forged_sbom": "PASS (SBOM_PACKAGE_PURL_MISMATCH)",
+    "pre_fix_missing_state_digests": "FAIL (receipt returned PASS)",
+    "post_fix_missing_state_digests": "PASS (PRE_RESTART_STATE_DIGEST_INVALID)",
     "dependency_free_behavior": {
-      "passed": 17,
+      "passed": 19,
       "failed": 0
     },
     "syntax": {
@@ -946,9 +954,9 @@
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_SBOM_PACKAGE_SET_BOUND_TO_CANONICAL_LOCK_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 4; return task 3 at the final acceptance position.",
-  "current_head": "596182794070360d3495085eaddefc38124591f7",
+  "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 5; return task 4 at the final acceptance position.",
+  "current_head": "aea6ce2821c74ef12cb079d1e2910b652a7c779b",
   "round_history": [
     {
       "round": 2,
@@ -1932,6 +1940,23 @@
       ],
       "dependency": "Authorized exact-head HRB705 runtime/SBOM receipt, green CI, independent review and task-24 guarded release.",
       "next_action": "Proceed to task 4; return task 3 at the final acceptance position."
+    },
+    {
+      "round": 73,
+      "task": 4,
+      "scheduled_task": 4,
+      "started_from": "01f21be8d0fe7cd8007f090da91f006b7930d096",
+      "code_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+      "evidence_commit": "aea6ce2821c74ef12cb079d1e2910b652a7c779b",
+      "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json",
+      "attempts": [
+        "Submit stateContinuity=true without pre/post state digests; it returned PASS before the fix.",
+        "Require matching pre/post state digests, target timer/service and five-minute timing bounds; the exploit now fails.",
+        "Run 19 tests, two syntax checks and exact blob/CI/review/public inspection; code passes while live HRB705 restart acceptance is absent."
+      ],
+      "dependency": "Approved HRB705 restart window and exact-head receipt, green CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2222,6 +2247,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix same-count forged packages passed; post-fix they fail with SBOM_PACKAGE_PURL_MISMATCH. 17/17 tests, 2/2 syntax and two exact blobs pass; HRB705 runtime, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK03_SBOM_PACKAGE_BINDING_20261023.json"
+    },
+    {
+      "test": "Task 4 digest-backed scheduler continuity",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix continuity without pre/post state digests passed; post-fix it fails. 19/19 tests, 2/2 syntax and two exact blobs pass; HRB705 restart, CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
     }
   ],
   "executionRounds": [
@@ -6116,6 +6147,58 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T13:15:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T04-R3",
+      "round": 73,
+      "scheduled_task": 4,
+      "reason": "A boolean stateContinuity claim and arbitrary post-state digest could pass without pre-restart state proof or target timer binding.",
+      "hypothesis": "Matching pre/post state digests tied to a reviewed timer plus five-minute timing bounds prove bounded catch-up continuity.",
+      "attempts": [
+        {
+          "layer": "direct continuity exploit",
+          "action": "Omit pre/post state digests while setting stateContinuity=true.",
+          "result": "Accepted before fix."
+        },
+        {
+          "layer": "digest and timer binding",
+          "action": "Bind pre/post state, timer/service and catch-up timing.",
+          "result": "Missing, changed, unbound and delayed receipts now reject."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run behavior/syntax/exploit checks and fetch exact blobs, CI, reviews and public identity.",
+          "result": "19/19 behavior, 2/2 syntax and 2/2 blobs passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-scheduler-runtime-receipt.mjs",
+          "scripts/verify-scheduler-runtime-receipt.test.mjs"
+        ],
+        "summary": "Require digest-backed durable-state continuity and target timer/timing binding."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+        "focused_tests": "19/19 behavior + 2/2 syntax + pre/post exploit + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json",
+        "evidence_commit": "aea6ce2821c74ef12cb079d1e2910b652a7c779b",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_hrb705_restart_receipt": "Not available",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Approved HRB705 restart window and exact-head receipt, green CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 5; return task 4 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T14:13:00+03:00"
     }
   ],
   "workspace_lease_state": {

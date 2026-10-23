@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T06-R3",
-  "idempotency_key": "hrb-24-task-20261023-t06-r3-tenant-admin-membership",
-  "generated_at": "2026-10-23T19:16:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T09-R4",
+  "idempotency_key": "hrb-24-task-20261023-t09-r4-qr-issuer-membership-lock",
+  "generated_at": "2026-10-23T20:05:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 75,
-  "selected_task": 6,
-  "selected_local_hour": 16,
-  "objective": "Require an explicit elevated role from the exactly-one active server-derived tenant membership before any tenant-admin elevation.",
-  "start_head": "babb55546612423ebeec58574a621fdd3aca5131",
+  "round": 76,
+  "selected_task": 9,
+  "selected_local_hour": 17,
+  "objective": "Require current membership-backed tenant-admin authority at both the front boundary and inside QR invite issue/revoke transactions.",
+  "start_head": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
   "live_observation": {
-    "observed_at": "2026-10-23T19:10:47+03:00",
+    "observed_at": "2026-10-23T20:01:06+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -118,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
+    "pr_76_head_at_gate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -175,7 +175,7 @@
     "task_5_reviews": 0,
     "task_6_exact_head_statuses": 0,
     "task_6_reviews": 0,
-    "task_9_membership_candidate": "56b17d843ed76366acd8d54e63dbcd0310de1261",
+    "task_9_membership_candidate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
     "task_9_membership_exact_head_runs": 0,
     "task_9_membership_exact_head_statuses": 0,
     "task_9_membership_reviews": 0,
@@ -295,18 +295,26 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json"
+    },
+    "task_9_issuer_lock_exact_head_ci": {
+      "head": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T1903+03",
-    "acquired_commit": "babb55546612423ebeec58574a621fdd3aca5131",
-    "expected_head": "babb55546612423ebeec58574a621fdd3aca5131",
+    "owner": "codex-hourly-orchestrator-20261023T1956+03",
+    "acquired_commit": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
+    "expected_head": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
     "outbound_messages": 0,
-    "lock_owner": "codex-hourly-orchestrator-20261023T1903+03"
+    "lock_owner": "codex-hourly-orchestrator-20261023T1956+03"
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -351,12 +359,11 @@
       23,
       24
     ],
-    "next_task": 9,
-    "next_task_title": "QR/Smart Capture",
-    "next_expected_local_hour": 17,
-    "oldest_pending_task": 9,
+    "next_task": 10,
+    "next_task_title": "MinIO والرفع المتين",
+    "next_expected_local_hour": 18,
+    "oldest_pending_task": 10,
     "pending_tasks": [
-      9,
       10,
       11,
       12,
@@ -376,13 +383,14 @@
       3,
       4,
       5,
-      6
+      6,
+      9
     ],
-    "pending_reason": "Task 6 code now binds tenant-admin elevation to the active membership role; PostgreSQL Tenant A/B, exact-head CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 9.",
+    "pending_reason": "Task 9 now revalidates and row-locks current issuer authority inside QR issue/revoke transactions; PostgreSQL, physical QR, exact-head CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 10.",
     "current_candidate": {
-      "task": 6,
-      "sha": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
-      "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 9,
+      "sha": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+      "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -583,12 +591,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 9,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Atomic active-membership, tenant, expiry, revoke and single-use predicates are implemented and 10/10 purpose plus 1/1 focused contracts pass; this runner has no DATABASE_URL, psql or Docker, and exact-head Actions/reviews are empty.",
-        "resume_condition": "Successful exact-head PostgreSQL invite integration, independent PR review, one authorized same-tenant physical QR redeem/replay/revocation acceptance and task-24 controlled release gates."
-      },
-      {
         "task": 10,
         "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Stale FINALIZING reconciliation and completed-checkpoint handling are implemented; 11/11 source contracts and five syntax checks pass, but this runner has no PostgreSQL/MinIO runtime and exact-head Actions/reviews are empty.",
@@ -707,6 +709,12 @@
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix global-role bypass reproduction, central membership-backed repair including module presentation/route access, and a real Vitest runner correction plus exact GitHub source verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
         "resume_condition": "Successful exact-head Tenant A/B PostgreSQL receipt, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 9,
+        "status": "BLOCKED_POSTGRESQL_PHYSICAL_QR_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: exact pre-fix issuer-bypass reproduction, a shared-role gate that was correctly deemed insufficient against a downgrade race, and transactional current-authority locking with exact-source/syntax verification. PostgreSQL was not executed; seven cases collected and skipped because DATABASE_URL, psql, Docker and Podman are absent. Exact-head CI/status/reviews and physical QR acceptance are also absent.",
+        "resume_condition": "Run the exact candidate PostgreSQL invite suite, capture one authorized same-tenant physical QR redeem/replay/revocation receipt, obtain independent approval and pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -946,26 +954,33 @@
     }
   ],
   "test_results": {
-    "pre_fix_global_admin_member": "FAIL (ordinary tenant membership could pass tenant admin)",
-    "post_fix_global_admin_member": "PASS (membership role rejected)",
-    "vitest_behavior": {
-      "passed": 2,
-      "failed": 0
-    },
+    "pre_fix_global_admin_member": "FAIL (ordinary active membership could issue or revoke QR invitations)",
+    "post_fix_global_admin_member": "PASS_CODE (front gate plus transactional current-authority row lock)",
     "exact_github_source_contract": {
-      "passed": 8,
+      "passed": 11,
       "failed": 0
     },
-    "exact_changed_blobs": 5,
-    "initial_vitest_attempt": "FAIL_NO_TEST_SUITE_THEN_REPAIRED",
+    "typescript_syntax": {
+      "passed": 3,
+      "failed": 0
+    },
+    "postgresql_vitest": {
+      "collected": 7,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 7,
+      "reason": "DATABASE_URL absent"
+    },
+    "initial_vitest_attempt": "FAILED_BEFORE_COLLECTION_PARTIAL_SNAPSHOT_MISSING_SERVER_DB_THEN_FAIL_CLOSED_COLLECTION_REPAIRED",
+    "exact_changed_blobs": 4,
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_TENANT_ADMIN_BOUND_TO_ACTIVE_MEMBERSHIP_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
-  "current_head": "f6e4b333744946606e1a255c3132152130cb80c4",
+  "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+  "current_head": "e702c8d2ffe2c32cb58a83d43b6c9a7e6073dca3",
   "round_history": [
     {
       "round": 2,
@@ -2000,6 +2015,23 @@
       ],
       "dependency": "Exact-head green Canonical CI, independent review, disposable Tenant A/B PostgreSQL receipt and task-24 guarded release.",
       "next_action": "Proceed to task 9; return task 6 at the final acceptance position."
+    },
+    {
+      "round": 76,
+      "task": 9,
+      "scheduled_task": 9,
+      "started_from": "69d98a559bd1770040c3954a2d2a6102de2e23ec",
+      "code_candidate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+      "evidence_commit": "e702c8d2ffe2c32cb58a83d43b6c9a7e6073dca3",
+      "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json",
+      "attempts": [
+        "Reproduced the exact pre-fix global-admin plus ordinary-member issuer bypass and confirmed zero database authority-lock calls.",
+        "Added the shared elevated tenant-role front gate, then rejected it as sufficient after identifying a stale-context membership/global-role downgrade race.",
+        "Added transactional users plus tenant_memberships row revalidation/locking for issue and revoke; exact GitHub source 11/11 and TypeScript syntax 3/3 pass, while seven PostgreSQL cases remain explicitly skipped without DATABASE_URL."
+      ],
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL invite receipt, authorized physical QR acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2094,7 +2126,8 @@
       "recorded_at": "2026-10-14T02:40:00.000Z",
       "requirement": "Keep GENERATIVE_VIDEO as a distinct provider-neutral stage before FFmpeg composition; retry only a failed scene; preserve identity/reference intent; expose FAST, CINEMATIC and ADVANCED modes; prove the measured 10–15 minute path before acceptance.",
       "status": "PERSISTED_BACKLOG_NOT_IMPLEMENTED"
-    }
+    },
+    "task_9_qr_issuer_membership_lock": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
   },
   "evidence": {
     "0": {
@@ -2298,7 +2331,13 @@
       "artifact": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
     },
     "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
-    "task_6_tenant_admin_membership": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json"
+    "task_6_tenant_admin_membership": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
+    "task_9_qr_issuer_membership_lock": {
+      "test": "Task 9 QR issuer current-authority lock",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Exact pre-fix bypass reproduced; 11/11 exact GitHub source and 3/3 syntax checks pass. Seven PostgreSQL cases were collected and skipped; physical QR, CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json"
+    }
   },
   "executionRounds": [
     {
@@ -3917,6 +3956,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T19:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T09-R4",
+      "round": 76,
+      "scheduled_task": 9,
+      "reason": "A global admin with an ordinary tenant membership could pass the QR issuer guard, and issue/revoke did not revalidate current authority inside the mutation transaction.",
+      "hypothesis": "An elevated tenant-role front gate plus transaction-scoped users/membership row locking prevents ordinary-member access and serializes concurrent authority downgrades with QR issue/revoke.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit reproduction",
+          "action": "Probe exact router/store sources at 69d98a559bd1770040c3954a2d2a6102de2e23ec.",
+          "result": "Global admin with tenantRole=member passed the front guard; no database issuer-authority lock existed."
+        },
+        {
+          "layer": "shared-role front gate",
+          "action": "Reuse isTenantAdminRole in requireSmartCaptureInviteIssuer.",
+          "result": "Ordinary membership rejects early, but source review exposed a stale-context downgrade race."
+        },
+        {
+          "layer": "transactional database authority lock",
+          "action": "Lock current users and tenant_memberships authority rows inside both issue and revoke transactions and extend fixtures/contracts.",
+          "result": "Exact GitHub source 11/11 and TypeScript syntax 3/3 pass; seven PostgreSQL cases collected but were skipped because DATABASE_URL is absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureInviteStore.ts",
+          "server/routers/smartCapture.ts",
+          "server/smart-capture-invite.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-purpose.test.mjs"
+        ],
+        "summary": "Require membership-backed tenant admin at the front boundary and lock current database authority for QR issuance and revocation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+        "focused_tests": "11/11 exact GitHub source contract + 3/3 TypeScript syntax; PostgreSQL 7 collected/7 skipped",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json",
+        "evidence_commit": "e702c8d2ffe2c32cb58a83d43b6c9a7e6073dca3",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_postgresql": "Not executed: DATABASE_URL/psql/Docker/Podman absent",
+        "physical_qr": "Not executed: no authorized same-tenant device receipt",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL invite receipt, authorized physical QR acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T20:05:00+03:00"
     }
   ],
   "task_runs": [
@@ -6470,6 +6565,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T19:16:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T09-R4",
+      "round": 76,
+      "scheduled_task": 9,
+      "reason": "A global admin with an ordinary tenant membership could pass the QR issuer guard, and issue/revoke did not revalidate current authority inside the mutation transaction.",
+      "hypothesis": "An elevated tenant-role front gate plus transaction-scoped users/membership row locking prevents ordinary-member access and serializes concurrent authority downgrades with QR issue/revoke.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit reproduction",
+          "action": "Probe exact router/store sources at 69d98a559bd1770040c3954a2d2a6102de2e23ec.",
+          "result": "Global admin with tenantRole=member passed the front guard; no database issuer-authority lock existed."
+        },
+        {
+          "layer": "shared-role front gate",
+          "action": "Reuse isTenantAdminRole in requireSmartCaptureInviteIssuer.",
+          "result": "Ordinary membership rejects early, but source review exposed a stale-context downgrade race."
+        },
+        {
+          "layer": "transactional database authority lock",
+          "action": "Lock current users and tenant_memberships authority rows inside both issue and revoke transactions and extend fixtures/contracts.",
+          "result": "Exact GitHub source 11/11 and TypeScript syntax 3/3 pass; seven PostgreSQL cases collected but were skipped because DATABASE_URL is absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureInviteStore.ts",
+          "server/routers/smartCapture.ts",
+          "server/smart-capture-invite.postgres.integration.test.ts",
+          "scripts/verify-smart-capture-purpose.test.mjs"
+        ],
+        "summary": "Require membership-backed tenant admin at the front boundary and lock current database authority for QR issuance and revocation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+        "focused_tests": "11/11 exact GitHub source contract + 3/3 TypeScript syntax; PostgreSQL 7 collected/7 skipped",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_ISSUER_MEMBERSHIP_LOCK_20261023.json",
+        "evidence_commit": "e702c8d2ffe2c32cb58a83d43b6c9a7e6073dca3",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "live_postgresql": "Not executed: DATABASE_URL/psql/Docker/Podman absent",
+        "physical_qr": "Not executed: no authorized same-tenant device receipt",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green Canonical CI, independent review, disposable PostgreSQL invite receipt, authorized physical QR acceptance and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T20:05:00+03:00"
     }
   ],
   "workspace_lease_state": {

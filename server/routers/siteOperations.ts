@@ -7,6 +7,7 @@ import { requireDb } from "./_helpers";
 import { operationsSnapshot } from "../services/operationsSnapshot";
 import { buildLocalSiteMaps } from "../../shared/siteMapModel";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 import {
   DEVICE_CAPABILITIES,
   normalizeCapabilities,
@@ -94,10 +95,39 @@ async function audit(
  VALUES(${tenant},${action},${actor},${randomUUID()},'site_operations',${subject},
  ${JSON.stringify({ before, after, result: "SUCCESS", source: "HRB" })}::jsonb)`);
 }
-function writable(user: { role: string }) {
+function writable(user: { role: string; tenantRole?: string | null }) {
   // Existing module permissions are read permissions, not a license for every member to write.
   // Delegated write roles stay closed until an explicit action permission is configured.
-  if (user.role !== "admin")
+  if (user.role !== "admin" || !isTenantAdminRole(user.tenantRole))
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "تعديل سجل المواقع والأجهزة يتطلب مدير المؤسسة",
+    });
+}
+async function assertCurrentTenantAdmin(
+  tx: Tx,
+  tenant: string,
+  actor: number,
+) {
+  // The request context is server-derived, but authority can be downgraded
+  // while a mutation is waiting. Lock both current database identities so the
+  // authorization decision and the write commit in one serial order.
+  const authority = await tx.execute(sql`
+    SELECT 1
+    FROM users AS actor
+    JOIN tenant_memberships AS membership
+      ON membership.user_open_id = actor.openid
+     AND membership.tenant_id = ${tenant}
+     AND membership.status = 'active'
+     AND lower(btrim(membership.tenant_role)) IN (
+       'admin', 'tenant_admin', 'owner', 'business_owner'
+     )
+    WHERE actor.id = ${actor}
+      AND actor.role = 'admin'
+      AND actor.status = 'active'
+    FOR SHARE OF actor, membership
+  `);
+  if (!authority.rows[0])
     throw new TRPCError({
       code: "FORBIDDEN",
       message: "تعديل سجل المواقع والأجهزة يتطلب مدير المؤسسة",
@@ -260,6 +290,7 @@ export const siteOperationsRouter = router({
       const db = await requireDb();
       try {
         return await db.transaction(async tx => {
+          await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
           const before = input.id
             ? (
                 await tx.execute(
@@ -340,6 +371,7 @@ export const siteOperationsRouter = router({
       writable(ctx.user);
       const db = await requireDb();
       return db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
         const site = await tx.execute(
           sql`SELECT id FROM branches WHERE tenant_id=${ctx.tenantId} AND id=${input.siteId} AND is_active=true FOR SHARE`
         );
@@ -406,6 +438,7 @@ export const siteOperationsRouter = router({
       writable(ctx.user);
       const db = await requireDb();
       return db.transaction(async tx => {
+        await assertCurrentTenantAdmin(tx, ctx.tenantId, ctx.user.id);
         const before = await tx.execute(
           sql`SELECT id,name,branch_id FROM tenant_devices WHERE tenant_id=${ctx.tenantId} AND id=${input.id} AND archived_at IS NULL FOR UPDATE`
         );

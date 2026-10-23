@@ -51,10 +51,22 @@ test("invitation issue and redemption remain admitted, tenant-bound and admin-is
   assert.match(router, /redeemInvite: admittedTenantProcedure/);
   assert.match(router, /revokeInvite: admittedTenantProcedure/);
   assert.match(router, /SMART_CAPTURE_INVITE_ADMIN_REQUIRED/);
+  assert.match(router, /!isTenantAdminRole\(ctx\.user\.tenantRole\)/);
   assert.match(router, /tenant_id = \$\{ctx\.tenantId\}/);
   assert.match(router, /status <> 'COMPLETED'/);
   assert.match(router, /randomBytes\(32\)\.toString\("base64url"\)/);
   assert.match(router, /expiresInMinutes: z\.number\(\)\.int\(\)\.min\(5\)\.max\(60\)/);
+});
+
+test("invite issue and revocation lock the current elevated membership in PostgreSQL", () => {
+  assert.match(store, /export async function lockActiveSmartCaptureInviteIssuer/);
+  assert.match(store, /issuer\.role = 'admin'/);
+  assert.match(store, /membership\.status = 'active'/);
+  assert.match(store, /lower\(btrim\(membership\.tenant_role\)\) IN/);
+  assert.match(store, /FOR SHARE OF issuer, membership/);
+  const issuerLocks = router.match(/lockActiveSmartCaptureInviteIssuer\(tx/g) ?? [];
+  assert.equal(issuerLocks.length, 2, "expected transaction locks for issue and revoke");
+  assert.match(integration, /locks an active elevated tenant issuer and rejects an ordinary member/);
 });
 
 test("bearer tokens are hashed and consumed once by one atomic SQL update", () => {

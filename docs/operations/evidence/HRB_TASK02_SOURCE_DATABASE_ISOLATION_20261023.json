@@ -1,0 +1,104 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261023-T02-R3",
+  "round": 71,
+  "scheduled_task": 2,
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "base_sha": "db7d636dee266bf3b75375b614e427f30eddc883",
+  "code_candidate": "39f55bcb60403bd96c5aef3166a324e16816276b",
+  "issue": "The receipt's isolatedRestoreDatabase check did not require sourceDatabase, so a receipt with no source identity passed; case-only aliases could also represent the same PostgreSQL database.",
+  "attempts": [
+    {
+      "layer": "direct receipt exploit",
+      "hypothesis": "Missing sourceDatabase compares unequal to the restore database and may falsely prove isolation.",
+      "command": "assessBackupRestoreReceipt(validReceiptWithoutSourceDatabase, exactHeadOptions)",
+      "result": "CONFIRMED_BEFORE_FIX: pass=true with no failures."
+    },
+    {
+      "layer": "fail-closed database identity repair",
+      "action": "Require an HRB source database identifier and compare normalized source/restore names case-insensitively.",
+      "result": "PASS: missing source fails sourceDatabase and isolatedRestoreDatabase; case-folded same-name restore fails isolation."
+    },
+    {
+      "layer": "isolated and remote verification",
+      "action": "Run 15 Node tests, two syntax checks, direct post-fix replay and exact GitHub blob/CI/review inspection.",
+      "result": "15/15 tests, 2/2 syntax and 2/2 exact blobs pass; exact-head Actions/status/reviews remain empty."
+    },
+    {
+      "layer": "GitHub content-write recovery",
+      "action": "Verify branch after an update attempted with an unrelated blob SHA, then update against the fetched exact source blob.",
+      "result": "No partial source mutation was present; the exact-blob update succeeded and the final remote blobs match tested content."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-backup-restore-receipt.mjs",
+      "scripts/verify-backup-restore-receipt.test.mjs"
+    ],
+    "summary": "Require and normalize source database identity before accepting isolated restore evidence.",
+    "source_blob": "96d66a94a27d26a30cab2e4e2e7032943bc5136a",
+    "test_blob": "6cea96392682e72d71a2ad4eccac32d625f90dcb",
+    "source_sha256": "93fe346bcfb16cfabbab157a309cae6e9ba0a05a66c5646d8d06369d9772c8ee",
+    "test_sha256": "deb97378856352adb12bcf4a7554e5d0b1f6177e85ab89331f85c3e9e38db656"
+  },
+  "verification": {
+    "pre_fix_exploit": {
+      "receipt_source_database": "ABSENT",
+      "pass": true,
+      "failures": []
+    },
+    "post_fix_exploit": {
+      "receipt_source_database": "ABSENT",
+      "pass": false,
+      "failures": [
+        "sourceDatabase",
+        "isolatedRestoreDatabase"
+      ]
+    },
+    "case_folded_alias": {
+      "sourceDatabase": "HRB_RESTORE_TEST",
+      "restoreDatabase": "hrb_restore_test",
+      "pass": false,
+      "failure": "isolatedRestoreDatabase"
+    },
+    "behavioral_tests": {
+      "passed": 15,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_branch_content": "PASS",
+    "exact_head_actions_runs": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "production_probe": {
+      "checked_at": "2026-10-23T08:00:08Z",
+      "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+      "readiness_http_status": 503,
+      "ready": false,
+      "release_identity": "degraded",
+      "database": "ok",
+      "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+      "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
+    },
+    "production_changed": false,
+    "deployed": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_SOURCE_DATABASE_ISOLATION_FAIL_CLOSED_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "limitations": [
+    "No PostgreSQL dump or restore was executed in this runner; the change strengthens receipt validation only.",
+    "The exact-head Canonical CI restore artifact, statuses and independent review are absent.",
+    "HRB705 backup/restore, migration/rollback and production-change preservation receipts remain unavailable.",
+    "Production remains on an older noncanonical SHA with readiness 503; crawl assets remain SPA HTML fallbacks."
+  ],
+  "next_action": "Move task 2 to the final acceptance tail and resume task 3 without deploying.",
+  "recorded_at": "2026-10-23T08:05:00Z"
+}

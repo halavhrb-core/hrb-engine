@@ -23,6 +23,11 @@ test("strict input has no caller-controlled tenant or live-admission fields", ()
   assert.match(schema, /\.strict\(\)/);
 });
 
+test("mounted base URL rejects query and fragment material before assessment", () => {
+  assert.match(admission, /url\.search\.length === 0 && url\.hash\.length === 0/);
+  assert.match(admission, /Connector base URL must not contain query or fragment material/);
+});
+
 test("mounted procedure requires admitted enterprise and integration manager", () => {
   assert.match(
     router,
@@ -45,3 +50,4 @@ test("canonical CI runs both connector contract and server mount checks", () => 
   assert.match(workflow, /node --test scripts\/verify-connector-gateway-contract\.test\.mjs/);
   assert.match(workflow, /node --test scripts\/verify-connector-gateway-mount\.test\.mjs/);
 });
+

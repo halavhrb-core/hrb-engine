@@ -1,0 +1,87 @@
+{
+  "schema": "hrb.task9.qr-issuer-membership-lock.v1",
+  "task_id": "HRB-24-TASK-20261023-T09-R4",
+  "round": 76,
+  "recorded_at": "2026-10-23T20:03:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "code_candidate": "f51865a7291e5e5007dca6302a2a70c06b23318f",
+  "objective": "Prevent a global admin with an ordinary or concurrently revoked tenant membership from issuing or revoking Smart Capture QR invitations.",
+  "attempts": [
+    {
+      "layer": "direct pre-fix exploit reproduction",
+      "hypothesis": "The invite issuer guard accepts user.role=admin even when tenantRole=member, and the database mutation does not revalidate current authority.",
+      "action": "Inspect and probe exact pre-fix router/store sources at 69d98a559bd1770040c3954a2d2a6102de2e23ec.",
+      "result": "VULNERABLE: global_admin_member_passes_front_guard=true; database issuer lock calls=0; database issuer lock implementation=false."
+    },
+    {
+      "layer": "shared-role front gate",
+      "hypothesis": "Reusing isTenantAdminRole closes the ordinary-member path before database work.",
+      "action": "Require both global admin and an explicit elevated tenant membership role in requireSmartCaptureInviteIssuer.",
+      "result": "Ordinary membership is rejected early, but source review showed a stale context could still race a membership or global-role downgrade."
+    },
+    {
+      "layer": "transactional database authority lock",
+      "hypothesis": "Locking both the users and tenant_memberships rows inside the exact issue/revoke transaction serializes authority changes with the QR mutation.",
+      "action": "Add lockActiveSmartCaptureInviteIssuer with active/elevated/global-role predicates and FOR SHARE; call it in both issue and revoke transactions; add PostgreSQL fixture and exact source contracts.",
+      "result": "Exact GitHub source gate 11/11 PASS; three TypeScript syntax checks PASS. PostgreSQL suite collected seven cases but remained SKIPPED because DATABASE_URL is absent."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/smartCaptureInviteStore.ts",
+      "server/routers/smartCapture.ts",
+      "server/smart-capture-invite.postgres.integration.test.ts",
+      "scripts/verify-smart-capture-purpose.test.mjs"
+    ],
+    "summary": "Require membership-backed tenant admin at the front boundary and row-lock current database authority for QR issuance and revocation."
+  },
+  "exact_changed_blobs": {
+    "server/smartCaptureInviteStore.ts": "b7977fb27ce9415f2db2654b715693d279e111c0",
+    "server/routers/smartCapture.ts": "88ecd9b6f8e58f8f69a2357f5cf29779a2843ff4",
+    "server/smart-capture-invite.postgres.integration.test.ts": "98903f3af6ace3bcc0fb39043fbf685782fd5aea",
+    "scripts/verify-smart-capture-purpose.test.mjs": "3c3628f8739a3a84d49540d5e22b8a0367778d38"
+  },
+  "tests": {
+    "exact_github_source_contract": "11/11 PASS",
+    "typescript_syntax": "3/3 PASS on the isolated change-equivalent snapshot",
+    "postgresql_vitest": "7 cases collected, 7 SKIPPED; no DATABASE_URL",
+    "initial_vitest_attempt": "FAILED before collection because the partial local snapshot lacked server/db.ts; GitHub blob c5431465da681c008e8c590fed0b472ccb9873f1 verified the file exists in the repository, then an unused test-only stub allowed fail-closed collection.",
+    "changed_files": "4 expected files; +103/-18"
+  },
+  "acceptance": {
+    "exact_head_actions": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0,
+    "live_postgresql": false,
+    "physical_same_tenant_qr": false,
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T20:01:06+03:00",
+    "api_version_http": 200,
+    "live_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head_reported": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "status": "PASS_CODE_QR_ISSUER_MEMBERSHIP_AND_TRANSACTION_LOCK_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "position": "21/21 after state rotation",
+    "reason": "DATABASE_URL, psql, Docker and Podman are absent; no authorized physical same-tenant QR device receipt, exact-head Actions/status, independent review or controlled deployment receipt exists.",
+    "human_action": {
+      "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+      "button": "Ready for review, then Review changes → Approve",
+      "prerequisite": "Run Canonical CI including the PostgreSQL invite suite for exact candidate f51865a7291e5e5007dca6302a2a70c06b23318f, then capture one approved physical QR redemption/replay/revocation receipt."
+    }
+  }
+}

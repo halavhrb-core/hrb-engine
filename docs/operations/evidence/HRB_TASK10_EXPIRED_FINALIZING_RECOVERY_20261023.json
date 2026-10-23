@@ -1,0 +1,96 @@
+{
+  "schema": "hrb.task10.expired-finalizing-recovery.v1",
+  "task_id": "HRB-24-TASK-20261023-T10-R4",
+  "round": 77,
+  "recorded_at": "2026-10-23T21:04:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "code_candidate": "4bd3a78f4a91467bf44b4590e914f5cebcd922c2",
+  "objective": "Prevent an expired multipart FINALIZING session from discarding a MinIO/S3 object that may already have been committed after a lost provider response.",
+  "pre_fix_probe": {
+    "head": "36b3d4eb8f9447025e5fcd02a6669915e081356d",
+    "resume_expired_finalizing_calls_expire": true,
+    "complete_expired_finalizing_calls_expire": true,
+    "cleanup_blindly_expires_finalizing": true,
+    "begin_existing_excludes_finalizing": true,
+    "result": "VULNERABLE"
+  },
+  "attempts": [
+    {
+      "layer": "direct exact-source lifecycle probe",
+      "hypothesis": "The prior lost-response repair may still discard the object when FINALIZING crosses the 24-hour TTL.",
+      "action": "Inspect resume, complete, begin and cleanupExpired at the acquired head.",
+      "result": "VULNERABLE: both owner recovery paths called expireRow; cleanup claimed FINALIZING blindly; begin excluded FINALIZING."
+    },
+    {
+      "layer": "preservation-first repair",
+      "hypothesis": "FINALIZING must remain non-expirable because the provider may already have committed the object.",
+      "action": "Exclude FINALIZING from generic expiry/abort, allow begin to find it even after TTL, and route resume/complete through stale finalization reconciliation.",
+      "result": "Post-fix exact-source probe FIXED; a new upload cannot replace the recovery path merely because TTL elapsed."
+    },
+    {
+      "layer": "real test and exact-branch verification",
+      "hypothesis": "The existing PostgreSQL fixture can be strengthened to cross TTL and recover via the mounted begin flow without a second provider completion.",
+      "action": "Expire the committed-but-unacknowledged fixture, resume it through begin, run Node source tests, TypeScript syntax, Vitest collection, exact GitHub checks and blob matching.",
+      "result": "Node 12/12 PASS; syntax 3/3 PASS; exact GitHub source gate 12/12 PASS; three changed blobs match. PostgreSQL collected six cases and skipped all six because DATABASE_URL is absent."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/smartCaptureMultipartUpload.ts",
+      "server/smart-capture-multipart.postgres.integration.test.ts",
+      "scripts/verify-resumable-multipart.test.mjs"
+    ],
+    "summary": "Preserve expired FINALIZING sessions for object reconciliation rather than blindly expiring/aborting them.",
+    "diff": "3 commits; 3 files; +36/-21"
+  },
+  "exact_changed_blobs": {
+    "server/smartCaptureMultipartUpload.ts": "ff8e9f69afff67813063ba28180d0fb686dd37ab",
+    "server/smart-capture-multipart.postgres.integration.test.ts": "869f6b2ae6bfee52bbb9ee4640a79e4090e766ae",
+    "scripts/verify-resumable-multipart.test.mjs": "ae5c2f6804a81d98a4b3ff06f91e27d24fd77b36"
+  },
+  "tests": {
+    "dependency_free_node": "12/12 PASS",
+    "typescript_and_javascript_syntax": "3/3 PASS",
+    "exact_github_source_contract": "12/12 PASS",
+    "post_fix_exact_source_probe": "FIXED",
+    "postgresql_vitest": "6 cases collected, 6 SKIPPED; DATABASE_URL absent",
+    "exact_changed_blobs": "3/3 MATCH",
+    "exact_head_actions": 0,
+    "exact_head_statuses": 0,
+    "independent_reviews": 0
+  },
+  "live_observation": {
+    "observed_at": "2026-10-23T21:02:25+03:00",
+    "api_version_http": 200,
+    "live_commit": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "canonical_head_reported": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_aligned": false,
+    "readiness_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
+  },
+  "acceptance": {
+    "live_postgresql": false,
+    "live_minio": false,
+    "physical_mobile": false,
+    "deployed": false,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
+  "status": "PASS_CODE_EXPIRED_FINALIZING_PRESERVED_FOR_RECONCILIATION_POSTGRESQL_MINIO_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blocker": {
+    "position": "21/21 after state rotation",
+    "reason": "DATABASE_URL, psql, Docker and Podman are absent; no disposable PostgreSQL/MinIO lost-response-over-TTL receipt, physical mobile receipt, exact-head Actions/status, independent review or controlled deployment exists.",
+    "human_action": {
+      "url": "https://github.com/halavhrb-core/hrb-engine/pull/76/files",
+      "button": "Ready for review, then Review changes → Approve",
+      "prerequisite": "Run Canonical CI with the exact PostgreSQL multipart suite and an approved disposable MinIO completion-response-loss test across TTL."
+    }
+  }
+}

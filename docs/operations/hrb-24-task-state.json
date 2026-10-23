@@ -1,36 +1,27 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261023-T04-R3",
-  "idempotency_key": "hrb-24-task-20261023-t04-r3-catch-up-state-continuity",
-  "generated_at": "2026-10-23T14:13:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T05-R3",
+  "idempotency_key": "hrb-24-task-20261023-t05-r3-microsoft-tenant-binding",
+  "generated_at": "2026-10-23T15:16:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 73,
-  "selected_task": 4,
-  "selected_local_hour": 11,
-  "objective": "Prove scheduler catch-up state continuity with pre/post digests and target timer binding.",
-  "start_head": "01f21be8d0fe7cd8007f090da91f006b7930d096",
+  "round": 74,
+  "selected_task": 5,
+  "selected_local_hour": 12,
+  "objective": "Fail closed unless Microsoft authentication proves the configured Entra tenant and exact browser/provider transaction.",
+  "start_head": "878b3ccd039b733facf0bfe448658a28db2211ec",
   "live_observation": {
-    "checked_at": "2026-10-23T11:05:24Z",
-    "version_url": "https://hrb.it.com/api/version",
-    "readiness_url": "https://hrb.it.com/ready",
-    "health_url": "https://hrb.it.com/api/health",
+    "observed_at": "2026-10-23T15:13:00+03:00",
+    "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
     "canonical_aligned": false,
-    "readiness_http_status": 503,
+    "ready_http": 503,
     "ready": false,
     "release_identity": "degraded",
     "database": "ok",
-    "microsoft_identity": "ok",
-    "maps_server": "closed",
-    "latest_probe": {
-      "checked_at": "2026-10-23T11:05:24Z",
-      "result": "DIRECT_CURL_VERIFIED",
-      "production_claimed_changed": false,
-      "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
-      "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
-    }
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback"
   },
   "github_inventory": {
     "permissions": [
@@ -127,7 +118,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
+    "pr_76_head_at_gate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -138,7 +129,7 @@
     "task_3_exact_head_runs": 0,
     "task_4_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
     "task_4_exact_head_runs": 0,
-    "task_5_candidate": "f08e95fb3b77de49260738f9f4463c07b81af793",
+    "task_5_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
     "task_5_exact_head_runs": 0,
     "task_6_candidate": "1d5e372ba5ed42b0ea2fab29332484ef9c281c34",
     "task_6_exact_head_runs": 0,
@@ -288,17 +279,26 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
+    },
+    "task_5_microsoft_binding_exact_head_ci": {
+      "head": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
     "owner": "codex-hourly-orchestrator-20261023T1401+03",
     "acquired_commit": "e5714ce05ba43602a23de2d2b7e7ca27882bfcce",
-    "expected_head": "01f21be8d0fe7cd8007f090da91f006b7930d096",
+    "expected_head": "878b3ccd039b733facf0bfe448658a28db2211ec",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
-    "outbound_messages": 0
+    "outbound_messages": 0,
+    "lock_owner": "codex-hourly-orchestrator-20261023T1504+03"
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -343,12 +343,11 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والتسجيل",
-    "next_expected_local_hour": 12,
-    "oldest_pending_task": 5,
+    "next_task": 6,
+    "next_task_title": "tenant/RBAC والفروع",
+    "next_expected_local_hour": 13,
+    "oldest_pending_task": 6,
     "pending_tasks": [
-      5,
       6,
       9,
       10,
@@ -368,13 +367,14 @@
       24,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "pending_reason": "Task 4 now requires digest-backed state continuity and target timer binding; exact-head HRB705 restart evidence, CI, independent review and deployment remain at the final acceptance position. Execution resumes at task 5.",
+    "pending_reason": "Task 5 now requires a configured-tenant authorized Microsoft callback, exact-head CI, independent review and deployment at the final acceptance position. Execution resumes at task 6.",
     "current_candidate": {
-      "task": 4,
-      "sha": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
-      "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 5,
+      "sha": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+      "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -575,12 +575,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 5,
-        "status": "BLOCKED_POSTGRESQL_MICROSOFT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: mounted identity inspection, atomic database transition repair, and exact-content contract verification. No disposable PostgreSQL concurrency run, authorized Microsoft callback, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful disposable PostgreSQL concurrent-failure/rotation receipt, one authorized Microsoft callback, green exact-head Canonical CI, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 6,
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: prior boundary inspection, central composition repair and exact-content verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
@@ -699,6 +693,12 @@
         "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: a continuity-without-digests exploit, exact state/timer/timing binding, and 19-test/syntax/exact-blob verification. Code passes, but no approved HRB705 restart receipt, Actions/status or independent review exists.",
         "resume_condition": "Fresh HRB705 restart/catch-up receipt with matching pre/post state digests, green Canonical CI, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 5,
+        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: direct pre-fix probe, tenant/ID-token/nonce/provider repair, and exact-content verification. No authorized configured-tenant Microsoft callback, exact-head Actions/status, independent review or deployment receipt is available.",
+        "resume_condition": "Run one authorized Microsoft callback from the configured Entra tenant, green exact-head Canonical CI, obtain independent review and pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -954,9 +954,9 @@
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_CATCH_UP_STATE_DIGEST_AND_TIMER_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 5; return task 4 at the final acceptance position.",
-  "current_head": "aea6ce2821c74ef12cb079d1e2910b652a7c779b",
+  "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+  "current_head": "6f0a5eb8fd5e487b8c8af4d44266a0fb4135900a",
   "round_history": [
     {
       "round": 2,
@@ -1957,6 +1957,23 @@
       ],
       "dependency": "Approved HRB705 restart window and exact-head receipt, green CI, independent review and task-24 guarded release.",
       "next_action": "Proceed to task 5; return task 4 at the final acceptance position."
+    },
+    {
+      "round": 74,
+      "task": 5,
+      "scheduled_task": 5,
+      "started_from": "878b3ccd039b733facf0bfe448658a28db2211ec",
+      "code_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+      "evidence_commit": "6f0a5eb8fd5e487b8c8af4d44266a0fb4135900a",
+      "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
+      "attempts": [
+        "Probe exact pre-fix source; all four tenant/token/nonce/provider gaps were present.",
+        "Bind exact tenant, verified ID token, Graph oid, nonce and provider; post-fix probe closed all findings.",
+        "Run 12 tests, four syntax checks, YAML and exact blob/CI/review/live inspection; code passed while authorized callback remains absent."
+      ],
+      "dependency": "Authorized configured-tenant Microsoft callback, exact-head green Canonical CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2053,208 +2070,209 @@
       "status": "PERSISTED_BACKLOG_NOT_IMPLEMENTED"
     }
   },
-  "evidence": [
-    {
+  "evidence": {
+    "0": {
       "test": "Task 18 social truth contract",
       "result": "PASS",
       "value": "9/9 exact-content checks; 6 Vitest and 8 dependency-free cases committed."
     },
-    {
+    "1": {
       "test": "Tracked provider handoff",
       "result": "PASS_CODE",
       "value": "Provider-portal setup now calls beginConnection; direct service links are labelled as not-a-connection."
     },
-    {
+    "2": {
       "test": "Tenant-scoped local disconnect",
       "result": "PASS_CODE",
       "value": "Encrypted local credentials deleted under tenant-scoped row lock; provider revocation remains unverified."
     },
-    {
+    "3": {
       "test": "Publication",
       "result": "PASS_FAIL_CLOSED",
       "value": "All four adapters DRAFT_ONLY; zero messages/posts."
     },
-    {
+    "4": {
       "test": "Live provider acceptance",
       "result": "BLOCKED",
       "value": "Instagram/TikTok/Snapchat callback/identity/scopes/refresh unavailable; Telegram live token untested."
     },
-    "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
-    {
+    "5": "docs/operations/evidence/HRB_TASK19_COMMERCE_ACCOUNTING_20261017.json",
+    "6": {
       "test": "Task 11 exact-SHA PostgreSQL measurement receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical reference, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK11_POSTGRESQL_MEASUREMENT_RECEIPT_20261018.json"
     },
-    {
+    "7": {
       "test": "Task 12 exact-SHA PostgreSQL tenant site-map receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical site/mobile, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK12_POSTGRESQL_SITE_MAP_RECEIPT_20261018.json"
     },
-    {
+    "8": {
       "test": "Task 13 exact-SHA PostgreSQL tenant device-inventory receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Validator 5/5 and syntax PASS; PostgreSQL, physical device, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK13_POSTGRESQL_DEVICE_INVENTORY_RECEIPT_20261018.json"
     },
-    {
+    "9": {
       "test": "Task 16 integrated offline replay contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "24 Python and 5 receipt-validator tests plus syntax passed; PostgreSQL/NATS runtime, physical adapter/power, exact-head CI and independent review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK16_POSTGRESQL_NATS_REPLAY_20261019.json"
     },
-    {
+    "10": {
       "test": "Task 17 exact-SHA PostgreSQL WhatsApp inbox receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5 validator tests, 2 TypeScript syntax checks and workflow YAML passed; PostgreSQL/Meta runtime, exact-head CI, independent review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK17_POSTGRESQL_WHATSAPP_INBOX_20261019.json"
     },
-    {
+    "11": {
       "test": "Task 18 exact-SHA PostgreSQL social lifecycle receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5 validator tests and syntax checks passed; PostgreSQL/provider runtime, exact-head CI, independent review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK18_POSTGRESQL_SOCIAL_LIFECYCLE_20261019.json"
     },
-    {
+    "12": {
       "test": "Task 19 exact-SHA PostgreSQL commerce order inbox receipt contract",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5 validator tests and 18 exact-source checks passed; PostgreSQL/Salla runtime, exact-head CI, independent review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK19_POSTGRESQL_COMMERCE_INBOX_20261020.json"
     },
-    {
+    "13": {
       "test": "Task 20 mounted synthetic connector admission",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "16/16 dependency-free checks and 3 syntax checks passed; local Vitest dependencies, exact-head CI, authorized provider/live receipt, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_ADMISSION_20261020.json"
     },
-    {
+    "14": {
       "test": "Task 21 workspace link integrity",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "26/26 tests and actual offline coordinator PASS; five exact-branch files hashed before six read-only dispatches.",
       "artifact": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json"
     },
-    {
+    "15": {
       "test": "Task 22 loopback OTLP exporter",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5/5 local transport/privacy/failure tests passed including an actual isolated /v1/metrics POST; no HRB705 collector receipt.",
       "artifact": "docs/operations/evidence/HRB_TASK22_LOOPBACK_OTLP_EXPORTER_20261020.json"
     },
-    {
+    "16": {
       "test": "Task 23 synthetic manufacturing value proof",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "9/9 local behavior tests plus syntax and exact branch-content checks passed; mounted runtime, agriculture, physical evidence, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK23_MANUFACTURING_VALUE_20261020.json"
     },
-    {
+    "17": {
       "test": "Task 5 password-login concurrency",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "9/9 exact-content contracts and syntax passed; disposable PostgreSQL concurrency, authorized Microsoft callback, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK05_PASSWORD_LOGIN_CONCURRENCY_20261021.json"
     },
-    {
+    "18": {
       "test": "Task 6 enterprise-admin tenant boundary",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "7/7 exact-content contracts and syntax passed; Tenant A/B PostgreSQL, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK06_ENTERPRISE_ADMIN_TENANCY_20261021.json"
     },
-    {
+    "19": {
       "test": "Task 11 measurement finalization serialization",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "6/6 source contracts, TypeScript syntax, YAML and exact blobs pass; PostgreSQL concurrency, physical reference, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK11_MEASUREMENT_FINALIZATION_RACE_20261021.json"
     },
-    {
+    "20": {
       "test": "Task 13 current-zone device registration",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "17/17 source/model contracts, syntax, YAML and four exact GitHub blobs pass; PostgreSQL, physical device, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK13_CURRENT_ZONE_REGISTRATION_20261021.json"
     },
-    {
+    "21": {
       "test": "Task 14 mounted recording archive",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "22/22 source/behavior contracts, syntax, YAML and six exact GitHub blobs pass; PostgreSQL/MinIO, scheduled purge, physical device, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK14_MOUNTED_RECORDING_ARCHIVE_20261021.json"
     },
-    {
+    "22": {
       "test": "Task 15 audit observer privacy and retry",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "24/24 event/inbox/audit contracts, compilation and three exact GitHub blobs pass; PostgreSQL/NATS/container, retention, physical event, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK15_AUDIT_OBSERVER_RETRY_PRIVACY_20261021.json"
     },
-    {
+    "23": {
       "test": "Task 16 offline spool retention and atomicity",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "37/37 spool/sensor/inbox/audit contracts, compilation, whitespace and two exact GitHub blobs pass; PostgreSQL/NATS runtime, retention, physical power/volume, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json"
     },
-    {
+    "24": {
       "test": "Task 17 WhatsApp database identity constraints",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "8/8 identity/receipt contracts plus TypeScript, Bash, YAML, whitespace and seven exact GitHub blobs pass; PostgreSQL, Meta, recipient, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json"
     },
-    {
+    "25": {
       "test": "Task 18 recovered durable evidence",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
       "artifact": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json"
     },
-    {
+    "26": {
       "test": "Task 19 recovered durable evidence",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
       "artifact": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
     },
-    {
+    "27": {
       "test": "Task 20 recovered durable evidence",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
       "artifact": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
     },
-    {
+    "28": {
       "test": "Task 21 expired workspace lease recovery",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "29/29 combined tests, compilation, direct expired-LEASED replay and two exact GitHub blobs pass; exact-head CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json"
     },
-    {
+    "29": {
       "test": "Task 22 OTLP redirect fail-closed",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "8/8 behavior checks, two syntax checks, actual redirect replay and two exact GitHub blobs pass; Vitest CI, review, live collector and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json"
     },
-    {
+    "30": {
       "test": "Task 23 non-finite manufacturing quantity fail-closed",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix NaN exploit reproduced; post-fix rejection, 10/10 behavior, 2/2 syntax and two exact GitHub blobs pass. Mounted factory/agriculture, physical proof, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK23_NONFINITE_QUANTITY_FAIL_CLOSED_20261023.json"
     },
-    {
+    "31": {
       "test": "Task 24 typed release receipts",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix string receipts falsely accepted release; post-fix exploit blocks. 10/10 tests, 2/2 syntax, current fail-closed decision and two exact blobs pass; CI/review/DB recovery/P0/live acceptance remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK24_TYPED_RELEASE_RECEIPTS_20261023.json"
     },
-    {
+    "32": {
       "test": "Task 2 source database isolation receipt",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix missing source identity passed; post-fix missing and case-folded same-database receipts fail. 15/15 tests, 2/2 syntax and two exact blobs pass; PostgreSQL artifact, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_ISOLATION_20261023.json"
     },
-    {
+    "33": {
       "test": "Task 3 canonical SBOM package binding",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix same-count forged packages passed; post-fix they fail with SBOM_PACKAGE_PURL_MISMATCH. 17/17 tests, 2/2 syntax and two exact blobs pass; HRB705 runtime, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK03_SBOM_PACKAGE_BINDING_20261023.json"
     },
-    {
+    "34": {
       "test": "Task 4 digest-backed scheduler continuity",
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix continuity without pre/post state digests passed; post-fix it fails. 19/19 tests, 2/2 syntax and two exact blobs pass; HRB705 restart, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK04_CATCH_UP_STATE_CONTINUITY_20261023.json"
-    }
-  ],
+    },
+    "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json"
+  },
   "executionRounds": [
     {
       "task_id": "HRB-24-TASK-20261016-T12",
@@ -3759,6 +3777,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T08:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T05-R3",
+      "round": 74,
+      "scheduled_task": 5,
+      "reason": "The Microsoft adapter defaulted to common and linked Graph email without a tenant-bound, nonce-bound ID-token identity; the callback also did not compare the saved provider.",
+      "hypothesis": "A concrete Entra tenant plus verified tid/issuer/audience/nonce/oid and a provider-bound one-time browser cookie closes cross-tenant and provider mix-up paths.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit probe",
+          "action": "Probe the exact pre-fix router and Microsoft adapter for common tenant, ID-token, nonce and provider binding.",
+          "result": "Vulnerable=true with all four gaps present."
+        },
+        {
+          "layer": "tenant-bound identity repair",
+          "action": "Require tenant UUID and verify tenant JWKS ID token issuer, audience, tid, nonce and oid; bind provider cookie and Graph object.",
+          "result": "Post-fix probe reports vulnerable=false."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run exact candidate behavior/source tests, syntax/YAML checks and fetch six blobs, Actions, statuses, reviews and live identity.",
+          "result": "12/12 tests, 4/4 syntax and YAML passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/oauth-adapters.ts",
+          "server/auth/router.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind Microsoft authentication to the configured Entra tenant and exact browser/provider transaction."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+        "focused_tests": "12/12 behavior/source contracts + 4/4 syntax + YAML + pre/post exploit + 6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
+        "evidence_commit": "6f0a5eb8fd5e487b8c8af4d44266a0fb4135900a",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "authorized_microsoft_callback": "Not executed",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft callback, exact-head green Canonical CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T15:16:00+03:00"
     }
   ],
   "task_runs": [
@@ -6199,6 +6274,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-23T14:13:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T05-R3",
+      "round": 74,
+      "scheduled_task": 5,
+      "reason": "The Microsoft adapter defaulted to common and linked Graph email without a tenant-bound, nonce-bound ID-token identity; the callback also did not compare the saved provider.",
+      "hypothesis": "A concrete Entra tenant plus verified tid/issuer/audience/nonce/oid and a provider-bound one-time browser cookie closes cross-tenant and provider mix-up paths.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit probe",
+          "action": "Probe the exact pre-fix router and Microsoft adapter for common tenant, ID-token, nonce and provider binding.",
+          "result": "Vulnerable=true with all four gaps present."
+        },
+        {
+          "layer": "tenant-bound identity repair",
+          "action": "Require tenant UUID and verify tenant JWKS ID token issuer, audience, tid, nonce and oid; bind provider cookie and Graph object.",
+          "result": "Post-fix probe reports vulnerable=false."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run exact candidate behavior/source tests, syntax/YAML checks and fetch six blobs, Actions, statuses, reviews and live identity.",
+          "result": "12/12 tests, 4/4 syntax and YAML passed; no exact-head CI/status/review."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/microsoftIdentity.ts",
+          "server/auth/oauth-adapters.ts",
+          "server/auth/router.ts",
+          "server/auth/microsoftIdentity.test.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind Microsoft authentication to the configured Entra tenant and exact browser/provider transaction."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+        "focused_tests": "12/12 behavior/source contracts + 4/4 syntax + YAML + pre/post exploit + 6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
+        "evidence_commit": "6f0a5eb8fd5e487b8c8af4d44266a0fb4135900a",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "authorized_microsoft_callback": "Not executed",
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MICROSOFT_TENANT_ID_TOKEN_NONCE_PROVIDER_BINDING_CALLBACK_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft callback, exact-head green Canonical CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T15:16:00+03:00"
     }
   ],
   "workspace_lease_state": {

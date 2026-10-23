@@ -6,6 +6,7 @@ import superjson from "superjson";
 import { assertEnterpriseAccess } from "../auth/enterpriseAccess";
 import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { isPlatformSupportIdentity } from "../auth/platformSupport";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 import { runWithAiExecutionContext } from "./aiExecutionContext";
 import type { TrpcContext } from "./context";
 import { generateCorrelationId } from "./errorHandler";
@@ -298,7 +299,10 @@ export function admittedEnterpriseProcedure(
  */
 export const adminProcedure = tenantProcedure.use(
   t.middleware(async (opts) => {
-    if (opts.ctx.user.role !== "admin") {
+    if (
+      opts.ctx.user.role !== "admin" ||
+      !isTenantAdminRole(opts.ctx.user.tenantRole)
+    ) {
       throw new TRPCError({ code: "FORBIDDEN", message: NOT_ADMIN_ERR_MSG });
     }
     return opts.next({ ctx: { ...opts.ctx, user: opts.ctx.user } });

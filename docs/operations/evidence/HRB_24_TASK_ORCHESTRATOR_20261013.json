@@ -1,24 +1,23 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261022-T17-R3",
-  "idempotency_key": "hrb-24-task-20261022-t17-r3-database-identity-constraints",
-  "generated_at": "2026-10-22T22:34:00+03:00",
+  "task_id": "HRB-24-TASK-20261023-T21-R3",
+  "idempotency_key": "hrb-24-task-20261023-t21-r3-expired-lease-recovery",
+  "generated_at": "2026-10-23T07:02:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 63,
-  "selected_task": 17,
-  "selected_local_hour": 21,
-  "objective": "Enforce tenant, WABA and phone identity plus SHA-256 format inside PostgreSQL for every WhatsApp inbox row.",
-  "start_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
+  "round": 67,
+  "selected_task": 21,
+  "selected_local_hour": 4,
+  "objective": "Recover genuinely expired workspace leases without stealing active or terminal work and reject unbounded heartbeat renewal.",
+  "start_head": "76dd34dddaabd1a259bf15f11961c049a41abbb2",
   "live_observation": {
-    "checked_at": "2026-10-20T12:09:49.187Z",
+    "checked_at": "2026-10-23T00:58:14Z",
     "version_url": "https://hrb.it.com/api/version",
     "readiness_url": "https://hrb.it.com/ready",
     "health_url": "https://hrb.it.com/api/health",
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "runtime_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
     "canonical_aligned": false,
-    "health_ok": true,
     "readiness_http_status": 503,
     "ready": false,
     "release_identity": "degraded",
@@ -26,9 +25,11 @@
     "microsoft_identity": "ok",
     "maps_server": "closed",
     "latest_probe": {
-      "checked_at": "2026-10-20T17:06:03.035Z",
-      "result": "PUBLIC_WEB_TOOL_COULD_NOT_RETRIEVE_ENDPOINTS",
-      "production_claimed_changed": false
+      "checked_at": "2026-10-23T00:58:14Z",
+      "result": "DIRECT_CURL_VERIFIED",
+      "production_claimed_changed": false,
+      "robots": "HTTP_200_TEXT_HTML_SPA_FALLBACK",
+      "sitemap": "HTTP_200_TEXT_HTML_SPA_FALLBACK"
     }
   },
   "github_inventory": {
@@ -210,13 +211,44 @@
     "task_16_retention_candidate": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
     "task_16_retention_exact_head_runs": 0,
     "task_17_database_identity_candidate": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
-    "task_17_database_identity_exact_head_runs": 0
+    "task_17_database_identity_exact_head_runs": 0,
+    "task_18_recovered_exact_head_ci": {
+      "head": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json"
+    },
+    "task_19_recovered_exact_head_ci": {
+      "head": "f87154c4320125782358b23362621ef2f6287942",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
+    },
+    "task_20_recovered_exact_head_ci": {
+      "head": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
+    },
+    "task_21_lease_recovery_exact_head_ci": {
+      "head": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261022T2157+03",
-    "acquired_commit": "eabcea11b188bedf3d0d5fbd387363816e082aa3",
-    "expected_head": "abd7b9feca9670d0456c737960580e1b6e5ce00b",
+    "owner": "codex-hourly-orchestrator-20261023T0658+03",
+    "acquired_commit": "4cd925e6ece6a7d16870d6753b7c31a50551352f",
+    "expected_head": "ad22fa980dc1ba46509659893e10693ef053c61b",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -265,15 +297,11 @@
       23,
       24
     ],
-    "next_task": 18,
-    "next_task_title": "شبكات التواصل",
-    "next_expected_local_hour": 1,
-    "oldest_pending_task": 18,
+    "next_task": 22,
+    "next_task_title": "المراقبة والتحديثات",
+    "next_expected_local_hour": 5,
+    "oldest_pending_task": 22,
     "pending_tasks": [
-      18,
-      19,
-      20,
-      21,
       22,
       23,
       24,
@@ -290,13 +318,17 @@
       14,
       15,
       16,
-      17
+      17,
+      18,
+      19,
+      20,
+      21
     ],
-    "pending_reason": "Task 17 now enforces tenant/WABA/phone identity and payload digest format inside PostgreSQL; disposable DB execution, Meta ownership/callback, recipient approval, exact-head CI, review and deployment remain at the final acceptance position. Execution resumes at task 18.",
+    "pending_reason": "Tasks 18-21 are preserved in the durable ledger; task 21 fixes expired LEASED recovery. Acceptance remains blocked on exact-head CI/review/deployment. Execution resumes at task 22.",
     "current_candidate": {
-      "task": 17,
-      "sha": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
-      "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED"
+      "task": 21,
+      "sha": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+      "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED"
     },
     "displaced_rounds": [
       {
@@ -495,19 +527,7 @@
     "known_p0": 1,
     "production_deploy_allowed": false,
     "deferred_acceptance_tail": [
-      {
-        "task": 18,
-        "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Durable lifecycle code and exact-SHA receipt contract exist; no local PostgreSQL, provider callback/account identity, exact-head Actions run or independent review was available.",
-        "resume_condition": "Successful exact-head social-lifecycle PostgreSQL receipt, independent review and authorized provider callback/account proof."
-      },
       19,
-      {
-        "task": 20,
-        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct verification paths were exhausted: local dependency-free and syntax checks passed; frozen offline dependency installation lacked mirror metadata; exact-head GitHub Actions/status/review were empty. No authorized provider account/live receipt exists.",
-        "resume_condition": "One authorized named official provider, exact-head green behavioral CI, independent review, a signed live receipt and task-24 controlled-release gates; Google Maps remains deferred."
-      },
       {
         "task": 23,
         "status": "BLOCKED_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_CI_REVIEW_AND_DEPLOYMENT",
@@ -603,6 +623,30 @@
         "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Database identity/digest constraints and exact receipt contract passed eight dependency-free tests; the disposable PostgreSQL gate could not execute and no authorized Meta account or recipient was available.",
         "resume_condition": "Successful exact-head PostgreSQL migration/direct-insert receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
+      },
+      {
+        "task": 18,
+        "status": "BLOCKED_POSTGRESQL_PROVIDER_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Verified social rows now suppress false handoff/navigation; focused tests and exact blobs passed, but PostgreSQL, authorized provider callback, CI/review/deployment are absent.",
+        "resume_condition": "Run PostgreSQL acceptance, authorized provider proof, exact-head CI/review and task-24 release gates."
+      },
+      {
+        "task": 19,
+        "status": "BLOCKED_POSTGRESQL_SALLA_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Exact replay revalidates and row-locks the active same-tenant actor; 16/16 tests passed, but PostgreSQL, authorized Salla callback, CI/review/deployment are absent.",
+        "resume_condition": "Run disposable PostgreSQL, authorized synthetic Salla callback, exact-head CI/review and task-24 release gates."
+      },
+      {
+        "task": 20,
+        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "URL-carried credentials and unsupported protocols are blocked; 40/40 tests passed, but no authorized provider receipt or CI/review/deployment exists.",
+        "resume_condition": "Authorize one official provider, capture bounded receipts, run exact-head CI/review and task-24 release gates; Maps remains deferred."
+      },
+      {
+        "task": 21,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "A real expired-LEASED exploit reproduced the gap; bounded recovery passed 29/29 tests, compilation, direct replay and two exact GitHub blobs. Exact-head CI/status/reviews are zero and production remains degraded.",
+        "resume_condition": "Obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
       }
     ],
     "counts": {
@@ -764,37 +808,37 @@
       "task_number": 18,
       "local_hour": 1,
       "title": "شبكات التواصل",
-      "state": "PASS_CODE_DURABLE_SOCIAL_RECONNECT_AND_EXACT_SHA_POSTGRESQL_RECEIPT_CONTRACT_DB_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "8ef3e84270439197dffb6f146025fc6807eafcfd",
-      "finding": "Local disconnect now clears only tenant A local authority material, reconnect durably rearms AWAITING_AUTHORIZATION, and verified tenant B remains unchanged under an exact-SHA PostgreSQL receipt contract. DB/provider runtime, CI, review and deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK18_POSTGRESQL_SOCIAL_LIFECYCLE_20261019.json"
+      "state": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+      "finding": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
+      "evidence": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json"
     },
     {
       "task_number": 19,
       "local_hour": 2,
       "title": "التجارة والمحاسبة",
-      "state": "PASS_CODE_MOUNTED_SYNTHETIC_COMMERCE_INBOX_EXACT_SHA_POSTGRESQL_RECEIPT_ACCOUNTING_INVENTORY_PAYMENT_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "3d2252c16230cd5f2c74db6de44a3f2dd44eb727",
-      "finding": "Mounted tenant-scoped synthetic Salla order inbox deduplicates exact replays, rejects conflicting reuse and holds inventory/accounting/payment effects for review; PostgreSQL/CI/provider acceptance is pending.",
-      "evidence": "docs/operations/evidence/HRB_TASK19_POSTGRESQL_COMMERCE_INBOX_20261020.json"
+      "state": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "f87154c4320125782358b23362621ef2f6287942",
+      "finding": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
+      "evidence": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
     },
     {
       "task_number": 20,
       "local_hour": 3,
       "title": "بوابة المحولات",
-      "state": "PASS_CODE_GATEWAY_CONTRACT_LIVE_PROVIDER_MOUNT_AND_DEPLOYMENT_BLOCKED",
-      "resume_from": "56f22fc1b8d486838e9e8efe82931817f69abe7a",
-      "finding": "A single v1 manifest now fails closed across official protocol, public endpoint, tenant binding, permissions, signature, timeout, refresh, Retry-After, rate limits and distinct live-admission evidence; Google Maps remains deferred.",
-      "evidence": "docs/operations/evidence/HRB_TASK20_CONNECTOR_GATEWAY_20261017.json"
+      "state": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "finding": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
+      "evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
     },
     {
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PASS_CODE_WORKSPACE_LINKS_EXISTENCE_AND_HASH_RECEIPT_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "2d6dfcd12da9e428bbc65fcb4ee1c18915c5a1d9",
-      "finding": "The dead orchestrator-state link is repaired; coordinator now rejects missing, alternate-branch and traversal blob paths and emits five SHA-256 file receipts. CI/review/deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK21_WORKSPACE_LINK_INTEGRITY_20261020.json"
+      "state": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+      "finding": "Genuinely expired LEASED work is reclaimable; active/terminal work stays closed and heartbeat renewal is bounded. CI/review/deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json"
     },
     {
       "task_number": 22,
@@ -842,32 +886,23 @@
     }
   ],
   "test_results": {
-    "dependency_free_contracts": {
-      "passed": 8,
+    "workspace_and_coordinator_unittest": {
+      "passed": 29,
       "failed": 0
     },
-    "whatsapp_account_identity": {
-      "passed": 3,
-      "failed": 0
-    },
-    "whatsapp_receipt_validator": {
-      "passed": 5,
-      "failed": 0
-    },
-    "typescript_syntax": "PASS",
-    "bash_syntax": "PASS",
-    "workflow_yaml": "PASS",
-    "whitespace": "PASS",
-    "exact_branch_content": "PASS (7 blobs)",
-    "postgresql_runtime": "BLOCKED_DEPENDENCY_POLICY_AND_DATABASE_TOOLS_UNAVAILABLE",
+    "python_bytecode_compile": "PASS (2 files)",
+    "pre_fix_expired_leased_probe": "FAIL (claim_result=null)",
+    "post_fix_expired_leased_probe": "PASS (owner=recovery-owner, expires=160)",
+    "exact_branch_content": "PASS (2 blobs)",
+    "ledger_recovery": "ROUNDS_64_TO_66_RESTORED_FROM_IMMUTABLE_EVIDENCE_FILES_AFTER_BRANCH_STATE_WAS_ROUND_63",
     "exact_head_ci_runs": 0,
     "exact_head_statuses": 0,
     "independent_reviews": 0,
     "risk_recommendation": "hold_for_evidence"
   },
-  "status": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence.",
-  "current_head": "c9ccc88e4c1eebd8114dec9ae2a520dd3e4bd0af",
+  "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+  "current_head": "ad22fa980dc1ba46509659893e10693ef053c61b",
   "round_history": [
     {
       "round": 2,
@@ -1698,6 +1733,74 @@
       ],
       "dependency": "Exact-head PostgreSQL migration/direct-insert receipt, authorized Meta callback and WABA/phone identity, explicitly approved synthetic recipient/content, independent review and task-24 controlled release gates.",
       "next_action": "Proceed to task 18; return task 17 at the final acceptance position after PostgreSQL, Meta, recipient, CI and review evidence."
+    },
+    {
+      "round": 64,
+      "task": 18,
+      "scheduled_task": 18,
+      "started_from": "cd095cdc87860bc5a4d9eb597748be2353f78b2d",
+      "code_candidate": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+      "evidence_commit": "4296914725fbc25f4e3b73f8f13d0f2996d4f011",
+      "status": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json",
+      "attempts": [
+        "Traced the row lock, status-bounded UPDATE, unconditional response and mounted begin handler. Confirmed AUTH_VERIFIED remains unchanged while the response falsely announces a new handoff.",
+        "Added decideSocialConnectionStart, returned the actual durable outcome, nulled startUrl when suppressed, and made the mounted UI stop before navigation. AUTH_VERIFIED/ACTIVE/DEGRADED do not start; NOT_CONFIGURED/DISABLED/AWAITING_AUTHORIZATION start or resume. Existing reconnect semantics remain intact.",
+        "Ran the focused Vitest suite and Node TypeScript syntax checks; fetched all five files back from GitHub and compared exact git blob SHAs; inspected exact-head workflow/status/review gates. 8/8 tests passed, three TypeScript syntax checks passed, all five GitHub blobs matched, and exact-head CI/status/review counts are zero."
+      ],
+      "dependency": "",
+      "next_action": "Proceed to task 19; return task 18 at the final acceptance position."
+    },
+    {
+      "round": 65,
+      "task": 19,
+      "scheduled_task": 19,
+      "started_from": null,
+      "code_candidate": "f87154c4320125782358b23362621ef2f6287942",
+      "evidence_commit": "33d694a144d30dd95d70690060bb35c82ee22e8d",
+      "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json",
+      "attempts": [
+        "Inspected the mounted router, commerceOrderInbox transaction, migration 0077 and existing PostgreSQL integration fixture. FAILED_TO_CLOSE",
+        "Added an active same-tenant user SELECT FOR UPDATE before connection and replay lookup; extended the PostgreSQL fixture to suspend the actor after the first insert and reject the replay. PASS_CODE",
+        "Added verify-commerce-actor-race.test.mjs, strengthened the signed receipt validator and wired the gate into Canonical CI. PASS_LOCAL_BLOCKED_RUNTIME"
+      ],
+      "dependency": "Run the PostgreSQL concurrency fixture against an isolated disposable database. Receive and verify an authorized synthetic Salla callback/store identity. Obtain exact-candidate CI and independent approval. Complete the guarded backup/restore/migration/rollback release gates before deployment.",
+      "next_action": "Proceed to task 20; return task 19 at the final acceptance position."
+    },
+    {
+      "round": 66,
+      "task": 20,
+      "scheduled_task": 20,
+      "started_from": null,
+      "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+      "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+      "attempts": [
+        "Traced connectorGatewaySyntheticInputSchema and isPublicHttpsEndpoint, then exercised a query/fragment-bearing manifest. FAILED_TO_CLOSE",
+        "Executed the exact TypeScript evaluator with UNSIGNED_VENDOR and a valid live receipt. FAILED_TO_CLOSE",
+        "Rejected URL query/fragment material in Zod and the evaluator, added explicit runtime protocol discrimination, expanded unit/source/mount tests, and reran both exploit inputs. PASS_CODE"
+      ],
+      "dependency": "Authorize one named official provider account and a bounded synthetic test receipt; Google Maps remains deferred. Run exact-candidate Canonical CI and obtain independent review. Mount and verify one provider-specific adapter without URL-carried credentials. Complete task-24 backup, restore, migration, rollback and controlled-deployment gates.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position."
+    },
+    {
+      "round": 67,
+      "task": 21,
+      "scheduled_task": 21,
+      "started_from": "76dd34dddaabd1a259bf15f11961c049a41abbb2",
+      "code_candidate": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+      "evidence_commit": "ad22fa980dc1ba46509659893e10693ef053c61b",
+      "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json",
+      "attempts": [
+        "Probe status=LEASED, expiry=99, now=100. Returned no claim before the fix.",
+        "Admit expired LEASED work, exclude active/terminal work and validate heartbeat bounds. Recovery succeeded and unbounded renewal was rejected.",
+        "Run 29 tests/compile/replay and fetch exact blobs, CI and reviews. Code and blobs passed; exact-head CI/status/reviews are zero."
+      ],
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -1934,6 +2037,30 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "8/8 identity/receipt contracts plus TypeScript, Bash, YAML, whitespace and seven exact GitHub blobs pass; PostgreSQL, Meta, recipient, exact-head CI and review remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json"
+    },
+    {
+      "test": "Task 18 recovered durable evidence",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
+      "artifact": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json"
+    },
+    {
+      "test": "Task 19 recovered durable evidence",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
+      "artifact": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json"
+    },
+    {
+      "test": "Task 20 recovered durable evidence",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
+      "artifact": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json"
+    },
+    {
+      "test": "Task 21 expired workspace lease recovery",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "29/29 combined tests, compilation, direct expired-LEASED replay and two exact GitHub blobs pass; exact-head CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json"
     }
   ],
   "executionRounds": [
@@ -3184,6 +3311,211 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-22T22:34:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T18-R3",
+      "round": 64,
+      "scheduled_task": 18,
+      "reason": "beginConnection intentionally did not downgrade AUTH_VERIFIED or ACTIVE rows, but unconditionally returned started=true, state=AWAITING_AUTHORIZATION and the provider start URL. The mounted UI therefore could navigate to a provider even though no durable transition occurred.",
+      "hypothesis": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
+      "attempts": [
+        {
+          "layer": "durable_state_trace",
+          "hypothesis": "The false state originates in the router response rather than the projection.",
+          "action": "Traced the row lock, status-bounded UPDATE, unconditional response and mounted begin handler.",
+          "result": "Confirmed AUTH_VERIFIED remains unchanged while the response falsely announces a new handoff."
+        },
+        {
+          "layer": "bounded_implementation",
+          "hypothesis": "A pure durable-status decision shared by router and tests can suppress only unsafe handoffs without breaking disconnect-to-reconnect.",
+          "action": "Added decideSocialConnectionStart, returned the actual durable outcome, nulled startUrl when suppressed, and made the mounted UI stop before navigation.",
+          "result": "AUTH_VERIFIED/ACTIVE/DEGRADED do not start; NOT_CONFIGURED/DISABLED/AWAITING_AUTHORIZATION start or resume. Existing reconnect semantics remain intact."
+        },
+        {
+          "layer": "verification",
+          "hypothesis": "Unit execution, syntax validation and immutable GitHub blob checks can prove the branch change while database/provider acceptance remains isolated.",
+          "action": "Ran the focused Vitest suite and Node TypeScript syntax checks; fetched all five files back from GitHub and compared exact git blob SHAs; inspected exact-head workflow/status/review gates.",
+          "result": "8/8 tests passed, three TypeScript syntax checks passed, all five GitHub blobs matched, and exact-head CI/status/review counts are zero."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+        "evidence_file": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json",
+        "evidence_commit": "4296914725fbc25f4e3b73f8f13d0f2996d4f011",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "",
+      "next_action": "Proceed to task 19; return task 18 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T23:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T19-R3",
+      "round": 65,
+      "scheduled_task": 19,
+      "reason": "The database INSERT trigger enforced active same-tenant actors only for new rows. Exact-replay deduplication returned before INSERT, so a user suspended or moved after the original insert could still receive a successful replay result.",
+      "hypothesis": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "hypothesis": "The durable PostgreSQL inbox and migration may already protect replay actors.",
+          "action": "Inspected the mounted router, commerceOrderInbox transaction, migration 0077 and existing PostgreSQL integration fixture.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "New inserts were protected by the trigger, but exact replay returned before the trigger ran."
+        },
+        {
+          "attempt": 2,
+          "hypothesis": "An application transaction check can close both replay and insert paths without provider or financial side effects.",
+          "action": "Added an active same-tenant user SELECT FOR UPDATE before connection and replay lookup; extended the PostgreSQL fixture to suspend the actor after the first insert and reject the replay.",
+          "result": "PASS_CODE",
+          "finding": "Every accepted path now revalidates and row-locks the active actor inside the transaction."
+        },
+        {
+          "attempt": 3,
+          "hypothesis": "A dependency-free exact-source gate can prevent later reordering or removal even without a PostgreSQL runtime in this workspace.",
+          "action": "Added verify-commerce-actor-race.test.mjs, strengthened the signed receipt validator and wired the gate into Canonical CI.",
+          "result": "PASS_LOCAL_BLOCKED_RUNTIME",
+          "finding": "The source/receipt gates passed, while live PostgreSQL execution was unavailable because DATABASE_URL, psql, Docker and Podman were absent."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f87154c4320125782358b23362621ef2f6287942",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json",
+        "evidence_commit": "33d694a144d30dd95d70690060bb35c82ee22e8d",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Run the PostgreSQL concurrency fixture against an isolated disposable database. Receive and verify an authorized synthetic Salla callback/store identity. Obtain exact-candidate CI and independent approval. Complete the guarded backup/restore/migration/rollback release gates before deployment.",
+      "next_action": "Proceed to task 20; return task 19 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T02:05:21+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T20-R3",
+      "round": 66,
+      "scheduled_task": 20,
+      "reason": "The mounted Zod boundary accepted HTTPS base URLs containing query and fragment material, while the central evaluator inspected only scheme, credentials and host. A URL such as ?api_key=inline-secret#token reached READY_SYNTHETIC. The central runtime evaluator checked domains but did not check protocol membership. A cast or future adapter could supply an unsupported unsigned protocol and reach READY_LIVE.",
+      "hypothesis": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "hypothesis": "The mounted admission and central evaluator may already reject URL-carried secret material.",
+          "action": "Traced connectorGatewaySyntheticInputSchema and isPublicHttpsEndpoint, then exercised a query/fragment-bearing manifest.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "The manifest returned READY_SYNTHETIC with no blocker."
+        },
+        {
+          "attempt": 2,
+          "hypothesis": "TypeScript protocol types may not protect direct runtime consumers.",
+          "action": "Executed the exact TypeScript evaluator with UNSIGNED_VENDOR and a valid live receipt.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "The unsupported unsigned protocol returned READY_LIVE with no blocker. A first mounted tsx probe was blocked by sandbox IPC EPERM, so the exact evaluator was executed through Node strip-types instead."
+        },
+        {
+          "attempt": 3,
+          "hypothesis": "Dual enforcement at mounted admission and the central evaluator can close both routes without contacting a provider.",
+          "action": "Rejected URL query/fragment material in Zod and the evaluator, added explicit runtime protocol discrimination, expanded unit/source/mount tests, and reran both exploit inputs.",
+          "result": "PASS_CODE",
+          "finding": "The URL exploit now returns ENDPOINT_QUERY_FRAGMENT_FORBIDDEN and the protocol exploit returns PROVIDER_PROTOCOL_UNSUPPORTED; both are BLOCKED."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorize one named official provider account and a bounded synthetic test receipt; Google Maps remains deferred. Run exact-candidate Canonical CI and obtain independent review. Mount and verify one provider-specific adapter without URL-carried credentials. Complete task-24 backup, restore, migration, rollback and controlled-deployment gates.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T03:10:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T21-R3",
+      "round": 67,
+      "scheduled_task": 21,
+      "reason": "claim_work filtered only status=PENDING, so genuinely expired LEASED work could not recover after owner loss.",
+      "hypothesis": "Recover genuinely expired workspace leases without stealing active or terminal work and reject unbounded heartbeat renewal.",
+      "attempts": [
+        {
+          "layer": "behavioral exploit",
+          "action": "Probe status=LEASED, expiry=99, now=100.",
+          "result": "Returned no claim before the fix."
+        },
+        {
+          "layer": "bounded lease repair",
+          "action": "Admit expired LEASED work, exclude active/terminal work and validate heartbeat bounds.",
+          "result": "Recovery succeeded and unbounded renewal was rejected."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run 29 tests/compile/replay and fetch exact blobs, CI and reviews.",
+          "result": "Code and blobs passed; exact-head CI/status/reviews are zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Recover genuinely expired leases and bound heartbeat renewal."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+        "focused_tests": "29/29 combined unittests + compile + direct replay + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json",
+        "evidence_commit": "ad22fa980dc1ba46509659893e10693ef053c61b",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T04:01:00+03:00"
     }
   ],
   "task_runs": [
@@ -5108,6 +5440,223 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-22T22:34:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261022-T18-R3",
+      "round": 64,
+      "scheduled_task": 18,
+      "reason": "beginConnection intentionally did not downgrade AUTH_VERIFIED or ACTIVE rows, but unconditionally returned started=true, state=AWAITING_AUTHORIZATION and the provider start URL. The mounted UI therefore could navigate to a provider even though no durable transition occurred.",
+      "hypothesis": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff.",
+      "attempts": [
+        {
+          "layer": "durable_state_trace",
+          "hypothesis": "The false state originates in the router response rather than the projection.",
+          "action": "Traced the row lock, status-bounded UPDATE, unconditional response and mounted begin handler.",
+          "result": "Confirmed AUTH_VERIFIED remains unchanged while the response falsely announces a new handoff."
+        },
+        {
+          "layer": "bounded_implementation",
+          "hypothesis": "A pure durable-status decision shared by router and tests can suppress only unsafe handoffs without breaking disconnect-to-reconnect.",
+          "action": "Added decideSocialConnectionStart, returned the actual durable outcome, nulled startUrl when suppressed, and made the mounted UI stop before navigation.",
+          "result": "AUTH_VERIFIED/ACTIVE/DEGRADED do not start; NOT_CONFIGURED/DISABLED/AWAITING_AUTHORIZATION start or resume. Existing reconnect semantics remain intact."
+        },
+        {
+          "layer": "verification",
+          "hypothesis": "Unit execution, syntax validation and immutable GitHub blob checks can prove the branch change while database/provider acceptance remains isolated.",
+          "action": "Ran the focused Vitest suite and Node TypeScript syntax checks; fetched all five files back from GitHub and compared exact git blob SHAs; inspected exact-head workflow/status/review gates.",
+          "result": "8/8 tests passed, three TypeScript syntax checks passed, all five GitHub blobs matched, and exact-head CI/status/review counts are zero."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Prevent a preserved verified social connection from being reported to the UI as a newly started provider handoff."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f56c9673fd1c319fe2bbfd298749493d25b259f1",
+        "evidence_file": "docs/operations/evidence/HRB_TASK18_HANDOFF_TRUTH_20261022.json",
+        "evidence_commit": "4296914725fbc25f4e3b73f8f13d0f2996d4f011",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SOCIAL_HANDOFF_TRUTH_CI_POSTGRESQL_PROVIDER_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "",
+      "next_action": "Proceed to task 19; return task 18 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-22T23:08:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T19-R3",
+      "round": 65,
+      "scheduled_task": 19,
+      "reason": "The database INSERT trigger enforced active same-tenant actors only for new rows. Exact-replay deduplication returned before INSERT, so a user suspended or moved after the original insert could still receive a successful replay result.",
+      "hypothesis": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "hypothesis": "The durable PostgreSQL inbox and migration may already protect replay actors.",
+          "action": "Inspected the mounted router, commerceOrderInbox transaction, migration 0077 and existing PostgreSQL integration fixture.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "New inserts were protected by the trigger, but exact replay returned before the trigger ran."
+        },
+        {
+          "attempt": 2,
+          "hypothesis": "An application transaction check can close both replay and insert paths without provider or financial side effects.",
+          "action": "Added an active same-tenant user SELECT FOR UPDATE before connection and replay lookup; extended the PostgreSQL fixture to suspend the actor after the first insert and reject the replay.",
+          "result": "PASS_CODE",
+          "finding": "Every accepted path now revalidates and row-locks the active actor inside the transaction."
+        },
+        {
+          "attempt": 3,
+          "hypothesis": "A dependency-free exact-source gate can prevent later reordering or removal even without a PostgreSQL runtime in this workspace.",
+          "action": "Added verify-commerce-actor-race.test.mjs, strengthened the signed receipt validator and wired the gate into Canonical CI.",
+          "result": "PASS_LOCAL_BLOCKED_RUNTIME",
+          "finding": "The source/receipt gates passed, while live PostgreSQL execution was unavailable because DATABASE_URL, psql, Docker and Podman were absent."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Require the commerce inbox actor to remain active in the same tenant even on an exact webhook replay, without creating inventory, accounting or payment effects."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "f87154c4320125782358b23362621ef2f6287942",
+        "evidence_file": "docs/operations/evidence/HRB_TASK19_ACTOR_REPLAY_RACE_20261023.json",
+        "evidence_commit": "33d694a144d30dd95d70690060bb35c82ee22e8d",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_COMMERCE_ACTIVE_ACTOR_REPLAY_GATE_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Run the PostgreSQL concurrency fixture against an isolated disposable database. Receive and verify an authorized synthetic Salla callback/store identity. Obtain exact-candidate CI and independent approval. Complete the guarded backup/restore/migration/rollback release gates before deployment.",
+      "next_action": "Proceed to task 20; return task 19 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T02:05:21+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T20-R3",
+      "round": 66,
+      "scheduled_task": 20,
+      "reason": "The mounted Zod boundary accepted HTTPS base URLs containing query and fragment material, while the central evaluator inspected only scheme, credentials and host. A URL such as ?api_key=inline-secret#token reached READY_SYNTHETIC. The central runtime evaluator checked domains but did not check protocol membership. A cast or future adapter could supply an unsupported unsigned protocol and reach READY_LIVE.",
+      "hypothesis": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy.",
+      "attempts": [
+        {
+          "attempt": 1,
+          "hypothesis": "The mounted admission and central evaluator may already reject URL-carried secret material.",
+          "action": "Traced connectorGatewaySyntheticInputSchema and isPublicHttpsEndpoint, then exercised a query/fragment-bearing manifest.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "The manifest returned READY_SYNTHETIC with no blocker."
+        },
+        {
+          "attempt": 2,
+          "hypothesis": "TypeScript protocol types may not protect direct runtime consumers.",
+          "action": "Executed the exact TypeScript evaluator with UNSIGNED_VENDOR and a valid live receipt.",
+          "result": "FAILED_TO_CLOSE",
+          "finding": "The unsupported unsigned protocol returned READY_LIVE with no blocker. A first mounted tsx probe was blocked by sandbox IPC EPERM, so the exact evaluator was executed through Node strip-types instead."
+        },
+        {
+          "attempt": 3,
+          "hypothesis": "Dual enforcement at mounted admission and the central evaluator can close both routes without contacting a provider.",
+          "action": "Rejected URL query/fragment material in Zod and the evaluator, added explicit runtime protocol discrimination, expanded unit/source/mount tests, and reran both exploit inputs.",
+          "result": "PASS_CODE",
+          "finding": "The URL exploit now returns ENDPOINT_QUERY_FRAGMENT_FORBIDDEN and the protocol exploit returns PROVIDER_PROTOCOL_UNSUPPORTED; both are BLOCKED."
+        }
+      ],
+      "change": {
+        "files": [],
+        "summary": "Fail closed before connector assessment when a base URL carries query or fragment material, and reject unsupported runtime protocols before they can bypass signature policy."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8eeab7b0b2b784dee924b25bdf75e2c5806f0590",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_GATEWAY_URL_PROTOCOL_FAIL_CLOSED_20261023.json",
+        "evidence_commit": "b3f3611266cf74cd06c7eda40c9eddb0d7345e5f",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_GATEWAY_URL_AND_PROTOCOL_FAIL_CLOSED_PROVIDER_LIVE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorize one named official provider account and a bounded synthetic test receipt; Google Maps remains deferred. Run exact-candidate Canonical CI and obtain independent review. Mount and verify one provider-specific adapter without URL-carried credentials. Complete task-24 backup, restore, migration, rollback and controlled-deployment gates.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T03:10:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261023-T21-R3",
+      "round": 67,
+      "scheduled_task": 21,
+      "reason": "claim_work filtered only status=PENDING, so genuinely expired LEASED work could not recover after owner loss.",
+      "hypothesis": "Recover genuinely expired workspace leases without stealing active or terminal work and reject unbounded heartbeat renewal.",
+      "attempts": [
+        {
+          "layer": "behavioral exploit",
+          "action": "Probe status=LEASED, expiry=99, now=100.",
+          "result": "Returned no claim before the fix."
+        },
+        {
+          "layer": "bounded lease repair",
+          "action": "Admit expired LEASED work, exclude active/terminal work and validate heartbeat bounds.",
+          "result": "Recovery succeeded and unbounded renewal was rejected."
+        },
+        {
+          "layer": "exact-content gate",
+          "action": "Run 29 tests/compile/replay and fetch exact blobs, CI and reviews.",
+          "result": "Code and blobs passed; exact-head CI/status/reviews are zero."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Recover genuinely expired leases and bound heartbeat renewal."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
+        "focused_tests": "29/29 combined unittests + compile + direct replay + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json",
+        "evidence_commit": "ad22fa980dc1ba46509659893e10693ef053c61b",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "Old SHA bd02a9c; /ready 503 release_identity=degraded",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI, independent review and task-24 controlled release gates.",
+      "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-23T04:01:00+03:00"
     }
-  ]
+  ],
+  "workspace_lease_state": {
+    "contract": "hrb.orchestration-workspace.v1",
+    "expired_leased_recovery": "FIXED",
+    "active_lease_steal": "REJECTED",
+    "terminal_reopen": "REJECTED",
+    "heartbeat_seconds": {
+      "minimum": 30,
+      "maximum": 3600
+    },
+    "external_processing": false,
+    "permission_expansion": false
+  }
 }

@@ -13,13 +13,14 @@ export function evaluateTask24Release(input) {
     candidateShaValid: Boolean(candidateSha && SHA.test(candidateSha)),
     exactCandidateHead: Boolean(candidateSha && prHeadSha && candidateSha === prHeadSha),
     exactHeadCiPassed: input?.exactHeadCi === "PASS",
-    independentReviewApproved: Number(input?.independentApprovals ?? 0) >= 1,
+    independentReviewApproved:
+      Number.isInteger(input?.independentApprovals) && input.independentApprovals >= 1,
     tenantIsolationPassed: input?.tenantIsolation === "PASS",
     rbacPassed: input?.rbac === "PASS",
     backupRestorePassed: input?.backupRestore === "PASS",
     migrationsRollbackPassed: input?.migrationsRollback === "PASS",
     productionChangesPreserved: input?.productionChangesPreserved === "PASS",
-    knownP0IsZero: Number(input?.knownP0 ?? -1) === 0,
+    knownP0IsZero: Number.isInteger(input?.knownP0) && input.knownP0 === 0,
     noDeploymentInProgress: input?.deploymentInProgress === false,
     liveReady: input?.liveReady === true,
     liveMatchesCandidate: Boolean(candidateSha && liveSha && candidateSha === liveSha),
@@ -54,3 +55,4 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (!report.preDeployAllowed) process.exitCode = 1;
   }
 }
+

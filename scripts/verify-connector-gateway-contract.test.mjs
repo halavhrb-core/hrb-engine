@@ -17,7 +17,15 @@ test("tenant separation is server-context only", () => {
 
 test("endpoint policy requires public HTTPS and connect-time DNS recheck", () => {
   assert.match(source, /ENDPOINT_NOT_PUBLIC_HTTPS/);
+  assert.match(source, /ENDPOINT_QUERY_FRAGMENT_FORBIDDEN/);
+  assert.match(source, /url\.search\.length > 0 \|\| url\.hash\.length > 0/);
   assert.match(source, /RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME/);
+});
+
+test("runtime protocol discrimination fails closed", () => {
+  assert.match(source, /PROVIDER_PROTOCOL_UNSUPPORTED/);
+  assert.match(source, /CONNECTOR_PROTOCOLS as readonly string\[\]/);
+  assert.match(tests, /rejects an unsupported runtime protocol/);
 });
 
 test("permissions fail closed for wildcard, unapproved scope and writes", () => {
@@ -65,3 +73,4 @@ test("unit suite covers separation, signature, timeout, refresh and rate limits"
     "requires OAuth refresh",
   ]) assert.match(tests, new RegExp(marker));
 });
+

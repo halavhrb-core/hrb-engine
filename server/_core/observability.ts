@@ -178,6 +178,10 @@ export function resolveOtlpMetricsUrl(endpoint?: string): string | null {
   ) {
     throw new Error("OTLP_ENDPOINT_NOT_LOOPBACK");
   }
+  // Do not leave an accepted loopback name to mutable DNS or /etc/hosts
+  // resolution at connection time. Numeric loopback literals preserve the
+  // destination that this validator actually admitted.
+  if (host === "localhost") parsed.hostname = "127.0.0.1";
   const basePath = parsed.pathname.replace(/\/+$/, "");
   parsed.pathname = basePath.endsWith("/v1/metrics")
     ? basePath

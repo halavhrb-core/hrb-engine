@@ -1,13 +1,19 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T1858+03",
   "task_id": "HRB-24-TASK-20261024-T24-R4",
   "purpose": "Task 24 release decision integrity and fail-closed receipt evaluation",
   "expected_head": "78f00c61dcf2698fae6aff54cd016798a9d80973",
   "acquired_at": "2026-10-24T18:58:30+03:00",
-  "released_at": null,
+  "released_at": "2026-10-24T19:05:00+03:00",
   "expires_at": "2026-10-24T19:58:30+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_CANDIDATE_BOUND_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
+    "candidate": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
+    "evidence_commit": "de6a0359b90e4b31d059f5d598162a511693e561",
+    "state_commit": "0987bc484ba147fe77e613f385e9c2a037725863",
+    "next_task": 2
+  },
   "recovery": null
 }

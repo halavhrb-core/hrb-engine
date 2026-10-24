@@ -79,7 +79,7 @@ describe("HRB observability", () => {
       "http://127.0.0.1:4318/v1/metrics",
     );
     expect(resolveOtlpMetricsUrl("http://localhost:4318/v1/metrics")).toBe(
-      "http://localhost:4318/v1/metrics",
+      "http://127.0.0.1:4318/v1/metrics",
     );
     expect(resolveOtlpMetricsUrl("http://[::1]:4318")).toBe(
       "http://[::1]:4318/v1/metrics",
@@ -90,6 +90,18 @@ describe("HRB observability", () => {
     expect(() => resolveOtlpMetricsUrl("http://user:pass@127.0.0.1:4318")).toThrow(
       "OTLP_ENDPOINT_NOT_LOOPBACK",
     );
+  });
+
+  it("pins localhost to a numeric loopback address before transport", async () => {
+    const calls: string[] = [];
+    await exportOtlpMetricsOnce({
+      endpoint: "http://localhost:4318",
+      fetchImpl: async input => {
+        calls.push(input);
+        return { ok: true, status: 200 };
+      },
+    });
+    expect(calls).toEqual(["http://127.0.0.1:4318/v1/metrics"]);
   });
 
   it("builds aggregate OTLP JSON without routes or tenant data", () => {

@@ -1,0 +1,108 @@
+{
+  "schema": "hrb.task14.recording-delete-lease.v1",
+  "task_id": "HRB-24-TASK-20261024-T14-R4",
+  "round": 81,
+  "recorded_at": "2026-10-24T03:13:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "start_head": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
+  "code_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+  "canonical_head_observed": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "finding": {
+    "severity": "HIGH",
+    "before": "A worker set a recording to DELETING before object deletion. Process loss after that commit left the row permanently unclaimable because remove and purge only selected AVAILABLE or DELETE_FAILED.",
+    "after": "Deletion claims carry a database timestamp, active claims cannot be stolen, claims older than 15 minutes can be reclaimed, and completion/failure updates require the exact claim token."
+  },
+  "attempts": [
+    {
+      "layer": "direct lifecycle replay",
+      "hypothesis": "A row already in DELETING is outside both claim predicates and can remain stuck after worker loss.",
+      "action": "Inspected the mounted remove/purge SQL and evaluated the exact former status policy against an expired DELETING record.",
+      "result": "The former policy rejected the stale row; the focused repaired policy accepts only an expired claim and rejects an active claim."
+    },
+    {
+      "layer": "lease and migration repair",
+      "hypothesis": "A bounded timestamp lease plus exact-token completion permits idempotent S3/MinIO delete recovery without concurrent-worker state corruption.",
+      "action": "Added a 15-minute claim cutoff, delete_claimed_at lifecycle constraint and index, legacy grace-period backfill, exact claim-token guards, migration 0079, and guarded deploy/schema wiring through 0079.",
+      "result": "AVAILABLE/DELETE_FAILED remain immediately claimable; only expired DELETING rows recover; late workers cannot overwrite a reclaimed lease."
+    },
+    {
+      "layer": "focused and exact-branch gate",
+      "hypothesis": "The branch should preserve the mounted upload/archive contracts while adding the deletion lease to CI and deploy gates.",
+      "action": "Ran 21 focused tests, TypeScript/JavaScript/Bash/YAML checks, matched five local blobs and verified all seven GitHub blobs plus candidate Actions/status/reviews.",
+      "result": "21/21 tests and all syntax/config checks passed; 7/7 branch blobs verified; exact candidate has zero runs, statuses and reviews."
+    }
+  ],
+  "changes": [
+    {
+      "path": "server/siteRecordingDeletionLease.ts",
+      "blob": "446c2a34f1eb00747c6d145b53e4169dbdad5683"
+    },
+    {
+      "path": "server/routers/siteRecordingArchive.ts",
+      "blob": "08ddba3d83a07cb8b5722d190b55ed14a6949499"
+    },
+    {
+      "path": "drizzle/0079_site_recording_delete_lease.sql",
+      "blob": "f11018286e318a00611bc46fa9a59ac1afcd0486"
+    },
+    {
+      "path": "scripts/site-recording-deletion-lease.test.mjs",
+      "blob": "87b4177385aa9c907ed6d21f673eda12186c0bee"
+    },
+    {
+      "path": ".github/workflows/hrb-canonical-ci.yml",
+      "blob": "3f1afe6d345cf50ed1fd1041c7bb6b10423987ae"
+    },
+    {
+      "path": "scripts/deploy-canonical-safe.sh",
+      "blob": "c46d19ce513c1af5ba21d44dc060f5324aac4798"
+    },
+    {
+      "path": "scripts/assert-latest-canonical-schema.sh",
+      "blob": "f15190165ef267706f5c9cc918ba15cfbf1162b4"
+    }
+  ],
+  "tests": {
+    "focused_total": "21/21 PASS",
+    "deletion_lease": "4/4 PASS",
+    "mounted_archive_and_receipt": "14/14 PASS",
+    "archive_upload": "3/3 PASS",
+    "typescript_syntax": "2/2 PASS",
+    "javascript_syntax": "1/1 PASS",
+    "bash_syntax": "2/2 PASS",
+    "workflow_yaml": "PASS",
+    "migration_wiring": "PASS",
+    "exact_blobs": "7/7 VERIFIED",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "postgresql_minio": "NOT RUN: DATABASE_URL, psql, Docker, Podman and S3/MinIO environment are absent"
+  },
+  "production_observation": {
+    "observed_at": "2026-10-24T03:10:00+03:00",
+    "api_version_http": 200,
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ready_http": 503,
+    "ready": false,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback",
+    "deployed": false
+  },
+  "safety": {
+    "production_write": false,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "physical_device_contact": false,
+    "google_maps_touched": false
+  },
+  "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim receipt, scheduled purge execution, independent review, authorized physical recording acceptance, and task-24 controlled release.",
+  "next_action": "Proceed to task 15; return task 14 at the final acceptance position."
+}

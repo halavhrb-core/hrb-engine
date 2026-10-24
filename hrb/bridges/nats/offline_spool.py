@@ -194,14 +194,16 @@ class OfflineEventSpool:
         ]
 
     def mark_delivered(self, event_id: str, owner: str, *, now: datetime | None = None) -> bool:
+        timestamp = _epoch(now)
         result = self.db.execute(
             """
             UPDATE sensor_event_spool
             SET state = 'DELIVERED', delivered_at = ?, lease_owner = NULL,
                 lease_until = NULL, last_error_code = NULL
             WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?
+              AND lease_until > ?
             """,
-            (_epoch(now), event_id, owner),
+            (timestamp, event_id, owner, timestamp),
         )
         self._secure_files()
         return result.rowcount == 1
@@ -222,9 +224,14 @@ class OfflineEventSpool:
             raise ValueError("INVALID_RETRY_POLICY")
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            timestamp = _epoch(now)
             row = self.db.execute(
-                "SELECT attempts FROM sensor_event_spool WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?",
-                (event_id, owner),
+                """
+                SELECT attempts FROM sensor_event_spool
+                WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?
+                  AND lease_until > ?
+                """,
+                (event_id, owner, timestamp),
             ).fetchone()
             if row is None:
                 raise ValueError("LEASE_NOT_OWNED")
@@ -236,8 +243,9 @@ class OfflineEventSpool:
                 SET state = 'PENDING', available_at = ?, lease_owner = NULL,
                     lease_until = NULL, last_error_code = ?
                 WHERE event_id = ? AND state = 'IN_FLIGHT' AND lease_owner = ?
+                  AND lease_until > ?
                 """,
-                (_epoch(now) + delay, error_code, event_id, owner),
+                (timestamp + delay, error_code, event_id, owner, timestamp),
             )
             if result.rowcount != 1:
                 raise ValueError("LEASE_NOT_OWNED")
@@ -327,3 +335,4 @@ async def replay_once(
                 raise RuntimeError("DELIVERY_LEASE_LOST")
             receipt["delivered"] += 1
     return receipt
+

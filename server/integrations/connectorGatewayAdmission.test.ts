@@ -79,6 +79,26 @@ describe("connector gateway synthetic server admission", () => {
     expect(result.providerContacted).toBe(false);
   });
 
+  it.each([
+    "https://localhost./private",
+    "https://api.local./private",
+    "https://[::ffff:127.0.0.1]/private",
+  ])("keeps normalized non-public endpoint %s side-effect-free and blocked", baseUrl => {
+    const parsed = connectorGatewaySyntheticInputSchema.parse({
+      ...validInput(),
+      endpoint: { ...validInput().endpoint, baseUrl },
+    });
+    const result = evaluateSyntheticConnectorGateway(
+      parsed,
+      new Date("2026-10-20T08:00:00.000Z"),
+    );
+
+    expect(result.evaluation.state).toBe("BLOCKED");
+    expect(result.evaluation.blockers).toContain("ENDPOINT_NOT_PUBLIC_HTTPS");
+    expect(result.providerContacted).toBe(false);
+    expect(result.persisted).toBe(false);
+  });
+
   it("rejects query and fragment material at the mounted input boundary", () => {
     const result = connectorGatewaySyntheticInputSchema.safeParse({
       ...validInput(),

@@ -10,7 +10,13 @@ import { validateServerAssetReceipt } from "./verify-server-asset-receipt.mjs";
 const NOW = Date.parse("2026-10-17T20:10:00.000Z");
 const SHA = "a".repeat(40);
 const HOST_ID = "c".repeat(64);
-const OPTIONS = { nowMs: NOW, expectedCandidateSha: SHA, expectedHostIdSha256: HOST_ID };
+const LOCK_ID = "b".repeat(64);
+const OPTIONS = {
+  nowMs: NOW,
+  expectedCandidateSha: SHA,
+  expectedHostIdSha256: HOST_ID,
+  expectedLockfileSha256: LOCK_ID,
+};
 
 function fixture() {
   const inventory = {
@@ -83,6 +89,7 @@ test("accepts a fresh exact-commit expected-host full runtime receipt", () => {
     candidateSha: SHA,
     observedAt: "2026-10-17T20:09:00.000Z",
     hostIdSha256: HOST_ID,
+    lockfileSha256: LOCK_ID,
     logicalCpu: 8,
     memoryBytes: 16_000,
     diskCount: 1,
@@ -105,18 +112,21 @@ test("CLI fails closed unless both independent bindings match", () => {
   writeFileSync(inventoryPath, JSON.stringify(inventory));
   writeFileSync(sbomPath, JSON.stringify(sbom));
   const script = fileURLToPath(new URL("./verify-server-asset-receipt.mjs", import.meta.url));
-  const run = (candidate, host) => {
+  const run = (candidate, host, lock) => {
     const env = { ...process.env };
     delete env.EXPECTED_CANDIDATE_SHA;
     delete env.EXPECTED_HOST_ID_SHA256;
+    delete env.EXPECTED_LOCKFILE_SHA256;
     if (candidate !== undefined) env.EXPECTED_CANDIDATE_SHA = candidate;
     if (host !== undefined) env.EXPECTED_HOST_ID_SHA256 = host;
+    if (lock !== undefined) env.EXPECTED_LOCKFILE_SHA256 = lock;
     return spawnSync(process.execPath, [script, inventoryPath, sbomPath], { encoding: "utf8", env });
   };
-  assert.equal(run(undefined, undefined).status, 1);
-  assert.equal(run("d".repeat(40), HOST_ID).status, 1);
-  assert.equal(run(SHA, "e".repeat(64)).status, 1);
-  assert.equal(run(SHA, HOST_ID).status, 0);
+  assert.equal(run(undefined, undefined, undefined).status, 1);
+  assert.equal(run("d".repeat(40), HOST_ID, LOCK_ID).status, 1);
+  assert.equal(run(SHA, "e".repeat(64), LOCK_ID).status, 1);
+  assert.equal(run(SHA, HOST_ID, "f".repeat(64)).status, 1);
+  assert.equal(run(SHA, HOST_ID, LOCK_ID).status, 0);
 });
 
 test("rejects a missing independent candidate binding", () => {
@@ -137,6 +147,30 @@ test("rejects a missing independent host binding", () => {
 test("rejects a receipt from a different host", () => {
   const { inventory, sbom } = fixture();
   assert.throws(() => validateServerAssetReceipt(inventory, sbom, { ...OPTIONS, expectedHostIdSha256: "e".repeat(64) }), /HOST_ID_MISMATCH/);
+});
+
+test("rejects a missing independent lockfile binding", () => {
+  const { inventory, sbom } = fixture();
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, {
+    ...OPTIONS,
+    expectedLockfileSha256: undefined,
+  }), /EXPECTED_LOCKFILE_SHA256_INVALID/);
+});
+
+test("rejects a receipt with a different canonical lock digest", () => {
+  const { inventory, sbom } = fixture();
+  inventory.repository.lockfiles[0].sha256 = "f".repeat(64);
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /CANONICAL_LOCK_DIGEST_MISMATCH/);
+});
+
+test("rejects multiple active canonical lock identities", () => {
+  const { inventory, sbom } = fixture();
+  inventory.repository.lockfiles.push({
+    path: "pnpm-lock.yaml",
+    scope: "ACTIVE",
+    sha256: LOCK_ID,
+  });
+  assert.throws(() => validateServerAssetReceipt(inventory, sbom, OPTIONS), /CANONICAL_LOCK_COUNT_INVALID/);
 });
 
 test("rejects repository-only or manually reported server numbers", () => {

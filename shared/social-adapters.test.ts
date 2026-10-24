@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   SOCIAL_ADAPTER_IDS,
   SOCIAL_ADAPTERS,
+  canCommitSocialCredential,
   decideSocialConnectionStart,
+  finalizeCredentialVerification,
   projectSocialAdapterState,
 } from "./social-adapters";
 
@@ -91,6 +93,26 @@ describe("independent social adapter truth contract", () => {
         state: "AWAITING_AUTHORIZATION",
       });
     }
+  });
+
+  it("commits a social credential only for the currently armed handoff", () => {
+    expect(canCommitSocialCredential("AWAITING_AUTHORIZATION")).toBe(true);
+    expect(canCommitSocialCredential(" awaiting_authorization ")).toBe(true);
+    for (const status of [undefined, "DISABLED", "AUTH_VERIFIED", "ACTIVE", "DEGRADED"])
+      expect(canCommitSocialCredential(status)).toBe(false);
+  });
+
+  it("does not report provider success after the credential changed", () => {
+    const proof = { verified: true, code: "AUTH_VERIFIED_SYNC_UNTESTED" };
+    expect(finalizeCredentialVerification(proof, true)).toEqual({
+      ...proof,
+      syncVerified: false,
+    });
+    expect(finalizeCredentialVerification(proof, false)).toEqual({
+      verified: false,
+      code: "STALE_AUTHORIZATION",
+      syncVerified: false,
+    });
   });
 });
 

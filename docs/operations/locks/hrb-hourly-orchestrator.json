@@ -1,13 +1,16 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
   "status": "ACTIVE",
-  "owner": "codex-hourly-orchestrator-20261024T0957+03",
+  "owner": "codex-hourly-orchestrator-20261024T1204+03",
   "task_id": "HRB-24-TASK-20261024-T19-R4",
   "purpose": "Task 19 commerce inbox replay and downstream accounting safety",
-  "expected_head": "38cbbce124461c323886225540b6d93b7713d878",
-  "acquired_at": "2026-10-24T09:57:40+03:00",
+  "expected_head": "6e2315c55b97b9c94a7d07130e5b56003daed77d",
+  "acquired_at": "2026-10-24T12:05:20+03:00",
   "released_at": null,
-  "expires_at": "2026-10-24T10:57:40+03:00",
+  "expires_at": "2026-10-24T13:05:20+03:00",
   "result": null,
-  "recovery": null
+  "recovery": {
+    "from_owner": "codex-hourly-orchestrator-20261024T0957+03",
+    "reason": "same task lock expired without branch movement; resumed after exact-head verification"
+  }
 }

@@ -1,18 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261024T0855+03",
-  "task_id": "HRB-24-TASK-20261024-T18-R4",
-  "purpose": "Task 18 social adapters callback/replay and lifecycle hardening",
-  "expected_head": "d880f6b81ab6b828168142ffd853242b02925f43",
-  "acquired_at": "2026-10-24T08:56:20+03:00",
-  "released_at": "2026-10-24T09:04:30+03:00",
-  "expires_at": "2026-10-24T09:56:20+03:00",
-  "result": {
-    "status": "PASS_CODE_SOCIAL_CREDENTIAL_DISCONNECT_RACE_FAIL_CLOSED_POSTGRESQL_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
-    "code_candidate": "8606b72d5f7479adc3342689298972624a3ca865",
-    "evidence_commit": "a71173a30c93b6bd72bae20713f7e1c68a5c5f35",
-    "state_commit": "d880f6b81ab6b828168142ffd853242b02925f43"
-  },
+  "status": "ACTIVE",
+  "owner": "codex-hourly-orchestrator-20261024T0957+03",
+  "task_id": "HRB-24-TASK-20261024-T19-R4",
+  "purpose": "Task 19 commerce inbox replay and downstream accounting safety",
+  "expected_head": "38cbbce124461c323886225540b6d93b7713d878",
+  "acquired_at": "2026-10-24T09:57:40+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-24T10:57:40+03:00",
+  "result": null,
   "recovery": null
 }

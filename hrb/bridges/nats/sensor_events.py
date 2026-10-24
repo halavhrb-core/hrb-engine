@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 from datetime import datetime, timezone
 from typing import Any
 from uuid import UUID
@@ -13,6 +14,7 @@ INGRESS_SUBJECT = "hrb_ingress.sensor.v1.*.*"
 OUTPUT_SUBJECT = "hrb_events.sensor.v1"
 DLQ_SUBJECT = "hrb_dlq.sensor.validation"
 MAX_FUTURE_SKEW_SECONDS = 300
+MAX_ABS_SENSOR_VALUE = 10**15
 
 EVENT_RULES: dict[str, tuple[type, frozenset[str]]] = {
     "TEMPERATURE": ((int, float), frozenset({"CELSIUS", "FAHRENHEIT"})),
@@ -49,6 +51,10 @@ class SensorEventError(ValueError):
     def __init__(self, code: str):
         super().__init__(code)
         self.code = code
+
+
+def _reject_nonfinite_json_number(_value: str) -> None:
+    raise SensorEventError("NON_FINITE_VALUE")
 
 
 def _uuid(value: Any, field: str) -> str:
@@ -104,7 +110,7 @@ def normalize_sensor_event(
     expected_device_id: str | None = None,
 ) -> dict[str, Any]:
     try:
-        event = json.loads(payload)
+        event = json.loads(payload, parse_constant=_reject_nonfinite_json_number)
     except (UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise SensorEventError("INVALID_JSON") from exc
     if not isinstance(event, dict):
@@ -138,6 +144,10 @@ def normalize_sensor_event(
     if expected_type == (int, float):
         if isinstance(value, bool) or not isinstance(value, expected_type):
             raise SensorEventError("INVALID_VALUE_TYPE")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise SensorEventError("NON_FINITE_VALUE")
+        if abs(value) > MAX_ABS_SENSOR_VALUE:
+            raise SensorEventError("VALUE_OUT_OF_RANGE")
     elif not isinstance(value, expected_type):
         raise SensorEventError("INVALID_VALUE_TYPE")
     unit = str(event["unit"]).upper()
@@ -192,4 +202,5 @@ def validation_receipt(payload: bytes, error: SensorEventError) -> dict[str, str
         "raw_sha256": raw_payload_digest(payload),
         "schema_version": SCHEMA_VERSION,
     }
+
 

@@ -77,7 +77,8 @@ export async function persistWhatsAppWebhookEvents(
       const existing = await tx.execute(sql`
         SELECT phone_number_id, waba_id, event_kind, message_id,
                conversation_id, sender_wa_id, recipient_wa_id,
-               message_type, delivery_status, occurred_at, content_encrypted
+               message_type, delivery_status, occurred_at, content_encrypted,
+               payload_sha256
         FROM whatsapp_webhook_events
         WHERE tenant_id = ${tenantId}
           AND event_id = ${event.eventId}
@@ -101,7 +102,8 @@ export async function persistWhatsAppWebhookEvents(
         text(row.message_type) === event.messageType &&
         text(row.delivery_status) === event.deliveryStatus &&
         new Date(String(row.occurred_at)).getTime() === event.occurredAt.getTime() &&
-        storedContent === event.content;
+        storedContent === event.content &&
+        String(row.payload_sha256) === event.payloadSha256;
       if (!sameEvent) throw new Error("WHATSAPP_EVENT_CONFLICT");
       deduplicated++;
     }
@@ -161,3 +163,4 @@ export async function listWhatsAppInbox(
     };
   });
 }
+

@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261024-T02-R4",
+  "outcome_gate": 2,
+  "title": "Expected source database identity binding",
+  "recorded_at": "2026-10-24T20:00:24+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "acquired_lock_commit": "048c4cecb2fdb3cb6fec9203e6c60a8c885beb50",
+  "acquired_expected_head": "063ca1074ab17f8a43a2092fdae9a799d270cff9",
+  "code_candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+  "issue": "The workflow wrote sourceDatabase=hrb_test as a constant and the verifier had no independently expected source identity, so a receipt could pass while claiming a source database different from the expected connection target.",
+  "attempts": [
+    {
+      "layer": "direct expected-source mismatch exploit",
+      "hypothesis": "An ignored expectedSourceDatabase option allows a claimed hrb_test source to pass when the independently expected source is hrb_production.",
+      "result": "CONFIRMED_BEFORE_FIX: pass=true with no failures."
+    },
+    {
+      "layer": "verifier and workflow identity repair",
+      "action": "Require expectedSourceDatabase, compare it case-insensitively to the receipt, query SELECT current_database() before pg_dump, assert hrb_test, and write the observed name into the receipt.",
+      "result": "PASS: mismatched source now fails exactSourceDatabase; missing expected identity fails closed."
+    },
+    {
+      "layer": "exact GitHub content verification",
+      "action": "Matched all three GitHub blobs, reran 17 Node tests, two JavaScript syntax checks and YAML parsing, then inspected exact-candidate CI/status/reviews.",
+      "result": "17/17 tests, 2/2 syntax and workflow YAML pass; exact candidate has zero runs/statuses/reviews. Node YAML package was unavailable, so PyYAML provided the successful independent parser."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-backup-restore-receipt.mjs",
+      "scripts/verify-backup-restore-receipt.test.mjs",
+      ".github/workflows/hrb-canonical-ci.yml"
+    ],
+    "summary": "Bind backup/restore acceptance to an independently expected and database-observed source identity.",
+    "source_blob": "db9cfb11a0e7d1777dfaa67a8b90e198e8b42c97",
+    "test_blob": "2b53b6370ea2161f142ae387179b1b3bbf613446",
+    "workflow_blob": "82b300c517a9b9679c1375893b4425cc87db41b2"
+  },
+  "verification": {
+    "compare_from_lock": {
+      "ahead_by": 3,
+      "behind_by": 0,
+      "changed_files": 3
+    },
+    "behavioral_tests": {
+      "passed": 17,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "workflow_yaml": "PASS",
+    "exact_blob_match": true,
+    "exact_candidate_gates": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "actual_postgresql_run": "NOT_RUN_NO_DATABASE_URL_OR_DISPOSABLE_DATABASE",
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production": {
+      "checked_at": "2026-10-24T20:00:24+03:00",
+      "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "endpoints": {
+        "/ready": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/api/health/version": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/robots.txt": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/sitemap.xml": {
+          "status": 503,
+          "content_type": "text/plain"
+        }
+      },
+      "conclusion": "Branch-only change; no backup or restore was run against HRB705 or production."
+    }
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "production_backup_restore": false
+  },
+  "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Move task 2 to the final acceptance tail and resume task 3; require an exact-head disposable PostgreSQL backup/restore artifact and independent review before release."
+}

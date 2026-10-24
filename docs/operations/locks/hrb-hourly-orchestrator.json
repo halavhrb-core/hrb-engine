@@ -1,13 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T1504+03",
   "task_id": "HRB-24-TASK-20261024-T22-R4",
   "purpose": "Task 22 loopback observability transport and privacy integrity",
   "expected_head": "9f359ba4b1544d91b0b51cac6e3fc7405f0370a7",
   "acquired_at": "2026-10-24T15:04:30+03:00",
-  "released_at": null,
+  "released_at": "2026-10-24T15:10:00+03:00",
   "expires_at": "2026-10-24T16:04:30+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+    "code_candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
+    "evidence_commit": "231cc264498bafaba623362aab66f4574bf25280",
+    "state_commit": "9d94eeca02049624cc4e525196084874c7f12644"
+  },
   "recovery": null
 }

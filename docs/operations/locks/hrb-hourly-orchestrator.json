@@ -1,19 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261024T1957+03",
-  "task_id": "HRB-24-TASK-20261024-T02-R4",
-  "purpose": "Task 2 backup restore receipt integrity and isolated recovery proof",
-  "expected_head": "063ca1074ab17f8a43a2092fdae9a799d270cff9",
-  "acquired_at": "2026-10-24T19:57:30+03:00",
-  "released_at": "2026-10-24T20:04:00+03:00",
-  "expires_at": "2026-10-24T20:57:30+03:00",
-  "result": {
-    "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-    "candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
-    "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
-    "state_commit": "3c738f3419060c4fc1d523e4455162207a344fbf",
-    "next_task": 3
-  },
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261024T2057+03",
+  "task_id": "HRB-24-TASK-20261024-T03-R4",
+  "purpose": "Task 3 SBOM and image supply-chain receipt integrity",
+  "expected_head": "1b06a4417821a495124a435544fb160bb5f76935",
+  "acquired_at": "2026-10-24T20:57:50+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-24T21:57:50+03:00",
+  "result": null,
   "recovery": null
 }

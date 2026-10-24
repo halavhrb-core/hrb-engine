@@ -1,15 +1,11 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261024T0300+03",
-  "task_id": "HRB-24-TASK-20261024-T14-R4",
-  "purpose": "Task 14 recording archive crash-recovery and lifecycle hardening",
-  "expected_head": "602729ecf2492205afe6e27dfc58f730329510ad",
-  "acquired_at": "2026-10-24T03:00:50+03:00",
-  "expires_at": "2026-10-24T04:00:50+03:00",
-  "released_at": "2026-10-24T03:17:00+03:00",
-  "result": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "code_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
-  "evidence_commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
-  "state_commit": "602729ecf2492205afe6e27dfc58f730329510ad"
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261024T0402+03",
+  "task_id": "HRB-24-TASK-20261024-T15-R4",
+  "purpose": "Task 15 sensor-event inbox admission and retry hardening",
+  "expected_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+  "acquired_at": "2026-10-24T04:02:55+03:00",
+  "expires_at": "2026-10-24T05:02:55+03:00",
+  "recovery": null
 }

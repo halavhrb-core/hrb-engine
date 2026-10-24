@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T13-R4",
-  "idempotency_key": "hrb-24-task-20261024-t13-r4-tenant-admin-authority",
-  "generated_at": "2026-10-24T02:03:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T14-R4",
+  "idempotency_key": "hrb-24-task-20261024-t14-r4-expired-delete-lease-recovery",
+  "generated_at": "2026-10-24T03:13:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 80,
-  "selected_task": 13,
-  "selected_local_hour": 1,
-  "objective": "Prevent global-admin ordinary members and stale downgraded memberships from mutating site or device inventory.",
-  "start_head": "47856a7de90ee709b50e0821be2bb8d77139ec92",
+  "round": 81,
+  "selected_task": 14,
+  "selected_local_hour": 3,
+  "objective": "Recover recording archive deletions after worker loss without stealing active claims or accepting stale worker completion.",
+  "start_head": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
   "live_observation": {
-    "observed_at": "2026-10-24T01:59:17+03:00",
+    "observed_at": "2026-10-24T03:10:00+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -119,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
+    "pr_76_head_at_gate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -332,18 +332,24 @@
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
-    "independent_reviews": 0
+    "independent_reviews": 0,
+    "task_14_delete_lease_exact_head_ci": {
+      "head": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261023T2303+03",
-    "acquired_commit": "fd9fb666b75207112e336332a03be0192420a55b",
-    "expected_head": "6e1cb1b18ab18dd0b20195b3bea1396f1c3a6a04",
+    "owner": "codex-hourly-orchestrator-20261024T0300+03",
+    "acquired_commit": "dad43b06f8a68e26b37514bf7a2d56b70dd3e2bb",
+    "expected_head": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
-    "outbound_messages": 0,
-    "lock_owner": "codex-hourly-orchestrator-20261023T2303+03"
+    "outbound_messages": 0
   },
   "connector_state": {
     "contract": "hrb.sector-value-proof.v1",
@@ -388,12 +394,11 @@
       23,
       24
     ],
-    "next_task": 14,
-    "next_task_title": "البث والتسجيل",
-    "next_expected_local_hour": 2,
-    "oldest_pending_task": 14,
+    "next_task": 15,
+    "next_task_title": "نسيج أحداث المستشعرات",
+    "next_expected_local_hour": 4,
+    "oldest_pending_task": 15,
     "pending_tasks": [
-      14,
       15,
       16,
       17,
@@ -413,10 +418,11 @@
       10,
       11,
       12,
-      13
+      13,
+      14
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 13 moved to the tail after three distinct investigation/repair paths.",
-    "current_candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 14 moved to the tail after three distinct lifecycle/repair/verification paths.",
+    "current_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
     "displaced_rounds": [
       {
         "round": 4,
@@ -616,12 +622,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 14,
-        "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Four distinct paths completed: mounted route inspection, bounded opt-in client repair, 22-test/syntax/exact-blob verification, and evidence publication recovery. No local PostgreSQL/MinIO runtime, scheduled purge recovery receipt, physical device, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head PostgreSQL/MinIO upload/playback/delete receipt, scheduled purge recovery proof, independent PR review, one authorized physical browser/device recording, and task-24 controlled release gates."
-      },
-      {
         "task": 15,
         "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: shared observer inspection, digest-only retry repair, and 24-test/compile/exact-blob verification. No PostgreSQL/NATS/container runtime, approved retention, physical event, exact-head Actions/status or independent review is available.",
@@ -740,6 +740,12 @@
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct ordinary-member escalation replay, dual front/transactional current-authority repair, and focused/YAML/exact-blob verification. PostgreSQL concurrency, physical device, exact-head CI/status and independent review are absent.",
         "resume_condition": "Run the exact candidate PostgreSQL authority-downgrade concurrency case, capture one authorized physical device acceptance, obtain green exact-head CI and independent review, then pass task-24 controlled release gates."
+      },
+      {
+        "task": 14,
+        "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Stale DELETING recovery and exact-token ownership pass 21 focused tests and seven exact-blob checks, but no PostgreSQL/MinIO crash receipt, scheduled purge execution, physical device, exact-head CI/status or independent review exists.",
+        "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -979,55 +985,30 @@
     }
   ],
   "test_results": {
-    "pre_fix_projection_snapshot": {
+    "pre_fix_stale_deleting": {
       "result": "REPRODUCED",
-      "transaction": false,
-      "independent_reads": 6,
-      "repeated_latest_ctes": 3
+      "claimable": false
     },
-    "post_fix_projection_snapshot": {
+    "post_fix_delete_lease": {
       "result": "PASS",
-      "isolation": "REPEATABLE READ",
-      "access_mode": "READ ONLY",
-      "transaction_reads": 6
+      "lease_minutes": 15,
+      "active_claim_steal": false,
+      "expired_claim_recovery": true,
+      "exact_claim_token": true
     },
-    "focused_node": {
-      "result": "PASS",
-      "count": "13/13"
-    },
-    "typescript_and_javascript_syntax": {
-      "result": "PASS",
-      "count": "2/2"
-    },
-    "postgresql_vitest": {
-      "result": "SKIPPED_NO_DATABASE_URL",
-      "count": "1/1 skipped"
-    },
-    "exact_changed_blobs": {
-      "result": "PASS",
-      "count": "2/2"
-    },
-    "candidate_diff": {
-      "result": "PASS",
-      "files": 2,
-      "ahead_by": 2,
-      "behind_by": 0
-    },
-    "exact_head_ci_runs": 0,
-    "exact_head_statuses": 0,
-    "independent_reviews": 0,
-    "risk_recommendation": "hold_for_evidence",
-    "task13_tenant_admin_authority": {
-      "node": "16/16 PASS",
-      "typescript_syntax": "2/2 PASS",
-      "workflow_yaml": "PASS",
-      "postgresql": "5/5 SKIPPED_DATABASE_URL_ABSENT",
-      "exact_blobs": "4/4 MATCH"
+    "focused_tests": "21/21 PASS",
+    "syntax_config": "2 TypeScript + 1 JavaScript + 2 Bash + YAML + migration wiring PASS",
+    "exact_blobs": "7/7 VERIFIED",
+    "postgresql_minio": "NOT RUN: runtime and credentials absent",
+    "exact_candidate": {
+      "runs": 0,
+      "statuses": 0,
+      "reviews": 0
     }
   },
-  "status": "PASS_CODE_SITE_DEVICE_TENANT_ADMIN_CURRENT_AUTHORITY_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 14; return task 13 at the final acceptance position.",
-  "current_head": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
+  "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 15; return task 14 at the final acceptance position.",
+  "current_head": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
   "round_history": [
     {
       "round": 2,
@@ -2147,6 +2128,23 @@
       ],
       "dependency": "Exact-head PostgreSQL authority-downgrade concurrency receipt, independent PR review, authorized physical device acceptance, and task-24 controlled release gates.",
       "next_action": "Proceed to task 14; return task 13 at the final acceptance position."
+    },
+    {
+      "round": 81,
+      "task": 14,
+      "scheduled_task": 14,
+      "started_from": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
+      "code_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+      "evidence_commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
+      "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK14_EXPIRED_DELETE_LEASE_RECOVERY_20261024.json",
+      "attempts": [
+        "Inspected the mounted remove/purge SQL and evaluated the former status policy: a stale DELETING row was unclaimable.",
+        "Added a 15-minute database deletion lease, legacy grace backfill and exact claim-token completion/failure guards; active claims cannot be stolen.",
+        "Ran 21/21 focused tests plus TypeScript/JavaScript/Bash/YAML and migration checks; verified 7/7 GitHub blobs and zero exact-candidate runs/statuses/reviews."
+      ],
+      "dependency": "Exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim receipt, scheduled purge execution, independent review, authorized physical recording acceptance, and task-24 controlled release.",
+      "next_action": "Proceed to task 15; return task 14 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2486,6 +2484,11 @@
       "file": "docs/operations/evidence/HRB_TASK13_TENANT_ADMIN_AUTHORITY_20261024.json",
       "commit": "7d4c1b7805a5599516361eb2303a2f89edb7d27c",
       "candidate": "38b88b3fff685535cde37545d4ae534dc0f72f4c"
+    },
+    "task_14_expired_delete_lease_recovery": {
+      "file": "docs/operations/evidence/HRB_TASK14_EXPIRED_DELETE_LEASE_RECOVERY_20261024.json",
+      "commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
+      "candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c"
     }
   },
   "executionRounds": [
@@ -4380,6 +4383,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T02:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T14-R4",
+      "round": 81,
+      "scheduled_task": 14,
+      "reason": "A committed DELETING row became permanently unclaimable after worker loss, so an archive object or tombstone could remain stranded forever.",
+      "hypothesis": "A bounded database deletion lease with exact-token completion safely recovers stale claims while preventing active-claim theft and late-worker state corruption.",
+      "attempts": [
+        {
+          "layer": "direct lifecycle replay",
+          "action": "Inspect remove/purge SQL and evaluate the former status predicate against an expired DELETING row.",
+          "result": "The old policy rejects the stale row; the repaired policy accepts only expired claims."
+        },
+        {
+          "layer": "lease and migration repair",
+          "action": "Add a 15-minute claim timestamp, exact claim-token guards, lifecycle constraint/index, legacy grace backfill and migration/deploy wiring through 0079.",
+          "result": "Active claims remain protected; expired claims recover; late workers cannot overwrite a new claimant."
+        },
+        {
+          "layer": "focused and exact-branch gate",
+          "action": "Run focused contracts and syntax/config gates; fetch all changed branch blobs and inspect exact-candidate CI/status/reviews.",
+          "result": "21/21 tests and all checks pass; 7/7 blobs verified; exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/siteRecordingDeletionLease.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "drizzle/0079_site_recording_delete_lease.sql",
+          "scripts/site-recording-deletion-lease.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/assert-latest-canonical-schema.sh"
+        ],
+        "summary": "Make recording deletion crash-recoverable with a bounded timestamp lease and exact claim ownership."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+        "focused_tests": "21/21 Node + 2/2 TypeScript + 1/1 JavaScript + 2/2 Bash + YAML + migration wiring + 7 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_EXPIRED_DELETE_LEASE_RECOVERY_20261024.json",
+        "evidence_commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql_minio": "Not executed: DATABASE_URL, psql, Docker, Podman and S3/MinIO environment are absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim receipt, scheduled purge execution, independent review, authorized physical recording acceptance, and task-24 controlled release.",
+      "next_action": "Proceed to task 15; return task 14 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T03:13:00+03:00"
     }
   ],
   "task_runs": [
@@ -7208,6 +7269,64 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T02:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T14-R4",
+      "round": 81,
+      "scheduled_task": 14,
+      "reason": "A committed DELETING row became permanently unclaimable after worker loss, so an archive object or tombstone could remain stranded forever.",
+      "hypothesis": "A bounded database deletion lease with exact-token completion safely recovers stale claims while preventing active-claim theft and late-worker state corruption.",
+      "attempts": [
+        {
+          "layer": "direct lifecycle replay",
+          "action": "Inspect remove/purge SQL and evaluate the former status predicate against an expired DELETING row.",
+          "result": "The old policy rejects the stale row; the repaired policy accepts only expired claims."
+        },
+        {
+          "layer": "lease and migration repair",
+          "action": "Add a 15-minute claim timestamp, exact claim-token guards, lifecycle constraint/index, legacy grace backfill and migration/deploy wiring through 0079.",
+          "result": "Active claims remain protected; expired claims recover; late workers cannot overwrite a new claimant."
+        },
+        {
+          "layer": "focused and exact-branch gate",
+          "action": "Run focused contracts and syntax/config gates; fetch all changed branch blobs and inspect exact-candidate CI/status/reviews.",
+          "result": "21/21 tests and all checks pass; 7/7 blobs verified; exact candidate has zero runs, statuses and reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/siteRecordingDeletionLease.ts",
+          "server/routers/siteRecordingArchive.ts",
+          "drizzle/0079_site_recording_delete_lease.sql",
+          "scripts/site-recording-deletion-lease.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml",
+          "scripts/deploy-canonical-safe.sh",
+          "scripts/assert-latest-canonical-schema.sh"
+        ],
+        "summary": "Make recording deletion crash-recoverable with a bounded timestamp lease and exact claim ownership."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+        "focused_tests": "21/21 Node + 2/2 TypeScript + 1/1 JavaScript + 2/2 Bash + YAML + migration wiring + 7 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_EXPIRED_DELETE_LEASE_RECOVERY_20261024.json",
+        "evidence_commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql_minio": "Not executed: DATABASE_URL, psql, Docker, Podman and S3/MinIO environment are absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim receipt, scheduled purge execution, independent review, authorized physical recording acceptance, and task-24 controlled release.",
+      "next_action": "Proceed to task 15; return task 14 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T03:13:00+03:00"
     }
   ],
   "workspace_lease_state": {

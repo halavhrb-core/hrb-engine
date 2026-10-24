@@ -104,7 +104,7 @@ function hasForbiddenKey(value: unknown, forbidden: ReadonlySet<string>): boolea
 
 function ipv4Octets(host: string): readonly number[] | null {
   const parts = host.split(".");
-  if (parts.length !== 4 || parts.some(part => !/^\\d{1,3}$/.test(part))) return null;
+  if (parts.length !== 4 || parts.some(part => !/^\d{1,3}$/.test(part))) return null;
   const octets = parts.map(Number);
   return octets.every(octet => octet >= 0 && octet <= 255) ? octets : null;
 }
@@ -157,8 +157,8 @@ function isPublicHttpsEndpoint(value: string): boolean {
     if (url.protocol !== "https:" || url.username || url.password) return false;
     const host = url.hostname
       .toLowerCase()
-      .replace(/^\\[|\\]$/g, "")
-      .replace(/\\.+$/, "");
+      .replace(/^\[|\]$/g, "")
+      .replace(/\.+$/, "");
     if (
       !host ||
       host === "localhost" ||

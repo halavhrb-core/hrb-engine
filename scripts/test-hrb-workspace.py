@@ -82,6 +82,30 @@ class WorkspaceTests(unittest.TestCase):
         self.assertFalse(routed["business_execution"])
         self.assertFalse(routed["permission_expansion"])
 
+    def test_ai_denied_actions_are_canonicalized_before_policy_check(self):
+        variants = [
+            "deploy",
+            " DEPLOY ",
+            "send-message",
+            "Send Message",
+            "publish-content",
+            "ＣＵＳＴＯＭＥＲ＿ＷＲＩＴＥ",
+        ]
+        for action in variants:
+            with self.subTest(action=action), self.assertRaisesRegex(ValueError, "AI_ACTION_DENIED"):
+                m.route_work({
+                    "mode": "AI_ASSISTED",
+                    "action": action,
+                    "external_processing_approved": True,
+                })
+
+        routed = m.route_work({
+            "mode": "AI_ASSISTED",
+            "action": " analyze-source ",
+            "external_processing_approved": True,
+        })
+        self.assertEqual(routed["action"], "ANALYZE_SOURCE")
+
     def test_ai_requires_explicit_external_processing_approval(self):
         with self.assertRaisesRegex(ValueError, "AI_APPROVAL_REQUIRED"):
             m.route_work({"mode": "AI_ASSISTED", "action": "ANALYZE"})

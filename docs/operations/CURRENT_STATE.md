@@ -1239,3 +1239,13 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Exact code-head Actions run `40110014648` ended `startup_failure` before job creation with 0 jobs and 0 check-runs; it executed none of the tests above and does not change their local-only scope.
 - Next: run `pnpm test:asset-inventory` and `pnpm asset:inventory` on an authorized exact-head isolated checkout, then review all 238 exceptions before adoption/removal decisions.
 - No deployment, merge, production/customer-data write, dependency change or external send occurred.
+
+## W05 CP-03 durable content jobs — 2026-10-24
+
+- Code head `b49d916b022bf18d142dc84c47e1465385afaf4f` adds the CP-03 persistence foundation to the existing nine-stage content pipeline: tenant-scoped jobs, stage attempts, bounded leases/heartbeats, expired-lease recovery, append-only events, costs/results and a durable owner-approval receipt before `PUBLISH_DRAFT`.
+- The additive PostgreSQL migration creates `content_jobs`, `content_stage_runs` and `content_job_events`; Drizzle generation includes the new schema. No provider call, publication endpoint, dependency, second engine or production data path was added.
+- Local isolated Node contracts: **38/38 PASS** on Node v24.22.1. Exact GitHub source readback: **7/7 PASS**.
+- Evidence: `docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json` (blob `43049d1eb98b15206fc76bceb34f38f4b1881d3a`).
+- Limit: disposable PostgreSQL, frozen install, TypeScript, build, runtime/restart and actual video rendering were not executed. No video file, publish event or deployment exists.
+- n8n recording was not attempted because project preference read still fails with transient MCP `-32603`; duplicate status is therefore unknown.
+- Next: run exact-SHA isolated PostgreSQL acceptance for replay/conflict, lease expiry/reclaim, two-tenant isolation and durable approval readback, then connect the already-defined render stages.

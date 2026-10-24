@@ -248,3 +248,17 @@ pnpm asset:inventory
 - [جيديا: حلول نقاط البيع](https://www.geidea.net/ksa/ar/solutions/customer/point-of-sale).
 
 لا يوجد في هذه الدورة تشغيل تطبيق جديد أو فيديو مولد أو جهاز موصول أو نشر إنتاج. تسجل الأدلة التشغيلية الجديدة في docs/operations/evidence/HRB_HOURLY_WORKORDERS_20261021.json.
+
+## W05 attempt — CP-03 durable content jobs (2026-10-24)
+
+**Command:** implement the existing CP-03 persistence requirement without creating a second content engine.
+
+**Inputs:** the existing nine-stage `FAST_CONTENT_PIPELINE`, the 2026-10-13 content-pipeline checkpoint/evidence, PR79 head `acd8274e...`, migration conventions through 0071, and PostgreSQL-only tenant boundaries.
+
+**Acceptance for this attempt:** additive durable job/stage/event schema; tenant-scoped replay/conflict; bounded lease/heartbeat and expired-worker recovery; dependency-safe stage starts; durable owner approval before publish draft; immutable evidence; no provider/publish/customer side effect.
+
+**Result:** code head `b49d916b022bf18d142dc84c47e1465385afaf4f`. Local Node contracts **38/38 PASS**; exact GitHub file readback **7/7 PASS**. The change adds three tables and a database store over the existing pipeline. It does not create or publish a video.
+
+**Boundary:** PostgreSQL migration/store behavior, restart recovery, frozen install, TypeScript, build and runtime remain unexecuted. GitHub Actions had produced no exact-head run at the recorded check. n8n preferences returned MCP `-32603`, so no table row was inserted.
+
+**Next:** execute the exact code head against isolated PostgreSQL and require replay/conflict, two-tenant isolation, lease expiry/reclaim and durable approval readback receipts before connecting rendering or export.

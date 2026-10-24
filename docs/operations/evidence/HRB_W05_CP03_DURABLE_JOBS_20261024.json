@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261024-W05-CP03-DURABLE-JOBS",
+  "work_order_id": "W05",
+  "attempt_id": "W05-CP03-DURABLE-JOBS-ACD8274E",
+  "source_checked_at": "2026-10-24T17:12:41Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "acd8274e161570e27bf9668d91c891c46cb0b180",
+  "code_sha": "b49d916b022bf18d142dc84c47e1465385afaf4f",
+  "code_url": "https://github.com/halavhrb-core/hrb-engine/commit/b49d916b022bf18d142dc84c47e1465385afaf4f",
+  "change": {
+    "scope": "CP-03 durable content job and stage-run state only",
+    "tables": [
+      "content_jobs",
+      "content_stage_runs",
+      "content_job_events"
+    ],
+    "pipeline_stages": 9,
+    "features": [
+      "tenant-scoped job and stage idempotency",
+      "bounded lease claim and heartbeat",
+      "expired-lease recovery",
+      "dependency-aware parallel stage readiness",
+      "append-only job events",
+      "durable owner approval receipt before publish draft",
+      "cost/result accumulation"
+    ],
+    "external_provider_called": false,
+    "content_published": false,
+    "customer_data_used": false
+  },
+  "receipts": {
+    "local_command": "node --experimental-strip-types --test scripts/content-production.test.ts scripts/content-job-state.test.ts scripts/content-job-persistence.test.mjs",
+    "node_version": "v24.22.1",
+    "tests_passed": 38,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "github_source_readback_passed": 7,
+    "github_source_readback_failed": 0,
+    "postgresql_executed": false,
+    "frozen_install_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "runtime_executed": false,
+    "video_file_created": false,
+    "github_actions_runs_observed_at_check": 0
+  },
+  "source_blobs": {
+    "shared/content-job-state.ts": "786e5bc9896c23d08af978ec3e88c51b0674cf21",
+    "scripts/content-job-state.test.ts": "e2da1d8c1c2a55d909b85646a5564035e411ce33",
+    "drizzle/0072_content_production_jobs.sql": "368614311ee070943b68e68f10975ce2b2ca175a",
+    "drizzle/content-production-schema.ts": "2e62c5800fc63d6fb94a20aeec6f9587ffc6ad83",
+    "server/services/contentJobStore.ts": "c879da11d3dab4ea46091793cf1b497360a251e5",
+    "scripts/content-job-persistence.test.mjs": "0bf62b03aa2c814481690f84a9c3fdfcab021f61",
+    "drizzle.config.ts": "4a73836a02e5a18aa6bc82d5ec542a8497243ad6"
+  },
+  "blocker": "The source contract is implemented, but migration/store behavior has not run against disposable PostgreSQL on the exact SHA; GitHub Actions has not produced a run for this code head at the recorded check.",
+  "next_action": "Run the migration and store acceptance on isolated PostgreSQL at the exact code SHA, including restart/reclaim, replay/conflict, two-tenant isolation and durable approval readback; only then connect the existing rendering stages.",
+  "customer_value": "Creates a resumable, duplicate-safe and tenant-isolated foundation for product-video work so retries or worker restarts do not multiply jobs or bypass owner approval.",
+  "n8n": {
+    "recorded": false,
+    "status": "TRANSIENT_INTERNAL_ERROR_-32603_GET_USER_PREFERENCES",
+    "duplicate_checked": false
+  },
+  "production_changed": false,
+  "deployed": false,
+  "merged": false,
+  "accepted": false
+}

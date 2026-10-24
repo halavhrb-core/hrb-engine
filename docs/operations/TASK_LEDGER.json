@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-24T16:09:00Z",
+  "updated_at": "2026-10-24T17:12:41Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,13 +3659,14 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-24T16:09:00Z",
+      "updated_at": "2026-10-24T17:12:41Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
         "Reduced runtime dependencies and SHA256 inventory",
-        "Build, scoped TypeScript and 17 actual HTTP checks"
+        "Build, scoped TypeScript and 17 actual HTTP checks",
+        "W05 CP-03 durable tenant-scoped content jobs, stage attempts, leases, append-only events and owner-approval receipts"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3682,7 +3683,8 @@
         "docs/operations/evidence/HRB_W02_ONBOARDING_RESUMABLE_ACCEPTANCE_RECEIPT_20261022.json",
         "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json",
         "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json",
-        "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json"
+        "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json",
+        "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4642,6 +4644,56 @@
           "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603",
           "github_run_id": 40110014648,
           "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40110014648"
+        },
+        {
+          "date": "2026-10-24",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261024-W05-CP03-DURABLE-JOBS",
+          "work_order_id": "W05",
+          "attempt_id": "W05-CP03-DURABLE-JOBS-ACD8274E",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "acd8274e161570e27bf9668d91c891c46cb0b180",
+          "code_head": "b49d916b022bf18d142dc84c47e1465385afaf4f",
+          "evidence": "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json",
+          "evidence_blob_sha": "43049d1eb98b15206fc76bceb34f38f4b1881d3a",
+          "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_AND_RUNTIME_UNEXECUTED",
+          "result": {
+            "tables_added": 3,
+            "pipeline_stages_bound": 9,
+            "tenant_scoped_idempotency": true,
+            "bounded_lease_and_heartbeat": true,
+            "expired_lease_recovery": true,
+            "append_only_events": true,
+            "durable_owner_approval": true,
+            "external_provider_called": false,
+            "video_created": false
+          },
+          "tests": {
+            "node_contracts_passed": 38,
+            "node_contracts_failed": 0,
+            "github_source_readback_passed": 7,
+            "github_source_readback_failed": 0,
+            "postgresql_executed": false,
+            "frozen_install_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "runtime_executed": false,
+            "github_actions_runs_observed_at_check": 0
+          },
+          "blockers": [
+            "The migration and store were not executed against disposable PostgreSQL on the exact code SHA.",
+            "No exact-head frozen install, TypeScript check, build, runtime or generated video receipt exists.",
+            "n8n preferences remained unreadable with transient MCP -32603, so duplicate-safe research-table recording was not attempted."
+          ],
+          "next_action": "Run exact-SHA isolated PostgreSQL acceptance for migration, replay/conflict, lease expiry/reclaim, two-tenant isolation and durable owner-approval readback; then connect the existing rendering stages without provider or publishing side effects.",
+          "customer_value": "Provides a resumable, duplicate-safe and tenant-isolated foundation for product-video work while preserving explicit owner approval.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603_GET_USER_PREFERENCES"
         }
       ]
     }

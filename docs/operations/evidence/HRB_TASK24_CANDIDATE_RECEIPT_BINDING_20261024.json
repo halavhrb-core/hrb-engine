@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261024-T24-R4",
+  "outcome_gate": 24,
+  "title": "Candidate-bound release receipts",
+  "recorded_at": "2026-10-24T19:01:25+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "acquired_lock_commit": "1adf6915f724e1d9a8340f6aa5f0255bcf02f7b4",
+  "acquired_expected_head": "78f00c61dcf2698fae6aff54cd016798a9d80973",
+  "code_candidate": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
+  "issue": "The release evaluator trusted PASS values and counts without requiring their receipts to be bound to the current candidate SHA, so a complete stale receipt set could authorize a different candidate.",
+  "attempts": [
+    {
+      "layer": "direct stale-receipt exploit",
+      "hypothesis": "Gate values may pass even when their receipt SHAs identify an older candidate.",
+      "result": "CONFIRMED_BEFORE_FIX: all gate values plus nine stale receipt SHAs returned preDeployAllowed=true and releaseAccepted=true."
+    },
+    {
+      "layer": "candidate-binding repair",
+      "action": "Require exact candidate SHA binding for CI, independent review, tenant isolation, RBAC, backup/restore, migrations/rollback, production preservation, known-P0 and deployment-state receipts.",
+      "result": "PASS: absent, stale, malformed or mixed receipt SHA sets block through receiptsBoundToCandidate and identify exact failures."
+    },
+    {
+      "layer": "exact GitHub content and current-decision verification",
+      "action": "Fetched immutable source/test blobs, matched blob hashes, ran 13 Node tests and two syntax checks, inspected CI/status/reviews, and evaluated current state.",
+      "result": "13/13 tests and 2/2 syntax PASS; current decision is DEPLOY_BLOCKED with nine receipt bindings absent; exact candidate has zero runs/statuses/reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/evaluate-task24-release.mjs",
+      "scripts/evaluate-task24-release.test.mjs"
+    ],
+    "summary": "Fail closed unless every pre-deploy acceptance receipt is bound to the exact candidate SHA.",
+    "source_blob": "7266f9f302444625520cb17bec34daec94355c58",
+    "test_blob": "e4615f23bb3b5ebadbd79d29e716a439bad59a35"
+  },
+  "verification": {
+    "compare_from_lock": {
+      "ahead_by": 2,
+      "behind_by": 0,
+      "changed_files": 2
+    },
+    "behavioral_tests": {
+      "passed": 13,
+      "failed": 0
+    },
+    "syntax_checks": {
+      "passed": 2,
+      "failed": 0
+    },
+    "exact_blob_match": true,
+    "exact_candidate_gates": {
+      "workflow_runs": 0,
+      "statuses": 0,
+      "independent_reviews": 0
+    },
+    "current_release_decision": {
+      "decision": "DEPLOY_BLOCKED",
+      "preDeployAllowed": false,
+      "releaseAccepted": false,
+      "missing_or_mismatched_receipts": [
+        "exactHeadCi",
+        "independentReview",
+        "tenantIsolation",
+        "rbac",
+        "backupRestore",
+        "migrationsRollback",
+        "productionChangesPreserved",
+        "knownP0",
+        "deploymentState"
+      ]
+    },
+    "canonical_sha": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "production": {
+      "checked_at": "2026-10-24T19:01:25+03:00",
+      "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+      "endpoints": {
+        "/ready": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/api/health/version": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/robots.txt": {
+          "status": 503,
+          "content_type": "text/plain"
+        },
+        "/sitemap.xml": {
+          "status": 503,
+          "content_type": "text/plain"
+        }
+      },
+      "conclusion": "No deployment was started; live identity could not be freshly read because the upstream remained unavailable."
+    }
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "deployment_started": false,
+    "rollback_started": false
+  },
+  "status": "PASS_CODE_CANDIDATE_BOUND_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
+  "next_action": "Move task 24 to the final acceptance tail and resume task 2; do not deploy until every required receipt is exact-candidate-bound and all guarded acceptance gates pass."
+}

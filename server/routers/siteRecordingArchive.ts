@@ -10,6 +10,7 @@ import {
   verifyStoredObject,
 } from "../storage";
 import { requireDb } from "./_helpers";
+import { siteRecordingDeleteLeaseCutoff } from "../siteRecordingDeletionLease";
 
 const access = admittedEnterpriseProcedure("monitoring", "monitoring");
 const VIDEO_CONTENT_TYPE =
@@ -238,33 +239,40 @@ export const siteRecordingArchiveRouter = router({
     .mutation(async ({ ctx, input }) => {
       requireAdmin(ctx.user.role);
       const db = await requireDb();
+      const staleDeleteClaim = siteRecordingDeleteLeaseCutoff(new Date());
       const selected = await db.execute(sql`
         UPDATE site_live_recordings
-        SET status='DELETING'
+        SET status='DELETING',delete_claimed_at=now()
         WHERE tenant_id=${ctx.tenantId}
           AND id=${input.recordingId}::uuid
           AND recorded_by=${ctx.user.id}
-          AND status IN ('AVAILABLE','DELETE_FAILED')
-        RETURNING storage_key
+          AND (
+            status IN ('AVAILABLE','DELETE_FAILED')
+            OR (status='DELETING' AND delete_claimed_at<=${staleDeleteClaim})
+          )
+        RETURNING storage_key,delete_claimed_at
       `);
       const key = String(selected.rows[0]?.storage_key ?? "");
-      if (!key) notFound();
+      const claimToken = selected.rows[0]?.delete_claimed_at;
+      if (!key || !claimToken) notFound();
       try {
         await deleteStoredObject(key);
         await db.execute(sql`
           UPDATE site_live_recordings
-          SET status='DELETED',deleted_at=now()
+          SET status='DELETED',deleted_at=now(),delete_claimed_at=NULL
           WHERE tenant_id=${ctx.tenantId}
             AND id=${input.recordingId}::uuid
             AND status='DELETING'
+            AND delete_claimed_at=${claimToken}
         `);
       } catch {
         await db.execute(sql`
           UPDATE site_live_recordings
-          SET status='DELETE_FAILED'
+          SET status='DELETE_FAILED',delete_claimed_at=NULL
           WHERE tenant_id=${ctx.tenantId}
             AND id=${input.recordingId}::uuid
             AND status='DELETING'
+            AND delete_claimed_at=${claimToken}
         `);
         throw new TRPCError({
           code: "SERVICE_UNAVAILABLE",
@@ -279,26 +287,37 @@ export const siteRecordingArchiveRouter = router({
     .mutation(async ({ ctx, input }) => {
       requireAdmin(ctx.user.role);
       const db = await requireDb();
+      const staleDeleteClaim = siteRecordingDeleteLeaseCutoff(new Date());
       const claimed = await db.transaction(async tx => {
         const rows = await tx.execute(sql`
           WITH picked AS (
             SELECT id
             FROM site_live_recordings
             WHERE tenant_id=${ctx.tenantId}
-              AND status IN ('AVAILABLE','DELETE_FAILED')
               AND retention_expires_at<=now()
+              AND (
+                status IN ('AVAILABLE','DELETE_FAILED')
+                OR (status='DELETING' AND delete_claimed_at<=${staleDeleteClaim})
+              )
             ORDER BY retention_expires_at
             LIMIT ${input.limit}
             FOR UPDATE SKIP LOCKED
           )
           UPDATE site_live_recordings AS recording
-          SET status='DELETING'
+          SET status='DELETING',delete_claimed_at=now()
           FROM picked
           WHERE recording.tenant_id=${ctx.tenantId}
             AND recording.id=picked.id
-          RETURNING recording.id,recording.storage_key
+          RETURNING
+            recording.id,
+            recording.storage_key,
+            recording.delete_claimed_at
         `);
-        return rows.rows as Array<{ id: string; storage_key: string }>;
+        return rows.rows as Array<{
+          id: string;
+          storage_key: string;
+          delete_claimed_at: Date | string;
+        }>;
       });
 
       let deleted = 0;
@@ -308,19 +327,21 @@ export const siteRecordingArchiveRouter = router({
           await deleteStoredObject(row.storage_key);
           await db.execute(sql`
             UPDATE site_live_recordings
-            SET status='DELETED',deleted_at=now()
+            SET status='DELETED',deleted_at=now(),delete_claimed_at=NULL
             WHERE tenant_id=${ctx.tenantId}
               AND id=${row.id}::uuid
               AND status='DELETING'
+              AND delete_claimed_at=${row.delete_claimed_at}
           `);
           deleted += 1;
         } catch {
           await db.execute(sql`
             UPDATE site_live_recordings
-            SET status='DELETE_FAILED'
+            SET status='DELETE_FAILED',delete_claimed_at=NULL
             WHERE tenant_id=${ctx.tenantId}
               AND id=${row.id}::uuid
               AND status='DELETING'
+              AND delete_claimed_at=${row.delete_claimed_at}
           `);
           failed += 1;
         }
@@ -328,3 +349,4 @@ export const siteRecordingArchiveRouter = router({
       return { claimed: claimed.length, deleted, failed };
     }),
 });
+

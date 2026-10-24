@@ -1,11 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T0757+03",
   "task_id": "HRB-24-TASK-20261024-T17-R4",
   "purpose": "Task 17 WhatsApp webhook identity and replay hardening",
-  "expected_head": "9c0385b8ad0d7487d0bacd9519ae1d897d13038e",
+  "expected_head": "e98d5100bba95b397b98941cc33215f0589b17c8",
   "acquired_at": "2026-10-24T07:57:50+03:00",
+  "released_at": "2026-10-24T08:04:30+03:00",
   "expires_at": "2026-10-24T08:57:50+03:00",
+  "result": {
+    "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+    "evidence_commit": "e54b6c1ada470150604311e224a5588307f4dcda",
+    "state_commit": "e98d5100bba95b397b98941cc33215f0589b17c8"
+  },
   "recovery": null
 }

@@ -13,7 +13,7 @@ export class CommerceOrderInboxError extends Error {
   constructor(
     readonly code:
       | "DATABASE_UNAVAILABLE"
-      | "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT"
+      | "COMMERCE_ACTOR_NOT_AUTHORIZED_IN_TENANT"
       | "SALLA_CONNECTION_NOT_IDENTITY_VERIFIED"
       | "COMMERCE_EVENT_REUSED_WITH_DIFFERENT_PAYLOAD",
   ) {
@@ -46,20 +46,28 @@ export async function stageSyntheticCommerceOrder(
     );
 
     // The request admission check happens before this transaction. Re-check
-    // and lock the actor here so a concurrent suspension/tenant move cannot
-    // slip through the exact-replay path, which does not execute the INSERT
-    // trigger below.
+    // and lock both current identities here so a concurrent suspension,
+    // tenant move or membership-role downgrade cannot slip through the
+    // exact-replay path, which does not execute the INSERT trigger below.
     const actor = await tx.execute(sql`
-      SELECT id
-      FROM users
-      WHERE id=${userId}
-        AND tenant_id=${tenantId}
-        AND status='active'
-      FOR UPDATE
+      SELECT 1
+      FROM users AS actor
+      JOIN tenant_memberships AS membership
+        ON membership.user_open_id=actor.openid
+       AND membership.tenant_id=${tenantId}
+       AND membership.status='active'
+       AND lower(btrim(membership.tenant_role)) IN (
+         'admin','tenant_admin','owner','business_owner'
+       )
+      WHERE actor.id=${userId}
+        AND actor.tenant_id=${tenantId}
+        AND actor.role='admin'
+        AND actor.status='active'
+      FOR SHARE OF actor,membership
     `);
     if (!actor.rows[0]) {
       throw new CommerceOrderInboxError(
-        "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT",
+        "COMMERCE_ACTOR_NOT_AUTHORIZED_IN_TENANT",
       );
     }
 

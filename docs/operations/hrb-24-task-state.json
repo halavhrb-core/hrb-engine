@@ -1,28 +1,34 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T19-R4",
-  "idempotency_key": "hrb-24-task-20261024-t19-r4-tenant-admin-authority",
-  "generated_at": "2026-10-24T12:21:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T20-R4",
+  "idempotency_key": "hrb-24-task-20261024-t20-r4-canonical-endpoint-ssrf",
+  "generated_at": "2026-10-24T13:14:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 86,
-  "selected_task": 19,
-  "selected_local_hour": 12,
-  "objective": "Require current elevated tenant membership before staging commerce inbox records, including exact replay, without posting accounting, inventory or payments.",
-  "start_head": "11dc5cb2d304f4cd8b62a68b6835cbc67541379b",
+  "round": 87,
+  "selected_task": 20,
+  "selected_local_hour": 13,
+  "objective": "Reject canonicalized loopback, internal, mapped and reserved connector endpoints without provider contact; keep Google Maps deferred.",
+  "start_head": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
   "live_observation": {
-    "observed_at": "2026-10-24T12:09:03+03:00",
-    "api_version_http": 200,
-    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
-    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "observed_at": "2026-10-24T13:13:00+03:00",
+    "api_version_http": 503,
+    "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
+    "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
-    "canonical_aligned": false,
+    "canonical_aligned": "UNKNOWN_CURRENT_LAST_KNOWN_FALSE",
     "ready_http": 503,
     "ready": false,
-    "release_identity": "degraded",
-    "database": "ok",
-    "robots": "200 text/html SPA fallback",
-    "sitemap": "200 text/html SPA fallback"
+    "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
+    "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
+    "robots": "503 text/plain upstream connect error",
+    "sitemap": "503 text/plain upstream connect error",
+    "attempts": [
+      "HTTPS default negotiation: all four endpoints returned proxy upstream failure",
+      "Forced HTTP/1.1: all four endpoints returned the same proxy upstream failure",
+      "Independent DNS/search path: no directly resolvable address or indexed endpoint result"
+    ],
+    "transient_failure_not_used_as_acceptance": true
   },
   "github_inventory": {
     "permissions": [
@@ -119,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "c2baa1bc8c3b61ad8fcb1b9052e44e5734b35ec0",
+    "pr_76_head_at_gate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -376,13 +382,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK19_TENANT_ADMIN_AUTHORITY_20261024.json"
+    },
+    "task_20_canonical_endpoint_ssrf_exact_head_ci": {
+      "head": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T1204+03",
-    "acquired_commit": "11dc5cb2d304f4cd8b62a68b6835cbc67541379b",
-    "expected_head": "6e2315c55b97b9c94a7d07130e5b56003daed77d",
+    "owner": "codex-hourly-orchestrator-20261024T1302+03",
+    "acquired_commit": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
+    "expected_head": "ba6d5bf09f2d140c244e6669c12f1cdaf0f372c8",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -431,12 +445,11 @@
       23,
       24
     ],
-    "next_task": 20,
-    "next_task_title": "بوابة الموصلات والأنظمة الخارجية",
-    "next_expected_local_hour": 13,
-    "oldest_pending_task": 20,
+    "next_task": 21,
+    "next_task_title": "مساحة التنسيق والوكلاء",
+    "next_expected_local_hour": 14,
+    "oldest_pending_task": 21,
     "pending_tasks": [
-      20,
       21,
       22,
       23,
@@ -456,10 +469,11 @@
       16,
       17,
       18,
-      19
+      19,
+      20
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 19 moved to the tail after closing ordinary-member staging and membership-downgrade replay races.",
-    "current_candidate": "c2baa1bc8c3b61ad8fcb1b9052e44e5734b35ec0",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 20 moved to the tail after closing canonical endpoint SSRF forms and exact-branch verification.",
+    "current_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
     "displaced_rounds": [
       {
         "round": 4,
@@ -670,12 +684,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 20,
-        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "URL-carried credentials and unsupported protocols are blocked; 40/40 tests passed, but no authorized provider receipt or CI/review/deployment exists.",
-        "resume_condition": "Authorize one official provider, capture bounded receipts, run exact-head CI/review and task-24 release gates; Maps remains deferred."
-      },
-      {
         "task": 21,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "A real expired-LEASED exploit reproduced the gap; bounded recovery passed 29/29 tests, compilation, direct replay and two exact GitHub blobs. Exact-head CI/status/reviews are zero and production remains degraded.",
@@ -782,6 +790,12 @@
         "status": "BLOCKED_POSTGRESQL_SALLA_CALLBACK_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Commerce staging now requires current elevated tenant membership at request and transaction boundaries; 5/5 focused tests and 3/3 TypeScript transpiles pass, but disposable PostgreSQL, authorized Salla callback, CI, review and deployment evidence are absent.",
         "resume_condition": "Run the exact candidate against disposable hrb_test with the membership-downgrade replay case, capture an authorized synthetic Salla callback, obtain exact-head green CI and independent review, then pass task-24 controlled release gates."
+      },
+      {
+        "task": 20,
+        "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_DEPLOYMENT_AND_CURRENT_UPSTREAM_RECOVERY",
+        "reason": "Canonical loopback/internal/mapped/reserved endpoint forms now fail closed and 19 source/mount plus 31 Vitest cases pass. No authorized provider receipt, exact-head CI/review/deployment or recovered production upstream evidence exists.",
+        "resume_condition": "Restore and verify public HRB endpoints; authorize one official non-Maps provider for a bounded synthetic receipt; run exact-head CI, independent review and task-24 release gates."
       }
     ],
     "counts": {
@@ -1047,11 +1061,17 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "5/5 dependency-free tests and 3/3 TypeScript transpiles pass; PostgreSQL, Salla callback, exact-head CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK19_TENANT_ADMIN_AUTHORITY_20261024.json"
+    },
+    "task_20_canonical_endpoint_ssrf": {
+      "test": "Task 20 canonical connector endpoint SSRF guard",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "19/19 Node, 31/31 Vitest and 4/4 TypeScript transpiles pass after correcting a first over-escaped regex patch; provider/live/CI/review/deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json"
     }
   },
-  "status": "PASS_CODE_COMMERCE_TENANT_ADMIN_AUTHORITY_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 20; return task 19 at the final acceptance position.",
-  "current_head": "0a4b768275766da6409cf85f0815905b52cdc2db",
+  "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+  "current_head": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
   "round_history": [
     {
       "round": 2,
@@ -2264,6 +2284,14 @@
       "candidate": "c2baa1bc8c3b61ad8fcb1b9052e44e5734b35ec0",
       "evidence_commit": "0a4b768275766da6409cf85f0815905b52cdc2db",
       "recorded_at": "2026-10-24T12:21:00+03:00"
+    },
+    {
+      "round": 87,
+      "task": 20,
+      "result": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+      "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+      "recorded_at": "2026-10-24T13:14:00+03:00"
     }
   ],
   "content_workstream": {
@@ -2641,6 +2669,13 @@
       "path": "docs/operations/evidence/HRB_TASK19_TENANT_ADMIN_AUTHORITY_20261024.json",
       "tests": "5/5 Node; 3/3 TypeScript transpile; PostgreSQL not executed; 4 exact GitHub files",
       "status": "PASS_CODE_COMMERCE_TENANT_ADMIN_AUTHORITY_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED"
+    },
+    "task_20_canonical_endpoint_ssrf": {
+      "code_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+      "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+      "path": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json",
+      "tests": "19/19 Node; 31/31 Vitest; 4/4 TypeScript transpile; 4 exact GitHub files",
+      "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -4870,6 +4905,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T12:21:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T20-R4",
+      "round": 87,
+      "scheduled_task": 20,
+      "reason": "Trailing-dot local names, IPv4-mapped IPv6 and reserved literal addresses bypassed the public-endpoint classifier and reached READY_SYNTHETIC.",
+      "hypothesis": "Canonical host normalization plus explicit non-public IPv4/IPv6 classification closes alternate SSRF spellings without contacting a provider.",
+      "attempts": [
+        {
+          "layer": "direct alternate-address replay",
+          "action": "Evaluated localhost., api.internal., IPv4-mapped IPv6, unspecified and documentation literals.",
+          "result": "All reached READY_SYNTHETIC before repair."
+        },
+        {
+          "layer": "central classifier repair",
+          "action": "Added trailing-dot normalization, mapped-IPv4 decoding and non-public IPv4/IPv6 ranges with mounted regressions.",
+          "result": "First patch over-escaped regexes; 1/19 source and 10 runtime cases failed, so it was rejected."
+        },
+        {
+          "layer": "corrected exploit and exact-branch gate",
+          "action": "Corrected literal regexes, reran the identical exploit cases, Node/Vitest/transpile suites, exact compare and candidate gates.",
+          "result": "19/19 Node, 31/31 Vitest and 4/4 transpiles pass; four-file compare exact; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs"
+        ],
+        "summary": "Canonicalize endpoint hosts and reject mapped/reserved non-public address forms before connector readiness."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+        "focused_tests": "19/19 Node + 31/31 Vitest + 4/4 TypeScript transpile + 4 exact files",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json",
+        "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "provider_contacted": false,
+        "google_maps": "DEFERRED",
+        "production": "At 13:13 Riyadh all four public checks returned 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, authorized provider receipt, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T13:14:00+03:00"
     }
   ],
   "task_runs": [
@@ -8033,6 +8124,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T12:21:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T20-R4",
+      "round": 87,
+      "scheduled_task": 20,
+      "reason": "Trailing-dot local names, IPv4-mapped IPv6 and reserved literal addresses bypassed the public-endpoint classifier and reached READY_SYNTHETIC.",
+      "hypothesis": "Canonical host normalization plus explicit non-public IPv4/IPv6 classification closes alternate SSRF spellings without contacting a provider.",
+      "attempts": [
+        {
+          "layer": "direct alternate-address replay",
+          "action": "Evaluated localhost., api.internal., IPv4-mapped IPv6, unspecified and documentation literals.",
+          "result": "All reached READY_SYNTHETIC before repair."
+        },
+        {
+          "layer": "central classifier repair",
+          "action": "Added trailing-dot normalization, mapped-IPv4 decoding and non-public IPv4/IPv6 ranges with mounted regressions.",
+          "result": "First patch over-escaped regexes; 1/19 source and 10 runtime cases failed, so it was rejected."
+        },
+        {
+          "layer": "corrected exploit and exact-branch gate",
+          "action": "Corrected literal regexes, reran the identical exploit cases, Node/Vitest/transpile suites, exact compare and candidate gates.",
+          "result": "19/19 Node, 31/31 Vitest and 4/4 transpiles pass; four-file compare exact; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/connector-gateway-contract.ts",
+          "shared/connector-gateway-contract.test.ts",
+          "server/integrations/connectorGatewayAdmission.test.ts",
+          "scripts/verify-connector-gateway-contract.test.mjs"
+        ],
+        "summary": "Canonicalize endpoint hosts and reject mapped/reserved non-public address forms before connector readiness."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+        "focused_tests": "19/19 Node + 31/31 Vitest + 4/4 TypeScript transpile + 4 exact files",
+        "evidence_file": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json",
+        "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "provider_contacted": false,
+        "google_maps": "DEFERRED",
+        "production": "At 13:13 Riyadh all four public checks returned 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, authorized provider receipt, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T13:14:00+03:00"
     }
   ],
   "workspace_lease_state": {

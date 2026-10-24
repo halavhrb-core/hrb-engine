@@ -69,6 +69,33 @@ class OfflineSpoolTest(unittest.TestCase):
         self.assertEqual(len(claimed), 1)
         self.assertEqual(claimed[0].attempts, 2)
 
+    def test_expired_worker_cannot_complete_or_reschedule_event(self):
+        delivered_id = "12121212-1212-4212-8212-121212121212"
+        retry_id = "34343434-3434-4434-8434-343434343434"
+        self.spool.enqueue(SUBJECT, payload(delivered_id), now=NOW)
+        self.spool.enqueue(SUBJECT, payload(retry_id), now=NOW)
+        self.assertEqual(
+            len(self.spool.claim("expired-worker", now=NOW, lease_seconds=1)),
+            2,
+        )
+        after_expiry = NOW + timedelta(seconds=2)
+
+        self.assertFalse(
+            self.spool.mark_delivered(delivered_id, "expired-worker", now=after_expiry)
+        )
+        with self.assertRaisesRegex(ValueError, "LEASE_NOT_OWNED"):
+            self.spool.mark_retry(
+                retry_id,
+                "expired-worker",
+                "PUBLISH_FAILED",
+                now=after_expiry,
+            )
+
+        self.assertEqual(self.spool.state(delivered_id)["state"], "IN_FLIGHT")
+        self.assertEqual(self.spool.state(retry_id)["state"], "IN_FLIGHT")
+        reclaimed = self.spool.claim("replacement", now=after_expiry)
+        self.assertEqual({event.event_id for event in reclaimed}, {delivered_id, retry_id})
+
     def test_marks_old_offline_event_stale_and_recent_event_live(self):
         old_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
         self.spool.enqueue(SUBJECT, payload(old_id, "2026-10-16T09:00:00Z"), now=NOW)
@@ -181,3 +208,4 @@ class OfflineReplayTest(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+

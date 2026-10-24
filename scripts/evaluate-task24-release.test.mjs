@@ -3,12 +3,18 @@ import assert from "node:assert/strict";
 import { evaluateTask24Release } from "./evaluate-task24-release.mjs";
 
 const SHA = "a".repeat(40);
+const receiptShas = Object.fromEntries([
+  "exactHeadCi", "independentReview", "tenantIsolation", "rbac",
+  "backupRestore", "migrationsRollback", "productionChangesPreserved",
+  "knownP0", "deploymentState",
+].map(name => [name, SHA]));
 const allPass = {
   candidateSha: SHA, prHeadSha: SHA, liveSha: SHA,
   exactHeadCi: "PASS", independentApprovals: 1,
   tenantIsolation: "PASS", rbac: "PASS", backupRestore: "PASS",
   migrationsRollback: "PASS", productionChangesPreserved: "PASS",
   knownP0: 0, deploymentInProgress: false, liveReady: true,
+  receiptShas,
 };
 
 describe("task 24 release decision", () => {
@@ -52,5 +58,29 @@ describe("task 24 release decision", () => {
     assert.ok(r.preDeployFailures.includes("independentReviewApproved"));
     assert.ok(r.preDeployFailures.includes("knownP0IsZero"));
   });
+  it("rejects otherwise passing values when candidate-bound receipts are absent", () => {
+    const { receiptShas: _receiptShas, ...unbound } = allPass;
+    const r = evaluateTask24Release(unbound);
+    assert.equal(r.preDeployAllowed, false);
+    assert.equal(r.gates.receiptsBoundToCandidate, false);
+    assert.deepEqual(r.receiptShaFailures, Object.keys(receiptShas));
+  });
+  it("rejects a complete stale receipt set from a different candidate", () => {
+    const staleReceiptShas = Object.fromEntries(
+      Object.keys(receiptShas).map(name => [name, "b".repeat(40)]),
+    );
+    const r = evaluateTask24Release({ ...allPass, receiptShas: staleReceiptShas });
+    assert.equal(r.preDeployAllowed, false);
+    assert.equal(r.releaseAccepted, false);
+    assert.ok(r.preDeployFailures.includes("receiptsBoundToCandidate"));
+    assert.deepEqual(r.receiptShaFailures, Object.keys(receiptShas));
+  });
+  it("reports the exact receipt whose SHA does not match", () => {
+    const r = evaluateTask24Release({
+      ...allPass,
+      receiptShas: { ...receiptShas, backupRestore: "c".repeat(40) },
+    });
+    assert.equal(r.preDeployAllowed, false);
+    assert.deepEqual(r.receiptShaFailures, ["backupRestore"]);
+  });
 });
-

@@ -6,11 +6,10 @@ if (!connectionString) {
 }
 
 export default defineConfig({
-  schema: "./drizzle/schema.ts",
+  schema: ["./drizzle/schema.ts", "./drizzle/content-production-schema.ts"],
   out: "./drizzle",
   dialect: "postgresql",
   dbCredentials: {
     url: connectionString,
   },
 });
-

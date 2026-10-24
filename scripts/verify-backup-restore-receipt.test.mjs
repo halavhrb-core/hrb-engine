@@ -28,7 +28,11 @@ const valid = {
   observedAt: "2026-10-20T19:09:00.000Z",
 };
 
-const options = { nowMs: NOW, expectedCandidateSha: SHA };
+const options = {
+  nowMs: NOW,
+  expectedCandidateSha: SHA,
+  expectedSourceDatabase: "hrb_test",
+};
 
 describe("backup/restore receipt", () => {
   it("accepts a recent exact-SHA isolated structured restore proof", () => {
@@ -47,6 +51,7 @@ describe("backup/restore receipt", () => {
       env: {
         ...process.env,
         EXPECTED_CANDIDATE_SHA: expectedCandidateSha,
+        EXPECTED_SOURCE_DATABASE: "hrb_test",
       },
     });
     assert.equal(run(undefined).status, 1);
@@ -57,6 +62,12 @@ describe("backup/restore receipt", () => {
   for (const [name, patch, optionPatch, failure] of [
     ["missing expected head", {}, { expectedCandidateSha: undefined }, "expectedCandidateSha"],
     ["candidate mismatch", { candidateSha: "c".repeat(40) }, {}, "exactCandidateSha"],
+    ["missing expected source database", {}, {
+      expectedSourceDatabase: undefined,
+    }, "expectedSourceDatabase"],
+    ["source database does not match expected identity", {}, {
+      expectedSourceDatabase: "hrb_production",
+    }, "exactSourceDatabase"],
     ["missing source database", { sourceDatabase: undefined }, {}, "sourceDatabase"],
     ["case-folded same database", {
       sourceDatabase: "HRB_RESTORE_TEST",

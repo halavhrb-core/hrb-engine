@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "evidenceId": "HRB-TASK04-RESTART-EVENT-FRESHNESS-20261025",
+  "taskId": "HRB-24-TASK-20261024-T04-R4",
+  "recordedAt": "2026-10-25T01:08:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "pullRequest": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+  "canonicalBranch": "hrb-phase3-orchestration",
+  "canonicalShaObserved": "0267dd263af43f75e1b3daf3aa3513a920a30ce1",
+  "candidateSha": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
+  "finding": {
+    "severity": "HIGH",
+    "summary": "A fresh observedAt could hide a restart and catch-up event almost 30 days old.",
+    "preFixExploit": {
+      "restartAgeDays": 29,
+      "result": "PASS",
+      "implication": "Receipt freshness was bound only to observation time, not the claimed restart event."
+    }
+  },
+  "attempts": [
+    {
+      "layer": "direct stale-event exploit",
+      "hypothesis": "Rewriting observedAt while retaining an old restart/catch-up sequence may satisfy the existing receipt verifier.",
+      "command": "node exploit.mjs",
+      "result": "Pre-fix returned PASS with restartAgeDays=29."
+    },
+    {
+      "layer": "fixed event-freshness boundary",
+      "hypothesis": "A strict restart-to-observation age bound closes the replay without weakening exact SHA, host, unit, state or catch-up bindings.",
+      "action": "Added a fixed 15-minute RESTART_EVENT_MAX_AGE_MS and RESTART_EVENT_STALE rejection plus a regression.",
+      "result": "20/20 Node tests and 2/2 syntax checks passed; the identical exploit is rejected with RESTART_EVENT_STALE."
+    },
+    {
+      "layer": "immutable GitHub and live gate verification",
+      "hypothesis": "Only exact uploaded bytes plus independent live and CI/review checks can support a branch-only result.",
+      "action": "Matched Git blob hashes, reran focused tests, compared the candidate range, checked Actions/statuses/reviews and probed four public URLs.",
+      "result": "2/2 blobs matched; exactly two files changed; 0 Actions, 0 statuses, 0 reviews; all four public URLs returned 503 text/plain upstream failure."
+    }
+  ],
+  "change": {
+    "files": [
+      "scripts/verify-scheduler-runtime-receipt.mjs",
+      "scripts/verify-scheduler-runtime-receipt.test.mjs"
+    ],
+    "summary": "Reject scheduler continuity receipts when the claimed restart event is more than 15 minutes older than the observation."
+  },
+  "verification": {
+    "focusedTests": "20/20 PASS",
+    "syntaxChecks": "2/2 PASS",
+    "exploitAfterFix": "RESTART_EVENT_STALE",
+    "sourceBlob": "5ffc39a11c6f99b00044a5024540325e2c14ee52",
+    "testBlob": "311dd9991ababf10e1122921d5bb94ef6ebe109a",
+    "changedFiles": 2,
+    "actionsRuns": 0,
+    "commitStatuses": 0,
+    "independentReviews": 0
+  },
+  "production": {
+    "deployed": false,
+    "hrb705UnitInstallOrRestart": false,
+    "customerDataWrites": 0,
+    "financialOperations": 0,
+    "outboundMessages": 0,
+    "publicProbeAt": "2026-10-25T01:04:00+03:00",
+    "endpoints": {
+      "/ready": "503 text/plain upstream connect error",
+      "/api/version": "503 text/plain upstream connect error",
+      "/robots.txt": "503 text/plain upstream connect error",
+      "/sitemap.xml": "503 text/plain upstream connect error"
+    },
+    "liveSha": "UNAVAILABLE"
+  },
+  "status": "PASS_CODE_RESTART_EVENT_FRESHNESS_BOUND_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "blockers": [
+    "Authorized exact-candidate HRB705 restart and catch-up receipt",
+    "Exact-head green Canonical CI",
+    "Independent review",
+    "Task-24 controlled release"
+  ],
+  "riskRecommendation": "hold_for_evidence"
+}

@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T16-R4",
-  "idempotency_key": "hrb-24-task-20261024-t16-r4-expired-worker-lease",
-  "generated_at": "2026-10-24T07:05:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T17-R4",
+  "idempotency_key": "hrb-24-task-20261024-t17-r4-whatsapp-replay-digest",
+  "generated_at": "2026-10-24T08:01:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 83,
-  "selected_task": 16,
-  "selected_local_hour": 7,
-  "objective": "Prevent expired offline spool workers from committing delivery or retry state after their SQLite lease ends.",
-  "start_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
+  "round": 84,
+  "selected_task": 17,
+  "selected_local_hour": 8,
+  "objective": "Prevent altered raw WhatsApp webhook payloads from being silently accepted as exact replays.",
+  "start_head": "9c0385b8ad0d7487d0bacd9519ae1d897d13038e",
   "live_observation": {
-    "observed_at": "2026-10-24T07:04:01+03:00",
+    "observed_at": "2026-10-24T07:59:56+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -119,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+    "pr_76_head_at_gate": "054bd5c61d366ced3da95ccd915a543f13450545",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -328,7 +328,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+    "pr_head": "054bd5c61d366ced3da95ccd915a543f13450545",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -353,13 +353,20 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_17_replay_digest_exact_head_ci": {
+      "head": "054bd5c61d366ced3da95ccd915a543f13450545",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T0659+03",
-    "acquired_commit": "c7d12325808f65bd71a1a5e8e6905e64ec3188a0",
-    "expected_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
+    "owner": "codex-hourly-orchestrator-20261024T0757+03",
+    "acquired_commit": "a40691db61bd95ac3f2b42dac2cc6fbcc8cc674f",
+    "expected_head": "9c0385b8ad0d7487d0bacd9519ae1d897d13038e",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -408,12 +415,11 @@
       23,
       24
     ],
-    "next_task": 17,
-    "next_task_title": "WhatsApp Business والمراسلات",
-    "next_expected_local_hour": 8,
-    "oldest_pending_task": 17,
+    "next_task": 18,
+    "next_task_title": "شبكات التواصل والتكاملات",
+    "next_expected_local_hour": 9,
+    "oldest_pending_task": 18,
     "pending_tasks": [
-      17,
       18,
       19,
       20,
@@ -433,10 +439,11 @@
       13,
       14,
       15,
-      16
+      16,
+      17
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 16 moved to the tail after stale-lease replay, transactional repair and dependency/exact-branch verification.",
-    "current_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 17 moved to the tail after digest-conflict replay, exact-digest repair and source/collection/exact-branch verification.",
+    "current_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
     "displaced_rounds": [
       {
         "round": 4,
@@ -644,8 +651,8 @@
       {
         "task": 17,
         "status": "BLOCKED_POSTGRESQL_META_CALLBACK_RECIPIENT_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Database identity/digest constraints and exact receipt contract passed eight dependency-free tests; the disposable PostgreSQL gate could not execute and no authorized Meta account or recipient was available.",
-        "resume_condition": "Successful exact-head PostgreSQL migration/direct-insert receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
+        "reason": "Altered-payload webhook reuse now conflicts while exact digest replay deduplicates; PostgreSQL, authorized Meta identity/callback, recipient, CI, review and deployment evidence remain absent.",
+        "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
         "task": 18,
@@ -912,10 +919,10 @@
       "task_number": 17,
       "local_hour": 0,
       "title": "WhatsApp Business",
-      "state": "PASS_CODE_DATABASE_WABA_PHONE_IDENTITY_AND_DIGEST_CONSTRAINTS_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "6476a7f91321afaafdb7dd1eb33faf2ec4db9e2e",
-      "evidence": "docs/operations/evidence/HRB_TASK17_DATABASE_IDENTITY_CONSTRAINTS_20261022.json",
-      "finding": "PostgreSQL now enforces exact tenant/WABA/phone identity and lowercase SHA-256 payload digests; DB execution, Meta ownership/callback, recipient approval, CI, review and deployment remain blocked."
+      "state": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "054bd5c61d366ced3da95ccd915a543f13450545",
+      "evidence": "docs/operations/evidence/HRB_TASK17_REPLAY_PAYLOAD_DIGEST_20261024.json",
+      "finding": "WhatsApp replay deduplication now requires exact raw payload SHA-256 equality; PostgreSQL, Meta identity/callback, recipient, CI, review and deployment evidence remain blocked."
     },
     {
       "task_number": 18,
@@ -983,48 +990,47 @@
   ],
   "interventions": [
     {
-      "layer": "direct lease-expiry replay",
-      "action": "Claim one event for one second, advance two seconds and complete with the expired owner.",
-      "result": "Pre-fix returned true/DELIVERED; post-fix returns false and leaves the row recoverable."
+      "layer": "direct exact-source replay inspection",
+      "action": "Inspect duplicate SELECT, sameEvent and the PostgreSQL fixture.",
+      "result": "The store ignored payload_sha256 and the fixture expected a changed digest to deduplicate."
     },
     {
-      "layer": "transactional mutation repair",
-      "action": "Bind completion and retry ownership to lease_until > one transaction timestamp.",
-      "result": "Expired completion and retry are rejected; a replacement owner reclaims and completes the event."
+      "layer": "replay identity repair",
+      "action": "Select and compare payload_sha256; preserve same-digest dedupe and reject changed-digest reuse.",
+      "result": "The post-fix probe shows exact dedupe and WHATSAPP_EVENT_CONFLICT for an altered payload."
     },
     {
-      "layer": "dependency and exact-branch gate",
-      "action": "Run focused/full discovery, recover exact pinned dependencies, compile, compare blobs and inspect exact candidate gates.",
-      "result": "14/14 focused, 40/40 discovered, 8/8 compile and 2/2 blobs pass; four external tests skipped; zero runs/statuses/reviews."
+      "layer": "focused, collection and exact-branch gate",
+      "action": "Run source/receipt contracts, syntax/transpile, PostgreSQL collection, exact blobs and candidate gates.",
+      "result": "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
     }
   ],
   "test_results": {
-    "pre_fix_expired_worker": {
-      "result": "REPRODUCED",
-      "mark_delivered": true,
-      "state": "DELIVERED"
+    "pre_fix_replay": {
+      "selects_stored_digest": false,
+      "compares_stored_digest": false,
+      "different_digest_expected_as_dedupe": true
     },
-    "post_fix_expired_worker": {
-      "result": "PASS",
-      "mark_delivered": false,
-      "replacement_claims": 1,
-      "active_worker_mark_delivered": true,
-      "final_state": "DELIVERED"
+    "post_fix_replay": {
+      "selects_stored_digest": true,
+      "compares_stored_digest": true,
+      "exact_digest_deduplicated": true,
+      "different_digest_rejected": true
     },
-    "focused_tests": "14/14 PASS",
-    "full_discovery": "40/40 PASS; 4 external integration skips",
-    "python_compile": "8/8 PASS",
-    "exact_blobs": "2/2 MATCH",
+    "focused_tests": "9/9 PASS",
+    "syntax": "4/4 PASS",
+    "typescript_transpile": "2/2 PASS",
+    "postgresql": "1/1 SKIPPED: DATABASE_URL absent",
+    "exact_blobs": "3/3 MATCH",
     "exact_candidate": {
       "runs": 0,
       "statuses": 0,
       "reviews": 0
-    },
-    "runtime": "NOT RUN: DATABASE_URL/NATS_URL/NATS_TEST_URL and services absent"
+    }
   },
-  "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 17; return task 16 at the final acceptance position.",
-  "current_head": "33141632545eb086fcefe3d57f12c87a2e318f66",
+  "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 18; return task 17 at the final acceptance position.",
+  "current_head": "e54b6c1ada470150604311e224a5588307f4dcda",
   "round_history": [
     {
       "round": 2,
@@ -2195,6 +2201,23 @@
       ],
       "dependency": "Exact-head disposable PostgreSQL/NATS replay, approved retention, authorized physical disconnect/reconnect and power-loss on an approved encrypted volume, independent review, and task-24 controlled release.",
       "next_action": "Proceed to task 17; return task 16 at the final acceptance position."
+    },
+    {
+      "round": 84,
+      "task": 17,
+      "scheduled_task": 17,
+      "started_from": "9c0385b8ad0d7487d0bacd9519ae1d897d13038e",
+      "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+      "evidence_commit": "e54b6c1ada470150604311e224a5588307f4dcda",
+      "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK17_REPLAY_PAYLOAD_DIGEST_20261024.json",
+      "attempts": [
+        "The store ignored payload_sha256 and the fixture expected a changed digest to deduplicate.",
+        "The post-fix probe shows exact dedupe and WHATSAPP_EVENT_CONFLICT for an altered payload.",
+        "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
+      ],
+      "dependency": "Exact-head PostgreSQL replay receipt, authorized Meta callback and WABA/phone proof, one explicitly approved synthetic recipient/content, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2551,6 +2574,13 @@
       "path": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
       "tests": "14/14 focused; 40/40 full discovery with 4 external skips; 8 compile; 2 exact blobs",
       "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED"
+    },
+    "task_17_replay_payload_digest": {
+      "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+      "evidence_commit": "e54b6c1ada470150604311e224a5588307f4dcda",
+      "path": "docs/operations/evidence/HRB_TASK17_REPLAY_PAYLOAD_DIGEST_20261024.json",
+      "tests": "9/9 focused; 4 syntax; 2 transpile; 1 PostgreSQL skipped; 3 exact blobs",
+      "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -4609,6 +4639,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T07:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T17-R4",
+      "round": 84,
+      "scheduled_task": 17,
+      "reason": "WhatsApp replay deduplication ignored payload_sha256 and silently accepted altered raw payload reuse when normalized fields matched.",
+      "hypothesis": "Requiring exact stored/incoming payload digest equality closes altered-payload replay without changing valid idempotent retries.",
+      "attempts": [
+        {
+          "layer": "direct exact-source replay inspection",
+          "action": "Inspect duplicate SELECT, sameEvent and the PostgreSQL fixture.",
+          "result": "The store ignored payload_sha256 and the fixture expected a changed digest to deduplicate."
+        },
+        {
+          "layer": "replay identity repair",
+          "action": "Select and compare payload_sha256; preserve same-digest dedupe and reject changed-digest reuse.",
+          "result": "The post-fix probe shows exact dedupe and WHATSAPP_EVENT_CONFLICT for an altered payload."
+        },
+        {
+          "layer": "focused, collection and exact-branch gate",
+          "action": "Run source/receipt contracts, syntax/transpile, PostgreSQL collection, exact blobs and candidate gates.",
+          "result": "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/integrations/whatsappStore.ts",
+          "server/integrations/whatsappStore.postgres.integration.test.ts",
+          "scripts/verify-whatsapp-account-identity.test.mjs"
+        ],
+        "summary": "Bind WhatsApp webhook replay deduplication to the exact raw payload SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+        "focused_tests": "9/9 Node + 4/4 syntax + 2/2 TypeScript transpile + 3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_REPLAY_PAYLOAD_DIGEST_20261024.json",
+        "evidence_commit": "e54b6c1ada470150604311e224a5588307f4dcda",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 1 case skipped; DATABASE_URL absent",
+        "meta_api_contacted": false,
+        "outbound_messages": 0,
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL replay receipt, authorized Meta callback and WABA/phone proof, one explicitly approved synthetic recipient/content, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T08:01:00+03:00"
     }
   ],
   "task_runs": [
@@ -7601,6 +7687,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T07:05:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T17-R4",
+      "round": 84,
+      "scheduled_task": 17,
+      "reason": "WhatsApp replay deduplication ignored payload_sha256 and silently accepted altered raw payload reuse when normalized fields matched.",
+      "hypothesis": "Requiring exact stored/incoming payload digest equality closes altered-payload replay without changing valid idempotent retries.",
+      "attempts": [
+        {
+          "layer": "direct exact-source replay inspection",
+          "action": "Inspect duplicate SELECT, sameEvent and the PostgreSQL fixture.",
+          "result": "The store ignored payload_sha256 and the fixture expected a changed digest to deduplicate."
+        },
+        {
+          "layer": "replay identity repair",
+          "action": "Select and compare payload_sha256; preserve same-digest dedupe and reject changed-digest reuse.",
+          "result": "The post-fix probe shows exact dedupe and WHATSAPP_EVENT_CONFLICT for an altered payload."
+        },
+        {
+          "layer": "focused, collection and exact-branch gate",
+          "action": "Run source/receipt contracts, syntax/transpile, PostgreSQL collection, exact blobs and candidate gates.",
+          "result": "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/integrations/whatsappStore.ts",
+          "server/integrations/whatsappStore.postgres.integration.test.ts",
+          "scripts/verify-whatsapp-account-identity.test.mjs"
+        ],
+        "summary": "Bind WhatsApp webhook replay deduplication to the exact raw payload SHA-256."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+        "focused_tests": "9/9 Node + 4/4 syntax + 2/2 TypeScript transpile + 3 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK17_REPLAY_PAYLOAD_DIGEST_20261024.json",
+        "evidence_commit": "e54b6c1ada470150604311e224a5588307f4dcda",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "postgresql": "1 suite / 1 case skipped; DATABASE_URL absent",
+        "meta_api_contacted": false,
+        "outbound_messages": 0,
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL replay receipt, authorized Meta callback and WABA/phone proof, one explicitly approved synthetic recipient/content, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 18; return task 17 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T08:01:00+03:00"
     }
   ],
   "workspace_lease_state": {

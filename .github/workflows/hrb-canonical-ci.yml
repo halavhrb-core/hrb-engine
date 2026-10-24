@@ -167,6 +167,10 @@ jobs:
           HRB_TEST_DB_HOST: 127.0.0.1
           HRB_TEST_DB_PORT: "5432"
         run: ./scripts/provision-test-database.sh
+      - name: CP-03 content job source contracts
+        run: pnpm test:content-jobs
+      - name: CP-03 live PostgreSQL restart and tenant-isolation gate
+        run: pnpm test:content-jobs:postgresql
       - name: Typecheck
         run: pnpm check
       - name: Owner admission live PostgreSQL gate

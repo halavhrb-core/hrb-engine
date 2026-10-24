@@ -33,7 +33,9 @@
     "ios:verify-prepared": "npm --prefix native/ios-shell run verify:prepared",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
     "asset:inventory": "node scripts/collect-asset-inventory.mjs",
-    "test:asset-inventory": "node --test scripts/collect-asset-inventory.test.mjs scripts/sbom-license-evidence.test.mjs"
+    "test:asset-inventory": "node --test scripts/collect-asset-inventory.test.mjs scripts/sbom-license-evidence.test.mjs",
+    "test:content-jobs": "tsx --test scripts/content-production.test.ts scripts/content-job-state.test.ts && node --test scripts/content-job-persistence.test.mjs",
+    "test:content-jobs:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('CONTENT_JOB_DATABASE_URL_REQUIRED')\" && vitest run server/services/contentJobStore.integration.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

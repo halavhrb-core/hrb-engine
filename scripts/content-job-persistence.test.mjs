@@ -6,6 +6,7 @@ const migration = readFileSync(new URL("../drizzle/0072_content_production_jobs.
 const store = readFileSync(new URL("../server/services/contentJobStore.ts", import.meta.url), "utf8");
 const schema = readFileSync(new URL("../drizzle/content-production-schema.ts", import.meta.url), "utf8");
 const drizzleConfig = readFileSync(new URL("../drizzle.config.ts", import.meta.url), "utf8");
+const integration = readFileSync(new URL("../server/services/contentJobStore.integration.test.ts", import.meta.url), "utf8");
 
 test("migration is transactional and additive", () => {
   assert.match(migration, /\bBEGIN;/);
@@ -71,4 +72,14 @@ test("cost and result updates occur in the stage completion transaction", () => 
 test("source contains no credential or provider call", () => {
   const combined = migration + "\n" + store + "\n" + schema;
   assert.doesNotMatch(combined, /fetch\(|axios|api[_-]?key|bearer|secret|mysql/i);
+});
+
+test("live PostgreSQL gate covers restart, tenants, owner approval and all nine stages", () => {
+  assert.match(integration, /describeDb\("CP-03 content jobs — live disposable PostgreSQL"/);
+  assert.match(integration, /reclaims an expired lease after a simulated worker restart/);
+  assert.match(integration, /tenantId: tenantB, jobId: jobA/);
+  assert.match(integration, /CONTENT_JOB_APPROVAL_CONFLICT/);
+  assert.match(integration, /count: 9, distinct_count: 9/);
+  assert.match(integration, /count: 20/);
+  assert.match(integration, /UPDATE content_job_events SET event_type = 'MUTATED'/);
 });

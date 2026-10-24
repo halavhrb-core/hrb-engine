@@ -61,4 +61,10 @@ describe("synthetic retail sector value proof", () => {
     const value = fixture(); value.lines.push({ ...value.lines[0] });
     expect(() => proveSyntheticRetailJourney("tenant-synthetic", value)).toThrow("DUPLICATE_SKU");
   });
+  it("rejects padded and control-character identifiers before reconciliation", () => {
+    const padded = fixture(); padded.lines.push({ ...padded.lines[0], sku: " SKU-1 " });
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", padded)).toThrow("SKU_REQUIRED");
+    const controlled = fixture(); controlled.lines[0].identityCode = "628000\n000001";
+    expect(() => proveSyntheticRetailJourney("tenant-synthetic", controlled)).toThrow("IDENTITY_CODE_INVALID");
+  });
 });

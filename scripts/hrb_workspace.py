@@ -8,6 +8,8 @@ from __future__ import annotations
 import hashlib
 import json
 import pathlib
+import re
+import unicodedata
 import urllib.parse
 from copy import deepcopy
 
@@ -153,16 +155,21 @@ def route_work(item):
     action = item.get("action")
     if not isinstance(action, str) or not action:
         raise WorkspaceError("ACTION_REQUIRED")
+    canonical_action = re.sub(
+        r"[\\s-]+", "_", unicodedata.normalize("NFKC", action).strip()
+    ).upper()
+    if not canonical_action:
+        raise WorkspaceError("ACTION_REQUIRED")
     requested_mode = item.get("mode", "DETERMINISTIC")
     if requested_mode not in MODES:
         raise WorkspaceError("INVALID_MODE")
-    if requested_mode == "AI_ASSISTED" and action in AI_DENIED_ACTIONS:
+    if requested_mode == "AI_ASSISTED" and canonical_action in AI_DENIED_ACTIONS:
         raise WorkspaceError("AI_ACTION_DENIED")
     if requested_mode == "AI_ASSISTED" and item.get("external_processing_approved") is not True:
         raise WorkspaceError("AI_APPROVAL_REQUIRED")
     return {
         "mode": requested_mode,
-        "action": action,
+        "action": canonical_action,
         "business_execution": False if requested_mode == "AI_ASSISTED" else bool(item.get("business_execution", False)),
         "permission_expansion": False,
     }

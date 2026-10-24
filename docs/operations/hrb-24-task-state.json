@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T15-R4",
-  "idempotency_key": "hrb-24-task-20261024-t15-r4-nonfinite-sensor-poison",
-  "generated_at": "2026-10-24T04:12:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T16-R4",
+  "idempotency_key": "hrb-24-task-20261024-t16-r4-expired-worker-lease",
+  "generated_at": "2026-10-24T07:05:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 82,
-  "selected_task": 15,
-  "selected_local_hour": 4,
-  "objective": "Prevent non-finite sensor values from becoming indefinitely retried PostgreSQL/NATS poison events.",
-  "start_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+  "round": 83,
+  "selected_task": 16,
+  "selected_local_hour": 7,
+  "objective": "Prevent expired offline spool workers from committing delivery or retry state after their SQLite lease ends.",
+  "start_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
   "live_observation": {
-    "observed_at": "2026-10-24T04:10:00+03:00",
+    "observed_at": "2026-10-24T07:04:01+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -119,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+    "pr_76_head_at_gate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -328,7 +328,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "38b88b3fff685535cde37545d4ae534dc0f72f4c",
+    "pr_head": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -346,13 +346,20 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_16_expired_worker_exact_head_ci": {
+      "head": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T0402+03",
-    "acquired_commit": "16d11f40be46c7a96ba6a9f707f3ddef84bd4626",
-    "expected_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+    "owner": "codex-hourly-orchestrator-20261024T0659+03",
+    "acquired_commit": "c7d12325808f65bd71a1a5e8e6905e64ec3188a0",
+    "expected_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -401,12 +408,11 @@
       23,
       24
     ],
-    "next_task": 16,
-    "next_task_title": "العمل دون اتصال وإعادة المحاولة",
-    "next_expected_local_hour": 5,
-    "oldest_pending_task": 16,
+    "next_task": 17,
+    "next_task_title": "WhatsApp Business والمراسلات",
+    "next_expected_local_hour": 8,
+    "oldest_pending_task": 17,
     "pending_tasks": [
-      16,
       17,
       18,
       19,
@@ -426,10 +432,11 @@
       12,
       13,
       14,
-      15
+      15,
+      16
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 15 moved to the tail after parser replay, validation repair and dependency/exact-branch verification.",
-    "current_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 16 moved to the tail after stale-lease replay, transactional repair and dependency/exact-branch verification.",
+    "current_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
     "displaced_rounds": [
       {
         "round": 4,
@@ -631,8 +638,8 @@
       {
         "task": 16,
         "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Bounded purge, private SQLite sidecars and atomic retry repair passed 37 dependency-free tests; the disposable integration gate could not start because its dependency/endpoints/tools were absent.",
-        "resume_condition": "Successful exact-head disposable PostgreSQL/NATS replay artifact, approved receipt retention, independent PR review, one authorized physical disconnect/reconnect and power-loss test on an approved encrypted volume."
+        "reason": "Expired SQLite workers can no longer complete or reschedule after lease expiry; focused and full discovery passed, but disposable runtime and physical power/volume evidence remain absent.",
+        "resume_condition": "Successful exact-head disposable PostgreSQL/NATS replay artifact, approved receipt retention, independent PR review, and one authorized physical disconnect/reconnect and power-loss test on an approved encrypted volume."
       },
       {
         "task": 17,
@@ -896,10 +903,10 @@
       "task_number": 16,
       "local_hour": 23,
       "title": "انقطاع الأجهزة",
-      "state": "PASS_CODE_BOUNDED_DELIVERED_PURGE_PRIVATE_SIDECARS_ATOMIC_RETRY_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "76c7599e0399243f4ed2eb2c8480a8d7516e9fd5",
-      "evidence": "docs/operations/evidence/HRB_TASK16_OFFLINE_SPOOL_RETENTION_ATOMICITY_20261022.json",
-      "finding": "Offline storage now has bounded DELIVERED-only purge, private DB/WAL/SHM files and atomic retry release; PostgreSQL/NATS runtime, approved retention, physical power/volume, CI, review and deployment remain blocked."
+      "state": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+      "evidence": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
+      "finding": "Expired offline workers can no longer complete or reschedule events after lease expiry; disposable PostgreSQL/NATS and physical power/volume acceptance remain blocked."
     },
     {
       "task_number": 17,
@@ -976,51 +983,48 @@
   ],
   "interventions": [
     {
-      "layer": "mixed-snapshot reproduction",
-      "action": "Inspect the mounted projection at the exact start head.",
-      "result": "Six independent reads and three latest-session CTEs could observe different commits."
+      "layer": "direct lease-expiry replay",
+      "action": "Claim one event for one second, advance two seconds and complete with the expired owner.",
+      "result": "Pre-fix returned true/DELIVERED; post-fix returns false and leaves the row recoverable."
     },
     {
-      "layer": "database execution path",
-      "action": "Collect the mounted PostgreSQL integration suite via the installed Vitest engine.",
-      "result": "One case skipped for absent DATABASE_URL; no database success claimed."
+      "layer": "transactional mutation repair",
+      "action": "Bind completion and retry ownership to lease_until > one transaction timestamp.",
+      "result": "Expired completion and retry are rejected; a replacement owner reclaims and completes the event."
     },
     {
-      "layer": "repeatable snapshot gate",
-      "action": "Use one read-only REPEATABLE READ transaction and verify source ordering, tests, syntax and exact blobs.",
-      "result": "13 focused tests, 2 syntax/transpile checks and both exact blobs passed."
+      "layer": "dependency and exact-branch gate",
+      "action": "Run focused/full discovery, recover exact pinned dependencies, compile, compare blobs and inspect exact candidate gates.",
+      "result": "14/14 focused, 40/40 discovered, 8/8 compile and 2/2 blobs pass; four external tests skipped; zero runs/statuses/reviews."
     }
   ],
   "test_results": {
-    "pre_fix_nonfinite_json": {
+    "pre_fix_expired_worker": {
       "result": "REPRODUCED",
-      "values": [
-        "NaN",
-        "Infinity",
-        "-Infinity"
-      ],
-      "decoder_accepts": true
+      "mark_delivered": true,
+      "state": "DELIVERED"
     },
-    "post_fix_poison_gate": {
+    "post_fix_expired_worker": {
       "result": "PASS",
-      "error_code": "NON_FINITE_VALUE",
-      "raw_payload_in_receipt": false,
-      "max_abs_value": 1000000000000000
+      "mark_delivered": false,
+      "replacement_claims": 1,
+      "active_worker_mark_delivered": true,
+      "final_state": "DELIVERED"
     },
-    "focused_tests": "26/26 PASS",
-    "full_discovery": "40/40 PASS; 1 integration skip",
-    "python_compile": "7/7 PASS",
+    "focused_tests": "14/14 PASS",
+    "full_discovery": "40/40 PASS; 4 external integration skips",
+    "python_compile": "8/8 PASS",
     "exact_blobs": "2/2 MATCH",
     "exact_candidate": {
       "runs": 0,
       "statuses": 0,
       "reviews": 0
     },
-    "runtime": "NOT RUN: DATABASE_URL/NATS_URL and services absent"
+    "runtime": "NOT RUN: DATABASE_URL/NATS_URL/NATS_TEST_URL and services absent"
   },
-  "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 16; return task 15 at the final acceptance position.",
-  "current_head": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+  "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 17; return task 16 at the final acceptance position.",
+  "current_head": "33141632545eb086fcefe3d57f12c87a2e318f66",
   "round_history": [
     {
       "round": 2,
@@ -2174,6 +2178,23 @@
       ],
       "dependency": "Exact-head PostgreSQL inbox plus disposable NATS poison/redelivery receipt, approved retention, one authorized physical event, independent review, and task-24 controlled release.",
       "next_action": "Proceed to task 16; return task 15 at the final acceptance position."
+    },
+    {
+      "round": 83,
+      "task": 16,
+      "scheduled_task": 16,
+      "started_from": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
+      "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+      "evidence_commit": "33141632545eb086fcefe3d57f12c87a2e318f66",
+      "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
+      "attempts": [
+        "Pre-fix returned true/DELIVERED; post-fix returns false and leaves the row recoverable.",
+        "Expired completion and retry are rejected; a replacement owner reclaims and completes the event.",
+        "14/14 focused, 40/40 discovered, 8/8 compile and 2/2 blobs pass; four external tests skipped; zero runs/statuses/reviews."
+      ],
+      "dependency": "Exact-head disposable PostgreSQL/NATS replay, approved retention, authorized physical disconnect/reconnect and power-loss on an approved encrypted volume, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2523,6 +2544,13 @@
       "file": "docs/operations/evidence/HRB_TASK15_NONFINITE_SENSOR_POISON_20261024.json",
       "commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
       "candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d"
+    },
+    "task_16_expired_worker_lease": {
+      "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+      "evidence_commit": "33141632545eb086fcefe3d57f12c87a2e318f66",
+      "path": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
+      "tests": "14/14 focused; 40/40 full discovery with 4 external skips; 8 compile; 2 exact blobs",
+      "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -4528,6 +4556,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T04:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T16-R4",
+      "round": 83,
+      "scheduled_task": 16,
+      "reason": "An expired SQLite spool lease still authorized its old owner to mark an event delivered or reschedule it until another worker reclaimed the row.",
+      "hypothesis": "Requiring lease_until to remain in the future for delivery and retry mutations prevents stale-worker state corruption while preserving recovery.",
+      "attempts": [
+        {
+          "layer": "direct lease-expiry replay",
+          "action": "Claim one event for one second, advance two seconds and complete with the expired owner.",
+          "result": "Pre-fix returned true/DELIVERED; post-fix returns false and leaves the row recoverable."
+        },
+        {
+          "layer": "transactional mutation repair",
+          "action": "Bind completion and retry ownership to lease_until > one transaction timestamp.",
+          "result": "Expired completion and retry are rejected; a replacement owner reclaims and completes the event."
+        },
+        {
+          "layer": "dependency and exact-branch gate",
+          "action": "Run focused/full discovery, recover exact pinned dependencies, compile, compare blobs and inspect exact candidate gates.",
+          "result": "14/14 focused, 40/40 discovered, 8/8 compile and 2/2 blobs pass; four external tests skipped; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py"
+        ],
+        "summary": "Invalidate stale worker delivery/retry mutations at the exact lease deadline and prove replacement-worker recovery."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+        "focused_tests": "14/14 focused + 40/40 full discovery (4 external skips) + 8 Python compile + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
+        "evidence_commit": "33141632545eb086fcefe3d57f12c87a2e318f66",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL/NATS_URL/NATS_TEST_URL and services absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL/NATS replay, approved retention, authorized physical disconnect/reconnect and power-loss on an approved encrypted volume, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T07:05:00+03:00"
     }
   ],
   "task_runs": [
@@ -7467,6 +7548,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T04:12:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T16-R4",
+      "round": 83,
+      "scheduled_task": 16,
+      "reason": "An expired SQLite spool lease still authorized its old owner to mark an event delivered or reschedule it until another worker reclaimed the row.",
+      "hypothesis": "Requiring lease_until to remain in the future for delivery and retry mutations prevents stale-worker state corruption while preserving recovery.",
+      "attempts": [
+        {
+          "layer": "direct lease-expiry replay",
+          "action": "Claim one event for one second, advance two seconds and complete with the expired owner.",
+          "result": "Pre-fix returned true/DELIVERED; post-fix returns false and leaves the row recoverable."
+        },
+        {
+          "layer": "transactional mutation repair",
+          "action": "Bind completion and retry ownership to lease_until > one transaction timestamp.",
+          "result": "Expired completion and retry are rejected; a replacement owner reclaims and completes the event."
+        },
+        {
+          "layer": "dependency and exact-branch gate",
+          "action": "Run focused/full discovery, recover exact pinned dependencies, compile, compare blobs and inspect exact candidate gates.",
+          "result": "14/14 focused, 40/40 discovered, 8/8 compile and 2/2 blobs pass; four external tests skipped; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/offline_spool.py",
+          "hrb/bridges/nats/test_offline_spool.py"
+        ],
+        "summary": "Invalidate stale worker delivery/retry mutations at the exact lease deadline and prove replacement-worker recovery."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+        "focused_tests": "14/14 focused + 40/40 full discovery (4 external skips) + 8 Python compile + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK16_EXPIRED_WORKER_LEASE_20261024.json",
+        "evidence_commit": "33141632545eb086fcefe3d57f12c87a2e318f66",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL/NATS_URL/NATS_TEST_URL and services absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; crawl assets remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL/NATS replay, approved retention, authorized physical disconnect/reconnect and power-loss on an approved encrypted volume, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 17; return task 16 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T07:05:00+03:00"
     }
   ],
   "workspace_lease_state": {

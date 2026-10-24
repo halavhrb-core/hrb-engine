@@ -1,13 +1,20 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T2057+03",
   "task_id": "HRB-24-TASK-20261024-T03-R4",
   "purpose": "Task 3 SBOM and image supply-chain receipt integrity",
   "expected_head": "1b06a4417821a495124a435544fb160bb5f76935",
   "acquired_at": "2026-10-24T20:57:50+03:00",
-  "released_at": null,
+  "released_at": "2026-10-24T21:10:00+03:00",
   "expires_at": "2026-10-24T21:57:50+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+    "evidence_commit": "923247750f489c6b0ad8b42dca8aa027245eebbf",
+    "state_commit": "4cb95f0feda4da7f55b414a270d7e439d643de40",
+    "tests": "20/20 Node; 2/2 syntax; 2 exact blobs",
+    "next_task": 4
+  },
   "recovery": null
 }

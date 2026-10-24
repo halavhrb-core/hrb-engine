@@ -1249,3 +1249,14 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Limit: disposable PostgreSQL, frozen install, TypeScript, build, runtime/restart and actual video rendering were not executed. No video file, publish event or deployment exists.
 - n8n recording was not attempted because project preference read still fails with transient MCP `-32603`; duplicate status is therefore unknown.
 - Next: run exact-SHA isolated PostgreSQL acceptance for replay/conflict, lease expiry/reclaim, two-tenant isolation and durable approval readback, then connect the already-defined render stages.
+
+## W05 CP-03 live PostgreSQL gate — 2026-10-24
+
+- Code head `d402029ce47bba3b0ad4df9e08f095b23fdb390d` extends the existing canonical CI; no second workflow or dependency was created.
+- The new disposable-PostgreSQL integration gate declares 11 sequential cases covering job/stage replay and conflict, two-tenant isolation, foreign claim denial, heartbeat and active-lease rejection, expired-lease restart recovery, the visual/voice parallel dependency, all nine stages, durable owner approval, exact cost/state readback and append-only events.
+- The package scripts fail closed when `DATABASE_URL` is absent. The existing `quality` job runs source contracts and then the live PostgreSQL gate after the existing full-schema provision step.
+- Local source/structure contracts: **39/39 PASS** on Node v24.22.1. Exact GitHub source readback: **4/4 PASS**.
+- Exact-head Actions run [40118885603](https://github.com/halavhrb-core/hrb-engine/actions/runs/40118885603) ended `startup_failure` before job creation: **0 jobs, 0 check-runs**. Therefore none of the 11 live cases, frozen install, TypeScript or build executed.
+- Evidence: `docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json` (blob `0d2c67c154cd4acc86c096cb8b3351511715b184`).
+- n8n preference and table reads still fail with transient MCP `-32603`; no unverified or duplicate row was inserted.
+- Next: restore Actions job creation and rerun this exact SHA; do not connect rendering/export or claim a generated video until the PostgreSQL receipt passes.

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-24T17:12:41Z",
+  "updated_at": "2026-10-24T18:03:15Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,14 +3659,15 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-24T17:12:41Z",
+      "updated_at": "2026-10-24T18:03:15Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
         "Reduced runtime dependencies and SHA256 inventory",
         "Build, scoped TypeScript and 17 actual HTTP checks",
-        "W05 CP-03 durable tenant-scoped content jobs, stage attempts, leases, append-only events and owner-approval receipts"
+        "W05 CP-03 durable tenant-scoped content jobs, stage attempts, leases, append-only events and owner-approval receipts",
+        "W05 CP-03 canonical CI gate with 11 live PostgreSQL restart, idempotency, tenant-isolation and owner-approval cases"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3684,7 +3685,8 @@
         "docs/operations/evidence/HRB_W02_ONBOARDING_ACCEPTANCE_RECEIPT_INTEGRITY_20261022.json",
         "docs/operations/evidence/HRB_W02_GITHUB_ACTIONS_STARTUP_FAILURE_20261022.json",
         "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json",
-        "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json"
+        "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json",
+        "docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4694,6 +4696,61 @@
           "accepted": false,
           "n8n_recorded": false,
           "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603_GET_USER_PREFERENCES"
+        },
+        {
+          "date": "2026-10-24",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261024-W05-CP03-POSTGRESQL-GATE",
+          "work_order_id": "W05",
+          "attempt_id": "W05-CP03-POSTGRESQL-GATE-68FDB333",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "68fdb333918012d3f454d6d1a4bdf8a0a0c8e968",
+          "code_head": "d402029ce47bba3b0ad4df9e08f095b23fdb390d",
+          "evidence": "docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json",
+          "evidence_blob_sha": "0d2c67c154cd4acc86c096cb8b3351511715b184",
+          "status": "LIVE_POSTGRESQL_GATE_WIRED_ACTIONS_PRE_JOB_BLOCKED",
+          "result": {
+            "existing_canonical_workflow_extended": true,
+            "new_workflow_created": false,
+            "integration_cases_declared": 11,
+            "all_nine_stages_covered": true,
+            "two_tenant_isolation_covered": true,
+            "expired_lease_restart_covered": true,
+            "durable_owner_approval_covered": true,
+            "append_only_events_covered": true,
+            "external_provider_called": false,
+            "video_created": false
+          },
+          "tests": {
+            "local_source_contracts_passed": 39,
+            "local_source_contracts_failed": 0,
+            "github_source_readback_passed": 4,
+            "github_source_readback_failed": 0,
+            "live_postgresql_cases_executed": 0,
+            "postgresql_executed": false,
+            "frozen_install_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "github_actions_conclusion": "startup_failure",
+            "github_actions_jobs_created": 0,
+            "github_actions_check_runs_created": 0
+          },
+          "blockers": [
+            "Exact-head Actions run 40118885603 ended startup_failure before job creation with zero jobs and zero check-runs.",
+            "The local executor exposes no PostgreSQL client/server or container runtime, so the 11 live cases could not be run locally.",
+            "n8n preferences and table search returned transient MCP -32603; duplicate-safe evidence insertion was not attempted."
+          ],
+          "next_action": "Owner restores GitHub Actions job creation and reruns exact SHA d402029ce47bba3b0ad4df9e08f095b23fdb390d; require the CP-03 live PostgreSQL step, TypeScript and build receipts before connecting rendering.",
+          "customer_value": "Turns restart, duplicate, tenant-isolation and owner-approval claims into an executable same-SHA gate in the existing canonical CI.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603_PREFERENCES_AND_TABLE_SEARCH",
+          "github_run_id": 40118885603,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40118885603"
         }
       ]
     }

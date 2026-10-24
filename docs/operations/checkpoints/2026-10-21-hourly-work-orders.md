@@ -262,3 +262,17 @@ pnpm asset:inventory
 **Boundary:** PostgreSQL migration/store behavior, restart recovery, frozen install, TypeScript, build and runtime remain unexecuted. GitHub Actions had produced no exact-head run at the recorded check. n8n preferences returned MCP `-32603`, so no table row was inserted.
 
 **Next:** execute the exact code head against isolated PostgreSQL and require replay/conflict, two-tenant isolation, lease expiry/reclaim and durable approval readback receipts before connecting rendering or export.
+
+## W05 attempt — CP-03 live PostgreSQL acceptance gate (2026-10-24)
+
+**Command:** convert the previously unexecuted CP-03 database boundary into an exact-path live PostgreSQL gate inside the existing canonical CI.
+
+**Inputs:** code head `68fdb333...`, the existing three-table CP-03 migration/store, the nine-stage pipeline, the existing PostgreSQL 16 service and full-schema provision step.
+
+**Acceptance for this attempt:** same-key replay and changed-input conflict; two isolated tenants; foreign and active-lease rejection; heartbeat token rejection; expired-lease restart; dependency-safe parallel visual/voice stages; nine distinct successful stages; durable owner approval; exact cost/status readback; append-only tenant-scoped events.
+
+**Result:** code head `d402029ce47bba3b0ad4df9e08f095b23fdb390d`; 11 live cases are wired into `hrb-canonical-ci.yml` without a new workflow or dependency. Local source contracts **39/39 PASS**; exact GitHub readback **4/4 PASS**.
+
+**Execution truth:** exact-head run [40118885603](https://github.com/halavhrb-core/hrb-engine/actions/runs/40118885603) ended `startup_failure` with zero jobs/check-runs. The PostgreSQL cases are **declared but not executed**. The local executor has no PostgreSQL/container runtime.
+
+**Next:** owner restores Actions job creation, then rerun this exact SHA and require the CP-03 PostgreSQL, TypeScript and build receipts before rendering/export work.

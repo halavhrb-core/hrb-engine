@@ -1,0 +1,80 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261024-W05-CP03-POSTGRESQL-GATE",
+  "work_order_id": "W05",
+  "attempt_id": "W05-CP03-POSTGRESQL-GATE-68FDB333",
+  "source_checked_at": "2026-10-24T18:03:15Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "base_sha": "68fdb333918012d3f454d6d1a4bdf8a0a0c8e968",
+  "code_sha": "d402029ce47bba3b0ad4df9e08f095b23fdb390d",
+  "code_url": "https://github.com/halavhrb-core/hrb-engine/commit/d402029ce47bba3b0ad4df9e08f095b23fdb390d",
+  "change": {
+    "scope": "CP-03 exact-path PostgreSQL acceptance gate",
+    "integration_cases_declared": 11,
+    "covers": [
+      "same-tenant replay and changed-input conflict",
+      "same key in two isolated tenants",
+      "foreign claim rejection",
+      "active lease theft rejection",
+      "heartbeat token rejection",
+      "expired lease reclaim after simulated restart",
+      "stage dependency and stage idempotency",
+      "parallel visual and voice legs",
+      "durable owner approval replay/conflict",
+      "all nine stage completions and exact cost",
+      "tenant-scoped append-only events"
+    ],
+    "existing_workflow_modified": ".github/workflows/hrb-canonical-ci.yml",
+    "new_workflow_created": false,
+    "new_dependency_added": false,
+    "external_provider_called": false,
+    "content_published": false
+  },
+  "receipts": {
+    "local_source_command": "node --experimental-strip-types --test scripts/content-production.test.ts scripts/content-job-state.test.ts scripts/content-job-persistence.test.mjs",
+    "node_version": "v24.22.1",
+    "local_source_tests_passed": 39,
+    "local_source_tests_failed": 0,
+    "github_source_readback_passed": 4,
+    "github_source_readback_failed": 0,
+    "live_postgresql_cases_declared": 11,
+    "live_postgresql_cases_executed": 0,
+    "live_postgresql_passed": null,
+    "live_postgresql_failed": null,
+    "frozen_install_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "runtime_executed": false,
+    "video_file_created": false
+  },
+  "source_blobs": {
+    "server/services/contentJobStore.integration.test.ts": "d1cf757b43b1ca6a96775c285bf1cc82eab5b844",
+    "scripts/content-job-persistence.test.mjs": "d9a93b03fe37c1d305d51dcdc2c34da6e9b10ac2",
+    "package.json": "08a46e809e1ad9446cce40a0e54699ae74fe841c",
+    ".github/workflows/hrb-canonical-ci.yml": "ba5d6962873b84571292d1076a615ae9cd528d85"
+  },
+  "github_actions": {
+    "run_id": 40118885603,
+    "run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40118885603",
+    "head_sha": "d402029ce47bba3b0ad4df9e08f095b23fdb390d",
+    "status": "completed",
+    "conclusion": "startup_failure",
+    "jobs_created": 0,
+    "check_runs_created": 0,
+    "postgresql_executed": false
+  },
+  "blocker": "Exact-head Actions failed before job creation, and the local executor has no PostgreSQL client/server/container runtime; therefore the 11 live cases are wired but not executed.",
+  "next_action": "Owner restores GitHub Actions job creation, then rerun exact SHA d402029c and require the CP-03 live PostgreSQL step plus TypeScript/build receipts before connecting rendering.",
+  "customer_value": "Makes restart, duplicate, tenant and owner-approval behavior an executable gate in the canonical CI instead of an undocumented promise.",
+  "n8n": {
+    "recorded": false,
+    "status": "TRANSIENT_INTERNAL_ERROR_-32603_PREFERENCES_AND_TABLE_SEARCH",
+    "duplicate_checked": false
+  },
+  "production_changed": false,
+  "deployed": false,
+  "merged": false,
+  "accepted": false
+}

@@ -408,6 +408,8 @@ jobs:
           VALUES (1, 'synthetic-backup-restore-evidence');
           SQL
 
+          source_database=$(psql "$DATABASE_URL" -Atc "SELECT current_database()")
+          test "$source_database" = "hrb_test"
           source_table_count=$(psql "$DATABASE_URL" -Atc \
             "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")
           test "$source_table_count" -gt 0
@@ -453,7 +455,7 @@ jobs:
             "restoreListSha256": "$restore_list_sha256",
             "restoreListEntryCount": $restore_list_entry_count,
             "restoredFromBackupSha256": "$backup_sha256",
-            "sourceDatabase": "hrb_test",
+            "sourceDatabase": "$source_database",
             "restoreDatabase": "$restore_database",
             "sourceTableCount": $source_table_count,
             "restoredTableCount": $restored_table_count,
@@ -465,6 +467,7 @@ jobs:
           }
           JSON
           EXPECTED_CANDIDATE_SHA="$GITHUB_SHA" \
+            EXPECTED_SOURCE_DATABASE="hrb_test" \
             node scripts/verify-backup-restore-receipt.mjs artifacts/backup-restore-receipt.json
 
           echo "BACKUP=PASS"

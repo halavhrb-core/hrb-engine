@@ -15,7 +15,9 @@ import { isPlatformOwnerIdentity } from "../auth/platformOwner";
 import { getOperationalReadiness, projectOperationalReadiness } from "../integrations/operationalReadiness";
 import {
   SOCIAL_ADAPTER_IDS,
+  canCommitSocialCredential,
   decideSocialConnectionStart,
+  finalizeCredentialVerification,
   getSocialAdapter,
 } from "../../shared/social-adapters";
 import {
@@ -191,8 +193,13 @@ export const integrationsRouter = router({
       const tenantId=resolveTenantId(ctx.user);
       return db.transaction(async tx=>{
         await tx.execute(sql`SELECT id FROM tenants WHERE id=${tenantId} FOR UPDATE`);
-        const rows=await tx.execute(sql`SELECT id FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
-        const existing=rows.rows[0] as {id:number}|undefined;
+        const rows=await tx.execute(sql`SELECT id,status FROM integration_registry WHERE tenant_id=${tenantId} AND integration_type=${entry.id} ORDER BY id DESC LIMIT 1 FOR UPDATE`);
+        const existing=rows.rows[0] as {id:number;status:string}|undefined;
+        if (getSocialAdapter(entry.id) && !canCommitSocialCredential(existing?.status))
+          throw new TRPCError({
+            code:"CONFLICT",
+            message:"انتهت محاولة التفويض أو أُلغي الربط؛ ابدأ التفويض مجددًا",
+          });
         if(existing) await tx.execute(sql`UPDATE integration_registry SET config=COALESCE(config,'{}'::jsonb)||jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),updated_at=NOW() WHERE id=${existing.id} AND tenant_id=${tenantId}`);
         else await tx.execute(sql`INSERT INTO integration_registry(tenant_id,name,integration_type,status,config,is_enabled) VALUES(${tenantId},${entry.nameAr},${entry.id},'AWAITING_AUTHORIZATION',jsonb_build_object('setup',${JSON.stringify(input)}::jsonb),false)`);
         await tx.execute(sql`INSERT INTO audit_trail(tenant_id,actor_id,action,entity_type,entity_id,new_value) VALUES(${tenantId},${ctx.user.openId},'CONNECTION_SETUP_SAVED','integration',${entry.id},'{"metadataOnly":true}'::jsonb)`);
@@ -234,8 +241,8 @@ export const integrationsRouter = router({
       catch {throw new TRPCError({code:"PRECONDITION_FAILED",message:"تعذر قراءة التفويض المحمي"});}
       if(credential.integrationId!==input.integrationId) throw new TRPCError({code:"PRECONDITION_FAILED",message:"تفويض غير مطابق"});
       const proof=await probeCustomerCredential(credential);
-      await exec(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted}`);
-      return {...proof,syncVerified:false};
+      const persisted=await q<{id:number}>(sql`UPDATE integration_registry SET status=${proof.verified?"AUTH_VERIFIED":"DEGRADED"},is_enabled=false,last_checked_at=NOW(),last_check_result=${proof.verified?"AUTH_OK_NO_SYNC":proof.code==="RATE_LIMITED"?"RATE_LIMITED":"AUTH_FAILED"},updated_at=NOW() WHERE tenant_id=${tenantId} AND id=${row.id} AND config->>'encryptedCredential'=${row.encrypted} RETURNING id`);
+      return finalizeCredentialVerification(proof, persisted.length === 1);
     }),
 
   disconnectSocial: enterpriseProcedure("integrations","integrations")

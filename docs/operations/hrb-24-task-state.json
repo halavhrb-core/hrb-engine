@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T20-R4",
-  "idempotency_key": "hrb-24-task-20261024-t20-r4-canonical-endpoint-ssrf",
-  "generated_at": "2026-10-24T13:14:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T21-R4",
+  "idempotency_key": "hrb-24-task-20261024-t21-r4-ai-action-canonicalization",
+  "generated_at": "2026-10-24T14:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 87,
-  "selected_task": 20,
-  "selected_local_hour": 13,
-  "objective": "Reject canonicalized loopback, internal, mapped and reserved connector endpoints without provider contact; keep Google Maps deferred.",
-  "start_head": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
+  "round": 88,
+  "selected_task": 21,
+  "selected_local_hour": 14,
+  "objective": "Reject semantically equivalent AI-assisted denied actions before routing; keep the workspace read-only and fail closed.",
+  "start_head": "189345e21487f86d87360af12eddb61276a6fc76",
   "live_observation": {
-    "observed_at": "2026-10-24T13:13:00+03:00",
+    "observed_at": "2026-10-24T14:03:24+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -24,9 +24,9 @@
     "robots": "503 text/plain upstream connect error",
     "sitemap": "503 text/plain upstream connect error",
     "attempts": [
-      "HTTPS default negotiation: all four endpoints returned proxy upstream failure",
-      "Forced HTTP/1.1: all four endpoints returned the same proxy upstream failure",
-      "Independent DNS/search path: no directly resolvable address or indexed endpoint result"
+      "Direct HTTPS: all four endpoints returned proxy upstream failure",
+      "Fresh web-open path: service was inaccessible",
+      "Exact canonical branch read remained available through GitHub at 0a843ac4..."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+    "pr_76_head_at_gate": "8bcee825ae470147405ad57e4a16dba3836b285e",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -334,7 +334,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "8606b72d5f7479adc3342689298972624a3ca865",
+    "pr_head": "8bcee825ae470147405ad57e4a16dba3836b285e",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -390,13 +390,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json"
+    },
+    "task_21_ai_action_exact_head_ci": {
+      "head": "8bcee825ae470147405ad57e4a16dba3836b285e",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T1302+03",
-    "acquired_commit": "3abf1d5753bada3c5a2f025e901d443d34cbc366",
-    "expected_head": "ba6d5bf09f2d140c244e6669c12f1cdaf0f372c8",
+    "owner": "codex-hourly-orchestrator-20261024T1358+03",
+    "acquired_commit": "189345e21487f86d87360af12eddb61276a6fc76",
+    "expected_head": "032dccd14abe14f66ac7ee6e7c03368953459dec",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -445,12 +453,11 @@
       23,
       24
     ],
-    "next_task": 21,
-    "next_task_title": "مساحة التنسيق والوكلاء",
-    "next_expected_local_hour": 14,
-    "oldest_pending_task": 21,
+    "next_task": 22,
+    "next_task_title": "المراقبة والتحديثات",
+    "next_expected_local_hour": 15,
+    "oldest_pending_task": 22,
     "pending_tasks": [
-      21,
       22,
       23,
       24,
@@ -470,10 +477,11 @@
       17,
       18,
       19,
-      20
+      20,
+      21
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 20 moved to the tail after closing canonical endpoint SSRF forms and exact-branch verification.",
-    "current_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 21 moved to the tail after closing AI denied-action canonicalization bypasses and exact-content verification.",
+    "current_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
     "displaced_rounds": [
       {
         "round": 4,
@@ -684,12 +692,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 21,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "A real expired-LEASED exploit reproduced the gap; bounded recovery passed 29/29 tests, compilation, direct replay and two exact GitHub blobs. Exact-head CI/status/reviews are zero and production remains degraded.",
-        "resume_condition": "Obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
-      },
-      {
         "task": 22,
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_AND_DEPLOYMENT",
         "reason": "A real loopback 307 followed /outside before the fix; redirect=error and a real-server regression now keep the request at /v1/metrics. Eight behavior checks, two syntax checks and two exact blobs passed; Vitest, exact-head CI/review and approved live collector acceptance are absent.",
@@ -796,6 +798,12 @@
         "status": "BLOCKED_AUTHORIZED_PROVIDER_LIVE_RECEIPT_CI_REVIEW_DEPLOYMENT_AND_CURRENT_UPSTREAM_RECOVERY",
         "reason": "Canonical loopback/internal/mapped/reserved endpoint forms now fail closed and 19 source/mount plus 31 Vitest cases pass. No authorized provider receipt, exact-head CI/review/deployment or recovered production upstream evidence exists.",
         "resume_condition": "Restore and verify public HRB endpoints; authorize one official non-Maps provider for a bounded synthetic receipt; run exact-head CI, independent review and task-24 release gates."
+      },
+      {
+        "task": 21,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "Case, whitespace, separator and Unicode variants no longer bypass AI denied actions; 30/30 tests and exact-content exploit replay pass, but exact-head CI/status/reviews are zero and the public upstream is unavailable.",
+        "resume_condition": "Restore public endpoints, obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
       }
     ],
     "counts": {
@@ -984,10 +992,10 @@
       "task_number": 21,
       "local_hour": 4,
       "title": "تنظيم الوكلاء",
-      "state": "PASS_CODE_EXPIRED_LEASE_RECOVERY_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "7552c9ca26d35b3a15ede70c8cc6d984f7a4c583",
-      "finding": "Genuinely expired LEASED work is reclaimable; active/terminal work stays closed and heartbeat renewal is bounded. CI/review/deployment remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK21_EXPIRED_LEASE_RECOVERY_20261023.json"
+      "state": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "8bcee825ae470147405ad57e4a16dba3836b285e",
+      "finding": "AI denied actions are normalized across Unicode compatibility, case, whitespace and hyphen separators before policy evaluation; exact-head CI, review, upstream recovery and deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
     },
     {
       "task_number": 22,
@@ -1067,11 +1075,17 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "19/19 Node, 31/31 Vitest and 4/4 TypeScript transpiles pass after correcting a first over-escaped regex patch; provider/live/CI/review/deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json"
+    },
+    "task_21_ai_action_canonicalization": {
+      "test": "Task 21 AI denied-action canonicalization",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix 5/5 prohibited variants bypassed; post-fix 30/30 unittests, 6/6 exact-content exploit variants, 1/1 allowed canonicalization and compilation pass. CI/review/upstream/deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
     }
   },
-  "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 21; return task 20 at the final acceptance position.",
-  "current_head": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+  "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+  "current_head": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
   "round_history": [
     {
       "round": 2,
@@ -2292,6 +2306,14 @@
       "candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
       "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
       "recorded_at": "2026-10-24T13:14:00+03:00"
+    },
+    {
+      "round": 88,
+      "task": 21,
+      "result": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+      "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+      "recorded_at": "2026-10-24T14:06:00+03:00"
     }
   ],
   "content_workstream": {
@@ -2676,6 +2698,13 @@
       "path": "docs/operations/evidence/HRB_TASK20_CANONICAL_ENDPOINT_SSRF_20261024.json",
       "tests": "19/19 Node; 31/31 Vitest; 4/4 TypeScript transpile; 4 exact GitHub files",
       "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED"
+    },
+    "task_21_ai_action_canonicalization": {
+      "code_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+      "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+      "path": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json",
+      "tests": "30/30 Python; 6/6 exact GitHub exploit variants; 1/1 allowed canonicalization; 4/4 compilation; 2 exact blobs",
+      "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -4961,6 +4990,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T13:14:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T21-R4",
+      "round": 88,
+      "scheduled_task": 21,
+      "reason": "AI-assisted denied actions were compared as raw strings, so lowercase, whitespace, hyphen and Unicode compatibility variants bypassed the policy.",
+      "hypothesis": "Unicode NFKC normalization plus separator folding and uppercase before the central deny check makes equivalent prohibited actions fail closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit replay",
+          "action": "Evaluated deploy, padded DEPLOY, send-message, Send Message and publish-content through route_work.",
+          "result": "5/5 prohibited spellings reached AI_ASSISTED routing before repair."
+        },
+        {
+          "layer": "central policy normalization",
+          "action": "Applied NFKC, trimming, whitespace/hyphen folding and uppercase before the deny set; added six bypass regressions and one allowed canonicalization case.",
+          "result": "The first full isolated run passed 29 tests and exposed one missing-fixture error; five exact linked files were materialized and the suite passed 30/30."
+        },
+        {
+          "layer": "exact GitHub byte gate",
+          "action": "Compared immutable blobs and replayed the exploit from fetched GitHub content.",
+          "result": "An intermediate over-escaped regex was rejected; the corrected candidate rejects 6/6 variants, passes 1/1 allowed canonicalization and has zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Canonicalize AI-assisted action names before fail-closed denied-action policy evaluation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+        "focused_tests": "30/30 Python unittests + 6/6 exact-content exploit variants + 1/1 allowed canonicalization + 4/4 compilation",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json",
+        "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+        "exact_source_blob": "53fa5aa4d0b44cac11d7b3de4bed75217161fce1",
+        "exact_test_blob": "c257c00ee3217271357d42718dfdd43f672aac18",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "At 14:03 Riyadh all four public checks remained 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T14:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -8180,6 +8263,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T13:14:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T21-R4",
+      "round": 88,
+      "scheduled_task": 21,
+      "reason": "AI-assisted denied actions were compared as raw strings, so lowercase, whitespace, hyphen and Unicode compatibility variants bypassed the policy.",
+      "hypothesis": "Unicode NFKC normalization plus separator folding and uppercase before the central deny check makes equivalent prohibited actions fail closed.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix exploit replay",
+          "action": "Evaluated deploy, padded DEPLOY, send-message, Send Message and publish-content through route_work.",
+          "result": "5/5 prohibited spellings reached AI_ASSISTED routing before repair."
+        },
+        {
+          "layer": "central policy normalization",
+          "action": "Applied NFKC, trimming, whitespace/hyphen folding and uppercase before the deny set; added six bypass regressions and one allowed canonicalization case.",
+          "result": "The first full isolated run passed 29 tests and exposed one missing-fixture error; five exact linked files were materialized and the suite passed 30/30."
+        },
+        {
+          "layer": "exact GitHub byte gate",
+          "action": "Compared immutable blobs and replayed the exploit from fetched GitHub content.",
+          "result": "An intermediate over-escaped regex was rejected; the corrected candidate rejects 6/6 variants, passes 1/1 allowed canonicalization and has zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/hrb_workspace.py",
+          "scripts/test-hrb-workspace.py"
+        ],
+        "summary": "Canonicalize AI-assisted action names before fail-closed denied-action policy evaluation."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+        "focused_tests": "30/30 Python unittests + 6/6 exact-content exploit variants + 1/1 allowed canonicalization + 4/4 compilation",
+        "evidence_file": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json",
+        "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+        "exact_source_blob": "53fa5aa4d0b44cac11d7b3de4bed75217161fce1",
+        "exact_test_blob": "c257c00ee3217271357d42718dfdd43f672aac18",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "At 14:03 Riyadh all four public checks remained 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T14:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

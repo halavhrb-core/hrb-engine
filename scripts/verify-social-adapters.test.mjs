@@ -48,3 +48,17 @@ test("disconnect does not claim provider revocation or outbound traffic", () => 
   assert.match(router, /providerRevocationVerified":false/);
   assert.match(router, /"outboundMessages":0/);
 });
+
+test("a completed disconnect invalidates an in-flight social credential save", () => {
+  assert.match(social, /canCommitSocialCredential/);
+  assert.match(social, /=== "AWAITING_AUTHORIZATION"/);
+  assert.match(router, /SELECT id,status FROM integration_registry/);
+  assert.match(router, /FOR UPDATE/);
+  assert.match(router, /getSocialAdapter\(entry\.id\) && !canCommitSocialCredential\(existing\?\.status\)/);
+});
+
+test("verification reports stale authorization when its conditional update loses", () => {
+  assert.match(router, /config->>'encryptedCredential'=\$\{row\.encrypted\} RETURNING id/);
+  assert.match(router, /finalizeCredentialVerification\(proof, persisted\.length === 1\)/);
+  assert.match(social, /code: "STALE_AUTHORIZATION" as const/);
+});

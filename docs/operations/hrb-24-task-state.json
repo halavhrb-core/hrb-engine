@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T24-R4",
-  "idempotency_key": "hrb-24-task24-candidate-receipt-binding-20261024-r91",
-  "generated_at": "2026-10-24T19:03:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T02-R4",
+  "idempotency_key": "hrb-24-task02-source-database-expectation-binding-20261024-r92",
+  "generated_at": "2026-10-24T20:02:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 91,
-  "selected_task": 24,
-  "selected_local_hour": 19,
-  "objective": "Fail closed unless every pre-deploy acceptance receipt is bound to the exact candidate SHA.",
-  "start_head": "1adf6915f724e1d9a8340f6aa5f0255bcf02f7b4",
+  "round": 92,
+  "selected_task": 2,
+  "selected_local_hour": 20,
+  "objective": "Bind backup/restore acceptance to an independently expected and database-observed source identity.",
+  "start_head": "048c4cecb2fdb3cb6fec9203e6c60a8c885beb50",
   "live_observation": {
-    "observed_at": "2026-10-24T19:03:00+03:00",
+    "observed_at": "2026-10-24T20:02:00+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -24,9 +24,9 @@
     "robots": "503 text/plain upstream connect error",
     "sitemap": "503 text/plain upstream connect error",
     "attempts": [
-      "Parallel direct HTTPS probes to /ready, /api/health/version, /robots.txt and /sitemap.xml all returned 503 proxy upstream failure.",
+      "Parallel direct HTTPS probes to all four public endpoints returned 503 proxy upstream failure.",
       "GitHub compare proved canonical hrb-phase3-orchestration remains exactly 0a843ac4a43b2782c5a1c800c97448a5fa4167e2.",
-      "The release evaluator was run fail-closed; no deployment or rollback was started."
+      "No HRB705 or production backup/restore was executed; upstream failure was not used as acceptance."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
+    "pr_76_head_at_gate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -334,7 +334,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
+    "pr_head": "66c538b0675c076cadeb13cdce6d940b073a30f3",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -422,13 +422,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK24_CANDIDATE_RECEIPT_BINDING_20261024.json"
+    },
+    "task_2_source_expectation_exact_head_ci": {
+      "head": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T1858+03",
-    "acquired_commit": "1adf6915f724e1d9a8340f6aa5f0255bcf02f7b4",
-    "expected_head": "78f00c61dcf2698fae6aff54cd016798a9d80973",
+    "owner": "codex-hourly-orchestrator-20261024T1957+03",
+    "acquired_commit": "048c4cecb2fdb3cb6fec9203e6c60a8c885beb50",
+    "expected_head": "063ca1074ab17f8a43a2092fdae9a799d270cff9",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -477,12 +485,11 @@
       23,
       24
     ],
-    "next_task": 2,
-    "next_task_title": "النسخ والاستعادة",
-    "next_expected_local_hour": 20,
-    "oldest_pending_task": 2,
+    "next_task": 3,
+    "next_task_title": "أمن سلسلة التوريد والصور",
+    "next_expected_local_hour": 21,
+    "oldest_pending_task": 3,
     "pending_tasks": [
-      2,
       3,
       4,
       5,
@@ -502,10 +509,11 @@
       21,
       22,
       23,
-      24
+      24,
+      2
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 24 moved to the tail after binding all release receipts to the exact candidate SHA.",
-    "current_candidate": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 2 moved to the tail after binding the receipt to the observed and expected source database identity.",
+    "current_candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
     "displaced_rounds": [
       {
         "round": 4,
@@ -716,12 +724,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 2,
-        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: direct missing-source exploit, normalized source/restore identity repair, and 15-test/syntax/exact-blob verification. Code passes, but no exact-head PostgreSQL restore artifact, CI/status, independent review or HRB705 recovery receipt exists.",
-        "resume_condition": "Successful exact-head Canonical CI with verified pg_dump/pg_restore receipt and artifact, independent PR review, HRB705 recovery evidence and task-24 guarded release gates."
-      },
-      {
         "task": 3,
         "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: a same-count forged SBOM exploit, exact canonical package/purl binding, and 17-test/syntax/exact-blob verification. Code passes, but no authorized HRB705 runtime receipt, Actions/status or independent review exists.",
@@ -828,6 +830,12 @@
         "status": "BLOCKED_EXACT_CANDIDATE_RECEIPTS_CI_REVIEW_POSTGRESQL_RECOVERY_P0_AND_DEPLOYMENT",
         "reason": "The evaluator now rejects absent, stale, malformed or mixed candidate receipt SHAs; exact GitHub bytes pass 13/13 tests and 2/2 syntax checks. Exact-head CI/status/review, database recovery gates, P0 closure and live acceptance remain absent.",
         "resume_condition": "Produce exact-candidate-bound receipts for Canonical CI, independent review, tenant/RBAC, backup/restore, migrations/rollback, production preservation, known P0=0 and deployment state; then perform controlled deployment and public SHA/readiness acceptance."
+      },
+      {
+        "task": 2,
+        "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
+        "reason": "The verifier and canonical workflow now bind the receipt to an independently expected and SELECT current_database()-observed source identity; exact GitHub bytes pass 17/17 tests, 2/2 syntax and YAML. No exact-head disposable PostgreSQL artifact, CI/status, independent review or HRB705 recovery receipt exists.",
+        "resume_condition": "Run exact-head Canonical CI with the disposable PostgreSQL pg_dump/pg_restore artifact, obtain independent review, verify HRB705 recovery without production mutation, then pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -848,10 +856,10 @@
       "task_number": 2,
       "local_hour": 9,
       "title": "النسخ والاستعادة",
-      "state": "PASS_CODE_EXACT_SHA_STRUCTURED_BACKUP_RESTORE_RECEIPT_ACTUAL_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "aa397322ec1ed551edae4731b52fb9bffea0c730",
-      "finding": "Receipt schema v2 now binds the isolated restore to EXPECTED_CANDIDATE_SHA and a non-empty pg_restore listing; actual PostgreSQL execution, exact-head CI and review remain blocked.",
-      "evidence": "docs/operations/evidence/HRB_TASK02_EXACT_SHA_RESTORE_RECEIPT_20261020.json"
+      "state": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+      "finding": "The backup/restore receipt now requires the independently expected source database and CI records SELECT current_database() instead of a hardcoded claim; PostgreSQL execution, CI, review and deployment remain blocked.",
+      "evidence": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json"
     },
     {
       "task_number": 3,
@@ -1148,11 +1156,31 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_2_source_database_expectation_binding": {
+      "pre_fix_expected_source_mismatch": "CONFIRMED: pass=true",
+      "local_behavior": "17/17 PASS",
+      "local_syntax": "2/2 PASS",
+      "workflow_yaml": "PASS",
+      "exact_github_behavior": "17/17 PASS",
+      "exact_github_syntax": "2/2 PASS",
+      "exact_blobs": "3/3 MATCH",
+      "exact_compare": {
+        "ahead_by": 3,
+        "behind_by": 0,
+        "changed_files": 3
+      },
+      "actual_postgresql": "NOT_RUN",
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_CANDIDATE_BOUND_RELEASE_RECEIPTS_DEPLOY_BLOCKED_CI_REVIEW_DB_RECOVERY_P0_LIVE_ACCEPTANCE",
-  "next_action": "Proceed to task 2; return task 24 at the final acceptance position.",
-  "current_head": "de6a0359b90e4b31d059f5d598162a511693e561",
+  "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
+  "current_head": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
   "round_history": [
     {
       "round": 2,
@@ -2405,6 +2433,14 @@
       "candidate": "9621d0ee763c420ef216a6ec426c6d3c4e82002e",
       "evidence_commit": "de6a0359b90e4b31d059f5d598162a511693e561",
       "recorded_at": "2026-10-24T19:03:00+03:00"
+    },
+    {
+      "round": 92,
+      "task": 2,
+      "result": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+      "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
+      "recorded_at": "2026-10-24T20:02:00+03:00"
     }
   ],
   "content_workstream": {
@@ -2820,6 +2856,15 @@
       "source_blob": "7266f9f302444625520cb17bec34daec94355c58",
       "test_blob": "e4615f23bb3b5ebadbd79d29e716a439bad59a35",
       "production": "Four public endpoints returned 503 text/plain upstream connection failure at 19:01 Riyadh; no deployment was started."
+    },
+    "task_2_source_database_expectation_binding": {
+      "candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+      "evidence": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json",
+      "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
+      "source_blob": "db9cfb11a0e7d1777dfaa67a8b90e198e8b42c97",
+      "test_blob": "2b53b6370ea2161f142ae387179b1b3bbf613446",
+      "workflow_blob": "82b300c517a9b9679c1375893b4425cc87db41b2",
+      "production": "Four public endpoints returned 503 text/plain upstream connection failure at 20:00 Riyadh; no backup/restore or deployment was run."
     }
   },
   "executionRounds": [
@@ -5325,6 +5370,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T19:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T02-R4",
+      "round": 92,
+      "scheduled_task": 2,
+      "reason": "The backup workflow hardcoded sourceDatabase=hrb_test and the verifier could not compare the claim to an independently expected source identity.",
+      "hypothesis": "Querying the actual database name and requiring equality with an independent expected name prevents wrong-source receipts from proving recovery.",
+      "attempts": [
+        {
+          "layer": "direct expected-source mismatch exploit",
+          "action": "Evaluated a receipt claiming hrb_test while options expected hrb_production.",
+          "result": "Pre-fix verifier ignored the expectation and returned pass=true."
+        },
+        {
+          "layer": "verifier and workflow repair",
+          "action": "Added expected-source validation, queried current_database() before pg_dump and wrote the observed name.",
+          "result": "Local 17/17 tests, 2/2 syntax and YAML passed; mismatch now fails exactSourceDatabase."
+        },
+        {
+          "layer": "exact GitHub content gate",
+          "action": "Matched three immutable blobs, reran tests/YAML and inspected CI/reviews.",
+          "result": "Exact bytes pass 17/17, 2/2 and YAML; candidate has zero runs/statuses/reviews and no PostgreSQL artifact."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind backup/restore evidence to the observed and independently expected source database."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+        "focused_tests": "17/17 Node + 2/2 syntax + workflow YAML on local and exact GitHub bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json",
+        "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
+        "exact_source_blob": "db9cfb11a0e7d1777dfaa67a8b90e198e8b42c97",
+        "exact_test_blob": "2b53b6370ea2161f142ae387179b1b3bbf613446",
+        "exact_workflow_blob": "82b300c517a9b9679c1375893b4425cc87db41b2",
+        "actual_postgresql": "NOT_RUN",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "At 20:00 Riyadh all four public checks returned 503 text/plain upstream connection failure; no backup/restore or deployment invoked.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL dump/restore artifact, green CI, independent review, HRB705 recovery receipt and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T20:02:00+03:00"
     }
   ],
   "task_runs": [
@@ -8764,6 +8866,63 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T19:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T02-R4",
+      "round": 92,
+      "scheduled_task": 2,
+      "reason": "The backup workflow hardcoded sourceDatabase=hrb_test and the verifier could not compare the claim to an independently expected source identity.",
+      "hypothesis": "Querying the actual database name and requiring equality with an independent expected name prevents wrong-source receipts from proving recovery.",
+      "attempts": [
+        {
+          "layer": "direct expected-source mismatch exploit",
+          "action": "Evaluated a receipt claiming hrb_test while options expected hrb_production.",
+          "result": "Pre-fix verifier ignored the expectation and returned pass=true."
+        },
+        {
+          "layer": "verifier and workflow repair",
+          "action": "Added expected-source validation, queried current_database() before pg_dump and wrote the observed name.",
+          "result": "Local 17/17 tests, 2/2 syntax and YAML passed; mismatch now fails exactSourceDatabase."
+        },
+        {
+          "layer": "exact GitHub content gate",
+          "action": "Matched three immutable blobs, reran tests/YAML and inspected CI/reviews.",
+          "result": "Exact bytes pass 17/17, 2/2 and YAML; candidate has zero runs/statuses/reviews and no PostgreSQL artifact."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-backup-restore-receipt.mjs",
+          "scripts/verify-backup-restore-receipt.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind backup/restore evidence to the observed and independently expected source database."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+        "focused_tests": "17/17 Node + 2/2 syntax + workflow YAML on local and exact GitHub bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json",
+        "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
+        "exact_source_blob": "db9cfb11a0e7d1777dfaa67a8b90e198e8b42c97",
+        "exact_test_blob": "2b53b6370ea2161f142ae387179b1b3bbf613446",
+        "exact_workflow_blob": "82b300c517a9b9679c1375893b4425cc87db41b2",
+        "actual_postgresql": "NOT_RUN",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "production": "At 20:00 Riyadh all four public checks returned 503 text/plain upstream connection failure; no backup/restore or deployment invoked.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head disposable PostgreSQL dump/restore artifact, green CI, independent review, HRB705 recovery receipt and task-24 guarded release.",
+      "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T20:02:00+03:00"
     }
   ],
   "workspace_lease_state": {

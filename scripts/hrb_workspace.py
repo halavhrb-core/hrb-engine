@@ -156,7 +156,7 @@ def route_work(item):
     if not isinstance(action, str) or not action:
         raise WorkspaceError("ACTION_REQUIRED")
     canonical_action = re.sub(
-        r"[\\s-]+", "_", unicodedata.normalize("NFKC", action).strip()
+        r"[\s-]+", "_", unicodedata.normalize("NFKC", action).strip()
     ).upper()
     if not canonical_action:
         raise WorkspaceError("ACTION_REQUIRED")

@@ -23,7 +23,7 @@ test("endpoint policy requires public HTTPS and connect-time DNS recheck", () =>
 });
 
 test("endpoint normalization closes trailing-dot and mapped-IP SSRF forms", () => {
-  assert.ok(source.includes(String.raw`.replace(/\\.+$/, "")`));
+  assert.ok(source.includes('.replace(/' + '\\' + '.+$/, "")'));
   assert.ok(source.includes('host.endsWith(".localhost")'));
   assert.match(source, /mappedIpv4Host/);
   assert.match(source, /isNonPublicIpv4\(mapped\)/);

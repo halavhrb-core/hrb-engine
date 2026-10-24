@@ -151,6 +151,11 @@ assert_eq WHATSAPP_INBOX_INDEXES 3 "select count(*) from pg_indexes where schema
 assert_eq WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY 1 "select count(*) from pg_constraint where conrelid='whatsapp_webhook_events'::regclass and conname='whatsapp_webhook_events_account_identity_fk' and contype='f' and convalidated=true and pg_get_constraintdef(oid) like '%FOREIGN KEY (tenant_id, waba_id, phone_number_id)%REFERENCES whatsapp_business_accounts(tenant_id, waba_id, phone_number_id)%';"
 assert_eq WHATSAPP_EVENT_PAYLOAD_DIGEST 1 "select count(*) from pg_constraint where conrelid='whatsapp_webhook_events'::regclass and conname='whatsapp_webhook_events_payload_digest_ck' and contype='c' and convalidated=true;"
 
+# 0079: crash-recoverable recording deletion lease with database lifecycle proof.
+assert_eq SITE_RECORDING_DELETE_LEASE_COLUMN 1 "select count(*) from information_schema.columns where table_schema='public' and table_name='site_live_recordings' and column_name='delete_claimed_at' and data_type='timestamp with time zone';"
+assert_eq SITE_RECORDING_DELETE_LEASE_CONSTRAINT 1 "select count(*) from pg_constraint where conrelid='site_live_recordings'::regclass and conname='site_live_recordings_lifecycle_ck' and contype='c' and convalidated=true;"
+assert_eq SITE_RECORDING_DELETE_LEASE_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and tablename='site_live_recordings' and indexname='site_live_recordings_delete_claim_idx';"
+
 # 0072: tenant/site/zone device inventory with declaration-versus-probe truth.
 assert_eq DEVICE_INVENTORY_EVIDENCE_COLUMNS 6 "select count(*) from information_schema.columns where table_schema='public' and table_name='tenant_devices' and column_name in ('zone_id','supplier_name','capabilities','capability_source','protocol_status','protocol_verified_at');"
 assert_eq DEVICE_INVENTORY_TRUTH_CONSTRAINTS 5 "select count(*) from pg_constraint where conname in ('tenant_devices_capabilities_array_ck','tenant_devices_capability_source_ck','tenant_devices_protocol_status_ck','tenant_devices_protocol_time_ck','tenant_devices_zone_tenant_fk');"
@@ -183,4 +188,4 @@ assert_eq COMMERCE_ORDER_INBOX_CONSTRAINTS 9 "select count(*) from pg_constraint
 assert_eq COMMERCE_ORDER_INBOX_SCOPE_TRIGGER 1 "select count(*) from pg_trigger where not tgisinternal and tgname='commerce_order_inbox_scope_trg' and tgrelid='public.commerce_order_inbox'::regclass;"
 assert_eq COMMERCE_ORDER_INBOX_REVIEW_INDEX 1 "select count(*) from pg_indexes where schemaname='public' and indexname='commerce_order_inbox_review_idx';"
 
-printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0078\n'
+printf 'LATEST_CANONICAL_MIGRATIONS=PASS\nRETAIL_CLOSURE_SCHEMA=PASS\nSUPPORT_BRIDGE_SCHEMA=PASS\nEMERGENCY_POS_RETRO_SCHEMA=PASS\nEMERGENCY_POS_SOURCE_KIND=PASS\nAI_BUSINESS_SERVICES_SCHEMA=PASS\nOPERATIONS_ORCHESTRATOR_SCHEMA=PASS\nSMART_CAPTURE_SPATIAL_SCHEMA=PASS\nNATIVE_MOBILE_DEVICE_SCHEMA=PASS\nOWNER_MAINTENANCE_SCHEMA=PASS\nLATEST_SCHEMA_THROUGH=0079\n'

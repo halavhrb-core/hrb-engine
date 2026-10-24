@@ -8,6 +8,7 @@ const SHA40 = /^[0-9a-f]{40}$/;
 const SHA256 = /^[0-9a-f]{64}$/;
 const SCHEDULE_INTERVAL_MS = 5 * 60 * 1000;
 const TRIGGER_BINDING_TOLERANCE_MS = 60 * 1000;
+const RESTART_EVENT_MAX_AGE_MS = 15 * 60 * 1000;
 const EXPECTED_TIMERS = new Map([
   ["hrb-coordinator.timer", "hrb-coordinator.service"],
   ["hrb-platform-maintenance.timer", "hrb-platform-maintenance.service"],
@@ -101,6 +102,7 @@ export function validateSchedulerRuntimeReceipt(receipt, options = {}) {
   requireCondition(seen.size === EXPECTED_TIMERS.size, "TIMER_SET_INCOMPLETE");
 
   const restart = timestamp(receipt.restartAt, "RESTART_AT");
+  requireCondition(observedAt - restart <= RESTART_EVENT_MAX_AGE_MS, "RESTART_EVENT_STALE");
   const missedDue = timestamp(receipt.catchUp?.missedDueAt, "MISSED_DUE_AT");
   const catchUpStarted = timestamp(receipt.catchUp?.startedAt, "CATCH_UP_STARTED_AT");
   const catchUpCompleted = timestamp(receipt.catchUp?.completedAt, "CATCH_UP_COMPLETED_AT");
@@ -169,4 +171,5 @@ if (isMain) {
     }
   }
 }
+
 

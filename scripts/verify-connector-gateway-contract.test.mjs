@@ -22,6 +22,14 @@ test("endpoint policy requires public HTTPS and connect-time DNS recheck", () =>
   assert.match(source, /RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME/);
 });
 
+test("endpoint normalization closes trailing-dot and mapped-IP SSRF forms", () => {
+  assert.match(source, /replace\(\/\\\\\.\+\$\//);
+  assert.match(source, /host\.endsWith\("\\.localhost"\)/);
+  assert.match(source, /mappedIpv4Host/);
+  assert.match(source, /isNonPublicIpv4\(mapped\)/);
+  assert.match(tests, /normalized loopback, private and reserved endpoint/);
+});
+
 test("runtime protocol discrimination fails closed", () => {
   assert.match(source, /PROVIDER_PROTOCOL_UNSUPPORTED/);
   assert.match(source, /CONNECTOR_PROTOCOLS as readonly string\[\]/);

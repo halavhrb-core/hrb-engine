@@ -1226,3 +1226,15 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W02_ONBOARDING_CI_SECRET_ISOLATION_20261021.json`; code head `cf2b159ce2fb8b3b5f0accd5c9962b4de90e6409`.
 - GitHub Actions and commit statuses on the exact code head remained zero. Frozen install, PostgreSQL, TypeScript, onboarding application tests and build were not executed; PR #79 remained open, Draft and unmerged.
 - Next: inspect an actual exact-head Actions job and its uploaded acceptance manifest. Do not accept the feature or create inventory movement until the full same-SHA gate passes.
+
+
+## W04 SBOM license truth gate — 2026-10-24
+
+- Code head `b0cf78e010094a3ba5385e6c027d83aeb3a7f2bd` changes the existing `asset:inventory` generator; it does not create a second inventory engine or update dependencies.
+- The canonical pnpm lock contains 1,133 components. Exact name/version joining to the alternate npm lock yields 895 lock declarations and 238 preserved `NOASSERTION` records: 223 unmatched exact versions plus 15 license-file references.
+- License-file wording is no longer emitted as an SPDX license expression. Every unresolved component is recorded deterministically with name, version, purl, source value and reason.
+- Local isolated Node contracts: **7/7 PASS** on Node v24.22.1. Exact GitHub source/evidence readback: **8/8 PASS**.
+- Evidence: `docs/operations/evidence/HRB_W04_SBOM_LICENSE_TRUTH_20261024.json` (blob `19695378cee3c8a17cdd511400995b8a33c7192b`).
+- Limit: frozen install, installed license-text hashing, full `pnpm asset:inventory`, application/build/runtime, PostgreSQL, browser and camera were not executed. No license or component is approved by this source gate.
+- Next: run `pnpm test:asset-inventory` and `pnpm asset:inventory` on an authorized exact-head isolated checkout, then review all 238 exceptions before adoption/removal decisions.
+- No deployment, merge, production/customer-data write, dependency change or external send occurred.

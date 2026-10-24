@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-22T18:05:47Z",
+  "updated_at": "2026-10-24T16:00:00Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-22T18:05:47Z",
+      "updated_at": "2026-10-24T16:00:00Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4589,6 +4589,53 @@
           "accepted": false,
           "n8n_recorded": false,
           "n8n_status": "NOT_ATTEMPTED_IN_GITHUB_ONLY_RUN"
+        },
+        {
+          "date": "2026-10-24",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261024-W04-SBOM-LICENSE-TRUTH",
+          "work_order_id": "W04",
+          "attempt_id": "W04-SBOM-LICENSE-TRUTH-903B40AF",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "903b40af2f4b1f0d1273156df258fb3c5291381b",
+          "code_head": "b0cf78e010094a3ba5385e6c027d83aeb3a7f2bd",
+          "evidence": "docs/operations/evidence/HRB_W04_SBOM_LICENSE_TRUTH_20261024.json",
+          "evidence_blob_sha": "19695378cee3c8a17cdd511400995b8a33c7192b",
+          "status": "SOURCE_GATE_PASS_RUNTIME_AND_INSTALLED_LICENSE_TEXTS_UNEXECUTED",
+          "result": {
+            "canonical_components": 1133,
+            "exact_alternate_lock_declarations": 895,
+            "noassertion_records": 238,
+            "missing_alternate_lock_metadata": 223,
+            "license_file_references": 15,
+            "invalid_file_reference_spdx_claims_after_change": 0
+          },
+          "tests": {
+            "node_contracts_passed": 7,
+            "node_contracts_failed": 0,
+            "github_readback_passed": 8,
+            "github_readback_failed": 0,
+            "asset_inventory_executed_on_exact_head": false,
+            "frozen_install_executed": false,
+            "installed_license_texts_hashed": false,
+            "application_tests_executed": false,
+            "build_executed": false,
+            "postgresql_executed": false
+          },
+          "blockers": [
+            "The alternate package-lock is stale and cannot establish licenses for 223 exact canonical pnpm component versions.",
+            "Fifteen file-reference declarations require installed-artifact or official upstream license-text review.",
+            "The exact-head asset inventory and SPDX outputs remain unexecuted on an authorized isolated checkout."
+          ],
+          "next_action": "Run pnpm test:asset-inventory and pnpm asset:inventory on an authorized exact-head isolated checkout; preserve the 238 NOASSERTION records until text, reachability, compatibility and approval are proven.",
+          "customer_value": "Prevents incomplete or syntactically misleading SBOM data from being interpreted as dependency approval and creates an exact review queue.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603"
         }
       ]
     }

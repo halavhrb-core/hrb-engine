@@ -291,3 +291,18 @@ pnpm asset:inventory
 **Execution truth:** exact-head run [40124029010](https://github.com/halavhrb-core/hrb-engine/actions/runs/40124029010) ended `startup_failure` with zero jobs/check-runs. PostgreSQL, typecheck, build, tRPC runtime, browser, physical terminal and provider paths are **not executed**. No collection, invoice, stock movement, deployment or customer-data write occurred.
 
 **Next:** restore Actions job creation and rerun the exact code SHA. Require the 11 disposable PostgreSQL cases plus TypeScript/build receipts before connecting the simulation to the cashier UI or any physical ECR/SDK.
+
+
+## W06 payment simulation concurrency closure — 2026-10-24
+
+**Command:** make same-key starts and completion evidence deterministic under database concurrency without connecting a cashier UI, ECR or payment provider.
+
+**Inputs:** PR79 head `a5319553...`, the existing W06 attempt/event/receipt store, PostgreSQL transaction path, and canonical CI database service.
+
+**Acceptance for this attempt:** 12 same-key concurrent starts produce one attempt and 11 replays; competing changed payloads produce one accepted request and one explicit idempotency conflict; 8 identical callbacks produce one result event; 8 receipt requests produce one receipt and one immutable receipt event; tenant/order locks remain scoped.
+
+**Result:** code head `32898e639d47faaa2f21ba34983a7e554f851970`; local pure/source contracts **26/26 PASS**; exact changed-file readback **4/4 PASS**. The PostgreSQL gate now declares 14 cases.
+
+**Execution truth:** exact-code run [40127831863](https://github.com/halavhrb-core/hrb-engine/actions/runs/40127831863) ended `startup_failure` with **0 jobs and 0 check-runs**. Thus the concurrent PostgreSQL operations, typecheck and build are declared but **not executed**.
+
+**Next:** owner restores GitHub Actions job creation and reruns exact code SHA `32898e639d47faaa2f21ba34983a7e554f851970`; require all 14 disposable PostgreSQL cases plus TypeScript/build receipts before UI/ECR work.

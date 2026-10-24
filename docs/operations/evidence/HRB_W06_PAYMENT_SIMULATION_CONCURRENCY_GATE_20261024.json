@@ -1,0 +1,54 @@
+{
+  "task_id": "HRB-HOURLY-WORKORDERS-20261021-W06-CONCURRENCY",
+  "idempotency_key": "hrb-w06-payment-simulation-concurrency-32898e63-20261024",
+  "checked_at": "2026-10-24T20:04:00Z",
+  "change": "Closed the concurrent same-key start race with transaction-scoped PostgreSQL advisory locks, serialized completed-order checks, and added one immutable RECEIPT_ISSUED event plus concurrent start/callback/receipt acceptance cases.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "a53195539bb5d8f2c1cf37b8776af2c4cc38734e",
+    "code_sha": "32898e639d47faaa2f21ba34983a7e554f851970",
+    "workflow": ".github/workflows/hrb-canonical-ci.yml"
+  },
+  "receipts": {
+    "local_command": "node --test --experimental-strip-types scripts/retail-payment-simulation.test.ts scripts/retail-payment-simulation-persistence.test.mjs",
+    "local_result": "26/26 PASS",
+    "local_scope": "Pure state/source/schema contracts only; no PostgreSQL server, tRPC runtime, browser, payment terminal, provider or collection execution.",
+    "github_exact_readback": "4/4 changed files PASS by blob SHA",
+    "postgresql_cases_declared": 14,
+    "postgresql_cases_executed": 0,
+    "concurrent_operations_declared": {
+      "same_key_starts": 12,
+      "same_callback_deliveries": 8,
+      "same_receipt_requests": 8
+    },
+    "actions_run": 40127831863,
+    "actions_result": "startup_failure",
+    "actions_jobs": 0,
+    "actions_check_runs": 0
+  },
+  "acceptance_scope": [
+    "Same tenant and idempotency key serialize before lookup and return one attempt plus deterministic replays",
+    "Changed concurrent payload produces an explicit idempotency conflict rather than a raw unique-constraint failure",
+    "Tenant and order completion locks are namespace-separated and transaction-scoped",
+    "Concurrent identical callbacks retain one RESULT_RECORDED event",
+    "Concurrent receipt requests retain one receipt and one RECEIPT_ISSUED event",
+    "Receipt issuance remains simulation-only and the event ledger remains append-only"
+  ],
+  "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_CONCURRENCY_EXECUTION_BLOCKED",
+  "boundaries": {
+    "simulation_only": true,
+    "collected": false,
+    "provider_connected": false,
+    "mada_connected": false,
+    "card_data_stored": false,
+    "inventory_changed": false,
+    "invoice_created": false,
+    "production_changed": false,
+    "deployed": false
+  },
+  "blocker": "Exact-code GitHub Actions run 40127831863 ended startup_failure before creating any job or check run. The 14 disposable PostgreSQL cases, typecheck and build did not execute.",
+  "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 32898e639d47faaa2f21ba34983a7e554f851970. Require the 14 disposable PostgreSQL cases, including 12/8/8 concurrent operations, plus TypeScript/build receipts before cashier UI or ECR/SDK connection.",
+  "customer_value": "Retries and double taps can resolve to one resumable simulated attempt and one receipt instead of surfacing a database race or duplicating completion evidence."
+}

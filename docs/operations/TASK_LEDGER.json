@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-24T19:10:22Z",
+  "updated_at": "2026-10-24T20:04:00Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4765,9 +4765,59 @@
           "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_AND_RUNTIME_BLOCKED",
           "receipt": "24/24 local contracts PASS; 10/10 exact GitHub readback PASS; Actions run 40124029010 startup_failure with 0 jobs/check runs",
           "next_action": "Restore Actions job creation and run the 11 disposable PostgreSQL cases plus TypeScript/build on the exact code SHA before cashier UI or ECR/SDK integration."
+        },
+        {
+          "date": "2026-10-24",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W06-CONCURRENCY",
+          "work_order_id": "W06",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "a53195539bb5d8f2c1cf37b8776af2c4cc38734e",
+          "code_sha": "32898e639d47faaa2f21ba34983a7e554f851970",
+          "scope": "SIMULATION_ONLY_CONCURRENT_START_CALLBACK_RECEIPT_IDEMPOTENCY",
+          "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_CONCURRENCY_EXECUTION_BLOCKED",
+          "receipt": "26/26 local contracts PASS; 4/4 exact GitHub changed-file readback PASS; 14 PostgreSQL cases declared; Actions run 40127831863 startup_failure with 0 jobs/check runs",
+          "result": {
+            "transaction_scoped_attempt_lock": true,
+            "transaction_scoped_order_lock": true,
+            "concurrent_starts_declared": 12,
+            "concurrent_callbacks_declared": 8,
+            "concurrent_receipts_declared": 8,
+            "receipt_event_append_only": true,
+            "payment_collected": false,
+            "provider_connected": false
+          },
+          "tests": {
+            "local_source_contracts_passed": 26,
+            "local_source_contracts_failed": 0,
+            "github_source_readback_passed": 4,
+            "github_source_readback_failed": 0,
+            "live_postgresql_cases_declared": 14,
+            "live_postgresql_cases_executed": 0,
+            "postgresql_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "github_actions_conclusion": "startup_failure",
+            "github_actions_jobs_created": 0,
+            "github_actions_check_runs_created": 0
+          },
+          "blockers": [
+            "Exact-code Actions run 40127831863 ended startup_failure before job creation with zero jobs and zero check-runs.",
+            "No PostgreSQL server/container is available in the local executor, so concurrency behavior is declared but not executed.",
+            "n8n project preference read returned transient MCP -32603; duplicate-safe table insertion was not attempted."
+          ],
+          "evidence": "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_CONCURRENCY_GATE_20261024.json",
+          "next_action": "Restore Actions job creation and run all 14 disposable PostgreSQL cases plus TypeScript/build on exact SHA 32898e639d47faaa2f21ba34983a7e554f851970 before cashier UI or ECR/SDK integration.",
+          "customer_value": "Makes retries and double taps converge on one resumable simulated attempt and one receipt instead of exposing a database race.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "github_run_id": 40127831863,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40127831863"
         }
       ],
-      "next_action": "Restore GitHub Actions job creation, rerun exact code SHA f9e3466c42643be9d47b58d1152bdf7bdda4ac71, and require onboarding plus W05/W06 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
+      "next_action": "Restore GitHub Actions job creation, rerun exact code SHA 32898e639d47faaa2f21ba34983a7e554f851970, and require onboarding plus W05/W06 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
     }
   ]
 }

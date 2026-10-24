@@ -1272,3 +1272,15 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - This is a simulation boundary only: no money collection, Mada/provider connection, card/PIN storage, invoice, inventory movement, customer-data write, deployment or merge.
 - Evidence: `docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json`.
 - Next: owner restores Actions job creation; rerun exact code SHA, then connect to cashier UI only after PostgreSQL/typecheck/build receipts and the preceding onboarding/product acceptance boundary.
+
+
+## W06 payment simulation concurrency closure — 2026-10-24
+
+- Code head `32898e639d47faaa2f21ba34983a7e554f851970` closes the same-key concurrent-start race with transaction-scoped PostgreSQL advisory locks scoped by tenant and purpose. Concurrent retries can now replay one attempt instead of surfacing a raw unique-constraint failure.
+- Receipt issuance now writes one `RECEIPT_ISSUED` event into the existing append-only ledger. The existing one-receipt-per-attempt and one-receipt-per-tenant/order constraints remain.
+- The live PostgreSQL gate now declares **14 sequential cases**, including 12 concurrent starts, a changed-payload race, 8 duplicate callbacks and 8 duplicate receipt requests.
+- Local pure/source contracts: **26/26 PASS**; exact GitHub readback: **4/4 changed files PASS**.
+- Exact-code Actions run [40127831863](https://github.com/halavhrb-core/hrb-engine/actions/runs/40127831863) ended `startup_failure` before job creation (**0 jobs, 0 check-runs**). PostgreSQL concurrency, TypeScript and build therefore remain unexecuted.
+- Evidence: `docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_CONCURRENCY_GATE_20261024.json`.
+- Boundary: simulation only; no money collection, card/PIN data, provider/ECR connection, invoice, inventory movement, customer data, deployment or merge.
+- Next: restore Actions job creation and execute the 14 cases on exact SHA `32898e639d47faaa2f21ba34983a7e554f851970` before any cashier UI or physical terminal connection.

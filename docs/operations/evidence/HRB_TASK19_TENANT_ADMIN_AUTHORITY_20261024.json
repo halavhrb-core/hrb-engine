@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "taskId": "HRB-24-TASK-20261024-T19-R4",
+  "title": "Commerce inbox membership-backed staging authority",
+  "observedAt": "2026-10-24T12:17:30+03:00",
+  "branch": "work/hrb-24-e2e-20261014",
+  "baseHead": "11dc5cb2d304f4cd8b62a68b6835cbc67541379b",
+  "codeCandidate": "c2baa1bc8c3b61ad8fcb1b9052e44e5734b35ec0",
+  "finding": {
+    "status": "CLOSED_IN_CANDIDATE",
+    "before": "Any active same-tenant user with the integrations permission could stage a synthetic commerce order; the transaction rechecked only the users row and not the current elevated tenant membership.",
+    "impact": "An ordinary tenant member could create review-queued commerce/accounting-adjacent inbox records, including an exact replay, despite not being a tenant administrator.",
+    "after": "The mounted stage procedure requires a global admin plus an elevated server-derived tenant role. The transaction locks and revalidates the current active users and tenant_memberships rows before connection or replay lookup."
+  },
+  "attempts": [
+    {
+      "id": 1,
+      "hypothesis": "The enterprise integrations gate already enforced elevated tenant administration.",
+      "action": "Traced server/routers/commerceOrders.ts, admittedEnterpriseProcedure, server/commerceOrderInbox.ts and the PostgreSQL fixture.",
+      "result": "FAILED_ASSUMPTION",
+      "evidence": "stageSynthetic used only integrations permission; the transaction selected only active users."
+    },
+    {
+      "id": 2,
+      "hypothesis": "A request-boundary role check is sufficient.",
+      "action": "Added stageCommerceOrder with isTenantAdminRole and global admin checks.",
+      "result": "PARTIAL",
+      "evidence": "Blocks ordinary members at admission, but a concurrent membership downgrade after admission would still race."
+    },
+    {
+      "id": 3,
+      "hypothesis": "Locking current user and membership authority inside the staging transaction closes the downgrade and exact-replay race.",
+      "action": "Joined users to tenant_memberships, required active elevated membership, and used FOR SHARE OF actor,membership before connection and replay lookup; added downgrade and suspension acceptance cases.",
+      "result": "PASS_CODE",
+      "evidence": "5/5 dependency-free Node tests and 3/3 TypeScript transpiles passed; exact GitHub compare is four intended files."
+    }
+  ],
+  "tests": {
+    "dependencyFree": {
+      "command": "node --test scripts/verify-commerce-actor-race.test.mjs",
+      "passed": 5,
+      "failed": 0
+    },
+    "typescriptTranspile": {
+      "files": 3,
+      "passed": 3,
+      "failed": 0
+    },
+    "postgresql": {
+      "executed": false,
+      "reason": "DATABASE_URL is absent and psql/docker/podman are unavailable in this isolated runner.",
+      "requiredDatabase": "hrb_test",
+      "addedCases": [
+        "ordinary member replay rejected",
+        "inactive actor replay rejected"
+      ],
+      "claimedPass": false
+    },
+    "exactGitHubCompare": {
+      "base": "11dc5cb2d304f4cd8b62a68b6835cbc67541379b",
+      "head": "c2baa1bc8c3b61ad8fcb1b9052e44e5734b35ec0",
+      "aheadBy": 4,
+      "files": [
+        "scripts/verify-commerce-actor-race.test.mjs",
+        "server/commerce-order-inbox.postgres.integration.test.ts",
+        "server/commerceOrderInbox.ts",
+        "server/routers/commerceOrders.ts"
+      ]
+    }
+  },
+  "artifacts": {
+    "server/commerceOrderInbox.ts": {
+      "blob": "8b2d5cacff7a2e55c855d8b2440c9be5cb8a0361",
+      "sha256": "26c7cfe2430c0e01c57b8506f4f3e48f6d536de9fd714783de6e654287bb2b3b"
+    },
+    "server/routers/commerceOrders.ts": {
+      "blob": "4a9ab33d7176496cafc332eeacd5d9144e18a1e2",
+      "sha256": "f1e0c0ad01fd477e8c3232df3b354caf266a9e46175b7b1dfbc9236e20f1cbb3"
+    },
+    "server/commerce-order-inbox.postgres.integration.test.ts": {
+      "blob": "99d028b6a110d7bebfcfa5c63548e489df3a0d6a",
+      "sha256": "abbcc5a10cd79f71b7af6dc5cd4946997a6ae70a5b2203564e665af169d95c26"
+    },
+    "scripts/verify-commerce-actor-race.test.mjs": {
+      "blob": "9652d7e2919044aee5975aec6ca2b9bfd241b7de",
+      "sha256": "1994fad9e53f8f3034e87968c90aa35c44a4d2b03fa7ff8078cb0f25391bf22b"
+    }
+  },
+  "safety": {
+    "syntheticOnly": true,
+    "providerApiContacted": false,
+    "outboundMessagesOrPosts": 0,
+    "accountingPostings": 0,
+    "inventoryMovements": 0,
+    "paymentAttempts": 0,
+    "customerRecordsTouched": false,
+    "productionWrites": false,
+    "googleMapsDeferred": true
+  },
+  "acceptance": {
+    "codeGate": "PASS",
+    "postgresql": "BLOCKED",
+    "authorizedSallaCallback": "BLOCKED",
+    "exactHeadActions": 0,
+    "exactHeadStatuses": 0,
+    "independentReviews": 0,
+    "deployment": "NOT_ATTEMPTED"
+  },
+  "status": "PASS_CODE_TENANT_ADMIN_AUTHORITY_POSTGRESQL_SALLA_CI_REVIEW_DEPLOYMENT_BLOCKED"
+}

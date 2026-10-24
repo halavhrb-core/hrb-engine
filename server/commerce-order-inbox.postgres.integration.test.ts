@@ -84,6 +84,10 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
           RETURNING id
         `);
         userIds.set(tenantId, Number(user.rows[0].id));
+        await db.execute(sql`
+          INSERT INTO tenant_memberships(user_open_id,tenant_id,tenant_role,status)
+          VALUES(${`commerce-${tenantId}`},${tenantId},'owner','active')
+        `);
 
         await db.execute(sql`
           INSERT INTO integration_registry(
@@ -159,6 +163,25 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
       });
 
       await db.execute(sql`
+        UPDATE tenant_memberships SET tenant_role='member'
+        WHERE user_open_id=${`commerce-${tenantA}`}
+          AND tenant_id=${tenantA}
+      `);
+      await expect(
+        stageSyntheticCommerceOrder(
+          tenantA,
+          userIds.get(tenantA)!,
+          order(connectionA1),
+        ),
+      ).rejects.toMatchObject({
+        code: "COMMERCE_ACTOR_NOT_AUTHORIZED_IN_TENANT",
+      });
+      await db.execute(sql`
+        UPDATE tenant_memberships SET tenant_role='owner'
+        WHERE user_open_id=${`commerce-${tenantA}`}
+          AND tenant_id=${tenantA}
+      `);
+      await db.execute(sql`
         UPDATE users SET status='disabled'
         WHERE id=${userIds.get(tenantA)!} AND tenant_id=${tenantA}
       `);
@@ -169,7 +192,7 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
           order(connectionA1),
         ),
       ).rejects.toMatchObject({
-        code: "COMMERCE_ACTOR_NOT_ACTIVE_IN_TENANT",
+        code: "COMMERCE_ACTOR_NOT_AUTHORIZED_IN_TENANT",
       });
 
       const listedA = await listSyntheticCommerceOrders(tenantA);
@@ -238,6 +261,7 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
           positiveTenantAInsert: "PASS",
           positiveTenantBInsert: "PASS",
           connectionScopedIdentity: "PASS",
+          ordinaryMemberReplayRejected: "PASS",
           inactiveActorReplayRejected: "PASS",
           exactReplayDeduplicated: "PASS",
           conflictingReplayRejected: "PASS",
@@ -265,6 +289,9 @@ suite("commerce order inbox PostgreSQL acceptance", () => {
       `);
       await db.execute(sql`
         DELETE FROM tenant_registrations WHERE tenant_id IN (${tenantA},${tenantB})
+      `);
+      await db.execute(sql`
+        DELETE FROM tenant_memberships WHERE tenant_id IN (${tenantA},${tenantB})
       `);
       await db.execute(sql`
         DELETE FROM users WHERE tenant_id IN (${tenantA},${tenantB})

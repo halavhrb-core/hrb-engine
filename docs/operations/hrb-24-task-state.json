@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T14-R4",
-  "idempotency_key": "hrb-24-task-20261024-t14-r4-expired-delete-lease-recovery",
-  "generated_at": "2026-10-24T03:13:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T15-R4",
+  "idempotency_key": "hrb-24-task-20261024-t15-r4-nonfinite-sensor-poison",
+  "generated_at": "2026-10-24T04:12:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 81,
-  "selected_task": 14,
-  "selected_local_hour": 3,
-  "objective": "Recover recording archive deletions after worker loss without stealing active claims or accepting stale worker completion.",
-  "start_head": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
+  "round": 82,
+  "selected_task": 15,
+  "selected_local_hour": 4,
+  "objective": "Prevent non-finite sensor values from becoming indefinitely retried PostgreSQL/NATS poison events.",
+  "start_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
   "live_observation": {
-    "observed_at": "2026-10-24T03:10:00+03:00",
+    "observed_at": "2026-10-24T04:10:00+03:00",
     "api_version_http": 200,
     "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
@@ -119,7 +119,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+    "pr_76_head_at_gate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -339,13 +339,20 @@
       "statuses": 0,
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
+    },
+    "task_15_nonfinite_poison_exact_head_ci": {
+      "head": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T0300+03",
-    "acquired_commit": "dad43b06f8a68e26b37514bf7a2d56b70dd3e2bb",
-    "expected_head": "cf3c1223cd04d2f6e301927f8e42d4b342828539",
+    "owner": "codex-hourly-orchestrator-20261024T0402+03",
+    "acquired_commit": "16d11f40be46c7a96ba6a9f707f3ddef84bd4626",
+    "expected_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -394,12 +401,11 @@
       23,
       24
     ],
-    "next_task": 15,
-    "next_task_title": "نسيج أحداث المستشعرات",
-    "next_expected_local_hour": 4,
-    "oldest_pending_task": 15,
+    "next_task": 16,
+    "next_task_title": "العمل دون اتصال وإعادة المحاولة",
+    "next_expected_local_hour": 5,
+    "oldest_pending_task": 16,
     "pending_tasks": [
-      15,
       16,
       17,
       18,
@@ -419,10 +425,11 @@
       11,
       12,
       13,
-      14
+      14,
+      15
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 14 moved to the tail after three distinct lifecycle/repair/verification paths.",
-    "current_candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 15 moved to the tail after parser replay, validation repair and dependency/exact-branch verification.",
+    "current_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
     "displaced_rounds": [
       {
         "round": 4,
@@ -622,12 +629,6 @@
     "deferred_acceptance_tail": [
       19,
       {
-        "task": 15,
-        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: shared observer inspection, digest-only retry repair, and 24-test/compile/exact-blob verification. No PostgreSQL/NATS/container runtime, approved retention, physical event, exact-head Actions/status or independent review is available.",
-        "resume_condition": "Successful exact-head PostgreSQL inbox and disposable NATS/container redelivery receipts, approved retention exercise, one authorized timestamped physical event, independent PR review and task-24 controlled release gates."
-      },
-      {
         "task": 16,
         "status": "BLOCKED_POSTGRESQL_NATS_PHYSICAL_POWER_VOLUME_RETENTION_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Bounded purge, private SQLite sidecars and atomic retry repair passed 37 dependency-free tests; the disposable integration gate could not start because its dependency/endpoints/tools were absent.",
@@ -746,6 +747,12 @@
         "status": "BLOCKED_POSTGRESQL_MINIO_SCHEDULED_PURGE_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Stale DELETING recovery and exact-token ownership pass 21 focused tests and seven exact-blob checks, but no PostgreSQL/MinIO crash receipt, scheduled purge execution, physical device, exact-head CI/status or independent review exists.",
         "resume_condition": "Run exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim acceptance, scheduled purge recovery, one authorized physical recording, independent review and task-24 controlled release gates."
+      },
+      {
+        "task": 15,
+        "status": "BLOCKED_POSTGRESQL_NATS_CONTAINER_RETENTION_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Non-finite/unbounded sensor poison values now fail before database admission; 26 focused and 40 discovery tests pass, but no PostgreSQL/NATS/container redelivery receipt, approved retention, physical event, exact-head CI/status or review exists.",
+        "resume_condition": "Run exact-head disposable PostgreSQL/NATS poison/redelivery acceptance, approve retention, capture one authorized physical event, obtain independent review and pass task-24 controlled release gates."
       }
     ],
     "counts": {
@@ -985,30 +992,35 @@
     }
   ],
   "test_results": {
-    "pre_fix_stale_deleting": {
+    "pre_fix_nonfinite_json": {
       "result": "REPRODUCED",
-      "claimable": false
+      "values": [
+        "NaN",
+        "Infinity",
+        "-Infinity"
+      ],
+      "decoder_accepts": true
     },
-    "post_fix_delete_lease": {
+    "post_fix_poison_gate": {
       "result": "PASS",
-      "lease_minutes": 15,
-      "active_claim_steal": false,
-      "expired_claim_recovery": true,
-      "exact_claim_token": true
+      "error_code": "NON_FINITE_VALUE",
+      "raw_payload_in_receipt": false,
+      "max_abs_value": 1000000000000000
     },
-    "focused_tests": "21/21 PASS",
-    "syntax_config": "2 TypeScript + 1 JavaScript + 2 Bash + YAML + migration wiring PASS",
-    "exact_blobs": "7/7 VERIFIED",
-    "postgresql_minio": "NOT RUN: runtime and credentials absent",
+    "focused_tests": "26/26 PASS",
+    "full_discovery": "40/40 PASS; 1 integration skip",
+    "python_compile": "7/7 PASS",
+    "exact_blobs": "2/2 MATCH",
     "exact_candidate": {
       "runs": 0,
       "statuses": 0,
       "reviews": 0
-    }
+    },
+    "runtime": "NOT RUN: DATABASE_URL/NATS_URL and services absent"
   },
-  "status": "PASS_CODE_RECORDING_EXPIRED_DELETE_LEASE_RECOVERY_POSTGRESQL_MINIO_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 15; return task 14 at the final acceptance position.",
-  "current_head": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
+  "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 16; return task 15 at the final acceptance position.",
+  "current_head": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
   "round_history": [
     {
       "round": 2,
@@ -2145,6 +2157,23 @@
       ],
       "dependency": "Exact-head PostgreSQL/MinIO crash-after-delete and concurrent-claim receipt, scheduled purge execution, independent review, authorized physical recording acceptance, and task-24 controlled release.",
       "next_action": "Proceed to task 15; return task 14 at the final acceptance position."
+    },
+    {
+      "round": 82,
+      "task": 15,
+      "scheduled_task": 15,
+      "started_from": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+      "code_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+      "evidence_commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+      "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK15_NONFINITE_SENSOR_POISON_20261024.json",
+      "attempts": [
+        "The pre-fix decoder accepted all constants; the repaired event returns NON_FINITE_VALUE with no raw payload in the receipt.",
+        "Poison values fail closed while valid sensor, subject, delayed, inbox and audit behavior remains green.",
+        "26/26 focused and 40/40 discovery passed with one external integration skip; 7/7 compilation and 2/2 blobs pass; zero runs/statuses/reviews."
+      ],
+      "dependency": "Exact-head PostgreSQL inbox plus disposable NATS poison/redelivery receipt, approved retention, one authorized physical event, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 16; return task 15 at the final acceptance position."
     }
   ],
   "content_workstream": {
@@ -2489,6 +2518,11 @@
       "file": "docs/operations/evidence/HRB_TASK14_EXPIRED_DELETE_LEASE_RECOVERY_20261024.json",
       "commit": "5d1ba8c49ee357c31eb724d32ad3479adbd87a68",
       "candidate": "cac029f49d18184cb3f0abccd8c8d525c7e98e7c"
+    },
+    "task_15_nonfinite_sensor_poison": {
+      "file": "docs/operations/evidence/HRB_TASK15_NONFINITE_SENSOR_POISON_20261024.json",
+      "commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+      "candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d"
     }
   },
   "executionRounds": [
@@ -4441,6 +4475,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T03:13:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T15-R4",
+      "round": 82,
+      "scheduled_task": 15,
+      "reason": "Python accepted non-finite JSON sensor values, allowing a poison event to reach PostgreSQL jsonb and be NAKed indefinitely as an infrastructure failure.",
+      "hypothesis": "Rejecting non-finite and unbounded numeric values before hashing/database admission routes poison input to digest-only validation evidence and terminal ACK while preserving valid delayed events.",
+      "attempts": [
+        {
+          "layer": "direct parser and poison replay",
+          "action": "Parse NaN/Infinity with the runtime decoder and replay a complete NaN temperature event.",
+          "result": "The pre-fix decoder accepted all constants; the repaired event returns NON_FINITE_VALUE with no raw payload in the receipt."
+        },
+        {
+          "layer": "validation boundary repair",
+          "action": "Reject non-finite parser constants, exponent overflow and numeric magnitude above 10^15; add regressions.",
+          "result": "Poison values fail closed while valid sensor, subject, delayed, inbox and audit behavior remains green."
+        },
+        {
+          "layer": "dependency and exact-branch gate",
+          "action": "Run focused and full discovery; install the exact pinned Python requirements after nats-py import failed; rerun, compile and compare Git blobs/CI/reviews.",
+          "result": "26/26 focused and 40/40 discovery passed with one external integration skip; 7/7 compilation and 2/2 blobs pass; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/test_sensor_events.py"
+        ],
+        "summary": "Reject non-finite and unbounded numeric sensor values before PostgreSQL admission and retry classification."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+        "focused_tests": "26/26 focused + 40/40 discovery (1 integration skip) + 7 Python compile + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_NONFINITE_SENSOR_POISON_20261024.json",
+        "evidence_commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL inbox plus disposable NATS poison/redelivery receipt, approved retention, one authorized physical event, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 16; return task 15 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T04:12:00+03:00"
     }
   ],
   "task_runs": [
@@ -7327,6 +7414,59 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T03:13:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T15-R4",
+      "round": 82,
+      "scheduled_task": 15,
+      "reason": "Python accepted non-finite JSON sensor values, allowing a poison event to reach PostgreSQL jsonb and be NAKed indefinitely as an infrastructure failure.",
+      "hypothesis": "Rejecting non-finite and unbounded numeric values before hashing/database admission routes poison input to digest-only validation evidence and terminal ACK while preserving valid delayed events.",
+      "attempts": [
+        {
+          "layer": "direct parser and poison replay",
+          "action": "Parse NaN/Infinity with the runtime decoder and replay a complete NaN temperature event.",
+          "result": "The pre-fix decoder accepted all constants; the repaired event returns NON_FINITE_VALUE with no raw payload in the receipt."
+        },
+        {
+          "layer": "validation boundary repair",
+          "action": "Reject non-finite parser constants, exponent overflow and numeric magnitude above 10^15; add regressions.",
+          "result": "Poison values fail closed while valid sensor, subject, delayed, inbox and audit behavior remains green."
+        },
+        {
+          "layer": "dependency and exact-branch gate",
+          "action": "Run focused and full discovery; install the exact pinned Python requirements after nats-py import failed; rerun, compile and compare Git blobs/CI/reviews.",
+          "result": "26/26 focused and 40/40 discovery passed with one external integration skip; 7/7 compilation and 2/2 blobs pass; zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "hrb/bridges/nats/sensor_events.py",
+          "hrb/bridges/nats/test_sensor_events.py"
+        ],
+        "summary": "Reject non-finite and unbounded numeric sensor values before PostgreSQL admission and retry classification."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+        "focused_tests": "26/26 focused + 40/40 discovery (1 integration skip) + 7 Python compile + 2 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK15_NONFINITE_SENSOR_POISON_20261024.json",
+        "evidence_commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "runtime": "Not run: DATABASE_URL, NATS_URL, psql, nats-server, Docker and Podman absent",
+        "production": "Live bd02a9c; /ready 503 release_identity=degraded; robots and sitemap remain SPA HTML fallbacks",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head PostgreSQL inbox plus disposable NATS poison/redelivery receipt, approved retention, one authorized physical event, independent review, and task-24 controlled release.",
+      "next_action": "Proceed to task 16; return task 15 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T04:12:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { syntheticCommerceOrderSchema } from "@shared/commerce-order-contract";
 import { admittedEnterpriseProcedure, router } from "../_core/trpc";
+import { isTenantAdminRole } from "../auth/tenantAdminRole";
 import {
   CommerceOrderInboxError,
   listSyntheticCommerceOrders,
@@ -25,8 +26,21 @@ function translateCommerceError(error: unknown): never {
   });
 }
 
+const stageCommerceOrder = admittedEnterpriseProcedure(
+  "integrations",
+  "integrations",
+).use(async ({ ctx, next }) => {
+  if (ctx.user.role !== "admin" || !isTenantAdminRole(ctx.user.tenantRole)) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "COMMERCE_TENANT_ADMIN_REQUIRED",
+    });
+  }
+  return next({ ctx });
+});
+
 export const commerceOrdersRouter = router({
-  stageSynthetic: admittedEnterpriseProcedure("integrations", "integrations")
+  stageSynthetic: stageCommerceOrder
     .input(syntheticCommerceOrderSchema)
     .mutation(async ({ ctx, input }) => {
       try {

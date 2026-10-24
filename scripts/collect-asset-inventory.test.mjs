@@ -55,6 +55,8 @@ test("inventory and SPDX expose lock drift without claiming live server facts", 
   assert.equal(inventory.conclusions.pnpmComponentCount, 2);
   assert.equal(inventory.conclusions.packageLockDrift, 2);
   assert.equal(inventory.runtime.status, "UNVERIFIED");
+  assert.equal(inventory.repository.sbomLicenseEvidence.noAssertionCount, 0);
+  assert.equal(inventory.conclusions.sbomLicenseEvidenceComplete, true);
   assert.equal(inventory.containers.findings.unboundedServices.length, 1);
   assert.equal(spdx.spdxVersion, "SPDX-2.3");
   assert.equal(spdx.packages.length, 3);

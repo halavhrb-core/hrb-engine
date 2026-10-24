@@ -32,7 +32,8 @@
     "ios:generate": "npm run ios:deps && npm --prefix native/ios-shell run ios:generate",
     "ios:verify-prepared": "npm --prefix native/ios-shell run verify:prepared",
     "db:push": "drizzle-kit generate && drizzle-kit migrate",
-    "asset:inventory": "node scripts/collect-asset-inventory.mjs"
+    "asset:inventory": "node scripts/collect-asset-inventory.mjs",
+    "test:asset-inventory": "node --test scripts/collect-asset-inventory.test.mjs scripts/sbom-license-evidence.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

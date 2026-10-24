@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { buildSbomLicenseEvidence, normalizeLicenseClaim } from "./sbom-license-evidence.mjs";
 
 const EXCLUDED_ROOTS = new Set([".git", "node_modules", "data", "dist", "artifacts"]);
 const ARCHIVED_PREFIXES = ["docs/consolidation/source-variants/", "sources/"];
@@ -232,7 +233,7 @@ function spdxDocument(rootManifest, pnpmPackages, licensesByPackage, sourceSha, 
     licenseDeclared: rootManifest.license ?? "NOASSERTION",
   }];
   pnpmPackages.forEach((item, index) => {
-    const license = licensesByPackage.get(`${item.name}@${item.version}`) ?? "NOASSERTION";
+    const license = normalizeLicenseClaim(licensesByPackage.get(`${item.name}@${item.version}`)).declared;
     packages.push({
       SPDXID: `SPDXRef-Package-${String(index + 1).padStart(5, "0")}`,
       name: item.name,
@@ -272,6 +273,7 @@ export function buildInventory(root, options = {}) {
   const npmLockText = readText(root, "package-lock.json");
   const npmLock = npmLockText ? JSON.parse(npmLockText) : null;
   const lockAnalysis = analyzePackageLocks(rootManifest, npmLock, pnpmLockText);
+  const sbomLicenseEvidence = buildSbomLicenseEvidence(lockAnalysis.pnpm.packages, lockAnalysis.licensesByPackage);
   const composeFiles = files.filter(file => {
     if (ARCHIVED_PREFIXES.some(prefix => file.startsWith(prefix)) || file.includes(".bak-")) return false;
     return /(^|\/)(docker-compose(?:\.[^/]+)?\.ya?ml|compose\.ya?ml)$/.test(file);
@@ -293,6 +295,7 @@ export function buildInventory(root, options = {}) {
       lockfiles,
       canonicalNodeLock: { path: "pnpm-lock.yaml", packageManager: rootManifest.packageManager ?? null, ...lockAnalysis.pnpm },
       alternateNpmLock: lockAnalysis.npm,
+      sbomLicenseEvidence,
       pythonRequirements: {
         production: (readText(root, "requirements.txt") ?? "").split("\n").filter(line => line.trim() && !line.trim().startsWith("#")).length,
         development: (readText(root, "requirements-dev.txt") ?? "").split("\n").filter(line => line.trim() && !line.trim().startsWith("#") && !line.trim().startsWith("-r")).length,
@@ -326,6 +329,8 @@ export function buildInventory(root, options = {}) {
     conclusions: {
       packageLockDrift: lockAnalysis.npm.directDependencyDrift.length,
       pnpmComponentCount: lockAnalysis.pnpm.packages.length,
+      sbomNoAssertionCount: sbomLicenseEvidence.noAssertionCount,
+      sbomLicenseEvidenceComplete: sbomLicenseEvidence.noAssertionCount === 0,
       productionResourceLimitsComplete: unbounded.length === 0,
       immutableImagePinsComplete: mutableImages.length === 0,
     },
@@ -362,5 +367,5 @@ if (isMain) {
   const { inventory, spdx } = buildInventory(options.root, { includeRuntime: options.includeRuntime, sourceSha, generatedAt });
   atomicWrite(path.resolve(options.root, options.output), inventory);
   atomicWrite(path.resolve(options.root, options.sbom), spdx);
-  process.stdout.write(`${JSON.stringify({ sourceSha, inventory: options.output, sbom: options.sbom, components: inventory.conclusions.pnpmComponentCount, packageLockDrift: inventory.conclusions.packageLockDrift, unboundedServices: inventory.containers.findings.unboundedServices.length, mutableImages: inventory.containers.findings.mutableOrTagOnlyImages.length })}\n`);
+  process.stdout.write(`${JSON.stringify({ sourceSha, inventory: options.output, sbom: options.sbom, components: inventory.conclusions.pnpmComponentCount, packageLockDrift: inventory.conclusions.packageLockDrift, unboundedServices: inventory.containers.findings.unboundedServices.length, mutableImages: inventory.containers.findings.mutableOrTagOnlyImages.length, sbomNoAssertionCount: inventory.conclusions.sbomNoAssertionCount })}\n`);
 }

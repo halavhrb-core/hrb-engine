@@ -1,0 +1,1958 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-EVOLUTION-20261018-11",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261024-W04-SBOM-LICENSE-TRUTH",
+  "work_order_id": "W04",
+  "attempt_id": "W04-SBOM-LICENSE-TRUTH-903B40AF",
+  "checked_at": "2026-10-24T16:00:00Z",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "audit/phase1-prefill-idempotency-20261018",
+  "source_base_sha": "903b40af2f4b1f0d1273156df258fb3c5291381b",
+  "status": "SOURCE_GATE_PASS_RUNTIME_AND_INSTALLED_LICENSE_TEXTS_UNEXECUTED",
+  "change": {
+    "summary": "Normalize missing and license-file-reference lock claims to SPDX NOASSERTION and emit an exact canonical-component exception register.",
+    "files": [
+      "scripts/sbom-license-evidence.mjs",
+      "scripts/sbom-license-evidence.test.mjs",
+      "scripts/collect-asset-inventory.mjs",
+      "scripts/collect-asset-inventory.test.mjs",
+      "package.json"
+    ],
+    "dependencies_changed": 0
+  },
+  "source": {
+    "canonical_lock": "pnpm-lock.yaml",
+    "canonical_lock_blob_sha": "9b1dd1eacd7ddd17264d46fef2096880067e9ec0",
+    "alternate_lock": "package-lock.json",
+    "alternate_lock_blob_sha": "2f75302340f67fb280426a129b5743b80b5ded9f",
+    "canonical_component_count": 1133,
+    "declared_from_exact_alternate_lock_match": 895,
+    "noassertion_count": 238,
+    "missing_alternate_lock_metadata_count": 223,
+    "license_file_reference_count": 15,
+    "exceptions": [
+      {
+        "name": "@aws-sdk/checksums",
+        "version": "3.1000.26",
+        "purl": "pkg:npm/%40aws-sdk%2Fchecksums@3.1000.26",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/client-s3",
+        "version": "3.1103.0",
+        "purl": "pkg:npm/%40aws-sdk%2Fclient-s3@3.1103.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/core",
+        "version": "3.977.6",
+        "purl": "pkg:npm/%40aws-sdk%2Fcore@3.977.6",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-env",
+        "version": "3.972.67",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-env@3.972.67",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-http",
+        "version": "3.972.69",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-http@3.972.69",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-ini",
+        "version": "3.973.12",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-ini@3.973.12",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-login",
+        "version": "3.972.74",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-login@3.972.74",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-node",
+        "version": "3.972.78",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-node@3.972.78",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-process",
+        "version": "3.972.67",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-process@3.972.67",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-sso",
+        "version": "3.973.11",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-sso@3.973.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/credential-provider-web-identity",
+        "version": "3.972.73",
+        "purl": "pkg:npm/%40aws-sdk%2Fcredential-provider-web-identity@3.972.73",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/middleware-sdk-s3",
+        "version": "3.972.72",
+        "purl": "pkg:npm/%40aws-sdk%2Fmiddleware-sdk-s3@3.972.72",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/nested-clients",
+        "version": "3.997.41",
+        "purl": "pkg:npm/%40aws-sdk%2Fnested-clients@3.997.41",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/s3-request-presigner",
+        "version": "3.1103.0",
+        "purl": "pkg:npm/%40aws-sdk%2Fs3-request-presigner@3.1103.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/signature-v4-multi-region",
+        "version": "3.996.43",
+        "purl": "pkg:npm/%40aws-sdk%2Fsignature-v4-multi-region@3.996.43",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@aws-sdk/token-providers",
+        "version": "3.1103.0",
+        "purl": "pkg:npm/%40aws-sdk%2Ftoken-providers@3.1103.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@babel/generator",
+        "version": "7.29.8",
+        "purl": "pkg:npm/%40babel%2Fgenerator@7.29.8",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@babel/parser",
+        "version": "7.29.8",
+        "purl": "pkg:npm/%40babel%2Fparser@7.29.8",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@babel/traverse",
+        "version": "7.29.8",
+        "purl": "pkg:npm/%40babel%2Ftraverse@7.29.8",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@builder.io/jsx-loc-internals",
+        "version": "0.0.1",
+        "purl": "pkg:npm/%40builder.io%2Fjsx-loc-internals@0.0.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@builder.io/vite-plugin-jsx-loc",
+        "version": "0.1.1",
+        "purl": "pkg:npm/%40builder.io%2Fvite-plugin-jsx-loc@0.1.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@emnapi/core",
+        "version": "1.11.3",
+        "purl": "pkg:npm/%40emnapi%2Fcore@1.11.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@emnapi/runtime",
+        "version": "1.11.3",
+        "purl": "pkg:npm/%40emnapi%2Fruntime@1.11.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@emnapi/wasi-threads",
+        "version": "1.2.3",
+        "purl": "pkg:npm/%40emnapi%2Fwasi-threads@1.2.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/aix-ppc64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Faix-ppc64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/android-arm",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fandroid-arm@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/android-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fandroid-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/android-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fandroid-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/darwin-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fdarwin-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/darwin-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fdarwin-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/freebsd-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Ffreebsd-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/freebsd-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Ffreebsd-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-arm",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-arm@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-ia32",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-ia32@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-loong64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-loong64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-mips64el",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-mips64el@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-ppc64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-ppc64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-riscv64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-riscv64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-s390x",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-s390x@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/linux-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Flinux-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/netbsd-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fnetbsd-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/netbsd-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fnetbsd-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/openbsd-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fopenbsd-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/openbsd-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fopenbsd-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/sunos-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fsunos-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/win32-arm64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fwin32-arm64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/win32-ia32",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fwin32-ia32@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@esbuild/win32-x64",
+        "version": "0.25.0",
+        "purl": "pkg:npm/%40esbuild%2Fwin32-x64@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@hookform/resolvers",
+        "version": "5.7.1",
+        "purl": "pkg:npm/%40hookform%2Fresolvers@5.7.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/api-types",
+        "version": "1.41.3",
+        "purl": "pkg:npm/%40n8n%2Fapi-types@1.41.3",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/chat",
+        "version": "1.40.3",
+        "purl": "pkg:npm/%40n8n%2Fchat@1.40.3",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/composables",
+        "version": "1.31.3",
+        "purl": "pkg:npm/%40n8n%2Fcomposables@1.31.3",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/constants",
+        "version": "0.39.1",
+        "purl": "pkg:npm/%40n8n%2Fconstants@0.39.1",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/design-system",
+        "version": "2.40.3",
+        "purl": "pkg:npm/%40n8n%2Fdesign-system@2.40.3",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/errors",
+        "version": "0.14.0",
+        "purl": "pkg:npm/%40n8n%2Ferrors@0.14.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/expression-runtime",
+        "version": "0.32.0",
+        "purl": "pkg:npm/%40n8n%2Fexpression-runtime@0.32.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/frontend-constants",
+        "version": "0.8.0",
+        "purl": "pkg:npm/%40n8n%2Ffrontend-constants@0.8.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/frontend-utils",
+        "version": "0.4.0",
+        "purl": "pkg:npm/%40n8n%2Ffrontend-utils@0.4.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/i18n",
+        "version": "2.41.3",
+        "purl": "pkg:npm/%40n8n%2Fi18n@2.41.3",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/permissions",
+        "version": "0.78.0",
+        "purl": "pkg:npm/%40n8n%2Fpermissions@0.78.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/tournament",
+        "version": "1.13.0",
+        "purl": "pkg:npm/%40n8n%2Ftournament@1.13.0",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@n8n/utils",
+        "version": "1.48.1",
+        "purl": "pkg:npm/%40n8n%2Futils@1.48.1",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@napi-rs/lzma-linux-x64-gnu",
+        "version": "1.5.1",
+        "purl": "pkg:npm/%40napi-rs%2Flzma-linux-x64-gnu@1.5.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@napi-rs/wasm-runtime",
+        "version": "0.2.12",
+        "purl": "pkg:npm/%40napi-rs%2Fwasm-runtime@0.2.12",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-android-arm-eabi",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-android-arm-eabi@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-android-arm64",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-android-arm64@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-darwin-arm64",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-darwin-arm64@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-darwin-x64",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-darwin-x64@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-freebsd-x64",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-freebsd-x64@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-linux-arm-gnueabihf",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-linux-arm-gnueabihf@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-linux-arm64-gnu",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-linux-arm64-gnu@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-linux-arm64-musl",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-linux-arm64-musl@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-linux-x64-gnu",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-linux-x64-gnu@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-linux-x64-musl",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-linux-x64-musl@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-wasm32-wasi",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-wasm32-wasi@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-win32-arm64-msvc",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-win32-arm64-msvc@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-win32-ia32-msvc",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-win32-ia32-msvc@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2-win32-x64-msvc",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2-win32-x64-msvc@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@node-rs/argon2",
+        "version": "2.0.2",
+        "purl": "pkg:npm/%40node-rs%2Fargon2@2.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@playwright/test",
+        "version": "1.64.0",
+        "purl": "pkg:npm/%40playwright%2Ftest@1.64.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-android-arm-eabi",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-android-arm-eabi@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-android-arm64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-android-arm64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-darwin-arm64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-darwin-arm64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-darwin-x64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-darwin-x64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-freebsd-arm64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-freebsd-arm64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-freebsd-x64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-freebsd-x64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-arm-gnueabihf",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-arm-gnueabihf@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-arm-musleabihf",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-arm-musleabihf@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-arm64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-arm64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-arm64-musl",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-arm64-musl@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-loong64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-loong64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-loong64-musl",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-loong64-musl@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-ppc64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-ppc64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-ppc64-musl",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-ppc64-musl@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-riscv64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-riscv64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-riscv64-musl",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-riscv64-musl@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-s390x-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-s390x-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-x64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-x64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-linux-x64-musl",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-linux-x64-musl@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-openbsd-x64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-openbsd-x64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-openharmony-arm64",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-openharmony-arm64@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-win32-arm64-msvc",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-win32-arm64-msvc@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-win32-ia32-msvc",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-win32-ia32-msvc@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-win32-x64-gnu",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-win32-x64-gnu@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@rollup/rollup-win32-x64-msvc",
+        "version": "4.62.4",
+        "purl": "pkg:npm/%40rollup%2Frollup-win32-x64-msvc@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@smithy/core",
+        "version": "3.31.1",
+        "purl": "pkg:npm/%40smithy%2Fcore@3.31.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@smithy/credential-provider-imds",
+        "version": "4.4.16",
+        "purl": "pkg:npm/%40smithy%2Fcredential-provider-imds@4.4.16",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@smithy/fetch-http-handler",
+        "version": "5.6.13",
+        "purl": "pkg:npm/%40smithy%2Ffetch-http-handler@5.6.13",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@smithy/node-http-handler",
+        "version": "4.9.13",
+        "purl": "pkg:npm/%40smithy%2Fnode-http-handler@4.9.13",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@smithy/signature-v4",
+        "version": "5.6.12",
+        "purl": "pkg:npm/%40smithy%2Fsignature-v4@5.6.12",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@standard-schema/spec",
+        "version": "1.1.0",
+        "purl": "pkg:npm/%40standard-schema%2Fspec@1.1.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@sxzz/popperjs-es",
+        "version": "2.11.8",
+        "purl": "pkg:npm/%40sxzz%2Fpopperjs-es@2.11.8",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/core",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fcore@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-blockquote",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-blockquote@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-bold",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-bold@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-bubble-menu",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-bubble-menu@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-bullet-list",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-bullet-list@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-code-block",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-code-block@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-code",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-code@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-document",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-document@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-dropcursor",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-dropcursor@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-floating-menu",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-floating-menu@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-gapcursor",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-gapcursor@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-hard-break",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-hard-break@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-heading",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-heading@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-horizontal-rule",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-horizontal-rule@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-italic",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-italic@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-link",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-link@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-list-item",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-list-item@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-list-keymap",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-list-keymap@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-list",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-list@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-ordered-list",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-ordered-list@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-paragraph",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-paragraph@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-placeholder",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-placeholder@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-strike",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-strike@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-table-cell",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-table-cell@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-table-header",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-table-header@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-table-row",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-table-row@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-table",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-table@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-task-item",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-task-item@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-task-list",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-task-list@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-text",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-text@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extension-underline",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextension-underline@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/extensions",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fextensions@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/markdown",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fmarkdown@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/pm",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fpm@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/starter-kit",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fstarter-kit@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tiptap/vue-3",
+        "version": "3.30.5",
+        "purl": "pkg:npm/%40tiptap%2Fvue-3@3.30.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@tybys/wasm-util",
+        "version": "0.10.3",
+        "purl": "pkg:npm/%40tybys%2Fwasm-util@0.10.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@types/d3-geo",
+        "version": "3.1.1",
+        "purl": "pkg:npm/%40types%2Fd3-geo@3.1.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@types/google.maps",
+        "version": "3.65.4",
+        "purl": "pkg:npm/%40types%2Fgoogle.maps@3.65.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@types/qrcode",
+        "version": "1.5.6",
+        "purl": "pkg:npm/%40types%2Fqrcode@1.5.6",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@types/react-dom",
+        "version": "19.2.4",
+        "purl": "pkg:npm/%40types%2Freact-dom@19.2.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@types/react",
+        "version": "19.2.18",
+        "purl": "pkg:npm/%40types%2Freact@19.2.18",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/expect",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Fexpect@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/mocker",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Fmocker@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/pretty-format",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Fpretty-format@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/runner",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Frunner@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/snapshot",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Fsnapshot@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/spy",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Fspy@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vitest/utils",
+        "version": "4.1.11",
+        "purl": "pkg:npm/%40vitest%2Futils@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@volar/language-core",
+        "version": "2.4.28",
+        "purl": "pkg:npm/%40volar%2Flanguage-core@2.4.28",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@volar/source-map",
+        "version": "2.4.28",
+        "purl": "pkg:npm/%40volar%2Fsource-map@2.4.28",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "@vue/language-core",
+        "version": "3.3.12",
+        "purl": "pkg:npm/%40vue%2Flanguage-core@3.3.12",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "alien-signals",
+        "version": "3.2.1",
+        "purl": "pkg:npm/alien-signals@3.2.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "aws-ssl-profiles",
+        "version": "1.1.2",
+        "purl": "pkg:npm/aws-ssl-profiles@1.1.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "axios",
+        "version": "1.20.0",
+        "purl": "pkg:npm/axios@1.20.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "baseline-browser-mapping",
+        "version": "2.11.12",
+        "purl": "pkg:npm/baseline-browser-mapping@2.11.12",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "buildcheck",
+        "version": "0.0.7",
+        "purl": "pkg:npm/buildcheck@0.0.7",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "camelcase",
+        "version": "5.3.1",
+        "purl": "pkg:npm/camelcase@5.3.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "chai",
+        "version": "6.3.0",
+        "purl": "pkg:npm/chai@6.3.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "cliui",
+        "version": "6.0.0",
+        "purl": "pkg:npm/cliui@6.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "cookie-signature",
+        "version": "1.0.7",
+        "purl": "pkg:npm/cookie-signature@1.0.7",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "cpu-features",
+        "version": "0.0.10",
+        "purl": "pkg:npm/cpu-features@0.0.10",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "dayjs",
+        "version": "1.11.21",
+        "purl": "pkg:npm/dayjs@1.11.21",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "decamelize",
+        "version": "1.2.0",
+        "purl": "pkg:npm/decamelize@1.2.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "dijkstrajs",
+        "version": "1.0.3",
+        "purl": "pkg:npm/dijkstrajs@1.0.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "drizzle-orm",
+        "version": "0.45.2",
+        "purl": "pkg:npm/drizzle-orm@0.45.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "electron-to-chromium",
+        "version": "1.5.401",
+        "purl": "pkg:npm/electron-to-chromium@1.5.401",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "element-plus",
+        "version": "2.12.0",
+        "purl": "pkg:npm/element-plus@2.12.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "enhanced-resolve",
+        "version": "5.24.5",
+        "purl": "pkg:npm/enhanced-resolve@5.24.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "esbuild",
+        "version": "0.25.0",
+        "purl": "pkg:npm/esbuild@0.25.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "find-up",
+        "version": "4.1.0",
+        "purl": "pkg:npm/find-up@4.1.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "generate-function",
+        "version": "2.3.1",
+        "purl": "pkg:npm/generate-function@2.3.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "get-tsconfig",
+        "version": "4.14.1",
+        "purl": "pkg:npm/get-tsconfig@4.14.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "iconv-lite",
+        "version": "0.7.3",
+        "purl": "pkg:npm/iconv-lite@0.7.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "is-property",
+        "version": "1.0.2",
+        "purl": "pkg:npm/is-property@1.0.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "jsqr",
+        "version": "1.4.0",
+        "purl": "pkg:npm/jsqr@1.4.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "katex",
+        "version": "0.18.2",
+        "purl": "pkg:npm/katex@0.18.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "khroma",
+        "version": "2.1.0",
+        "purl": "pkg:npm/khroma@2.1.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "locate-path",
+        "version": "5.0.0",
+        "purl": "pkg:npm/locate-path@5.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "long",
+        "version": "5.3.2",
+        "purl": "pkg:npm/long@5.3.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "lru.min",
+        "version": "1.1.5",
+        "purl": "pkg:npm/lru.min@1.1.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "markdown-it",
+        "version": "14.3.1",
+        "purl": "pkg:npm/markdown-it@14.3.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "muggle-string",
+        "version": "0.4.1",
+        "purl": "pkg:npm/muggle-string@0.4.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "mysql2",
+        "version": "3.23.3",
+        "purl": "pkg:npm/mysql2@3.23.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "n8n-workflow",
+        "version": "2.41.2",
+        "purl": "pkg:npm/n8n-workflow@2.41.2",
+        "sourceValue": "SEE LICENSE IN LICENSE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "named-placeholders",
+        "version": "1.1.6",
+        "purl": "pkg:npm/named-placeholders@1.1.6",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "node-releases",
+        "version": "2.0.52",
+        "purl": "pkg:npm/node-releases@2.0.52",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "nodemailer",
+        "version": "10.0.9",
+        "purl": "pkg:npm/nodemailer@10.0.9",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "obug",
+        "version": "2.2.1",
+        "purl": "pkg:npm/obug@2.2.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "p-limit",
+        "version": "2.3.0",
+        "purl": "pkg:npm/p-limit@2.3.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "p-locate",
+        "version": "4.1.0",
+        "purl": "pkg:npm/p-locate@4.1.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "p-try",
+        "version": "2.2.0",
+        "purl": "pkg:npm/p-try@2.2.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "path-browserify",
+        "version": "1.0.1",
+        "purl": "pkg:npm/path-browserify@1.0.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "path-exists",
+        "version": "4.0.0",
+        "purl": "pkg:npm/path-exists@4.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "pg-protocol",
+        "version": "1.15.0",
+        "purl": "pkg:npm/pg-protocol@1.15.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "pgpass",
+        "version": "1.0.5",
+        "purl": "pkg:npm/pgpass@1.0.5",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "playwright-core",
+        "version": "1.64.0",
+        "purl": "pkg:npm/playwright-core@1.64.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "playwright",
+        "version": "1.64.0",
+        "purl": "pkg:npm/playwright@1.64.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "pngjs",
+        "version": "5.0.0",
+        "purl": "pkg:npm/pngjs@5.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "postcss-selector-parser",
+        "version": "7.1.6",
+        "purl": "pkg:npm/postcss-selector-parser@7.1.6",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "postcss",
+        "version": "8.5.25",
+        "purl": "pkg:npm/postcss@8.5.25",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "proxy-addr",
+        "version": "2.0.8",
+        "purl": "pkg:npm/proxy-addr@2.0.8",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "qrcode",
+        "version": "1.5.4",
+        "purl": "pkg:npm/qrcode@1.5.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "react-hook-form",
+        "version": "7.84.0",
+        "purl": "pkg:npm/react-hook-form@7.84.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "react-router-dom",
+        "version": "7.18.2",
+        "purl": "pkg:npm/react-router-dom@7.18.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "react-router",
+        "version": "7.18.2",
+        "purl": "pkg:npm/react-router@7.18.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "require-main-filename",
+        "version": "2.0.0",
+        "purl": "pkg:npm/require-main-filename@2.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "rgbcolor",
+        "version": "1.0.1",
+        "purl": "pkg:npm/rgbcolor@1.0.1",
+        "sourceValue": "MIT OR SEE LICENSE IN FEEL-FREE.md",
+        "reason": "LICENSE_FILE_REVIEW_REQUIRED",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "rollup",
+        "version": "4.62.4",
+        "purl": "pkg:npm/rollup@4.62.4",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "set-blocking",
+        "version": "2.0.0",
+        "purl": "pkg:npm/set-blocking@2.0.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "split2",
+        "version": "4.2.0",
+        "purl": "pkg:npm/split2@4.2.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "sql-escaper",
+        "version": "1.5.2",
+        "purl": "pkg:npm/sql-escaper@1.5.2",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "ssh2",
+        "version": "1.15.0",
+        "purl": "pkg:npm/ssh2@1.15.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "std-env",
+        "version": "4.3.0",
+        "purl": "pkg:npm/std-env@4.3.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "tinyexec",
+        "version": "1.3.0",
+        "purl": "pkg:npm/tinyexec@1.3.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "tinyrainbow",
+        "version": "3.2.0",
+        "purl": "pkg:npm/tinyrainbow@3.2.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "tsx",
+        "version": "4.23.6",
+        "purl": "pkg:npm/tsx@4.23.6",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "vite-plugin-manus-runtime",
+        "version": "0.0.59",
+        "purl": "pkg:npm/vite-plugin-manus-runtime@0.0.59",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "vitest",
+        "version": "4.1.11",
+        "purl": "pkg:npm/vitest@4.1.11",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "which-module",
+        "version": "2.0.1",
+        "purl": "pkg:npm/which-module@2.0.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "wouter",
+        "version": "3.7.1",
+        "purl": "pkg:npm/wouter@3.7.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "wrap-ansi",
+        "version": "6.2.0",
+        "purl": "pkg:npm/wrap-ansi@6.2.0",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "y18n",
+        "version": "4.0.3",
+        "purl": "pkg:npm/y18n@4.0.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "yargs-parser",
+        "version": "18.1.3",
+        "purl": "pkg:npm/yargs-parser@18.1.3",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      },
+      {
+        "name": "yargs",
+        "version": "15.4.1",
+        "purl": "pkg:npm/yargs@15.4.1",
+        "sourceValue": null,
+        "reason": "MISSING_ALTERNATE_LOCK_METADATA",
+        "spdxLicenseDeclared": "NOASSERTION"
+      }
+    ]
+  },
+  "tests": {
+    "command": "node --test scripts/collect-asset-inventory.test.mjs scripts/sbom-license-evidence.test.mjs",
+    "node": "v24.22.1",
+    "passed": 7,
+    "failed": 0,
+    "scope": "Pure Node contracts with synthetic isolated filesystem fixtures; no dependency install, network, customer data, database, browser, camera, build or deployment."
+  },
+  "blockers": [
+    "The alternate package-lock has known direct dependency drift and cannot establish licenses for 223 exact pnpm component versions.",
+    "Fifteen exact matches contain file-reference wording and require installed-artifact or official upstream license-text verification.",
+    "The canonical asset inventory and SPDX files have not been generated on an authorized exact-head checkout."
+  ],
+  "next_step": "Run pnpm test:asset-inventory and pnpm asset:inventory on an authorized exact-head isolated checkout; preserve all 238 NOASSERTION records until license texts and reachability are independently verified.",
+  "customer_value": "Prevents an incomplete or syntactically misleading SBOM from being treated as dependency approval while giving maintainers an exact, deterministic review queue.",
+  "production_changed": false,
+  "customer_data_used": false,
+  "deployed": false,
+  "accepted": false
+}

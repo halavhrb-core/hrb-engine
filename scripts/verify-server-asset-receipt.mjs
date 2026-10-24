@@ -48,9 +48,13 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   const expectedHostIdSha256 = typeof options.expectedHostIdSha256 === "string"
     ? options.expectedHostIdSha256.toLowerCase()
     : null;
+  const expectedLockfileSha256 = typeof options.expectedLockfileSha256 === "string"
+    ? options.expectedLockfileSha256.toLowerCase()
+    : null;
 
   requireCondition(SHA40.test(expectedCandidateSha ?? ""), "EXPECTED_CANDIDATE_SHA_INVALID");
   requireCondition(SHA256.test(expectedHostIdSha256 ?? ""), "EXPECTED_HOST_ID_INVALID");
+  requireCondition(SHA256.test(expectedLockfileSha256 ?? ""), "EXPECTED_LOCKFILE_SHA256_INVALID");
   requireCondition(inventory?.schemaVersion === 1, "SCHEMA_VERSION_UNSUPPORTED");
   requireCondition(inventory?.generator === "scripts/collect-asset-inventory.mjs", "GENERATOR_UNTRUSTED");
   requireCondition(SHA40.test(inventory?.sourceSha ?? ""), "CANDIDATE_SHA_INVALID");
@@ -109,7 +113,13 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
   if (runtime.gpuProbe.status === "NOT_PRESENT") requireCondition(runtime.gpu.length === 0, "GPU_NOT_PRESENT_WITH_DEVICE");
 
   const lockfiles = inventory?.repository?.lockfiles;
-  requireCondition(Array.isArray(lockfiles) && lockfiles.some(item => item.path === "pnpm-lock.yaml" && item.scope === "ACTIVE" && SHA256.test(item.sha256 ?? "")), "CANONICAL_LOCK_DIGEST_MISSING");
+  requireCondition(Array.isArray(lockfiles), "CANONICAL_LOCK_DIGEST_MISSING");
+  const activePnpmLocks = lockfiles.filter(item =>
+    item?.path === "pnpm-lock.yaml" && item?.scope === "ACTIVE");
+  requireCondition(activePnpmLocks.length === 1, "CANONICAL_LOCK_COUNT_INVALID");
+  const lockfileSha256 = activePnpmLocks[0]?.sha256?.toLowerCase();
+  requireCondition(SHA256.test(lockfileSha256 ?? ""), "CANONICAL_LOCK_DIGEST_MISSING");
+  requireCondition(lockfileSha256 === expectedLockfileSha256, "CANONICAL_LOCK_DIGEST_MISMATCH");
   requireCondition(inventory?.resourceBudget?.status === "OBSERVED_REQUIRES_OPERATOR_REVIEW", "RESOURCE_BUDGET_NOT_OBSERVED");
 
   requireCondition(sbom?.spdxVersion === "SPDX-2.3", "SBOM_VERSION_INVALID");
@@ -156,6 +166,7 @@ export function validateServerAssetReceipt(inventory, sbom, options = {}) {
     candidateSha: inventory.sourceSha,
     observedAt: runtime.observedAt,
     hostIdSha256: runtime.hostIdSha256,
+    lockfileSha256,
     logicalCpu: runtime.cpu.logicalCount,
     memoryBytes: runtime.memory.totalBytes,
     diskCount: runtime.disks.length,
@@ -171,7 +182,7 @@ if (isMain) {
   const inventoryPath = process.argv[2];
   const sbomPath = process.argv[3];
   if (!inventoryPath || !sbomPath) {
-    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
+    process.stderr.write("Usage: EXPECTED_CANDIDATE_SHA=<40-hex> EXPECTED_HOST_ID_SHA256=<64-hex> EXPECTED_LOCKFILE_SHA256=<64-hex> verify-server-asset-receipt.mjs <asset-inventory.json> <sbom.spdx.json>\n");
     process.exitCode = 2;
   } else {
     try {
@@ -180,6 +191,7 @@ if (isMain) {
       const result = validateServerAssetReceipt(inventory, sbom, {
         expectedCandidateSha: process.env.EXPECTED_CANDIDATE_SHA,
         expectedHostIdSha256: process.env.EXPECTED_HOST_ID_SHA256,
+        expectedLockfileSha256: process.env.EXPECTED_LOCKFILE_SHA256,
       });
       process.stdout.write(`${JSON.stringify(result)}\n`);
     } catch (error) {

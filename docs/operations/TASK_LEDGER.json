@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-24T16:00:00Z",
+  "updated_at": "2026-10-24T16:09:00Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3659,7 +3659,7 @@
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
       "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-24T16:00:00Z",
+      "updated_at": "2026-10-24T16:09:00Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -4619,14 +4619,18 @@
             "installed_license_texts_hashed": false,
             "application_tests_executed": false,
             "build_executed": false,
-            "postgresql_executed": false
+            "postgresql_executed": false,
+            "github_actions_conclusion": "startup_failure",
+            "github_actions_jobs_created": 0,
+            "github_actions_check_runs_created": 0
           },
           "blockers": [
             "The alternate package-lock is stale and cannot establish licenses for 223 exact canonical pnpm component versions.",
             "Fifteen file-reference declarations require installed-artifact or official upstream license-text review.",
-            "The exact-head asset inventory and SPDX outputs remain unexecuted on an authorized isolated checkout."
+            "The exact-head asset inventory and SPDX outputs remain unexecuted on an authorized isolated checkout.",
+            "Exact code-head Actions run 40110014648 ended startup_failure before job creation with zero jobs and zero check-runs."
           ],
-          "next_action": "Run pnpm test:asset-inventory and pnpm asset:inventory on an authorized exact-head isolated checkout; preserve the 238 NOASSERTION records until text, reachability, compatibility and approval are proven.",
+          "next_action": "Owner restores GitHub Actions job creation. Then run pnpm test:asset-inventory and pnpm asset:inventory on an authorized exact-head isolated checkout; preserve the 238 NOASSERTION records until text, reachability, compatibility and approval are proven.",
           "customer_value": "Prevents incomplete or syntactically misleading SBOM data from being interpreted as dependency approval and creates an exact review queue.",
           "production_changed": false,
           "customer_data_used": false,
@@ -4635,7 +4639,9 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false,
-          "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603"
+          "n8n_status": "TRANSIENT_INTERNAL_ERROR_-32603",
+          "github_run_id": 40110014648,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40110014648"
         }
       ]
     }

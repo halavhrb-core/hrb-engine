@@ -1236,5 +1236,6 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Local isolated Node contracts: **7/7 PASS** on Node v24.22.1. Exact GitHub source/evidence readback: **8/8 PASS**.
 - Evidence: `docs/operations/evidence/HRB_W04_SBOM_LICENSE_TRUTH_20261024.json` (blob `19695378cee3c8a17cdd511400995b8a33c7192b`).
 - Limit: frozen install, installed license-text hashing, full `pnpm asset:inventory`, application/build/runtime, PostgreSQL, browser and camera were not executed. No license or component is approved by this source gate.
+- Exact code-head Actions run `40110014648` ended `startup_failure` before job creation with 0 jobs and 0 check-runs; it executed none of the tests above and does not change their local-only scope.
 - Next: run `pnpm test:asset-inventory` and `pnpm asset:inventory` on an authorized exact-head isolated checkout, then review all 238 exceptions before adoption/removal decisions.
 - No deployment, merge, production/customer-data write, dependency change or external send occurred.

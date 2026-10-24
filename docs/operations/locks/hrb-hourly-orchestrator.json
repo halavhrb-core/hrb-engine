@@ -1,11 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T0402+03",
   "task_id": "HRB-24-TASK-20261024-T15-R4",
   "purpose": "Task 15 sensor-event inbox admission and retry hardening",
-  "expected_head": "6be7ff6d90817d229a929edc09d6cc4848ef922f",
+  "expected_head": "5d9dfb830ad6b885a77af458f0758d9048b37db2",
   "acquired_at": "2026-10-24T04:02:55+03:00",
+  "released_at": "2026-10-24T04:10:30+03:00",
   "expires_at": "2026-10-24T05:02:55+03:00",
+  "result": {
+    "status": "PASS_CODE_SENSOR_NONFINITE_POISON_FAIL_CLOSED_POSTGRESQL_NATS_CONTAINER_RETENTION_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "code_candidate": "d55431f4f3d590f1aacb9083a29efaf355d15e6d",
+    "evidence_commit": "93c29ae8d9462dc1e4d9c7d97d7a3f92552f400c",
+    "state_commit": "5d9dfb830ad6b885a77af458f0758d9048b37db2"
+  },
   "recovery": null
 }

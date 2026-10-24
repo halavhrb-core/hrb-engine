@@ -47,6 +47,21 @@ class SensorEventContractTest(unittest.TestCase):
         with self.assertRaisesRegex(SensorEventError, "INVALID_VALUE_TYPE"):
             normalize_sensor_event(event(value=True), now=NOW)
 
+    def test_rejects_nonfinite_json_numbers_before_database_admission(self):
+        for value in (float("nan"), float("inf"), float("-inf")):
+            with self.subTest(value=value), self.assertRaisesRegex(
+                SensorEventError, "NON_FINITE_VALUE"
+            ):
+                normalize_sensor_event(event(value=value), now=NOW)
+
+        exponent_overflow = event().replace(b"24.5", b"1e999999")
+        with self.assertRaisesRegex(SensorEventError, "NON_FINITE_VALUE"):
+            normalize_sensor_event(exponent_overflow, now=NOW)
+
+    def test_rejects_unbounded_numeric_values_before_jsonb_cast(self):
+        with self.assertRaisesRegex(SensorEventError, "VALUE_OUT_OF_RANGE"):
+            normalize_sensor_event(event(value=10**16), now=NOW)
+
     def test_requires_reason_for_uncertain_or_bad_quality(self):
         with self.assertRaisesRegex(SensorEventError, "QUALITY_REASON_REQUIRED"):
             normalize_sensor_event(event(quality="UNCERTAIN"), now=NOW)
@@ -108,4 +123,5 @@ class SensorEventContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
 

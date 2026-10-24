@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T21-R4",
-  "idempotency_key": "hrb-24-task-20261024-t21-r4-ai-action-canonicalization",
-  "generated_at": "2026-10-24T14:06:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T22-R4",
+  "idempotency_key": "hrb-24-task-20261024-t22-r4-otlp-localhost-pin",
+  "generated_at": "2026-10-24T15:09:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 88,
-  "selected_task": 21,
-  "selected_local_hour": 14,
-  "objective": "Reject semantically equivalent AI-assisted denied actions before routing; keep the workspace read-only and fail closed.",
-  "start_head": "189345e21487f86d87360af12eddb61276a6fc76",
+  "round": 89,
+  "selected_task": 22,
+  "selected_local_hour": 15,
+  "objective": "Pin accepted loopback OTLP names to numeric loopback before transport while preserving aggregate-only metrics.",
+  "start_head": "0c1f990b33f020cea4267d189ed727716824dcfb",
   "live_observation": {
-    "observed_at": "2026-10-24T14:03:24+03:00",
+    "observed_at": "2026-10-24T15:08:00+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -24,9 +24,9 @@
     "robots": "503 text/plain upstream connect error",
     "sitemap": "503 text/plain upstream connect error",
     "attempts": [
-      "Direct HTTPS: all four endpoints returned proxy upstream failure",
-      "Fresh web-open path: service was inaccessible",
-      "Exact canonical branch read remained available through GitHub at 0a843ac4..."
+      "Four parallel HTTPS requests: all endpoints returned proxy upstream failure",
+      "GitHub canonical branch remained readable at 0a843ac4...",
+      "Failure was not used as acceptance or readiness evidence"
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+    "pr_76_head_at_gate": "8958892800f8d942171535d1f862656dcda0f8cb",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -334,7 +334,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "8bcee825ae470147405ad57e4a16dba3836b285e",
+    "pr_head": "8958892800f8d942171535d1f862656dcda0f8cb",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -398,13 +398,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
+    },
+    "task_22_localhost_pin_exact_head_ci": {
+      "head": "8958892800f8d942171535d1f862656dcda0f8cb",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T1358+03",
-    "acquired_commit": "189345e21487f86d87360af12eddb61276a6fc76",
-    "expected_head": "032dccd14abe14f66ac7ee6e7c03368953459dec",
+    "owner": "codex-hourly-orchestrator-20261024T1504+03",
+    "acquired_commit": "0c1f990b33f020cea4267d189ed727716824dcfb",
+    "expected_head": "9f359ba4b1544d91b0b51cac6e3fc7405f0370a7",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -453,12 +461,11 @@
       23,
       24
     ],
-    "next_task": 22,
-    "next_task_title": "المراقبة والتحديثات",
-    "next_expected_local_hour": 15,
-    "oldest_pending_task": 22,
+    "next_task": 23,
+    "next_task_title": "إثبات قيمة القطاعات",
+    "next_expected_local_hour": 16,
+    "oldest_pending_task": 23,
     "pending_tasks": [
-      22,
       23,
       24,
       2,
@@ -478,10 +485,11 @@
       18,
       19,
       20,
-      21
+      21,
+      22
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 21 moved to the tail after closing AI denied-action canonicalization bypasses and exact-content verification.",
-    "current_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 22 moved to the tail after pinning localhost OTLP transport and exact-content verification.",
+    "current_candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
     "displaced_rounds": [
       {
         "round": 4,
@@ -692,12 +700,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 22,
-        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_AND_DEPLOYMENT",
-        "reason": "A real loopback 307 followed /outside before the fix; redirect=error and a real-server regression now keep the request at /v1/metrics. Eight behavior checks, two syntax checks and two exact blobs passed; Vitest, exact-head CI/review and approved live collector acceptance are absent.",
-        "resume_condition": "Run Canonical CI including Vitest, obtain independent approval, validate one authorized loopback collector without redirects, then pass task-24 controlled-release gates."
-      },
-      {
         "task": 23,
         "status": "BLOCKED_MOUNTED_FACTORY_AGRICULTURE_PHYSICAL_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct NaN exploit reproduction, explicit finite-positive validation with regression coverage, and exact-blob/CI/review verification. Code passes locally, but no mounted factory consumer, agriculture proof, authorized physical batch/scale evidence, exact-head Actions/status or independent review exists.",
@@ -804,6 +806,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "Case, whitespace, separator and Unicode variants no longer bypass AI denied actions; 30/30 tests and exact-content exploit replay pass, but exact-head CI/status/reviews are zero and the public upstream is unavailable.",
         "resume_condition": "Restore public endpoints, obtain exact-head green CI and independent approval, then pass task-24 controlled-release gates."
+      },
+      {
+        "task": 22,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_LIVE_COLLECTOR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "localhost OTLP transport is now pinned to numeric loopback; exact-content tests pass, but no HRB705 collector/retention/dashboard receipt, exact-head CI/status/review or recovered public upstream exists.",
+        "resume_condition": "Restore public endpoints, run exact-head Canonical CI, obtain independent approval, validate one authorized HRB705 loopback collector with retention/dashboard evidence, then pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1001,10 +1009,10 @@
       "task_number": 22,
       "local_hour": 5,
       "title": "المراقبة والتحديثات",
-      "state": "PASS_CODE_OTLP_REDIRECT_FAIL_CLOSED_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
-      "resume_from": "4d455013cdd339c746866be3f659c7655956dac1",
-      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_REDIRECT_FAIL_CLOSED_20261023.json",
-      "finding": "OTLP export now rejects collector redirects; a loopback endpoint cannot redirect metrics beyond the validated destination. CI/review/live collector/deployment remain blocked."
+      "state": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "resume_from": "8958892800f8d942171535d1f862656dcda0f8cb",
+      "evidence": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json",
+      "finding": "Accepted localhost OTLP endpoints are rewritten to numeric 127.0.0.1 before fetch; HRB705 collector, exact-head CI, review, upstream recovery and deployment remain blocked."
     },
     {
       "task_number": 23,
@@ -1081,11 +1089,17 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix 5/5 prohibited variants bypassed; post-fix 30/30 unittests, 6/6 exact-content exploit variants, 1/1 allowed canonicalization and compilation pass. CI/review/upstream/deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json"
+    },
+    "task_22_otlp_localhost_pin": {
+      "test": "Task 22 OTLP localhost numeric pin",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix required name resolution; post-fix local and exact GitHub Vitest 10/10, transport pin 1/1 and TypeScript transpile 2/2 pass. Live collector/CI/review/upstream/deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json"
     }
   },
-  "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 22; return task 21 at the final acceptance position.",
-  "current_head": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+  "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+  "current_head": "231cc264498bafaba623362aab66f4574bf25280",
   "round_history": [
     {
       "round": 2,
@@ -2314,6 +2328,14 @@
       "candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
       "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
       "recorded_at": "2026-10-24T14:06:00+03:00"
+    },
+    {
+      "round": 89,
+      "task": 22,
+      "result": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
+      "evidence_commit": "231cc264498bafaba623362aab66f4574bf25280",
+      "recorded_at": "2026-10-24T15:09:00+03:00"
     }
   ],
   "content_workstream": {
@@ -2705,6 +2727,13 @@
       "path": "docs/operations/evidence/HRB_TASK21_AI_ACTION_CANONICALIZATION_20261024.json",
       "tests": "30/30 Python; 6/6 exact GitHub exploit variants; 1/1 allowed canonicalization; 4/4 compilation; 2 exact blobs",
       "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED"
+    },
+    "task_22_otlp_localhost_pin": {
+      "code_candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
+      "evidence_commit": "231cc264498bafaba623362aab66f4574bf25280",
+      "path": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json",
+      "tests": "10/10 local Vitest; 10/10 exact GitHub Vitest; 1/1 direct transport pin; 2/2 transpile; 2 exact blobs",
+      "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED"
     }
   },
   "executionRounds": [
@@ -5044,6 +5073,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T14:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T22-R4",
+      "round": 89,
+      "scheduled_task": 22,
+      "reason": "The loopback OTLP validator accepted localhost but left fetch to resolve that mutable name after the policy decision.",
+      "hypothesis": "Pinning an accepted localhost endpoint to numeric 127.0.0.1 makes validation and transport use the same loopback destination.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix transport inspection",
+          "action": "Resolved http://localhost:4318 through the mounted resolver.",
+          "result": "The target remained localhost, so connection-time name resolution was still required."
+        },
+        {
+          "layer": "numeric destination repair and isolated runner",
+          "action": "Canonicalized localhost to 127.0.0.1 and added a fetch-input regression.",
+          "result": "The first command lacked isolated vitest.config.ts; the installed default runner passed 10/10, direct pin 1/1 and transpile 2/2."
+        },
+        {
+          "layer": "exact GitHub content gate",
+          "action": "Fetched immutable source/test blobs, reran Vitest, direct transport and transpile, then inspected CI/reviews.",
+          "result": "Exact content passes 10/10, 1/1 and 2/2; candidate has zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Pin accepted localhost OTLP endpoints to numeric loopback before transport."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
+        "focused_tests": "10/10 local Vitest + 10/10 exact GitHub Vitest + 1/1 transport pin + 2/2 transpile",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json",
+        "evidence_commit": "231cc264498bafaba623362aab66f4574bf25280",
+        "exact_source_blob": "1dc75f79b2918c06ae399dd49a2d089e4301a4bb",
+        "exact_test_blob": "293f3b9e6c5dfd258c9bff267c0c156f99d08d72",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "external_collector_contacted": false,
+        "production": "At 15:08 Riyadh all four public checks remained 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, authorized HRB705 loopback collector/retention/dashboard receipt, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T15:09:00+03:00"
     }
   ],
   "task_runs": [
@@ -8317,6 +8401,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T14:06:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T22-R4",
+      "round": 89,
+      "scheduled_task": 22,
+      "reason": "The loopback OTLP validator accepted localhost but left fetch to resolve that mutable name after the policy decision.",
+      "hypothesis": "Pinning an accepted localhost endpoint to numeric 127.0.0.1 makes validation and transport use the same loopback destination.",
+      "attempts": [
+        {
+          "layer": "direct pre-fix transport inspection",
+          "action": "Resolved http://localhost:4318 through the mounted resolver.",
+          "result": "The target remained localhost, so connection-time name resolution was still required."
+        },
+        {
+          "layer": "numeric destination repair and isolated runner",
+          "action": "Canonicalized localhost to 127.0.0.1 and added a fetch-input regression.",
+          "result": "The first command lacked isolated vitest.config.ts; the installed default runner passed 10/10, direct pin 1/1 and transpile 2/2."
+        },
+        {
+          "layer": "exact GitHub content gate",
+          "action": "Fetched immutable source/test blobs, reran Vitest, direct transport and transpile, then inspected CI/reviews.",
+          "result": "Exact content passes 10/10, 1/1 and 2/2; candidate has zero runs/statuses/reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/_core/observability.ts",
+          "server/_core/observability.test.ts"
+        ],
+        "summary": "Pin accepted localhost OTLP endpoints to numeric loopback before transport."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "8958892800f8d942171535d1f862656dcda0f8cb",
+        "focused_tests": "10/10 local Vitest + 10/10 exact GitHub Vitest + 1/1 transport pin + 2/2 transpile",
+        "evidence_file": "docs/operations/evidence/HRB_TASK22_OTLP_LOCALHOST_PIN_20261024.json",
+        "evidence_commit": "231cc264498bafaba623362aab66f4574bf25280",
+        "exact_source_blob": "1dc75f79b2918c06ae399dd49a2d089e4301a4bb",
+        "exact_test_blob": "293f3b9e6c5dfd258c9bff267c0c156f99d08d72",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "external_collector_contacted": false,
+        "production": "At 15:08 Riyadh all four public checks remained 503 text/plain upstream connect error; current live SHA unavailable, last known bd02a9c.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OTLP_LOCALHOST_NUMERIC_PIN_CI_REVIEW_LIVE_COLLECTOR_DEPLOYMENT_BLOCKED",
+      "dependency": "Recovered public upstream, authorized HRB705 loopback collector/retention/dashboard receipt, exact-head green CI, independent review and task-24 controlled release.",
+      "next_action": "Proceed to task 23; return task 22 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T15:09:00+03:00"
     }
   ],
   "workspace_lease_state": {
@@ -8341,6 +8480,7 @@
     "post_fix_paths": [
       "/v1/metrics"
     ],
-    "external_collector_contacted": false
+    "external_collector_contacted": false,
+    "localhost_transport": "PINNED_TO_127.0.0.1"
   }
 }

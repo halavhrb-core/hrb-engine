@@ -122,7 +122,13 @@ export class SectorValueProofError extends Error {
 }
 
 function requiredRef(value: unknown, code: string): asserts value is string {
-  if (typeof value !== "string" || value.trim().length < 3 || value.length > 190) {
+  if (
+    typeof value !== "string" ||
+    value.trim().length < 3 ||
+    value.length > 190 ||
+    value !== value.trim() ||
+    /[\u0000-\u001f\u007f]/.test(value)
+  ) {
     throw new SectorValueProofError(code);
   }
 }

@@ -1,13 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACTIVE",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T1302+03",
   "task_id": "HRB-24-TASK-20261024-T20-R4",
   "purpose": "Task 20 connector gateway endpoint and runtime safety",
   "expected_head": "ba6d5bf09f2d140c244e6669c12f1cdaf0f372c8",
   "acquired_at": "2026-10-24T13:03:10+03:00",
-  "released_at": null,
+  "released_at": "2026-10-24T13:15:30+03:00",
   "expires_at": "2026-10-24T14:03:10+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_CONNECTOR_CANONICAL_ENDPOINT_SSRF_FAIL_CLOSED_PROVIDER_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "code_candidate": "8988b35e56c0a4eb05467c5fd4711c3ef8aeefd7",
+    "evidence_commit": "4313122a691d68c6cc04f016e94bb2c8c5cf0cc5",
+    "state_commit": "d2d59ee14255ce947dc21c28a4716a78ac7a2adf"
+  },
   "recovery": null
 }

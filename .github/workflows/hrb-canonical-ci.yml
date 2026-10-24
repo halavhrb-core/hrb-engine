@@ -55,6 +55,7 @@ jobs:
           node --test scripts/verify-site-recording-archive-receipt.test.mjs
           node --test scripts/verify-site-recording-client-archive.test.mjs
           node --experimental-strip-types --test scripts/site-recording-archive-upload.test.mjs
+          node --experimental-strip-types --test scripts/site-recording-deletion-lease.test.mjs
           node --test scripts/verify-sensor-inbox-receipt.test.mjs
           node --test scripts/verify-social-adapters.test.mjs
           node --test scripts/verify-commerce-inbox-receipt.test.mjs

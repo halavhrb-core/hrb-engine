@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T02-R4",
-  "idempotency_key": "hrb-24-task02-source-database-expectation-binding-20261024-r92",
-  "generated_at": "2026-10-24T20:02:00+03:00",
+  "task_id": "HRB-24-TASK-20261024-T03-R4",
+  "idempotency_key": "hrb-24-task03-expected-lock-digest-binding-20261024-r93",
+  "generated_at": "2026-10-24T21:08:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 92,
-  "selected_task": 2,
-  "selected_local_hour": 20,
-  "objective": "Bind backup/restore acceptance to an independently expected and database-observed source identity.",
-  "start_head": "048c4cecb2fdb3cb6fec9203e6c60a8c885beb50",
+  "round": 93,
+  "selected_task": 3,
+  "selected_local_hour": 21,
+  "objective": "Bind server inventory and SBOM evidence to an independently expected pnpm lock digest.",
+  "start_head": "1b06a4417821a495124a435544fb160bb5f76935",
   "live_observation": {
-    "observed_at": "2026-10-24T20:02:00+03:00",
+    "observed_at": "2026-10-24T21:04:00+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -24,9 +24,9 @@
     "robots": "503 text/plain upstream connect error",
     "sitemap": "503 text/plain upstream connect error",
     "attempts": [
-      "Parallel direct HTTPS probes to all four public endpoints returned 503 proxy upstream failure.",
-      "GitHub compare proved canonical hrb-phase3-orchestration remains exactly 0a843ac4a43b2782c5a1c800c97448a5fa4167e2.",
-      "No HRB705 or production backup/restore was executed; upstream failure was not used as acceptance."
+      "Direct HTTPS probes to /ready, /api/version, /robots.txt and /sitemap.xml returned 503 proxy upstream failure.",
+      "Exact GitHub candidate bytes and repository gates were inspected independently of the live host.",
+      "No HRB705 command, image push or deployment was executed; upstream failure was not used as acceptance."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,14 +125,14 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+    "pr_76_head_at_gate": "50729985fb27a6521003e4126b82a940720e8afa",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
     "pr_76_mergeable": false,
     "task_2_candidate": "9fe006441f57fda5a87b6371f76119546b5134ab",
     "task_2_exact_head_runs": 0,
-    "task_3_candidate": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
+    "task_3_candidate": "50729985fb27a6521003e4126b82a940720e8afa",
     "task_3_exact_head_runs": 0,
     "task_4_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
     "task_4_exact_head_runs": 0,
@@ -430,13 +430,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK02_SOURCE_DATABASE_EXPECTATION_BINDING_20261024.json"
+    },
+    "task_3_expected_lock_exact_head_ci": {
+      "head": "50729985fb27a6521003e4126b82a940720e8afa",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T1957+03",
-    "acquired_commit": "048c4cecb2fdb3cb6fec9203e6c60a8c885beb50",
-    "expected_head": "063ca1074ab17f8a43a2092fdae9a799d270cff9",
+    "owner": "codex-hourly-orchestrator-20261024T2057+03",
+    "acquired_commit": "42d0f5a7c24f7512f4b2faba555119bb9c31df66",
+    "expected_head": "1b06a4417821a495124a435544fb160bb5f76935",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -485,12 +493,11 @@
       23,
       24
     ],
-    "next_task": 3,
-    "next_task_title": "أمن سلسلة التوريد والصور",
-    "next_expected_local_hour": 21,
-    "oldest_pending_task": 3,
+    "next_task": 4,
+    "next_task_title": "المجدول المستقل",
+    "next_expected_local_hour": 22,
+    "oldest_pending_task": 4,
     "pending_tasks": [
-      3,
       4,
       5,
       6,
@@ -510,10 +517,11 @@
       22,
       23,
       24,
-      2
+      2,
+      3
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 2 moved to the tail after binding the receipt to the observed and expected source database identity.",
-    "current_candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
+    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 3 moved to the tail after binding inventory/SBOM evidence to an independently expected lock digest.",
+    "current_candidate": "50729985fb27a6521003e4126b82a940720e8afa",
     "displaced_rounds": [
       {
         "round": 4,
@@ -724,12 +732,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 3,
-        "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: a same-count forged SBOM exploit, exact canonical package/purl binding, and 17-test/syntax/exact-blob verification. Code passes, but no authorized HRB705 runtime receipt, Actions/status or independent review exists.",
-        "resume_condition": "Recent exact-head HRB705 runtime/SBOM receipt using the approved host digest, green Canonical CI, independent review and task-24 guarded release gates."
-      },
-      {
         "task": 4,
         "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: a continuity-without-digests exploit, exact state/timer/timing binding, and 19-test/syntax/exact-blob verification. Code passes, but no approved HRB705 restart receipt, Actions/status or independent review exists.",
@@ -836,13 +838,22 @@
         "status": "BLOCKED_EXACT_HEAD_POSTGRESQL_RESTORE_ARTIFACT_REVIEW_AND_DEPLOYMENT",
         "reason": "The verifier and canonical workflow now bind the receipt to an independently expected and SELECT current_database()-observed source identity; exact GitHub bytes pass 17/17 tests, 2/2 syntax and YAML. No exact-head disposable PostgreSQL artifact, CI/status, independent review or HRB705 recovery receipt exists.",
         "resume_condition": "Run exact-head Canonical CI with the disposable PostgreSQL pg_dump/pg_restore artifact, obtain independent review, verify HRB705 recovery without production mutation, then pass task-24 guarded release gates."
+      },
+      {
+        "task": 3,
+        "status": "BLOCKED_LIVE_HRB705_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
+        "reason": "Three distinct paths completed: co-forged inventory/SBOM exploit, independent expected-lock/singleton repair, and 20-test/syntax/exact-blob verification. Code passes, but no authorized HRB705 receipt, Actions/status or independent review exists.",
+        "resume_condition": "Generate an authorized exact-candidate HRB705 inventory/SBOM receipt with EXPECTED_LOCKFILE_SHA256 from the reviewed lockfile, obtain green Canonical CI, independent review and task-24 guarded release gates."
       }
     ],
     "counts": {
       "completed": 1,
       "in_progress": 0,
       "blocked_acceptance": 21
-    }
+    },
+    "completed_count": 1,
+    "in_progress_count": 0,
+    "blocked_count": 21
   },
   "schedule": [
     {
@@ -865,10 +876,10 @@
       "task_number": 3,
       "local_hour": 10,
       "title": "جرد أصول الخادم",
-      "state": "PASS_CODE_SBOM_PACKAGE_SET_BOUND_TO_CANONICAL_LOCK_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "53a3b57b690770cc7bb6c59bbee4a0b72f81b5bd",
-      "evidence": "docs/operations/evidence/HRB_TASK03_SBOM_PACKAGE_BINDING_20261023.json",
-      "finding": "A same-count forged SBOM passed before the fix; exact canonical lock name/version/purl binding now rejects substitution. Live HRB705 runtime, CI and review remain blocked."
+      "state": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "resume_from": "50729985fb27a6521003e4126b82a940720e8afa",
+      "evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
+      "finding": "A co-forged inventory and SBOM passed before the fix; the verifier now requires an independently expected pnpm lock digest and exactly one active lock. HRB705 runtime, CI and review remain blocked."
     },
     {
       "task_number": 4,
@@ -1072,6 +1083,14 @@
       "layer": "focused, collection and exact-branch gate",
       "action": "Run source/receipt contracts, syntax/transpile, PostgreSQL collection, exact blobs and candidate gates.",
       "result": "9/9 focused, 4/4 syntax, 2/2 transpile and 3/3 blobs pass; one PostgreSQL case skipped; zero runs/statuses/reviews."
+    },
+    {
+      "task": 3,
+      "action": "expected_lock_digest_binding",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+      "evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
+      "recorded_at": "2026-10-24T21:08:00+03:00"
     }
   ],
   "test_results": {
@@ -1176,11 +1195,17 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_3_expected_lock_digest_binding": {
+      "test": "Task 3 independent pnpm lock digest binding",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Pre-fix co-forged inventory/SBOM passed; post-fix mismatch and multiple active locks fail. 20/20 tests, 2/2 syntax and two exact blobs pass; HRB705 runtime, CI, review and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json"
     }
   },
-  "status": "PASS_CODE_EXPECTED_SOURCE_DATABASE_BINDING_POSTGRESQL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 3; return task 2 at the final acceptance position.",
-  "current_head": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
+  "status": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 4 and keep task 3 at the final acceptance tail until HRB705, CI, review and guarded deployment receipts exist.",
+  "current_head": "923247750f489c6b0ad8b42dca8aa027245eebbf",
   "round_history": [
     {
       "round": 2,
@@ -2441,6 +2466,14 @@
       "candidate": "66c538b0675c076cadeb13cdce6d940b073a30f3",
       "evidence_commit": "3e843d9bb536e43bb47b7c4d14f2300268044d91",
       "recorded_at": "2026-10-24T20:02:00+03:00"
+    },
+    {
+      "round": 93,
+      "task": 3,
+      "result": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+      "evidence_commit": "923247750f489c6b0ad8b42dca8aa027245eebbf",
+      "recorded_at": "2026-10-24T21:08:00+03:00"
     }
   ],
   "content_workstream": {
@@ -2865,6 +2898,14 @@
       "test_blob": "2b53b6370ea2161f142ae387179b1b3bbf613446",
       "workflow_blob": "82b300c517a9b9679c1375893b4425cc87db41b2",
       "production": "Four public endpoints returned 503 text/plain upstream connection failure at 20:00 Riyadh; no backup/restore or deployment was run."
+    },
+    "task_3_expected_lock_digest_binding": {
+      "candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+      "evidence": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
+      "evidence_commit": "923247750f489c6b0ad8b42dca8aa027245eebbf",
+      "source_blob": "be2bd0fab44bdd64177e7074213c433f1e4e9400",
+      "test_blob": "b35bcc5a22d64e953353196b142c41d9616d41b0",
+      "production": "Four public endpoints returned 503 text/plain upstream connection failure at 21:04 Riyadh; no HRB705 command, image push or deployment was run."
     }
   },
   "executionRounds": [
@@ -5427,6 +5468,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T20:02:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T03-R4",
+      "round": 93,
+      "scheduled_task": 3,
+      "reason": "The server asset verifier trusted the canonical lock digest from the same inventory that supplied the SBOM package set, allowing both artifacts to be forged together.",
+      "hypothesis": "Requiring an independently expected pnpm lock SHA-256 and exactly one active lock entry prevents receipt/SBOM co-forgery.",
+      "attempts": [
+        {
+          "layer": "direct co-forged receipt exploit",
+          "action": "Replayed an inventory and SBOM that consistently used f*64 while the approved expected lock was b*64.",
+          "result": "Pre-fix verifier returned PASS, proving the external-binding gap."
+        },
+        {
+          "layer": "independent digest and singleton repair",
+          "action": "Required EXPECTED_LOCKFILE_SHA256, exactly one active pnpm-lock.yaml, and exact equality.",
+          "result": "20/20 Node tests and 2/2 syntax checks passed; identical exploit fails CANONICAL_LOCK_DIGEST_MISMATCH."
+        },
+        {
+          "layer": "immutable GitHub and gate verification",
+          "action": "Matched both Git blob hashes and inspected exact-candidate comparison, Actions, statuses and reviews.",
+          "result": "Two exact blobs match and only two files changed; candidate has zero runs, statuses and independent reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind server inventory/SBOM acceptance to the independently expected pnpm lock digest and reject multiple active lock entries."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+        "focused_tests": "20/20 Node + 2/2 syntax on exact GitHub bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
+        "evidence_commit": "923247750f489c6b0ad8b42dca8aa027245eebbf",
+        "exact_source_blob": "be2bd0fab44bdd64177e7074213c433f1e4e9400",
+        "exact_test_blob": "b35bcc5a22d64e953353196b142c41d9616d41b0",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_hrb705_runtime": "NOT_RUN",
+        "production": "At 21:04 Riyadh all four public checks returned 503 text/plain upstream connection failure; no image push or deployment invoked.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized exact-candidate HRB705 inventory/SBOM receipt, green CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T21:08:00+03:00"
     }
   ],
   "task_runs": [
@@ -8923,6 +9019,61 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-24T20:02:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261024-T03-R4",
+      "round": 93,
+      "scheduled_task": 3,
+      "reason": "The server asset verifier trusted the canonical lock digest from the same inventory that supplied the SBOM package set, allowing both artifacts to be forged together.",
+      "hypothesis": "Requiring an independently expected pnpm lock SHA-256 and exactly one active lock entry prevents receipt/SBOM co-forgery.",
+      "attempts": [
+        {
+          "layer": "direct co-forged receipt exploit",
+          "action": "Replayed an inventory and SBOM that consistently used f*64 while the approved expected lock was b*64.",
+          "result": "Pre-fix verifier returned PASS, proving the external-binding gap."
+        },
+        {
+          "layer": "independent digest and singleton repair",
+          "action": "Required EXPECTED_LOCKFILE_SHA256, exactly one active pnpm-lock.yaml, and exact equality.",
+          "result": "20/20 Node tests and 2/2 syntax checks passed; identical exploit fails CANONICAL_LOCK_DIGEST_MISMATCH."
+        },
+        {
+          "layer": "immutable GitHub and gate verification",
+          "action": "Matched both Git blob hashes and inspected exact-candidate comparison, Actions, statuses and reviews.",
+          "result": "Two exact blobs match and only two files changed; candidate has zero runs, statuses and independent reviews."
+        }
+      ],
+      "change": {
+        "files": [
+          "scripts/verify-server-asset-receipt.mjs",
+          "scripts/verify-server-asset-receipt.test.mjs"
+        ],
+        "summary": "Bind server inventory/SBOM acceptance to the independently expected pnpm lock digest and reject multiple active lock entries."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "50729985fb27a6521003e4126b82a940720e8afa",
+        "focused_tests": "20/20 Node + 2/2 syntax on exact GitHub bytes",
+        "evidence_file": "docs/operations/evidence/HRB_TASK03_EXPECTED_LOCK_DIGEST_BINDING_20261024.json",
+        "evidence_commit": "923247750f489c6b0ad8b42dca8aa027245eebbf",
+        "exact_source_blob": "be2bd0fab44bdd64177e7074213c433f1e4e9400",
+        "exact_test_blob": "b35bcc5a22d64e953353196b142c41d9616d41b0",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_hrb705_runtime": "NOT_RUN",
+        "production": "At 21:04 Riyadh all four public checks returned 503 text/plain upstream connection failure; no image push or deployment invoked.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_EXPECTED_LOCK_DIGEST_BINDING_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized exact-candidate HRB705 inventory/SBOM receipt, green CI, independent review and task-24 guarded release.",
+      "next_action": "Proceed to task 4; return task 3 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-24T21:08:00+03:00"
     }
   ],
   "workspace_lease_state": {

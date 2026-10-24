@@ -7,6 +7,7 @@ import {
   classifyPaymentSimulationReplay,
   stateForPaymentSimulationResult,
 } from "../shared/retail-payment-simulation.ts";
+import { readFileSync } from "node:fs";
 
 const identity = {
   tenantId: "tenant-a",
@@ -90,4 +91,20 @@ test("no card or PIN field exists in the accepted identity contract", () => {
   assert.deepEqual(Object.keys(identity).sort(), [
     "amountMinor", "currency", "idempotencyKey", "orderId", "requestSha256", "tenantId", "terminalId",
   ]);
+});
+
+test("PostgreSQL store serializes same-key starts and order completion", () => {
+  const source = readFileSync(new URL("../server/services/retailPaymentSimulationStore.ts", import.meta.url), "utf8");
+  assert.match(source, /pg_advisory_xact_lock/);
+  assert.match(source, /retail-payment-simulation:attempt:/);
+  assert.match(source, /retail-payment-simulation:order:/);
+  assert.match(source, /hashtextextended/);
+});
+
+test("receipt issuance is represented by one append-only ledger event", () => {
+  const source = readFileSync(new URL("../server/services/retailPaymentSimulationStore.ts", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../drizzle/0073_retail_payment_simulation.sql", import.meta.url), "utf8");
+  assert.match(source, /'receipt:issue',[\s\S]*'RECEIPT_ISSUED','SUCCESS','APPROVED'/);
+  assert.match(migration, /'RECEIPT_ISSUED'/);
+  assert.match(migration, /RETAIL_PAYMENT_SIMULATION_EVENTS_ARE_APPEND_ONLY/);
 });

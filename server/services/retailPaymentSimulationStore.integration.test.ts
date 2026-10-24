@@ -68,6 +68,37 @@ describeDb("W06 cashier/payment simulation — live disposable PostgreSQL", () =
     expect(counts.rows).toEqual([{ tenant_id: tenantA, count: 1 }, { tenant_id: tenantB, count: 1 }]);
   });
 
+  it("serializes concurrent starts into one attempt and deterministic replays", async () => {
+    const orderId = `order-concurrent-start-${suffix}`;
+    const results = await Promise.all(Array.from({ length: 12 }, () => start(tenantA, orderId)));
+    expect(new Set(results.map(result => result.attempt!.payment_attempt_id))).toHaveLength(1);
+    expect(results.filter(result => !result.replayed)).toHaveLength(1);
+    expect(results.filter(result => result.replayed)).toHaveLength(11);
+
+    const db = await database();
+    const counts = await db.execute(sql`
+      SELECT count(*)::integer AS attempts,
+             (SELECT count(*)::integer FROM retail_payment_simulation_events e
+              WHERE e.tenant_id=${tenantA} AND e.payment_attempt_id=a.payment_attempt_id
+                AND e.event_type='ATTEMPT_CREATED') AS created_events
+      FROM retail_payment_simulation_attempts a
+      WHERE tenant_id=${tenantA} AND order_id=${orderId}
+      GROUP BY a.payment_attempt_id
+    `);
+    expect(counts.rows).toEqual([{ attempts: 1, created_events: 1 }]);
+  });
+
+  it("turns concurrent changed payloads into one accepted request and one explicit conflict", async () => {
+    const orderId = `order-concurrent-conflict-${suffix}`;
+    const idempotencyKey = `${orderId}:attempt:1`;
+    const settled = await Promise.allSettled([1250, 1251].map(amountMinor =>
+      createOrResumePaymentSimulationAttempt({ tenantId: tenantA, orderId, terminalId, idempotencyKey, amountMinor, currency: "SAR" })
+    ));
+    expect(settled.filter(result => result.status === "fulfilled")).toHaveLength(1);
+    const rejected = settled.find(result => result.status === "rejected") as PromiseRejectedResult;
+    expect(String(rejected.reason)).toContain("PAYMENT_SIMULATION_IDEMPOTENCY_CONFLICT");
+  });
+
   it("records success, deduplicates the callback and issues one receipt", async () => {
     const result = await recordPaymentSimulationResult({
       tenantId: tenantA, paymentAttemptId: approvedAttempt, callbackKey: "callback-success-1", result: "SUCCESS",
@@ -83,6 +114,31 @@ describeDb("W06 cashier/payment simulation — live disposable PostgreSQL", () =
     const receiptReplay = await issuePaymentSimulationReceipt({ tenantId: tenantA, paymentAttemptId: approvedAttempt });
     expect(receipt.replayed).toBe(false);
     expect(receiptReplay).toMatchObject({ replayed: true, receipt: { receipt_id: receipt.receipt!.receipt_id } });
+  });
+
+  it("serializes concurrent callbacks and receipt requests without duplication", async () => {
+    const created = await start(tenantA, `order-concurrent-completion-${suffix}`);
+    const paymentAttemptId = created.attempt!.payment_attempt_id;
+    const callbacks = await Promise.all(Array.from({ length: 8 }, () => recordPaymentSimulationResult({
+      tenantId: tenantA,
+      paymentAttemptId,
+      callbackKey: "callback-concurrent-success",
+      result: "SUCCESS",
+    })));
+    expect(callbacks.filter(result => !result.replayed)).toHaveLength(1);
+    expect(callbacks.filter(result => result.replayed)).toHaveLength(7);
+
+    const receipts = await Promise.all(Array.from({ length: 8 }, () =>
+      issuePaymentSimulationReceipt({ tenantId: tenantA, paymentAttemptId })
+    ));
+    expect(new Set(receipts.map(result => result.receipt!.receipt_id))).toHaveLength(1);
+    expect(receipts.filter(result => !result.replayed)).toHaveLength(1);
+    expect(receipts.filter(result => result.replayed)).toHaveLength(7);
+
+    const readback = await getPaymentSimulationReadback({ tenantId: tenantA, paymentAttemptId });
+    expect(readback.events.map((event: any) => event.event_type)).toEqual([
+      "ATTEMPT_CREATED", "RESULT_RECORDED", "RECEIPT_ISSUED",
+    ]);
   });
 
   it("rejects a duplicate callback key carrying a different result", async () => {
@@ -131,7 +187,7 @@ describeDb("W06 cashier/payment simulation — live disposable PostgreSQL", () =
     const restartedRead = await getPaymentSimulationReadback({ tenantId: tenantA, paymentAttemptId: unknownAttempt });
     expect(restartedRead).toMatchObject({ mode: "SIMULATION", collected: false, attempt: { state: "APPROVED" } });
     expect(restartedRead.receipt).toBeTruthy();
-    expect(restartedRead.events).toHaveLength(3);
+    expect(restartedRead.events).toHaveLength(4);
   });
 
   it("keeps the callback/event ledger append-only", async () => {

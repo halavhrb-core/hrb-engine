@@ -71,6 +71,13 @@ export async function createOrResumePaymentSimulationAttempt(input: PaymentSimul
   const requestSha256 = requestHash(input);
   const db = await requireDb();
   return db.transaction(async tx => {
+    // Serialize same-key starts across pooled connections before lookup. A
+    // database UNIQUE violation is not an acceptable replay receipt.
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        ${`retail-payment-simulation:attempt:${input.tenantId}:${input.idempotencyKey}`}, 0
+      ))
+    `);
     const found = first<AttemptRow>(await tx.execute(sql`
       SELECT payment_attempt_id,tenant_id,order_id,terminal_id,idempotency_key,
              request_sha256,amount_minor,currency,state,last_result,resolved_at,created_at,updated_at
@@ -83,6 +90,11 @@ export async function createOrResumePaymentSimulationAttempt(input: PaymentSimul
       return { attempt: found, replayed: true };
     }
 
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        ${`retail-payment-simulation:order:${input.tenantId}:${input.orderId}`}, 0
+      ))
+    `);
     const completed = first(await tx.execute(sql`
       SELECT receipt_id FROM retail_payment_simulation_receipts
       WHERE tenant_id=${input.tenantId} AND order_id=${input.orderId} LIMIT 1
@@ -181,6 +193,11 @@ export async function issuePaymentSimulationReceipt(input: { tenantId: string; p
     `));
     if (replay) return { receipt: replay, replayed: true };
 
+    await tx.execute(sql`
+      SELECT pg_advisory_xact_lock(hashtextextended(
+        ${`retail-payment-simulation:order:${input.tenantId}:${attempt.order_id}`}, 0
+      ))
+    `);
     const completedOrder = first(await tx.execute(sql`
       SELECT receipt_id FROM retail_payment_simulation_receipts
       WHERE tenant_id=${input.tenantId} AND order_id=${attempt.order_id} LIMIT 1
@@ -197,6 +214,14 @@ export async function issuePaymentSimulationReceipt(input: { tenantId: string; p
         ${receiptNumber},${attempt.amount_minor},${attempt.currency}
       ) RETURNING receipt_id,payment_attempt_id,order_id,receipt_number,amount_minor,currency,issued_at
     `));
+    await tx.execute(sql`
+      INSERT INTO retail_payment_simulation_events (
+        event_id,tenant_id,payment_attempt_id,callback_key,event_type,result_code,state_after
+      ) VALUES (
+        ${randomUUID()},${input.tenantId},${input.paymentAttemptId}::uuid,'receipt:issue',
+        'RECEIPT_ISSUED','SUCCESS','APPROVED'
+      )
+    `);
     return { receipt, replayed: false };
   });
 }

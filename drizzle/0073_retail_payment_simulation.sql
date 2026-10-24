@@ -35,7 +35,9 @@ CREATE TABLE IF NOT EXISTS retail_payment_simulation_events (
   tenant_id varchar(64) NOT NULL,
   payment_attempt_id uuid NOT NULL,
   callback_key varchar(128) NOT NULL,
-  event_type varchar(24) NOT NULL CHECK (event_type IN ('ATTEMPT_CREATED','RESULT_RECORDED')),
+  event_type varchar(24) NOT NULL CHECK (event_type IN (
+    'ATTEMPT_CREATED','RESULT_RECORDED','RECEIPT_ISSUED'
+  )),
   result_code varchar(16) CHECK (result_code IS NULL OR result_code IN (
     'SUCCESS','DECLINED','CANCELLED','TIMEOUT','DISCONNECTED'
   )),

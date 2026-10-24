@@ -118,6 +118,16 @@ test("rejects stale receipts", () => {
   assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /OBSERVED_AT_STALE/);
 });
 
+test("rejects an old restart event hidden behind a fresh observation", () => {
+  const receipt = fixture();
+  receipt.restartAt = "2026-10-17T20:00:00.000Z";
+  receipt.catchUp.missedDueAt = "2026-10-17T19:55:00.000Z";
+  receipt.catchUp.startedAt = "2026-10-17T20:00:10.000Z";
+  receipt.catchUp.completedAt = "2026-10-17T20:00:12.000Z";
+  receipt.timers[0].lastTriggerAt = receipt.catchUp.startedAt;
+  assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /RESTART_EVENT_STALE/);
+});
+
 test("rejects malformed candidates and hosts", () => {
   const receipt = fixture(); receipt.candidateSha = "manual";
   assert.throws(() => validateSchedulerRuntimeReceipt(receipt, options()), /CANDIDATE_SHA_INVALID/);
@@ -228,4 +238,5 @@ test("CLI accepts only the exact candidate, host and reviewed unit digests", () 
   const result = spawnSync(process.execPath, [SCRIPT, receiptFile(receipt)], { encoding: "utf8", env: cliEnv(receipt) });
   assert.equal(result.status, 0); assert.match(result.stdout, /\"status\":\"PASS\"/);
 });
+
 

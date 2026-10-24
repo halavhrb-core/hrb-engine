@@ -64,6 +64,25 @@ describe("connector gateway v1", () => {
     expect(evaluateConnectorGateway(privateUrl, NOW).blockers).toContain("ENDPOINT_NOT_PUBLIC_HTTPS");
   });
 
+  it.each([
+    "https://localhost./api",
+    "https://api.internal./v1",
+    "https://[::ffff:127.0.0.1]/api",
+    "https://[::]/api",
+    "https://192.0.2.10/api",
+    "https://[2001:db8::10]/api",
+  ])("rejects normalized loopback, private and reserved endpoint %s", baseUrl => {
+    const result = evaluateConnectorGateway(manifest({
+      endpoint: {
+        baseUrl,
+        dnsPolicy: "RESOLVE_AND_REJECT_PRIVATE_AT_CONNECT_TIME",
+      },
+    }), NOW);
+
+    expect(result.state).toBe("BLOCKED");
+    expect(result.blockers).toContain("ENDPOINT_NOT_PUBLIC_HTTPS");
+  });
+
   it("rejects query and fragment material in connector base URLs", () => {
     const result = evaluateConnectorGateway(manifest({
       endpoint: {

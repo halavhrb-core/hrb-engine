@@ -99,9 +99,15 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
 
       expect(
         await persistWhatsAppWebhookEvents([
-          event(phoneA, wabaA, "رسالة اصطناعية أ", "c".repeat(64)),
+          event(phoneA, wabaA, "رسالة اصطناعية أ", "a".repeat(64)),
         ]),
       ).toEqual({ inserted: 0, deduplicated: 1, unmappedPhoneNumberIds: [] });
+
+      await expect(
+        persistWhatsAppWebhookEvents([
+          event(phoneA, wabaA, "رسالة اصطناعية أ", "c".repeat(64)),
+        ]),
+      ).rejects.toThrow("WHATSAPP_EVENT_CONFLICT");
 
       await expect(
         persistWhatsAppWebhookEvents([
@@ -225,3 +231,4 @@ suite("WhatsApp tenant inbox PostgreSQL acceptance", () => {
     }
   });
 });
+

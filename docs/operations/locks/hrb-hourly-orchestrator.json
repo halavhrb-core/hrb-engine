@@ -1,19 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261024T1800+03",
-  "task_id": "HRB-24-TASK-20261024-T23-R4",
-  "purpose": "Task 23 synthetic sector value proof arithmetic and provenance integrity",
-  "expected_head": "4bf430a9e1ccbd4ce6dfe957ce60968b13273958",
-  "acquired_at": "2026-10-24T18:00:30+03:00",
-  "released_at": "2026-10-24T18:08:00+03:00",
-  "expires_at": "2026-10-24T19:00:30+03:00",
-  "result": {
-    "status": "PASS_CODE_CANONICAL_SECTOR_IDENTIFIER_INTEGRITY_CI_REVIEW_PHYSICAL_ACCEPTANCE_DEPLOYMENT_BLOCKED",
-    "candidate": "8816ac8fc0c3f2e7494e2ce74186b15ae122d5a9",
-    "evidence_commit": "e615d30e82c411ee8a399ea54dfd344d3d4ae97c",
-    "state_commit": "c500bcb8be3a198e10ece7e8811ad6a31a7d6300",
-    "next_task": 24
-  },
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261024T1858+03",
+  "task_id": "HRB-24-TASK-20261024-T24-R4",
+  "purpose": "Task 24 release decision integrity and fail-closed receipt evaluation",
+  "expected_head": "78f00c61dcf2698fae6aff54cd016798a9d80973",
+  "acquired_at": "2026-10-24T18:58:30+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-24T19:58:30+03:00",
+  "result": null,
   "recovery": null
 }

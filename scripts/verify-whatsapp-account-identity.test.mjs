@@ -10,6 +10,14 @@ const schemaGate = await readFile(
   "scripts/assert-latest-canonical-schema.sh",
   "utf8",
 );
+const store = await readFile(
+  "server/integrations/whatsappStore.ts",
+  "utf8",
+);
+const postgresSuite = await readFile(
+  "server/integrations/whatsappStore.postgres.integration.test.ts",
+  "utf8",
+);
 
 test("binds webhook rows to tenant, WABA and phone together", () => {
   assert.match(
@@ -33,8 +41,20 @@ test("rejects malformed stored payload digests", () => {
   );
 });
 
+test("requires the exact raw payload digest for webhook replay deduplication", () => {
+  assert.match(
+    store,
+    /content_encrypted,[\s\n]+payload_sha256[\s\S]*String\(row\.payload_sha256\) === event\.payloadSha256/,
+  );
+  assert.match(
+    postgresSuite,
+    /"a"\.repeat\(64\)[\s\S]*deduplicated: 1[\s\S]*"c"\.repeat\(64\)[\s\S]*rejects\.toThrow\("WHATSAPP_EVENT_CONFLICT"\)/,
+  );
+});
+
 test("canonical schema gate requires both validated constraints", () => {
   assert.match(schemaGate, /WHATSAPP_EVENT_IDENTITY_FOREIGN_KEY/);
   assert.match(schemaGate, /WHATSAPP_EVENT_PAYLOAD_DIGEST/);
-  assert.match(schemaGate, /LATEST_SCHEMA_THROUGH=0078/);
+  assert.match(schemaGate, /LATEST_SCHEMA_THROUGH=0079/);
 });
+

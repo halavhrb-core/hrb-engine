@@ -1,11 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T0659+03",
   "task_id": "HRB-24-TASK-20261024-T16-R4",
   "purpose": "Task 16 offline spool retry and lease recovery hardening",
-  "expected_head": "c3e9d9529673e938ca0f0daf74e271b0d58a4346",
+  "expected_head": "e9895fd077b525e3d7f7d94b088b2ac12a5ad740",
   "acquired_at": "2026-10-24T06:59:35+03:00",
+  "released_at": "2026-10-24T07:08:30+03:00",
   "expires_at": "2026-10-24T07:59:35+03:00",
+  "result": {
+    "status": "PASS_CODE_EXPIRED_OFFLINE_WORKER_MUTATIONS_FAIL_CLOSED_POSTGRESQL_NATS_POWER_VOLUME_RETENTION_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "code_candidate": "ffb928d316a7f4483cbcd6523cbbbbb3976c72e2",
+    "evidence_commit": "33141632545eb086fcefe3d57f12c87a2e318f66",
+    "state_commit": "e9895fd077b525e3d7f7d94b088b2ac12a5ad740"
+  },
   "recovery": null
 }

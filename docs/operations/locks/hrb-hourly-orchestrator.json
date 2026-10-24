@@ -1,13 +1,18 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261024T1358+03",
   "task_id": "HRB-24-TASK-20261024-T21-R4",
   "purpose": "Task 21 orchestration workspace lease and evidence integrity",
   "expected_head": "032dccd14abe14f66ac7ee6e7c03368953459dec",
   "acquired_at": "2026-10-24T13:58:30+03:00",
-  "released_at": null,
+  "released_at": "2026-10-24T14:07:00+03:00",
   "expires_at": "2026-10-24T14:58:30+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_AI_ACTION_CANONICALIZATION_FAIL_CLOSED_CI_REVIEW_DEPLOYMENT_BLOCKED",
+    "code_candidate": "8bcee825ae470147405ad57e4a16dba3836b285e",
+    "evidence_commit": "ef149b92f0a253a94dd711aa15825d3e7a6a210f",
+    "state_commit": "178a7f74be6262b27165ce427bbb90aa9bc22ffc"
+  },
   "recovery": null
 }

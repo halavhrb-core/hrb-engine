@@ -276,3 +276,18 @@ pnpm asset:inventory
 **Execution truth:** exact-head run [40118885603](https://github.com/halavhrb-core/hrb-engine/actions/runs/40118885603) ended `startup_failure` with zero jobs/check-runs. The PostgreSQL cases are **declared but not executed**. The local executor has no PostgreSQL/container runtime.
 
 **Next:** owner restores Actions job creation, then rerun this exact SHA and require the CP-03 PostgreSQL, TypeScript and build receipts before rendering/export work.
+
+
+## W06 attempt — durable cashier/payment simulation gate (2026-10-24)
+
+**Command:** extend the existing retail/POS path with a durable payment simulation boundary; do not create a second cashier engine, call a provider, collect money, or store card/PIN data.
+
+**Inputs:** existing mobile POS and cashier scope, existing PostgreSQL migration path, W06 ten-scenario acceptance plan, PR79 head `038647ff...`, and the canonical CI PostgreSQL 16 service.
+
+**Acceptance for this attempt:** explicit `order_id`, `terminal_id` and `payment_attempt_id`; success/decline/cancel/timeout/disconnect; unknown state until a distinct late result; duplicate callback handling; one replay-safe receipt; completed-order reopen rejection; two-tenant isolation; restart readback; append-only events.
+
+**Result:** code head `f9e3466c42643be9d47b58d1152bdf7bdda4ac71`. Added three PostgreSQL tables, a pure state contract, store, admitted retail router and the existing canonical CI steps. Local pure/source contracts **24/24 PASS**; exact GitHub readback **10/10 PASS**. Eleven live PostgreSQL cases are declared.
+
+**Execution truth:** exact-head run [40124029010](https://github.com/halavhrb-core/hrb-engine/actions/runs/40124029010) ended `startup_failure` with zero jobs/check-runs. PostgreSQL, typecheck, build, tRPC runtime, browser, physical terminal and provider paths are **not executed**. No collection, invoice, stock movement, deployment or customer-data write occurred.
+
+**Next:** restore Actions job creation and rerun the exact code SHA. Require the 11 disposable PostgreSQL cases plus TypeScript/build receipts before connecting the simulation to the cashier UI or any physical ECR/SDK.

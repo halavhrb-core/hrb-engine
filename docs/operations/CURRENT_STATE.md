@@ -1260,3 +1260,15 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Evidence: `docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json` (blob `0d2c67c154cd4acc86c096cb8b3351511715b184`).
 - n8n preference and table reads still fail with transient MCP `-32603`; no unverified or duplicate row was inserted.
 - Next: restore Actions job creation and rerun this exact SHA; do not connect rendering/export or claim a generated video until the PostgreSQL receipt passes.
+
+
+## 2026-10-24 — W06 cashier/payment simulation source gate
+
+- PR79 code head: `f9e3466c42643be9d47b58d1152bdf7bdda4ac71`.
+- Reused the existing retail/POS and cashier-scope path; no parallel cashier engine or payment provider was introduced.
+- Added a durable simulation-only attempt/event/receipt model with tenant-scoped idempotency, callback deduplication, terminal-state conflict protection, UNKNOWN timeout/disconnect state, late-result resolution, one completed receipt per tenant/order, restart readback and append-only event evidence.
+- Local contracts: **24/24 PASS**. Exact GitHub readback: **10/10 PASS**.
+- The 11-case PostgreSQL gate is wired into the existing canonical CI. Exact-head Actions run [40124029010](https://github.com/halavhrb-core/hrb-engine/actions/runs/40124029010) ended `startup_failure` before job creation (0 jobs; 0 check runs), so PostgreSQL/typecheck/build/runtime remain unexecuted.
+- This is a simulation boundary only: no money collection, Mada/provider connection, card/PIN storage, invoice, inventory movement, customer-data write, deployment or merge.
+- Evidence: `docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json`.
+- Next: owner restores Actions job creation; rerun exact code SHA, then connect to cashier UI only after PostgreSQL/typecheck/build receipts and the preceding onboarding/product acceptance boundary.

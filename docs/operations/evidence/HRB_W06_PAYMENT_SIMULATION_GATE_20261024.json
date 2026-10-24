@@ -1,0 +1,51 @@
+{
+  "task_id": "HRB-HOURLY-WORKORDERS-20261021-W06",
+  "idempotency_key": "hrb-w06-payment-simulation-f9e3466c-20261024",
+  "checked_at": "2026-10-24T19:10:22Z",
+  "change": "Added a durable, tenant-scoped cashier/payment simulation state machine, PostgreSQL attempt/event/receipt store, admitted retail API, replay-safe receipt readback, and canonical CI gates without a payment provider or collection path.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "038647ff9fd931620286dceaccce9f4d59c830f6",
+    "code_sha": "f9e3466c42643be9d47b58d1152bdf7bdda4ac71",
+    "workflow": ".github/workflows/hrb-canonical-ci.yml"
+  },
+  "receipts": {
+    "local_command": "node --test scripts/retail-payment-simulation.test.ts scripts/retail-payment-simulation-persistence.test.mjs",
+    "local_result": "24/24 PASS",
+    "local_scope": "Pure state transitions and source/schema/API contracts only; no PostgreSQL, tRPC runtime, browser, terminal, provider or collection execution.",
+    "github_exact_readback": "10/10 files PASS",
+    "postgresql_cases_declared": 11,
+    "postgresql_cases_executed": 0,
+    "actions_run": 40124029010,
+    "actions_result": "startup_failure",
+    "actions_jobs": 0,
+    "actions_check_runs": 0
+  },
+  "acceptance_scope": [
+    "Explicit order_id, terminal_id and payment_attempt_id separation",
+    "Success, decline, cancellation, timeout and disconnect outcomes",
+    "Unknown outcome retained until a distinct late authoritative callback",
+    "Duplicate callback replay and conflicting callback rejection",
+    "One receipt per approved attempt and one completed receipt per tenant/order",
+    "Completed-order reopen rejection with exact-request readback",
+    "Two-tenant isolation and append-only event evidence",
+    "Restart readback from PostgreSQL"
+  ],
+  "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_AND_RUNTIME_BLOCKED",
+  "boundaries": {
+    "simulation_only": true,
+    "collected": false,
+    "provider_connected": false,
+    "mada_connected": false,
+    "card_data_stored": false,
+    "inventory_changed": false,
+    "invoice_created": false,
+    "production_changed": false,
+    "deployed": false
+  },
+  "blocker": "Exact-head GitHub Actions run 40124029010 failed before job creation with zero jobs and zero check runs. The declared PostgreSQL cases, typecheck and build did not execute.",
+  "next_action": "Restore GitHub Actions job creation, rerun exact code SHA f9e3466c42643be9d47b58d1152bdf7bdda4ac71, and require the 11 disposable PostgreSQL cases plus TypeScript/build receipts before connecting this simulation to the cashier UI or any physical ECR/SDK.",
+  "customer_value": "Provides a restart-safe, duplicate-safe way to rehearse cashier payment outcomes and receipt recovery without charging a customer or collecting card/PIN data."
+}

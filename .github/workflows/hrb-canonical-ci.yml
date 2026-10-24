@@ -171,6 +171,10 @@ jobs:
         run: pnpm test:content-jobs
       - name: CP-03 live PostgreSQL restart and tenant-isolation gate
         run: pnpm test:content-jobs:postgresql
+      - name: W06 cashier and payment simulation source contracts
+        run: pnpm test:payment-simulation
+      - name: W06 live PostgreSQL failure, replay and tenant-isolation gate
+        run: pnpm test:payment-simulation:postgresql
       - name: Typecheck
         run: pnpm check
       - name: Owner admission live PostgreSQL gate

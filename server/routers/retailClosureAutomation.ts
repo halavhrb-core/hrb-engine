@@ -8,6 +8,7 @@ import { recordAuditEvent } from "../auth/auditRecorder";
 import { retailPartnerAccessRouter } from "./retailPartnerAccess";
 import { retailClosureWorkerRouter } from "./retailClosureWorker";
 import { retailVisualControlRouter } from "./retailVisualControl";
+import { retailPaymentSimulationRouter } from "./retailPaymentSimulation";
 
 type TeamKey = "RECEIVING" | "COLD_CHAIN" | "BEVERAGES" | "SHELF_GROCERY" | "WAREHOUSE" | "CASHIER_POS" | "ACCOUNTING_RECONCILIATION" | "VEHICLE_DELIVERY" | "EVIDENCE_REVIEW";
 type SiteType = "STORE" | "WAREHOUSE" | "VEHICLE";
@@ -60,6 +61,7 @@ export const retailClosureAutomationRouter = router({
   partnerAccess: retailPartnerAccessRouter,
   worker: retailClosureWorkerRouter,
   visual: retailVisualControlRouter,
+  paymentSimulation: retailPaymentSimulationRouter,
 
   listSessions: admittedTenantProcedure.query(async ({ ctx }) => {
     requireOwner(ctx); const db = await dbOrThrow();

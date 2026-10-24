@@ -4,10 +4,13 @@
   "owner": "codex-hourly-orchestrator-20261024T2304+03",
   "task_id": "HRB-24-TASK-20261024-T04-R4",
   "purpose": "Task 4 independent scheduler continuity receipt integrity",
-  "expected_head": "e8903965ee1ef824f05efb0871e8fa9463caf443",
-  "acquired_at": "2026-10-24T23:05:00+03:00",
+  "expected_head": "da53a77c1f20a6accb609f8b05953875e9d3805a",
+  "acquired_at": "2026-10-25T00:15:00+03:00",
   "released_at": null,
-  "expires_at": "2026-10-25T00:05:00+03:00",
+  "expires_at": "2026-10-25T01:15:00+03:00",
   "result": null,
-  "recovery": null
+  "recovery": {
+    "reason": "Previous lease expired during isolated exploit reproduction; PR head remained exactly at the lock-acquisition commit.",
+    "previous_expires_at": "2026-10-25T00:05:00+03:00"
+  }
 }

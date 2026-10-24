@@ -88,6 +88,33 @@ export function decideSocialConnectionStart(persistedStatus?: string | null) {
   };
 }
 
+/**
+ * A provider proof may take seconds. A completed local disconnect during that
+ * time must invalidate the in-flight result instead of letting it restore a
+ * deleted credential. Only the explicitly armed handoff state may commit a
+ * social credential.
+ */
+export function canCommitSocialCredential(persistedStatus?: string | null) {
+  return persistedStatus?.trim().toUpperCase() === "AWAITING_AUTHORIZATION";
+}
+
+/**
+ * The provider response is not the durable result. If the exact credential was
+ * replaced or deleted before the conditional database update, report a stale
+ * authorization rather than a false successful verification.
+ */
+export function finalizeCredentialVerification<
+  T extends { verified: boolean; code: string },
+>(proof: T, persisted: boolean) {
+  return persisted
+    ? { ...proof, syncVerified: false as const }
+    : {
+        verified: false as const,
+        code: "STALE_AUTHORIZATION" as const,
+        syncVerified: false as const,
+      };
+}
+
 export function projectSocialAdapterState(input: {
   id: SocialAdapterId;
   persistedStatus?: string | null;

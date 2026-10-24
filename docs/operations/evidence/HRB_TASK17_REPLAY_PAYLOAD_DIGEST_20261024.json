@@ -1,0 +1,91 @@
+{
+  "schema": "hrb.task17.whatsapp-replay-payload-digest.v1",
+  "task": 17,
+  "round": 84,
+  "recorded_at": "2026-10-24T08:01:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "start_head": "9c0385b8ad0d7487d0bacd9519ae1d897d13038e",
+  "lock_commit": "a40691db61bd95ac3f2b42dac2cc6fbcc8cc674f",
+  "code_candidate": "054bd5c61d366ced3da95ccd915a543f13450545",
+  "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+  "reason": "WhatsApp webhook replay deduplication compared normalized fields but ignored payload_sha256, so a different signed raw payload could be silently accepted as an exact replay.",
+  "hypothesis": "Comparing the stored and incoming SHA-256 digest in addition to every normalized field makes deduplication exact and sends altered payload reuse to the existing conflict path.",
+  "attempts": [
+    {
+      "layer": "direct exact-source replay inspection",
+      "action": "Inspect the duplicate SELECT, sameEvent predicate and PostgreSQL fixture at the exact start head.",
+      "result": "payload_sha256 was neither selected nor compared, and the fixture expected a changed digest to deduplicate."
+    },
+    {
+      "layer": "replay identity repair",
+      "action": "Select and compare payload_sha256, preserve exact-digest deduplication, and require changed-digest replay to throw WHATSAPP_EVENT_CONFLICT.",
+      "result": "The post-fix source probe proves stored digest selection/comparison, same-digest deduplication and changed-digest conflict rejection."
+    },
+    {
+      "layer": "focused, collection and exact-branch verification",
+      "action": "Run dependency-free contracts, JavaScript/Bash syntax, TypeScript transpilation, collect the PostgreSQL suite, compare exact Git blobs and inspect candidate CI/reviews.",
+      "result": "9/9 focused tests, 4/4 syntax checks, 2/2 TypeScript transpiles and 3/3 blobs passed; one PostgreSQL case skipped without DATABASE_URL; zero runs/statuses/reviews."
+    }
+  ],
+  "change": {
+    "files": [
+      "server/integrations/whatsappStore.ts",
+      "server/integrations/whatsappStore.postgres.integration.test.ts",
+      "scripts/verify-whatsapp-account-identity.test.mjs"
+    ],
+    "summary": "Require raw payload SHA-256 equality for exact WhatsApp webhook replay deduplication and reject altered-payload event reuse."
+  },
+  "tests": {
+    "pre_fix_probe": {
+      "selects_stored_digest": false,
+      "compares_stored_digest": false,
+      "different_digest_expected_as_dedupe": true
+    },
+    "post_fix_probe": {
+      "selects_stored_digest": true,
+      "compares_stored_digest": true,
+      "exact_digest_deduplicated": true,
+      "different_digest_rejected": true
+    },
+    "focused_node": "9/9 PASS",
+    "syntax": "4/4 PASS",
+    "typescript_transpile": "2/2 PASS",
+    "postgresql_collection": "1 suite / 1 case SKIPPED: DATABASE_URL absent",
+    "exact_blobs": "3/3 MATCH",
+    "candidate_actions": 0,
+    "candidate_statuses": 0,
+    "independent_reviews": 0,
+    "initial_source_suite": "7/8 PASS; the old task-17 schema assertion still expected 0078 after canonical advanced to 0079",
+    "schema_assertion_repair": "Updated the task-17 source contract to require the current 0079 schema gate; rerun 9/9 PASS"
+  },
+  "runtime_acceptance": {
+    "executed": false,
+    "reason": "DATABASE_URL, HRB_SECRET_ENCRYPTION_KEY, psql, Docker and Podman are absent",
+    "meta_api_contacted": false,
+    "outbound_messages": 0,
+    "production_data_touched": false
+  },
+  "production_observation": {
+    "observed_at": "2026-10-24T07:59:56+03:00",
+    "live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
+    "reported_canonical_head": "4655770512b57bd99213c95e80e6d7fa3d4fa633",
+    "actual_canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
+    "ready_http": 503,
+    "release_identity": "degraded",
+    "database": "ok",
+    "robots": "200 text/html SPA fallback",
+    "sitemap": "200 text/html SPA fallback",
+    "deployed": false
+  },
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  },
+  "status": "PASS_CODE_WHATSAPP_REPLAY_PAYLOAD_DIGEST_BOUND_POSTGRESQL_META_RECIPIENT_CI_REVIEW_DEPLOYMENT_BLOCKED",
+  "dependency": "Exact-head PostgreSQL replay receipt, authorized Meta callback and WABA/phone proof, one explicitly approved synthetic recipient/content, independent review, and task-24 controlled release.",
+  "next_task": 18
+}

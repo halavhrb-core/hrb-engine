@@ -145,3 +145,18 @@ test("rejects non-finite finished inventory and calibrated net quantities", () =
   );
 });
 
+test("rejects padded and control-character identifiers before sector reconciliation", () => {
+  const padded = retailFixture();
+  padded.lines.push({ ...padded.lines[0], sku: " SKU-1 " });
+  assert.throws(
+    () => proveSyntheticRetailJourney("tenant-synthetic", padded),
+    /SKU_REQUIRED/,
+  );
+
+  const controlled = manufacturingFixture();
+  controlled.outputs[0].batchRef = "batch\nforged";
+  assert.throws(
+    () => proveSyntheticManufacturingJourney("tenant-synthetic", controlled),
+    /OUTPUT_BATCH_REQUIRED/,
+  );
+});

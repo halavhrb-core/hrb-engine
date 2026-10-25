@@ -5,6 +5,7 @@ import { z } from "zod";
 import { tenants } from "../../drizzle/schema";
 import { normalizeEnabledModules } from "../../shared/enterprise-modules";
 import { recordAuditEvent } from "../auth/auditRecorder";
+import { sectorGuidanceRouter } from "./sectorGuidance";
 import { admittedEnterpriseProcedure, router, tenantProcedure } from "../_core/trpc";
 import { getDb } from "../db";
 import {
@@ -160,6 +161,7 @@ function stepProjection(rows: Array<Record<string, unknown>>) {
 }
 
 export const sectorTemplateSetupRouter = router({
+  guidance: sectorGuidanceRouter,
   /** Available without business data admission so a user can explore templates honestly. */
   catalog: tenantProcedure.query(() => ({
     templates: SECTOR_TEMPLATE_REGISTRY,

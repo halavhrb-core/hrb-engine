@@ -37,7 +37,9 @@
     "test:content-jobs": "tsx --test scripts/content-production.test.ts scripts/content-job-state.test.ts && node --test scripts/content-job-persistence.test.mjs",
     "test:content-jobs:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('CONTENT_JOB_DATABASE_URL_REQUIRED')\" && vitest run server/services/contentJobStore.integration.test.ts",
     "test:payment-simulation": "tsx --test scripts/retail-payment-simulation.test.ts && node --test scripts/retail-payment-simulation-persistence.test.mjs",
-    "test:payment-simulation:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('PAYMENT_SIMULATION_DATABASE_URL_REQUIRED')\" && vitest run server/services/retailPaymentSimulationStore.integration.test.ts"
+    "test:payment-simulation:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('PAYMENT_SIMULATION_DATABASE_URL_REQUIRED')\" && vitest run server/services/retailPaymentSimulationStore.integration.test.ts",
+    "test:sector-guidance": "node --test --experimental-strip-types scripts/sector-guidance.test.ts scripts/sector-guidance-persistence.test.mjs",
+    "test:sector-guidance:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('SECTOR_GUIDANCE_DATABASE_URL_REQUIRED')\" && vitest run server/services/sectorGuidanceStore.integration.test.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

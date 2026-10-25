@@ -175,6 +175,10 @@ jobs:
         run: pnpm test:payment-simulation
       - name: W06 live PostgreSQL failure, replay and tenant-isolation gate
         run: pnpm test:payment-simulation:postgresql
+      - name: W07 sector guidance source contracts
+        run: pnpm test:sector-guidance
+      - name: W07 live PostgreSQL metrics, replay and isolation gate
+        run: pnpm test:sector-guidance:postgresql
       - name: Typecheck
         run: pnpm check
       - name: Owner admission live PostgreSQL gate

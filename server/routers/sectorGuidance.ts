@@ -1,0 +1,86 @@
+import { TRPCError } from "@trpc/server";
+import { z } from "zod";
+import {
+  SECTOR_GUIDANCE_IDS,
+  sectorGuidanceCatalog,
+} from "../../shared/sector-guidance";
+import { admittedTenantProcedure, router, tenantProcedure } from "../_core/trpc";
+import {
+  completeSectorGuidanceAttempt,
+  getSectorGuidanceAttempt,
+  recordSectorGuidanceError,
+  resumeSectorGuidanceAttempt,
+  startSectorGuidanceAttempt,
+} from "../services/sectorGuidanceStore";
+
+const reference = z.string().trim().min(3).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9_.:@/-]+$/);
+const guidanceId = z.enum(SECTOR_GUIDANCE_IDS);
+
+function serviceError(error: unknown): never {
+  const message = error instanceof Error ? error.message : "SECTOR_GUIDANCE_FAILED";
+  const code = message.includes("NOT_FOUND") ? "NOT_FOUND"
+    : message.includes("FORBIDDEN") ? "FORBIDDEN"
+      : message.includes("CONFLICT") || message.includes("ALREADY_COMPLETED") ? "CONFLICT"
+        : message.includes("ABANDONED") || message.includes("MISMATCH") ? "PRECONDITION_FAILED"
+          : "BAD_REQUEST";
+  throw new TRPCError({ code, message });
+}
+
+export const sectorGuidanceRouter = router({
+  catalog: tenantProcedure.query(() => ({
+    guidance: sectorGuidanceCatalog(),
+    measuredFields: ["completed", "durationMs", "errorCount", "resumeCount", "resumeSucceeded"],
+    externalConnectionsEnabled: false as const,
+    videosProduced: false as const,
+  })),
+
+  start: admittedTenantProcedure.input(z.object({
+    guidanceId,
+    taskCode: reference,
+    idempotencyKey: reference,
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await startSectorGuidanceAttempt({
+        tenantId: ctx.tenantId,
+        actorOpenId: ctx.user.openId,
+        ...input,
+      });
+    } catch (error) { serviceError(error); }
+  }),
+
+  resume: admittedTenantProcedure.input(z.object({
+    attemptId: z.string().uuid(),
+    operationKey: reference,
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await resumeSectorGuidanceAttempt({ tenantId: ctx.tenantId, actorOpenId: ctx.user.openId, ...input });
+    } catch (error) { serviceError(error); }
+  }),
+
+  recordError: admittedTenantProcedure.input(z.object({
+    attemptId: z.string().uuid(),
+    operationKey: reference,
+    errorCode: z.string().trim().min(3).max(64).regex(/^[A-Z0-9_:-]+$/),
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await recordSectorGuidanceError({ tenantId: ctx.tenantId, actorOpenId: ctx.user.openId, ...input });
+    } catch (error) { serviceError(error); }
+  }),
+
+  complete: admittedTenantProcedure.input(z.object({
+    attemptId: z.string().uuid(),
+    operationKey: reference,
+  })).mutation(async ({ ctx, input }) => {
+    try {
+      return await completeSectorGuidanceAttempt({ tenantId: ctx.tenantId, actorOpenId: ctx.user.openId, ...input });
+    } catch (error) { serviceError(error); }
+  }),
+
+  readback: admittedTenantProcedure.input(z.object({
+    attemptId: z.string().uuid(),
+  })).query(async ({ ctx, input }) => {
+    try {
+      return await getSectorGuidanceAttempt({ tenantId: ctx.tenantId, actorOpenId: ctx.user.openId, ...input });
+    } catch (error) { serviceError(error); }
+  }),
+});

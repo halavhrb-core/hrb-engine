@@ -1,23 +1,13 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "RELEASED",
-  "owner": "codex-hourly-orchestrator-20261025T1159+03",
-  "task_id": "HRB-24-TASK-20261025-T09-R6",
-  "purpose": "Task 9 QR/Smart Capture authorization and replay closure",
-  "expected_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
-  "acquired_at": "2026-10-25T12:00:40+03:00",
-  "released_at": "2026-10-25T15:01:30+03:00",
-  "expires_at": "2026-10-25T13:00:40+03:00",
-  "result": {
-    "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
-    "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
-    "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
-    "state_commit": "69c15dede2e32e28d416caff2ccc12e836a2eefb",
-    "next_task": 10,
-    "production_writes": 0,
-    "customer_data_writes": 0,
-    "financial_operations": 0,
-    "outbound_messages": 0
-  },
-  "recovery": "Released after the evidence and queue-state commits were verified; no production action was taken."
+  "status": "ACQUIRED",
+  "owner": "codex-hourly-orchestrator-20261025T1557+03",
+  "task_id": "HRB-24-TASK-20261025-T10-R6",
+  "purpose": "Task 10 media upload session integrity and resumability closure",
+  "expected_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
+  "acquired_at": "2026-10-25T15:58:00+03:00",
+  "released_at": null,
+  "expires_at": "2026-10-25T16:58:00+03:00",
+  "result": null,
+  "recovery": null
 }

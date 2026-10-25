@@ -9,6 +9,7 @@ import {
   createOrResumePaymentSimulationAttempt,
   getPaymentSimulationReadback,
   issuePaymentSimulationReceipt,
+  listRecentPaymentSimulationAttempts,
   recordPaymentSimulationResult,
 } from "../services/retailPaymentSimulationStore";
 
@@ -117,6 +118,23 @@ export const retailPaymentSimulationRouter = router({
       const current = await getPaymentSimulationReadback({ tenantId: ctx.tenantId, paymentAttemptId: input.paymentAttemptId });
       if (current.attempt.terminal_id !== input.terminalId) throw new Error("PAYMENT_SIMULATION_TERMINAL_CONFLICT");
       return current;
+    } catch (error) { serviceError(error); }
+  }),
+
+  listRecent: isolatedSimulationProcedure.input(z.object({
+    mode: simulationMode,
+    terminalId: reference,
+    limit: z.number().int().min(1).max(50).default(20),
+    beforeCreatedAt: z.string().datetime().optional(),
+    beforePaymentAttemptId: z.string().uuid().optional(),
+  }).superRefine((input, ctx) => {
+    if ((input.beforeCreatedAt === undefined) !== (input.beforePaymentAttemptId === undefined)) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "PAYMENT_SIMULATION_LIST_CURSOR_INCOMPLETE" });
+    }
+  })).query(async ({ ctx, input }) => {
+    await requireSimulationActor(ctx, input.terminalId);
+    try {
+      return await listRecentPaymentSimulationAttempts({ tenantId: ctx.tenantId, ...input });
     } catch (error) { serviceError(error); }
   }),
 });

@@ -6,6 +6,7 @@ import {
   assertPaymentSimulationReceiptAllowed,
   assertPaymentSimulationTransition,
   classifyPaymentSimulationReplay,
+  normalizePaymentSimulationListWindow,
   type PaymentSimulationIdentity,
   type PaymentSimulationResult,
   type PaymentSimulationState,
@@ -35,6 +36,22 @@ type ReceiptRow = {
   amount_minor: number | string;
   currency: string;
   issued_at: string | Date;
+};
+
+type ListRow = Pick<AttemptRow,
+  "payment_attempt_id" | "order_id" | "amount_minor" | "currency" | "state" |
+  "last_result" | "resolved_at" | "created_at" | "updated_at"
+>;
+
+type SummaryRow = {
+  currency: string;
+  attempt_count: string;
+  requested_count: string;
+  approved_count: string;
+  declined_count: string;
+  cancelled_count: string;
+  unknown_count: string;
+  approved_amount_minor: string;
 };
 
 function first<T>(result: { rows?: unknown[] }): T | null {
@@ -247,4 +264,66 @@ export async function getPaymentSimulationReadback(input: { tenantId: string; pa
     ORDER BY created_at,event_id
   `)).rows;
   return { attempt, receipt, events, mode: "SIMULATION" as const, collected: false as const };
+}
+
+export async function listRecentPaymentSimulationAttempts(input: {
+  tenantId: string;
+  terminalId: string;
+  limit: number;
+  beforeCreatedAt?: string;
+  beforePaymentAttemptId?: string;
+}) {
+  const window = normalizePaymentSimulationListWindow(input);
+  const db = await requireDb();
+  const pageSize = window.limit + 1;
+  const selected = window.beforeCreatedAt
+    ? await db.execute(sql`
+        SELECT payment_attempt_id,order_id,amount_minor,currency,state,last_result,
+               resolved_at,created_at,updated_at
+        FROM retail_payment_simulation_attempts
+        WHERE tenant_id=${input.tenantId} AND terminal_id=${input.terminalId}
+          AND (created_at,payment_attempt_id) <
+              (${window.beforeCreatedAt}::timestamptz,${window.beforePaymentAttemptId}::uuid)
+        ORDER BY created_at DESC,payment_attempt_id DESC
+        LIMIT ${pageSize}
+      `)
+    : await db.execute(sql`
+        SELECT payment_attempt_id,order_id,amount_minor,currency,state,last_result,
+               resolved_at,created_at,updated_at
+        FROM retail_payment_simulation_attempts
+        WHERE tenant_id=${input.tenantId} AND terminal_id=${input.terminalId}
+        ORDER BY created_at DESC,payment_attempt_id DESC
+        LIMIT ${pageSize}
+      `);
+  const page = (selected.rows as ListRow[]).slice(0, window.limit);
+  const tail = page.at(-1);
+  const nextCursor = selected.rows.length > window.limit && tail
+    ? {
+        beforeCreatedAt: new Date(tail.created_at).toISOString(),
+        beforePaymentAttemptId: tail.payment_attempt_id,
+      }
+    : null;
+
+  const summary = (await db.execute(sql`
+    SELECT currency,
+           count(*)::text AS attempt_count,
+           count(*) FILTER (WHERE state='REQUESTED')::text AS requested_count,
+           count(*) FILTER (WHERE state='APPROVED')::text AS approved_count,
+           count(*) FILTER (WHERE state='DECLINED')::text AS declined_count,
+           count(*) FILTER (WHERE state='CANCELLED')::text AS cancelled_count,
+           count(*) FILTER (WHERE state='UNKNOWN')::text AS unknown_count,
+           coalesce(sum(amount_minor) FILTER (WHERE state='APPROVED'),0)::text AS approved_amount_minor
+    FROM retail_payment_simulation_attempts
+    WHERE tenant_id=${input.tenantId} AND terminal_id=${input.terminalId}
+    GROUP BY currency ORDER BY currency
+  `)).rows as SummaryRow[];
+
+  return {
+    attempts: page,
+    nextCursor,
+    summary,
+    mode: "SIMULATION" as const,
+    collected: false as const,
+    redacted: true as const,
+  };
 }

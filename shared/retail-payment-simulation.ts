@@ -26,6 +26,12 @@ export type PaymentSimulationIdentity = {
   currency: string;
 };
 
+export type PaymentSimulationListWindow = {
+  limit: number;
+  beforeCreatedAt?: string;
+  beforePaymentAttemptId?: string;
+};
+
 const SAFE_REFERENCE = /^[A-Za-z0-9][A-Za-z0-9_.:@/-]{2,127}$/;
 
 export function assertPaymentSimulationIdentity(input: PaymentSimulationIdentity): void {
@@ -35,6 +41,27 @@ export function assertPaymentSimulationIdentity(input: PaymentSimulationIdentity
   if (!SAFE_REFERENCE.test(input.idempotencyKey)) throw new Error("PAYMENT_SIMULATION_IDEMPOTENCY_KEY_INVALID");
   if (!Number.isSafeInteger(input.amountMinor) || input.amountMinor < 0) throw new Error("PAYMENT_SIMULATION_AMOUNT_INVALID");
   if (!/^[A-Z]{3}$/.test(input.currency)) throw new Error("PAYMENT_SIMULATION_CURRENCY_INVALID");
+}
+
+export function normalizePaymentSimulationListWindow(input: PaymentSimulationListWindow) {
+  if (!Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 50) {
+    throw new Error("PAYMENT_SIMULATION_LIST_LIMIT_INVALID");
+  }
+  const hasCreatedAt = input.beforeCreatedAt !== undefined;
+  const hasAttemptId = input.beforePaymentAttemptId !== undefined;
+  if (hasCreatedAt !== hasAttemptId) throw new Error("PAYMENT_SIMULATION_LIST_CURSOR_INCOMPLETE");
+  if (!hasCreatedAt) return { limit: input.limit };
+
+  const parsed = new Date(input.beforeCreatedAt!);
+  if (!Number.isFinite(parsed.getTime())) throw new Error("PAYMENT_SIMULATION_LIST_CURSOR_TIME_INVALID");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.beforePaymentAttemptId!)) {
+    throw new Error("PAYMENT_SIMULATION_LIST_CURSOR_ATTEMPT_INVALID");
+  }
+  return {
+    limit: input.limit,
+    beforeCreatedAt: parsed.toISOString(),
+    beforePaymentAttemptId: input.beforePaymentAttemptId!,
+  };
 }
 
 export function stateForPaymentSimulationResult(result: PaymentSimulationResult): PaymentSimulationState {

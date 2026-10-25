@@ -5,6 +5,7 @@ import {
   createOrResumePaymentSimulationAttempt,
   getPaymentSimulationReadback,
   issuePaymentSimulationReceipt,
+  listRecentPaymentSimulationAttempts,
   recordPaymentSimulationResult,
 } from "./retailPaymentSimulationStore";
 
@@ -188,6 +189,49 @@ describeDb("W06 cashier/payment simulation — live disposable PostgreSQL", () =
     expect(restartedRead).toMatchObject({ mode: "SIMULATION", collected: false, attempt: { state: "APPROVED" } });
     expect(restartedRead.receipt).toBeTruthy();
     expect(restartedRead.events).toHaveLength(4);
+  });
+
+  it("lists a bounded stable terminal page without leaking another tenant or terminal", async () => {
+    const otherTerminal = `${terminalId}-other`;
+    await createOrResumePaymentSimulationAttempt({
+      tenantId: tenantA,
+      orderId: `order-other-terminal-${suffix}`,
+      terminalId: otherTerminal,
+      idempotencyKey: `order-other-terminal-${suffix}:attempt:1`,
+      amountMinor: 999,
+      currency: "SAR",
+    });
+    const firstPage = await listRecentPaymentSimulationAttempts({ tenantId: tenantA, terminalId, limit: 2 });
+    expect(firstPage).toMatchObject({ mode: "SIMULATION", collected: false, redacted: true });
+    expect(firstPage.attempts).toHaveLength(2);
+    expect(firstPage.nextCursor).toBeTruthy();
+    expect(firstPage.attempts.every((attempt: any) => !attempt.tenant_id && !attempt.idempotency_key && !attempt.request_sha256)).toBe(true);
+
+    const secondPage = await listRecentPaymentSimulationAttempts({
+      tenantId: tenantA,
+      terminalId,
+      limit: 2,
+      ...firstPage.nextCursor!,
+    });
+    expect(new Set([
+      ...firstPage.attempts.map((attempt: any) => attempt.payment_attempt_id),
+      ...secondPage.attempts.map((attempt: any) => attempt.payment_attempt_id),
+    ]).size).toBe(firstPage.attempts.length + secondPage.attempts.length);
+
+    const foreign = await listRecentPaymentSimulationAttempts({ tenantId: tenantB, terminalId, limit: 50 });
+    expect(foreign.attempts.every((attempt: any) => attempt.payment_attempt_id !== approvedAttempt)).toBe(true);
+    const other = await listRecentPaymentSimulationAttempts({ tenantId: tenantA, terminalId: otherTerminal, limit: 50 });
+    expect(other.attempts).toHaveLength(1);
+    expect(other.attempts[0].order_id).toBe(`order-other-terminal-${suffix}`);
+  });
+
+  it("summarizes each currency independently and preserves approved minor units as text", async () => {
+    const summary = await listRecentPaymentSimulationAttempts({ tenantId: tenantA, terminalId, limit: 50 });
+    const sar = summary.summary.find((row: any) => row.currency === "SAR");
+    expect(sar).toBeTruthy();
+    expect(typeof sar.approved_amount_minor).toBe("string");
+    expect(BigInt(sar.approved_amount_minor)).toBeGreaterThan(0n);
+    expect(Number(sar.attempt_count)).toBeGreaterThanOrEqual(Number(sar.approved_count));
   });
 
   it("keeps the callback/event ledger append-only", async () => {

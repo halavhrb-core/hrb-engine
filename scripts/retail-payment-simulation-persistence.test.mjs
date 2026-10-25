@@ -40,8 +40,19 @@ test("store has no provider, network or collection call", () => {
 
 test("router requires an explicit simulation mode", () => {
   assert.equal((router.match(/z\.literal\("SIMULATION"\)/g) ?? []).length, 1);
-  assert.equal((router.match(/mode: simulationMode/g) ?? []).length, 4);
+  assert.equal((router.match(/mode: simulationMode/g) ?? []).length, 5);
   assert.match(store, /collected: false/);
+});
+
+test("recent operational readback is bounded, stable, redacted and grouped by currency", () => {
+  assert.match(store, /listRecentPaymentSimulationAttempts/);
+  assert.match(store, /\(created_at,payment_attempt_id\) </);
+  assert.match(store, /LIMIT \$\{pageSize\}/);
+  assert.match(store, /GROUP BY currency ORDER BY currency/);
+  assert.match(store, /approved_amount_minor/);
+  assert.match(store, /redacted: true/);
+  assert.match(router, /listRecent:[\s\S]*limit: z\.number\(\)\.int\(\)\.min\(1\)\.max\(50\)/);
+  assert.match(router, /PAYMENT_SIMULATION_LIST_CURSOR_INCOMPLETE/);
 });
 
 test("cashier access is tenant and terminal scoped", () => {

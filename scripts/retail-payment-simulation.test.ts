@@ -5,6 +5,7 @@ import {
   assertPaymentSimulationReceiptAllowed,
   assertPaymentSimulationTransition,
   classifyPaymentSimulationReplay,
+  normalizePaymentSimulationListWindow,
   stateForPaymentSimulationResult,
 } from "../shared/retail-payment-simulation.ts";
 import { readFileSync } from "node:fs";
@@ -92,6 +93,34 @@ test("no card or PIN field exists in the accepted identity contract", () => {
   assert.deepEqual(Object.keys(identity).sort(), [
     "amountMinor", "currency", "idempotencyKey", "orderId", "requestSha256", "tenantId", "terminalId",
   ]);
+});
+
+test("recent-attempt paging requires a bounded complete stable cursor", () => {
+  assert.deepEqual(normalizePaymentSimulationListWindow({ limit: 20 }), { limit: 20 });
+  assert.deepEqual(normalizePaymentSimulationListWindow({
+    limit: 2,
+    beforeCreatedAt: "2026-10-25T20:00:00.000Z",
+    beforePaymentAttemptId: "123e4567-e89b-42d3-a456-426614174000",
+  }), {
+    limit: 2,
+    beforeCreatedAt: "2026-10-25T20:00:00.000Z",
+    beforePaymentAttemptId: "123e4567-e89b-42d3-a456-426614174000",
+  });
+  assert.throws(() => normalizePaymentSimulationListWindow({ limit: 0 }), /LIMIT_INVALID/);
+  assert.throws(() => normalizePaymentSimulationListWindow({ limit: 51 }), /LIMIT_INVALID/);
+  assert.throws(() => normalizePaymentSimulationListWindow({ limit: 20, beforeCreatedAt: "2026-10-25T20:00:00Z" }), /CURSOR_INCOMPLETE/);
+  assert.throws(() => normalizePaymentSimulationListWindow({
+    limit: 20, beforeCreatedAt: "not-a-date", beforePaymentAttemptId: "123e4567-e89b-42d3-a456-426614174000",
+  }), /CURSOR_TIME_INVALID/);
+});
+
+test("recent-attempt operational readback is tenant and terminal scoped and redacted", () => {
+  const source = readFileSync(new URL("../server/services/retailPaymentSimulationStore.ts", import.meta.url), "utf8");
+  assert.match(source, /WHERE tenant_id=\$\{input\.tenantId\} AND terminal_id=\$\{input\.terminalId\}/);
+  assert.match(source, /ORDER BY created_at DESC,payment_attempt_id DESC/);
+  assert.match(source, /redacted: true/);
+  const listBlock = source.slice(source.indexOf("export async function listRecentPaymentSimulationAttempts"));
+  assert.doesNotMatch(listBlock.split("const summary")[0], /request_sha256|idempotency_key/);
 });
 
 test("PostgreSQL store serializes same-key starts and order completion", () => {

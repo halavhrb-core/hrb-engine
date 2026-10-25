@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T07:10:00Z",
+  "updated_at": "2026-10-25T08:02:00Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -4868,9 +4868,69 @@
           "n8n_recorded": false,
           "github_run_id": 40171477081,
           "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40171477081"
+        },
+        {
+          "date": "2026-10-25",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W07-SECTOR-GUIDANCE-METRICS",
+          "work_order_id": "W07",
+          "attempt_id": "W07-SECTOR-GUIDANCE-METRICS-97E1F2C1",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "97e1f2c110c19fb43f7cfd444a937b0fac3598bc",
+          "code_head": "947d6bd0d004a161e93d2dfac329b9f6ffffaa3b",
+          "evidence": "docs/operations/evidence/HRB_W07_SECTOR_GUIDANCE_METRICS_20261025.json",
+          "status": "SOURCE_GUIDANCE_AND_METRICS_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "tracks": [
+              "GROCERY_RETAIL",
+              "PARTS_WORKSHOP",
+              "EXISTING_ECOMMERCE"
+            ],
+            "messages_per_track": 1,
+            "calls_to_action_per_track": 1,
+            "ecommerce_channel_overlay": true,
+            "external_connections_enabled": false,
+            "videos_produced": false,
+            "measured_fields": [
+              "completed",
+              "durationMs",
+              "errorCount",
+              "resumeCount",
+              "resumeSucceeded"
+            ],
+            "append_only_events": true
+          },
+          "tests": {
+            "local_source_contracts_passed": 20,
+            "local_source_contracts_failed": 0,
+            "github_source_readback_passed": 10,
+            "github_source_readback_failed": 0,
+            "live_postgresql_cases_declared": 8,
+            "live_postgresql_cases_executed": 0,
+            "trpc_runtime_executed": false,
+            "typescript_executed": false,
+            "build_executed": false,
+            "github_actions_conclusion": "startup_failure",
+            "github_actions_jobs_created": 0,
+            "github_actions_check_runs_created": 0
+          },
+          "blockers": [
+            "Exact-code Actions run 40174996189 ended startup_failure before job creation with zero jobs and zero check-runs.",
+            "No local PostgreSQL/container/dependency-installed runtime is available for the eight database cases, tRPC runtime, TypeScript or build.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe table insertion was not attempted."
+          ],
+          "next_action": "Restore Actions job creation and rerun exact code SHA 947d6bd0d004a161e93d2dfac329b9f6ffffaa3b; require W07 PostgreSQL replay/isolation/resume/error/completion/readback/immutability plus TypeScript/build before customer UI exposure.",
+          "customer_value": "Gives each target merchant one honest first action and preserves real completion, time, error and restart evidence without pretending that a store connector or product video already exists.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false,
+          "github_run_id": 40174996189,
+          "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40174996189"
         }
       ],
-      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 1b1602f5dcfe371aad2e98891f38eabc5fa3645c; require the W03 runtime deny/allow matrix, onboarding and W05/W06 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
+      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA 947d6bd0d004a161e93d2dfac329b9f6ffffaa3b; require W03 runtime, onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
     }
   ]
 }

@@ -321,3 +321,18 @@ pnpm asset:inventory
 **Execution truth:** run [40171477081](https://github.com/halavhrb-core/hrb-engine/actions/runs/40171477081) ended `startup_failure` with **0 jobs and 0 check-runs**. No HTTP session matrix, PostgreSQL, typecheck, build, customer database or production path executed.
 
 **Next:** restore Actions job creation and rerun exact SHA `1b1602f5dcfe371aad2e98891f38eabc5fa3645c`; require runtime deny/allow, 14 PostgreSQL, TypeScript and build receipts before cashier UI or ECR/SDK integration.
+
+
+## W07 attempt — resumable sector guidance metrics (2026-10-25)
+
+**Command:** deliver the existing W07 sector brief as one source-backed, measurable package without creating another sector engine, store, connector or customer UI shell.
+
+**Inputs:** PR79 head `97e1f2c1...`, canonical business activity routes, the existing `sectorTemplateSetup` namespace, PostgreSQL-only migrations, and W07 acceptance fields for first-task completion, time, errors and resume success.
+
+**Acceptance for this attempt:** three bounded tracks; one message/CTA/first task per track; fixed evidence ladder; e-commerce as a channel overlay; video remains a brief until a playable asset exists; tenant/actor isolation; replay-safe start/resume/error/complete; append-only evidence and readback metrics.
+
+**Result:** code head `947d6bd0d004a161e93d2dfac329b9f6ffffaa3b`; local pure/source contracts **20/20 PASS**; exact changed-file readback **10/10 PASS**. Eight live PostgreSQL cases are wired into the existing CI. No Salla/Zid/provider connection, video, order, invoice or inventory movement was created.
+
+**Execution truth:** run [40174996189](https://github.com/halavhrb-core/hrb-engine/actions/runs/40174996189) ended `startup_failure` with **0 jobs and 0 check-runs**. PostgreSQL, tRPC runtime, TypeScript and build are declared but unexecuted.
+
+**Next:** restore Actions job creation and rerun exact SHA `947d6bd0d004a161e93d2dfac329b9f6ffffaa3b`; require the W07 PostgreSQL receipt plus TypeScript/build before customer UI exposure.

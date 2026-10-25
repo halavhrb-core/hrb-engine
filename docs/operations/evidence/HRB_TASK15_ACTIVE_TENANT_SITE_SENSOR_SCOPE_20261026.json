@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "task_id": "HRB-24-TASK-20261026-T15-R6",
+  "generated_at": "2026-10-26T02:13:00+03:00",
+  "repository": "halavhrb-core/hrb-engine",
+  "branch": "work/hrb-24-e2e-20261014",
+  "base_head": "4a542a3f21dcd0d8c50e7b7bc836a4fc22e267e0",
+  "initial_lock_commit": "bc8272dd44e5adee1813be069f2291b06b6bbe13",
+  "recovery_lock_commit": "444f200c110cc6161adc5ae6ace80f1b3b871ab7",
+  "code_candidate": "8e8623fc58742761300ee6984ead28e87240dd28",
+  "finding": "Sensor inbox admission and its database trigger required a non-archived registered device but did not require the owning tenant or site/branch to remain active. A registered device could therefore continue admitting events after tenant or site deactivation.",
+  "attempts": [
+    {
+      "attempt": 1,
+      "hypothesis": "The earlier active-scope claim covered only device archival, not tenant/site lifecycle.",
+      "action": "Traced SensorEventInbox.admit and migration 0076 from subject/payload validation through the PostgreSQL trigger.",
+      "result": "Confirmed both paths omitted tenants.is_active and branches.is_active."
+    },
+    {
+      "attempt": 2,
+      "hypothesis": "The admission layer and database invariant must fail closed together.",
+      "action": "Joined and locked active tenants and branches in runtime admission, added forward migration 0080 replacing the trigger function, and wired deployment/schema gates.",
+      "result": "Inactive tenant or site now produces REGISTERED_DEVICE_NOT_FOUND at runtime and is rejected by the database trigger after migration."
+    },
+    {
+      "attempt": 3,
+      "hypothesis": "Source, behavior, packaging and immutable GitHub bytes can be verified without claiming unavailable runtime acceptance.",
+      "action": "Ran focused/discovery unittest suites, Python and shell syntax, migration source gates, exact blob matching, candidate compare, CI/status/review inventory and four live public probes.",
+      "result": "22 tests passed, 4 PostgreSQL tests skipped, 0 failed; syntax/source gates passed; 6/6 blobs matched; no CI/status/review exists and public probes returned upstream remote connection failure."
+    }
+  ],
+  "change": {
+    "files": [
+      "hrb/bridges/nats/sensor_inbox.py",
+      "hrb/bridges/nats/test_sensor_inbox.py",
+      "hrb/bridges/nats/test_sensor_inbox_postgres.py",
+      "drizzle/0080_sensor_event_active_scope.sql",
+      "scripts/deploy-canonical-safe.sh",
+      "scripts/assert-latest-canonical-schema.sh"
+    ],
+    "summary": "Fail closed sensor-event admission for inactive tenant or site at both application and database layers."
+  },
+  "tests": {
+    "focused_and_discovery": "26 total: 22 PASS, 4 SKIPPED (PostgreSQL environment absent), 0 FAIL",
+    "python_compile": "PASS",
+    "shell_syntax": "PASS",
+    "migration_source_gates": "PASS",
+    "exact_blobs": "6/6 MATCH",
+    "exact_compare": {
+      "ahead_by": 6,
+      "behind_by": 0,
+      "changed_files": 6
+    },
+    "workflow_runs": 0,
+    "statuses": 0,
+    "independent_reviews": 0
+  },
+  "exact_blobs": {
+    "hrb/bridges/nats/sensor_inbox.py": "86978298300a160ed4af0b57fbbc54324cd90939",
+    "hrb/bridges/nats/test_sensor_inbox.py": "539b81ee9913c02097b9ecb420e784fcbcc36a6f",
+    "hrb/bridges/nats/test_sensor_inbox_postgres.py": "d8e2972795b4137af22a22bc673e0aed8531ca78",
+    "drizzle/0080_sensor_event_active_scope.sql": "edb127cdced91a41511cef5fad23122cc34b89fe",
+    "scripts/deploy-canonical-safe.sh": "161e172a9e3d4149eba4e3d5503eca5b09bf6e70",
+    "scripts/assert-latest-canonical-schema.sh": "88d4123f8d6b9a672d2280104eb0322c4a1f2660"
+  },
+  "live_observation": {
+    "checked_at": "2026-10-26T02:10:00+03:00",
+    "urls": [
+      "https://hrb.it.com/",
+      "https://hrb.it.com/ready",
+      "https://hrb.it.com/robots.txt",
+      "https://hrb.it.com/sitemap.xml"
+    ],
+    "result": "All four returned upstream connect error or disconnect/reset before headers; reset reason: remote connection failure.",
+    "production_changed": false
+  },
+  "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+  "blockers": [
+    "Disposable PostgreSQL execution of migration 0080 and inactive tenant/site fixtures",
+    "Disposable NATS/container redelivery receipt",
+    "Authorized physical sensor event",
+    "Approved retention policy",
+    "Exact-candidate green CI/build and independent review",
+    "Recovered upstream and task-24 guarded deployment"
+  ],
+  "safety": {
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0,
+    "google_maps": "DEFERRED"
+  }
+}

@@ -377,7 +377,9 @@ export default function Cameras() {
             {d.model ?? "غير مكتمل"} · القناة: {d.channel ?? "غير مكتمل"}
           </p>
           <p>
-            المنطقة: {d.zoneName ?? "غير محددة"} · المورد: {d.supplierName ?? "غير مسجل"}
+            المنطقة: {d.zoneBindingStatus === "STALE"
+              ? "ربط تاريخي — يحتاج إعادة ربط"
+              : d.zoneName ?? "غير محددة"} · المورد: {d.supplierName ?? "غير مسجل"}
           </p>
           <p>
             البروتوكول المعلن: {d.connectionMethod} · التحقق:{" "}

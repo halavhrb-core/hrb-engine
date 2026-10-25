@@ -19,9 +19,9 @@ const workflow = readFileSync(
   "utf8",
 );
 
-test("all site-map latest-session queries use the same deterministic ordering", () => {
+test("all site-map and inventory latest-session queries use the same deterministic ordering", () => {
   const order = /ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC/g;
-  assert.equal([...router.matchAll(order)].length, 4);
+  assert.equal([...router.matchAll(order)].length, 5);
 });
 
 test("device registration accepts zones only from the current site session", () => {
@@ -32,6 +32,24 @@ test("device registration accepts zones only from the current site session", () 
     router,
     /ORDER BY latest\.updated_at DESC, latest\.created_at DESC, latest\.session_id DESC/,
   );
+});
+
+test("inventory exposes historical placement as stale without a current zone name", () => {
+  assert.match(router, /WHEN d\.zone_id IS NULL THEN 'UNMAPPED'/);
+  assert.match(router, /WHEN z\.zone_id IS NOT NULL THEN 'CURRENT'/);
+  assert.match(router, /ELSE 'STALE'/);
+  assert.match(router, /AS "zoneBindingStatus"/);
+  assert.match(
+    router,
+    /z\.zone_id=d\.zone_id AND z\.session_id=l\.session_id/,
+  );
+  assert.match(postgres, /zoneName: null,\s*zoneBindingStatus: "STALE"/);
+  assert.match(postgres, /zoneName: "منطقة حالية",\s*zoneBindingStatus: "CURRENT"/);
+});
+
+test("mounted inventory labels stale placement for operator repair", () => {
+  assert.match(ui, /d\.zoneBindingStatus === "STALE"/);
+  assert.match(ui, /ربط تاريخي — يحتاج إعادة ربط/);
 });
 
 test("mounted UI offers only zones returned by the latest-session map", () => {

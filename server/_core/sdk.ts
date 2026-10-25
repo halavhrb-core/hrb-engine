@@ -1,11 +1,13 @@
-import { AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "@shared/const";
+import { ACCESS_COOKIE_NAME, AXIOS_TIMEOUT_MS, COOKIE_NAME, ONE_YEAR_MS, decodeOAuthState } from "@shared/const";
 import { ForbiddenError } from "@shared/_core/errors";
 import axios, { type AxiosInstance } from "axios";
 import { parse as parseCookieHeader } from "cookie";
 import type { Request } from "express";
 import { SignJWT, jwtVerify } from "jose";
-import type { User } from "../../drizzle/schema";
+import { users, type User } from "../../drizzle/schema";
 import * as db from "../db";
+import { eq } from "drizzle-orm";
+import { verifyAccessToken } from "../auth/sessions";
 import { ENV } from "./env";
 import type {
   ExchangeTokenRequest,
@@ -285,7 +287,19 @@ class SDKServer {
     const session = await this.verifySession(sessionToken);
 
     if (!session) {
-      throw ForbiddenError("Invalid session cookie");
+      const accessToken = cookies.get(ACCESS_COOKIE_NAME) ??
+        (typeof req.headers.authorization === "string" && req.headers.authorization.startsWith("Bearer ")
+          ? req.headers.authorization.slice(7).trim()
+          : "");
+      const claims = await verifyAccessToken(accessToken);
+      if (!claims) throw ForbiddenError("Invalid session cookie");
+      const database = await db.getDb();
+      if (!database) throw ForbiddenError("Database unavailable");
+      const rows = await database.select().from(users).where(eq(users.id, claims.userId)).limit(1);
+      const user = rows[0];
+      if (!user || user.status !== "active") throw ForbiddenError("User not found");
+      await db.upsertUser({ openId: user.openId, lastSignedIn: new Date() });
+      return user;
     }
 
     if (session.openId.startsWith(CRON_OPEN_ID_PREFIX)) {

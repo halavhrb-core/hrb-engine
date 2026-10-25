@@ -21,6 +21,7 @@ const restRoutes = new Set([
   "POST /api/auth/request-otp", "POST /api/auth/verify-otp",
   "POST /api/auth/forgot-password", "POST /api/auth/reset-password",
   "POST /api/auth/refresh", "POST /api/auth/logout",
+  "POST /api/auth/logout-all",
 ]);
 
 export function createOnboardingApp(sourceSha: string, publicOrigin?: string) {

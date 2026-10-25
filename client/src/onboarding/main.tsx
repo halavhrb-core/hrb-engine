@@ -23,7 +23,21 @@ import {
 import "./style.css";
 
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-const client = trpc.createClient({ links: [httpBatchLink({ url: "/api/trpc", transformer: superjson })] });
+let refreshInFlight: Promise<boolean> | null = null;
+const fetchWithSessionRefresh: typeof fetch = async (input, init) => {
+  const requestInit = { ...init, credentials: "same-origin" as RequestCredentials };
+  const response = await fetch(input, requestInit);
+  const requestUrl = typeof input === "string" ? input : input instanceof URL ? input.toString() : input.url;
+  if (response.status !== 401 || requestUrl.includes("/api/auth/refresh")) return response;
+  refreshInFlight ??= fetch("/api/auth/refresh", {
+    method: "POST", credentials: "same-origin",
+    headers: { "content-type": "application/json" }, body: "{}",
+  }).then(result => result.ok).catch(() => false).finally(() => { refreshInFlight = null; });
+  return await refreshInFlight ? fetch(input, requestInit) : response;
+};
+const client = trpc.createClient({
+  links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: fetchWithSessionRefresh })],
+});
 const colorLabels: Record<LabelColor, string> = { DARK_PINK: "وردي غامق", BLUE: "أزرق", YELLOW: "أصفر" };
 const EMPTY_REQUEST_ID = "00000000-0000-4000-8000-000000000000";
 
@@ -46,6 +60,7 @@ function Setup() {
   const [draft, setDraft] = useState<ScanDraft | null>(null);
   const [receiptReadback, setReceiptReadback] = useState<ReceiptReadbackState | "PENDING" | "ERROR">("NO_RECEIPT");
   const [notice, setNotice] = useState("");
+  const [logoutAllPending, setLogoutAllPending] = useState(false);
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
   const exactReceipt = trpc.businessOnboarding.getPrefillReceipt.useQuery(
@@ -194,8 +209,21 @@ function Setup() {
     setNotice("حُذفت المسودة المحلية فقط. لم يتغير أي طلب خادمي سابق.");
   };
 
+  const logoutEverywhere = async () => {
+    if (logoutAllPending) return;
+    setLogoutAllPending(true); setNotice("");
+    try {
+      const response = await fetch("/api/auth/logout-all", { method: "POST", credentials: "same-origin" });
+      if (!response.ok) throw new Error("LOGOUT_ALL_FAILED");
+      window.location.assign("/login");
+    } catch {
+      setNotice("تعذر إبطال جميع الجلسات. أعد المحاولة؛ لم تُعرض العملية كمنجزة.");
+      setLogoutAllPending(false);
+    }
+  };
+
   return <main className="setup" dir="rtl">
-    <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{activeSession.name} · {activeSession.email}</p></div><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button></header>
+    <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{activeSession.name} · {activeSession.email}</p></div><div className="actions"><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button><button className="secondary" disabled={logoutAllPending} onClick={() => void logoutEverywhere()}>{logoutAllPending ? "جارٍ الإبطال…" : "خروج من كل الأجهزة"}</button></div></header>
     <aside className="notice">نسخة تجهيز مستقلة. التشغيل اليومي غير متاح هنا. اعتماد البيانات والاتصالات له خطوات تحقق منفصلة.</aside>
     <div className="setup-grid"><div><CameraScan onRead={(value, type) => { setIdentifier(value); setIdentifierType(type); setNotice("تمت القراءة محليًا. أكمل تعريف العنصر واحفظ المسودة قبل التأكيد الخادمي."); }}/>
       <section><h2>تعريف العنصر من الملصق</h2>

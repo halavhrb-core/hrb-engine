@@ -1,8 +1,6 @@
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
-import { getSessionCookieOptions } from "./cookies";
-import { sdk } from "./sdk";
+import { issueBrowserSession } from "../auth/browserSession";
 import {
   attemptPasswordLogin,
   LOCKOUT_MINUTES,
@@ -107,14 +105,7 @@ export function registerPasswordLoginRoutes(app: Express) {
         res.status(401).json({ error: "INVALID_CREDENTIALS" });
         return;
       case "ok": {
-        const sessionToken = await sdk.createSessionToken(outcome.openId, {
-          name: email,
-          expiresInMs: ONE_YEAR_MS,
-        });
-        res.cookie(COOKIE_NAME, sessionToken, {
-          ...getSessionCookieOptions(req),
-          maxAge: ONE_YEAR_MS,
-        });
+        await issueBrowserSession(req, res, outcome.userId);
         const identity = { id: outcome.userId, role: outcome.role };
         const platformOwner = isPlatformOwnerIdentity(identity);
         const activationReturn = activationReturnPath(req);
@@ -177,14 +168,7 @@ export function registerPasswordLoginRoutes(app: Express) {
     const user = result.rows[0] as { id: number; openid: string; role: string };
     await setPassword(user.id, newPassword);
 
-    const sessionToken = await sdk.createSessionToken(user.openid, {
-      name: email,
-      expiresInMs: ONE_YEAR_MS,
-    });
-    res.cookie(COOKIE_NAME, sessionToken, {
-      ...getSessionCookieOptions(req),
-      maxAge: ONE_YEAR_MS,
-    });
+    await issueBrowserSession(req, res, user.id);
 
     const identity = { id: user.id, role: user.role };
     const platformOwner = isPlatformOwnerIdentity(identity);

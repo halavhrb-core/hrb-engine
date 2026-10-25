@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { COOKIE_NAME, OAUTH_STATE_COOKIE, REFRESH_COOKIE_NAME } from "../shared/const.ts";
+import { ACCESS_COOKIE_NAME, COOKIE_NAME, OAUTH_STATE_COOKIE, REFRESH_COOKIE_NAME } from "../shared/const.ts";
 import {
   isolateOnboardingCookieHeader,
   onboardingSessionBoundary,
@@ -32,6 +32,7 @@ test("maps only onboarding access and refresh credentials into canonical verifie
     COOKIE_NAME,
   );
   assert.match(header ?? "", new RegExp(`${COOKIE_NAME}=preview-token`));
+  assert.match(header ?? "", new RegExp(`${ACCESS_COOKIE_NAME}=preview-token`));
   assert.match(header ?? "", new RegExp(`${REFRESH_COOKIE_NAME}=preview-refresh`));
   assert.doesNotMatch(header ?? "", new RegExp(`${ONBOARDING_SESSION_COOKIE_NAME}=`));
   assert.doesNotMatch(header ?? "", new RegExp(`${ONBOARDING_REFRESH_COOKIE_NAME}=`));
@@ -50,6 +51,7 @@ test("prefers isolated onboarding credentials when both namespaces arrive", () =
 
 test("renames both session credential writes and clears, not OAuth or preference cookies", () => {
   assert.equal(onboardingResponseCookieName(COOKIE_NAME, COOKIE_NAME), ONBOARDING_SESSION_COOKIE_NAME);
+  assert.equal(onboardingResponseCookieName(ACCESS_COOKIE_NAME, COOKIE_NAME), ONBOARDING_SESSION_COOKIE_NAME);
   assert.equal(onboardingResponseCookieName(REFRESH_COOKIE_NAME, COOKIE_NAME), ONBOARDING_REFRESH_COOKIE_NAME);
   assert.equal(onboardingResponseCookieName(OAUTH_STATE_COOKIE, COOKIE_NAME), OAUTH_STATE_COOKIE);
   assert.equal(onboardingResponseCookieName("preference", COOKIE_NAME), "preference");
@@ -104,6 +106,7 @@ test("middleware removes platform bearer and maps only isolated request credenti
   assert.doesNotMatch(req.headers.cookie, /production-token|production-refresh/);
   assert.deepEqual(req.cookies, {
     [COOKIE_NAME]: "preview-token",
+    [ACCESS_COOKIE_NAME]: "preview-token",
     [REFRESH_COOKIE_NAME]: "preview-refresh",
     preference: "ar",
   });
@@ -120,6 +123,7 @@ test("middleware renames and caps canonical credential writes and clears", () =>
   onboardingSessionBoundary(COOKIE_NAME)(req, res, () => undefined);
 
   res.cookie(COOKIE_NAME, "access", { httpOnly: true, maxAge: 365 * 24 * 60 * 60 * 1000 });
+  res.cookie(ACCESS_COOKIE_NAME, "server-access", { httpOnly: true, maxAge: 30 * 60 * 1000 });
   res.cookie(REFRESH_COOKIE_NAME, "refresh", { httpOnly: true, maxAge: 7 * 24 * 60 * 60 * 1000 });
   res.cookie("preference", "ar", { secure: true });
   res.clearCookie(COOKIE_NAME, { path: "/" });
@@ -127,6 +131,7 @@ test("middleware renames and caps canonical credential writes and clears", () =>
 
   assert.deepEqual(writes, [
     { name: ONBOARDING_SESSION_COOKIE_NAME, value: "access", options: { httpOnly: true, maxAge: ONBOARDING_SESSION_MAX_AGE_MS } },
+    { name: ONBOARDING_SESSION_COOKIE_NAME, value: "server-access", options: { httpOnly: true, maxAge: 30 * 60 * 1000 } },
     { name: ONBOARDING_REFRESH_COOKIE_NAME, value: "refresh", options: { httpOnly: true, maxAge: ONBOARDING_SESSION_MAX_AGE_MS } },
     { name: "preference", value: "ar", options: { secure: true } },
   ]);

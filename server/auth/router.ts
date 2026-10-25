@@ -10,79 +10,26 @@ import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { requestOtp, verifyOtp } from "./otp";
 import {
-  createSession,
   refreshSession,
   revokeSession,
   revokeAllUserSessions,
   verifyAccessToken,
 } from "./sessions";
+import {
+  clearBrowserSessionCookies,
+  issueBrowserSession,
+  requestAccessToken,
+  requestRefreshToken,
+  setBrowserSessionCookies,
+} from "./browserSession";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
-import { COOKIE_NAME, ONE_YEAR_MS, REFRESH_COOKIE_NAME } from "@shared/const";
-import { getSessionCookieOptions } from "../_core/cookies";
-import { sdk } from "../_core/sdk";
 
 export const authRouter = Router();
 
 function getIp(req: Request): string {
   return req.ip || req.socket.remoteAddress || "";
-}
-
-const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
-
-function isSecureRequest(req: Request): boolean {
-  const forwarded = req.headers["x-forwarded-proto"];
-  const values = Array.isArray(forwarded)
-    ? forwarded
-    : forwarded?.split(",") || [];
-  return (
-    req.protocol === "https" ||
-    values.some((value) => value.trim().toLowerCase() === "https")
-  );
-}
-
-function refreshCookieOptions(req: Request) {
-  const secure = isSecureRequest(req);
-  return {
-    httpOnly: true,
-    secure,
-    sameSite: (secure ? "none" : "lax") as "none" | "lax",
-    path: "/api/auth",
-  };
-}
-
-function setRefreshCookie(req: Request, res: Response, token: string): void {
-  res.cookie(REFRESH_COOKIE_NAME, token, {
-    ...refreshCookieOptions(req),
-    maxAge: REFRESH_COOKIE_MAX_AGE_MS,
-  });
-}
-
-function clearRefreshCookie(req: Request, res: Response): void {
-  res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions(req));
-}
-
-async function setCanonicalSessionCookie(
-  req: Request,
-  res: Response,
-  user: { openId: string; name?: string | null },
-): Promise<void> {
-  const token = await sdk.createSessionToken(user.openId, {
-    name: user.name ?? "HRB user",
-    expiresInMs: ONE_YEAR_MS,
-  });
-  res.cookie(COOKIE_NAME, token, {
-    ...getSessionCookieOptions(req),
-    maxAge: ONE_YEAR_MS,
-  });
-}
-
-function clearCanonicalSessionCookie(req: Request, res: Response): void {
-  res.clearCookie(COOKIE_NAME, {
-    ...getSessionCookieOptions(req),
-    maxAge: -1,
-  });
 }
 
 function normalizeEmail(value: unknown): string | null {
@@ -149,13 +96,7 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
       .update(users)
       .set({ lastSignedIn: new Date() })
       .where(eq(users.id, user.id));
-    const session = await createSession(
-      user.id,
-      getIp(req),
-      req.headers["user-agent"],
-    );
-    setRefreshCookie(req, res, session.refreshToken);
-    await setCanonicalSessionCookie(req, res, user);
+    await issueBrowserSession(req, res, user.id);
     const permissions = await getUserPermissions(
       user.role,
       user.tenantId || "default",
@@ -184,68 +125,40 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
 
 authRouter.post("/refresh", async (req: Request, res: Response) => {
   try {
-    const token = req.cookies?.[REFRESH_COOKIE_NAME];
-    if (typeof token !== "string" || !token)
-      return res.status(401).json({ error: "الجلسة منتهية" });
+    const token = requestRefreshToken(req);
+    if (!token) return res.status(401).json({ error: "الجلسة منتهية" });
     const result = await refreshSession(token, getIp(req));
     if (!result) {
-      clearRefreshCookie(req, res);
+      clearBrowserSessionCookies(req, res);
       return res.status(401).json({ error: "الجلسة منتهية" });
     }
-    setRefreshCookie(req, res, result.refreshToken);
-    const claims = await verifyAccessToken(result.accessToken);
-    if (!claims) {
-      clearRefreshCookie(req, res);
-      clearCanonicalSessionCookie(req, res);
-      return res.status(401).json({ error: "الجلسة منتهية" });
-    }
-    const db = await getDb();
-    const [user] = db
-      ? await db
-          .select({ openId: users.openId, name: users.name })
-          .from(users)
-          .where(eq(users.id, claims.userId))
-          .limit(1)
-      : [];
-    if (!user) {
-      clearRefreshCookie(req, res);
-      clearCanonicalSessionCookie(req, res);
-      return res.status(503).json({ error: "Database unavailable" });
-    }
-    await setCanonicalSessionCookie(req, res, user);
+    setBrowserSessionCookies(req, res, result);
     return res.json({ success: true });
   } catch {
-    clearRefreshCookie(req, res);
-    clearCanonicalSessionCookie(req, res);
+    clearBrowserSessionCookies(req, res);
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
 });
 
 authRouter.post("/logout", async (req: Request, res: Response) => {
   try {
-    const token = req.cookies?.[REFRESH_COOKIE_NAME];
-    if (typeof token === "string" && token) await revokeSession(token);
+    const token = requestRefreshToken(req);
+    if (token) await revokeSession(token);
   } finally {
-    clearRefreshCookie(req, res);
-    clearCanonicalSessionCookie(req, res);
+    clearBrowserSessionCookies(req, res);
   }
   return res.json({ success: true });
 });
 
 authRouter.post("/logout-all", async (req: Request, res: Response) => {
   try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ error: "Unauthorized" });
-
-    const token = authHeader.replace("Bearer ", "");
+    const token = requestAccessToken(req);
+    if (!token) return res.status(401).json({ error: "Unauthorized" });
     const payload = await verifyAccessToken(token);
     if (!payload) return res.status(401).json({ error: "Invalid token" });
-
     await revokeAllUserSessions(payload.userId, getIp(req));
-    return res.json({
-      success: true,
-      message: "تم تسجيل الخروج من جميع الأجهزة",
-    });
+    clearBrowserSessionCookies(req, res);
+    return res.json({ success: true, message: "تم تسجيل الخروج من جميع الأجهزة" });
   } catch {
     return res.status(500).json({ error: "خطأ في الخادم" });
   }
@@ -466,11 +379,7 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       return res.redirect("/?auth_error=account_disabled");
     }
 
-    const session = await createSession(
-      user.id,
-      getIp(req),
-      req.headers["user-agent"],
-    );
+    await issueBrowserSession(req, res, user.id);
 
     await recordAuditEvent({
       userId: user.id,
@@ -481,8 +390,6 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
       auditStatus: "success",
     });
 
-    setRefreshCookie(req, res, session.refreshToken);
-    await setCanonicalSessionCookie(req, res, user);
     const postLoginPath = postLoginPathForIdentity({
       id: user.id,
       role: user.role,

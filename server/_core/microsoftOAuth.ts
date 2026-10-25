@@ -3,10 +3,8 @@ import { parse as parseCookieHeader } from "cookie";
 import type { Express, Request, Response } from "express";
 import { createRemoteJWKSet, decodeJwt, jwtVerify, SignJWT } from "jose";
 import { sql } from "drizzle-orm";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import * as db from "../db";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "../auth/platformOwner";
-import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
 import {
   buildMicrosoftAuthorizationUrl,
@@ -16,7 +14,7 @@ import {
   validateMicrosoftProviderConfig,
   validateMicrosoftTokenTenant,
 } from "./microsoftOAuthPolicy";
-import { sdk } from "./sdk";
+import { issueBrowserSession } from "../auth/browserSession";
 import {
   normalizeSubscriberLabel,
   provisionVerifiedSubscriber,
@@ -411,14 +409,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
             provider: "microsoft",
             providerId: identityKey,
           });
-          const sessionToken = await sdk.createSessionToken(subscriber.openId, {
-            name: subscriber.name,
-            expiresInMs: ONE_YEAR_MS,
-          });
-          res.cookie(COOKIE_NAME, sessionToken, {
-            ...getSessionCookieOptions(req),
-            maxAge: ONE_YEAR_MS,
-          });
+          await issueBrowserSession(req, res, subscriber.userId);
           await recordAudit("microsoft_oauth_signup", "success", req, {
             microsoftTenant,
             accountType:
@@ -451,20 +442,7 @@ export function registerMicrosoftOAuthRoutes(app: Express) {
             "Provisioned HRB user disappeared during Microsoft sign-in",
           );
 
-        const sessionToken = await sdk.createSessionToken(
-          provisionedUser.openid,
-          {
-            name:
-              typeof payload.name === "string"
-                ? payload.name
-                : "Microsoft user",
-            expiresInMs: ONE_YEAR_MS,
-          },
-        );
-        res.cookie(COOKIE_NAME, sessionToken, {
-          ...getSessionCookieOptions(req),
-          maxAge: ONE_YEAR_MS,
-        });
+        await issueBrowserSession(req, res, Number(user.id));
 
         const identity = { id: Number(user.id), role: user.role };
         const platformOwner = isPlatformOwnerIdentity(identity);

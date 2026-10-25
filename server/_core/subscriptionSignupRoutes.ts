@@ -1,11 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { requestOtp, verifyOtp } from "../auth/otp";
 import { getDb } from "../db";
 import { attachTenantMembership } from "./tenantMembership";
-import { getSessionCookieOptions } from "./cookies";
+import { issueBrowserSession } from "../auth/browserSession";
 import { sdk } from "./sdk";
 import {
   normalizeSubscriberLabel,
@@ -49,14 +48,6 @@ function effectiveSubscription(row: SubscriptionRow | undefined) {
     daysRemaining: validTrialEnd ? Math.max(0, Math.ceil((validTrialEnd.getTime() - Date.now()) / DAY_MS)) : 0,
     paymentRequiredNow,
   };
-}
-
-async function setSession(req: Request, res: Response, openId: string, name: string) {
-  const token = await sdk.createSessionToken(openId, { name, expiresInMs: ONE_YEAR_MS });
-  res.cookie(COOKIE_NAME, token, {
-    ...getSessionCookieOptions(req),
-    maxAge: ONE_YEAR_MS,
-  });
 }
 
 async function authenticatedTenant(req: Request) {
@@ -142,7 +133,7 @@ export function registerSubscriptionSignupRoutes(app: Express) {
         businessName,
         provider: "email_otp",
       });
-      await setSession(req, res, subscriber.openId, subscriber.name);
+      await issueBrowserSession(req, res, subscriber.userId);
       // Keep the public creation response intentionally small. The session cookie
       // carries identity; browser code does not need internal user/openId values.
       res.status(201).json({

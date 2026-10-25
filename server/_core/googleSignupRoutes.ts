@@ -1,11 +1,9 @@
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { Express, NextFunction, Request, Response } from "express";
 import { jwtVerify, SignJWT } from "jose";
-import { COOKIE_NAME, ONE_YEAR_MS } from "@shared/const";
 import { googleOAuth } from "../auth/oauth-adapters";
-import { getSessionCookieOptions } from "./cookies";
 import { ENV } from "./env";
-import { sdk } from "./sdk";
+import { issueBrowserSession } from "../auth/browserSession";
 import {
   normalizeSubscriberLabel,
   provisionVerifiedSubscriber,
@@ -155,14 +153,7 @@ export function registerGoogleSignupRoutes(app: Express) {
           providerId: identity.providerId,
         });
 
-        const sessionToken = await sdk.createSessionToken(subscriber.openId, {
-          name: subscriber.name,
-          expiresInMs: ONE_YEAR_MS,
-        });
-        res.cookie(COOKIE_NAME, sessionToken, {
-          ...getSessionCookieOptions(req),
-          maxAge: ONE_YEAR_MS,
-        });
+        await issueBrowserSession(req, res, subscriber.userId);
         res.redirect(302, subscriber.redirectTo);
       } catch (error) {
         if (error instanceof SubscriberProvisioningError) {

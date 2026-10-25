@@ -93,7 +93,13 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     const verified = await post("/api/auth/subscription/verify", { email, code, ownerName: "Synthetic Owner", businessName });
     expect(verified.status).toBe(201);
     const result = await verified.json();
-    const cookie = responseCookies(verified).join("; ");
+    const cookies = responseCookies(verified);
+    const names = cookies.map(value => value.slice(0, value.indexOf("=")));
+    expect(names).toContain(ONBOARDING_SESSION_COOKIE_NAME);
+    expect(names).toContain(ONBOARDING_REFRESH_COOKIE_NAME);
+    expect(names).not.toContain(COOKIE_NAME);
+    expect(names).not.toContain(REFRESH_COOKIE_NAME);
+    const cookie = cookies.join("; ");
     expect(cookie.length).toBeGreaterThan(20);
     return { email, code: code!, cookie, tenantId: result.tenantId, businessName };
   }
@@ -141,7 +147,7 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
       "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
       [a.email],
     );
-    expect(afterRejectedPlatformCookie.rows[0].active).toBe(1);
+    expect(afterRejectedPlatformCookie.rows[0].active).toBe(2);
 
     const refreshed = await post("/api/auth/refresh", {}, loginCookies.join("; "));
     expect(refreshed.status).toBe(200);
@@ -157,7 +163,7 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
       "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active, count(*) FILTER (WHERE s.revoked)::int AS revoked FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
       [a.email],
     );
-    expect(afterRotation.rows[0]).toMatchObject({ active: 1, revoked: 1 });
+    expect(afterRotation.rows[0]).toMatchObject({ active: 2, revoked: 1 });
   });
   it("ignores a foreign tenant field and preserves the other institution", async () => {
     const legalName = `${prefix}-updated-a`;
@@ -415,6 +421,37 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     expect(changedSku.response.status).toBe(409);
     const foreign = await createItemFromPrefill(b, request.requestId, `${prefix}-SKU`);
     expect(foreign.response.status).toBe(404);
+  });
+
+
+  it("revokes every session for one tenant owner without affecting the other institution", async () => {
+    const requested = await post("/api/auth/request-otp", { email: a.email });
+    expect(requested.status).toBe(202);
+    const message = inbox.findLast(item => item.recipient === a.email);
+    const loginCode = message?.body.match(/\b\d{6}\b/)?.[0];
+    expect(loginCode).toMatch(/^\d{6}$/);
+    const verified = await post("/api/auth/verify-otp", { email: a.email, code: loginCode });
+    expect(verified.status).toBe(200);
+    const currentCookies = responseCookies(verified);
+
+    const response = await post("/api/auth/logout-all", {}, currentCookies.join("; "));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ success: true });
+    const cleared = response.headers.getSetCookie();
+    expect(cleared.some(value => value.startsWith(`${ONBOARDING_SESSION_COOKIE_NAME}=`))).toBe(true);
+    expect(cleared.some(value => value.startsWith(`${ONBOARDING_REFRESH_COOKIE_NAME}=`))).toBe(true);
+    expect(cleared.some(value => value.startsWith(`${COOKIE_NAME}=`))).toBe(false);
+    expect(cleared.some(value => value.startsWith(`${REFRESH_COOKIE_NAME}=`))).toBe(false);
+
+    const ownDenied = await fetch(`${origin}/api/trpc/businessOnboarding.journey`, { headers: { cookie: a.cookie } });
+    expect(ownDenied.status).toBe(401);
+    expect((await journey(b)).identity.tenant_name).toBe(b.businessName);
+    const sessionsAfter = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active, count(*) FILTER (WHERE s.revoked)::int AS revoked FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [a.email],
+    );
+    expect(sessionsAfter.rows[0].active).toBe(0);
+    expect(sessionsAfter.rows[0].revoked).toBeGreaterThanOrEqual(3);
   });
 
 

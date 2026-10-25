@@ -169,6 +169,8 @@ jobs:
         run: ./scripts/provision-test-database.sh
       - name: CP-03 content job source contracts
         run: pnpm test:content-jobs
+      - name: W05 local product-video renderer acceptance
+        run: pnpm test:content-video-renderer
       - name: CP-03 live PostgreSQL restart and tenant-isolation gate
         run: pnpm test:content-jobs:postgresql
       - name: W06 cashier and payment simulation source contracts

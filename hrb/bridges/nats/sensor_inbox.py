@@ -47,12 +47,21 @@ class SensorEventInbox:
             async with connection.transaction():
                 device = await connection.fetchrow(
                     """
-                    SELECT id
-                    FROM tenant_devices
-                    WHERE tenant_id = $1 AND id = $2::uuid AND branch_id = $3
-                      AND archived_at IS NULL
-                      AND ($4::uuid IS NULL OR zone_id = $4::uuid)
-                    FOR SHARE
+                    SELECT device.id
+                    FROM tenant_devices AS device
+                    JOIN tenants AS tenant
+                      ON tenant.id = device.tenant_id
+                     AND tenant.is_active = true
+                    JOIN branches AS branch
+                      ON branch.id = device.branch_id
+                     AND branch.tenant_id = device.tenant_id
+                     AND branch.is_active = true
+                    WHERE device.tenant_id = $1
+                      AND device.id = $2::uuid
+                      AND device.branch_id = $3
+                      AND device.archived_at IS NULL
+                      AND ($4::uuid IS NULL OR device.zone_id = $4::uuid)
+                    FOR SHARE OF device, tenant, branch
                     """,
                     event["tenant_id"],
                     event["device_id"],

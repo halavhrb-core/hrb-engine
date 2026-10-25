@@ -335,14 +335,27 @@ export const siteOperationsRouter = router({
     .query(async ({ ctx, input }) => {
       const db = await requireDb();
       const r =
-        await db.execute(sql`SELECT d.id,d.branch_id AS "siteId",d.zone_id AS "zoneId",d.name,d.device_type AS "deviceType",d.manufacturer,d.model,d.channel,
+        await db.execute(sql`WITH latest AS (
+    SELECT DISTINCT ON (branch_id) branch_id, session_id
+    FROM smart_capture_sessions
+    WHERE tenant_id=${ctx.tenantId} AND branch_id IS NOT NULL
+    ORDER BY branch_id, updated_at DESC, created_at DESC, session_id DESC
+   )
+   SELECT d.id,d.branch_id AS "siteId",d.zone_id AS "zoneId",d.name,d.device_type AS "deviceType",d.manufacturer,d.model,d.channel,
     d.supplier_name AS "supplierName",d.capabilities,d.capability_source AS "capabilitySource",
     d.connection_method AS "connectionMethod",d.protocol_status AS "protocolStatus",
     d.protocol_verified_at AS "protocolVerifiedAt",d.last_seen_at AS "lastSeenAt",
     CASE WHEN d.last_seen_at IS NULL THEN 'UNKNOWN' WHEN d.last_seen_at < now()-interval '5 minutes' THEN 'STALE' ELSE d.verified_status END AS status,
-    b.name AS "siteName",z.name_ar AS "zoneName"
+    b.name AS "siteName",z.name_ar AS "zoneName",
+    CASE
+      WHEN d.zone_id IS NULL THEN 'UNMAPPED'
+      WHEN z.zone_id IS NOT NULL THEN 'CURRENT'
+      ELSE 'STALE'
+    END AS "zoneBindingStatus"
    FROM tenant_devices d JOIN branches b ON b.tenant_id=d.tenant_id AND b.id=d.branch_id
-   LEFT JOIN smart_capture_zones z ON z.tenant_id=d.tenant_id AND z.zone_id=d.zone_id
+   LEFT JOIN latest l ON l.branch_id=d.branch_id
+   LEFT JOIN smart_capture_zones z
+     ON z.tenant_id=d.tenant_id AND z.zone_id=d.zone_id AND z.session_id=l.session_id
    WHERE d.tenant_id=${ctx.tenantId} AND d.archived_at IS NULL AND b.is_active=true
     AND (${input.siteId ?? null}::integer IS NULL OR d.branch_id=${input.siteId ?? null})
    ORDER BY d.created_at DESC LIMIT 200`);
@@ -351,6 +364,7 @@ export const siteOperationsRouter = router({
         siteId: number;
         zoneId: string | null;
         zoneName: string | null;
+        zoneBindingStatus: "CURRENT" | "STALE" | "UNMAPPED";
         name: string;
         deviceType: string;
         manufacturer: string | null;

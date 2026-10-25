@@ -1,0 +1,72 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-JOURNEY-RESUME-READBACK",
+  "idempotency_key": "hrb-w03-journey-resume-readback-7d9f878c-20261025",
+  "checked_at": "2026-10-25T16:06:06.000Z",
+  "change": "Made journey delivery ordered across transient failures, selected complete bounded visits for readback, exposed owner resume/status readback, emitted explicit completion receipts for successful onboarding actions, and added actual disposable PostgreSQL acceptance cases.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "84ad423a5065692217f3eb9c65b09230c0b93f23",
+    "code_sha": "7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d",
+    "changed_files": 5
+  },
+  "contract": {
+    "page_codes": 7,
+    "owner_visible_server_readback": true,
+    "section_scroll_resume": true,
+    "latest_complete_visit_limit": 20,
+    "arbitrary_event_row_limit_removed": true,
+    "failed_head_event_retained_before_later_sequence": true,
+    "bounded_retry_max_ms": 30000,
+    "online_retry": true,
+    "anonymous_visit_carried_into_later_login": false,
+    "live_page_queue_durable_across_reload": false,
+    "unfinished_duration_coerced_to_zero": false,
+    "tenant_actor_scope_from_verified_session": true,
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "local_contracts": {
+      "passed": 19,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/onboarding-journey-telemetry.test.mjs"
+    },
+    "exact_remote_readback": "5/5 changed files PASS",
+    "postgresql_http_tests": {
+      "declared": 4,
+      "executed": 0,
+      "cases": [
+        "anonymous denial, exact replay, changed sequence conflict, null open duration and server-timed completion",
+        "tenant and actor scoped readback",
+        "eight concurrent same-sequence retries converge on one stored terminal event",
+        "twenty-one visits return twenty complete recent summaries and truncated=true"
+      ]
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_acceptance_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T16:06:06.000Z"
+    }
+  },
+  "status": "SOURCE_JOURNEY_RESUME_READBACK_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BROWSER_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "dependencies_changed": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent: the exact code SHA has no Actions run/status and this executor has no approved disposable PostgreSQL or dependency-installed TypeScript/build/browser runtime.",
+  "next_action": "Execute exact code SHA 7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d in canonical CI; require the four telemetry HTTP/PostgreSQL cases plus all existing onboarding PostgreSQL, TypeScript, build and browser receipts.",
+  "customer_value": "Lets the owner see and reopen the latest setup section from verified server history while preventing transient network failures or row-tail truncation from corrupting that history."
+}

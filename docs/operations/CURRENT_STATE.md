@@ -1,3 +1,13 @@
+## W03 owner-visible journey resume and complete-visit readback — 2026-10-25
+
+PR79 code head `7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d` turns the existing journey audit path into an owner-visible server readback. The isolated onboarding UI reads the latest complete visit summaries for the verified actor and tenant, labels open/blocked/stopped/completed state, preserves null for unfinished duration, and lets the owner scroll to the matching registration section. Successful camera read, server-confirmed scan draft, business-identity save, owner review, session read/revoke and status review emit explicit completion events; the panel refreshes only after a server event receipt.
+
+Two reliability defects were closed. The browser now retains the exact failed event at the queue head with bounded backoff and online recovery, so later sequences cannot overtake it and create a permanent gap. The server now ranks at most 20 visit IDs and retrieves every event for each selected visit; it no longer cuts an arbitrary 500-row tail that could omit `STARTED` and fail the full readback. Anonymous visits are discarded on 401 rather than being attributed after a later login. The retry queue is memory-bound to the live page; an unacknowledged event is not claimed durable across a browser reload.
+
+The disposable PostgreSQL/HTTP suite now contains four actual telemetry tests: anonymous denial plus replay/conflict/server-time semantics, tenant/actor isolation, eight concurrent same-sequence retries converging on two stored events, and a 21-visit bounded readback returning 20 complete summaries with `truncated=true`. These cases are declared but unexecuted. Local dependency-free contracts passed **19/19** on Node v24.22.1 and exact GitHub readback matched **5/5** changed files. No Actions run or status existed for the exact code head, so PostgreSQL/HTTP, TypeScript, build and browser acceptance remain unexecuted.
+
+No customer data, provider call, dependency addition, production write, merge or deployment occurred. Evidence: `docs/operations/evidence/HRB_W03_JOURNEY_RESUME_READBACK_20261025.json`. n8n preferences/table reads returned transient MCP `-32603`; no row was inserted. Next: run exact SHA `7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d` through canonical CI and require the four telemetry PostgreSQL cases plus TypeScript/build/browser receipts before accepting owner-visible resume.
+
 ## W03 resumable onboarding journey telemetry — 2026-10-25
 
 PR79 code head `9e6d62a47590ce5da40d4a7ade7a65520f14a1d9` adds a real browser-to-PostgreSQL telemetry path inside the isolated registration surface. Seven fixed page codes cover the onboarding home, camera scan, scan draft, business identity, owner review, session security and status review. The browser records explicit start, block, resume and stop events; the server supplies timestamps and computes terminal and blocked durations. Active or still-blocked durations remain null rather than becoming zero.
@@ -1374,3 +1384,4 @@ Deployed e763ab30829a57367d31e529bf1520389a5a9ea1 through the canonical safe dep
 - Exact-code Actions run [40175175687](https://github.com/halavhrb-core/hrb-engine/actions/runs/40175175687) ended `startup_failure` before job creation (**0 jobs, 0 check-runs**); PostgreSQL, tRPC runtime, TypeScript and build remain unexecuted.
 - Evidence: `docs/operations/evidence/HRB_W07_SECTOR_GUIDANCE_METRICS_20261025.json`. n8n preference/table reads remain blocked by transient MCP `-32603`; no row was inserted.
 - Next: restore Actions job creation and rerun exact SHA `086afd90e61694e37f46d395a1d68136baa68b4e`; require W07 PostgreSQL, TypeScript and build receipts before exposing the measured guidance in customer UI.
+

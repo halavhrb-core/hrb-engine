@@ -439,3 +439,18 @@ pnpm asset:inventory
 **Execution truth:** no Actions run or commit status exists for the exact SHA at `2026-10-25T15:12:36.863Z`. PostgreSQL/HTTP, TypeScript, build and browser acceptance are unexecuted. No customer data, provider call, dependency addition, production write, merge or deployment occurred. n8n returned transient `-32603`; no row was inserted.
 
 **Next:** execute the exact SHA in canonical CI and require unauthenticated denial, concurrent replay/conflict, two-tenant and two-actor isolation, open-duration null semantics, measured terminal/block duration, TypeScript and build receipts.
+
+## W03 command — owner-visible journey resume and complete-visit readback (2026-10-25)
+
+**Command:** close the readback and retry gaps in the existing onboarding journey path, expose a bounded owner resume panel, and add actual disposable-PostgreSQL cases without creating a second telemetry store or expanding platform scope.
+
+**Inputs:** PR79 head `84ad423a5065692217f3eb9c65b09230c0b93f23`; existing `ONBOARDING_PAGE_EVENT` audit records, verified onboarding session boundary, seven fixed page codes, and the canonical disposable PostgreSQL/SMTP suite.
+
+**Acceptance:** later client events never overtake a failed head event; anonymous queued visits are discarded; online recovery uses bounded backoff; readback selects whole visits rather than row tails; latest 20 visits are tenant/actor scoped; explicit successful section actions close visits; unfinished duration remains null; PostgreSQL tests cover denial, replay/conflict, timing, isolation, eight-way concurrency and bounded complete-visit readback.
+
+**Result:** code head `7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d`; local source/policy contracts **19/19 PASS**; exact GitHub readback **5/5 PASS**. Four actual PostgreSQL/HTTP telemetry tests were added to the existing acceptance suite, replacing the earlier evidence-only declaration.
+
+**Execution truth:** the four PostgreSQL tests, TypeScript, build and browser behavior are unexecuted; no Actions run or status existed for the exact SHA at `2026-10-25T16:06:06.000Z`. The client retry queue is live-page memory only, not a durable offline outbox. No customer data, provider, production write, merge or deployment occurred. n8n returned transient `-32603`; no row was inserted.
+
+**Next:** execute exact SHA `7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d` in canonical CI and require all four telemetry cases plus full onboarding PostgreSQL, TypeScript, build and browser receipts before acceptance.
+

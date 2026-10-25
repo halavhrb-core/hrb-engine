@@ -1,13 +1,20 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261025T2100+03",
   "task_id": "HRB-24-TASK-20261025-T14-R6",
   "purpose": "Task 14 recording archive lifecycle integrity closure",
   "expected_head": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
   "acquired_at": "2026-10-25T21:01:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-25T21:22:00+03:00",
   "expires_at": "2026-10-25T22:01:00+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_HOLD_FOR_EVIDENCE",
+    "code_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+    "evidence_commit": "2d4da4850cc953746fa383287c59df5114d3750c",
+    "state_commit": "cd1695f92798db4cffac19effa169c480f7578d4",
+    "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
+    "next_task": 15
+  },
   "recovery": null
 }

@@ -194,7 +194,8 @@ export const siteOperationsRouter = router({
       SELECT z.session_id AS "sessionId", z.zone_id AS "zoneId", z.floor_no AS "floorNo",
         z.name_ar AS "nameAr", z.zone_type AS "zoneType", z.area_m2 AS "areaM2",
         z.measurement_source AS "measurementSource", z.measurement_confirmed AS "measurementConfirmed",
-        z.coverage_percent AS "coveragePercent", z.audit_status AS "auditStatus"
+        z.coverage_percent AS "coveragePercent", z.audit_status AS "auditStatus",
+        z.audit_report AS "auditReport"
       FROM latest l
       JOIN smart_capture_zones z
         ON z.tenant_id = ${ctx.tenantId} AND z.session_id = l.session_id
@@ -261,6 +262,7 @@ export const siteOperationsRouter = router({
         measurementSource: row.measurementSource == null ? null : String(row.measurementSource),
         measurementConfirmed: Boolean(row.measurementConfirmed),
         coveragePercent: Number(row.coveragePercent ?? 0), auditStatus: String(row.auditStatus),
+        auditReport: row.auditReport ?? null,
       })),
       accessPoints: accessRows.rows.map((row: any) => ({
         sessionId: String(row.sessionId), zoneId: String(row.zoneId), taskId: String(row.taskId),

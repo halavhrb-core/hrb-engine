@@ -91,3 +91,42 @@ test("core operational data paths remain tenant-predicated", () => {
   assert.match(vehicles, /eq\(vehicles\.tenantId, tenantId\)/);
   assert.match(vehicles, /\.values\(\{ \.\.\.input, tenantId \}\)/);
 });
+
+test("Express RBAC resolves current membership before granting token permissions", () => {
+  const rbac = source("server/auth/rbac.ts");
+  const router = source("server/auth/router.ts");
+  const membership = source("server/_core/tenantMembership.ts");
+  const role = source("server/auth/tenantAdminRole.ts");
+
+  assert.match(rbac, /resolveCurrentTenantPermissions/);
+  assert.match(rbac, /resolveActiveTenantAuthorization/);
+  assert.match(rbac, /resolveTenantAuthorizationRole/);
+  assert.equal(
+    (rbac.match(/resolveCurrentTenantPermissions\(payload\)/g) || []).length,
+    3,
+  );
+  assert.match(
+    rbac,
+    /checkRouteAccess[\s\S]*resolveCurrentTenantPermissions/,
+  );
+  assert.match(membership, /INNER JOIN users u ON u\.openid = tm\.user_open_id/);
+  assert.match(membership, /result\.rows\.length !== 1/);
+  assert.match(membership, /tenantId !== normalizedTenantId/);
+  assert.match(
+    role,
+    /globalRole === "admin" && isTenantAdminRole\(normalized\)/,
+  );
+  assert.equal(
+    (
+      router.match(
+        /resolveCurrentTenantPermissions\((?:\{|payload)/g,
+      ) || []
+    ).length,
+    3,
+  );
+  assert.doesNotMatch(
+    router,
+    /getUserPermissions\(\s*(?:payload\.role|user\.role)/,
+  );
+});
+

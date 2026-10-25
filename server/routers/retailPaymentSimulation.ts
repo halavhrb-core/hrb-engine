@@ -1,9 +1,10 @@
 import { TRPCError } from "@trpc/server";
 import { sql } from "drizzle-orm";
 import { z } from "zod";
-import { admittedTenantProcedure, router } from "../_core/trpc";
+import { tenantProcedure, router } from "../_core/trpc";
 import { getDb } from "../db";
 import { PAYMENT_SIMULATION_RESULTS } from "../../shared/retail-payment-simulation";
+import { assertIsolatedPaymentSimulationRuntime } from "../../shared/payment-simulation-runtime";
 import {
   createOrResumePaymentSimulationAttempt,
   getPaymentSimulationReadback,
@@ -39,11 +40,33 @@ function serviceError(error: unknown): never {
   throw new TRPCError({ code, message });
 }
 
+const isolatedSimulationProcedure = tenantProcedure.use(async ({ ctx, next }) => {
+  try {
+    assertIsolatedPaymentSimulationRuntime({
+      nodeEnv: process.env.NODE_ENV,
+      simulationEnv: process.env.HRB_PAYMENT_SIMULATION_ENV,
+      databaseUrl: process.env.DATABASE_URL,
+      configuredTenantId: process.env.HRB_PAYMENT_SIMULATION_TENANT_ID,
+      configuredActorOpenId: process.env.HRB_PAYMENT_SIMULATION_ACTOR_OPEN_ID,
+      requestTenantId: ctx.tenantId,
+      requestActorOpenId: ctx.user.openId,
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "PAYMENT_SIMULATION_RUNTIME_DENIED";
+    throw new TRPCError({
+      code: message.endsWith("FORBIDDEN") ? "FORBIDDEN" : "PRECONDITION_FAILED",
+      message,
+    });
+  }
+  return next({ ctx });
+});
+
 const reference = z.string().trim().min(3).max(128).regex(/^[A-Za-z0-9][A-Za-z0-9_.:@/-]+$/);
+const simulationMode = z.literal("SIMULATION");
 
 export const retailPaymentSimulationRouter = router({
-  start: admittedTenantProcedure.input(z.object({
-    mode: z.literal("SIMULATION"),
+  start: isolatedSimulationProcedure.input(z.object({
+    mode: simulationMode,
     orderId: reference,
     terminalId: reference,
     idempotencyKey: reference,
@@ -56,8 +79,8 @@ export const retailPaymentSimulationRouter = router({
     } catch (error) { serviceError(error); }
   }),
 
-  recordResult: admittedTenantProcedure.input(z.object({
-    mode: z.literal("SIMULATION"),
+  recordResult: isolatedSimulationProcedure.input(z.object({
+    mode: simulationMode,
     paymentAttemptId: z.string().uuid(),
     terminalId: reference,
     callbackKey: reference,
@@ -71,8 +94,8 @@ export const retailPaymentSimulationRouter = router({
     } catch (error) { serviceError(error); }
   }),
 
-  issueReceipt: admittedTenantProcedure.input(z.object({
-    mode: z.literal("SIMULATION"),
+  issueReceipt: isolatedSimulationProcedure.input(z.object({
+    mode: simulationMode,
     paymentAttemptId: z.string().uuid(),
     terminalId: reference,
   })).mutation(async ({ ctx, input }) => {
@@ -84,7 +107,8 @@ export const retailPaymentSimulationRouter = router({
     } catch (error) { serviceError(error); }
   }),
 
-  readback: admittedTenantProcedure.input(z.object({
+  readback: isolatedSimulationProcedure.input(z.object({
+    mode: simulationMode,
     paymentAttemptId: z.string().uuid(),
     terminalId: reference,
   })).query(async ({ ctx, input }) => {

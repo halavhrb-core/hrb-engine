@@ -39,7 +39,8 @@ test("store has no provider, network or collection call", () => {
 });
 
 test("router requires an explicit simulation mode", () => {
-  assert.equal((router.match(/z\.literal\("SIMULATION"\)/g) ?? []).length, 3);
+  assert.equal((router.match(/z\.literal\("SIMULATION"\)/g) ?? []).length, 1);
+  assert.equal((router.match(/mode: simulationMode/g) ?? []).length, 4);
   assert.match(store, /collected: false/);
 });
 

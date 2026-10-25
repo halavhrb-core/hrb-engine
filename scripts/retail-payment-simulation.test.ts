@@ -8,6 +8,7 @@ import {
   stateForPaymentSimulationResult,
 } from "../shared/retail-payment-simulation.ts";
 import { readFileSync } from "node:fs";
+import { assertIsolatedPaymentSimulationRuntime } from "../shared/payment-simulation-runtime.ts";
 
 const identity = {
   tenantId: "tenant-a",
@@ -107,4 +108,54 @@ test("receipt issuance is represented by one append-only ledger event", () => {
   assert.match(source, /'receipt:issue',[\s\S]*'RECEIPT_ISSUED','SUCCESS','APPROVED'/);
   assert.match(migration, /'RECEIPT_ISSUED'/);
   assert.match(migration, /RETAIL_PAYMENT_SIMULATION_EVENTS_ARE_APPEND_ONLY/);
+});
+
+const isolatedRuntime = {
+  nodeEnv: "test",
+  simulationEnv: "isolated_test",
+  databaseUrl: "postgresql://hrb:synthetic@127.0.0.1:5432/hrb_payment_simulation_test",
+  configuredTenantId: "synthetic-tenant-a",
+  configuredActorOpenId: "synthetic-actor-a",
+  requestTenantId: "synthetic-tenant-a",
+  requestActorOpenId: "synthetic-actor-a",
+};
+
+test("payment simulation accepts only an explicitly isolated synthetic runtime", () => {
+  assert.deepEqual(assertIsolatedPaymentSimulationRuntime(isolatedRuntime), {
+    databaseName: "hrb_payment_simulation_test",
+    tenantId: "synthetic-tenant-a",
+    actorOpenId: "synthetic-actor-a",
+  });
+});
+
+test("payment simulation is always disabled in production", () => {
+  assert.throws(() => assertIsolatedPaymentSimulationRuntime({ ...isolatedRuntime, nodeEnv: "production" }), /PRODUCTION_DISABLED/);
+});
+
+test("payment simulation rejects a customer or remote database", () => {
+  assert.throws(() => assertIsolatedPaymentSimulationRuntime({
+    ...isolatedRuntime,
+    databaseUrl: "postgresql://hrb:secret@db.customer.example:5432/hrb_customer",
+  }), /DATABASE_NOT_SYNTHETIC/);
+  assert.throws(() => assertIsolatedPaymentSimulationRuntime({
+    ...isolatedRuntime,
+    databaseUrl: "postgresql://hrb:secret@127.0.0.1:5432/hrb_customer",
+  }), /DATABASE_NOT_SYNTHETIC/);
+});
+
+test("payment simulation rejects ordinary customer tenant and actor sessions", () => {
+  assert.throws(() => assertIsolatedPaymentSimulationRuntime({
+    ...isolatedRuntime, requestTenantId: "customer-tenant",
+  }), /TENANT_FORBIDDEN/);
+  assert.throws(() => assertIsolatedPaymentSimulationRuntime({
+    ...isolatedRuntime, requestActorOpenId: "customer-user",
+  }), /ACTOR_FORBIDDEN/);
+});
+
+test("payment simulation router no longer requires customer legal-data admission", () => {
+  const source = readFileSync(new URL("../server/routers/retailPaymentSimulation.ts", import.meta.url), "utf8");
+  assert.match(source, /const isolatedSimulationProcedure = tenantProcedure\.use/);
+  assert.match(source, /assertIsolatedPaymentSimulationRuntime/);
+  assert.doesNotMatch(source, /admittedTenantProcedure/);
+  assert.match(source, /readback:[\s\S]*mode: simulationMode/);
 });

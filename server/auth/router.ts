@@ -11,7 +11,9 @@ import { users } from "../../drizzle/schema";
 import { requestOtp, verifyOtp } from "./otp";
 import {
   refreshSession,
+  listActiveUserSessions,
   revokeSession,
+  revokeUserSession,
   revokeAllUserSessions,
   verifyAccessToken,
 } from "./sessions";
@@ -25,6 +27,7 @@ import {
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
+import { validSessionTarget } from "./sessionManagementPolicy";
 
 export const authRouter = Router();
 
@@ -153,6 +156,51 @@ authRouter.post("/logout", async (req: Request, res: Response) => {
     clearBrowserSessionCookies(req, res);
   }
   return res.json({ success: true });
+});
+
+
+authRouter.get("/sessions", async (req: Request, res: Response) => {
+  try {
+    const token = requestAccessToken(req);
+    if (!token) return res.status(401).json({ error: "Unauthorized" });
+    const payload = await verifyAccessToken(token);
+    if (!payload) return res.status(401).json({ error: "Invalid token" });
+    const activeSessions = await listActiveUserSessions(
+      payload.userId,
+      payload.tenantId,
+      payload.sid,
+    );
+    return res.json({ sessions: activeSessions });
+  } catch {
+    return res.status(503).json({ error: "Session inventory unavailable" });
+  }
+});
+
+authRouter.post("/sessions/revoke", async (req: Request, res: Response) => {
+  try {
+    const token = requestAccessToken(req);
+    if (!token) return res.status(401).json({ error: "Unauthorized" });
+    const payload = await verifyAccessToken(token);
+    if (!payload) return res.status(401).json({ error: "Invalid token" });
+    const targetSessionId = validSessionTarget(req.body?.sessionId);
+    if (!targetSessionId) return res.status(400).json({ error: "Valid sessionId required" });
+    const result = await revokeUserSession(
+      payload.userId,
+      payload.tenantId,
+      payload.sid,
+      targetSessionId,
+      getIp(req),
+    );
+    if (!result.revoked) return res.status(404).json({ error: "Active session not found" });
+    if (result.current) clearBrowserSessionCookies(req, res);
+    return res.json({
+      success: true,
+      revokedSessionId: targetSessionId,
+      currentSessionRevoked: result.current,
+    });
+  } catch {
+    return res.status(503).json({ error: "Session revocation unavailable" });
+  }
 });
 
 authRouter.post("/logout-all", async (req: Request, res: Response) => {

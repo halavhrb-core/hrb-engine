@@ -21,6 +21,7 @@ const restRoutes = new Set([
   "POST /api/auth/request-otp", "POST /api/auth/verify-otp",
   "POST /api/auth/forgot-password", "POST /api/auth/reset-password",
   "POST /api/auth/refresh", "POST /api/auth/logout",
+  "GET /api/auth/sessions", "POST /api/auth/sessions/revoke",
   "POST /api/auth/logout-all",
 ]);
 

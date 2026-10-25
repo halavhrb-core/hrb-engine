@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { and, eq, gt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { auditTrail, sessions, users } from "../../drizzle/schema";
 import { getDb } from "../db";
@@ -11,6 +11,7 @@ import {
   refreshRequestContext,
   refreshRetryDeadline,
 } from "./sessionRotationPolicy";
+import { safeSessionDevice } from "./sessionManagementPolicy";
 
 const ACCESS_TOKEN_EXPIRY = "30m";
 const REFRESH_TOKEN_EXPIRY_DAYS = 7;
@@ -382,6 +383,84 @@ export async function refreshSession(
       accessToken: await createAccessToken(user.id, user.role, currentScope, successorId),
       refreshToken: successorToken,
     };
+  });
+}
+
+
+export type ActiveSessionView = {
+  sessionId: number;
+  current: boolean;
+  device: ReturnType<typeof safeSessionDevice>["device"];
+  browser: ReturnType<typeof safeSessionDevice>["browser"];
+  createdAt: string;
+  expiresAt: string;
+};
+
+export async function listActiveUserSessions(
+  userId: number,
+  tenantId: string,
+  currentSessionId: number,
+): Promise<ActiveSessionView[]> {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  const now = new Date();
+  const rows = await db
+    .select({
+      id: sessions.id,
+      deviceInfo: sessions.deviceInfo,
+      createdAt: sessions.createdAt,
+      expiresAt: sessions.expiresAt,
+    })
+    .from(sessions)
+    .where(and(
+      eq(sessions.userId, userId),
+      eq(sessions.tenantId, tenantId),
+      eq(sessions.revoked, false),
+      gt(sessions.expiresAt, now),
+    ))
+    .orderBy(desc(sessions.createdAt));
+  return rows.map(row => ({
+    sessionId: row.id,
+    current: row.id === currentSessionId,
+    ...safeSessionDevice(row.deviceInfo),
+    createdAt: new Date(row.createdAt).toISOString(),
+    expiresAt: new Date(row.expiresAt).toISOString(),
+  }));
+}
+
+export async function revokeUserSession(
+  userId: number,
+  tenantId: string,
+  currentSessionId: number,
+  targetSessionId: number,
+  ipAddress?: string,
+): Promise<{ revoked: boolean; current: boolean }> {
+  const db = await getDb();
+  if (!db) throw new Error("Database unavailable");
+  return db.transaction(async tx => {
+    const revoked = await tx
+      .update(sessions)
+      .set({ revoked: true })
+      .where(and(
+        eq(sessions.id, targetSessionId),
+        eq(sessions.userId, userId),
+        eq(sessions.tenantId, tenantId),
+        eq(sessions.revoked, false),
+        gt(sessions.expiresAt, new Date()),
+      ))
+      .returning({ id: sessions.id });
+    if (revoked.length !== 1) return { revoked: false, current: false };
+    const current = targetSessionId === currentSessionId;
+    await tx.insert(auditTrail).values({
+      tenantId,
+      actorId: String(userId),
+      action: "session_revoked_by_owner",
+      entityType: "session",
+      entityId: String(targetSessionId),
+      ipAddress: ipAddress ?? null,
+      newValue: { outcome: "success", currentSession: current },
+    });
+    return { revoked: true, current };
   });
 }
 

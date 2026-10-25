@@ -39,6 +39,19 @@ const client = trpc.createClient({
   links: [httpBatchLink({ url: "/api/trpc", transformer: superjson, fetch: fetchWithSessionRefresh })],
 });
 const colorLabels: Record<LabelColor, string> = { DARK_PINK: "وردي غامق", BLUE: "أزرق", YELLOW: "أصفر" };
+type BrowserSessionSummary = {
+  sessionId: number; current: boolean;
+  device: "IPHONE_IPAD" | "ANDROID" | "WINDOWS" | "MAC" | "LINUX" | "UNKNOWN";
+  browser: "EDGE" | "CHROME" | "FIREFOX" | "SAFARI" | "UNKNOWN";
+  createdAt: string; expiresAt: string;
+};
+const deviceLabels: Record<BrowserSessionSummary["device"], string> = {
+  IPHONE_IPAD: "آيفون أو آيباد", ANDROID: "أندرويد", WINDOWS: "ويندوز",
+  MAC: "ماك", LINUX: "لينكس", UNKNOWN: "جهاز غير معروف",
+};
+const browserLabels: Record<BrowserSessionSummary["browser"], string> = {
+  EDGE: "إيدج", CHROME: "كروم", FIREFOX: "فايرفوكس", SAFARI: "سفاري", UNKNOWN: "متصفح غير معروف",
+};
 const EMPTY_REQUEST_ID = "00000000-0000-4000-8000-000000000000";
 
 function Setup() {
@@ -61,12 +74,37 @@ function Setup() {
   const [receiptReadback, setReceiptReadback] = useState<ReceiptReadbackState | "PENDING" | "ERROR">("NO_RECEIPT");
   const [notice, setNotice] = useState("");
   const [logoutAllPending, setLogoutAllPending] = useState(false);
+  const [browserSessions, setBrowserSessions] = useState<BrowserSessionSummary[]>([]);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [sessionRevoking, setSessionRevoking] = useState<number | null>(null);
   const [reviewReasons, setReviewReasons] = useState<Record<string, string>>({});
   const [itemSkus, setItemSkus] = useState<Record<string, string>>({});
   const exactReceipt = trpc.businessOnboarding.getPrefillReceipt.useQuery(
     { requestId: draft?.confirmation?.requestId ?? EMPTY_REQUEST_ID },
     { enabled: Boolean(activeSession && draft?.confirmation), retry: false },
   );
+
+  const loadBrowserSessions = async () => {
+    if (!activeSession) return;
+    setSessionsLoading(true);
+    try {
+      const response = await fetchWithSessionRefresh("/api/auth/sessions", {
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("SESSION_LIST_FAILED");
+      const payload = await response.json() as { sessions?: BrowserSessionSummary[] };
+      setBrowserSessions(Array.isArray(payload.sessions) ? payload.sessions : []);
+    } catch {
+      setNotice("تعذر استرجاع جلسات أجهزتك؛ لم تُعرض بيانات قديمة كأنها حديثة.");
+      setBrowserSessions([]);
+    } finally {
+      setSessionsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeSession) void loadBrowserSessions();
+  }, [activeSession?.tenantId, activeSession?.email]);
 
   useEffect(() => {
     if (!activeSession) return;
@@ -222,6 +260,32 @@ function Setup() {
     }
   };
 
+  const revokeBrowserSession = async (item: BrowserSessionSummary) => {
+    if (sessionRevoking) return;
+    setSessionRevoking(item.sessionId); setNotice("");
+    try {
+      const response = await fetchWithSessionRefresh("/api/auth/sessions/revoke", {
+        method: "POST", credentials: "same-origin",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ sessionId: item.sessionId }),
+      });
+      if (!response.ok) throw new Error("SESSION_REVOKE_FAILED");
+      const receipt = await response.json() as {
+        revokedSessionId: number; currentSessionRevoked: boolean;
+      };
+      if (receipt.currentSessionRevoked) {
+        window.location.assign("/login");
+        return;
+      }
+      await loadBrowserSessions();
+      setNotice(`أُبطلت الجلسة ${receipt.revokedSessionId} وقُرئت القائمة راجعًا من الخادم.`);
+    } catch {
+      setNotice("تعذر إبطال الجلسة المحددة. لم تُعرض العملية كمنجزة.");
+    } finally {
+      setSessionRevoking(null);
+    }
+  };
+
   return <main className="setup" dir="rtl">
     <header><div><span className="eyebrow">HRB · الإعداد الأولي</span><h1>{identity?.legal_name || identity?.tenant_name || "تجهيز مؤسستك"}</h1><p>{activeSession.name} · {activeSession.email}</p></div><div className="actions"><button className="secondary" onClick={async () => { await logout.mutateAsync(); window.location.assign("/login"); }}>تسجيل الخروج</button><button className="secondary" disabled={logoutAllPending} onClick={() => void logoutEverywhere()}>{logoutAllPending ? "جارٍ الإبطال…" : "خروج من كل الأجهزة"}</button></div></header>
     <aside className="notice">نسخة تجهيز مستقلة. التشغيل اليومي غير متاح هنا. اعتماد البيانات والاتصالات له خطوات تحقق منفصلة.</aside>
@@ -256,6 +320,17 @@ function Setup() {
             {item.status === "CONFIRMED" && <>{item.resultReference ? <p>تم ربط المسودة بالصنف {item.resultReference}.</p> : <><label>SKU يحدده المالك<input value={itemSkus[item.requestId] || ""} maxLength={64} onChange={event => setItemSkus(current => ({ ...current, [item.requestId]: event.target.value }))}/></label><button disabled={createInventoryItem.isPending || (itemSkus[item.requestId]?.trim().length || 0) < 1} onClick={() => void createApprovedInventoryItem(item.requestId)}>إنشاء صنف بكمية صفر</button></>}</>}
           </article>) : <p>لا توجد مسودات عناصر للمراجعة.</p>}
         <p>الاعتماد هنا يثبت قرار المالك على المسودة فقط؛ إنشاء الصنف والحركة والمحاسبة تبقى بوابات مستقلة.</p>
+      </section>
+      <section><h2>أجهزتك وجلساتك النشطة</h2>
+        <p>لا تُعرض عناوين الشبكة أو بصمة المتصفح الخام. يمكنك إنهاء جهاز واحد دون إسقاط بقية الأجهزة.</p>
+        {sessionsLoading ? <p>جارٍ استرجاع الجلسات…</p> : browserSessions.length ? browserSessions.map(item => <article key={item.sessionId}>
+          <h3>{deviceLabels[item.device]} · {browserLabels[item.browser]}{item.current ? " · هذه الجلسة" : ""}</h3>
+          <p>بدأت <time dateTime={item.createdAt}>{new Date(item.createdAt).toLocaleString("ar-SA")}</time> · تنتهي <time dateTime={item.expiresAt}>{new Date(item.expiresAt).toLocaleString("ar-SA")}</time></p>
+          <button className="secondary" disabled={sessionRevoking !== null} onClick={() => void revokeBrowserSession(item)}>
+            {sessionRevoking === item.sessionId ? "جارٍ الإبطال…" : item.current ? "إنهاء هذه الجلسة" : "إنهاء جلسة هذا الجهاز"}
+          </button>
+        </article>) : <p>لا توجد جلسات نشطة معروضة.</p>}
+        <button className="secondary" disabled={sessionsLoading} onClick={() => void loadBrowserSessions()}>تحديث القائمة</button>
       </section>
       <section><h2>حالة التجهيز</h2>{journey.isError ? <><p role="alert">تعذر استرجاع حالة المؤسسة.</p><button onClick={() => void journey.refetch()}>إعادة المحاولة</button></> : journey.isLoading ? <p>جارٍ استرجاع البيانات…</p> : <><p>حالة الهوية: {identity?.verification_status || "لم تُرسل"}</p><p>بيانات التشغيل: {journey.data?.realDataAllowed ? "مسموحة وفق صلاحيات المؤسسة" : "مقفلة حتى استيفاء متطلبات الاعتماد"}</p><p>الربط بالأجهزة والمزودين: يحتاج اختبارًا وتفويضًا لكل خدمة؛ لا تعني قراءة الرمز نجاح الربط.</p></>}</section>
     </div></div>{notice && <p className="notice" role="status">{notice}</p>}

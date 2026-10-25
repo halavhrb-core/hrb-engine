@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev:onboarding": "tsx watch server/onboarding/dev.ts",
-    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs",
+    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs",
     "build:onboarding": "node scripts/build-onboarding.mjs",
     "accept:onboarding": "node scripts/run-onboarding-acceptance.mjs",
     "verify:onboarding-receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json",
@@ -40,7 +40,8 @@
     "test:payment-simulation:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('PAYMENT_SIMULATION_DATABASE_URL_REQUIRED')\" && vitest run server/services/retailPaymentSimulationStore.integration.test.ts",
     "test:sector-guidance": "tsx --test scripts/sector-guidance.test.ts && node --test scripts/sector-guidance-persistence.test.mjs",
     "test:sector-guidance:postgresql": "node -e \"if (!process.env.DATABASE_URL) throw new Error('SECTOR_GUIDANCE_DATABASE_URL_REQUIRED')\" && vitest run server/services/sectorGuidanceStore.integration.test.ts",
-    "test:session-rotation": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs"
+    "test:session-rotation": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs",
+    "test:session-management": "node --experimental-strip-types --test scripts/session-management-policy.test.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.693.0",

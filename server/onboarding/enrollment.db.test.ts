@@ -483,6 +483,82 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     });
   });
 
+
+  it("lists only the signed-in owner's safe device sessions and revokes one exact session", async () => {
+    const login = async (account: Account, userAgent: string) => {
+      const requested = await post("/api/auth/request-otp", { email: account.email }, "", userAgent);
+      expect(requested.status).toBe(202);
+      const message = inbox.findLast(item => item.recipient === account.email);
+      const code = message?.body.match(/\b\d{6}\b/)?.[0];
+      expect(code).toMatch(/^\d{6}$/);
+      const verified = await post("/api/auth/verify-otp", { email: account.email, code }, "", userAgent);
+      expect(verified.status).toBe(200);
+      return responseCookies(verified);
+    };
+    const foreignCookies = await login(b, "Mozilla/5.0 (Linux; Android 15) Chrome/130.0");
+    const firstCookies = await login(a, "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0");
+    const currentCookies = await login(a, "Mozilla/5.0 (iPhone) Version/18.0 Mobile Safari/604.1");
+
+    const listed = await fetch(`${origin}/api/auth/sessions`, {
+      headers: { cookie: currentCookies.join("; ") },
+    });
+    expect(listed.status).toBe(200);
+    const payload = await listed.json() as { sessions: Array<{
+      sessionId: number; current: boolean; device: string; browser: string;
+      createdAt: string; expiresAt: string; ipAddress?: string; deviceInfo?: string;
+    }> };
+    expect(payload.sessions.filter(item => item.current)).toHaveLength(1);
+    expect(payload.sessions.some(item => item.device === "IPHONE_IPAD" && item.browser === "SAFARI")).toBe(true);
+    expect(payload.sessions.every(item => !("ipAddress" in item) && !("deviceInfo" in item))).toBe(true);
+
+    const foreignRefresh = cookieValue(foreignCookies, ONBOARDING_REFRESH_COOKIE_NAME)!;
+    const foreignHash = createHash("sha256").update(foreignRefresh).digest("hex");
+    const foreignRow = await pool.query("SELECT id FROM sessions WHERE refresh_token_hash=$1", [foreignHash]);
+    const foreignAttempt = await post(
+      "/api/auth/sessions/revoke",
+      { sessionId: foreignRow.rows[0].id },
+      currentCookies.join("; "),
+    );
+    expect(foreignAttempt.status).toBe(404);
+    expect((await post("/api/auth/refresh", {}, foreignCookies.join("; "), "Mozilla/5.0 (Linux; Android 15) Chrome/130.0")).status).toBe(200);
+
+    const firstRefresh = cookieValue(firstCookies, ONBOARDING_REFRESH_COOKIE_NAME)!;
+    const firstHash = createHash("sha256").update(firstRefresh).digest("hex");
+    const firstRow = await pool.query("SELECT id FROM sessions WHERE refresh_token_hash=$1", [firstHash]);
+    const revoked = await post(
+      "/api/auth/sessions/revoke",
+      { sessionId: firstRow.rows[0].id },
+      currentCookies.join("; "),
+    );
+    expect(revoked.status).toBe(200);
+    expect(await revoked.json()).toMatchObject({
+      success: true, revokedSessionId: firstRow.rows[0].id, currentSessionRevoked: false,
+    });
+
+    const listedAgain = await fetch(`${origin}/api/auth/sessions`, {
+      headers: { cookie: currentCookies.join("; ") },
+    });
+    const after = await listedAgain.json() as { sessions: Array<{ sessionId: number; current: boolean }> };
+    expect(after.sessions.some(item => item.sessionId === firstRow.rows[0].id)).toBe(false);
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total FROM audit_trail WHERE tenant_id=$1 AND action='session_revoked_by_owner' AND entity_id=$2",
+      [a.tenantId, String(firstRow.rows[0].id)],
+    );
+    expect(audits.rows[0].total).toBe(1);
+
+    const current = payload.sessions.find(item => item.current)!;
+    const revokedCurrent = await post(
+      "/api/auth/sessions/revoke",
+      { sessionId: current.sessionId },
+      currentCookies.join("; "),
+    );
+    expect(revokedCurrent.status).toBe(200);
+    expect(await revokedCurrent.json()).toMatchObject({ currentSessionRevoked: true });
+    expect((await fetch(`${origin}/api/auth/sessions`, {
+      headers: { cookie: currentCookies.join("; ") },
+    })).status).toBe(401);
+  });
+
   it("revokes every session for one tenant owner without affecting the other institution", async () => {
     const requested = await post("/api/auth/request-otp", { email: a.email });
     expect(requested.status).toBe(202);

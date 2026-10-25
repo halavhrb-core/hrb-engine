@@ -44,6 +44,7 @@ const buildSupport = [
   "client/onboarding.html", "server/onboarding/dev.ts", "server/onboarding/config.ts",
   "scripts/onboarding-config.test.mjs", "scripts/onboarding-license-scope.test.mjs",
   "scripts/onboarding-session-boundary.test.mjs", "scripts/session-rotation-policy.test.mjs",
+  "scripts/session-management-policy.test.mjs", "server/auth/sessionManagementPolicy.ts",
   "server/auth/sessionRotationPolicy.ts", "scripts/onboarding-scan-draft.test.mjs",
   "scripts/onboarding-prefill-review.test.mjs", "server/onboarding/prefillReview.ts",
   "scripts/onboarding-prefill-inventory.test.mjs", "server/onboarding/prefillInventory.ts",
@@ -100,7 +101,7 @@ for (const name of forbiddenLicensePackages) {
 }
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
-  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", accept: "node scripts/run-onboarding-acceptance.mjs", "verify:receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json", "verify:artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs" },
+  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", accept: "node scripts/run-onboarding-acceptance.mjs", "verify:receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json", "verify:artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs" },
   dependencies: Object.fromEntries([...new Set(sourcePackageNames)].sort().map(name => [name, originalPackage.dependencies[name]])),
   devDependencies: Object.fromEntries(sourceDevNames.map(name => [name, originalPackage.devDependencies[name]])),
 }, null, 2));

@@ -46,6 +46,7 @@ jobs:
           node --test scripts/verify-smart-capture-purpose.test.mjs
           node --experimental-strip-types --test scripts/verify-smart-capture-invite-url.test.mjs
           node --test scripts/verify-resumable-multipart.test.mjs
+          node --experimental-strip-types --test scripts/verify-smart-capture-multipart-storage-key.test.mjs
           node --test scripts/verify-smart-capture-measurement-receipt.test.mjs
           node --test scripts/verify-smart-capture-measurement-race.test.mjs
           node --test scripts/verify-site-map-receipt.test.mjs

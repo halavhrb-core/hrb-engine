@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T13:03:28.000Z",
+  "updated_at": "2026-10-25T14:03:15.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_REFRESH_CONTEXT_BINDING_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T13:03:28.000Z",
+      "status": "W03_SESSION_DEVICE_MANAGEMENT_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T14:03:15.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3671,7 +3671,8 @@
         "W06 durable tenant-scoped cashier/payment simulation source gate with replay-safe receipts, UNKNOWN outcome handling and 11 declared PostgreSQL cases",
         "Serialized refresh rotation with a PostgreSQL row lock and one bounded deterministic successor for concurrent retries",
         "Made all-device logout fail closed and return an exact newly-revoked session count",
-        "Bound concurrent refresh retry recovery to the originating network/browser context and revoke the full chain on different-context predecessor replay"
+        "Bound concurrent refresh retry recovery to the originating network/browser context and revoke the full chain on different-context predecessor replay",
+        "Added privacy-preserving active-device session inventory and exact one-session revocation with user/tenant isolation, immutable audit and UI readback"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3696,7 +3697,8 @@
         "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json",
         "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json",
         "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json",
-        "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json"
+        "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json",
+        "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5148,10 +5150,54 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T14:03:15.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-SESSION-DEVICE-MANAGEMENT",
+          "idempotency_key": "hrb-w03-session-device-management-7ba57fc2-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-SESSION-DEVICE-MANAGEMENT-4D15C22F",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "4d15c22fdd3e072941db853a2b777064fba62853",
+          "code_head": "7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f",
+          "evidence": "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json",
+          "evidence_blob_sha": "2642d6b436f859355bae390fbe7829f5f89d4bd7",
+          "status": "SOURCE_SESSION_DEVICE_MANAGEMENT_POLICY_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "active_session_inventory": true,
+            "verified_user_tenant_scope": true,
+            "raw_ip_returned": false,
+            "raw_user_agent_returned": false,
+            "exact_one_session_revocation": true,
+            "current_session_cookie_clear_after_commit": true,
+            "foreign_target_denied": true,
+            "ui_server_readback": true,
+            "all_device_action_preserved": true,
+            "local_policy_contracts": "14/14 PASS",
+            "github_exact_readback": "9/9 PASS",
+            "session_database_cases_declared": 5,
+            "session_database_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA 7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f at the recorded check.",
+            "The session-management PostgreSQL/HTTP case, earlier session cases, TypeScript and build remain declared but unexecuted.",
+            "n8n project preference access returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA 7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f in canonical CI; require all five session cases, full onboarding PostgreSQL, TypeScript and build receipts.",
+          "customer_value": "Allows a business owner to end one lost or unwanted device session without signing out every device, while keeping raw network/browser identifiers hidden.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA 6ff3bdd97346cc73035527334ac557911ba1ec40 in canonical CI; require context-bound replay revocation, concurrent rotation, all-device revocation, full onboarding PostgreSQL, TypeScript and build receipts.",
-      "code_head": "6ff3bdd97346cc73035527334ac557911ba1ec40"
+      "next_action": "Execute exact code SHA 7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f in canonical CI; require individual-session list/revoke isolation, all earlier session cases, full onboarding PostgreSQL, TypeScript and build receipts.",
+      "code_head": "7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f"
     }
   ]
 }

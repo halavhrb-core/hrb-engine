@@ -1,0 +1,87 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-SESSION-DEVICE-MANAGEMENT",
+  "idempotency_key": "hrb-w03-session-device-management-7ba57fc2-20261025",
+  "checked_at": "2026-10-25T14:03:15.000Z",
+  "change": "Added authenticated active-session inventory, privacy-preserving device/browser classification, exact one-session revocation with immutable audit/readback, current-session cookie invalidation, onboarding route/UI integration and disposable two-tenant PostgreSQL acceptance.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "4d15c22fdd3e072941db853a2b777064fba62853",
+    "code_sha": "7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f",
+    "changed_files": 9
+  },
+  "contract": {
+    "authentication": "verified server-backed access session",
+    "scope": [
+      "userId from signed claims",
+      "tenantId from signed claims"
+    ],
+    "lists_only_active_unexpired": true,
+    "current_session_marked": true,
+    "raw_ip_returned": false,
+    "raw_user_agent_returned": false,
+    "response_device_categories": [
+      "IPHONE_IPAD",
+      "ANDROID",
+      "WINDOWS",
+      "MAC",
+      "LINUX",
+      "UNKNOWN"
+    ],
+    "response_browser_categories": [
+      "EDGE",
+      "CHROME",
+      "FIREFOX",
+      "SAFARI",
+      "UNKNOWN"
+    ],
+    "foreign_target_response": "NOT_FOUND",
+    "exact_revocation_audit": "session_revoked_by_owner",
+    "current_session_cookie_clear_after_commit": true,
+    "all_device_action_preserved": true
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "policy_contracts": {
+      "passed": 14,
+      "failed": 0,
+      "management": 6,
+      "rotation_and_context": 8,
+      "command": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs"
+    },
+    "exact_remote_readback": "9/9 changed files PASS",
+    "database_session_cases": {
+      "declared": 5,
+      "executed": 0,
+      "new_case_covers": [
+        "safe active-session list and exactly one current marker",
+        "foreign user session target denied without revocation",
+        "one non-current session revoked and absent on readback",
+        "one immutable owner-revocation audit receipt",
+        "current-session revoke clears credentials and denies later list"
+      ]
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T14:03:15.000Z"
+    }
+  },
+  "status": "SOURCE_SESSION_DEVICE_MANAGEMENT_POLICY_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent: no Actions run/status was associated with the exact code SHA, and the local executor has no approved disposable PostgreSQL or dependency-installed TypeScript/build runtime.",
+  "next_action": "Execute exact code SHA 7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f in canonical CI; require all five session cases, full onboarding PostgreSQL, TypeScript and build receipts before accepting device-session management.",
+  "customer_value": "Lets an owner end a lost or unwanted device session without interrupting every other device, while hiding network and raw browser identifiers and proving the result through server readback."
+}

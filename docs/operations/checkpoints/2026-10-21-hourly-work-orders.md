@@ -410,3 +410,17 @@ pnpm asset:inventory
 
 **Next:** execute exact SHA `6ff3bdd97346cc73035527334ac557911ba1ec40` through the canonical onboarding gate; require all four session cases, TypeScript and build receipts before accepting registration-session behavior.
 
+## W03 command — active-device inventory and exact-session revocation (2026-10-25)
+
+**Command:** let the signed-in owner see and end individual browser sessions through the existing PostgreSQL session store; expose no raw IP/user-agent and add no second identity engine.
+
+**Inputs:** PR79 head `4d15c22fdd3e072941db853a2b777064fba62853`; verified access-session claims, current sessions/audit tables, isolated onboarding route allow-list and two-institution disposable HTTP suite.
+
+**Acceptance:** list only active unexpired sessions for the verified user + tenant; mark exactly one current session; return only broad device/browser labels and timestamps; deny foreign/already-revoked targets; commit one exact revocation and audit before returning success; clear cookies only when the current session is the target; refresh UI by server readback.
+
+**Result:** code head `7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f`; local session-policy contracts **14/14 PASS**; exact GitHub changed-file readback **9/9 PASS**. A fifth PostgreSQL/HTTP session case is declared for list isolation, safe response shape, exact-device revocation, audit/readback and current-session invalidation.
+
+**Execution truth:** no Actions run or status was associated with the exact SHA at `2026-10-25T14:03:15.000Z`. PostgreSQL/HTTP, TypeScript and build are **declared but unexecuted**. No customer data, provider call, dependency addition, production write, merge or deployment occurred. n8n preferences returned transient `-32603`; no row was inserted.
+
+**Next:** execute exact SHA `7ba57fc266ad217bfbdf25b62b0d5bc0c0acc45f` through the canonical onboarding gate; require all five session cases, TypeScript and build receipts before accepting device-session management.
+

@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261024-T04-R4",
-  "idempotency_key": "hrb-24-task04-restart-event-freshness-20261025-r94",
-  "generated_at": "2026-10-25T04:03:00+03:00",
+  "task_id": "HRB-24-TASK-20261025-T05-R5",
+  "idempotency_key": "hrb-24-task05-oauth-account-link-atomicity-20261025-r95",
+  "generated_at": "2026-10-25T10:06:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 94,
-  "selected_task": 4,
-  "selected_local_hour": 23,
-  "objective": "Bind scheduler continuity evidence to a fresh restart event, not only a fresh observation timestamp.",
-  "start_head": "e8903965ee1ef824f05efb0871e8fa9463caf443",
+  "round": 95,
+  "selected_task": 5,
+  "selected_local_hour": 9,
+  "objective": "Prevent a verified OAuth email fallback from replacing an existing provider binding or winning a concurrent account claim.",
+  "start_head": "853432ffd184b7e1839b7c64442febe58da953fd",
   "live_observation": {
-    "observed_at": "2026-10-25T01:04:00+03:00",
+    "observed_at": "2026-10-25T10:03:00+03:00",
     "api_version_http": 503,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -21,12 +21,12 @@
     "ready": false,
     "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
     "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
-    "robots": "503 text/plain upstream connect error",
-    "sitemap": "503 text/plain upstream connect error",
+    "robots": "upstream connect error before headers",
+    "sitemap": "upstream connect error before headers",
     "attempts": [
-      "Direct HTTPS probes to /ready, /api/version, /robots.txt and /sitemap.xml returned 503 text/plain upstream failure.",
-      "The exact GitHub candidate bytes, commit range, Actions, statuses and reviews were inspected independently of the live host.",
-      "No HRB705 unit install/restart or deployment was executed; upstream failure was not used as acceptance."
+      "Direct browser probes of /ready, /api/version, /robots.txt and /sitemap.xml returned remote upstream connection failure.",
+      "Exact GitHub candidate bytes, Actions, statuses and reviews were inspected independently of production.",
+      "No HRB705 command, callback, deployment or customer/financial write was executed."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -125,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
+    "pr_76_head_at_gate": "18345729e7e528a50333318e8d794613f5467740",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -136,7 +136,7 @@
     "task_3_exact_head_runs": 0,
     "task_4_candidate": "065a995ebf8808a1dbbe51ac439fe9ab028cf35b",
     "task_4_exact_head_runs": 0,
-    "task_5_candidate": "1a6947531e1fbecc1a671a61bd0d88f276f54a07",
+    "task_5_candidate": "18345729e7e528a50333318e8d794613f5467740",
     "task_5_exact_head_runs": 0,
     "task_6_candidate": "ecbf1b500cb331ce759b2e236565a70c1ef767ed",
     "task_6_exact_head_runs": 0,
@@ -446,13 +446,21 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json"
+    },
+    "task_5_oauth_link_atomicity_exact_head_ci": {
+      "head": "18345729e7e528a50333318e8d794613f5467740",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261024T2304+03",
-    "acquired_commit": "ccbc9e58248eae8afbbc327f898c2a0b6ad72c20",
-    "expected_head": "464d35a5e048f456fb2a24e1cc1a05f03c4ef594",
+    "owner": "codex-hourly-orchestrator-20261025T0955+03",
+    "acquired_commit": "5732bfa680acea1d0af446934b0027446e9ea201",
+    "expected_head": "72d972a9ccd2779ece7d74f223da7078ee1b5c2a",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -501,12 +509,11 @@
       23,
       24
     ],
-    "next_task": 5,
-    "next_task_title": "Microsoft والهوية",
-    "next_expected_local_hour": 0,
-    "oldest_pending_task": 5,
+    "next_task": 6,
+    "next_task_title": "tenant/RBAC والفروع",
+    "next_expected_local_hour": 10,
+    "oldest_pending_task": 6,
     "pending_tasks": [
-      5,
       6,
       9,
       10,
@@ -526,10 +533,11 @@
       24,
       2,
       3,
-      4
+      4,
+      5
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits at least one acceptance gate; task 4 moved to the tail after binding receipt acceptance to a restart event no more than 15 minutes before observation.",
-    "current_candidate": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 5 moved to the tail after fail-closed provider-link atomicity was verified on branch bytes.",
+    "current_candidate": "18345729e7e528a50333318e8d794613f5467740",
     "displaced_rounds": [
       {
         "round": 4,
@@ -740,12 +748,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 5,
-        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: direct pre-fix probe, tenant/ID-token/nonce/provider repair, and exact-content verification. No authorized configured-tenant Microsoft callback, exact-head Actions/status, independent review or deployment receipt is available.",
-        "resume_condition": "Run one authorized Microsoft callback from the configured Entra tenant, green exact-head Canonical CI, obtain independent review and pass task-24 guarded release gates."
-      },
-      {
         "task": 6,
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix global-role bypass reproduction, central membership-backed repair including module presentation/route access, and a real Vitest runner correction plus exact GitHub source verification. No disposable PostgreSQL Tenant A/B run, exact-head Actions/status or independent review is available.",
@@ -852,6 +854,12 @@
         "status": "BLOCKED_LIVE_HRB705_RESTART_EXACT_HEAD_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "A fresh observedAt could hide a restart/catch-up event 29 days old. The verifier now rejects restart events older than 15 minutes; 20/20 tests, 2/2 syntax checks and two exact blobs pass, but no authorized HRB705 restart receipt, exact-head CI or independent review exists.",
         "resume_condition": "Fresh authorized exact-candidate HRB705 restart/catch-up receipt within the 15-minute event window, green Canonical CI, independent review and task-24 guarded release gates."
+      },
+      {
+        "task": 5,
+        "status": "BLOCKED_AUTHORIZED_MICROSOFT_CALLBACK_POSTGRESQL_CONCURRENCY_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
+        "reason": "Verified-email fallback can no longer replace another provider binding or mutate inactive accounts; the account claim is conditional and atomic. Focused/exact-byte tests pass, but no authorized Microsoft callback, PostgreSQL concurrency receipt, CI, review or recovered production exists.",
+        "resume_condition": "Run an authorized configured-tenant Microsoft first-link and returning-link callback plus a disposable PostgreSQL double-callback race, obtain exact-head green CI and independent approval, recover public upstream, then pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -902,10 +910,10 @@
       "task_number": 5,
       "local_hour": 12,
       "title": "Microsoft والهوية",
-      "state": "PASS_CODE_SECURITY_TAIL_CI_POSTGRESQL_AND_LIVE_MICROSOFT_BLOCKED",
-      "resume_from": "4c6b4a4d5b8d94290e5eeac4f4bef4ba77ea0875",
-      "evidence": "docs/operations/evidence/HRB_TASK05_IDENTITY_SECURITY_20261018.json",
-      "finding": "Atomic OTP consumption, post-reset session invalidation and neutral response timing are implemented and focused-tested; PostgreSQL concurrency CI, review and an authorized Microsoft callback remain open."
+      "state": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
+      "resume_from": "18345729e7e528a50333318e8d794613f5467740",
+      "evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
+      "finding": "OAuth email fallback now claims only one active unlinked account atomically and cannot replace a provider identity; live callback/PostgreSQL/CI/review/deployment remain blocked."
     },
     {
       "task_number": 6,
@@ -1107,6 +1115,14 @@
       "candidate": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
       "evidence": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json",
       "recorded_at": "2026-10-25T04:03:00+03:00"
+    },
+    {
+      "task": 5,
+      "action": "oauth_account_link_atomicity",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "18345729e7e528a50333318e8d794613f5467740",
+      "evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
+      "recorded_at": "2026-10-25T10:06:00+03:00"
     }
   ],
   "test_results": {
@@ -1223,11 +1239,17 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix 29-day-old restart passed behind fresh observedAt; post-fix identical exploit fails RESTART_EVENT_STALE. 20/20 tests, 2/2 syntax and two exact blobs pass; live HRB705, CI, review and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK04_RESTART_EVENT_FRESHNESS_20261025.json"
+    },
+    "task_5_oauth_account_link_atomicity": {
+      "test": "Task 5 OAuth account link atomicity",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "Cross-provider replacement reproduced pre-fix; post-fix 16/16 tests, 2/2 syntax and four exact blobs pass. Microsoft callback, PostgreSQL race, CI, review, upstream recovery and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json"
     }
   },
-  "status": "PASS_CODE_RESTART_EVENT_FRESHNESS_BOUND_LIVE_HRB705_CI_REVIEW_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 5; return task 4 at the final acceptance position after authorized HRB705 restart evidence, exact-head CI and independent review.",
-  "current_head": "464d35a5e048f456fb2a24e1cc1a05f03c4ef594",
+  "status": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+  "current_head": "0b29a760a17df1531356446df3b4ab1a25c1009b",
   "round_history": [
     {
       "round": 2,
@@ -2504,6 +2526,14 @@
       "candidate": "66cf73ffab9cb0e2e80554065c16b53f43d74439",
       "evidence_commit": "464d35a5e048f456fb2a24e1cc1a05f03c4ef594",
       "recorded_at": "2026-10-25T04:03:00+03:00"
+    },
+    {
+      "round": 95,
+      "task": 5,
+      "result": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
+      "candidate": "18345729e7e528a50333318e8d794613f5467740",
+      "evidence_commit": "0b29a760a17df1531356446df3b4ab1a25c1009b",
+      "recorded_at": "2026-10-25T10:06:00+03:00"
     }
   ],
   "content_workstream": {
@@ -5616,6 +5646,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T04:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T05-R5",
+      "round": 95,
+      "scheduled_task": 5,
+      "reason": "The shared OAuth callback used verified email as authority to overwrite an existing provider binding and mutated inactive accounts before rejection.",
+      "hypothesis": "A null/null eligibility rule plus conditional UPDATE ... RETURNING preserves legitimate first linking while preventing replacement and concurrent claim races.",
+      "attempts": [
+        {
+          "layer": "direct callback-boundary exploit",
+          "action": "Traced Microsoft, Google and Apple through the shared router and replayed an active Google-bound account with the same verified email.",
+          "result": "Pre-fix update replaced oauthProvider/oauthProviderId solely by user id."
+        },
+        {
+          "layer": "shared policy and atomic repair",
+          "action": "Required exactly one active null/null account and claimed it with a conditional status/provider UPDATE ... RETURNING; duplicate identities and inactive accounts fail closed.",
+          "result": "First link passes; cross-provider, half-bound, inactive and lost-race cases reject."
+        },
+        {
+          "layer": "immutable GitHub and live gate verification",
+          "action": "Matched four uploaded blobs, reran tenant/nonce/token/link tests, inspected Actions/status/reviews and probed four public endpoints.",
+          "result": "16/16 tests, 2/2 syntax and 4/4 exact blobs pass; zero runs/statuses/reviews; public upstream still fails before headers."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/router.ts",
+          "server/auth/oauthAccountLinking.ts",
+          "server/auth/oauthAccountLinking.test.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Make verified-email OAuth account linking fail closed and atomic without replacing an existing provider identity."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "18345729e7e528a50333318e8d794613f5467740",
+        "focused_tests": "5/5 source contract + 11/11 TypeScript behavior + 2/2 syntax; 4/4 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
+        "evidence_commit": "0b29a760a17df1531356446df3b4ab1a25c1009b",
+        "exact_router_blob": "6b95433533e885064e43f5e7e89e97c22beb02de",
+        "exact_policy_blob": "7e05fb1091bf83e00638f9dd66005ae75ce47660",
+        "exact_policy_test_blob": "53312ed07c366176a47c7a1ab611e1f4ae113898",
+        "exact_contract_blob": "4345db9b4735fb3ee4738e488cef74ddc1e9082e",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_microsoft_callback": "NOT_RUN",
+        "actual_postgresql_concurrency": "NOT_RUN",
+        "production": "At 10:03 Riyadh all four public endpoints returned upstream connection failure; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft callback, disposable PostgreSQL concurrent claim receipt, exact-head green CI, independent review, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T10:06:00+03:00"
     }
   ],
   "task_runs": [
@@ -9222,6 +9312,66 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T04:03:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T05-R5",
+      "round": 95,
+      "scheduled_task": 5,
+      "reason": "The shared OAuth callback used verified email as authority to overwrite an existing provider binding and mutated inactive accounts before rejection.",
+      "hypothesis": "A null/null eligibility rule plus conditional UPDATE ... RETURNING preserves legitimate first linking while preventing replacement and concurrent claim races.",
+      "attempts": [
+        {
+          "layer": "direct callback-boundary exploit",
+          "action": "Traced Microsoft, Google and Apple through the shared router and replayed an active Google-bound account with the same verified email.",
+          "result": "Pre-fix update replaced oauthProvider/oauthProviderId solely by user id."
+        },
+        {
+          "layer": "shared policy and atomic repair",
+          "action": "Required exactly one active null/null account and claimed it with a conditional status/provider UPDATE ... RETURNING; duplicate identities and inactive accounts fail closed.",
+          "result": "First link passes; cross-provider, half-bound, inactive and lost-race cases reject."
+        },
+        {
+          "layer": "immutable GitHub and live gate verification",
+          "action": "Matched four uploaded blobs, reran tenant/nonce/token/link tests, inspected Actions/status/reviews and probed four public endpoints.",
+          "result": "16/16 tests, 2/2 syntax and 4/4 exact blobs pass; zero runs/statuses/reviews; public upstream still fails before headers."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/auth/router.ts",
+          "server/auth/oauthAccountLinking.ts",
+          "server/auth/oauthAccountLinking.test.ts",
+          "scripts/verify-microsoft-tenant-binding.test.mjs"
+        ],
+        "summary": "Make verified-email OAuth account linking fail closed and atomic without replacing an existing provider identity."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "18345729e7e528a50333318e8d794613f5467740",
+        "focused_tests": "5/5 source contract + 11/11 TypeScript behavior + 2/2 syntax; 4/4 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json",
+        "evidence_commit": "0b29a760a17df1531356446df3b4ab1a25c1009b",
+        "exact_router_blob": "6b95433533e885064e43f5e7e89e97c22beb02de",
+        "exact_policy_blob": "7e05fb1091bf83e00638f9dd66005ae75ce47660",
+        "exact_policy_test_blob": "53312ed07c366176a47c7a1ab611e1f4ae113898",
+        "exact_contract_blob": "4345db9b4735fb3ee4738e488cef74ddc1e9082e",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_microsoft_callback": "NOT_RUN",
+        "actual_postgresql_concurrency": "NOT_RUN",
+        "production": "At 10:03 Riyadh all four public endpoints returned upstream connection failure; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_OAUTH_ACCOUNT_LINK_ATOMICITY_CI_REVIEW_POSTGRESQL_CALLBACK_DEPLOYMENT_BLOCKED",
+      "dependency": "Authorized configured-tenant Microsoft callback, disposable PostgreSQL concurrent claim receipt, exact-head green CI, independent review, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 6; return task 5 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T10:06:00+03:00"
     }
   ],
   "workspace_lease_state": {

@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T09-R6",
-  "idempotency_key": "hrb-24-task09-qr-bearer-url-hygiene-20261025-r97",
-  "generated_at": "2026-10-25T12:07:52+03:00",
+  "task_id": "HRB-24-TASK-20261025-T10-R6",
+  "idempotency_key": "hrb-24-task10-multipart-object-key-isolation-20261025-r98",
+  "generated_at": "2026-10-25T16:09:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 97,
-  "selected_task": 9,
-  "selected_local_hour": 11,
-  "objective": "Keep Smart Capture QR bearer tokens out of HTTP request targets and scrub legacy query tokens before redemption while preserving signed-in same-tenant redemption.",
-  "start_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
+  "round": 98,
+  "selected_task": 10,
+  "selected_local_hour": 15,
+  "objective": "Prevent a prior same-size media object from satisfying finalization verification for a later multipart upload session while preserving same-session resume.",
+  "start_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
   "live_observation": {
-    "observed_at": "2026-10-25T12:06:00+03:00",
+    "observed_at": "2026-10-25T16:07:00+03:00",
     "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -20,12 +20,12 @@
     "ready": false,
     "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
     "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
-    "robots": "text/plain upstream connection failure before headers",
-    "sitemap": "text/plain upstream connection failure before headers",
+    "robots": "upstream remote connection failure before headers",
+    "sitemap": "upstream remote connection failure before headers",
     "attempts": [
-      "Public lookup could not access the four URLs.",
-      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml all returned text/plain upstream remote connection failure before headers.",
-      "Exact GitHub candidate bytes, compare, Actions, statuses and reviews were verified independently; no HRB705 command, deployment or production/customer/financial write was executed."
+      "Public web lookup could not access the four URLs.",
+      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml all returned upstream remote connection failure before headers.",
+      "Exact GitHub candidate bytes, compare, Actions, statuses and reviews were verified; no HRB705 command, MinIO object, deployment or production/customer/financial write was executed."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -124,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+    "pr_76_head_at_gate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -465,13 +465,25 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json"
+    },
+    "task_10_object_key_candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+    "task_10_object_key_exact_head_runs": 0,
+    "task_10_object_key_exact_head_statuses": 0,
+    "task_10_object_key_reviews": 0,
+    "task_10_object_key_exact_head_ci": {
+      "head": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261025T1159+03",
-    "acquired_commit": "47a5fef2bc0da538fb0ffdee122c2bc030aa7571",
-    "expected_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
+    "owner": "codex-hourly-orchestrator-20261025T1557+03",
+    "acquired_commit": "5a462023740ae9a40b7b56304e5731afde7bba59",
+    "expected_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -520,12 +532,11 @@
       23,
       24
     ],
-    "next_task": 10,
-    "next_task_title": "رفع الوسائط",
-    "next_expected_local_hour": 12,
-    "oldest_pending_task": 10,
+    "next_task": 11,
+    "next_task_title": "المقاسات والمساحة",
+    "next_expected_local_hour": 16,
+    "oldest_pending_task": 11,
     "pending_tasks": [
-      10,
       11,
       12,
       13,
@@ -545,10 +556,11 @@
       4,
       5,
       6,
-      9
+      9,
+      10
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 9 moved to the tail after QR bearer URLs were changed to fragments and legacy query tokens were scrubbed before redemption.",
-    "current_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 10 moved to the tail after every multipart upload session received a unique object key and exact branch bytes were verified.",
+    "current_candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
     "displaced_rounds": [
       {
         "round": 4,
@@ -759,12 +771,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 10,
-        "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: exact expired-FINALIZING loss reproduction, preservation-first reconciliation repair, and TTL-crossing fixture plus Node/syntax/exact-branch verification. PostgreSQL collected six cases but skipped them because DATABASE_URL, psql, Docker and Podman are absent; live MinIO, physical device, exact-head CI/status and independent review are absent.",
-        "resume_condition": "Successful exact-head PostgreSQL lost-response-over-TTL receipt, disposable MinIO interruption/reconciliation/download proof, independent review, authorized physical mobile acceptance and task-24 controlled release gates."
-      },
-      {
         "task": 11,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact pre-fix readiness bypass reproduction, durable persisted-calibration validation, and direct Node/Vitest/transpile/exact-blob verification. The standard pnpm path was blocked by ignored build-script policy; the installed Vitest path passed. Disposable PostgreSQL, exact-head CI/status, independent review and authorized device acceptance remain absent.",
@@ -871,6 +877,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "New QR bearers use fragments and both fragment and legacy query forms are scrubbed before redemption. Exact GitHub bytes pass 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 blob checks; exact-head CI/build, independent review, authorized physical QR acceptance, recovered upstream and deployment remain absent.",
         "resume_condition": "Run exact-head Canonical CI including TypeScript/build, obtain independent approval, capture an authorized signed-in physical QR redeem/replay/revocation receipt, restore the upstream and pass task-24 guarded release gates."
+      },
+      {
+        "task": 10,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "A prior same-size object can no longer satisfy a later multipart session because each session owns a unique object key. Exact GitHub bytes pass 4/4 behavior, 10/10 source, 5/5 syntax, YAML and 6/6 blob checks; PostgreSQL, MinIO, physical mobile, exact-head CI/review, upstream and deployment remain absent.",
+        "resume_condition": "Run exact-head Canonical CI including TypeScript/build and PostgreSQL suite, capture an approved disposable MinIO interruption/resume/download receipt and physical-device upload, obtain independent approval, restore the upstream and pass task-24 release gates."
       }
     ],
     "counts": {
@@ -964,10 +976,10 @@
       "task_number": 10,
       "local_hour": 17,
       "title": "رفع الوسائط",
-      "state": "PASS_CODE_SPATIAL_MULTIPART_RESUME_BASELINE_VIDEO_DB_MINIO_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "3a196340f8de40f7d08cab80411990d8d63a3455",
-      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_RESUME_20261018.json",
-      "finding": "The mounted spatial image path now uses server-owned S3 multipart sessions and resumes provider-confirmed parts; baseline/video and live database/storage/device acceptance remain open."
+      "state": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
+      "finding": "Every multipart upload session now owns a unique object key, preventing stale same-size media from satisfying a later session. CI/build, PostgreSQL, MinIO, physical device, review and deployment acceptance remain open."
     },
     {
       "task_number": 11,
@@ -1151,6 +1163,14 @@
       "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
       "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
       "recorded_at": "2026-10-25T12:07:52+03:00"
+    },
+    {
+      "task": 10,
+      "action": "multipart_object_key_session_isolation",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
+      "recorded_at": "2026-10-25T16:09:00+03:00"
     }
   ],
   "test_results": {
@@ -1310,11 +1330,33 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_10_multipart_object_key_isolation": {
+      "pre_fix_collision": "CONFIRMED: same tenant/capture/zone/task/type produced the same object key across sessions",
+      "post_fix_collision": "REJECTED: uploadSessionId is part of the key before provider creation",
+      "behavior": "4/4 PASS",
+      "source_contract": "10/10 PASS",
+      "typescript_syntax": "5/5 PASS",
+      "workflow_yaml": "PASS",
+      "exact_blobs": "6/6 MATCH",
+      "actual_postgresql": "NOT_RUN: DATABASE_URL, psql, Docker and Podman absent",
+      "live_minio": "NOT_RUN",
+      "physical_mobile": "NOT_RUN",
+      "exact_compare": {
+        "ahead_by": 6,
+        "behind_by": 0,
+        "changed_files": 6
+      },
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
-  "current_head": "25d79352ddaca0bebde96c9e7651e27b68380b90",
+  "status": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+  "current_head": "d458a2d134573d51c2765e2507fff7c8a105015a",
   "round_history": [
     {
       "round": 2,
@@ -2615,6 +2657,14 @@
       "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
       "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
       "recorded_at": "2026-10-25T12:07:52+03:00"
+    },
+    {
+      "round": 98,
+      "task": 10,
+      "result": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+      "evidence_commit": "d458a2d134573d51c2765e2507fff7c8a105015a",
+      "recorded_at": "2026-10-25T16:09:00+03:00"
     }
   ],
   "content_workstream": {
@@ -3073,6 +3123,18 @@
       "source_contract_blob": "e04f2f877e3993e37e157a477b5131a0dbfa0451",
       "workflow_blob": "2c4d3fb3afe1dd60b36089518084b46abd72e416",
       "production": "Four public endpoints returned text/plain upstream connection failure before headers at 12:06 Riyadh; no deployment was run."
+    },
+    "task_10_multipart_object_key_isolation": {
+      "candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+      "evidence": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
+      "evidence_commit": "d458a2d134573d51c2765e2507fff7c8a105015a",
+      "helper_blob": "3f5d52799bba3613cc621dd325957182ff5a7530",
+      "behavior_test_blob": "12d10b7bac48afe14f72f130571469be7492d6f7",
+      "service_blob": "34489801cb1cf6650b5ce21549e2ce792b861a09",
+      "postgres_test_blob": "343fd39fc871c71bbf3201a9f2c2257b5ac9b7a7",
+      "source_contract_blob": "966e698d8fbef6391f4b89d958cb5c539e9d1652",
+      "workflow_blob": "5d27c4fb2df301a10f67c6fe5ed174e0764a94a5",
+      "production": "Four public endpoints returned upstream connection failure before headers at 16:07 Riyadh; no deployment was run."
     }
   },
   "executionRounds": [
@@ -5927,6 +5989,71 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T12:07:52+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T10-R6",
+      "round": 98,
+      "scheduled_task": 10,
+      "reason": "The multipart object key was stable per task, allowing a prior same-type and same-size object to satisfy finalization verification for a later upload session.",
+      "hypothesis": "Including the server-generated uploadSessionId in the object key before provider creation prevents cross-session stale-object acceptance while preserving same-session resume.",
+      "attempts": [
+        {
+          "layer": "source-to-sink lifecycle trace",
+          "action": "Traced task-stable key derivation through provider creation, finalization and HeadObject verification.",
+          "result": "Confirmed two sessions for one task derived the same pre-hash key and verification checked only key, type and size."
+        },
+        {
+          "layer": "minimal session identity repair",
+          "action": "Generated uploadSessionId before provider creation and built the key from tenant/capture/zone/task/session.",
+          "result": "Different sessions now have different keys; resuming one session remains deterministic."
+        },
+        {
+          "layer": "independent bypass/regression and immutable verification",
+          "action": "Checked opaque router/client consumers, added behavior/PostgreSQL/source/CI coverage, parsed exact modules and YAML and matched six blobs.",
+          "result": "4/4 behavior, 10/10 source, 5/5 syntax, YAML and 6/6 exact blobs pass; runtime acceptance gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureMultipartStorageKey.ts",
+          "scripts/verify-smart-capture-multipart-storage-key.test.mjs",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind each multipart storage object key to its server-generated upload session."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+        "focused_tests": "4/4 behavior + 10/10 exact source + 5/5 syntax + YAML; 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
+        "evidence_commit": "d458a2d134573d51c2765e2507fff7c8a105015a",
+        "exact_helper_blob": "3f5d52799bba3613cc621dd325957182ff5a7530",
+        "exact_behavior_test_blob": "12d10b7bac48afe14f72f130571469be7492d6f7",
+        "exact_service_blob": "34489801cb1cf6650b5ce21549e2ce792b861a09",
+        "exact_postgresql_test_blob": "343fd39fc871c71bbf3201a9f2c2257b5ac9b7a7",
+        "exact_source_contract_blob": "966e698d8fbef6391f4b89d958cb5c539e9d1652",
+        "exact_workflow_blob": "5d27c4fb2df301a10f67c6fe5ed174e0764a94a5",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql": "NOT_RUN",
+        "actual_minio": "NOT_RUN",
+        "actual_physical_mobile": "NOT_RUN",
+        "production": "At 16:07 Riyadh all four public endpoints returned upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, disposable PostgreSQL and MinIO interruption/resume/download receipts, independent review, physical mobile acceptance, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T16:09:00+03:00"
     }
   ],
   "task_runs": [
@@ -9715,6 +9842,71 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T12:07:52+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T10-R6",
+      "round": 98,
+      "scheduled_task": 10,
+      "reason": "The multipart object key was stable per task, allowing a prior same-type and same-size object to satisfy finalization verification for a later upload session.",
+      "hypothesis": "Including the server-generated uploadSessionId in the object key before provider creation prevents cross-session stale-object acceptance while preserving same-session resume.",
+      "attempts": [
+        {
+          "layer": "source-to-sink lifecycle trace",
+          "action": "Traced task-stable key derivation through provider creation, finalization and HeadObject verification.",
+          "result": "Confirmed two sessions for one task derived the same pre-hash key and verification checked only key, type and size."
+        },
+        {
+          "layer": "minimal session identity repair",
+          "action": "Generated uploadSessionId before provider creation and built the key from tenant/capture/zone/task/session.",
+          "result": "Different sessions now have different keys; resuming one session remains deterministic."
+        },
+        {
+          "layer": "independent bypass/regression and immutable verification",
+          "action": "Checked opaque router/client consumers, added behavior/PostgreSQL/source/CI coverage, parsed exact modules and YAML and matched six blobs.",
+          "result": "4/4 behavior, 10/10 source, 5/5 syntax, YAML and 6/6 exact blobs pass; runtime acceptance gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/smartCaptureMultipartStorageKey.ts",
+          "scripts/verify-smart-capture-multipart-storage-key.test.mjs",
+          "server/smartCaptureMultipartUpload.ts",
+          "server/smart-capture-multipart.postgres.integration.test.ts",
+          "scripts/verify-resumable-multipart.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Bind each multipart storage object key to its server-generated upload session."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "111435d663719ff03f553b6d576e6f0f0c2747b8",
+        "focused_tests": "4/4 behavior + 10/10 exact source + 5/5 syntax + YAML; 6/6 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK10_MULTIPART_OBJECT_KEY_ISOLATION_20261025.json",
+        "evidence_commit": "d458a2d134573d51c2765e2507fff7c8a105015a",
+        "exact_helper_blob": "3f5d52799bba3613cc621dd325957182ff5a7530",
+        "exact_behavior_test_blob": "12d10b7bac48afe14f72f130571469be7492d6f7",
+        "exact_service_blob": "34489801cb1cf6650b5ce21549e2ce792b861a09",
+        "exact_postgresql_test_blob": "343fd39fc871c71bbf3201a9f2c2257b5ac9b7a7",
+        "exact_source_contract_blob": "966e698d8fbef6391f4b89d958cb5c539e9d1652",
+        "exact_workflow_blob": "5d27c4fb2df301a10f67c6fe5ed174e0764a94a5",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql": "NOT_RUN",
+        "actual_minio": "NOT_RUN",
+        "actual_physical_mobile": "NOT_RUN",
+        "production": "At 16:07 Riyadh all four public endpoints returned upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_MULTIPART_OBJECT_KEY_SESSION_ISOLATION_CI_REVIEW_POSTGRESQL_MINIO_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, disposable PostgreSQL and MinIO interruption/resume/download receipts, independent review, physical mobile acceptance, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 11; return task 10 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T16:09:00+03:00"
     }
   ],
   "workspace_lease_state": {

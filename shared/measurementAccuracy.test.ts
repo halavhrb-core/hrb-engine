@@ -7,6 +7,22 @@ import {
   requiresSensorCalibration,
 } from "./measurementAccuracy";
 
+const calibrationContext = {
+  sessionId: "11111111-1111-4111-8111-111111111111",
+  zoneId: "22222222-2222-4222-8222-222222222222",
+};
+
+function calibration(source: "AR" | "LIDAR", reference = 2, observed = 2.04) {
+  return {
+    measurementCalibration: {
+      source,
+      unit: "m",
+      ...calibrationContext,
+      ...calculateMeasurementAccuracy(reference, observed),
+    },
+  };
+}
+
 describe("measurement accuracy", () => {
   it("reports zero error for an exact known reference", () => {
     expect(calculateMeasurementAccuracy(2, 2)).toEqual({
@@ -40,49 +56,73 @@ describe("measurement accuracy", () => {
     expect(requiresSensorCalibration("PLAN")).toBe(false);
   });
 
-  it("accepts a recomputed persisted sensor calibration", () => {
+  it("accepts a recomputed persisted sensor calibration bound to its capture scope", () => {
     expect(
-      isPersistedMeasurementCalibrationValid("AR", {
-        measurementCalibration: {
-          source: "AR",
-          unit: "m",
-          ...calculateMeasurementAccuracy(2, 2.04),
-        },
-      }),
+      isPersistedMeasurementCalibrationValid(
+        "AR",
+        calibration("AR"),
+        calibrationContext,
+      ),
     ).toBe(true);
   });
 
   it("rejects missing, source-mismatched or relaxed persisted calibration", () => {
-    expect(isPersistedMeasurementCalibrationValid("LIDAR", {})).toBe(false);
     expect(
-      isPersistedMeasurementCalibrationValid("LIDAR", {
-        measurementCalibration: {
-          source: "AR",
-          unit: "m",
-          ...calculateMeasurementAccuracy(2, 2.04),
-        },
-      }),
+      isPersistedMeasurementCalibrationValid("LIDAR", {}, calibrationContext),
     ).toBe(false);
     expect(
-      isPersistedMeasurementCalibrationValid("AR", {
-        measurementCalibration: {
-          source: "AR",
-          unit: "m",
-          ...calculateMeasurementAccuracy(2, 2.12, 100),
+      isPersistedMeasurementCalibrationValid(
+        "LIDAR",
+        calibration("AR"),
+        calibrationContext,
+      ),
+    ).toBe(false);
+    expect(
+      isPersistedMeasurementCalibrationValid(
+        "AR",
+        {
+          measurementCalibration: {
+            source: "AR",
+            unit: "m",
+            ...calibrationContext,
+            ...calculateMeasurementAccuracy(2, 2.12, 100),
+          },
         },
-      }),
+        calibrationContext,
+      ),
     ).toBe(false);
   });
 
   it("rejects tampered persisted calibration arithmetic", () => {
     expect(
-      isPersistedMeasurementCalibrationValid("AR", {
-        measurementCalibration: {
-          source: "AR",
-          unit: "m",
-          ...calculateMeasurementAccuracy(2, 2.04),
-          relativeErrorPercent: 0,
+      isPersistedMeasurementCalibrationValid(
+        "AR",
+        {
+          measurementCalibration: {
+            source: "AR",
+            unit: "m",
+            ...calibrationContext,
+            ...calculateMeasurementAccuracy(2, 2.04),
+            relativeErrorPercent: 0,
+          },
         },
+        calibrationContext,
+      ),
+    ).toBe(false);
+  });
+
+  it("rejects a valid calibration copied to another session or zone", () => {
+    const receipt = calibration("AR");
+    expect(
+      isPersistedMeasurementCalibrationValid("AR", receipt, {
+        ...calibrationContext,
+        sessionId: "33333333-3333-4333-8333-333333333333",
+      }),
+    ).toBe(false);
+    expect(
+      isPersistedMeasurementCalibrationValid("AR", receipt, {
+        ...calibrationContext,
+        zoneId: "44444444-4444-4444-8444-444444444444",
       }),
     ).toBe(false);
   });

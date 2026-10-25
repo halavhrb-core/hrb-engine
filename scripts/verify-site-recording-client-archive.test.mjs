@@ -72,12 +72,30 @@ test("UI never claims server success before finalize completes", () => {
 });
 
 test("server independently enforces owner, active recording link and stored object proof", () => {
-  assert.match(router, /requireAdmin\(ctx\.user\.role\)/);
+  assert.equal((router.match(/requireAdmin\\(ctx\\.user\\)/g) ?? []).length, 4);
   assert.match(router, /created_by=\$\{ctx\.user\.id\}/);
   assert.match(router, /status='ACTIVE'/);
   assert.match(router, /allow_recording=true/);
   assert.match(router, /await verifyStoredObject\(/);
   assert.match(router, /sizeToleranceBytes: 0/);
+});
+
+test("archive mutations revalidate current tenant-admin authority inside the transaction", () => {
+  assert.match(router, /isTenantAdminRole\(user\.tenantRole\)/);
+  assert.equal(
+    (
+      router.match(
+        /await assertCurrentTenantAdmin\(tx, ctx\.tenantId, ctx\.user\.id\)/g
+      ) ?? []
+    ).length,
+    4
+  );
+  assert.match(router, /JOIN tenant_memberships AS membership/);
+  assert.match(router, /membership\.status='active'/);
+  assert.match(router, /'admin','tenant_admin','owner','business_owner'/);
+  assert.match(router, /actor\.role='admin'/);
+  assert.match(router, /actor\.status='active'/);
+  assert.match(router, /FOR SHARE OF actor, membership/);
 });
 
 test("mounted monitoring UI lists, plays and explicitly deletes verified archives", () => {

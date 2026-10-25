@@ -73,8 +73,21 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     if (pool) await pool.end();
     vi.unstubAllEnvs();
   });
-  async function post(path: string, input: unknown, cookie = "") {
-    return fetch(`${origin}${path}`, { method: "POST", headers: { "content-type": "application/json", ...(cookie ? { cookie } : {}) }, body: JSON.stringify(input) });
+  async function post(
+    path: string,
+    input: unknown,
+    cookie = "",
+    userAgent = "hrb-synthetic-browser/1.0",
+  ) {
+    return fetch(`${origin}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "user-agent": userAgent,
+        ...(cookie ? { cookie } : {}),
+      },
+      body: JSON.stringify(input),
+    });
   }
   function responseCookies(response: Response): string[] {
     return response.headers.getSetCookie().map(value => value.split(";")[0]);
@@ -500,6 +513,41 @@ suite("phase-one verified HTTP enrollment and two-session tenant isolation", () 
     );
     expect(sessionsAfter.rows[0].active).toBe(0);
     expect(sessionsAfter.rows[0].revoked).toBeGreaterThanOrEqual(3);
+  });
+
+  it("revokes the refresh chain when a rotated token is replayed from another request context", async () => {
+    const requested = await post("/api/auth/request-otp", { email: b.email });
+    expect(requested.status).toBe(202);
+    const message = inbox.findLast(item => item.recipient === b.email);
+    const loginCode = message?.body.match(/\b\d{6}\b/)?.[0];
+    expect(loginCode).toMatch(/^\d{6}$/);
+    const verified = await post("/api/auth/verify-otp", { email: b.email, code: loginCode });
+    expect(verified.status).toBe(200);
+    const predecessorCookies = responseCookies(verified);
+
+    const rotated = await post("/api/auth/refresh", {}, predecessorCookies.join("; "));
+    expect(rotated.status).toBe(200);
+    const successorCookies = responseCookies(rotated);
+
+    const replay = await post(
+      "/api/auth/refresh",
+      {},
+      predecessorCookies.join("; "),
+      "hrb-synthetic-stolen-token-client/1.0",
+    );
+    expect(replay.status).toBe(401);
+    expect((await post("/api/auth/refresh", {}, successorCookies.join("; "))).status).toBe(401);
+
+    const sessionsAfter = await pool.query(
+      "SELECT count(*) FILTER (WHERE NOT s.revoked)::int AS active FROM sessions s JOIN users u ON u.id=s.user_id WHERE u.email=$1",
+      [b.email],
+    );
+    expect(sessionsAfter.rows[0].active).toBe(0);
+    const audits = await pool.query(
+      "SELECT count(*)::int AS total FROM audit_trail WHERE tenant_id=$1 AND action='refresh_token_context_mismatch'",
+      [b.tenantId],
+    );
+    expect(audits.rows[0].total).toBe(1);
   });
 
 

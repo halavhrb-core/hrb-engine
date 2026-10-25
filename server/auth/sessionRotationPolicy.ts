@@ -12,9 +12,24 @@ export function hashRefreshToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
-export function deriveRefreshSuccessor(token: string, secret: string): string {
-  if (!token || secret.length < 32) throw new Error("REFRESH_ROTATION_SECRET_INVALID");
-  return createHmac("sha512", secret).update("hrb-refresh-successor\0").update(token).digest("hex");
+export function refreshRequestContext(ipAddress?: string, userAgent?: string): string | null {
+  let ip = ipAddress?.trim() || "";
+  if (ip.startsWith("::ffff:")) ip = ip.slice(7);
+  if (!ip) return null;
+  const normalizedAgent = (userAgent?.trim().replace(/\s+/g, " ") || "unknown").slice(0, 512);
+  return `${ip}\0${normalizedAgent}`;
+}
+
+export function deriveRefreshSuccessor(token: string, secret: string, requestContext: string): string {
+  if (!token || secret.length < 32 || !requestContext) {
+    throw new Error("REFRESH_ROTATION_SECRET_OR_CONTEXT_INVALID");
+  }
+  return createHmac("sha512", secret)
+    .update("hrb-refresh-successor\0")
+    .update(requestContext)
+    .update("\0")
+    .update(token)
+    .digest("hex");
 }
 
 export function classifyLockedRefreshSession(

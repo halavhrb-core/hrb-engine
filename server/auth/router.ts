@@ -127,7 +127,12 @@ authRouter.post("/refresh", async (req: Request, res: Response) => {
   try {
     const token = requestRefreshToken(req);
     if (!token) return res.status(401).json({ error: "الجلسة منتهية" });
-    const result = await refreshSession(token, getIp(req));
+    const userAgent = req.headers["user-agent"];
+    const result = await refreshSession(
+      token,
+      getIp(req),
+      typeof userAgent === "string" ? userAgent : undefined,
+    );
     if (!result) {
       clearBrowserSessionCookies(req, res);
       return res.status(401).json({ error: "الجلسة منتهية" });

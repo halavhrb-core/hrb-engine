@@ -8,6 +8,7 @@ import {
   classifyLockedRefreshSession,
   deriveRefreshSuccessor,
   hashRefreshToken,
+  refreshRequestContext,
   refreshRetryDeadline,
 } from "./sessionRotationPolicy";
 
@@ -200,7 +201,10 @@ export async function createSession(
 export async function refreshSession(
   oldRefreshToken: string,
   ipAddress?: string,
+  deviceInfo?: string,
 ): Promise<{ accessToken: string; refreshToken: string } | null> {
+  const requestContext = refreshRequestContext(ipAddress, deviceInfo);
+  if (!requestContext) return null;
   const db = await getDb();
   if (!db) return null;
 
@@ -285,12 +289,24 @@ export async function refreshSession(
       return null;
     }
 
-    const successorToken = deriveRefreshSuccessor(oldRefreshToken, getSecretValue());
+    const successorToken = deriveRefreshSuccessor(oldRefreshToken, getSecretValue(), requestContext);
     const successorHash = hashToken(successorToken);
 
     if (decision === "RETRY_SUCCESSOR") {
       if (session.refresh_token !== successorHash) {
         await tx.update(sessions).set({ revoked: true }).where(eq(sessions.userId, session.user_id));
+        await tx.insert(auditTrail).values({
+          tenantId: currentScope,
+          actorId: String(user.id),
+          action: "refresh_token_context_mismatch",
+          entityType: "session",
+          entityId: String(session.id),
+          ipAddress: ipAddress ?? null,
+          newValue: {
+            outcome: "blocked",
+            reason: "Revoked token replayed from a different request context",
+          },
+        });
         return null;
       }
       const successorRows = await tx

@@ -90,6 +90,37 @@ class SensorInboxPostgresTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaisesRegex(SensorEventError, "EVENT_ID_PAYLOAD_CONFLICT"):
             await self.inbox.admit({**event, "payload_sha256": "b" * 64})
 
+    async def test_rejects_inactive_site_and_tenant(self):
+        async with self.pool.acquire() as connection:
+            await connection.execute(
+                "UPDATE branches SET is_active=false WHERE tenant_id=$1 AND id=$2",
+                self.tenant_a, self.site_a,
+            )
+        try:
+            with self.assertRaisesRegex(SensorEventError, "REGISTERED_DEVICE_NOT_FOUND"):
+                await self.inbox.admit(self.event())
+        finally:
+            async with self.pool.acquire() as connection:
+                await connection.execute(
+                    "UPDATE branches SET is_active=true WHERE tenant_id=$1 AND id=$2",
+                    self.tenant_a, self.site_a,
+                )
+
+        async with self.pool.acquire() as connection:
+            await connection.execute(
+                "UPDATE tenants SET is_active=false WHERE id=$1",
+                self.tenant_a,
+            )
+        try:
+            with self.assertRaisesRegex(SensorEventError, "REGISTERED_DEVICE_NOT_FOUND"):
+                await self.inbox.admit(self.event())
+        finally:
+            async with self.pool.acquire() as connection:
+                await connection.execute(
+                    "UPDATE tenants SET is_active=true WHERE id=$1",
+                    self.tenant_a,
+                )
+
     async def test_rejects_cross_tenant_device_and_wrong_site(self):
         with self.assertRaisesRegex(SensorEventError, "REGISTERED_DEVICE_NOT_FOUND"):
             await self.inbox.admit(self.event(device_id=self.device_b))

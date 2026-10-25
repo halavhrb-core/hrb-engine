@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T16:06:06.000Z",
+  "updated_at": "2026-10-25T18:08:51.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_JOURNEY_RESUME_READBACK_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T16:06:06.000Z",
+      "status": "W03_JOURNEY_DELIVERY_BEHAVIOR_SOURCE_READY_CI_STARTUP_BLOCKED",
+      "updated_at": "2026-10-25T18:08:51.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3674,7 +3674,8 @@
         "Bound concurrent refresh retry recovery to the originating network/browser context and revoke the full chain on different-context predecessor replay",
         "Added privacy-preserving active-device session inventory and exact one-session revocation with user/tenant isolation, immutable audit and UI readback",
         "Added privacy-preserving browser-to-PostgreSQL onboarding journey telemetry with fixed page/event/reason codes, server timestamps, resumable sequence receipts and actor/tenant readback",
-        "Added owner-visible bounded journey readback, ordered client retry without sequence overtaking, complete-visit pagination and actual disposable PostgreSQL telemetry cases"
+        "Added owner-visible bounded journey readback, ordered client retry without sequence overtaking, complete-visit pagination and actual disposable PostgreSQL telemetry cases",
+        "Converted same-tab journey delivery to a directly tested bounded coordinator with acknowledgement-gated persistence, reload restore, rejection cleanup and overflow/storage failure behavior"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3702,7 +3703,8 @@
         "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json",
         "docs/operations/evidence/HRB_W03_SESSION_DEVICE_MANAGEMENT_20261025.json",
         "docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json",
-        "docs/operations/evidence/HRB_W03_JOURNEY_RESUME_READBACK_20261025.json"
+        "docs/operations/evidence/HRB_W03_JOURNEY_RESUME_READBACK_20261025.json",
+        "docs/operations/evidence/HRB_W03_JOURNEY_DELIVERY_BEHAVIOR_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5341,10 +5343,56 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T18:08:51.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-JOURNEY-DELIVERY-BEHAVIOR",
+          "idempotency_key": "hrb-w03-journey-delivery-behavior-efe5ad2c-20261025",
+          "work_order": "W02_W03",
+          "attempt_id": "W03-JOURNEY-DELIVERY-BEHAVIOR-CC6C37FA",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "cc6c37faa44951c06fbf758265519bb8d87ff77c",
+          "code_head": "efe5ad2c6731fe5bccdc613165807f309e7e4c5a",
+          "evidence": "docs/operations/evidence/HRB_W03_JOURNEY_DELIVERY_BEHAVIOR_20261025.json",
+          "status": "SOURCE_JOURNEY_DELIVERY_BEHAVIOR_CONTRACT_PASS_CI_STARTUP_BLOCKED",
+          "result": {
+            "delivery_behavior_cases": "7/7 PASS",
+            "combined_local_contracts": "33/33 PASS",
+            "github_exact_readback": "5/5 PASS",
+            "server_ack_required_before_persistence": true,
+            "same_tab_reload_restore_executed_in_policy_harness": true,
+            "rejected_visit_cleanup_executed_in_policy_harness": true,
+            "overflow_preserves_ordered_head": true,
+            "storage_denial_keeps_memory_delivery": true,
+            "github_run_id": 40219816717,
+            "github_run_conclusion": "startup_failure",
+            "github_run_path": "BuildFailed",
+            "github_jobs_created": 0,
+            "postgresql_http_tests_executed": 0,
+            "typescript_executed": false,
+            "build_executed": false,
+            "browser_reload_acceptance_executed": false
+          },
+          "blockers": [
+            "Exact code SHA run 40219816717 ended startup_failure before creating any job; this is not a PostgreSQL, test or build result.",
+            "Repository/organization Actions settings, policy and billing are unavailable to the GitHub connector and require owner administration.",
+            "The four telemetry PostgreSQL/HTTP tests, TypeScript, build and real browser reload behavior remain unexecuted.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Owner restores Actions job creation, then reruns exact code SHA efe5ad2c6731fe5bccdc613165807f309e7e4c5a and requires the four telemetry tests, TypeScript, build and a real browser reload receipt.",
+          "customer_value": "Proves the retry/reload policy behaves safely under acknowledgement, reload, rejection, overflow, corruption and storage denial instead of relying on source text alone.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA 003cc06185b7896fd641e5299279b411780d35a8 in canonical CI; require journey PostgreSQL/HTTP, TypeScript, build and real browser reload receipts.",
-      "code_head": "003cc06185b7896fd641e5299279b411780d35a8"
+      "next_action": "Owner restores GitHub Actions job creation, then reruns exact code SHA efe5ad2c6731fe5bccdc613165807f309e7e4c5a and requires journey PostgreSQL/HTTP, TypeScript, build and real browser reload receipts.",
+      "code_head": "efe5ad2c6731fe5bccdc613165807f309e7e4c5a"
     }
   ]
 }

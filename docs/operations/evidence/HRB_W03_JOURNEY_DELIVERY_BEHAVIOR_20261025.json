@@ -1,0 +1,73 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-JOURNEY-DELIVERY-BEHAVIOR",
+  "idempotency_key": "hrb-w03-journey-delivery-behavior-efe5ad2c-20261025",
+  "checked_at": "2026-10-25T18:08:51.000Z",
+  "change": "Replaced the browser tracker's manual pending array with a directly tested bounded delivery coordinator and captured the exact-head pre-job GitHub Actions startup failure.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "cc6c37faa44951c06fbf758265519bb8d87ff77c",
+    "code_sha": "efe5ad2c6731fe5bccdc613165807f309e7e4c5a",
+    "changed_files": 5
+  },
+  "delivery_contract": {
+    "unacknowledged_started_persisted": false,
+    "acknowledged_sequence_two_persisted": true,
+    "same_tab_reload_restores_exact_continuation": true,
+    "acknowledgement_clears_saved_continuation": true,
+    "rejection_discards_whole_visit": true,
+    "queue_limit": 100,
+    "overflow_advances_sequence": false,
+    "overflow_drops_ordered_head": false,
+    "corrupt_storage_sent": false,
+    "storage_denial_blocks_memory_delivery": false,
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "command": "node --experimental-strip-types --test scripts/onboarding-journey-telemetry.test.mjs scripts/onboarding-journey-outbox.test.mjs scripts/onboarding-journey-delivery.test.mjs",
+    "delivery_behavior_cases": {
+      "passed": 7,
+      "failed": 0
+    },
+    "combined_contracts": {
+      "passed": 33,
+      "failed": 0
+    },
+    "exact_remote_readback": "5/5 changed files PASS",
+    "canonical_test_command_updated": true,
+    "github_actions": {
+      "canonical_workflow_blob_sha": "fc44cb1731be593e8b6efd4716ea4d87197bafb3",
+      "full_definition_read": true,
+      "workflow_dispatched": false,
+      "run_id": 40219816717,
+      "run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40219816717",
+      "event": "push",
+      "conclusion": "startup_failure",
+      "path": "BuildFailed",
+      "jobs_created": 0
+    },
+    "postgresql_http_tests_executed": 0,
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_reload_acceptance_executed": false
+  },
+  "status": "SOURCE_JOURNEY_DELIVERY_BEHAVIOR_CONTRACT_PASS_CI_STARTUP_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "dependencies_changed": false,
+    "workflow_dispatched": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "GitHub Actions run 40219816717 ended startup_failure with zero jobs; repository/organization Actions settings, policy and billing are unavailable to the connector and require owner administration.",
+  "next_action": "Owner restores Actions job creation, then reruns exact code SHA efe5ad2c6731fe5bccdc613165807f309e7e4c5a and requires four journey PostgreSQL cases, TypeScript, build and a real browser reload receipt.",
+  "customer_value": "Proves the retry/reload policy behaves safely under acknowledgement, reload, rejection, overflow, corruption and storage denial instead of relying on source text alone."
+}

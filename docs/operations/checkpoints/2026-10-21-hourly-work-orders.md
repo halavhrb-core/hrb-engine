@@ -468,3 +468,17 @@ pnpm asset:inventory
 
 **Next:** execute exact SHA `003cc06185b7896fd641e5299279b411780d35a8` in canonical CI and require the four journey PostgreSQL/HTTP cases, TypeScript, build, and a real reload receipt proving one accepted continuation with no duplicate or cross-owner attribution.
 
+## W02/W03 command — behavioral reload delivery and exact startup-failure receipt (2026-10-25)
+
+**Command:** first re-check the exact CI bottleneck, then convert the same-tab journey outbox from source-only wiring into a directly executable delivery coordinator without changing server scope or adding a second store.
+
+**Inputs:** PR79 head `cc6c37faa44951c06fbf758265519bb8d87ff77c`; canonical workflow blob `fc44cb1731be593e8b6efd4716ea4d87197bafb3`; existing fixed-code outbox, ordered journey endpoint and canonical onboarding test command.
+
+**Acceptance:** an exact-head Actions receipt distinguishes pre-job startup from test failure; coordinator tests prove no pre-ack persistence, post-ack sequence 2+ persistence, reload restore/clear, whole-visit rejection cleanup, non-destructive overflow, corrupt-data removal and storage-denial fallback; the browser tracker uses the coordinator; no identity/URL/free text is added.
+
+**Result:** code head `efe5ad2c6731fe5bccdc613165807f309e7e4c5a`; local contracts **33/33 PASS**, including **7/7 delivery behaviors**; exact GitHub changed-file readback **5/5 PASS**. Exact Actions run [40219816717](https://github.com/halavhrb-core/hrb-engine/actions/runs/40219816717) ended `startup_failure`, `BuildFailed`, with **0 jobs**.
+
+**Execution truth:** no workflow was manually dispatched or rerun. PostgreSQL/HTTP, TypeScript, build and actual browser reload remain unexecuted. GitHub repository/organization Actions settings, policy and billing are unavailable to the connector. No customer data, production write, provider call, merge or deployment occurred; n8n returned transient `-32603` and no row was inserted.
+
+**Next:** the owner restores Actions job creation from repository/organization settings, policy or billing, then reruns exact SHA `efe5ad2c6731fe5bccdc613165807f309e7e4c5a` and requires the four journey PostgreSQL cases, TypeScript, build and a real browser reload receipt.
+

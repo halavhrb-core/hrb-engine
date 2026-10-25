@@ -1,13 +1,23 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261025T1700+03",
   "task_id": "HRB-24-TASK-20261025-T11-R6",
   "purpose": "Task 11 measurement and calibration integrity closure",
   "expected_head": "7c1da44ef10516ae463f1ed66390e0bcd0eb3e4e",
   "acquired_at": "2026-10-25T17:01:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-25T17:19:00+03:00",
   "expires_at": "2026-10-25T18:01:00+03:00",
-  "result": null,
+  "result": {
+    "outcome": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
+    "candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
+    "evidence_commit": "0000c0508e22605927c71c7e97c11516060a29ac",
+    "state_commit": "d3d88899335ce3da2005cfd1f28688490d2b967c",
+    "next_task": 12,
+    "production_writes": 0,
+    "customer_data_writes": 0,
+    "financial_operations": 0,
+    "outbound_messages": 0
+  },
   "recovery": null
 }

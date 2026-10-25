@@ -1,17 +1,18 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T13-R6",
-  "idempotency_key": "hrb-24-task13-stale-zone-binding-truth-20261025-r101",
-  "generated_at": "2026-10-25T20:20:00+03:00",
+  "task_id": "HRB-24-TASK-20261025-T14-R6",
+  "idempotency_key": "hrb-24-task14-tenant-admin-archive-authority-20261025-r102",
+  "generated_at": "2026-10-25T21:20:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 101,
-  "selected_task": 13,
-  "selected_local_hour": 20,
-  "objective": "Prevent historical device-zone bindings from being presented as current placement.",
-  "start_head": "e3496d516acc153b3b951c8e1d5d3a7bfb9d3ceb",
+  "round": 102,
+  "selected_task": 14,
+  "selected_local_hour": 21,
+  "objective": "Require current same-tenant elevated authority for every recording archive mutation.",
+  "start_head": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
   "live_observation": {
-    "observed_at": "2026-10-25T20:17:00+03:00",
+    "observed_at": "2026-10-25T21:17:00+03:00",
+    "homepage_http": null,
     "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -24,8 +25,8 @@
     "sitemap": "upstream remote connection failure before headers",
     "attempts": [
       "Public web lookup could not access the four URLs.",
-      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers.",
-      "Exact candidate blobs, compare, Actions, statuses and reviews were verified; no HRB705, PostgreSQL, physical-device, deployment or production/customer/financial write was executed."
+      "Direct cloud-browser probes of /, /ready, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers.",
+      "Exact candidate blobs, compare, Actions, statuses and reviews were verified; no HRB705, PostgreSQL, MinIO, physical-device, deployment or production/customer/financial write was executed."
     ],
     "transient_failure_not_used_as_acceptance": true
   },
@@ -124,7 +125,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+    "pr_76_head_at_gate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -505,13 +506,17 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK13_STALE_ZONE_BINDING_TRUTH_20261025.json"
-    }
+    },
+    "task_14_tenant_admin_authority_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+    "task_14_tenant_admin_authority_exact_head_runs": 0,
+    "task_14_tenant_admin_authority_exact_head_statuses": 0,
+    "task_14_tenant_admin_authority_reviews": 0
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261025T1557+03",
-    "acquired_commit": "5a462023740ae9a40b7b56304e5731afde7bba59",
-    "expected_head": "1e44a84ef8c156ef20f389a5e26664221dc7f29e",
+    "owner": "codex-hourly-orchestrator-20261025T2100+03",
+    "acquired_commit": "21ec7632adeb460b587efc55871ca8f20b3939ad",
+    "expected_head": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -560,12 +565,11 @@
       23,
       24
     ],
-    "next_task": 14,
-    "next_task_title": "البث والتسجيل",
-    "next_expected_local_hour": 21,
-    "oldest_pending_task": 14,
+    "next_task": 15,
+    "next_task_title": "الحساسات والأحداث",
+    "next_expected_local_hour": 22,
+    "oldest_pending_task": 15,
     "pending_tasks": [
-      14,
       15,
       16,
       17,
@@ -585,10 +589,11 @@
       10,
       11,
       12,
-      13
+      13,
+      14
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 13 moved to the tail after stale device-zone placement truth was made explicit.",
-    "current_candidate": "48cd75c25e6884e2e228cb3200ed872093077b45",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 14 moved to the tail after current tenant-admin authority was bound to all archive mutations.",
+    "current_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
     "displaced_rounds": [
       {
         "round": 4,
@@ -1040,10 +1045,10 @@
       "task_number": 14,
       "local_hour": 21,
       "title": "البث والتسجيل",
-      "state": "PASS_CODE_SERVER_ARCHIVE_LIFECYCLE_CONTRACT_POSTGRESQL_MINIO_UI_SCHEDULER_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "4540f8685af3303612da977d3c09868f9fae4bcd",
-      "finding": "A tenant/user/link-bound server archive contract now verifies content type and exact size before playback, rejects expired/non-AVAILABLE rows and atomically claims expiry cleanup; PostgreSQL, MinIO, client UI, automatic scheduler, device, review and deployment evidence remain open.",
-      "evidence": "docs/operations/evidence/HRB_TASK14_SERVER_RECORDING_ARCHIVE_20261018.json"
+      "state": "PASS_CODE_ARCHIVE_CURRENT_TENANT_ADMIN_AUTHORITY_POSTGRESQL_MINIO_TYPECHECK_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+      "finding": "Recording archive writes now require both the global admin role and a current active elevated tenant membership revalidated under lock inside each mutation transaction; PostgreSQL, MinIO, typecheck, CI, review, physical and deployment acceptance remain open.",
+      "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json"
     },
     {
       "task_number": 15,
@@ -1215,6 +1220,14 @@
       "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
       "evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
       "recorded_at": "2026-10-25T18:18:00+03:00"
+    },
+    {
+      "task": 14,
+      "action": "recording_archive_current_tenant_admin_authority",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+      "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
+      "recorded_at": "2026-10-25T21:20:00+03:00"
     }
   ],
   "test_results": {
@@ -1422,11 +1435,17 @@
       "reviews": 0,
       "postgresql": "NOT_RUN",
       "physical_site_device": "NOT_RUN"
+    },
+    "task_14_tenant_admin_archive_authority": {
+      "test": "Task 14 recording archive current tenant-admin authority",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "14/14 focused tests, workflow YAML and 3/3 exact blobs pass; PostgreSQL, MinIO, TypeScript compiler, exact-head CI, review, physical device, upstream and deployment remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json"
     }
   },
   "status": "BLOCKED_ACCEPTANCE_CODE_REPAIRED",
-  "next_action": "Proceed to task 14; return task 13 after exact-head CI/typecheck/build, disposable PostgreSQL, physical-device placement, review, upstream recovery and release evidence.",
-  "current_head": "01e2a1e8a0fb7a7399d483950c5a7acd4b59d126",
+  "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+  "current_head": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
   "round_history": [
     {
       "round": 2,
@@ -2768,6 +2787,23 @@
       ],
       "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL historical/current projection, independent review, authorized physical device placement, upstream recovery and task-24 release gates.",
       "next_action": "Proceed to task 14; return task 13 at the acceptance tail."
+    },
+    {
+      "round": 102,
+      "task": 14,
+      "scheduled_task": 14,
+      "started_from": "01b44b2ac942fa3cad5d06ce00f82623e495dac7",
+      "code_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+      "evidence_commit": "2d4da4850cc953746fa383287c59df5114d3750c",
+      "status": "PASS_CODE_ARCHIVE_CURRENT_TENANT_ADMIN_AUTHORITY_POSTGRESQL_MINIO_TYPECHECK_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "evidence": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
+      "attempts": [
+        "Traced client/server permission mismatch and confirmed global-role-only archive mutation guards.",
+        "Added dual front gate plus locked current users+tenant_memberships authority recheck in all four mutation transactions.",
+        "Corrected one escaped source matcher, then passed 14/14 focused tests, YAML and 3/3 exact blobs; PostgreSQL, MinIO and TypeScript compiler unavailable."
+      ],
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL stale-authority test, MinIO lifecycle receipt, independent review, authorized physical recording/device acceptance, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail."
     }
   ],
   "content_workstream": {
@@ -3084,6 +3120,12 @@
       "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
       "value": "Pre-fix global-admin/ordinary-membership bypass confirmed; post-fix 9/9 source, 4/4 behavior, 6/6 parse and eight exact blobs pass. PostgreSQL, CI, review, upstream and deployment remain blocked.",
       "artifact": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json"
+    },
+    "36": {
+      "test": "Task 14 recording archive current tenant-admin authority",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "value": "14/14 focused tests and 3/3 exact blobs pass; live acceptance gates remain blocked.",
+      "artifact": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json"
     },
     "task_5_microsoft_tenant_binding": "docs/operations/evidence/HRB_TASK05_MICROSOFT_TENANT_BINDING_20261023.json",
     "task_6_tenant_admin_membership": "docs/operations/evidence/HRB_TASK06_TENANT_ADMIN_MEMBERSHIP_20261023.json",
@@ -6344,6 +6386,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T20:20:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T14-R6",
+      "round": 102,
+      "scheduled_task": 14,
+      "reason": "Archive administration was hidden from ordinary tenant members in the UI, but server mutations trusted only the global admin role and could accept stale or ordinary tenant membership.",
+      "hypothesis": "Requiring an elevated tenant role at the procedure boundary and revalidating current active authority under database locks inside each mutation transaction closes both direct and stale-session paths.",
+      "attempts": [
+        {
+          "layer": "direct UI/server boundary trace",
+          "action": "Trace Cameras canEdit, admitted procedure context and all archive mutation guards.",
+          "result": "Confirmed four server mutations checked only the global admin role."
+        },
+        {
+          "layer": "transactional authority repair",
+          "action": "Add the normalized tenant-admin front gate and current users+tenant_memberships lock/recheck inside prepare, finalize, remove and purgeExpired.",
+          "result": "All four writes now require active same-tenant elevated authority while creator-bound reads and existing lifecycle constraints remain intact."
+        },
+        {
+          "layer": "verification and gates",
+          "action": "Add a stale owner-claim downgrade fixture, run focused archive/deletion tests, YAML/blob/diff checks, CI/status/reviews and live public probes.",
+          "result": "14/14 tests, YAML and 3/3 exact blobs pass; PostgreSQL/TypeScript compiler/MinIO/CI/review/device/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteRecordingArchive.ts",
+          "scripts/verify-site-recording-client-archive.test.mjs",
+          "server/site-recording-archive.postgres.integration.test.ts"
+        ],
+        "summary": "Bind every recording-archive mutation to current locked tenant-admin authority."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+        "focused_tests": "14/14 Node source/lifecycle contracts + workflow YAML + 3/3 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
+        "evidence_commit": "2d4da4850cc953746fa383287c59df5114d3750c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "Unavailable",
+        "typescript_compiler": "Unavailable",
+        "minio": "Not executed",
+        "production": "At 21:17 Riyadh /, /ready, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers; not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_ARCHIVE_CURRENT_TENANT_ADMIN_AUTHORITY_POSTGRESQL_MINIO_TYPECHECK_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL stale-authority test, MinIO lifecycle receipt, independent review, authorized physical recording/device acceptance, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T21:20:00+03:00"
     }
   ],
   "task_runs": [
@@ -10363,6 +10459,60 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T20:20:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T14-R6",
+      "round": 102,
+      "scheduled_task": 14,
+      "reason": "Archive administration was hidden from ordinary tenant members in the UI, but server mutations trusted only the global admin role and could accept stale or ordinary tenant membership.",
+      "hypothesis": "Requiring an elevated tenant role at the procedure boundary and revalidating current active authority under database locks inside each mutation transaction closes both direct and stale-session paths.",
+      "attempts": [
+        {
+          "layer": "direct UI/server boundary trace",
+          "action": "Trace Cameras canEdit, admitted procedure context and all archive mutation guards.",
+          "result": "Confirmed four server mutations checked only the global admin role."
+        },
+        {
+          "layer": "transactional authority repair",
+          "action": "Add the normalized tenant-admin front gate and current users+tenant_memberships lock/recheck inside prepare, finalize, remove and purgeExpired.",
+          "result": "All four writes now require active same-tenant elevated authority while creator-bound reads and existing lifecycle constraints remain intact."
+        },
+        {
+          "layer": "verification and gates",
+          "action": "Add a stale owner-claim downgrade fixture, run focused archive/deletion tests, YAML/blob/diff checks, CI/status/reviews and live public probes.",
+          "result": "14/14 tests, YAML and 3/3 exact blobs pass; PostgreSQL/TypeScript compiler/MinIO/CI/review/device/upstream/deployment remain blocked."
+        }
+      ],
+      "change": {
+        "files": [
+          "server/routers/siteRecordingArchive.ts",
+          "scripts/verify-site-recording-client-archive.test.mjs",
+          "server/site-recording-archive.postgres.integration.test.ts"
+        ],
+        "summary": "Bind every recording-archive mutation to current locked tenant-admin authority."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "5e5baa5c3d8d6a0ddc3da3b3de1ac3e93ea59050",
+        "focused_tests": "14/14 Node source/lifecycle contracts + workflow YAML + 3/3 exact GitHub blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK14_TENANT_ADMIN_ARCHIVE_AUTHORITY_20261025.json",
+        "evidence_commit": "2d4da4850cc953746fa383287c59df5114d3750c",
+        "exact_head_ci": "0 runs / 0 statuses / 0 reviews",
+        "postgresql": "Unavailable",
+        "typescript_compiler": "Unavailable",
+        "minio": "Not executed",
+        "production": "At 21:17 Riyadh /, /ready, /robots.txt and /sitemap.xml returned upstream remote connection failure before headers; not deployed",
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_ARCHIVE_CURRENT_TENANT_ADMIN_AUTHORITY_POSTGRESQL_MINIO_TYPECHECK_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head CI/typecheck/build, disposable PostgreSQL stale-authority test, MinIO lifecycle receipt, independent review, authorized physical recording/device acceptance, upstream recovery and task-24 guarded release.",
+      "next_action": "Proceed to task 15; return task 14 at the acceptance tail.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T21:20:00+03:00"
     }
   ],
   "workspace_lease_state": {

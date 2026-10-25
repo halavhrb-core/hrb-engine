@@ -44,8 +44,8 @@ test("the owner UI renders a real QR invitation and redeems it on the same mount
   assert.match(page, /QRCode\.toDataURL\(absoluteUrl/);
   assert.match(page, /trpc\.smartCapture\.issueInvite\.useMutation/);
   assert.match(page, /trpc\.smartCapture\.redeemInvite\.useMutation/);
-  assert.match(router, /qrPath: \`\\/smart-capture#invite=/);
-  assert.doesNotMatch(router, /smart-capture\\?invite=/);
+  assert.ok(router.includes("qrPath: `/smart-capture#invite="));
+  assert.equal(router.includes("smart-capture?invite="), false);
   assert.match(page, /extractAndScrubSmartCaptureInviteUrl\(window\.location\.href\)/);
   assert.match(page, /window\.history\.replaceState\(null, "", inviteUrl\.cleanPath\)/);
   assert.match(page, /صالحة 15 دقيقة ولمرة واحدة/);

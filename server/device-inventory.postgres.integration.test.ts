@@ -167,6 +167,7 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
       id: deviceA.id,
       zoneId: zoneA,
       zoneName: "منطقة أ",
+      zoneBindingStatus: "CURRENT",
       supplierName: "Synthetic supplier A",
       connectionMethod: "ONVIF",
       capabilitySource: "DECLARED",
@@ -280,6 +281,15 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
         'PRODUCTION','منطقة تاريخية'
       )
     `);
+    const historicalDevice = await callerA.registerDevice({
+      siteId: siteA.id,
+      zoneId: historicalZone,
+      name: "Previously current-zone camera",
+      deviceType: "IP_CAMERA",
+      capabilities: ["LIVE_VIDEO"],
+      connectionMethod: "ONVIF",
+    });
+
     await db.execute(sql`
       UPDATE smart_capture_sessions
       SET updated_at=now()-interval '1 day', created_at=now()-interval '1 day'
@@ -312,16 +322,27 @@ suite("tenant/site/zone device inventory PostgreSQL acceptance", () => {
       }),
     ).rejects.toMatchObject({ code: "NOT_FOUND" });
 
-    await expect(
-      callerA.registerDevice({
-        siteId: siteA.id,
-        zoneId: currentZone,
-        name: "Current-zone camera",
-        deviceType: "IP_CAMERA",
-        capabilities: ["LIVE_VIDEO"],
-        connectionMethod: "ONVIF",
-      }),
-    ).resolves.toMatchObject({ protocolStatus: "UNVERIFIED" });
+    const currentDevice = await callerA.registerDevice({
+      siteId: siteA.id,
+      zoneId: currentZone,
+      name: "Current-zone camera",
+      deviceType: "IP_CAMERA",
+      capabilities: ["LIVE_VIDEO"],
+      connectionMethod: "ONVIF",
+    });
+    expect(currentDevice).toMatchObject({ protocolStatus: "UNVERIFIED" });
+
+    const inventory = await callerA.listDevices({ siteId: siteA.id });
+    expect(inventory.find(device => device.id === historicalDevice.id)).toMatchObject({
+      zoneId: historicalZone,
+      zoneName: null,
+      zoneBindingStatus: "STALE",
+    });
+    expect(inventory.find(device => device.id === currentDevice.id)).toMatchObject({
+      zoneId: currentZone,
+      zoneName: "منطقة حالية",
+      zoneBindingStatus: "CURRENT",
+    });
   });
 
   it("requires current elevated tenant membership for site and device writes", async () => {

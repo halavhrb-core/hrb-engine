@@ -160,6 +160,7 @@ describeDb("SMART_CAPTURE_MULTIPART — live PostgreSQL", () => {
     expect(opened.storageKey).toMatch(
       new RegExp(`^tenants/${tenantA}/smart-capture/`),
     );
+    expect(opened.storageKey).toContain(opened.uploadSessionId);
     const row = await database().execute(sql`
       SELECT tenant_id, created_by_user_id, task_id, provider_upload_id, status
       FROM smart_capture_upload_sessions

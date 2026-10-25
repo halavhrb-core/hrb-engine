@@ -1,22 +1,22 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T06-R5",
-  "idempotency_key": "hrb-24-task06-express-current-membership-authorization-20261025-r96",
-  "generated_at": "2026-10-25T11:06:25+03:00",
+  "task_id": "HRB-24-TASK-20261025-T09-R6",
+  "idempotency_key": "hrb-24-task09-qr-bearer-url-hygiene-20261025-r97",
+  "generated_at": "2026-10-25T12:07:52+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 96,
-  "selected_task": 6,
-  "selected_local_hour": 10,
-  "objective": "Bind every Express RBAC decision and auth permission presentation to exactly one current active tenant membership instead of the global access-token role.",
-  "start_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
+  "round": 97,
+  "selected_task": 9,
+  "selected_local_hour": 11,
+  "objective": "Keep Smart Capture QR bearer tokens out of HTTP request targets and scrub legacy query tokens before redemption while preserving signed-in same-tenant redemption.",
+  "start_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
   "live_observation": {
-    "observed_at": "2026-10-25T11:03:00+03:00",
-    "api_version_http": 503,
+    "observed_at": "2026-10-25T12:06:00+03:00",
+    "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
     "canonical_aligned": "UNKNOWN_CURRENT_LAST_KNOWN_FALSE",
-    "ready_http": 503,
+    "ready_http": null,
     "ready": false,
     "release_identity": "UNKNOWN_CURRENT_LAST_KNOWN_DEGRADED",
     "database": "UNKNOWN_DURING_UPSTREAM_FAILURE",
@@ -24,7 +24,7 @@
     "sitemap": "text/plain upstream connection failure before headers",
     "attempts": [
       "Public lookup could not access the four URLs.",
-      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml all returned text/plain upstream remote connection failure.",
+      "Direct cloud-browser probes of /ready, /api/version, /robots.txt and /sitemap.xml all returned text/plain upstream remote connection failure before headers.",
       "Exact GitHub candidate bytes, compare, Actions, statuses and reviews were verified independently; no HRB705 command, deployment or production/customer/financial write was executed."
     ],
     "transient_failure_not_used_as_acceptance": true
@@ -124,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+    "pr_76_head_at_gate": "6324c57b179501c53d0ff54003ce18c52e81a035",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -453,13 +453,25 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK05_OAUTH_ACCOUNT_LINK_ATOMICITY_20261025.json"
+    },
+    "task_9_bearer_url_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+    "task_9_bearer_url_exact_head_runs": 0,
+    "task_9_bearer_url_exact_head_statuses": 0,
+    "task_9_bearer_url_reviews": 0,
+    "task_9_bearer_url_exact_head_ci": {
+      "head": "6324c57b179501c53d0ff54003ce18c52e81a035",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json"
     }
   },
   "non_overlap": {
     "lock": "docs/operations/locks/hrb-hourly-orchestrator.json",
-    "owner": "codex-hourly-orchestrator-20261025T1058+03",
-    "acquired_commit": "d6c078273140b017ebfe4530b851b507ea553a29",
-    "expected_head": "69c04275fe9e8cbdb2bca09db915d6744e47e706",
+    "owner": "codex-hourly-orchestrator-20261025T1159+03",
+    "acquired_commit": "47a5fef2bc0da538fb0ffdee122c2bc030aa7571",
+    "expected_head": "dc52fe599adcfc263007196d18cbdeba536e9a59",
     "production_writes": 0,
     "customer_data_writes": 0,
     "financial_operations": 0,
@@ -508,12 +520,11 @@
       23,
       24
     ],
-    "next_task": 9,
-    "next_task_title": "الرمز والمسح الذكي",
-    "next_expected_local_hour": 11,
-    "oldest_pending_task": 9,
+    "next_task": 10,
+    "next_task_title": "رفع الوسائط",
+    "next_expected_local_hour": 12,
+    "oldest_pending_task": 10,
     "pending_tasks": [
-      9,
       10,
       11,
       12,
@@ -533,10 +544,11 @@
       3,
       4,
       5,
-      6
+      6,
+      9
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 6 moved to the tail after the Express RBAC membership boundary was fixed and exact branch bytes were verified.",
-    "current_candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 9 moved to the tail after QR bearer URLs were changed to fragments and legacy query tokens were scrubbed before redemption.",
+    "current_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
     "displaced_rounds": [
       {
         "round": 4,
@@ -747,12 +759,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 9,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_QR_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: exact pre-fix issuer-bypass reproduction, a shared-role gate that was correctly deemed insufficient against a downgrade race, and transactional current-authority locking with exact-source/syntax verification. PostgreSQL was not executed; seven cases collected and skipped because DATABASE_URL, psql, Docker and Podman are absent. Exact-head CI/status/reviews and physical QR acceptance are also absent.",
-        "resume_condition": "Run the exact candidate PostgreSQL invite suite, capture one authorized same-tenant physical QR redeem/replay/revocation receipt, obtain independent approval and pass task-24 guarded release gates."
-      },
-      {
         "task": 10,
         "status": "BLOCKED_POSTGRESQL_MINIO_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: exact expired-FINALIZING loss reproduction, preservation-first reconciliation repair, and TTL-crossing fixture plus Node/syntax/exact-branch verification. PostgreSQL collected six cases but skipped them because DATABASE_URL, psql, Docker and Podman are absent; live MinIO, physical device, exact-head CI/status and independent review are absent.",
@@ -859,6 +865,12 @@
         "status": "BLOCKED_POSTGRESQL_TENANT_AB_CI_REVIEW_UPSTREAM_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct global-admin/ordinary-membership bypass reproduction, centralized current-membership repair across Express guards and auth presentation, and independent source/behavior/parse/exact-blob challenge. PostgreSQL Tenant A/B, exact-head CI/status, independent review, recovered upstream and deployment acceptance remain absent.",
         "resume_condition": "Run the exact candidate against disposable PostgreSQL for Tenant A/B, duplicate membership and downgrade/revocation cases; obtain exact-head green CI and independent approval; restore the upstream; then pass task-24 guarded release gates."
+      },
+      {
+        "task": 9,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_PHYSICAL_QR_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "New QR bearers use fragments and both fragment and legacy query forms are scrubbed before redemption. Exact GitHub bytes pass 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 blob checks; exact-head CI/build, independent review, authorized physical QR acceptance, recovered upstream and deployment remain absent.",
+        "resume_condition": "Run exact-head Canonical CI including TypeScript/build, obtain independent approval, capture an authorized signed-in physical QR redeem/replay/revocation receipt, restore the upstream and pass task-24 guarded release gates."
       }
     ],
     "counts": {
@@ -943,10 +955,10 @@
       "task_number": 9,
       "local_hour": 16,
       "title": "الرمز والمسح الذكي",
-      "state": "PASS_CODE_QR_INVITE_EXPIRY_SINGLE_USE_CONTRACT_DB_DEVICE_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "8e5a59f1cfe6b9ed6b3151d8626ae50e0f4acf29",
-      "evidence": "docs/operations/evidence/HRB_TASK09_QR_INVITES_20261018.json",
-      "finding": "A mounted QR invite now binds one active tenant session, stores only a digest, expires in 5-60 minutes and has one atomic redemption; live DB/device/review acceptance remains open."
+      "state": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "6324c57b179501c53d0ff54003ce18c52e81a035",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
+      "finding": "New QR invite links keep bearer tokens in the fragment; fragment and legacy query tokens are scrubbed before redemption. CI/build, review, physical QR, upstream and deployment acceptance remain open."
     },
     {
       "task_number": 10,
@@ -1131,6 +1143,14 @@
       "candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
       "evidence": "docs/operations/evidence/HRB_TASK06_EXPRESS_MEMBERSHIP_AUTHORIZATION_20261025.json",
       "recorded_at": "2026-10-25T11:06:25+03:00"
+    },
+    {
+      "task": 9,
+      "action": "qr_bearer_fragment_and_early_scrub",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
+      "recorded_at": "2026-10-25T12:07:52+03:00"
     }
   ],
   "test_results": {
@@ -1271,11 +1291,30 @@
         "statuses": 0,
         "reviews": 0
       }
+    },
+    "task_9_qr_bearer_url_hygiene": {
+      "pre_fix_exposure": "CONFIRMED: issueInvite emitted ?invite=<bearer> and cleanup occurred only after successful async redemption",
+      "behavior": "5/5 PASS",
+      "source_contract": "12/12 PASS",
+      "typescript_syntax": "4/4 PASS",
+      "exact_blobs": "6/6 MATCH",
+      "actual_postgresql": "NOT_REQUIRED_FOR_URL_HELPER; END_TO_END BLOCKED: DATABASE_URL, psql, Docker and Podman absent",
+      "physical_qr": "NOT_RUN",
+      "exact_compare": {
+        "ahead_by": 7,
+        "behind_by": 0,
+        "changed_files": 6
+      },
+      "exact_candidate_gates": {
+        "workflow_runs": 0,
+        "statuses": 0,
+        "reviews": 0
+      }
     }
   },
-  "status": "PASS_CODE_EXPRESS_CURRENT_MEMBERSHIP_AUTHORIZATION_POSTGRESQL_CI_REVIEW_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 9; return task 6 at the final acceptance position.",
-  "current_head": "ac1fcbb403d6919492a507bc5a57db390926cd16",
+  "status": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+  "current_head": "25d79352ddaca0bebde96c9e7651e27b68380b90",
   "round_history": [
     {
       "round": 2,
@@ -2568,6 +2607,14 @@
       "candidate": "967f53d04495a38a3cc41633856f9526ec21a53e",
       "evidence_commit": "ac1fcbb403d6919492a507bc5a57db390926cd16",
       "recorded_at": "2026-10-25T11:06:25+03:00"
+    },
+    {
+      "round": 97,
+      "task": 9,
+      "result": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+      "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
+      "recorded_at": "2026-10-25T12:07:52+03:00"
     }
   ],
   "content_workstream": {
@@ -3014,6 +3061,18 @@
       "source_blob": "5ffc39a11c6f99b00044a5024540325e2c14ee52",
       "test_blob": "311dd9991ababf10e1122921d5bb94ef6ebe109a",
       "production": "Four public endpoints returned 503 text/plain upstream connection failure; no HRB705 unit install/restart or deployment was run."
+    },
+    "task_9_qr_bearer_url_hygiene": {
+      "candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+      "evidence": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
+      "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
+      "helper_blob": "92d45653c794e7062d272767568840cbc3471f8a",
+      "behavior_test_blob": "0210527819bb4d840a91808fe00499b14ccaeac2",
+      "router_blob": "6ee68c805aadb6c69f085cfbfb25d5dc1abff7a1",
+      "page_blob": "1dcee333a51f19d208cb19d1884941b7ef6abd0a",
+      "source_contract_blob": "e04f2f877e3993e37e157a477b5131a0dbfa0451",
+      "workflow_blob": "2c4d3fb3afe1dd60b36089518084b46abd72e416",
+      "production": "Four public endpoints returned text/plain upstream connection failure before headers at 12:06 Riyadh; no deployment was run."
     }
   },
   "executionRounds": [
@@ -5805,6 +5864,69 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T11:06:25+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T09-R6",
+      "round": 97,
+      "scheduled_task": 9,
+      "reason": "The Smart Capture issuer put the one-time bearer in the query string and the page removed it only after successful asynchronous redemption.",
+      "hypothesis": "Issuing fragment URLs and scrubbing both new fragment and legacy query representations before redemption keeps new bearers out of HTTP request targets without breaking legitimate same-tenant redemption.",
+      "attempts": [
+        {
+          "layer": "source-to-sink and compatibility trace",
+          "action": "Traced issueInvite.qrPath through QR rendering to SmartCapturePage parsing, delayed history cleanup and redeemInvite.",
+          "result": "Confirmed ?invite= entered the request target and remained visible until successful redemption."
+        },
+        {
+          "layer": "minimal shared URL boundary repair",
+          "action": "Added a shared extract-and-scrub helper, changed issuance to #invite=, and mounted cleanup in useLayoutEffect before the redemption effect.",
+          "result": "Fragment tokens no longer enter the request target; legacy links, unrelated query parameters and ordinary anchors remain supported."
+        },
+        {
+          "layer": "bypass, regression and immutable verification",
+          "action": "Tested fragment/query coexistence, malformed input and preserved anchors; matched six GitHub blobs and parsed four executable modules.",
+          "result": "Passed after correcting one over-escaped verifier regex: 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 exact blobs. CI/review/physical/upstream/deployment gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/smartCaptureInviteUrl.ts",
+          "scripts/verify-smart-capture-invite-url.test.mjs",
+          "server/routers/smartCapture.ts",
+          "client/src/pages/SmartCapturePage.tsx",
+          "scripts/verify-smart-capture-purpose.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Keep new QR bearers in URL fragments and synchronously scrub new and legacy token forms before redemption."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+        "focused_tests": "5/5 behavior + 12/12 source contract + 4/4 TypeScript syntax; 6/6 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
+        "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
+        "exact_helper_blob": "92d45653c794e7062d272767568840cbc3471f8a",
+        "exact_behavior_test_blob": "0210527819bb4d840a91808fe00499b14ccaeac2",
+        "exact_router_blob": "6ee68c805aadb6c69f085cfbfb25d5dc1abff7a1",
+        "exact_page_blob": "1dcee333a51f19d208cb19d1884941b7ef6abd0a",
+        "exact_source_contract_blob": "e04f2f877e3993e37e157a477b5131a0dbfa0451",
+        "exact_workflow_blob": "2c4d3fb3afe1dd60b36089518084b46abd72e416",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_physical_qr": "NOT_RUN",
+        "production": "At 12:06 Riyadh all four public endpoints returned text/plain upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, independent review, authorized signed-in physical QR redeem/replay/revocation receipt, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T12:07:52+03:00"
     }
   ],
   "task_runs": [
@@ -9530,6 +9652,69 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T11:06:25+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T09-R6",
+      "round": 97,
+      "scheduled_task": 9,
+      "reason": "The Smart Capture issuer put the one-time bearer in the query string and the page removed it only after successful asynchronous redemption.",
+      "hypothesis": "Issuing fragment URLs and scrubbing both new fragment and legacy query representations before redemption keeps new bearers out of HTTP request targets without breaking legitimate same-tenant redemption.",
+      "attempts": [
+        {
+          "layer": "source-to-sink and compatibility trace",
+          "action": "Traced issueInvite.qrPath through QR rendering to SmartCapturePage parsing, delayed history cleanup and redeemInvite.",
+          "result": "Confirmed ?invite= entered the request target and remained visible until successful redemption."
+        },
+        {
+          "layer": "minimal shared URL boundary repair",
+          "action": "Added a shared extract-and-scrub helper, changed issuance to #invite=, and mounted cleanup in useLayoutEffect before the redemption effect.",
+          "result": "Fragment tokens no longer enter the request target; legacy links, unrelated query parameters and ordinary anchors remain supported."
+        },
+        {
+          "layer": "bypass, regression and immutable verification",
+          "action": "Tested fragment/query coexistence, malformed input and preserved anchors; matched six GitHub blobs and parsed four executable modules.",
+          "result": "Passed after correcting one over-escaped verifier regex: 5/5 behavior, 12/12 source, 4/4 syntax and 6/6 exact blobs. CI/review/physical/upstream/deployment gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "client/src/lib/smartCaptureInviteUrl.ts",
+          "scripts/verify-smart-capture-invite-url.test.mjs",
+          "server/routers/smartCapture.ts",
+          "client/src/pages/SmartCapturePage.tsx",
+          "scripts/verify-smart-capture-purpose.test.mjs",
+          ".github/workflows/hrb-canonical-ci.yml"
+        ],
+        "summary": "Keep new QR bearers in URL fragments and synchronously scrub new and legacy token forms before redemption."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "6324c57b179501c53d0ff54003ce18c52e81a035",
+        "focused_tests": "5/5 behavior + 12/12 source contract + 4/4 TypeScript syntax; 6/6 exact blobs match",
+        "evidence_file": "docs/operations/evidence/HRB_TASK09_QR_BEARER_URL_HYGIENE_20261025.json",
+        "evidence_commit": "25d79352ddaca0bebde96c9e7651e27b68380b90",
+        "exact_helper_blob": "92d45653c794e7062d272767568840cbc3471f8a",
+        "exact_behavior_test_blob": "0210527819bb4d840a91808fe00499b14ccaeac2",
+        "exact_router_blob": "6ee68c805aadb6c69f085cfbfb25d5dc1abff7a1",
+        "exact_page_blob": "1dcee333a51f19d208cb19d1884941b7ef6abd0a",
+        "exact_source_contract_blob": "e04f2f877e3993e37e157a477b5131a0dbfa0451",
+        "exact_workflow_blob": "2c4d3fb3afe1dd60b36089518084b46abd72e416",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_physical_qr": "NOT_RUN",
+        "production": "At 12:06 Riyadh all four public endpoints returned text/plain upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_QR_BEARER_FRAGMENT_AND_EARLY_SCRUB_CI_REVIEW_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, independent review, authorized signed-in physical QR redeem/replay/revocation receipt, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 10; return task 9 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T12:07:52+03:00"
     }
   ],
   "workspace_lease_state": {

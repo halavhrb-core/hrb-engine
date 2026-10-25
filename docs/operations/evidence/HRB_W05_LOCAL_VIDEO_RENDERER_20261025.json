@@ -1,0 +1,83 @@
+{
+  "task_id": "HRB-CONTENT-PIPELINE-20261013",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261025-W05-LOCAL-VIDEO-RENDERER",
+  "work_order_id": "W05",
+  "attempt_id": "W05-LOCAL-VIDEO-RENDERER-9F7A759F",
+  "checked_at": "2026-10-25T20:00:55.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "9f7a759f3e770b1eb4df2502e63d847875da56e2",
+    "code_sha": "92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3",
+    "files": {
+      "server/services/contentVideoRenderer.ts": "a861c14f857973eb729950bc79df4f7b70601464",
+      "scripts/content-video-renderer.test.mjs": "c983b8303e1f300a43ac75a4b7c33c8f454e9ff5",
+      "package.json": "76d233ff26285e27c56a61c866ed2f2a3efaddca",
+      ".github/workflows/hrb-canonical-ci.yml": "0975984ac7b4b3361189648abb41053473105d10"
+    },
+    "github_readback": "PASS_4_OF_4"
+  },
+  "change": {
+    "summary": "Added a local-only VIDEO_COMPOSE acceptance executor that converts one to six authorized images plus Arabic captions into a vertical review MP4 with a durable receipt.",
+    "existing_pipeline_preserved": true,
+    "new_dependency_added": false,
+    "new_workflow_created": false,
+    "network_provider_called": false,
+    "customer_data_used": false,
+    "production_changed": false,
+    "published": false,
+    "durable_job_store_connected": false
+  },
+  "acceptance": {
+    "command": "node --experimental-strip-types --test scripts/content-video-renderer.test.mjs",
+    "node": "v24.22.1",
+    "ffmpeg": "ffmpeg version 6.1.1-3ubuntu5",
+    "ffprobe": "ffprobe version 6.1.1-3ubuntu5",
+    "tests_passed": 2,
+    "tests_failed": 0,
+    "behavior_receipt": {
+      "scope": "synthetic-local-only",
+      "job_key": "synthetic-product-ar-001",
+      "request_sha256": "26a597376b0a0dee9d907567b591181329d1b1bec6dddc73ab63b5d6adcfb503",
+      "video_sha256": "82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7",
+      "bytes": 35785,
+      "duration_seconds": 4,
+      "video": {
+        "codec": "h264",
+        "width": 720,
+        "height": 1280,
+        "pixel_format": "yuv420p"
+      },
+      "audio": {
+        "codec": "aac",
+        "channels": 2,
+        "sample_rate": 48000
+      },
+      "arabic_caption_render": "PASS_FFMPEG_LIBASS",
+      "idempotent_replay": "PASS",
+      "changed_request_conflict": "PASS",
+      "workspace_path_isolation": "PASS",
+      "atomic_output_and_receipt": true,
+      "publish_state": "NOT_PUBLISHED"
+    },
+    "module_import": "PASS",
+    "javascript_syntax": "PASS",
+    "github_actions_runs_at_check": 0,
+    "github_commit_statuses_at_check": 0
+  },
+  "limits": [
+    "The rendered MP4 is a disposable synthetic acceptance artifact, not a customer product video.",
+    "The renderer is intentionally not connected to content_jobs/content_stage_runs until the existing PostgreSQL gate succeeds.",
+    "No frozen install, TypeScript project check, production build, live PostgreSQL case, browser review or same-SHA Actions job executed.",
+    "Voice generation, product authorization, brand review, export approval and official channel publication remain outside this acceptance."
+  ],
+  "blocker": "GitHub Actions has repeatedly failed before job creation; the exact code SHA had no visible run or status at this check, and the CP-03 PostgreSQL acceptance remains unexecuted.",
+  "next_action": "Restore Actions job creation and run the existing CP-03 PostgreSQL gate plus the local-video renderer, TypeScript and build on exact code SHA 92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3. Only after PostgreSQL acceptance connect VIDEO_COMPOSE to durable stage leasing and owner review.",
+  "customer_value": "Produces a real, locally verifiable review video with deterministic replay/conflict receipts while keeping customer assets, external providers and publication outside the unaccepted path.",
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "recorded": false,
+    "status": "TRANSIENT_INTERNAL_ERROR_-32603_BEFORE_DEDUPLICATION"
+  }
+}

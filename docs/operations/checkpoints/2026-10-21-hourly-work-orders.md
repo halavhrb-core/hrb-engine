@@ -496,3 +496,16 @@ pnpm asset:inventory
 
 **Next:** restore Actions job creation, rerun exact SHA `f417668be58cd8af05ca33f2c56bc492dcde3f66`, and inspect the generated component inventory and acceptance manifest together with the existing PostgreSQL/TypeScript/build receipts.
 
+## W05 command — local Arabic product-video renderer acceptance (2026-10-25)
+
+**Command:** close the missing local `VIDEO_COMPOSE` executor with a real playable synthetic artifact and cryptographic receipt, while keeping CP-03 durable-store connection blocked until PostgreSQL acceptance.
+
+**Inputs:** PR79 head `9f7a759f3e770b1eb4df2502e63d847875da56e2`; the existing nine-stage content contract and CP-03 store; locally installed FFmpeg/ffprobe 6.1.1; two synthetic authorized images and fixed Arabic captions.
+
+**Acceptance:** one to six workspace-confined images; Arabic subtitles; 720×1280 H.264/yuv420p plus AAC; ffprobe/readback and video/source/request SHA-256 receipt; atomic video/receipt save; identical replay without render; changed-request conflict; outside-workspace denial; no shell/network/provider/publish behavior; canonical CI command wiring without a second workflow.
+
+**Result:** code head `92f0a923cdafb3cff4e24e86db3b2c4dce95cbd3`; **2/2 tests PASS**. The generated disposable artifact is 4 seconds and 35,785 bytes, with video SHA-256 `82b827e2156c34c672c9d60f74fcbb31b63658094b018bbfb595ff3b8c9a78e7`; replay, conflict and path isolation passed. Exact GitHub source readback is **4/4 PASS**.
+
+**Execution truth:** this is synthetic local video evidence, not a customer product artifact, CP-03 worker execution, owner review, export or publication. The exact code SHA had zero visible Actions runs/statuses at check; PostgreSQL, frozen install, project TypeScript, build and browser review remain unexecuted. No customer data, provider, dependency, production write, merge or deploy occurred. n8n returned transient `-32603`; no row was inserted.
+
+**Next:** restore Actions job creation and execute the existing eleven-case CP-03 PostgreSQL gate plus renderer, TypeScript and build on the exact code SHA; after that acceptance, connect `VIDEO_COMPOSE` to durable stage leasing and owner review.

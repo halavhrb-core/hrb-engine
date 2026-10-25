@@ -7,6 +7,8 @@ const read = path => fs.readFileSync(path, "utf8");
 const migration = read("drizzle/0074_smart_capture_multipart_uploads.sql");
 const storage = read("server/storage.ts");
 const service = read("server/smartCaptureMultipartUpload.ts");
+const storageKey = read("server/smartCaptureMultipartStorageKey.ts");
+const storageKeyTest = read("scripts/verify-smart-capture-multipart-storage-key.test.mjs");
 const router = read("server/routers/smartCaptureSpatial.ts");
 const client = read("client/src/lib/resumableMultipartUpload.ts");
 const page = read("client/src/pages/SmartCapturePage.tsx");
@@ -39,6 +41,18 @@ test("storage uses native S3-compatible multipart operations", () => {
   ]) {
     assert.match(storage, new RegExp(command));
   }
+});
+
+test("each multipart session owns a distinct object key before provider creation", () => {
+  assert.ok(storageKey.includes("/${input.uploadSessionId}.${input.extension}"));
+  assert.ok(storageKeyTest.includes("successive sessions for the same task cannot reuse an existing object key"));
+  assert.ok(service.includes("buildSmartCaptureMultipartStorageKey"));
+  const idIndex = service.indexOf("const uploadSessionId = crypto.randomUUID()");
+  const keyIndex = service.indexOf("const storageKey = buildSmartCaptureMultipartStorageKey");
+  const beginIndex = service.indexOf("const created = await storage.begin");
+  assert.ok(idIndex >= 0 && idIndex < keyIndex && keyIndex < beginIndex);
+  assert.ok(service.includes("uploadSessionId,\n      extension,"));
+  assert.ok(!service.includes("/zones/${input.zoneId}/${task.task_key}.${extension}"));
 });
 
 test("server enforces tenant, actor, task, expiry and bounded image size", () => {

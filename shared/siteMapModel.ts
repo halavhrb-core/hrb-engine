@@ -1,3 +1,5 @@
+import { isPersistedMeasurementCalibrationValid } from "./measurementAccuracy";
+
 export type MeasurementState = "MEASURED" | "ESTIMATED" | "NOT_MEASURED";
 export type VisibilityState = "VERIFIED" | "PARTIAL" | "NOT_VISIBLE";
 
@@ -29,6 +31,7 @@ export type SiteMapInput = {
     measurementConfirmed: boolean;
     coveragePercent: number;
     auditStatus: string;
+    auditReport?: unknown;
   }>;
   accessPoints: Array<{
     sessionId: string;
@@ -59,7 +62,17 @@ export type SiteMapInput = {
 };
 
 function measurementState(zone: SiteMapInput["zones"][number]): MeasurementState {
-  if (zone.measurementConfirmed && Number(zone.areaM2) > 0) return "MEASURED";
+  if (
+    zone.measurementConfirmed &&
+    Number(zone.areaM2) > 0 &&
+    isPersistedMeasurementCalibrationValid(
+      zone.measurementSource,
+      zone.auditReport,
+      { sessionId: zone.sessionId, zoneId: zone.zoneId },
+    )
+  ) {
+    return "MEASURED";
+  }
   if (Number(zone.estimatedAreaM2) > 0) return "ESTIMATED";
   return "NOT_MEASURED";
 }

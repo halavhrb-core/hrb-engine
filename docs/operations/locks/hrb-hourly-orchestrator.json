@@ -1,14 +1,20 @@
 {
   "lock_id": "HRB-HOURLY-ORCHESTRATOR",
-  "status": "ACQUIRED",
+  "status": "RELEASED",
   "owner": "codex-hourly-orchestrator-20261025T0955+03",
   "task_id": "HRB-24-TASK-20261025-T05-R5",
   "purpose": "Task 5 OAuth account-linking atomicity closure",
   "expected_head": "72d972a9ccd2779ece7d74f223da7078ee1b5c2a",
   "acquired_at": "2026-10-25T09:56:00+03:00",
-  "released_at": null,
+  "released_at": "2026-10-25T10:07:00+03:00",
   "expires_at": "2026-10-25T10:56:00+03:00",
-  "result": null,
+  "result": {
+    "status": "PASS_CODE_HOLD_FOR_EVIDENCE",
+    "code_candidate": "18345729e7e528a50333318e8d794613f5467740",
+    "evidence_commit": "0b29a760a17df1531356446df3b4ab1a25c1009b",
+    "state_commit": "6c50b56c4b49b2476d99813b7133fac15a00842a",
+    "next_task": 6
+  },
   "recovery": {
     "previous_owner": "codex-hourly-orchestrator-20261025T0503+03",
     "previous_expired_at": "2026-10-25T06:04:00+03:00",

@@ -2,6 +2,8 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   SECTOR_GUIDANCE_IDS,
+  GUIDANCE_ATTEMPT_FILTERS,
+  GUIDANCE_ERROR_CODES,
   GUIDANCE_STOP_REASONS,
   sectorGuidanceCatalog,
 } from "../../shared/sector-guidance";
@@ -63,7 +65,7 @@ export const sectorGuidanceRouter = router({
   recordError: admittedTenantProcedure.input(z.object({
     attemptId: z.string().uuid(),
     operationKey: reference,
-    errorCode: z.string().trim().min(3).max(64).regex(/^[A-Z0-9_:-]+$/),
+    errorCode: z.enum(GUIDANCE_ERROR_CODES),
   })).mutation(async ({ ctx, input }) => {
     try {
       return await recordSectorGuidanceError({ tenantId: ctx.tenantId, actorOpenId: ctx.user.openId, ...input });
@@ -91,10 +93,14 @@ export const sectorGuidanceRouter = router({
 
   recent: admittedTenantProcedure.input(z.object({
     limit: z.number().int().min(1).max(20).default(10),
+    filterState: z.enum(GUIDANCE_ATTEMPT_FILTERS).default("ALL"),
+    snapshotAt: z.string().datetime().optional(),
     beforeUpdatedAt: z.string().datetime().optional(),
     beforeAttemptId: z.string().uuid().optional(),
   }).superRefine((input, ctx) => {
-    if ((input.beforeUpdatedAt === undefined) !== (input.beforeAttemptId === undefined)) {
+    const cursorFields = [input.snapshotAt, input.beforeUpdatedAt, input.beforeAttemptId]
+      .filter(value => value !== undefined).length;
+    if (cursorFields !== 0 && cursorFields !== 3) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, message: "SECTOR_GUIDANCE_LIST_CURSOR_INCOMPLETE" });
     }
   })).query(async ({ ctx, input }) => {

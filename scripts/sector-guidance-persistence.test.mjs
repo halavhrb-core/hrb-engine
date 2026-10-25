@@ -42,11 +42,15 @@ test("abandonment is explicit, fixed-code and terminal", () => {
 
 test("recent actor readback is bounded, cursor-stable and privacy minimized", () => {
   assert.match(store, /listRecentSectorGuidanceAttempts/);
-  assert.match(store, /\(updated_at,attempt_id\) </);
+  assert.match(store, /\(a\.updated_at,a\.attempt_id\) </);
+  assert.match(store, /statement_timestamp\(\) AS snapshot_at/);
+  assert.match(store, /stop_reason_code/);
+  assert.match(store, /nextAction/);
   assert.match(store, /LIMIT \$\{pageSize\}/);
   assert.match(store, /redacted: true/);
   assert.match(router, /recent:[\s\S]*min\(1\)\.max\(20\)/);
   assert.match(router, /SECTOR_GUIDANCE_LIST_CURSOR_INCOMPLETE/);
+  assert.match(router, /errorCode: z\.enum\(GUIDANCE_ERROR_CODES\)/);
 });
 
 test("events are append-only and no business write is present", () => {

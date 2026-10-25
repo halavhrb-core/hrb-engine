@@ -100,6 +100,13 @@ describeDb("W07 sector guidance — live disposable PostgreSQL", () => {
   });
 
   it("lists recent attempts for the signed actor with stable non-overlapping pages", async () => {
+    const active = await startSectorGuidanceAttempt({
+      tenantId: tenantA,
+      actorOpenId: actor,
+      guidanceId: "EXISTING_ECOMMERCE",
+      taskCode: "ECOMMERCE_PRODUCT_TO_VIDEO_DRAFT",
+      idempotencyKey: `active-actor-${suffix}`,
+    });
     await startSectorGuidanceAttempt({
       tenantId: tenantA,
       actorOpenId: "other-actor",
@@ -111,7 +118,14 @@ describeDb("W07 sector guidance — live disposable PostgreSQL", () => {
     expect(firstPage.redacted).toBe(true);
     expect(firstPage.attempts).toHaveLength(2);
     expect(firstPage.nextCursor).toBeTruthy();
+    expect(firstPage.nextCursor!.snapshotAt).toBe(firstPage.snapshotAt);
     expect(firstPage.attempts.every((item: any) => !item.tenant_id && !item.actor_open_id && !item.idempotency_key && !item.request_sha256)).toBe(true);
+    const stopped = firstPage.attempts.find((item: any) => item.state === "ABANDONED");
+    expect(stopped).toMatchObject({ stopReasonCode: "MISSING_INPUT", nextAction: "START_NEW" });
+    expect(firstPage.attempts.find((item: any) => item.attempt_id === active.attempt!.attempt_id)).toMatchObject({ nextAction: "RESUME" });
+    await resumeSectorGuidanceAttempt({
+      tenantId: tenantA, actorOpenId: actor, attemptId: active.attempt!.attempt_id, operationKey: "resume-after-page-1",
+    });
     const secondPage = await listRecentSectorGuidanceAttempts({
       tenantId: tenantA, actorOpenId: actor, limit: 2, ...firstPage.nextCursor!,
     });
@@ -119,6 +133,10 @@ describeDb("W07 sector guidance — live disposable PostgreSQL", () => {
       ...firstPage.attempts.map((item: any) => item.attempt_id),
       ...secondPage.attempts.map((item: any) => item.attempt_id),
     ]).size).toBe(firstPage.attempts.length + secondPage.attempts.length);
+    const activeOnly = await listRecentSectorGuidanceAttempts({
+      tenantId: tenantA, actorOpenId: actor, limit: 20, filterState: "STARTED",
+    });
+    expect(activeOnly.attempts.map((item: any) => item.state)).toEqual(["STARTED"]);
     const other = await listRecentSectorGuidanceAttempts({ tenantId: tenantA, actorOpenId: "other-actor", limit: 20 });
     expect(other.attempts).toHaveLength(1);
     expect(other.attempts[0].guidance_id).toBe("EXISTING_ECOMMERCE");

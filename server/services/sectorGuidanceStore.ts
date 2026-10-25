@@ -7,6 +7,8 @@ import {
   sectorGuidance,
   type SectorGuidanceId,
   type GuidanceStopReason,
+  type GuidanceErrorCode,
+  type GuidanceAttemptFilter,
 } from "../../shared/sector-guidance";
 import { getDb } from "../db";
 
@@ -206,7 +208,7 @@ export function resumeSectorGuidanceAttempt(input: {
 }
 
 export function recordSectorGuidanceError(input: {
-  tenantId: string; actorOpenId: string; attemptId: string; operationKey: string; errorCode: string;
+  tenantId: string; actorOpenId: string; attemptId: string; operationKey: string; errorCode: GuidanceErrorCode;
 }) {
   return mutateAttempt({ ...input, eventType: "ERROR_RECORDED" });
 }
@@ -247,34 +249,61 @@ export async function listRecentSectorGuidanceAttempts(input: {
   tenantId: string;
   actorOpenId: string;
   limit: number;
+  filterState?: GuidanceAttemptFilter;
+  snapshotAt?: string;
   beforeUpdatedAt?: string;
   beforeAttemptId?: string;
 }) {
   const window = normalizeSectorGuidanceListWindow(input);
   const db = await requireDb();
   const pageSize = window.limit + 1;
+  const databaseSnapshot = window.snapshotAt ?? first<{ snapshot_at: string | Date }>(await db.execute(sql`
+    SELECT statement_timestamp() AS snapshot_at
+  `))?.snapshot_at;
+  if (!databaseSnapshot) throw new Error("SECTOR_GUIDANCE_LIST_SNAPSHOT_UNAVAILABLE");
+  const snapshotAt = new Date(databaseSnapshot).toISOString();
   const result = window.beforeUpdatedAt ? await db.execute(sql`
-    SELECT attempt_id,guidance_id,task_code,state,error_count,resume_count,last_error_code,
-           started_at,last_resumed_at,completed_at,updated_at
-    FROM tenant_sector_guidance_attempts
-    WHERE tenant_id=${input.tenantId} AND actor_open_id=${input.actorOpenId}
-      AND (updated_at,attempt_id) < (${window.beforeUpdatedAt}::timestamptz,${window.beforeAttemptId}::uuid)
-    ORDER BY updated_at DESC,attempt_id DESC LIMIT ${pageSize}
+    SELECT a.attempt_id,a.guidance_id,a.task_code,a.state,a.error_count,a.resume_count,a.last_error_code,
+           a.started_at,a.last_resumed_at,a.completed_at,a.updated_at,stop.error_code AS stop_reason_code
+    FROM tenant_sector_guidance_attempts a
+    LEFT JOIN LATERAL (
+      SELECT e.error_code FROM tenant_sector_guidance_events e
+      WHERE e.tenant_id=${input.tenantId} AND e.attempt_id=a.attempt_id
+        AND e.event_type='ATTEMPT_ABANDONED'
+      ORDER BY e.created_at DESC,e.event_id DESC LIMIT 1
+    ) stop ON true
+    WHERE a.tenant_id=${input.tenantId} AND a.actor_open_id=${input.actorOpenId}
+      AND a.updated_at <= ${snapshotAt}::timestamptz
+      AND (${window.filterState}='ALL' OR a.state=${window.filterState})
+      AND (a.updated_at,a.attempt_id) < (${window.beforeUpdatedAt}::timestamptz,${window.beforeAttemptId}::uuid)
+    ORDER BY a.updated_at DESC,a.attempt_id DESC LIMIT ${pageSize}
   `) : await db.execute(sql`
-    SELECT attempt_id,guidance_id,task_code,state,error_count,resume_count,last_error_code,
-           started_at,last_resumed_at,completed_at,updated_at
-    FROM tenant_sector_guidance_attempts
-    WHERE tenant_id=${input.tenantId} AND actor_open_id=${input.actorOpenId}
-    ORDER BY updated_at DESC,attempt_id DESC LIMIT ${pageSize}
+    SELECT a.attempt_id,a.guidance_id,a.task_code,a.state,a.error_count,a.resume_count,a.last_error_code,
+           a.started_at,a.last_resumed_at,a.completed_at,a.updated_at,stop.error_code AS stop_reason_code
+    FROM tenant_sector_guidance_attempts a
+    LEFT JOIN LATERAL (
+      SELECT e.error_code FROM tenant_sector_guidance_events e
+      WHERE e.tenant_id=${input.tenantId} AND e.attempt_id=a.attempt_id
+        AND e.event_type='ATTEMPT_ABANDONED'
+      ORDER BY e.created_at DESC,e.event_id DESC LIMIT 1
+    ) stop ON true
+    WHERE a.tenant_id=${input.tenantId} AND a.actor_open_id=${input.actorOpenId}
+      AND a.updated_at <= ${snapshotAt}::timestamptz
+      AND (${window.filterState}='ALL' OR a.state=${window.filterState})
+    ORDER BY a.updated_at DESC,a.attempt_id DESC LIMIT ${pageSize}
   `);
   const page = (result.rows as Array<Pick<AttemptRow,
     "attempt_id" | "guidance_id" | "task_code" | "state" | "error_count" | "resume_count" |
     "last_error_code" | "started_at" | "last_resumed_at" | "completed_at" | "updated_at"
-  >>).slice(0, window.limit);
+  > & { stop_reason_code: GuidanceStopReason | null }>).slice(0, window.limit);
   const attempts = page.map(attempt => ({
     ...attempt,
     guidanceTitleAr: sectorGuidance(attempt.guidance_id).titleAr,
     resumePath: sectorGuidance(attempt.guidance_id).firstTask.path,
+    stopReasonCode: attempt.stop_reason_code,
+    nextAction: attempt.state === "STARTED" ? "RESUME" as const
+      : attempt.state === "COMPLETED" ? "VIEW_RESULT" as const
+        : "START_NEW" as const,
     metrics: guidanceAttemptMetrics({
       state: attempt.state,
       startedAt: attempt.started_at,
@@ -286,8 +315,10 @@ export async function listRecentSectorGuidanceAttempts(input: {
   const tail = page.at(-1);
   return {
     attempts,
+    snapshotAt,
+    filterState: window.filterState,
     nextCursor: result.rows.length > window.limit && tail
-      ? { beforeUpdatedAt: new Date(tail.updated_at).toISOString(), beforeAttemptId: tail.attempt_id }
+      ? { snapshotAt, beforeUpdatedAt: new Date(tail.updated_at).toISOString(), beforeAttemptId: tail.attempt_id }
       : null,
     redacted: true as const,
   };

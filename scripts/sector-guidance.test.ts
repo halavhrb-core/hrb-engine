@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
+  GUIDANCE_ATTEMPT_FILTERS,
+  GUIDANCE_ERROR_CODES,
   GUIDANCE_PROGRESS_LEVELS,
   GUIDANCE_STOP_REASONS,
   SECTOR_GUIDANCE_IDS,
@@ -93,17 +95,29 @@ test("ongoing resume stays unknown and explicit abandonment fails the resume out
   ]);
 });
 
+test("operational failures and recovery filters are fixed codes, not free text", () => {
+  assert.deepEqual(GUIDANCE_ERROR_CODES, [
+    "INVALID_SCAN", "INVALID_INPUT", "CAMERA_UNAVAILABLE", "SAVE_FAILED", "PERMISSION_DENIED", "CONNECTION_INTERRUPTED",
+  ]);
+  assert.deepEqual(GUIDANCE_ATTEMPT_FILTERS, ["ALL", "STARTED", "COMPLETED", "ABANDONED"]);
+});
+
 test("recent guidance paging requires a bounded complete stable cursor", () => {
-  assert.deepEqual(normalizeSectorGuidanceListWindow({ limit: 10 }), { limit: 10 });
+  assert.deepEqual(normalizeSectorGuidanceListWindow({ limit: 10 }), { limit: 10, filterState: "ALL" });
   assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 0 }), /LIMIT_INVALID/);
   assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 21 }), /LIMIT_INVALID/);
   assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 10, beforeUpdatedAt: "2026-10-25T07:00:00Z" }), /CURSOR_INCOMPLETE/);
+  assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 10, snapshotAt: "2026-10-25T07:01:00Z" }), /SNAPSHOT_INCOMPLETE/);
   assert.deepEqual(normalizeSectorGuidanceListWindow({
     limit: 5,
+    filterState: "STARTED",
+    snapshotAt: "2026-10-25T07:01:00Z",
     beforeUpdatedAt: "2026-10-25T07:00:00Z",
     beforeAttemptId: "123e4567-e89b-42d3-a456-426614174000",
   }), {
     limit: 5,
+    filterState: "STARTED",
+    snapshotAt: "2026-10-25T07:01:00.000Z",
     beforeUpdatedAt: "2026-10-25T07:00:00.000Z",
     beforeAttemptId: "123e4567-e89b-42d3-a456-426614174000",
   });
@@ -120,7 +134,10 @@ test("W07 router is shaped for nesting under the existing sector-template namesp
 test("recent guidance list is actor scoped, stable and redacted", () => {
   const store = readFileSync(new URL("../server/services/sectorGuidanceStore.ts", import.meta.url), "utf8");
   assert.match(store, /actor_open_id=\$\{input\.actorOpenId\}/);
-  assert.match(store, /ORDER BY updated_at DESC,attempt_id DESC/);
+  assert.match(store, /ORDER BY a\.updated_at DESC,a\.attempt_id DESC/);
+  assert.match(store, /statement_timestamp\(\) AS snapshot_at/);
+  assert.match(store, /stopReasonCode: attempt\.stop_reason_code/);
+  assert.match(store, /nextAction:/);
   assert.match(store, /redacted: true/);
   const block = store.slice(store.indexOf("export async function listRecentSectorGuidanceAttempts"));
   assert.doesNotMatch(block.split("const attempts")[0], /idempotency_key|request_sha256|tenant_id,actor_open_id/);

@@ -21,11 +21,26 @@ export const GUIDANCE_STOP_REASONS = [
   "TECHNICAL_ERROR",
 ] as const;
 
+export const GUIDANCE_ERROR_CODES = [
+  "INVALID_SCAN",
+  "INVALID_INPUT",
+  "CAMERA_UNAVAILABLE",
+  "SAVE_FAILED",
+  "PERMISSION_DENIED",
+  "CONNECTION_INTERRUPTED",
+] as const;
+
+export const GUIDANCE_ATTEMPT_FILTERS = ["ALL", "STARTED", "COMPLETED", "ABANDONED"] as const;
+
 export type GuidanceProgressLevel = (typeof GUIDANCE_PROGRESS_LEVELS)[number];
 export type GuidanceStopReason = (typeof GUIDANCE_STOP_REASONS)[number];
+export type GuidanceErrorCode = (typeof GUIDANCE_ERROR_CODES)[number];
+export type GuidanceAttemptFilter = (typeof GUIDANCE_ATTEMPT_FILTERS)[number];
 
 export type SectorGuidanceListWindow = {
   limit: number;
+  filterState?: GuidanceAttemptFilter;
+  snapshotAt?: string;
   beforeUpdatedAt?: string;
   beforeAttemptId?: string;
 };
@@ -181,15 +196,28 @@ export function normalizeSectorGuidanceListWindow(input: SectorGuidanceListWindo
   }
   const hasUpdatedAt = input.beforeUpdatedAt !== undefined;
   const hasAttemptId = input.beforeAttemptId !== undefined;
+  const hasSnapshot = input.snapshotAt !== undefined;
   if (hasUpdatedAt !== hasAttemptId) throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_INCOMPLETE");
-  if (!hasUpdatedAt) return { limit: input.limit };
+  if (hasSnapshot !== hasUpdatedAt) throw new Error("SECTOR_GUIDANCE_LIST_SNAPSHOT_INCOMPLETE");
+  const filterState = input.filterState ?? "ALL";
+  if (!GUIDANCE_ATTEMPT_FILTERS.includes(filterState)) throw new Error("SECTOR_GUIDANCE_LIST_FILTER_INVALID");
+  if (!hasUpdatedAt) return { limit: input.limit, filterState };
 
   const parsed = new Date(input.beforeUpdatedAt!);
+  const snapshot = new Date(input.snapshotAt!);
   if (!Number.isFinite(parsed.getTime())) throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_TIME_INVALID");
+  if (!Number.isFinite(snapshot.getTime())) throw new Error("SECTOR_GUIDANCE_LIST_SNAPSHOT_TIME_INVALID");
+  if (parsed.getTime() > snapshot.getTime()) throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_AFTER_SNAPSHOT");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.beforeAttemptId!)) {
     throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_ATTEMPT_INVALID");
   }
-  return { limit: input.limit, beforeUpdatedAt: parsed.toISOString(), beforeAttemptId: input.beforeAttemptId! };
+  return {
+    limit: input.limit,
+    filterState,
+    snapshotAt: snapshot.toISOString(),
+    beforeUpdatedAt: parsed.toISOString(),
+    beforeAttemptId: input.beforeAttemptId!,
+  };
 }
 
 export function guidanceAttemptMetrics(input: {

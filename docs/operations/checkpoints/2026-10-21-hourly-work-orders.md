@@ -523,3 +523,18 @@ pnpm asset:inventory
 **Execution truth:** synthetic local media only. Browser playback, measured human-Arabic narration quality, CP-03 PostgreSQL, TypeScript, build, server-backed owner decision, export and publication are unexecuted. The exact code SHA has zero visible Actions runs/statuses. No customer data, external provider, dependency, production write, merge or deployment occurred. n8n returned transient `-32603`; no row was inserted.
 
 **Next:** restore Actions job creation and execute CP-03 PostgreSQL plus the narrated renderer, TypeScript and build on the exact code SHA; after acceptance bind it to durable leasing and server-backed owner review.
+
+
+## W06 command — isolated cashier operational readback (2026-10-26)
+
+**Command:** extend the existing cashier/payment simulation with a bounded, resumable, privacy-minimized operational readback; do not connect a payment provider, collect funds, issue a real invoice or move stock.
+
+**Inputs:** PR79 head `42393fc1d3e97707a0f93895ffadfd561e3ebde0`; existing simulation state/store/router, terminal-scoped cashier authorization and PostgreSQL gate.
+
+**Acceptance:** tenant and terminal filter on every read; 1–50 row bound; stable `created_at + payment_attempt_id` cursor with both parts required; no idempotency key, request hash or tenant identifier in list rows; summaries separated by currency; approved minor units preserved as text; explicit `SIMULATION / collected=false / redacted=true`; no provider/network/card data.
+
+**Result:** code head `e9e66477b6ac77e4e6d702707fdd93915cbdc1b6`; dependency-free policy/persistence contracts **34/34 PASS**; shared-module import PASS; exact GitHub readback **6/6 PASS**. The PostgreSQL gate declares **16** cases after adding pagination, terminal/tenant isolation and currency-summary cases.
+
+**Execution truth:** PostgreSQL cases executed 0/16; TypeScript, build and authenticated HTTP/browser readback are unexecuted. Exact head has zero visible Actions runs/statuses. n8n returned transient `-32603`, so no duplicate-unsafe row was inserted. No customer data, provider call, collection, invoice, stock movement, production change, merge or deployment occurred.
+
+**Next:** restore Actions job creation; execute the simulation PostgreSQL gate, source contracts, TypeScript and build on the exact SHA; then require one authenticated synthetic terminal readback before client-page wiring.

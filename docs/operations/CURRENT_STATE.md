@@ -1,3 +1,15 @@
+## W06 isolated cashier operational readback — 2026-10-26
+
+PR79 code head `e9e66477b6ac77e4e6d702707fdd93915cbdc1b6` extends the existing isolated cashier/payment simulation instead of adding another payment engine. A new `listRecent` query returns a tenant- and terminal-scoped page of recent synthetic attempts ordered by the stable `(created_at,payment_attempt_id)` tuple. Page size is restricted to 1–50 and a resume cursor is accepted only when timestamp and attempt UUID are both present.
+
+The list deliberately omits tenant IDs, idempotency keys and request hashes. It returns only simulation attempt/readback fields plus a per-currency terminal summary. Counts and approved minor-unit totals are returned as PostgreSQL text so large monetary aggregates are not rounded through JavaScript numbers; absent currencies remain absent rather than being invented as zero rows. The response remains explicit: `mode=SIMULATION`, `collected=false`, `redacted=true`.
+
+Dependency-free policy and persistence contracts passed **34/34** on Node v24.22.1, and exact GitHub source readback matched **6/6** files. The disposable PostgreSQL suite now declares **16** cases, including bounded pagination, tenant/terminal isolation, cursor non-overlap and per-currency summary, but none ran because the exact code SHA has zero visible Actions runs/statuses. Frozen install, TypeScript, build and HTTP acceptance remain unexecuted.
+
+No provider, card/PIN field, collection, invoice, stock movement, customer data, production write, merge or deployment was added or executed. n8n preference/table reads returned transient `-32603`; no row was inserted without duplicate verification.
+
+**Next:** restore Actions job creation and run `test:payment-simulation:postgresql`, `test:payment-simulation`, TypeScript and build on exact SHA `e9e66477b6ac77e4e6d702707fdd93915cbdc1b6`; require all 16 PostgreSQL cases and authenticated HTTP readback before exposing this operational query in a client page.
+
 ## W05 narrated offline owner-review bundle — 2026-10-25
 
 PR79 code head `61e5e8d428eb7560f1245ae585ad07112d019a7c` extends the existing local `VIDEO_COMPOSE` executor rather than adding another content engine. An optional narration file must resolve inside the authorized workspace, use an allow-listed audio type, contain a real audio stream and stay within 60 seconds. FFmpeg normalizes it toward -16 LUFS, resamples it to 48 kHz stereo, pads/trims it to the exact scene duration and encodes AAC. The prior synthetic-silence path remains available.

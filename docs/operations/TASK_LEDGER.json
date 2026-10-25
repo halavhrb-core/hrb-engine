@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T20:59:07.000Z",
+  "updated_at": "2026-10-25T22:05:26.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3771,9 +3771,9 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W04_SCOPED_COMPONENT_INVENTORY_GATE_SOURCE_READY_CI_STARTUP_BLOCKED",
-      "updated_at": "2026-10-25T19:05:30.000Z",
-      "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
+      "status": "W06_OPERATIONAL_READBACK_SOURCE_PASS_POSTGRESQL_AND_CI_BLOCKED",
+      "updated_at": "2026-10-25T22:05:26.000Z",
+      "base_sha": "42393fc1d3e97707a0f93895ffadfd561e3ebde0",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
         "Independent client/server entry points and route allowlist",
@@ -3789,7 +3789,8 @@
         "Added privacy-preserving browser-to-PostgreSQL onboarding journey telemetry with fixed page/event/reason codes, server timestamps, resumable sequence receipts and actor/tenant readback",
         "Added owner-visible bounded journey readback, ordered client retry without sequence overtaking, complete-visit pagination and actual disposable PostgreSQL telemetry cases",
         "Converted same-tab journey delivery to a directly tested bounded coordinator with acknowledgement-gated persistence, reload restore, rejection cleanup and overflow/storage failure behavior",
-        "Added an exact observed onboarding component inventory gate with client bundle versions/licenses/module counts, server runtime-lock joins, purpose/impact/test/alternative fields and fail-closed missing/forbidden component handling"
+        "Added an exact observed onboarding component inventory gate with client bundle versions/licenses/module counts, server runtime-lock joins, purpose/impact/test/alternative fields and fail-closed missing/forbidden component handling",
+        "Added bounded stable-cursor cashier simulation readback with tenant/terminal isolation, redacted rows and per-currency summaries."
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3797,7 +3798,8 @@
         "Prefill idempotency, clean build and deployed SHA parity pending",
         "Exact-head GitHub Actions run 39697627364 ended startup_failure before job creation (0 jobs, 0 check runs, not rerunnable); repository/organization Actions administration is unavailable to the connector.",
         "The last successful canonical CI head d31893e7 and first startup-failure child 45ee012f have identical 13/13 workflow blobs; commit 45ee012f changed only the hourly orchestrator lock, proving a pre-job external Actions control at the boundary.",
-        "Exact-head W06 Actions run 40124029010 ended startup_failure before job creation (0 jobs/check runs); 11 PostgreSQL cases, TypeScript and build remain unexecuted."
+        "Exact-head W06 Actions run 40124029010 ended startup_failure before job creation (0 jobs/check runs); 11 PostgreSQL cases, TypeScript and build remain unexecuted.",
+        "Exact-head W06 operational-readback SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6 has 0 Actions runs/statuses; 16 PostgreSQL cases, TypeScript, build and authenticated HTTP readback remain unexecuted."
       ],
       "evidence_links": [
         "docs/operations/checkpoints/2026-10-18-phase1-isolation-candidate.md",
@@ -3819,7 +3821,8 @@
         "docs/operations/evidence/HRB_W03_ONBOARDING_JOURNEY_TELEMETRY_20261025.json",
         "docs/operations/evidence/HRB_W03_JOURNEY_RESUME_READBACK_20261025.json",
         "docs/operations/evidence/HRB_W03_JOURNEY_DELIVERY_BEHAVIOR_20261025.json",
-        "docs/operations/evidence/HRB_W04_ONBOARDING_COMPONENT_INVENTORY_20261025.json"
+        "docs/operations/evidence/HRB_W04_ONBOARDING_COMPONENT_INVENTORY_20261025.json",
+        "docs/operations/evidence/HRB_W06_OPERATIONAL_READBACK_20261026.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5557,10 +5560,65 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T22:05:26.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261026-W06-OPERATIONAL-READBACK",
+          "idempotency_key": "hrb-w06-operational-readback-e9e66477-20261026",
+          "work_order": "W06",
+          "attempt_id": "W06-OPERATIONAL-READBACK-42393FC1",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "42393fc1d3e97707a0f93895ffadfd561e3ebde0",
+          "code_head": "e9e66477b6ac77e4e6d702707fdd93915cbdc1b6",
+          "evidence": "docs/operations/evidence/HRB_W06_OPERATIONAL_READBACK_20261026.json",
+          "status": "SOURCE_OPERATIONAL_READBACK_PASS_POSTGRESQL_TYPESCRIPT_BUILD_HTTP_BLOCKED",
+          "result": {
+            "bounded_page_limit": "1..50",
+            "stable_cursor_fields": [
+              "created_at",
+              "payment_attempt_id"
+            ],
+            "cursor_requires_both_fields": true,
+            "tenant_scope": true,
+            "terminal_scope": true,
+            "list_exposes_tenant_id": false,
+            "list_exposes_idempotency_key": false,
+            "list_exposes_request_sha256": false,
+            "summary_grouped_by_currency": true,
+            "approved_minor_units_serialized_as": "text",
+            "mode": "SIMULATION",
+            "collected": false,
+            "redacted": true,
+            "local_contracts": "34/34 PASS",
+            "shared_module_import": "PASS",
+            "github_exact_readback": "6/6 PASS",
+            "postgresql_cases_declared": 16,
+            "postgresql_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "Exact code SHA has zero visible GitHub Actions runs/statuses; PostgreSQL, TypeScript, build and authenticated HTTP acceptance did not execute.",
+            "The operational readback has not been wired to a client page or real cashier workflow.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Restore Actions job creation and execute W06 PostgreSQL, source contracts, TypeScript and build on exact SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6; require all 16 database cases and authenticated terminal-scoped HTTP readback before client-page wiring.",
+          "customer_value": "Lets an authorized synthetic cashier or owner resume and inspect recent simulated terminal attempts without exposing retry hashes or combining different currencies, while preserving an explicit no-collection boundary.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "funds_collected": false,
+          "invoice_created": false,
+          "stock_moved": false,
+          "dependencies_changed": false,
+          "workflow_dispatched": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Owner restores GitHub Actions job creation, then reruns exact code SHA f417668be58cd8af05ca33f2c56bc492dcde3f66 and requires component-inventory, PostgreSQL/HTTP, TypeScript, build and browser receipts.",
-      "code_head": "f417668be58cd8af05ca33f2c56bc492dcde3f66"
+      "next_action": "Restore Actions job creation and execute W06 PostgreSQL, source contracts, TypeScript and build on exact SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6; require all 16 database cases and authenticated terminal-scoped HTTP readback before client-page wiring.",
+      "code_head": "e9e66477b6ac77e4e6d702707fdd93915cbdc1b6"
     }
   ]
 }

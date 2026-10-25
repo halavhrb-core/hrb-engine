@@ -1,0 +1,79 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261026-W06-OPERATIONAL-READBACK",
+  "idempotency_key": "hrb-w06-operational-readback-e9e66477-20261026",
+  "work_order_id": "W06",
+  "attempt_id": "W06-OPERATIONAL-READBACK-42393FC1",
+  "checked_at": "2026-10-25T22:05:26.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "42393fc1d3e97707a0f93895ffadfd561e3ebde0",
+    "code_sha": "e9e66477b6ac77e4e6d702707fdd93915cbdc1b6",
+    "files": {
+      "shared/retail-payment-simulation.ts": "36d084c3a9b67a049dbd07b7e4643fb05b712c24",
+      "server/services/retailPaymentSimulationStore.ts": "cec24988e6ed117980cda0265331ca75a787fe7d",
+      "server/routers/retailPaymentSimulation.ts": "6102efc8b8662af42ab0cfc59f24c0e1bf0e3cec",
+      "scripts/retail-payment-simulation.test.ts": "1cc02287474b172d7845f97a50a1de68a32cc303",
+      "scripts/retail-payment-simulation-persistence.test.mjs": "be3f270d17bf5b3e7150a1625313da8a4a06bc67",
+      "server/services/retailPaymentSimulationStore.integration.test.ts": "3997aea5997ef50f0330152061f68935a96bf7b6"
+    },
+    "github_readback": "PASS_6_OF_6"
+  },
+  "change": {
+    "existing_simulation_extended": true,
+    "new_payment_engine_created": false,
+    "new_dependency_added": false,
+    "new_table_added": false,
+    "bounded_recent_attempts": true,
+    "stable_resume_cursor": true,
+    "tenant_terminal_isolation": true,
+    "redacted_list_rows": true,
+    "per_currency_summary": true,
+    "provider_or_network_call_added": false,
+    "customer_data_used": false,
+    "production_changed": false
+  },
+  "acceptance": {
+    "command": "node --experimental-strip-types --test scripts/retail-payment-simulation.test.ts scripts/retail-payment-simulation-persistence.test.mjs",
+    "node": "v24.22.1",
+    "tests_passed": 34,
+    "tests_failed": 0,
+    "shared_module_import": "PASS",
+    "postgresql_cases_declared": 16,
+    "postgresql_cases_executed": 0,
+    "github_actions_runs_at_check": 0,
+    "github_commit_statuses_at_check": 0
+  },
+  "behavior": {
+    "page_limit_min": 1,
+    "page_limit_max": 50,
+    "cursor_fields": [
+      "created_at",
+      "payment_attempt_id"
+    ],
+    "incomplete_cursor_rejected": true,
+    "list_exposes_tenant_id": false,
+    "list_exposes_idempotency_key": false,
+    "list_exposes_request_sha256": false,
+    "summary_grouped_by_currency": true,
+    "approved_amount_minor_type": "text",
+    "mode": "SIMULATION",
+    "collected": false,
+    "redacted": true
+  },
+  "limits": [
+    "PostgreSQL, TypeScript, build and authenticated HTTP/browser acceptance did not execute.",
+    "No client page was wired; this is server/source readiness only.",
+    "No real provider, funds, card/PIN data, invoice, stock movement or customer record was used."
+  ],
+  "blocker": "GitHub Actions exposes no run or status for the exact code SHA, so the 16-case PostgreSQL gate and project build are unexecuted.",
+  "next_action": "Restore Actions job creation and execute W06 PostgreSQL, source contracts, TypeScript and build on exact SHA e9e66477b6ac77e4e6d702707fdd93915cbdc1b6; require all 16 database cases and authenticated terminal-scoped HTTP readback before client-page wiring.",
+  "customer_value": "Provides a bounded resumable operational view of synthetic terminal attempts and currency-safe summaries without exposing retry evidence or implying a real payment.",
+  "n8n": {
+    "project_id": "Bu6E5yYlrn00VAR5",
+    "data_table_id": "MZKrvIZi8xxurMhC",
+    "recorded": false,
+    "status": "TRANSIENT_INTERNAL_ERROR_-32603_BEFORE_DEDUPLICATION"
+  }
+}

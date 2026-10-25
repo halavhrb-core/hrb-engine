@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as QRCode from "qrcode";
 import {
   Boxes,
@@ -21,6 +21,7 @@ import { beginCapture } from "@/domain/captureStartup";
 import { captureNativePhotoFile, hasNativeCamera } from "@/lib/nativeRuntime";
 import { uploadWithRetry } from "@/lib/resilientUpload";
 import { uploadResumableMultipart } from "@/lib/resumableMultipartUpload";
+import { extractAndScrubSmartCaptureInviteUrl } from "@/lib/smartCaptureInviteUrl";
 
 type TargetType =
   | "factory"
@@ -577,10 +578,15 @@ export default function SmartCapturePage() {
     }
   }, [allowedTargetOptions, targetType]);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  const inviteToken = useMemo(
-    () => new URLSearchParams(window.location.search).get("invite"),
+  const inviteUrl = useMemo(
+    () => extractAndScrubSmartCaptureInviteUrl(window.location.href),
     [],
   );
+  useLayoutEffect(() => {
+    if (!inviteUrl.token) return;
+    window.history.replaceState(null, "", inviteUrl.cleanPath);
+  }, [inviteUrl]);
+  const inviteToken = inviteUrl.token;
   const inviteRedemptionStarted = useRef(false);
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteQrDataUrl, setInviteQrDataUrl] = useState<string | null>(null);
@@ -617,11 +623,8 @@ export default function SmartCapturePage() {
       setSessionId(data.sessionId);
       try {
         if (sessionKey) window.localStorage.setItem(sessionKey, data.sessionId);
-        const cleanUrl = new URL(window.location.href);
-        cleanUrl.searchParams.delete("invite");
-        window.history.replaceState(null, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
       } catch {
-        // The redeemed server session remains valid if browser history/storage is unavailable.
+        // The redeemed server session remains valid if local storage is unavailable.
       }
     }).catch(() => {
       setInviteError("رابط QR غير صالح أو منتهي أو سبق استخدامه.");

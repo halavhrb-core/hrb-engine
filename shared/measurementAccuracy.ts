@@ -60,17 +60,30 @@ export function calculateMeasurementAccuracy(
   };
 }
 
+export type MeasurementCalibrationContext = {
+  sessionId: string;
+  zoneId: string;
+};
+
 export function isPersistedMeasurementCalibrationValid(
   source: unknown,
   auditReport: unknown,
+  context?: MeasurementCalibrationContext,
 ): boolean {
   if (!MEASUREMENT_SOURCES.includes(source as MeasurementSource)) return false;
   if (!requiresSensorCalibration(source as MeasurementSource)) return true;
   if (!isRecord(auditReport)) return false;
 
   const calibration = auditReport.measurementCalibration;
-  if (!isRecord(calibration)) return false;
-  if (calibration.source !== source || calibration.unit !== "m") return false;
+  if (!isRecord(calibration) || !context) return false;
+  if (
+    calibration.source !== source ||
+    calibration.unit !== "m" ||
+    calibration.sessionId !== context.sessionId ||
+    calibration.zoneId !== context.zoneId
+  ) {
+    return false;
+  }
   if (
     calibration.tolerancePercent !== DEFAULT_MEASUREMENT_TOLERANCE_PERCENT ||
     calibration.withinTolerance !== true

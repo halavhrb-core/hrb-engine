@@ -454,3 +454,17 @@ pnpm asset:inventory
 
 **Next:** execute exact SHA `7d9f878c5c2924bd06718d43b6f1cbaf5fb1663d` in canonical CI and require all four telemetry cases plus full onboarding PostgreSQL, TypeScript, build and browser receipts before acceptance.
 
+## W03 command — acknowledged same-tab journey reload outbox (2026-10-25)
+
+**Command:** make accepted onboarding journey continuations survive a same-tab page reload while preventing anonymous `STARTED` events, identity data or free text from entering browser storage.
+
+**Inputs:** PR79 head `f9cb7480270937c44a5f701de7e4c52ad490e858`; the existing ordered in-memory queue, verified journey endpoint, fixed page/event/reason codes and server sequence/scope enforcement.
+
+**Acceptance:** persist only sequence 2+ after server acknowledgement of `STARTED`; restore exact ordered fixed-code events after reload; reject unknown keys/codes, sequence one, invalid UUIDs, non-increasing visits and queues above 100; keep tenant, actor, URL, IP, browser identifier and free text out of storage; discard a visit on 401/400/409; wire the new policy tests into the canonical onboarding test command.
+
+**Result:** code head `003cc06185b7896fd641e5299279b411780d35a8`; dependency-free policy/source contracts **26/26 PASS**; exact GitHub changed-file readback **5/5 PASS**. No dependency, table, endpoint or alternate queue was added.
+
+**Execution truth:** same-tab reload recovery is source-ready, not browser-accepted. Tab close/browser restart/cross-device durability is not claimed. The four existing telemetry PostgreSQL/HTTP cases, TypeScript, build and browser acceptance are unexecuted; exact code head had 0 Actions runs and 0 statuses. No production/customer/provider/merge/deploy action occurred. n8n returned transient `-32603`; no row was inserted.
+
+**Next:** execute exact SHA `003cc06185b7896fd641e5299279b411780d35a8` in canonical CI and require the four journey PostgreSQL/HTTP cases, TypeScript, build, and a real reload receipt proving one accepted continuation with no duplicate or cross-owner attribution.
+

@@ -1,0 +1,73 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-JOURNEY-RELOAD-OUTBOX",
+  "idempotency_key": "hrb-w03-journey-reload-outbox-003cc061-20261025",
+  "checked_at": "2026-10-25T17:06:59.000Z",
+  "change": "Added a bounded, fixed-code same-tab session outbox for server-acknowledged onboarding journey continuations, fail-closed restore validation, rejection cleanup and canonical onboarding test wiring.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "f9cb7480270937c44a5f701de7e4c52ad490e858",
+    "code_sha": "003cc06185b7896fd641e5299279b411780d35a8",
+    "changed_files": 5
+  },
+  "contract": {
+    "storage": "sessionStorage",
+    "server_ack_required_before_persistence": true,
+    "started_or_sequence_one_persisted": false,
+    "restorable_sequence_min": 2,
+    "restorable_sequence_max": 1000,
+    "record_limit": 100,
+    "fixed_page_codes": 7,
+    "fixed_continuation_event_types": 4,
+    "fixed_reason_codes": 5,
+    "exact_object_keys": true,
+    "per_visit_page_fixed": true,
+    "per_visit_sequence_strictly_increasing": true,
+    "discard_on_http": [401, 400, 409],
+    "identity_fields_persisted": false,
+    "raw_urls_persisted": false,
+    "free_text_persisted": false,
+    "same_tab_reload_source_ready": true,
+    "tab_close_browser_restart_cross_device_claimed": false,
+    "new_tables": 0,
+    "new_dependencies": 0
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "command": "node --experimental-strip-types --test scripts/onboarding-journey-telemetry.test.mjs scripts/onboarding-journey-outbox.test.mjs",
+    "local_contracts": {
+      "passed": 26,
+      "failed": 0
+    },
+    "exact_remote_readback": "5/5 changed files PASS",
+    "canonical_test_command_updated": true,
+    "postgresql_http_tests": {
+      "declared": 4,
+      "executed": 0
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "browser_reload_acceptance_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T17:06:59.000Z"
+    }
+  },
+  "status": "SOURCE_JOURNEY_RELOAD_OUTBOX_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BROWSER_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "dependencies_changed": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts remain absent: exact code SHA has no Actions run/status and PostgreSQL/HTTP, TypeScript, build and real browser reload acceptance were not executed.",
+  "next_action": "Execute exact code SHA 003cc06185b7896fd641e5299279b411780d35a8 in canonical CI; require the four telemetry cases, TypeScript, build and one real reload continuation receipt with no duplicate or cross-owner attribution.",
+  "customer_value": "Keeps an owner's already-accepted setup progress moving through a transient reload without storing identity or silently assigning an anonymous visit to a later login."
+}

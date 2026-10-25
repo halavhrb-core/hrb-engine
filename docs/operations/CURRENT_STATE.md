@@ -1,3 +1,15 @@
+## W07 resumable sector guidance stop and recent readback — 2026-10-26
+
+PR79 code head `fb41874fd70f57e44cc5e657fe709fa754085ee7` extends the existing three-track sector guidance path instead of creating another engine. A signed-in admitted owner can explicitly stop an unfinished first-task attempt using one of five fixed reasons; the same operation key replays without a second event, while later resume or completion fails closed. The terminal measurement is explicit: `abandoned=true`, unfinished duration remains `null`, and a resumed-then-abandoned attempt reports `resumeSucceeded=false` rather than inventing success.
+
+A new bounded `recent` readback returns only the signed actor's attempts inside the verified tenant. It accepts 1–20 rows and a complete `updated_at + attempt_id` cursor, orders by that stable tuple, and omits tenant IDs, actor IDs, idempotency keys and request hashes. The result exposes the existing Arabic track title and first-task resume path; it does not claim completion of the underlying grocery, parts/workshop or e-commerce operations.
+
+Dependency-free policy and persistence contracts passed **25/25** on Node v24.22.1, shared-module import passed, and exact GitHub readback matched **7/7** code/migration files. The disposable PostgreSQL suite now declares **10** cases, including explicit abandonment, replay, terminal-state denial, stable paging, actor isolation and tenant isolation, but executed **0/10** because the exact code SHA has zero visible Actions runs/statuses. TypeScript, build and authenticated HTTP/browser acceptance remain unexecuted.
+
+No dependency, second table, external connector, customer data, production write, business transaction, merge or deployment was added or executed. n8n preference/table reads returned transient `-32603`; no row was inserted without duplicate verification.
+
+**Next:** restore Actions job creation and run `test:sector-guidance:postgresql`, `test:sector-guidance`, TypeScript and build on exact SHA `fb41874fd70f57e44cc5e657fe709fa754085ee7`; require all 10 PostgreSQL cases plus authenticated owner stop/recent-readback before wiring a client resume panel.
+
 ## W06 isolated cashier operational readback — 2026-10-26
 
 PR79 code head `e9e66477b6ac77e4e6d702707fdd93915cbdc1b6` extends the existing isolated cashier/payment simulation instead of adding another payment engine. A new `listRecent` query returns a tenant- and terminal-scoped page of recent synthetic attempts ordered by the stable `(created_at,payment_attempt_id)` tuple. Page size is restricted to 1–50 and a resume cursor is accepted only when timestamp and attempt UUID are both present.

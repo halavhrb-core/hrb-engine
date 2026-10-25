@@ -538,3 +538,17 @@ pnpm asset:inventory
 **Execution truth:** PostgreSQL cases executed 0/16; TypeScript, build and authenticated HTTP/browser readback are unexecuted. Exact head has zero visible Actions runs/statuses. n8n returned transient `-32603`, so no duplicate-unsafe row was inserted. No customer data, provider call, collection, invoice, stock movement, production change, merge or deployment occurred.
 
 **Next:** restore Actions job creation; execute the simulation PostgreSQL gate, source contracts, TypeScript and build on the exact SHA; then require one authenticated synthetic terminal readback before client-page wiring.
+
+## W07 command — resumable guidance stop and actor-scoped recent readback (2026-10-26)
+
+**Command:** make the existing three sector first-task attempts explicitly stoppable and recoverable from a bounded recent list; do not build a second guidance engine or claim the sector business operation itself is complete.
+
+**Inputs:** PR79 head `a7893e568e29fe6b1d4637baae3f245301d0c451`; existing three-track guidance catalog, tenant/actor-scoped attempt store, append-only event stream, admitted-tenant router and disposable PostgreSQL suite.
+
+**Acceptance:** only five fixed stop reasons; one terminal append-only abandonment receipt; exact operation replay without duplication; resume/complete denied after stop; unknown duration stays null; 1–20 actor/tenant-scoped recent rows; stable complete timestamp+UUID cursor; no tenant/actor/idempotency/hash disclosure; no connector, payment, inventory or customer-data effect.
+
+**Result:** code head `fb41874fd70f57e44cc5e657fe709fa754085ee7`; dependency-free source/persistence contracts **25/25 PASS**; shared-module import PASS; exact GitHub readback **7/7 PASS**. One additive migration extends the existing event constraint; no table or dependency was added. The PostgreSQL gate declares **10** cases.
+
+**Execution truth:** PostgreSQL cases executed **0/10**; TypeScript, build and authenticated HTTP/browser behavior are unexecuted. The exact code head has zero visible Actions runs/statuses. n8n preferences/table reads returned transient `-32603`, so no duplicate-unsafe evidence row was inserted. No customer data, production write, business transaction, workflow dispatch, merge or deployment occurred.
+
+**Next:** restore Actions job creation; execute the W07 PostgreSQL gate, source contracts, TypeScript and build on the exact SHA; require one authenticated owner stop/replay/recent-readback receipt before client resume-panel wiring.

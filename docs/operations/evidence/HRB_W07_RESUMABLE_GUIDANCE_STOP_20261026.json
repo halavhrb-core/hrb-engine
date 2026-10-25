@@ -1,0 +1,92 @@
+{
+  "schema_version": "1.0",
+  "idempotency_key": "HRB-HOURLY-WORKORDERS-20261021-W07-RESUMABLE-STOP-FB41874F",
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021",
+  "work_order_id": "W07",
+  "inspected_at": "2026-10-25T23:08:19.000Z",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "a7893e568e29fe6b1d4637baae3f245301d0c451",
+    "code_sha": "fb41874fd70f57e44cc5e657fe709fa754085ee7",
+    "pull_request": 79,
+    "pull_request_state": "OPEN_DRAFT"
+  },
+  "change": {
+    "summary": "Existing sector-guidance attempts now support fixed-code idempotent abandonment and bounded actor-scoped recent readback.",
+    "files": [
+      "shared/sector-guidance.ts",
+      "server/services/sectorGuidanceStore.ts",
+      "server/routers/sectorGuidance.ts",
+      "scripts/sector-guidance.test.ts",
+      "scripts/sector-guidance-persistence.test.mjs",
+      "server/services/sectorGuidanceStore.integration.test.ts",
+      "drizzle/0075_sector_guidance_abandonment.sql"
+    ],
+    "fixed_stop_reasons": [
+      "USER_EXIT",
+      "MISSING_INPUT",
+      "PERMISSION_BLOCKED",
+      "UNAVAILABLE_FEATURE",
+      "TECHNICAL_ERROR"
+    ],
+    "recent_readback": {
+      "max_rows": 20,
+      "cursor": [
+        "updated_at",
+        "attempt_id"
+      ],
+      "tenant_scoped": true,
+      "actor_scoped": true,
+      "redacted_fields": [
+        "tenant_id",
+        "actor_open_id",
+        "idempotency_key",
+        "request_sha256"
+      ]
+    },
+    "new_tables": 0,
+    "dependencies_changed": false
+  },
+  "receipts": {
+    "local_contracts": {
+      "command": "node --experimental-strip-types --test scripts/sector-guidance.test.ts scripts/sector-guidance-persistence.test.mjs",
+      "passed": 25,
+      "total": 25,
+      "status": "PASS"
+    },
+    "module_import": {
+      "command": "node --experimental-strip-types -e await import('./shared/sector-guidance.ts')",
+      "status": "PASS"
+    },
+    "github_readback": {
+      "matched": 7,
+      "total": 7,
+      "status": "PASS"
+    },
+    "postgresql": {
+      "declared": 10,
+      "executed": 0,
+      "status": "UNEXECUTED"
+    },
+    "github_actions": {
+      "runs": 0,
+      "statuses": 0,
+      "status": "BLOCKED_BEFORE_RECEIPT"
+    }
+  },
+  "status": "SOURCE_CONTRACT_PASS_POSTGRESQL_AND_CI_BLOCKED",
+  "scope": {
+    "synthetic_only": true,
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_connections": false,
+    "merge": false,
+    "deployment": false,
+    "business_transactions": 0
+  },
+  "blocker": "The exact code SHA has no GitHub Actions run/status; PostgreSQL, TypeScript, build and authenticated HTTP/browser acceptance are unexecuted. n8n reads returned transient -32603.",
+  "next_step": "Restore GitHub Actions job creation and execute the W07 PostgreSQL/source/TypeScript/build gates on exact SHA fb41874fd70f57e44cc5e657fe709fa754085ee7; require authenticated stop/replay/recent readback before client wiring.",
+  "customer_value": "Explicitly stops abandoned learning attempts and makes recent work resumable without duplicate events or leaking tenant/actor/idempotency/hash fields."
+}

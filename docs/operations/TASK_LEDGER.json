@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T12:00:26.000Z",
+  "updated_at": "2026-10-25T13:03:28.000Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_ATOMIC_SESSION_ROTATION_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T12:00:26.000Z",
+      "status": "W03_REFRESH_CONTEXT_BINDING_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T13:03:28.000Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3670,7 +3670,8 @@
         "W05 CP-03 canonical CI gate with 11 live PostgreSQL restart, idempotency, tenant-isolation and owner-approval cases",
         "W06 durable tenant-scoped cashier/payment simulation source gate with replay-safe receipts, UNKNOWN outcome handling and 11 declared PostgreSQL cases",
         "Serialized refresh rotation with a PostgreSQL row lock and one bounded deterministic successor for concurrent retries",
-        "Made all-device logout fail closed and return an exact newly-revoked session count"
+        "Made all-device logout fail closed and return an exact newly-revoked session count",
+        "Bound concurrent refresh retry recovery to the originating network/browser context and revoke the full chain on different-context predecessor replay"
       ],
       "blockers": [
         "PostgreSQL migration closure and four session/SMTP tests pending",
@@ -3694,7 +3695,8 @@
         "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json",
         "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json",
         "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json",
-        "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json"
+        "docs/operations/evidence/HRB_W03_ATOMIC_SESSION_ROTATION_20261025.json",
+        "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5107,10 +5109,49 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T13:03:28.000Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-REFRESH-CONTEXT-BINDING",
+          "idempotency_key": "hrb-w03-refresh-context-binding-6ff3bdd9-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-REFRESH-CONTEXT-BINDING-7B589F77",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "7b589f77bce210fd346834cae949ac13ce067ed7",
+          "code_head": "6ff3bdd97346cc73035527334ac557911ba1ec40",
+          "evidence": "docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json",
+          "evidence_blob_sha": "2be00901b527d6672b61fea0239afa1ca27dda32",
+          "status": "SOURCE_REFRESH_CONTEXT_BINDING_POLICY_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "refresh_successor_context_bound": true,
+            "same_context_retry_recoverable": true,
+            "different_context_replay_revokes_all": true,
+            "mismatch_audit_action": "refresh_token_context_mismatch",
+            "local_policy_contracts": "8/8 PASS",
+            "github_exact_readback": "5/5 PASS",
+            "session_database_cases_declared": 4,
+            "session_database_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA 6ff3bdd97346cc73035527334ac557911ba1ec40 at the recorded check.",
+            "Different-context replay, PostgreSQL concurrency, TypeScript and build remain declared but unexecuted.",
+            "n8n project preference access returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA 6ff3bdd97346cc73035527334ac557911ba1ec40 in canonical CI; require all four session cases, full onboarding PostgreSQL, TypeScript and build receipts.",
+          "customer_value": "Prevents a refresh token replayed from another client context from inheriting the valid successor while retaining safe recovery for ordinary same-browser retry races.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA f120b5e81d7fb860a662a67cb0398d48383430da in canonical CI; require concurrent session rotation, all-device revocation, full onboarding PostgreSQL, TypeScript and build receipts.",
-      "code_head": "f120b5e81d7fb860a662a67cb0398d48383430da"
+      "next_action": "Execute exact code SHA 6ff3bdd97346cc73035527334ac557911ba1ec40 in canonical CI; require context-bound replay revocation, concurrent rotation, all-device revocation, full onboarding PostgreSQL, TypeScript and build receipts.",
+      "code_head": "6ff3bdd97346cc73035527334ac557911ba1ec40"
     }
   ]
 }

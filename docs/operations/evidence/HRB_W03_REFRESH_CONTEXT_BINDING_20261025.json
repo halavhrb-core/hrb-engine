@@ -1,0 +1,67 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-REFRESH-CONTEXT-BINDING",
+  "idempotency_key": "hrb-w03-refresh-context-binding-6ff3bdd9-20261025",
+  "checked_at": "2026-10-25T13:03:28.000Z",
+  "change": "Bound the deterministic refresh successor to the originating network/browser request context so same-context retries remain resumable while different-context predecessor replay revokes the complete user session chain and records an immutable audit.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "7b589f77bce210fd346834cae949ac13ce067ed7",
+    "code_sha": "6ff3bdd97346cc73035527334ac557911ba1ec40",
+    "changed_files": 5
+  },
+  "contract": {
+    "row_locked_rotation": true,
+    "retry_grace_seconds": 10,
+    "successor_derivation": "HMAC-SHA512 over old opaque refresh value and normalized request context using server secret",
+    "request_context_fields": [
+      "network address",
+      "browser user-agent"
+    ],
+    "raw_request_context_stored_in_refresh_token": false,
+    "same_context_retry_recoverable": true,
+    "different_context_replay_revokes_all": true,
+    "audit_action": "refresh_token_context_mismatch"
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "pure_policy_contracts": {
+      "passed": 8,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/session-rotation-policy.test.mjs"
+    },
+    "exact_remote_readback": "5/5 changed files PASS",
+    "database_session_cases": {
+      "declared": 4,
+      "executed": 0,
+      "covers": [
+        "platform-name rejection plus ordinary refresh rotation",
+        "eight concurrent same-context refresh requests converge on one successor row",
+        "all-device revocation preserves the second institution",
+        "different-context predecessor replay revokes the full chain and emits one mismatch audit"
+      ]
+    },
+    "typescript_executed": false,
+    "build_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T13:03:28.000Z"
+    }
+  },
+  "status": "SOURCE_REFRESH_CONTEXT_BINDING_POLICY_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent: no Actions run/status was associated with the exact code SHA, and the local executor has no approved disposable PostgreSQL or dependency-installed TypeScript/build runtime.",
+  "next_action": "Execute exact code SHA 6ff3bdd97346cc73035527334ac557911ba1ec40 in canonical CI; require all four session cases, full onboarding PostgreSQL, TypeScript and build receipts before accepting browser-session behavior.",
+  "customer_value": "Preserves reliable retry after an ordinary double refresh while turning a replay from a different client context into immediate full-chain revocation instead of granting the successor token."
+}

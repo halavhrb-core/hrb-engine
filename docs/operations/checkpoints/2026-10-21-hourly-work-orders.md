@@ -396,3 +396,17 @@ pnpm asset:inventory
 
 **Next:** execute exact SHA `f120b5e81d7fb860a662a67cb0398d48383430da` through the canonical onboarding gate; require all session PostgreSQL cases, TypeScript and build receipts before accepting the login package.
 
+## W03 command — bind retry recovery to the originating request context (2026-10-25)
+
+**Command:** close stolen-token replay inside the existing ten-second refresh retry window without adding a new identity service, table, library or provider.
+
+**Inputs:** PR79 head `7b589f77bce210fd346834cae949ac13ce067ed7`; the existing row-locked refresh transaction, isolated onboarding cookie boundary, PostgreSQL sessions/audit tables and disposable two-institution HTTP suite.
+
+**Acceptance:** derive the successor from old refresh value + server secret + normalized request context; preserve same-context concurrent retry recovery; on a different-context predecessor replay revoke the full user session chain, append one `refresh_token_context_mismatch` audit, deny both replay and successor, and store no raw context in the token field.
+
+**Result:** code head `6ff3bdd97346cc73035527334ac557911ba1ec40`; local dependency-free policy contracts **8/8 PASS**; exact GitHub changed-file readback **5/5 PASS**. A fourth PostgreSQL/SMTP session case is declared for different-context replay, zero active sessions and one audit receipt.
+
+**Execution truth:** no Actions run or commit status was associated with the exact SHA at `2026-10-25T13:03:28.000Z`. All four PostgreSQL/SMTP session cases, TypeScript and build are **declared but unexecuted**. No customer data, provider call, dependency addition, production write, merge or deployment occurred. n8n preferences returned transient `-32603`; no row was inserted.
+
+**Next:** execute exact SHA `6ff3bdd97346cc73035527334ac557911ba1ec40` through the canonical onboarding gate; require all four session cases, TypeScript and build receipts before accepting registration-session behavior.
+

@@ -1,3 +1,11 @@
+## W03 refresh retry context binding and stolen-token chain revocation — 2026-10-25
+
+PR79 code head `6ff3bdd97346cc73035527334ac557911ba1ec40` closes the remaining ambiguity inside the ten-second concurrent-refresh retry window. The deterministic successor is now derived from the old opaque refresh value, the server secret and a normalized request context (network address plus browser agent). Legitimate same-context concurrent retries still converge on one successor. A replay from a different context cannot derive the recorded successor, transactionally revokes every session in that user's chain, records `refresh_token_context_mismatch`, clears the browser credentials and returns unauthorized. The request context is an HMAC input and is not stored in the refresh-token column.
+
+The dependency-free policy contracts passed **8/8** locally on Node v24.22.1. Exact GitHub readback passed for **5/5** changed files. The disposable onboarding suite now declares a fourth session case: rotate once, replay the predecessor with a different browser agent inside the grace window, require HTTP 401, zero active sessions, one immutable mismatch audit and denial of the successor. That PostgreSQL/SMTP case, the earlier three cases, TypeScript and build are unexecuted. No Actions run or commit status was associated with the exact code SHA at the recorded check.
+
+No customer data, provider call, dependency addition, production write, merge or deployment occurred. Evidence: `docs/operations/evidence/HRB_W03_REFRESH_CONTEXT_BINDING_20261025.json`. n8n preference access still returns transient MCP `-32603`; no row was inserted. Next: execute the exact code SHA in canonical CI and require all four session cases, full onboarding PostgreSQL, TypeScript and build receipts before accepting session behavior.
+
 ## W03 atomic refresh rotation and fail-closed all-device logout — 2026-10-25
 
 PR79 code head `f120b5e81d7fb860a662a67cb0398d48383430da` closes two server-session reliability gaps in the registration runtime. Refresh rotation now locks the presented session row inside one PostgreSQL transaction. The first request creates one successor; retries during a bounded ten-second window derive the same opaque HMAC successor token and reuse that single active row. Reuse after the grace window still revokes all user sessions. Raw refresh tokens are not stored.

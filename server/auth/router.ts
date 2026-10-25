@@ -5,7 +5,7 @@
 import { Router, Request, Response } from "express";
 import { recordAuditEvent } from "./auditRecorder";
 import crypto from "crypto";
-import { eq, and } from "drizzle-orm";
+import { eq, and, isNull } from "drizzle-orm";
 import { getDb } from "../db";
 import { users } from "../../drizzle/schema";
 import { requestOtp, verifyOtp } from "./otp";
@@ -19,6 +19,7 @@ import {
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
 import { checkRouteAccess, getUserPermissions } from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
+import { isEligibleForVerifiedOAuthLink } from "./oauthAccountLinking";
 import { COOKIE_NAME, OAUTH_STATE_COOKIE, ONE_YEAR_MS } from "@shared/const";
 import { getSessionCookieOptions } from "../_core/cookies";
 import { sdk } from "../_core/sdk";
@@ -454,38 +455,73 @@ authRouter.get("/callback/:provider", async (req: Request, res: Response) => {
           eq(users.oauthProviderId, userInfo.providerId),
         ),
       )
-      .limit(1);
+      .limit(2);
+
+    if (userRows.length > 1) {
+      return res.redirect("/?auth_error=account_link_conflict");
+    }
 
     if (userRows.length === 0) {
       userRows = await db
         .select()
         .from(users)
         .where(eq(users.email, userInfo.email))
-        .limit(1);
+        .limit(2);
 
-      if (userRows.length > 0) {
-        await db
-          .update(users)
-          .set({
-            oauthProvider: provider,
-            oauthProviderId: userInfo.providerId,
-            lastSignedIn: new Date(),
-          })
-          .where(eq(users.id, userRows[0].id));
-      } else {
+      if (userRows.length === 0) {
         return res.redirect("/?auth_error=account_not_provisioned");
       }
+      if (userRows.length !== 1) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+
+      const candidate = userRows[0];
+      if (candidate.status !== "active") {
+        return res.redirect("/?auth_error=account_disabled");
+      }
+      if (!isEligibleForVerifiedOAuthLink(candidate)) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+
+      const linkedRows = await db
+        .update(users)
+        .set({
+          oauthProvider: provider,
+          oauthProviderId: userInfo.providerId,
+          lastSignedIn: new Date(),
+        })
+        .where(
+          and(
+            eq(users.id, candidate.id),
+            eq(users.status, "active"),
+            isNull(users.oauthProvider),
+            isNull(users.oauthProviderId),
+          ),
+        )
+        .returning();
+
+      if (linkedRows.length !== 1) {
+        return res.redirect("/?auth_error=account_link_conflict");
+      }
+      userRows = linkedRows;
     } else {
-      await db
+      const activeRows = await db
         .update(users)
         .set({ lastSignedIn: new Date() })
-        .where(eq(users.id, userRows[0].id));
+        .where(
+          and(
+            eq(users.id, userRows[0].id),
+            eq(users.status, "active"),
+          ),
+        )
+        .returning();
+      if (activeRows.length !== 1) {
+        return res.redirect("/?auth_error=account_disabled");
+      }
+      userRows = activeRows;
     }
 
     const user = userRows[0];
-    if (user.status !== "active") {
-      return res.redirect("/?auth_error=account_disabled");
-    }
 
     const session = await createSession(
       user.id,
@@ -639,3 +675,4 @@ authRouter.get("/verify-cr", async (req: Request, res: Response) => {
     return res.json({ name: null });
   }
 });
+

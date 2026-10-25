@@ -1,0 +1,60 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-REFRESH-ROTATION",
+  "idempotency_key": "hrb-w03-onboarding-refresh-rotation-fb774835-20261025",
+  "checked_at": "2026-10-25T10:05:29.670Z",
+  "change": "Extended W03 through OTP login and refresh rotation: direct middleware mutation is executable locally, while the isolated PostgreSQL/SMTP suite now proves onboarding-only cookie output, rejection of a platform-named refresh token without session revocation, legitimate rotation, tenant readback and session-row state.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "6afaaa255a886e6bc890bd4cff7ac009b70599d2",
+    "code_sha": "fb774835b9fa11191fd3249a3419cd1313332261",
+    "files": [
+      "scripts/onboarding-session-boundary.test.mjs",
+      "server/onboarding/enrollment.db.test.ts"
+    ]
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "local_contracts": {
+      "passed": 9,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/onboarding-session-boundary.test.mjs",
+      "blob_sha": "95b03de2c5874336102e26489f76a25d4dfeb482"
+    },
+    "database_http_case": {
+      "declared": 1,
+      "executed": 0,
+      "covers": [
+        "OTP login",
+        "onboarding-only cookie names",
+        "platform refresh-name rejection",
+        "no revocation on rejected platform name",
+        "legitimate refresh rotation",
+        "tenant journey readback",
+        "session row state"
+      ]
+    },
+    "github_exact_readback": "2/2 changed files PASS",
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T10:05:29.670Z"
+    }
+  },
+  "status": "SOURCE_OTP_REFRESH_ROTATION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "dependencies_changed": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "No Actions run/status was associated with the exact SHA at check time; the database HTTP case, TypeScript and build are unexecuted.",
+  "next_action": "Execute exact code SHA fb774835b9fa11191fd3249a3419cd1313332261 in canonical CI; require OTP/refresh rotation, existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation.",
+  "customer_value": "Protects a tenant login from cross-surface refresh-token confusion and proves the intended rotation behavior against an isolated database before the owner is asked to trust or use it."
+}

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T08:02:00Z",
+  "updated_at": "2026-10-25T10:05:29.670Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "ACTIONS_EXTERNAL_PRE_JOB_CONTROL_BOUNDARY_PROVEN_OWNER_ACTION_REQUIRED",
-      "updated_at": "2026-10-24T19:10:22Z",
+      "status": "W03_OTP_REFRESH_ROTATION_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T10:05:29.670Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3689,7 +3689,8 @@
         "docs/operations/evidence/HRB_W02_ACTIONS_SUCCESS_FAILURE_BOUNDARY_20261022.json",
         "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json",
         "docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json",
-        "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json"
+        "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json",
+        "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -4972,9 +4973,49 @@
           "n8n_recorded": false,
           "github_run_id": 40179453735,
           "github_run_url": "https://github.com/halavhrb-core/hrb-engine/actions/runs/40179453735"
+        },
+        {
+          "checked_at": "2026-10-25T10:05:29.670Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-ONBOARDING-REFRESH-ROTATION",
+          "idempotency_key": "hrb-w03-onboarding-refresh-rotation-fb774835-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-ONBOARDING-REFRESH-ROTATION-6AFAAA25",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "6afaaa255a886e6bc890bd4cff7ac009b70599d2",
+          "code_head": "fb774835b9fa11191fd3249a3419cd1313332261",
+          "evidence": "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json",
+          "status": "SOURCE_OTP_REFRESH_ROTATION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "direct_middleware_contracts": "9/9 PASS",
+            "github_exact_readback": "2/2 PASS",
+            "database_http_cases_declared": 1,
+            "database_http_cases_executed": 0,
+            "onboarding_cookie_names": [
+              "hrb_onboarding_session",
+              "hrb_onboarding_refresh_token"
+            ],
+            "platform_refresh_name_rejection_declared": true,
+            "rejected_platform_name_preserves_active_session_declared": true,
+            "legitimate_rotation_and_tenant_readback_declared": true,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA fb774835b9fa11191fd3249a3419cd1313332261 at the 2026-10-25T10:05:29Z check.",
+            "The new OTP/refresh HTTP case, onboarding PostgreSQL suite, TypeScript and build did not execute.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe table insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA fb774835b9fa11191fd3249a3419cd1313332261 in canonical CI; require OTP/refresh rotation, existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation.",
+          "customer_value": "Protects a tenant login from cross-surface refresh-token confusion and proves the intended rotation behavior against an isolated database before the owner is asked to trust or use it.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Restore GitHub Actions job creation and rerun exact code SHA fd5091383518c0216910aba5d7a00625459a1ebf; require W03 HTTP/session plus onboarding and W05/W06/W07 PostgreSQL, TypeScript and build receipts before UI/provider expansion."
+      "next_action": "Execute exact code SHA fb774835b9fa11191fd3249a3419cd1313332261 in canonical CI; require OTP/refresh rotation, existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation."
     }
   ]
 }

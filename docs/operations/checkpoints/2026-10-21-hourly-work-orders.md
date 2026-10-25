@@ -351,3 +351,18 @@ pnpm asset:inventory
 **Execution truth:** run [40179453735](https://github.com/halavhrb-core/hrb-engine/actions/runs/40179453735) ended `startup_failure` with **0 jobs**. HTTP, TypeScript, PostgreSQL, build and browser/provider acceptance remain blocked. n8n reads returned transient `-32603`, so no row was inserted.
 
 **Next:** restore Actions job creation and rerun exact code SHA `fd5091383518c0216910aba5d7a00625459a1ebf`; accept the isolation only after HTTP/session, onboarding PostgreSQL, TypeScript and build receipts pass.
+
+
+## W03 command — prove OTP login and refresh rotation on the isolated namespace (2026-10-25)
+
+**Command:** extend the existing W03 boundary through real HTTP authentication and database session rotation without using a provider, customer identity or production database.
+
+**Inputs:** PR79 head `6afaaa255a886e6bc890bd4cff7ac009b70599d2`; canonical OTP auth router; isolated access/refresh cookie boundary; existing disposable PostgreSQL and loopback SMTP acceptance suite.
+
+**Acceptance:** enrolled tenant requests and verifies a login OTP; only onboarding access/refresh names are emitted; a valid token relabeled as platform `hrb_refresh_token` is rejected without revoking the onboarding session; the correctly named token rotates; tenant journey readback succeeds; database records one active session after rejection and one active/one revoked session after rotation.
+
+**Result:** code head `fb774835b9fa11191fd3249a3419cd1313332261`; direct middleware contract **9/9 PASS** locally; exact GitHub readback **2/2 PASS**. One database-backed HTTP case was added but not executed.
+
+**Execution truth:** no Actions run or commit status was associated with the exact code SHA at the 2026-10-25T10:05:29Z check, and no approved disposable PostgreSQL runtime is available locally. PostgreSQL HTTP, TypeScript and build remain unexecuted. No customer data, provider call, production write, merge or deployment occurred. n8n remains transiently blocked by `-32603`; no row was inserted.
+
+**Next:** execute exact code SHA `fb774835b9fa11191fd3249a3419cd1313332261` in canonical CI; require the OTP/refresh rotation case and the existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation.

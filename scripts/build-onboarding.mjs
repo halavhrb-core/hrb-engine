@@ -1,5 +1,6 @@
 import { build as bundleServer } from "esbuild";
 import { build as bundleClient } from "vite";
+import { createOnboardingComponentInventory } from "./onboarding-component-inventory.mjs";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync } from "node:fs";
@@ -25,6 +26,7 @@ await bundleClient({ root: path.join(root, "client"), configFile: path.join(root
 const serverInputs = Object.keys(server.metafile.inputs);
 const clientInputs = JSON.parse(readFileSync(path.join(output, "client-inputs.json"), "utf8"));
 const clientPackages = JSON.parse(readFileSync(path.join(output, "client-packages.json"), "utf8"));
+const clientComponents = JSON.parse(readFileSync(path.join(output, "client-components.json"), "utf8"));
 const forbidden = [
   "server/routers.ts", "server/_core/index.ts", "server/evidence/worker.ts",
   "client/src/App.tsx", "client/src/components/InstitutionOperations.tsx",
@@ -43,7 +45,8 @@ for (const input of [...serverInputs, ...clientInputs]) {
 const buildSupport = [
   "client/onboarding.html", "server/onboarding/dev.ts", "server/onboarding/config.ts",
   "scripts/onboarding-config.test.mjs", "scripts/onboarding-license-scope.test.mjs",
-  "scripts/onboarding-session-boundary.test.mjs", "scripts/session-rotation-policy.test.mjs",
+  "scripts/onboarding-component-inventory.mjs", "scripts/onboarding-component-inventory.test.mjs",
+  "scripts/sbom-license-evidence.mjs", "scripts/onboarding-session-boundary.test.mjs", "scripts/session-rotation-policy.test.mjs",
   "scripts/session-management-policy.test.mjs", "server/auth/sessionManagementPolicy.ts",
   "server/auth/sessionRotationPolicy.ts", "scripts/onboarding-scan-draft.test.mjs",
   "scripts/onboarding-prefill-review.test.mjs", "server/onboarding/prefillReview.ts",
@@ -79,6 +82,13 @@ writeFileSync(path.join(output, "package.json"), JSON.stringify({ name: "hrb-pha
 const runtimeLock = JSON.parse(readFileSync(path.join(root, "config/onboarding-runtime-lock.json"), "utf8"));
 if (JSON.stringify(runtimeLock.packages?.[""]?.dependencies) !== JSON.stringify(dependencies)) throw new Error("RUNTIME_LOCK_DEPENDENCY_MISMATCH");
 copyFileSync(path.join(root, "config/onboarding-runtime-lock.json"), path.join(output, "package-lock.json"));
+const componentInventory = createOnboardingComponentInventory({
+  sourceSha,
+  clientComponents,
+  serverPackageNames: [...runtimePackages].sort(),
+  runtimeLock,
+});
+writeFileSync(path.join(output, "component-inventory.json"), JSON.stringify(componentInventory, null, 2));
 const files = [];
 function inventory(directory) {
   for (const item of readdirSync(directory, { withFileTypes: true })) {
@@ -101,7 +111,7 @@ for (const name of forbiddenLicensePackages) {
 }
 writeFileSync(path.join(sourceDirectory, "package.json"), JSON.stringify({
   name: "hrb-onboarding-source-candidate", version: "0.0.0", private: true, type: "module",
-  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", accept: "node scripts/run-onboarding-acceptance.mjs", "verify:receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json", "verify:artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs" },
+  scripts: { dev: "tsx watch server/onboarding/dev.ts", build: "node scripts/build-onboarding.mjs", accept: "node scripts/run-onboarding-acceptance.mjs", "verify:receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json", "verify:artifact": "node scripts/verify-onboarding-acceptance-manifest.mjs dist-onboarding/acceptance-manifest.json", check: "tsc -p tsconfig.onboarding.json", test: "vitest run --config vitest.onboarding.config.ts", "test:config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-component-inventory.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs" },
   dependencies: Object.fromEntries([...new Set(sourcePackageNames)].sort().map(name => [name, originalPackage.dependencies[name]])),
   devDependencies: Object.fromEntries(sourceDevNames.map(name => [name, originalPackage.devDependencies[name]])),
 }, null, 2));
@@ -114,6 +124,12 @@ writeFileSync(path.join(output, "acceptance-manifest.json"), JSON.stringify({
     packages: forbiddenLicensePackages,
     observedServerExternalPackages: [...runtimePackages].sort(),
     observedClientBundledPackages: clientPackages,
+    componentInventory: {
+      path: "component-inventory.json",
+      status: componentInventory.status,
+      counts: componentInventory.counts,
+      coverage: componentInventory.coverage,
+    },
     status: "ARTIFACT_INPUT_GATE_ENFORCED_NOT_ACCEPTED",
   },
   sessionBoundary: {
@@ -130,6 +146,8 @@ console.log(JSON.stringify({
   clientSourceFiles: clientInputs.length,
   runtimeDependencies: [...runtimePackages].sort(),
   clientBundledPackages: clientPackages,
+  observedComponentCount: componentInventory.counts.total,
+  componentInventoryStatus: componentInventory.status,
   acceptance: "NOT_ACCEPTED",
 }));
 

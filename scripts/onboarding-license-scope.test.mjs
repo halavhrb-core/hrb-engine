@@ -71,7 +71,10 @@ test("records actual client bundle packages and consumes the inventory fail clos
   assert.match(vite, /const moduleIds =/);
   assert.match(vite, /lastIndexOf\(marker\)/);
   assert.match(vite, /client-packages\.json/);
+  assert.match(vite, /client-components\.json/);
   assert.match(build, /client-packages\.json/);
+  assert.match(build, /client-components\.json/);
+  assert.match(build, /component-inventory\.json/);
   assert.match(build, /observedClientBundledPackages/);
   assert.match(build, /UNREVIEWED_LICENSE_CLIENT_DEPENDENCY/);
 });
@@ -80,7 +83,7 @@ test("exports the license gate and keeps it in the repeatable source config suit
   const build = read("scripts/build-onboarding.mjs");
   assert.match(build, /"scripts\/onboarding-license-scope\.test\.mjs"/);
   assert.match(build, /"scripts\/onboarding-session-boundary\.test\.mjs"/);
-  assert.match(build, /"test:config": "node --experimental-strip-types --test scripts\/onboarding-config\.test\.mjs scripts\/onboarding-license-scope\.test\.mjs scripts\/onboarding-session-boundary\.test\.mjs"/);
+  assert.match(build, /"test:config": "node --experimental-strip-types --test scripts\/onboarding-config\.test\.mjs scripts\/onboarding-license-scope\.test\.mjs scripts\/onboarding-component-inventory\.test\.mjs scripts\/onboarding-session-boundary\.test\.mjs"/);
 });
 
 

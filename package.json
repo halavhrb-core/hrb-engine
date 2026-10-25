@@ -5,7 +5,7 @@
   "license": "MIT",
   "scripts": {
     "dev:onboarding": "tsx watch server/onboarding/dev.ts",
-    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs",
+    "test:onboarding-config": "node --experimental-strip-types --test scripts/onboarding-config.test.mjs scripts/onboarding-license-scope.test.mjs scripts/onboarding-component-inventory.test.mjs scripts/onboarding-session-boundary.test.mjs scripts/session-rotation-policy.test.mjs scripts/session-management-policy.test.mjs",
     "build:onboarding": "node scripts/build-onboarding.mjs",
     "accept:onboarding": "node scripts/run-onboarding-acceptance.mjs",
     "verify:onboarding-receipt": "node scripts/verify-onboarding-acceptance-receipt.mjs artifacts/onboarding-acceptance-result.json",

@@ -13,7 +13,22 @@ export const GUIDANCE_PROGRESS_LEVELS = [
   "DELEGATED_AUTOMATION",
 ] as const;
 
+export const GUIDANCE_STOP_REASONS = [
+  "USER_EXIT",
+  "MISSING_INPUT",
+  "PERMISSION_BLOCKED",
+  "UNAVAILABLE_FEATURE",
+  "TECHNICAL_ERROR",
+] as const;
+
 export type GuidanceProgressLevel = (typeof GUIDANCE_PROGRESS_LEVELS)[number];
+export type GuidanceStopReason = (typeof GUIDANCE_STOP_REASONS)[number];
+
+export type SectorGuidanceListWindow = {
+  limit: number;
+  beforeUpdatedAt?: string;
+  beforeAttemptId?: string;
+};
 
 export type SectorGuidance = {
   id: SectorGuidanceId;
@@ -160,6 +175,23 @@ export function assertGuidanceTask(id: SectorGuidanceId, taskCode: string): void
   }
 }
 
+export function normalizeSectorGuidanceListWindow(input: SectorGuidanceListWindow) {
+  if (!Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 20) {
+    throw new Error("SECTOR_GUIDANCE_LIST_LIMIT_INVALID");
+  }
+  const hasUpdatedAt = input.beforeUpdatedAt !== undefined;
+  const hasAttemptId = input.beforeAttemptId !== undefined;
+  if (hasUpdatedAt !== hasAttemptId) throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_INCOMPLETE");
+  if (!hasUpdatedAt) return { limit: input.limit };
+
+  const parsed = new Date(input.beforeUpdatedAt!);
+  if (!Number.isFinite(parsed.getTime())) throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_TIME_INVALID");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.beforeAttemptId!)) {
+    throw new Error("SECTOR_GUIDANCE_LIST_CURSOR_ATTEMPT_INVALID");
+  }
+  return { limit: input.limit, beforeUpdatedAt: parsed.toISOString(), beforeAttemptId: input.beforeAttemptId! };
+}
+
 export function guidanceAttemptMetrics(input: {
   state: "STARTED" | "COMPLETED" | "ABANDONED";
   startedAt: string | Date;
@@ -172,9 +204,16 @@ export function guidanceAttemptMetrics(input: {
   const durationMs = completedMs === null ? null : Math.max(0, completedMs - startedMs);
   return {
     completed: input.state === "COMPLETED",
+    abandoned: input.state === "ABANDONED",
     durationMs,
     errorCount: input.errorCount,
     resumeCount: input.resumeCount,
-    resumeSucceeded: input.resumeCount === 0 ? null : input.state === "COMPLETED",
+    resumeSucceeded: input.resumeCount === 0
+      ? null
+      : input.state === "COMPLETED"
+        ? true
+        : input.state === "ABANDONED"
+          ? false
+          : null,
   };
 }

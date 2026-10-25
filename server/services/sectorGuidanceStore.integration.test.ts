@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import {
+  abandonSectorGuidanceAttempt,
   completeSectorGuidanceAttempt,
   getSectorGuidanceAttempt,
   recordSectorGuidanceError,
   resumeSectorGuidanceAttempt,
   startSectorGuidanceAttempt,
+  listRecentSectorGuidanceAttempts,
 } from "./sectorGuidanceStore";
 
 const describeDb = process.env.DATABASE_URL ? describe.sequential : describe.skip;
@@ -76,6 +78,50 @@ describeDb("W07 sector guidance — live disposable PostgreSQL", () => {
   it("blocks foreign tenant readback and actor access", async () => {
     await expect(getSectorGuidanceAttempt({ tenantId: tenantB, actorOpenId: actor, attemptId })).rejects.toThrow("NOT_FOUND");
     await expect(getSectorGuidanceAttempt({ tenantId: tenantA, actorOpenId: "foreign-actor", attemptId })).rejects.toThrow("ACTOR_FORBIDDEN");
+  });
+
+  it("records fixed-code abandonment once and keeps it terminal", async () => {
+    const created = await startSectorGuidanceAttempt({
+      tenantId: tenantA,
+      actorOpenId: actor,
+      guidanceId: "PARTS_WORKSHOP",
+      taskCode: "PARTS_SEARCH_TO_SERVICE_DRAFT",
+      idempotencyKey: `parts-stop-${suffix}`,
+    });
+    const stoppedId = created.attempt!.attempt_id;
+    const stop = { tenantId: tenantA, actorOpenId: actor, attemptId: stoppedId, operationKey: "stop-missing-input-1", reasonCode: "MISSING_INPUT" as const };
+    expect(await abandonSectorGuidanceAttempt(stop)).toMatchObject({ replayed: false, attempt: { state: "ABANDONED" } });
+    expect(await abandonSectorGuidanceAttempt(stop)).toMatchObject({ replayed: true, attempt: { state: "ABANDONED" } });
+    await expect(resumeSectorGuidanceAttempt({ ...stop, operationKey: "resume-after-stop" })).rejects.toThrow("ATTEMPT_ABANDONED");
+    await expect(completeSectorGuidanceAttempt({ ...stop, operationKey: "complete-after-stop" })).rejects.toThrow("ATTEMPT_ABANDONED");
+    const readback = await getSectorGuidanceAttempt({ tenantId: tenantA, actorOpenId: actor, attemptId: stoppedId });
+    expect(readback.metrics).toMatchObject({ completed: false, abandoned: true, durationMs: null, resumeSucceeded: null });
+    expect(readback.events.at(-1)).toMatchObject({ event_type: "ATTEMPT_ABANDONED", error_code: "MISSING_INPUT" });
+  });
+
+  it("lists recent attempts for the signed actor with stable non-overlapping pages", async () => {
+    await startSectorGuidanceAttempt({
+      tenantId: tenantA,
+      actorOpenId: "other-actor",
+      guidanceId: "EXISTING_ECOMMERCE",
+      taskCode: "ECOMMERCE_PRODUCT_TO_VIDEO_DRAFT",
+      idempotencyKey: `other-actor-${suffix}`,
+    });
+    const firstPage = await listRecentSectorGuidanceAttempts({ tenantId: tenantA, actorOpenId: actor, limit: 2 });
+    expect(firstPage.redacted).toBe(true);
+    expect(firstPage.attempts).toHaveLength(2);
+    expect(firstPage.nextCursor).toBeTruthy();
+    expect(firstPage.attempts.every((item: any) => !item.tenant_id && !item.actor_open_id && !item.idempotency_key && !item.request_sha256)).toBe(true);
+    const secondPage = await listRecentSectorGuidanceAttempts({
+      tenantId: tenantA, actorOpenId: actor, limit: 2, ...firstPage.nextCursor!,
+    });
+    expect(new Set([
+      ...firstPage.attempts.map((item: any) => item.attempt_id),
+      ...secondPage.attempts.map((item: any) => item.attempt_id),
+    ]).size).toBe(firstPage.attempts.length + secondPage.attempts.length);
+    const other = await listRecentSectorGuidanceAttempts({ tenantId: tenantA, actorOpenId: "other-actor", limit: 20 });
+    expect(other.attempts).toHaveLength(1);
+    expect(other.attempts[0].guidance_id).toBe("EXISTING_ECOMMERCE");
   });
 
   it("keeps the event evidence append-only", async () => {

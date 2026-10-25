@@ -3,9 +3,11 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import {
   GUIDANCE_PROGRESS_LEVELS,
+  GUIDANCE_STOP_REASONS,
   SECTOR_GUIDANCE_IDS,
   assertGuidanceTask,
   guidanceAttemptMetrics,
+  normalizeSectorGuidanceListWindow,
   sectorGuidanceCatalog,
 } from "../shared/sector-guidance.ts";
 
@@ -64,7 +66,7 @@ test("incomplete duration and resume outcome remain unknown, not zero", () => {
   assert.deepEqual(guidanceAttemptMetrics({
     state: "STARTED", startedAt: "2026-10-25T07:00:00Z", completedAt: null, errorCount: 0, resumeCount: 0,
   }), {
-    completed: false, durationMs: null, errorCount: 0, resumeCount: 0, resumeSucceeded: null,
+    completed: false, abandoned: false, durationMs: null, errorCount: 0, resumeCount: 0, resumeSucceeded: null,
   });
 });
 
@@ -73,7 +75,37 @@ test("completed attempts measure duration, errors and successful resume", () => 
     state: "COMPLETED", startedAt: "2026-10-25T07:00:00Z", completedAt: "2026-10-25T07:02:30Z",
     errorCount: 2, resumeCount: 1,
   }), {
-    completed: true, durationMs: 150000, errorCount: 2, resumeCount: 1, resumeSucceeded: true,
+    completed: true, abandoned: false, durationMs: 150000, errorCount: 2, resumeCount: 1, resumeSucceeded: true,
+  });
+});
+
+test("ongoing resume stays unknown and explicit abandonment fails the resume outcome", () => {
+  assert.equal(guidanceAttemptMetrics({
+    state: "STARTED", startedAt: "2026-10-25T07:00:00Z", completedAt: null, errorCount: 0, resumeCount: 1,
+  }).resumeSucceeded, null);
+  assert.deepEqual(guidanceAttemptMetrics({
+    state: "ABANDONED", startedAt: "2026-10-25T07:00:00Z", completedAt: null, errorCount: 1, resumeCount: 1,
+  }), {
+    completed: false, abandoned: true, durationMs: null, errorCount: 1, resumeCount: 1, resumeSucceeded: false,
+  });
+  assert.deepEqual(GUIDANCE_STOP_REASONS, [
+    "USER_EXIT", "MISSING_INPUT", "PERMISSION_BLOCKED", "UNAVAILABLE_FEATURE", "TECHNICAL_ERROR",
+  ]);
+});
+
+test("recent guidance paging requires a bounded complete stable cursor", () => {
+  assert.deepEqual(normalizeSectorGuidanceListWindow({ limit: 10 }), { limit: 10 });
+  assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 0 }), /LIMIT_INVALID/);
+  assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 21 }), /LIMIT_INVALID/);
+  assert.throws(() => normalizeSectorGuidanceListWindow({ limit: 10, beforeUpdatedAt: "2026-10-25T07:00:00Z" }), /CURSOR_INCOMPLETE/);
+  assert.deepEqual(normalizeSectorGuidanceListWindow({
+    limit: 5,
+    beforeUpdatedAt: "2026-10-25T07:00:00Z",
+    beforeAttemptId: "123e4567-e89b-42d3-a456-426614174000",
+  }), {
+    limit: 5,
+    beforeUpdatedAt: "2026-10-25T07:00:00.000Z",
+    beforeAttemptId: "123e4567-e89b-42d3-a456-426614174000",
   });
 });
 
@@ -81,8 +113,17 @@ test("W07 router is shaped for nesting under the existing sector-template namesp
   const router = readFileSync(new URL("../server/routers/sectorGuidance.ts", import.meta.url), "utf8");
   assert.match(router, /export const sectorGuidanceRouter = router/);
   assert.match(router, /catalog:\s*tenantProcedure/);
-  assert.equal((router.match(/admittedTenantProcedure\.input/g) ?? []).length, 5);
+  assert.equal((router.match(/admittedTenantProcedure\.input/g) ?? []).length, 7);
   assert.doesNotMatch(router, /tenantId:\s*z\./);
+});
+
+test("recent guidance list is actor scoped, stable and redacted", () => {
+  const store = readFileSync(new URL("../server/services/sectorGuidanceStore.ts", import.meta.url), "utf8");
+  assert.match(store, /actor_open_id=\$\{input\.actorOpenId\}/);
+  assert.match(store, /ORDER BY updated_at DESC,attempt_id DESC/);
+  assert.match(store, /redacted: true/);
+  const block = store.slice(store.indexOf("export async function listRecentSectorGuidanceAttempts"));
+  assert.doesNotMatch(block.split("const attempts")[0], /idempotency_key|request_sha256|tenant_id,actor_open_id/);
 });
 
 test("store provides replay-safe tenant and actor scoped persistence", () => {

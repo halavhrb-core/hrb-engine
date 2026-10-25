@@ -2,9 +2,11 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import {
   assertGuidanceTask,
+  normalizeSectorGuidanceListWindow,
   guidanceAttemptMetrics,
   sectorGuidance,
   type SectorGuidanceId,
+  type GuidanceStopReason,
 } from "../../shared/sector-guidance";
 import { getDb } from "../db";
 
@@ -121,7 +123,7 @@ async function mutateAttempt(input: {
   actorOpenId: string;
   attemptId: string;
   operationKey: string;
-  eventType: "ATTEMPT_RESUMED" | "ERROR_RECORDED" | "ATTEMPT_COMPLETED";
+  eventType: "ATTEMPT_RESUMED" | "ERROR_RECORDED" | "ATTEMPT_COMPLETED" | "ATTEMPT_ABANDONED";
   errorCode?: string;
 }) {
   const db = await requireDb();
@@ -155,28 +157,36 @@ async function mutateAttempt(input: {
     }
     if (attempt.state === "ABANDONED") throw new Error("SECTOR_GUIDANCE_ATTEMPT_ABANDONED");
 
-    const changed = first<AttemptRow>(await tx.execute(input.eventType === "ATTEMPT_RESUMED" ? sql`
-      UPDATE tenant_sector_guidance_attempts
-      SET resume_count=resume_count+1,last_resumed_at=now(),updated_at=now()
-      WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
-      RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
-                request_sha256,state,error_count,resume_count,last_error_code,started_at,
-                last_resumed_at,completed_at,updated_at
-    ` : input.eventType === "ERROR_RECORDED" ? sql`
-      UPDATE tenant_sector_guidance_attempts
-      SET error_count=error_count+1,last_error_code=${input.errorCode ?? null},updated_at=now()
-      WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
-      RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
-                request_sha256,state,error_count,resume_count,last_error_code,started_at,
-                last_resumed_at,completed_at,updated_at
-    ` : sql`
-      UPDATE tenant_sector_guidance_attempts
-      SET state='COMPLETED',completed_at=now(),updated_at=now()
-      WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
-      RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
-                request_sha256,state,error_count,resume_count,last_error_code,started_at,
-                last_resumed_at,completed_at,updated_at
-    `));
+    const update = input.eventType === "ATTEMPT_RESUMED" ? sql`
+        UPDATE tenant_sector_guidance_attempts
+        SET resume_count=resume_count+1,last_resumed_at=now(),updated_at=now()
+        WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
+        RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
+                  request_sha256,state,error_count,resume_count,last_error_code,started_at,
+                  last_resumed_at,completed_at,updated_at
+      ` : input.eventType === "ERROR_RECORDED" ? sql`
+        UPDATE tenant_sector_guidance_attempts
+        SET error_count=error_count+1,last_error_code=${input.errorCode ?? null},updated_at=now()
+        WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
+        RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
+                  request_sha256,state,error_count,resume_count,last_error_code,started_at,
+                  last_resumed_at,completed_at,updated_at
+      ` : input.eventType === "ATTEMPT_ABANDONED" ? sql`
+        UPDATE tenant_sector_guidance_attempts
+        SET state='ABANDONED',updated_at=now()
+        WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
+        RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
+                  request_sha256,state,error_count,resume_count,last_error_code,started_at,
+                  last_resumed_at,completed_at,updated_at
+      ` : sql`
+        UPDATE tenant_sector_guidance_attempts
+        SET state='COMPLETED',completed_at=now(),updated_at=now()
+        WHERE tenant_id=${input.tenantId} AND attempt_id=${input.attemptId}::uuid
+        RETURNING attempt_id,tenant_id,actor_open_id,guidance_id,task_code,idempotency_key,
+                  request_sha256,state,error_count,resume_count,last_error_code,started_at,
+                  last_resumed_at,completed_at,updated_at
+      `;
+    const changed = first<AttemptRow>(await tx.execute(update));
     await tx.execute(sql`
       INSERT INTO tenant_sector_guidance_events (
         event_id,tenant_id,attempt_id,operation_key,event_type,error_code
@@ -207,6 +217,12 @@ export function completeSectorGuidanceAttempt(input: {
   return mutateAttempt({ ...input, eventType: "ATTEMPT_COMPLETED" });
 }
 
+export function abandonSectorGuidanceAttempt(input: {
+  tenantId: string; actorOpenId: string; attemptId: string; operationKey: string; reasonCode: GuidanceStopReason;
+}) {
+  return mutateAttempt({ ...input, eventType: "ATTEMPT_ABANDONED", errorCode: input.reasonCode });
+}
+
 export async function getSectorGuidanceAttempt(input: { tenantId: string; actorOpenId: string; attemptId: string }) {
   const db = await requireDb();
   const attempt = first<AttemptRow>(await db.execute(sql`
@@ -225,4 +241,54 @@ export async function getSectorGuidanceAttempt(input: { tenantId: string; actorO
     ORDER BY created_at,event_id
   `)).rows;
   return readback(attempt, events);
+}
+
+export async function listRecentSectorGuidanceAttempts(input: {
+  tenantId: string;
+  actorOpenId: string;
+  limit: number;
+  beforeUpdatedAt?: string;
+  beforeAttemptId?: string;
+}) {
+  const window = normalizeSectorGuidanceListWindow(input);
+  const db = await requireDb();
+  const pageSize = window.limit + 1;
+  const result = window.beforeUpdatedAt ? await db.execute(sql`
+    SELECT attempt_id,guidance_id,task_code,state,error_count,resume_count,last_error_code,
+           started_at,last_resumed_at,completed_at,updated_at
+    FROM tenant_sector_guidance_attempts
+    WHERE tenant_id=${input.tenantId} AND actor_open_id=${input.actorOpenId}
+      AND (updated_at,attempt_id) < (${window.beforeUpdatedAt}::timestamptz,${window.beforeAttemptId}::uuid)
+    ORDER BY updated_at DESC,attempt_id DESC LIMIT ${pageSize}
+  `) : await db.execute(sql`
+    SELECT attempt_id,guidance_id,task_code,state,error_count,resume_count,last_error_code,
+           started_at,last_resumed_at,completed_at,updated_at
+    FROM tenant_sector_guidance_attempts
+    WHERE tenant_id=${input.tenantId} AND actor_open_id=${input.actorOpenId}
+    ORDER BY updated_at DESC,attempt_id DESC LIMIT ${pageSize}
+  `);
+  const page = (result.rows as Array<Pick<AttemptRow,
+    "attempt_id" | "guidance_id" | "task_code" | "state" | "error_count" | "resume_count" |
+    "last_error_code" | "started_at" | "last_resumed_at" | "completed_at" | "updated_at"
+  >>).slice(0, window.limit);
+  const attempts = page.map(attempt => ({
+    ...attempt,
+    guidanceTitleAr: sectorGuidance(attempt.guidance_id).titleAr,
+    resumePath: sectorGuidance(attempt.guidance_id).firstTask.path,
+    metrics: guidanceAttemptMetrics({
+      state: attempt.state,
+      startedAt: attempt.started_at,
+      completedAt: attempt.completed_at,
+      errorCount: Number(attempt.error_count),
+      resumeCount: Number(attempt.resume_count),
+    }),
+  }));
+  const tail = page.at(-1);
+  return {
+    attempts,
+    nextCursor: result.rows.length > window.limit && tail
+      ? { beforeUpdatedAt: new Date(tail.updated_at).toISOString(), beforeAttemptId: tail.attempt_id }
+      : null,
+    redacted: true as const,
+  };
 }

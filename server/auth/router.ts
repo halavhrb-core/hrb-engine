@@ -17,7 +17,10 @@ import {
   verifyAccessToken,
 } from "./sessions";
 import { googleOAuth, microsoftOAuth, appleOAuth } from "./oauth-adapters";
-import { checkRouteAccess, getUserPermissions } from "./rbac";
+import {
+  checkRouteAccess,
+  resolveCurrentTenantPermissions,
+} from "./rbac";
 import { isPlatformOwnerIdentity, postLoginPathForIdentity } from "./platformOwner";
 import { isEligibleForVerifiedOAuthLink } from "./oauthAccountLinking";
 import { COOKIE_NAME, OAUTH_STATE_COOKIE, ONE_YEAR_MS } from "@shared/const";
@@ -166,12 +169,14 @@ authRouter.post("/verify-otp", async (req: Request, res: Response) => {
     );
     setRefreshCookie(req, res, session.refreshToken);
     await setCanonicalSessionCookie(req, res, user);
-    const permissions = await getUserPermissions(
-      user.role,
-      user.tenantId || "default",
-    );
     const identity = { id: user.id, role: user.role };
     const isPlatformOwner = isPlatformOwnerIdentity(identity);
+    const authorization = await resolveCurrentTenantPermissions({
+      userId: user.id,
+      role: user.role,
+      tenantId: isPlatformOwner ? "platform" : user.tenantId || "default",
+    });
+    const permissions = authorization?.permissions ?? [];
     const redirectTo = postLoginPathForIdentity(identity);
     return res.json({
       success: true,
@@ -286,10 +291,16 @@ authRouter.get("/me", async (req: Request, res: Response) => {
     if (user.status !== "active")
       return res.status(403).json({ error: "Account disabled" });
 
-    const permissions = await getUserPermissions(
-      user.role,
-      user.tenantId || "default",
-    );
+    const isPlatformOwner = isPlatformOwnerIdentity({
+      id: user.id,
+      role: user.role,
+    });
+    const authorization = await resolveCurrentTenantPermissions({
+      userId: user.id,
+      role: user.role,
+      tenantId: isPlatformOwner ? "platform" : user.tenantId || "default",
+    });
+    const permissions = authorization?.permissions ?? [];
 
     return res.json({
       id: user.id,
@@ -298,10 +309,7 @@ authRouter.get("/me", async (req: Request, res: Response) => {
       role: user.role,
       tenantId: user.tenantId,
       permissions,
-      isPlatformOwner: isPlatformOwnerIdentity({
-        id: user.id,
-        role: user.role,
-      }),
+      isPlatformOwner,
       status: user.status,
     });
   } catch {
@@ -324,14 +332,12 @@ authRouter.post("/check-access", async (req: Request, res: Response) => {
       payload.tenantId,
       payload.userId,
     );
-    const permissions = await getUserPermissions(
-      payload.role,
-      payload.tenantId,
-    );
+    const authorization = await resolveCurrentTenantPermissions(payload);
+    const permissions = authorization?.permissions ?? [];
     return res.json({
       allowed,
       permissions,
-      role: payload.role,
+      role: authorization?.authorizationRole ?? "unresolved",
       isPlatformOwner: isPlatformOwnerIdentity({
         id: payload.userId,
         role: payload.role,
@@ -675,4 +681,5 @@ authRouter.get("/verify-cr", async (req: Request, res: Response) => {
     return res.json({ name: null });
   }
 });
+
 

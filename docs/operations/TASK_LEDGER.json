@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated_at": "2026-10-25T10:05:29.670Z",
+  "updated_at": "2026-10-25T11:06:31.250Z",
   "tasks": [
     {
       "task_id": "HRB-PUBLIC-HOMEPAGE-SEO-20261014",
@@ -3658,8 +3658,8 @@
     {
       "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
       "idempotency_key": "hrb-phase1-onboarding-extraction-20261018",
-      "status": "W03_OTP_REFRESH_ROTATION_SOURCE_READY_ACCEPTANCE_BLOCKED",
-      "updated_at": "2026-10-25T10:05:29.670Z",
+      "status": "W03_REVOCABLE_BROWSER_SESSIONS_SOURCE_READY_ACCEPTANCE_BLOCKED",
+      "updated_at": "2026-10-25T11:06:31.250Z",
       "base_sha": "a8c4ccb6ee8f7cd6bf369a2f2fab6da919f56745",
       "branch": "work/phase1-onboarding-20261018",
       "completed_steps": [
@@ -3690,7 +3690,8 @@
         "docs/operations/evidence/HRB_W05_CP03_DURABLE_JOBS_20261024.json",
         "docs/operations/evidence/HRB_W05_CP03_POSTGRESQL_ACCEPTANCE_GATE_20261024.json",
         "docs/operations/evidence/HRB_W06_PAYMENT_SIMULATION_GATE_20261024.json",
-        "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json"
+        "docs/operations/evidence/HRB_W03_ONBOARDING_REFRESH_ROTATION_ACCEPTANCE_20261025.json",
+        "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json"
       ],
       "production_changed": false,
       "real_data_writes": 0,
@@ -5013,9 +5014,56 @@
           "deployed": false,
           "accepted": false,
           "n8n_recorded": false
+        },
+        {
+          "checked_at": "2026-10-25T11:06:31.250Z",
+          "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-REVOCABLE-BROWSER-SESSIONS",
+          "idempotency_key": "hrb-w03-revocable-browser-sessions-f6b236f1-20261025",
+          "work_order": "W03",
+          "attempt_id": "W03-REVOCABLE-BROWSER-SESSIONS-D64BD477",
+          "branch": "audit/phase1-prefill-idempotency-20261018",
+          "base_sha": "d64bd4772725ca852738ace84b1f2ec449724072",
+          "code_head": "f6b236f17ecde975669650ce3bbb50a112d5871c",
+          "evidence": "docs/operations/evidence/HRB_W03_REVOCABLE_BROWSER_SESSIONS_20261025.json",
+          "status": "SOURCE_REVOCABLE_BROWSER_SESSION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+          "result": {
+            "authentication_paths_converged": [
+              "verified email subscription",
+              "email OTP login",
+              "password login",
+              "password reset",
+              "Google signup",
+              "Microsoft signup/login",
+              "canonical provider callback"
+            ],
+            "access_cookie_max_age_minutes": 30,
+            "onboarding_refresh_cookie_max_age_hours": 8,
+            "automatic_refresh_retries_per_request": 1,
+            "owner_logout_all_action": true,
+            "direct_middleware_contracts": "9/9 PASS",
+            "github_exact_readback": "13/13 PASS",
+            "session_database_cases_declared": 2,
+            "session_database_cases_executed": 0,
+            "actions_runs_observed": 0,
+            "commit_statuses_observed": 0
+          },
+          "blockers": [
+            "No GitHub Actions run or commit status was associated with exact code SHA f6b236f17ecde975669650ce3bbb50a112d5871c at the 2026-10-25T11:06:31Z check.",
+            "The two database-backed session cases, provider callbacks, TypeScript and build did not execute.",
+            "n8n project preference and table reads returned transient MCP -32603; duplicate-safe insertion was not attempted."
+          ],
+          "next_action": "Execute exact code SHA f6b236f17ecde975669650ce3bbb50a112d5871c in canonical CI; require session rotation/revocation, full onboarding PostgreSQL, TypeScript and build receipts before accepting the login package.",
+          "customer_value": "Keeps registration sessions recoverable during normal use while allowing the owner to invalidate every device immediately, without a platform cookie being consumed by the isolated setup surface.",
+          "production_changed": false,
+          "customer_data_used": false,
+          "external_provider_calls_executed": false,
+          "dependencies_changed": false,
+          "deployed": false,
+          "accepted": false,
+          "n8n_recorded": false
         }
       ],
-      "next_action": "Execute exact code SHA fb774835b9fa11191fd3249a3419cd1313332261 in canonical CI; require OTP/refresh rotation, existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation."
+      "next_action": "Execute exact code SHA f6b236f17ecde975669650ce3bbb50a112d5871c in canonical CI; require session rotation/revocation, full onboarding PostgreSQL, TypeScript and build receipts before accepting the login package."
     }
   ]
 }

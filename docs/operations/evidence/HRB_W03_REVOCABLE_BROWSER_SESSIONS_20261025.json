@@ -1,0 +1,60 @@
+{
+  "task_id": "HRB-PHASE1-ONBOARDING-EXTRACTION-20261018",
+  "request_id": "HRB-HOURLY-WORKORDERS-20261021-W03-REVOCABLE-BROWSER-SESSIONS",
+  "idempotency_key": "hrb-w03-revocable-browser-sessions-f6b236f1-20261025",
+  "checked_at": "2026-10-25T11:06:31.250Z",
+  "change": "Replaced current registration/login browser issuance with server-backed access/refresh sessions, added one bounded same-origin client refresh retry, exposed all-device logout, and declared disposable PostgreSQL proof of revocation plus cross-tenant preservation.",
+  "source": {
+    "repository": "halavhrb-core/hrb-engine",
+    "pull_request": 79,
+    "branch": "audit/phase1-prefill-idempotency-20261018",
+    "base_sha": "d64bd4772725ca852738ace84b1f2ec449724072",
+    "code_sha": "f6b236f17ecde975669650ce3bbb50a112d5871c",
+    "changed_files": 13
+  },
+  "session_contract": {
+    "access_cookie": "hrb_session",
+    "access_minutes": 30,
+    "platform_refresh_days": 7,
+    "onboarding_refresh_hours": 8,
+    "legacy_cookie_cleared": true
+  },
+  "verification": {
+    "local_runtime": "Node v24.22.1",
+    "direct_middleware_contracts": {
+      "passed": 9,
+      "failed": 0,
+      "command": "node --experimental-strip-types --test scripts/onboarding-session-boundary.test.mjs"
+    },
+    "exact_remote_readback": "13/13 changed files PASS",
+    "database_session_cases": {
+      "declared": 2,
+      "executed": 0,
+      "covers": [
+        "refresh rotation and platform-name rejection",
+        "all-device revocation and second-tenant preservation"
+      ]
+    },
+    "provider_callbacks_executed": false,
+    "typescript_executed": false,
+    "build_executed": false,
+    "github_actions": {
+      "runs_observed": 0,
+      "commit_statuses_observed": 0,
+      "checked_at": "2026-10-25T11:06:31.250Z"
+    }
+  },
+  "status": "SOURCE_REVOCABLE_BROWSER_SESSION_CONTRACT_PASS_POSTGRESQL_TYPESCRIPT_BUILD_BLOCKED",
+  "scope": {
+    "production_changed": false,
+    "customer_data_used": false,
+    "external_provider_calls": false,
+    "deployed": false,
+    "merged": false,
+    "accepted": false,
+    "n8n_recorded": false
+  },
+  "blocker": "Canonical execution receipts are absent: no Actions run/status was associated at check time and no approved local PostgreSQL/dependency-installed runtime exists.",
+  "next_action": "Execute exact code SHA f6b236f17ecde975669650ce3bbb50a112d5871c in canonical CI; require session rotation/revocation, full onboarding PostgreSQL, TypeScript and build receipts before accepting the login package.",
+  "customer_value": "Keeps registration sessions recoverable during normal use while allowing the owner to invalidate every device immediately, without a platform cookie being consumed by the isolated setup surface."
+}

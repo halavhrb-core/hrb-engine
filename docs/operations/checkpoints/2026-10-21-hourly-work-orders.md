@@ -366,3 +366,18 @@ pnpm asset:inventory
 **Execution truth:** no Actions run or commit status was associated with the exact code SHA at the 2026-10-25T10:05:29Z check, and no approved disposable PostgreSQL runtime is available locally. PostgreSQL HTTP, TypeScript and build remain unexecuted. No customer data, provider call, production write, merge or deployment occurred. n8n remains transiently blocked by `-32603`; no row was inserted.
 
 **Next:** execute exact code SHA `fb774835b9fa11191fd3249a3419cd1313332261` in canonical CI; require the OTP/refresh rotation case and the existing onboarding PostgreSQL, TypeScript and build receipts before accepting session isolation.
+
+
+## W03 command — replace stateless preview login with revocable browser sessions (2026-10-25)
+
+**Command:** make every current registration/login path issue one server-backed access/refresh pair, refresh the isolated client once on authorization expiry, and give the owner a real all-device logout that invalidates database sessions.
+
+**Inputs:** PR79 head `d64bd4772725ca852738ace84b1f2ec449724072`; the existing sessions table and 30-minute signed access token; onboarding cookie boundary; email/password/Google/Microsoft routes; canonical PostgreSQL/SMTP acceptance suite.
+
+**Acceptance:** access cookie is session-backed; refresh rotates; platform credential names cannot enter the isolated surface; all current auth paths use the same issuer; the client retries only after successful same-origin refresh; all-device logout revokes every session for one user, clears isolated credentials and does not affect the second institution.
+
+**Result:** code head `f6b236f17ecde975669650ce3bbb50a112d5871c`; direct middleware contracts **9/9 PASS**; exact changed-file readback **13/13 PASS**. Two database-backed session cases are declared: rotation with rejected platform-name substitution, and all-device revocation with cross-tenant preservation.
+
+**Execution truth:** the PostgreSQL/SMTP cases, provider callbacks, TypeScript and build are unexecuted. No Actions run or commit status was associated with the exact code SHA at the 2026-10-25T11:06:31Z check. No provider/customer/production write, merge or deployment occurred. n8n remained blocked by `-32603`; no row was inserted.
+
+**Next:** execute exact code SHA `f6b236f17ecde975669650ce3bbb50a112d5871c` through the canonical onboarding gate; require both session cases plus the existing PostgreSQL, TypeScript and build receipts before accepting registration-session behavior.

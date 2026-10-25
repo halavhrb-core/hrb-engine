@@ -11,6 +11,7 @@ import {
   listMultipartUploadParts,
   verifyStoredObject,
 } from "./storage";
+import { buildSmartCaptureMultipartStorageKey } from "./smartCaptureMultipartStorageKey";
 
 export const SMART_CAPTURE_MULTIPART_PART_SIZE = 5 * 1024 * 1024;
 export const SMART_CAPTURE_MULTIPART_MAX_BYTES = 8 * 1024 * 1024;
@@ -419,14 +420,19 @@ export function createSmartCaptureMultipartUploadService(
         : input.contentType === "image/webp"
           ? "webp"
           : "jpg";
-    const baseKey =
-      `tenants/${input.tenantId}/smart-capture/${input.captureSessionId}` +
-      `/zones/${input.zoneId}/${task.task_key}.${extension}`;
+    const uploadSessionId = crypto.randomUUID();
+    const storageKey = buildSmartCaptureMultipartStorageKey({
+      tenantId: input.tenantId,
+      captureSessionId: input.captureSessionId,
+      zoneId: input.zoneId,
+      taskKey: task.task_key,
+      uploadSessionId,
+      extension,
+    });
     const created = await storage.begin({
-      key: baseKey,
+      key: storageKey,
       contentType: input.contentType,
     });
-    const uploadSessionId = crypto.randomUUID();
     const totalParts = Math.ceil(
       input.contentLength / SMART_CAPTURE_MULTIPART_PART_SIZE,
     );

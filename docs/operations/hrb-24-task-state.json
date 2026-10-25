@@ -1,17 +1,17 @@
 {
   "schema_version": 1,
-  "task_id": "HRB-24-TASK-20261025-T11-R6",
-  "idempotency_key": "hrb-24-task11-calibration-scope-binding-20261025-r99",
-  "generated_at": "2026-10-25T17:17:00+03:00",
+  "task_id": "HRB-24-TASK-20261025-T12-R6",
+  "idempotency_key": "hrb-24-task12-map-measurement-truth-20261025-r100",
+  "generated_at": "2026-10-25T18:18:00+03:00",
   "repository": "halavhrb-core/hrb-engine",
   "branch": "work/hrb-24-e2e-20261014",
-  "round": 99,
-  "selected_task": 11,
-  "selected_local_hour": 17,
-  "objective": "Reject valid AR/LiDAR calibration receipts copied across capture sessions or zones.",
-  "start_head": "7c1da44ef10516ae463f1ed66390e0bcd0eb3e4e",
+  "round": 100,
+  "selected_task": 12,
+  "selected_local_hour": 18,
+  "objective": "Prevent local maps from reporting uncalibrated or cross-scope AR/LiDAR areas as measured.",
+  "start_head": "34688402ab8b79881b9ba15b9417cf6d6ceac29e",
   "live_observation": {
-    "observed_at": "2026-10-25T17:14:00+03:00",
+    "observed_at": "2026-10-25T18:14:00+03:00",
     "api_version_http": null,
     "live_sha": "UNKNOWN_DURING_UPSTREAM_FAILURE",
     "last_known_live_sha": "bd02a9cde160150641d35ce39dd8d4b640e49dde",
@@ -124,7 +124,7 @@
       "runs": [],
       "result": "NO_RUN_OBSERVED"
     },
-    "pr_76_head_at_gate": "c549c221b93d14da4719e22b1ebbed78047f7950",
+    "pr_76_head_at_gate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
     "pr_76_exact_head_runs": 0,
     "pr_76_reviews": 0,
     "pr_76_draft": true,
@@ -333,7 +333,7 @@
       "result": "NO_RUN_NO_STATUS_NO_REVIEW"
     },
     "pr": 76,
-    "pr_head": "c549c221b93d14da4719e22b1ebbed78047f7950",
+    "pr_head": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
     "canonical_head": "0a843ac4a43b2782c5a1c800c97448a5fa4167e2",
     "candidate_actions": 0,
     "candidate_statuses": 0,
@@ -485,6 +485,14 @@
       "independent_reviews": 0,
       "result": "NO_RUN_NO_STATUS_NO_REVIEW",
       "source_evidence": "docs/operations/evidence/HRB_TASK11_CALIBRATION_SCOPE_BINDING_20261025.json"
+    },
+    "task_12_map_measurement_truth_exact_head_ci": {
+      "head": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+      "runs": [],
+      "statuses": 0,
+      "independent_reviews": 0,
+      "result": "NO_RUN_NO_STATUS_NO_REVIEW",
+      "source_evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json"
     }
   },
   "non_overlap": {
@@ -540,12 +548,11 @@
       23,
       24
     ],
-    "next_task": 12,
-    "next_task_title": "خريطة الموقع",
-    "next_expected_local_hour": 18,
-    "oldest_pending_task": 12,
+    "next_task": 13,
+    "next_task_title": "جرد وربط الأجهزة",
+    "next_expected_local_hour": 19,
+    "oldest_pending_task": 13,
     "pending_tasks": [
-      12,
       13,
       14,
       15,
@@ -565,10 +572,11 @@
       6,
       9,
       10,
-      11
+      11,
+      12
     ],
-    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 11 moved to the tail after sensor calibration receipts were bound to the persisted capture session and zone.",
-    "current_candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
+    "pending_reason": "Each queued task is code-evidenced but awaits acceptance gates; task 12 moved to the tail after local-map measurement truth was bound to persisted calibration evidence.",
+    "current_candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
     "displaced_rounds": [
       {
         "round": 4,
@@ -779,12 +787,6 @@
         "resume_condition": "Successful exact-head PostgreSQL replay receipt, independent PR review, authorized Meta callback/WABA/phone proof and one explicitly approved synthetic recipient/content."
       },
       {
-        "task": 12,
-        "status": "BLOCKED_POSTGRESQL_PHYSICAL_SITE_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
-        "reason": "Three distinct paths completed: exact source reproduction of six independent reads, direct PostgreSQL-suite collection that skipped without DATABASE_URL, and a request-wide repeatable read-only snapshot with focused/exact-blob verification. Exact-head CI/status, independent review and physical site/device evidence remain absent.",
-        "resume_condition": "Run the exact candidate PostgreSQL suite with a concurrent latest-session/device commit, capture one authorized physical site/device comparison, obtain independent approval and pass task-24 controlled release."
-      },
-      {
         "task": 13,
         "status": "BLOCKED_POSTGRESQL_PHYSICAL_DEVICE_CI_REVIEW_AND_DEPLOYMENT",
         "reason": "Three distinct paths completed: direct ordinary-member escalation replay, dual front/transactional current-authority repair, and focused/YAML/exact-blob verification. PostgreSQL concurrency, physical device, exact-head CI/status and independent review are absent.",
@@ -891,6 +893,12 @@
         "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_DEVICE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
         "reason": "A valid sensor calibration can no longer be replayed across sessions or zones. Exact GitHub bytes pass 8/8 source, 4/4 behavior, TypeScript import, JavaScript syntax and 5/5 blob checks; PostgreSQL, physical device, CI/review, upstream and deployment evidence remain absent.",
         "resume_condition": "Run exact-head Canonical CI and disposable PostgreSQL save/reopen with two sessions/zones, capture an authorized AR/LiDAR reference comparison, obtain independent approval, restore the upstream and pass task-24 controlled release gates."
+      },
+      {
+        "task": 12,
+        "status": "BLOCKED_EXACT_HEAD_CI_REVIEW_POSTGRESQL_PHYSICAL_SITE_UPSTREAM_RECOVERY_AND_DEPLOYMENT",
+        "reason": "The local map no longer labels missing or cross-scope AR/LiDAR calibration as measured. Exact GitHub bytes pass 9/9 source, 4/4 behavior, 4/4 TypeScript parse, JavaScript syntax and 4/4 blob checks; PostgreSQL, physical site/device, CI/review, upstream and deployment evidence remain absent.",
+        "resume_condition": "Run exact-head Canonical CI and disposable PostgreSQL with valid/missing/copied sensor receipts, compare one authorized physical site/device map, obtain independent approval, restore the upstream and pass task-24 controlled release."
       }
     ],
     "counts": {
@@ -1002,10 +1010,10 @@
       "task_number": 12,
       "local_hour": 19,
       "title": "خريطة الموقع",
-      "state": "PASS_CODE_REPEATABLE_READ_SITE_MAP_SNAPSHOT_POSTGRESQL_PHYSICAL_CI_REVIEW_DEPLOYMENT_BLOCKED",
-      "resume_from": "890f085b3711504f2c7317ab466ad59ff8bc7b08",
-      "finding": "The mounted local map now reads sites, current sessions, zones, access evidence, camera findings and device inventory from one read-only REPEATABLE READ PostgreSQL snapshot; database concurrency, physical, review and deploy acceptance remain open.",
-      "evidence": "docs/operations/evidence/HRB_TASK12_REPEATABLE_SITE_MAP_SNAPSHOT_20261023.json"
+      "state": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "resume_from": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+      "finding": "The local map now reuses the persisted calibration validator and projects audit_report from the same repeatable-read snapshot, so missing or copied AR/LiDAR evidence cannot appear MEASURED; database/device/CI/review/deploy acceptance remains open.",
+      "evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json"
     },
     {
       "task_number": 13,
@@ -1187,6 +1195,14 @@
       "candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
       "evidence": "docs/operations/evidence/HRB_TASK11_CALIBRATION_SCOPE_BINDING_20261025.json",
       "recorded_at": "2026-10-25T17:17:00+03:00"
+    },
+    {
+      "task": 12,
+      "action": "site_map_measurement_truth_gate",
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+      "evidence": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
+      "recorded_at": "2026-10-25T18:18:00+03:00"
     }
   ],
   "test_results": {
@@ -1381,11 +1397,24 @@
       "reviews": 0,
       "postgresql": "NOT_RUN",
       "physical_device": "NOT_RUN"
+    },
+    "task_12_map_measurement_truth": {
+      "result": "PASS_CODE_HOLD_FOR_EVIDENCE",
+      "source_contract": "9/9",
+      "behavior": "4/4",
+      "typescript_parse": "4/4",
+      "javascript_syntax": "1/1",
+      "exact_blobs": "4/4",
+      "workflow_runs": 0,
+      "statuses": 0,
+      "reviews": 0,
+      "postgresql": "NOT_RUN",
+      "physical_site_device": "NOT_RUN"
     }
   },
-  "status": "PASS_CODE_SENSOR_CALIBRATION_SCOPE_BINDING_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
-  "next_action": "Proceed to task 12; return task 11 at the final acceptance position.",
-  "current_head": "0000c0508e22605927c71c7e97c11516060a29ac",
+  "status": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+  "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+  "current_head": "eea78f520604fed53291464004511a5f4cec9a42",
   "round_history": [
     {
       "round": 2,
@@ -2702,6 +2731,14 @@
       "candidate": "c549c221b93d14da4719e22b1ebbed78047f7950",
       "evidence_commit": "0000c0508e22605927c71c7e97c11516060a29ac",
       "recorded_at": "2026-10-25T17:17:00+03:00"
+    },
+    {
+      "round": 100,
+      "task": 12,
+      "result": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+      "evidence_commit": "eea78f520604fed53291464004511a5f4cec9a42",
+      "recorded_at": "2026-10-25T18:18:00+03:00"
     }
   ],
   "content_workstream": {
@@ -3180,6 +3217,14 @@
       "source_tests": "8/8",
       "behavior_tests": "4/4",
       "exact_blobs": "5/5"
+    },
+    "task_12_map_measurement_truth": {
+      "path": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
+      "commit": "eea78f520604fed53291464004511a5f4cec9a42",
+      "candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+      "source_tests": "9/9",
+      "behavior_tests": "4/4",
+      "exact_blobs": "4/4"
     }
   },
   "executionRounds": [
@@ -6155,6 +6200,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T17:17:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T12-R6",
+      "round": 100,
+      "scheduled_task": 12,
+      "reason": "The local map could report a confirmed positive AR/LiDAR area as MEASURED even when the persisted calibration required by readiness was missing or copied.",
+      "hypothesis": "Reusing the shared persisted-calibration validator and projecting audit_report from the same repeatable-read snapshot keeps map truth aligned with readiness.",
+      "attempts": [
+        {
+          "layer": "exact-module exploit",
+          "action": "Projected a confirmed positive AR zone without audit evidence.",
+          "result": "Prior model returned MEASURED and incremented measuredZones."
+        },
+        {
+          "layer": "direct raw Node test path",
+          "action": "Ran the TypeScript suite with Node type stripping.",
+          "result": "Blocked before assertions because raw Node does not resolve the project-standard extensionless TS import; no product failure claimed."
+        },
+        {
+          "layer": "source, VM behavior and immutable verification",
+          "action": "Ran mounted source tests, exact-module VM behavior, TypeScript parser checks, JS syntax and blob/diff checks.",
+          "result": "9/9 source, 4/4 behavior, 4/4 TS parse, syntax and 4/4 exact blobs pass; live acceptance gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/siteMapModel.ts",
+          "shared/siteMapModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "scripts/verify-site-map-device-placement.test.mjs"
+        ],
+        "summary": "Bind local-map MEASURED state to the persisted calibration truth gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+        "focused_tests": "9/9 source + 4/4 behavior + 4/4 TS parse + JS syntax; 4/4 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
+        "evidence_commit": "eea78f520604fed53291464004511a5f4cec9a42",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql": "NOT_RUN",
+        "actual_physical_site_device": "NOT_RUN",
+        "production": "At 18:14 Riyadh all four public endpoints returned upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, disposable PostgreSQL valid/missing/copied sensor projection, independent review, authorized physical site/device acceptance, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T18:18:00+03:00"
     }
   ],
   "task_runs": [
@@ -10064,6 +10165,62 @@
       "financial_operations": 0,
       "outbound_messages": 0,
       "recorded_at": "2026-10-25T17:17:00+03:00"
+    },
+    {
+      "task_id": "HRB-24-TASK-20261025-T12-R6",
+      "round": 100,
+      "scheduled_task": 12,
+      "reason": "The local map could report a confirmed positive AR/LiDAR area as MEASURED even when the persisted calibration required by readiness was missing or copied.",
+      "hypothesis": "Reusing the shared persisted-calibration validator and projecting audit_report from the same repeatable-read snapshot keeps map truth aligned with readiness.",
+      "attempts": [
+        {
+          "layer": "exact-module exploit",
+          "action": "Projected a confirmed positive AR zone without audit evidence.",
+          "result": "Prior model returned MEASURED and incremented measuredZones."
+        },
+        {
+          "layer": "direct raw Node test path",
+          "action": "Ran the TypeScript suite with Node type stripping.",
+          "result": "Blocked before assertions because raw Node does not resolve the project-standard extensionless TS import; no product failure claimed."
+        },
+        {
+          "layer": "source, VM behavior and immutable verification",
+          "action": "Ran mounted source tests, exact-module VM behavior, TypeScript parser checks, JS syntax and blob/diff checks.",
+          "result": "9/9 source, 4/4 behavior, 4/4 TS parse, syntax and 4/4 exact blobs pass; live acceptance gates remain absent."
+        }
+      ],
+      "change": {
+        "files": [
+          "shared/siteMapModel.ts",
+          "shared/siteMapModel.test.ts",
+          "server/routers/siteOperations.ts",
+          "scripts/verify-site-map-device-placement.test.mjs"
+        ],
+        "summary": "Bind local-map MEASURED state to the persisted calibration truth gate."
+      },
+      "evidence": {
+        "pull_request": "https://github.com/halavhrb-core/hrb-engine/pull/76",
+        "code_candidate": "1426dc72a1d0549bc3f8d4baa414bfcee50b079b",
+        "focused_tests": "9/9 source + 4/4 behavior + 4/4 TS parse + JS syntax; 4/4 exact blobs",
+        "evidence_file": "docs/operations/evidence/HRB_TASK12_MAP_MEASUREMENT_TRUTH_20261025.json",
+        "evidence_commit": "eea78f520604fed53291464004511a5f4cec9a42",
+        "exact_head_ci": "No run or status observed",
+        "independent_reviews": 0,
+        "actual_postgresql": "NOT_RUN",
+        "actual_physical_site_device": "NOT_RUN",
+        "production": "At 18:14 Riyadh all four public endpoints returned upstream remote connection failure before headers; branch-only and not deployed.",
+        "financial_operations": 0,
+        "risk_recommendation": "hold_for_evidence"
+      },
+      "status": "PASS_CODE_SITE_MAP_MEASUREMENT_TRUTH_CI_REVIEW_POSTGRESQL_PHYSICAL_UPSTREAM_DEPLOYMENT_BLOCKED",
+      "dependency": "Exact-head green CI/build, disposable PostgreSQL valid/missing/copied sensor projection, independent review, authorized physical site/device acceptance, recovered upstream and task-24 guarded release.",
+      "next_action": "Proceed to task 13; return task 12 at the final acceptance position.",
+      "production_write": false,
+      "deployed": false,
+      "customer_data_writes": 0,
+      "financial_operations": 0,
+      "outbound_messages": 0,
+      "recorded_at": "2026-10-25T18:18:00+03:00"
     }
   ],
   "workspace_lease_state": {
